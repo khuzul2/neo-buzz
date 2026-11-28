@@ -49,7 +49,10 @@ namespace NeoBuzz.Mallet
                 Build.Knobs(ctx, 2, D, P.Decay, P.Tilt),
                 Build.Knobs(ctx, 2, D, P.Bright, P.Release)));
 
-            var tremolo = S("Tremolo", Layout.Column(new ParamKnob(ctx, P.TremRate, diameter: D), new ParamKnob(ctx, P.TremDepth, diameter: D)));
+            // SYN1c: the rate is the tempo-time control (Free in Hz, or Sync: 8 bars to 1/64 with a Feel).
+            var tremolo = S("Tremolo", Layout.Row(
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.TremSync, Feel = P.TremFeel, Rate = P.TremRate, Hz = true, KnobDiameter = D }),
+                new ParamKnob(ctx, P.TremDepth, diameter: D)));
 
             var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 100);
             var output = S("Output", Layout.Row(

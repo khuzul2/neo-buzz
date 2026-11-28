@@ -43,6 +43,24 @@ namespace NeoBuzz.Patch
         /// Dye Essence's counterpart: three oscillators (FM from the second) plus the sub, two filters, the two envelopes, an LFO and a
         /// modulation envelope on routes. Dye has no feedback loop and no third filter: that is the difference the ratio pays for.
         /// </summary>
+        /// <summary>A saw through a filter and a Delay, the filter swept by an LFO: the LFO on a quarter note and the Delay on a dotted eighth, both in Sync (the gallery's shot of the node inspector's timing block; not one of the templates).</summary>
+        internal static PatchGraph SyncDemo()
+        {
+            var g = new PatchGraph();
+            var keys = g.Add(NodeKind.Keys);
+            var osc = g.Add(NodeKind.Osc); osc.Set(NodeInfo.OscShape, 2);
+            var lfo = g.Add(NodeKind.Lfo); lfo.Set(NodeInfo.LfoDepth, 0.6f); lfo.Set(NodeInfo.LfoSync, 6);
+            var flt = g.Add(NodeKind.Filter); flt.Set(NodeInfo.FilterCutoff, 900); flt.Set(NodeInfo.FilterReso, 1.4f);
+            var dly = g.Add(NodeKind.Delay); dly.Set(NodeInfo.DelaySync, 7); dly.Set(NodeInfo.DelayFeel, 1);
+            var o = g.Add(NodeKind.Out); o.Set(NodeInfo.OutLevel, 0.4f);
+            g.Connect(keys, Pitch, osc, NodeInfo.OscInPitch);
+            g.Connect(osc, Out, flt, NodeInfo.FilterInAudio);
+            g.Connect(lfo, Out, flt, NodeInfo.FilterInCutoff, 0.3f);
+            g.Connect(flt, Out, dly, 0);
+            g.Connect(dly, Out, o, 0);
+            return g;
+        }
+
         public static PatchGraph Big20()
         {
             var g = new PatchGraph();

@@ -67,6 +67,7 @@ namespace NeoBuzz.Patch
             public void BeginMacro() { }
             public void EndMacro() { }
             public int Voices => (int)Math.Round(ctx.Value(P.Voices));
+            public double Tempo => ctx.SongTempo();
         }
     }
 }

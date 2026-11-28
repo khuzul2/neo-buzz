@@ -131,6 +131,10 @@ namespace NeoBuzz.Patch
         readonly float[] macroTarget = new float[16];
         float macroK;
 
+        // The transport (SYN1c, tempo sync): the song's tempo, whether it plays and the song position, in beats, of the next block's first sample.
+        double clockBpm = 120, clockBeat;
+        bool clockPlaying;
+
         // Notes and controllers.
         internal int NoteChannel;
         readonly float[] chBend = new float[16], chPress = new float[16], chSlide = new float[16];
@@ -211,6 +215,20 @@ namespace NeoBuzz.Patch
             dcL.Set(sr); dcR.Set(sr);
             macroK = (float)(1.0 - PortableMath.Exp(-Block / (0.02 * sr)));
             if (lastGraph != null) RequestRecompile();
+        }
+
+        /// <summary>
+        /// The song's clock for a host buffer (the audio thread, before the buffer's first sample): the tempo, whether the transport runs and the
+        /// song position, in beats, of the buffer's first sample. A synced LFO node locks its phase to that position while it plays and runs free
+        /// at the tempo while it is stopped; a synced Delay or Sample and hold node needs only the tempo. Each block of 64 samples then takes its
+        /// position from the buffer's, so nothing drifts, and a host that never calls this runs free at 120 BPM.
+        /// </summary>
+        public void SetTransport(double bpm, bool playing, double beat)
+        {
+            clockBpm = bpm > 0 ? bpm : 120;
+            clockPlaying = playing;
+            // The samples the ring still holds play first: the next block to be made starts after them.
+            clockBeat = beat + (Block - ringPos) * clockBpm / (60.0 * sampleRate);
         }
 
         /// <summary>A macro, 0 … 1 (smoothed over about 20 ms).</summary>
@@ -398,6 +416,10 @@ namespace NeoBuzz.Patch
             ctx.GPitch0 = gCur;
             gCur += (gTarget - gCur) * glideK;
             ctx.GPitch1 = gCur;
+            ctx.Bpm = clockBpm;
+            ctx.Playing = clockPlaying;
+            ctx.BlockBeat = clockBeat;
+            if (clockPlaying) clockBeat += Block * clockBpm / (60.0 * sampleRate);
             ctx.GGate = heldCount > 0 ? 1f : 0f;
             ctx.GVel = heldCount > 0 ? heldVel[heldCount - 1] : lastVel;
             for (int m = 0; m < 16; m++) ctx.Macros[m] += (macroTarget[m] - ctx.Macros[m]) * macroK;

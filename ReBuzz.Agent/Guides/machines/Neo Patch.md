@@ -33,6 +33,7 @@ Templates (Templates button, or `patch_load_template`): start (the empty patch w
 - A patch with no Out node, or whose Out is not reached by any source, is silent; nodes that lead nowhere are not compiled and cost nothing.
 - Feedback is one block (64 samples) of delay, so a feedback loop through it is a slow comb or echo, not a one-sample resonance; the Delay node's own feedback is sample accurate.
 - Global nodes keep running while no note sounds (a global LFO or delay tail); per-voice nodes stop with their voice.
+- The LFO, Sample and hold and Delay nodes have `Sync` (Free, or 8 bars to 1/64) and `Feel`: they follow the song's tempo; `Rate` or `Time` is ignored while synced (the Delay holds 0.05 ms to 2 s). A synced LFO locks its phase to the song position while the song plays and runs free at the tempo while it is stopped. An LFO with a `Rate` or `Reset` wire, or retriggered by each note, runs free.
 - A node after the Voice sum is global and hears the sum of all notes; its state carries on when you edit the patch.
 - Wavetable and sample sources build in the background the first time they are used: an offline render waits for them (machine Busy).
 - 16 voices at 8 per lane group: more than 8 notes cost a second pass over every per-voice node.

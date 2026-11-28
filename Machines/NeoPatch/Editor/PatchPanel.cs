@@ -5,13 +5,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NeoBuzz.Dsp;
 using NeoBuzz.Editor;
 
 namespace NeoBuzz.Patch
 {
     internal sealed partial class PatchSurface
     {
-        public enum PK { Slider, Chip, Dropdown, MapChip, Scope, Button, WireAmount, MapRange, MapRemove }
+        public enum PK { Slider, Chip, Dropdown, MapChip, Scope, Button, WireAmount, MapRange, MapRemove, TimeMode, TimeDivision }
 
         public sealed class PItem
         {
@@ -181,6 +182,10 @@ namespace NeoBuzz.Patch
                     SliderTo(x, false, jump: true);
                     return true;
                 }
+                case PK.TimeMode:
+                case PK.TimeDivision:
+                    TimingDown(it);
+                    return true;
                 case PK.Chip:
                     explain = (it.Node, it.Control);
                     model.SetControl(it.Node, it.Control, it.Index);
@@ -515,6 +520,13 @@ namespace NeoBuzz.Patch
                 bool hot = explain == (n.Id, c);
                 Text(cv, ci.Name, x0, y, 11, hot ? Palette.Text : Palette.DimText, hot);
                 string val = ControlScale.Format(ci, n.Controls[c]);
+                bool hasTiming = PatchTiming.TryGet(n.Kind, out var nt);
+                bool timingFree = !hasTiming || PatchTiming.IsFree(n);
+                if (hasTiming && c == nt.Sync)
+                {
+                    TimingBlock(cv, n, nt, ref y, x0, wi, col);
+                    continue;
+                }
                 if (ci.Choices != null)
                 {
                     if (ci.Choices.Length <= 4)
@@ -524,7 +536,7 @@ namespace NeoBuzz.Patch
                         {
                             var r = new NeoRect(x0 + 60 + k * cw, y - 2, cw - 3, 22);
                             panelItems.Add(new PItem { Kind = PK.Chip, Rect = r, Node = n.Id, Control = c, Index = k });
-                            bool on = (int)(n.Controls[c] + 0.5f) == k;
+                            bool on = (int)(n.Controls[c] + 0.5f) == k && !(hasTiming && c == nt.Feel && timingFree);
                             if (cv != null)
                             {
                                 cv.Rect(r, on ? col.WithAlpha(0x50) : Tokens.SurfaceControl, new NeoStroke(on ? col : Tokens.SurfaceBorder, 1), 4);
@@ -555,19 +567,96 @@ namespace NeoBuzz.Patch
                     cv.Text(val, chip.X - 6, y, 11, accent, true, NeoAlign.Right);
                 }
                 var bar = new NeoRect(x0, y + 17, wi, 8);
-                panelItems.Add(new PItem { Kind = PK.Slider, Rect = new NeoRect(bar.X, bar.Y - 4, bar.Width, 16), Node = n.Id, Control = c, Disabled = map != null });
+                panelItems.Add(new PItem { Kind = PK.Slider, Rect = new NeoRect(bar.X, bar.Y - 4, bar.Width, 16), Node = n.Id, Control = c, Disabled = map != null || (hasTiming && c == nt.Rate && !timingFree) });
                 if (cv != null)
                 {
                     double t = ControlScale.ToUnit(ci, n.Controls[c]);
                     var track = new NeoRect(bar.X, bar.Y + 1, bar.Width, 6);
                     cv.Rect(track, Tokens.SurfaceBorder, NeoStroke.None, 3);
-                    var fillCol = map != null ? accent : col;
+                    var fillCol = map != null ? accent : (hasTiming && c == nt.Rate && !timingFree) ? Palette.DimText : col;
                     cv.Rect(new NeoRect(track.X, track.Y, Math.Max(2, track.Width * t), track.Height), fillCol.WithAlpha(map != null ? (byte)0xA0 : (byte)0xFF), NeoStroke.None, 3);
                     cv.Ellipse(new NeoPoint(track.X + track.Width * t, track.Y + 3), 6, 6, Palette.Text, new NeoStroke(Palette.Background, 1.5));
                 }
                 y += 34;
             }
             _ = glob;
+        }
+
+        /// <summary>The node's last Sync division, so Free then Sync returns to it (per node, in this session).</summary>
+        readonly Dictionary<int, int> lastDivision = new Dictionary<int, int>();
+
+        void TimingBlock(INeoCanvas cv, Node n, NodeTiming t, ref double y, double x0, double wi, NeoColor col)
+        {
+            var model_ = PatchTiming.Model(n.Kind);
+            bool free = PatchTiming.IsFree(n);
+            Text(cv, "Timing", x0, y, 11, explain == (n.Id, t.Sync) ? Palette.Text : Palette.DimText);
+            double cw = (wi - 60) / 2;
+            for (int k = 0; k < 2; k++)
+            {
+                var r = new NeoRect(x0 + 60 + k * cw, y - 2, cw - 3, 22);
+                panelItems.Add(new PItem { Kind = PK.TimeMode, Rect = r, Node = n.Id, Control = t.Sync, Index = k });
+                bool on = (k == 0) == free;
+                if (cv != null)
+                {
+                    cv.Rect(r, on ? col.WithAlpha(0x50) : Tokens.SurfaceControl, new NeoStroke(on ? col : Tokens.SurfaceBorder, 1), 4);
+                    cv.Text(k == 0 ? "Free" : "Sync", r.X + r.Width / 2, r.Y + 4, 11, Palette.Text, on, NeoAlign.Center, r.Width - 4);
+                }
+            }
+            y += 30;
+            if (free) return;
+            Text(cv, "Time", x0, y, 11, Palette.DimText);
+            var d = new NeoRect(x0 + 60, y - 2, wi - 60, 22);
+            panelItems.Add(new PItem { Kind = PK.TimeDivision, Rect = d, Node = n.Id, Control = t.Sync });
+            if (cv != null)
+            {
+                cv.Rect(d, Tokens.SurfaceControl, new NeoStroke(Tokens.SurfaceBorder, 1), 4);
+                cv.Text(model_.DivisionText(PatchTiming.Division(n, t), PatchTiming.Feel(n, t), 0), d.X + 8, d.Y + 4, 11, Palette.Text, maxWidth: d.Width - 28);
+                cv.Text("▾", d.Right - 8, d.Y + 4, 11, Palette.DimText, align: NeoAlign.Right);
+            }
+            y += 28;
+            if (cv != null) Text(cv, PatchTiming.Readout(n, host.Tempo), x0, y, 11, accent, true, max: wi);
+            y += 20;
+        }
+
+        void TimingDown(PItem it)
+        {
+            var n = model.Graph.Find(it.Node);
+            if (n == null || !PatchTiming.TryGet(n.Kind, out var t)) return;
+            var tm = PatchTiming.Model(n.Kind);
+            explain = (it.Node, t.Sync);
+            int div = PatchTiming.Division(n, t), feel = PatchTiming.Feel(n, t);
+            if (it.Kind == PK.TimeMode)
+            {
+                bool wantFree = it.Index == 0;
+                if (wantFree == tm.IsFree(div, 0)) return;
+                if (wantFree) lastDivision[n.Id] = div;
+                var w = wantFree ? tm.PickFree() : tm.PickSync(div, lastDivision.TryGetValue(n.Id, out int ld) ? ld : -1);
+                ApplyTiming(n, t, w);
+                return;
+            }
+            var items = new List<MenuItemModel>();
+            double bpm = host.Tempo;
+            foreach (var e in tm.Divisions)
+            {
+                var ee = e;
+                bool fits = tm.Fits(ee, feel, bpm);
+                items.Add(new MenuItemModel
+                {
+                    Label = TempoSync.Label(ee.DivisionBeats, 0), Detail = fits ? null : "too long",
+                    Checked = tm.Shown(div, feel, out _).Index == ee.Index, Disabled = !fits,
+                    Pick = () => ApplyTiming(n, t, tm.PickDivision(div, feel, ee)),
+                });
+            }
+            Menu = new PatchMenu("Time", items, false, it.Rect.X, it.Rect.Bottom + 2);
+        }
+
+        void ApplyTiming(Node n, NodeTiming t, TimingWrite w)
+        {
+            var writes = PatchTiming.Writes(w, t);
+            if (writes.Count == 0) return;
+            model.BeginGesture(n.Info.Name + " timing");
+            foreach (var (c, v) in writes) model.SetControl(n.Id, c, v);
+            model.EndGesture();
         }
 
         void WirePanel(INeoCanvas cv, ref double y, double x0, double wi, BtnFn Btn)

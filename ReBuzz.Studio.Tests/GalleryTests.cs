@@ -2184,6 +2184,47 @@ namespace ReBuzz.Studio.Tests
                     PatchShot("484-neo-patch-refused-loop", "cycle", "A wire that would make a loop is refused: the banner names the loop and says to use a Feedback node; the loop is outlined in red.", "Drag a wire from an output back to an input upstream of it.");
                 }
 
+                // SYN1c (docs/sdk/tempo-sync.md): the tempo-time control of the six machines in Sync (the editor shots above show them Free), and Neo Patch's
+                // node inspector with a synced Delay and a synced LFO selected.
+                void SyncShot(string id, string gear, (string Name, int Value)[] sets, string what)
+                {
+                    Try(id, () =>
+                    {
+                        var m = Add(gear, gear.Replace("Neo ", "") + " sync");
+                        foreach (var (name, value) in sets)
+                            m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, value);
+                        Core.UiHost.OpenGui(m, null);
+                        var editor = StudioMachineUiHost.GuiWindowOf(m);
+                        Assert.That(editor, Is.Not.Null, "its GUI opened");
+                        var busy = m.ManagedMachine?.GetType().GetProperty("Busy");
+                        var clock = System.Diagnostics.Stopwatch.StartNew();
+                        while (busy?.GetValue(m.ManagedMachine) is true && clock.ElapsedMilliseconds < 5000) Thread.Sleep(20);
+                        Wait(200);
+                        Shot(editor!, id, what + KeyboardUnder(m), "Set the timing's Free | Sync switch to Sync and pick a division and a Feel.");
+                        Core.UiHost.CloseWindows(m);
+                    });
+                }
+                if (Core.MachineDLLs.ContainsKey("Neo Keys"))
+                {
+                    SyncShot("590-neo-keys-sync", "Neo Keys", new[] { ("Tremolo depth", 700), ("Tremolo sync", 7), ("Tremolo feel", 1) }, "Neo Keys with the tremolo in Sync on a dotted eighth: the knob reads the division, the Feel picker is live.");
+                    SyncShot("591-neo-mallet-sync", "Neo Mallet", new[] { ("Tremolo depth", 700), ("Tremolo sync", 7), ("Tremolo feel", 1) }, "Neo Mallet with the tremolo in Sync on a dotted eighth.");
+                    SyncShot("592-neo-fm6-sync", "Neo FM6", new[] { ("LFO time", 7), ("LFO feel", 1) }, "Neo FM6 with the LFO in Sync on a dotted eighth (its LFO sync switch is the key restart, a separate control).");
+                    SyncShot("593-neo-verb-sync", "Neo Verb", new[] { ("Pre-delay sync", 8), ("Pre-delay feel", 1) }, "Neo Verb with the pre-delay in Sync on a dotted sixteenth.");
+                    SyncShot("594-neo-space-sync", "Neo Space", new[] { ("Pre-delay sync", 8), ("Pre-delay feel", 1) }, "Neo Space with the pre-delay in Sync on a dotted sixteenth.");
+                }
+                if (Core.MachineDLLs.ContainsKey("Neo Patch"))
+                {
+                    foreach (var (id, kind, what) in new[] { ("595-neo-patch-sync-delay", "sync-delay", "Neo Patch: a Delay node in Sync (a dotted eighth): the Time slider rests, the division shows with its readout, the Feel chips are live."), ("596-neo-patch-sync-lfo", "sync-lfo", "Neo Patch: an LFO node in Sync (a quarter note): the Rate slider rests and the readout says the Hz at the song's tempo.") })
+                        Try(id, () =>
+                        {
+                            var m = Add("Neo Patch", "Patch " + kind);
+                            var editor = NeoPatchStudioTests.GalleryShot(kind, m);
+                            Wait(200);
+                            Shot(editor, id, what, "Click the node; set Timing to Sync.");
+                            Core.UiHost.CloseWindows(m);
+                        });
+                }
+
                 // P5a (ux-overhaul.md): the pages and the open panels of the three editors that gained them, in the states the default shots don't show.
                 void P5aShot(string id, string gear, System.Action<Window, MachineCore> arrange, string what, string how)
                 {

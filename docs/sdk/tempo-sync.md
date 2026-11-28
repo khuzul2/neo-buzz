@@ -14,7 +14,7 @@ A timing is two or three parameters in `Params.def`, in one of two shapes:
 
 | Shape | Parameters | Used by |
 |---|---|---|
-| A: Free is an entry of the list | `Rate` (Hz or ms), `Sync` (`enum Free 8_bars 4_bars 2_bars 1_bar 1/2 1/4 1/8 1/16 1/32 1/64`), `Feel` (`enum Straight Dotted Triplet Quintuplet`) | Neo LFO, Neo Random, Neo Delay, Neo Poly, Neo Wave, Neo Ensemble, Neo Filter |
+| A: Free is an entry of the list | `Rate` (Hz or ms), `Sync` (`enum Free 8_bars 4_bars 2_bars 1_bar 1/2 1/4 1/8 1/16 1/32 1/64`), `Feel` (`enum Straight Dotted Triplet Quintuplet`) | Neo LFO, Neo Random, Neo Delay, Neo Poly, Neo Wave, Neo Ensemble, Neo Filter, Neo Keys, Neo Mallet, Neo FM6 (`LfoTime`, `LfoFeel`), Neo Verb and Neo Space (a clamped pre-delay) |
 | B: a switch beside the list | `Sync` (`enum Song_tempo Free_time`), `Rate` (the divisions, no Free), `Feel`, `FreeMs` (ms) | Neo Arp, Neo Pulse, Neo Notes |
 
 For a new machine use shape A in the order above (a new list has no history to keep), and give the Feel parameter the four names. Never reorder or rename a stored list: songs, presets, MIDI maps, automation and modulator depths store a position. A list that grows gets its new entries **at the end**; the picker shows them in musical order whatever the stored order is.

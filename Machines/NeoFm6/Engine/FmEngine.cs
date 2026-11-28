@@ -74,6 +74,9 @@ namespace NeoBuzz.Fm6
         double lfoPhase;
         Rng lfoRng = new Rng(0x5EED);
         float sampleHold = 0.5f;
+        // Tempo sync of the LFO (SYN1c, docs/sdk/tempo-sync.md): the cycle in beats of each entry of LfoTime (Free: 0), and the song's tempo.
+        static readonly double[] LfoBeats = TempoSync.BeatsTable(Params.Table[P.LfoTime].Names);
+        double bpm = 120;
 
         static FmEngine() => FmText.Install();
 
@@ -91,6 +94,8 @@ namespace NeoBuzz.Fm6
 
         public readonly LevelMeter OutMeter = new LevelMeter();
         public float SampleRate => sampleRate;
+        /// <summary>The song's tempo in beats per minute (a synced LFO follows it).</summary>
+        public double Tempo { get => bpm; set => bpm = value > 0 ? value : 120; }
         internal float ModWheelValue, PitchBendSemis, AftertouchValue;
         /// <summary>The LFO now, 0 … 1.</summary>
         internal double LfoValue { get; private set; } = 0.5;
@@ -261,9 +266,16 @@ namespace NeoBuzz.Fm6
             }
         }
 
+        /// <summary>The LFO's rate in Hz: the Speed, or the length the LFO time names at the song's tempo.</summary>
+        internal double LfoHz()
+        {
+            int sync = values.Choice(P.LfoTime);
+            return sync > 0 ? TempoSync.Hz(TempoSync.Beats(LfoBeats[Math.Min(sync, LfoBeats.Length - 1)], values.Choice(P.LfoFeel)), bpm) : SixOp.LfoHz(S.LfoSpeed);
+        }
+
         void AdvanceLfo(int n)
         {
-            lfoPhase += SixOp.LfoHz(S.LfoSpeed) * n / sampleRate;
+            lfoPhase += LfoHz() * n / sampleRate;
             if (lfoPhase >= 1)
             {
                 lfoPhase -= Math.Floor(lfoPhase);

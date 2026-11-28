@@ -19,7 +19,9 @@ namespace NeoBuzz.Space
         public const int Mix = 8;
         public const int Amount = 9;
         public const int Output = 10;
-        public const int Count = 11;
+        public const int PreSync = 11;
+        public const int PreFeel = 12;
+        public const int Count = 13;
     }
 
     internal static class Params
@@ -40,6 +42,8 @@ namespace NeoBuzz.Space
             new ParamDef(P.Mix, "Mix", "Mix", 0, 1000, 300, MapKind.Percent, group: "Output", description: "Dry/wet (100 % for a send); the dry sound is never delayed", how: "Blends the dry sound with the reverb from 0 to 100 %.", sound: "Use a low value as an insert, or 100 % when the reverb sits on a send."),
             new ParamDef(P.Amount, "Amount", "Amount", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Output", description: "Effect strength: 100 % = the settings as shown, 0 % = bypass (bit for bit the input), 200 % = twice the wet level", how: "Scales how much reverb there is: the wet level goes with Amount (and the dry level makes room for it up to 100 %). 0 % is bypass, 100 % your settings, 200 % doubles the wet level (6 dB more).", sound: "Turn it down to hear the room fade away, up to push the reverb further forward."),
             new ParamDef(P.Output, "Output", "Output", 0, 1000, 500, MapKind.Db, a: -24, b: 24, group: "Output", description: "Level of the reverb (the wet signal)", how: "Sets the level of the reverb in dB, from -24 to +24.", sound: "It makes the reverb louder or quieter without changing the room."),
+            new ParamDef(P.PreSync, "PreSync", "Pre-delay sync", 0, 10, 0, MapKind.Enum, names: new[] { "Free", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64" }, group: "Room", description: "The pre-delay as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the Pre-delay in ms", how: "Locks the pre-delay to a length of the song's tempo, from 8 bars down to 1/64; Free uses the Pre-delay in ms.", sound: "A synced pre-delay puts the reverb a musical distance behind the dry sound; a length over 250 ms is held at 250 ms."),
+            new ParamDef(P.PreFeel, "PreFeel", "Pre-delay feel", 0, 3, 0, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "Room", description: "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with Pre-delay sync", how: "Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.", sound: "Dotted, triplet and quintuplet pre-delays set the tail in off the grid, so it answers the beat with a lilt."),
         };
     }
 }

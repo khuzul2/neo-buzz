@@ -4,6 +4,7 @@
 # so six-operator FM patches, SysEx banks and six-operator know-how carry over one to one.
 namespace NeoBuzz.Fm6
 class NeoFm6Machine
+timing LfoTime feel=LfoFeel rate=LfoSpeed unit=hz
 tracks 16
 summary Six-operator FM synth in the classic six-operator style: 32 algorithms, rate and level envelopes, loads 32-voice six-operator FM SysEx banks. Use it for electric pianos, bells, FM basses, brass and metallic tones.
 import fm6_sysex_bank .syx | A six-operator FM SysEx file: a 32-voice bank or one voice. item picks the voice to play (1–32; default 1); its parameters are set.
@@ -547,3 +548,10 @@ O6AmpSens "Op6 amp sens" 0 3    0    int 0                           | How much 
 O6VelSens "Op6 vel sens" 0 7    0    int 0                           | How much velocity changes the level
     how Sets how much note velocity changes the level of operator 6, from 0 to 7.
     sound Higher values make hard playing brighter or louder, depending on whether it is a modulator or a carrier.
+group LFO
+LfoTime     "LFO time" 0 10 0 enum Free 8_bars 4_bars 2_bars 1_bar 1/2 1/4 1/8 1/16 1/32 1/64 | One LFO cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the LFO speed (0 to 99)
+    how Locks one LFO cycle to a length of the song's tempo, from 8 bars down to 1/64; Free uses the LFO speed (0 to 99).
+    sound A synced LFO sweeps in time with the music: vibrato and tremolo that land on the beat.
+LfoFeel     "LFO feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with LFO time
+    how Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat.

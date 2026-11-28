@@ -28,7 +28,7 @@ namespace NeoBuzz.Space
 
             var room = Layout.Column(
                 new ParamDropdown(ctx, P.Room, width: 130),
-                Layout.Row(new ParamKnob(ctx, P.Wave), new ParamKnob(ctx, P.PreDelay), new ParamKnob(ctx, P.Length)));
+                Layout.Row(new ParamKnob(ctx, P.Wave), ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.PreSync, Feel = P.PreFeel, Rate = P.PreDelay, MaxSeconds = SpaceEngine.MaxPreDelayMs / 1000.0 }), new ParamKnob(ctx, P.Length)));
 
             var picture = new GraphView(330, 170, (g, r) => DrawResponse(g, r, ctx, machine), animate: true);
             ctx.Changed += picture.InvalidateVisual;
@@ -61,7 +61,7 @@ namespace NeoBuzz.Space
         /// </summary>
         static void DrawResponse(INeoCanvas g, NeoRect r, EditorContext ctx, NeoSpaceMachine machine)
         {
-            double pre = ctx.Value(P.PreDelay) / 1000.0;
+            double pre = SpaceEngine.PreDelayMs(ctx.Raw(P.PreSync), ctx.Raw(P.PreFeel), ctx.SongTempo(), ctx.Value(P.PreDelay)) / 1000.0;
             double lengthFraction = ctx.Value(P.Length) / 100.0;
             bool reverse = ctx.Value(P.Reverse) > 0;
             var built = machine?.Engine.Current;

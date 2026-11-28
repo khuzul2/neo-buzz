@@ -523,6 +523,12 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op6 vel sens", Description = "How much velocity changes the level", MinValue = 0, MaxValue = 7, DefValue = 0)]
         public int O6VelSens { get => Values[P.O6VelSens]; set => Values.Set(P.O6VelSens, value); }
 
+        [ParameterDecl(Name = "LFO time", Description = "One LFO cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the LFO speed (0 to 99)", MinValue = 0, MaxValue = 10, DefValue = 0)]
+        public int LfoTime { get => Values[P.LfoTime]; set => Values.Set(P.LfoTime, value); }
+
+        [ParameterDecl(Name = "LFO feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with LFO time", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int LfoFeel { get => Values[P.LfoFeel]; set => Values.Set(P.LfoFeel, value); }
+
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);
 

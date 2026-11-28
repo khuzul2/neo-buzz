@@ -39,6 +39,18 @@ namespace NeoBuzz.Keys
 
         readonly ParamValues values;
         double fs = 48000;
+        // Tempo sync of the tremolo (SYN1c, docs/sdk/tempo-sync.md): the cycle in beats of each entry of the Sync list; the song tempo from the machine.
+        static readonly double[] TremBeats = TempoSync.BeatsTable(Params.Table[P.TremSync].Names);
+        double bpm = 120;
+        /// <summary>The song's tempo in beats per minute (a synced tremolo follows it).</summary>
+        public double Tempo { get => bpm; set => bpm = value > 0 ? value : 120; }
+
+        /// <summary>The tremolo's rate in Hz: the Tremolo rate, or the length the sync names at the song's tempo.</summary>
+        internal float TremHz()
+        {
+            int sync = values.Choice(P.TremSync);
+            return sync > 0 ? (float)TempoSync.Hz(TempoSync.Beats(TremBeats[Math.Min(sync, TremBeats.Length - 1)], values.Choice(P.TremFeel)), bpm) : values.F(P.TremRate);
+        }
 
         // Per voice.
         readonly int[] state = new int[Voices];
@@ -182,7 +194,7 @@ namespace NeoBuzz.Keys
             toneLow.SetTarget((float)DspMath.DbToGain(-6.0 * tone));
             toneHigh.SetTarget((float)DspMath.DbToGain(6.0 * tone));
             tremDepth.SetTarget(values.F(P.TremDepth));
-            tremRate.SetTarget(values.F(P.TremRate));
+            tremRate.SetTarget(TremHz());
             stereo.SetTarget(values.F(P.Stereo));
             pickup.SetTarget(values.F(P.Pickup));
             bar.SetTarget(values.F(P.Bar));
@@ -365,6 +377,7 @@ namespace NeoBuzz.Keys
         bool Core(float[] left, float[] right, int n)
         {
             Update(false);
+            if (values.Choice(P.TremSync) > 0) tremRate.SetTarget(TremHz());   // a synced tremolo follows the tempo
             bool any = false;
             for (int v = 0; v < Voices; v++) if (state[v] != Free) { any = true; break; }
             int pos = 0;
