@@ -1,5 +1,5 @@
 name: Fork CI
-# DIAGNOSTIC ONLY (diag/wave-72-hang, never merged): the Studio tests with a hang dump.
+# DIAGNOSTIC ONLY (diag/wave-72-hang, never merged): the full job, with a hang dump on the Studio step.
 
 # Fast checks for fork work:
 #  - session-tests: Session View engine unit tests, the agent server's core, the Neo
@@ -17,7 +17,6 @@ on:
 jobs:
   session-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
     steps:
     - uses: actions/checkout@v5
 
@@ -63,10 +62,141 @@ jobs:
         cmake --build build/NeoStretch -j 3
         ctest --test-dir build/NeoStretch --output-on-failure
 
-    - name: Studio (Avalonia, headless) with a hang dump
-      shell: bash
+    - name: Test
+      shell: pwsh
+      env:
+        REBUZZ_LINK_HELPER: ${{ github.workspace }}/build/LinkHelper/ReBuzzLink
+      run: dotnet test ReBuzz.SessionTests --logger "console;verbosity=normal" *>&1 | Tee-Object -FilePath test.log
+
+    # Agent server core (docs/specs/mcp-server.md): MCP protocol, stdio and HTTP transports, engine queue.
+    - name: Agent server tests
+      if: always()
+      shell: pwsh
+      run: dotnet test ReBuzz.AgentTests --logger "console;verbosity=normal" *>&1 | Tee-Object -FilePath agent-test.log
+
+    # The agent server's evaluation (docs/specs/mcp-server.md §10): its MCP client against our
+    # protocol layer, its scorers on synthetic signals and its regression gate. The suite itself
+    # runs on Windows in fork-package.yml.
+    - name: Agent evaluation self-test
+      if: always()
+      run: dotnet run --project ReBuzz.AgentEval -c Release -- selftest
+
+    # Neo machines (docs/specs/machines.md): aliasing, decay times, envelopes, presets…
+    - name: Machine DSP tests
+      if: always()
+      shell: pwsh
+      env:
+        MEASUREMENTS_DIR: ${{ github.workspace }}/measurements
+      run: dotnet test NeoBuzz.MachineTests --logger "console;verbosity=normal" *>&1 | Tee-Object -FilePath machine-test.log
+
+    # The measured figures (aliasing, decay times, speed…) as one notice, readable through the API.
+    - name: Machine measurements
+      if: always() && hashFiles('measurements/machine-measurements.txt') != ''
+      shell: pwsh
+      run: |
+        $lines = Get-Content measurements/machine-measurements.txt | Sort-Object
+        $text = ($lines -join "`n")
+        if ($text.Length -gt 3800) { $text = $text.Substring(0, 3800) }
+        Write-Host "::notice title=Machine measurements::$($text -replace '%', '%25' -replace "`n", '%0A')"
+
+    # The portable (net10.0) builds of BuzzGUI.Interfaces and BuzzGUI.Common (docs/specs/engine-split.md §4).
+    - name: Portable machine API
+      if: always()
+      run: dotnet build ReBuzzGUI/BuzzGUI.Common/BuzzGUI.Common.csproj -nologo -v:q
+
+    # The engine (docs/specs/engine-split.md §5, PR 10): ReBuzz.Engine builds as plain net10.0,
+    # with no WPF and no Windows targeting; ReBuzz.exe references it. This replaced the census
+    # ratchet. The engine references the vendored Serilog, a submodule (engine-split.md S10).
+    - name: Engine (net10.0)
+      if: always()
       run: |
         git submodule update --init --depth 1 3rdParty/serilog/serilog
+        dotnet build ReBuzz.Engine/ReBuzz.Engine.csproj -nologo -v:q
+
+    # rebuzz-headless (docs/specs/mac-engine.md M1): the engine with the MCP server on stdio, no UI
+    # toolkit, with the Neo machines built for net10.0. The smoke test drives it as a client does:
+    # a chord through Neo Poly and Neo Verb, rendered, measured, saved, reopened, undone.
+    - name: Headless engine on Linux
+      if: always()
+      run: |
+        dotnet build ReBuzz.Headless/ReBuzz.Headless.csproj -c Release -nologo -v:q
+        # Methods with loops compiled fully optimised at once (daw-modes.md §8.1, tools/msbuild/AudioThreadRuntime.props).
+        grep -Eq '"System.Runtime.TieredCompilation.QuickJitForLoops": *false' ReBuzz.Headless/bin/Release/net10.0/rebuzz-headless.runtimeconfig.json || { echo "::error::rebuzz-headless.runtimeconfig.json doesn't turn quick JIT for loops off"; exit 1; }
+        python3 tools/headless-smoke.py ReBuzz.Headless/bin/Release/net10.0/rebuzz-headless "$RUNNER_TEMP/smoke"
+
+    # The machine profiler (docs/specs/mcp-server.md §12.2, U1): its unit and mapping inference on known
+    # value tables, then every machine rebuzz-headless has (the Neo machines) profiled; the drafts, the
+    # health report and the summary are uploaded.
+    # U2 (docs/specs/machine-safety.md §3.1, §3.4): diverging, hot and needs-a-window, per-parameter
+    # sweeps and safe ranges, which param_set keeps agents inside unless they pass allow_unsafe.
+    - name: Machine profiler inference tests
+      if: always()
+      run: python3 -m unittest discover -s tools -p "test_*.py" -v
+
+    # Without U2's per-parameter sweeps (--no-roles), which took this step from about 4 to 12 minutes on
+    # every change: the roles come from the package job's profile (every machine, Windows), and the health,
+    # test signal, velocity, envelope, triggers and slowdown checks still run here.
+    - name: Machine profile on Linux
+      if: always()
+      run: python3 tools/machine-profiler.py ReBuzz.Headless/bin/Release/net10.0/rebuzz-headless --out "$RUNNER_TEMP/machine-profile" --no-roles
+
+    - name: Upload machine profile
+      if: always() && hashFiles('**/machine-profile.json') != ''
+      uses: actions/upload-artifact@v6
+      with:
+        name: machine-profile-linux
+        path: |
+          ${{ runner.temp }}/machine-profile/manifests/**
+          ${{ runner.temp }}/machine-profile/*.json
+          ${{ runner.temp }}/machine-profile/*.md
+        if-no-files-found: warn
+
+    # Live audio (mac-engine.md M5): rebuzz-headless --audio through PortAudio on the PulseAudio
+    # null sink (clocked, so in real time); the live tools play, meter and stop it. The null sink
+    # through ALSA's PulseAudio plugin takes nothing for about 2 s after an underrun, and at its
+    # 8.7 ms default one late buffer is one: PULSE_LATENCY_MSEC gives it 100 ms to absorb them.
+    - name: Live audio on Linux (PortAudio)
+      if: always()
+      env:
+        PULSE_LATENCY_MSEC: 100
+      run: python3 tools/headless-live.py ReBuzz.Headless/bin/Release/net10.0/rebuzz-headless "$RUNNER_TEMP/live"
+
+    # The A6 scripted suite (docs/specs/mcp-server.md §10) against rebuzz-headless on Linux
+    # (mac-engine.md M3): the same checks, tasks and baseline as the Windows package run.
+    - name: Agent evaluation on Linux (rebuzz-headless)
+      if: always()
+      run: |
+        dotnet build ReBuzz.AgentEval/ReBuzz.AgentEval.csproj -c Release -nologo -v:q
+        dotnet ReBuzz.AgentEval/bin/Release/net10.0/ReBuzz.AgentEval.dll run --exe ReBuzz.Headless/bin/Release/net10.0/rebuzz-headless --out "$RUNNER_TEMP/eval" --baseline eval/baseline.json
+
+    # The clip goldens (docs/specs/clips.md §10.1, CU1): every song of the corpus (the two song templates and one generated song) renders to the hash in eval/clip-goldens.json for this platform, twice (deterministic). A difference fails the step and
+    # names the song. The observed hashes are uploaded.
+    - name: Clip goldens on Linux (rebuzz-headless)
+      if: always()
+      run: |
+        python3 tools/clip-null.py check ReBuzz.Headless/bin/Release/net10.0/rebuzz-headless "$RUNNER_TEMP/clip" --twice
+        python3 tools/clip-null.py opentime ReBuzz.Headless/bin/Release/net10.0/rebuzz-headless "$RUNNER_TEMP/clip-open"
+
+    - name: Upload the clip goldens observed
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: clip-goldens-linux
+        path: |
+          ${{ runner.temp }}/clip/observed.json
+          ${{ runner.temp }}/clip-open/open-times.json
+        if-no-files-found: ignore
+
+    # The studio (docs/specs/studio-mvp.md): its views drawn headless (Avalonia.Headless with Skia)
+    # and driven by simulated input; what they drew is uploaded with the run.
+    - name: Studio (Avalonia, headless)
+      if: always()
+      shell: bash
+      env:
+        SCREENSHOTS_DIR: ${{ github.workspace }}/studio-screenshots
+      run: |
+        echo "== processes before the Studio tests"; ps -eo pid,ppid,pcpu,rss,etime,cmd --sort=-pcpu | head -25 | cut -c1-220
+        echo "== audio server"; pactl list short sinks; pactl list short sink-inputs; pactl list short clients; pactl list short modules | tail -8
         dotnet test ReBuzz.Studio.Tests --blame-hang-timeout 6m --blame-hang-dump-type mini --results-directory blame --logger "console;verbosity=normal" 2>&1 | tee studio-test.log
 
     - name: Upload the hang dump
@@ -78,3 +208,33 @@ jobs:
           blame/**
           studio-test.log
         retention-days: 3
+
+    # P3's exit (studio-mvp.md S9): the studio app itself, on Xvfb's display with the PulseAudio null
+    # sink, agents allowed on a free port for this run; the A7 live scenarios against it over HTTP.
+    # PULSE_LATENCY_MSEC as for rebuzz-headless above.
+    - name: The studio's MCP server, live (Xvfb)
+      if: always()
+      env:
+        PULSE_LATENCY_MSEC: 100
+      run: |
+        dotnet build ReBuzz.Studio/ReBuzz.Studio.csproj -c Release -nologo -v:q
+        grep -Eq '"System.Runtime.TieredCompilation.QuickJitForLoops": *false' ReBuzz.Studio/bin/Release/net10.0/ReBuzz.Studio.runtimeconfig.json || { echo "::error::ReBuzz.Studio.runtimeconfig.json doesn't turn quick JIT for loops off"; exit 1; }
+        xvfb-run -a python3 tools/headless-live.py --studio ReBuzz.Studio/bin/Release/net10.0/ReBuzz.Studio "$RUNNER_TEMP/studio-live"
+
+    - name: Studio screenshots
+      if: always() && hashFiles('studio-screenshots/*.png') != ''
+      uses: actions/upload-artifact@v6
+      with:
+        name: studio-screenshots
+        path: studio-screenshots/
+
+    - name: Annotate test log
+      if: failure()
+      shell: pwsh
+      run: |
+        if (Test-Path test.log) { ./tools/ci-annotate-log.ps1 test.log }
+        if (Test-Path machine-test.log) { ./tools/ci-annotate-log.ps1 machine-test.log }
+        if (Test-Path agent-test.log) { ./tools/ci-annotate-log.ps1 agent-test.log }
+
+  # Plug-in host (docs/specs/plugin-host.md, H1): neoplug built with CMake, Surge XT (CLAP and VST3), the SDK's AGain and Note
+  # Expression Synth and our test plug-ins hosted by Neo Plug / Neo Plug FX in rebuzz-headless: load, play, save, reload.
