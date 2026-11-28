@@ -94,6 +94,15 @@
     <MSBuild Projects="TestMachines\VersionedTest\VersionedTest.csproj" Targets="Build" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration)" />
   </Target>
 
+  <!-- The appended parameters' test machine in two versions with one name (docs/specs/machines.md, "how to append a parameter safely"): version 1 in
+       the tests' Gear/Generators, version 2 in Gear/Growing2, a folder the engine does not scan (a test points the machine at it). -->
+  <Target Name="GrowingTestGear" AfterTargets="Build">
+    <MSBuild Projects="TestMachines\GrowingTest\V1\GrowingTest.csproj" Targets="Restore" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration);_GrowingV1Restore=true" />
+    <MSBuild Projects="TestMachines\GrowingTest\V1\GrowingTest.csproj" Targets="Build" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration)" />
+    <MSBuild Projects="TestMachines\GrowingTest\V2\GrowingTest.csproj" Targets="Restore" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration);_GrowingV2Restore=true" />
+    <MSBuild Projects="TestMachines\GrowingTest\V2\GrowingTest.csproj" Targets="Build" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration)" />
+  </Target>
+
   <!-- Dye Essence's G0 stress machine (docs/specs/dye-essence.md §5.2): about 700 parameters and a large
        state, in the tests' Gear/Generators the same way. -->
   <Target Name="DyeStressGear" AfterTargets="Build">
