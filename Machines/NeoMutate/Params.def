@@ -1,0 +1,106 @@
+# Neo Mutate parameters (docs/specs/neo-mutate.md). The order changes only with a version (machines.md section 3.2): songs and presets
+# store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoMutate
+namespace NeoBuzz.Mutate
+class NeoMutateMachine
+timing Rate feel=Feel mode=Sync rate=FreeMs
+summary A note machine that plays a looping melody which changes bit by bit, on note wires (it makes no sound itself). A 16-bit shift register of Loop steps (2 to 16) turns once a step; the bit that leaves the end comes back in at the start, flipped with the probability Change (0 % locks the loop so it repeats exactly, 100 % flips every bit so it repeats inverted every second pass). The register sets the pitch (spread over Range octaves and held to a Key and Scale type), whether the step plays (Density), and the velocity (Accent). Four buttons act on it: Mutate flips a few bits, Reset returns to the stored loop, Write 1 and Write 0 force the next bit in, and Keep stores the loop as it is now; Lock freezes it. Steps follow the song's tempo or run on a time in milliseconds; a seed makes every play identical. Use it to drive any synth with a melody that never quite repeats, from a locked riff to a slow drift or a restless mutation.
+
+group Clock
+Sync        "Timing"            0 1    0    enum Song_tempo Free_time           | Whether steps follow the song's tempo or run on a time in milliseconds
+    id timing
+    how Chooses between steps locked to the song's tempo and steps of a fixed length in milliseconds.
+    sound Song tempo keeps the melody in time with the music; Free time runs at its own speed, whatever the tempo.
+Rate        "Rate"              0 9    7    enum 8_bars 4_bars 2_bars 1_bar 1/2 1/4 1/8 1/16 1/32 1/64 | The length of a step at the song's tempo
+    id rate
+    how Sets the length of one step at the song's tempo, from eight bars down to a sixty-fourth.
+    sound Shorter steps give a faster melody; longer steps a slow, drifting one.
+Feel        "Feel"              0 3    0    enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5x), triplet (2/3x) or quintuplet (4/5x) step feel
+    id feel
+    how Scales the step to straight, dotted (one and a half times as long), triplet (two thirds as long) or quintuplet (four fifths as long).
+    sound Dotted steps lilt, triplets roll and quintuplets give an odd, forward-leaning pulse.
+FreeMs      "Free time"         20 2000 125 lin 20 2000 ms 0                    | The length of a step in milliseconds when Timing is Free time (20 … 2000)
+    id free_ms
+    how Sets the step length in milliseconds, from 20 to 2000, when Timing is Free time.
+    sound Short times run a fast, tempo-independent melody; long ones a slow, spacious one.
+
+group Loop
+Loop        "Loop"              2 16 8   int 0 steps                            | The loop length in steps (2 … 16)
+    id loop
+    how Sets how many steps the register turns through before the melody comes round again (with Change at 0 %).
+    sound Short loops make a tight riff; long loops a melody that takes its time to come round.
+Change      "Change"            0 100 25 int 0 %                                | The probability that the bit coming back round is flipped (0 … 100 %)
+    id change
+    how Sets the chance that the bit leaving the end of the register is flipped as it comes back in: 0 % locks the loop, 100 % inverts it every pass.
+    sound Low values let the melody drift slowly; around half gives constant change; 100 % alternates the loop and its inverse.
+Lock        "Lock"              0 1 0    switch                                 | Freezes the loop: no flips, no Mutate, no Write
+    id lock
+    how Freezes the register at once, whatever Change says: Change, Mutate, Write 1 and Write 0 do nothing until it is off again. Reset still works.
+    sound The melody repeats exactly while it is on, so a good loop can be held.
+
+group Pitch
+Key         "Key"               0 11 0   enum C "C#" D "D#" E F "F#" G "G#" A "A#" B  | The scale's first note
+    id key
+    how Sets the first note of the scale, which is also the lowest note the melody can play.
+    sound It moves the whole melody up or down together, staying in the scale.
+Scale       "Scale type"        0 11 2   enum Chromatic Major Natural_minor Harmonic_minor Melodic_minor Dorian Phrygian Lydian Mixolydian Locrian Major_pentatonic Minor_pentatonic | The scale every note is in
+    id scale
+    how Chooses the scale the notes come from: Chromatic (every note), nine seven-note scales, or a major or minor pentatonic.
+    sound Major is bright and natural minor dark; pentatonics are open and hard to get wrong; Chromatic is angular.
+Range       "Range"             1 4 2    int 0 octaves                          | How many octaves the register's pitch is spread over (1 … 4)
+    id range
+    how Sets how many octaves above the lowest note the melody spreads over.
+    sound One octave stays close and tuneful; four octaves leap about.
+Octave      "Octave"            0 6 3    int -3 signed                          | Moves the lowest note by whole octaves (-3 … +3)
+    id octave
+    how Moves the lowest note up or down by whole octaves; 0 puts the key's first note in the octave of C3.
+    sound Negative values give a bass line, positive values a high lead.
+
+group Rhythm
+Density     "Density"           0 100 80 int 0 %                                | The share of steps that play (0 … 100 %)
+    id density
+    how Sets how many steps play: a step plays when a second reading of the register is below this value, so 0 % is silent and 100 % plays every step.
+    sound Low values leave a sparse, spaced melody; 100 % is a steady run of notes.
+Gate        "Gate"              5 100 60 int 0 %                                | The length of each note as a share of a step (5 … 100 %)
+    id gate
+    how Sets how long each note is held, as a share of one step.
+    sound Short gates are staccato; 100 % joins the notes into legato.
+Velocity    "Velocity"          1 127 100 int 0                                 | The loudest velocity (1 … 127)
+    id velocity
+    how Sets the velocity of the notes; with Accent above 0 % it is the loudest, and the register lowers some notes from it.
+    sound Higher values play harder and brighter on a velocity-sensitive instrument.
+Accent      "Accent"            0 100 40 int 0 %                                | How far the register lowers the velocity (0 … 100 %)
+    id accent
+    how Sets how much the register may lower each note's velocity below Velocity: 0 % plays every note at Velocity.
+    sound Higher values give a lively, uneven touch, and the loud notes stand out as accents.
+
+group Output
+Channel     "Channel"           1 16 1   int 0                                  | The MIDI channel of the notes (1 … 16)
+    id channel
+    how Chooses the MIDI channel the notes are sent on.
+    sound Useful to play one instrument of several on the same wire.
+Seed        "Seed"              1 9999 1 int 0                                  | Chooses the stored loop the melody starts from (1 … 9999)
+    id seed
+    how Chooses the loop stored in the song and the random numbers that mutate it; the same seed always gives the same melody.
+    sound Each seed is a different melody; changing it starts a new loop (Keep and Reset work on that loop).
+
+group Triggers
+Mutate      "Mutate"            0 1 0    switch                                 | Flips a few random bits once, on the next step
+    id mutate
+    how Acts when it goes from off to on: flips one to three bits of the register at the next step.
+    sound The melody changes in a few notes and goes on from there.
+Reset       "Reset"             0 1 0    switch                                 | Goes back to the stored loop, on the next step
+    id reset
+    how Acts when it goes from off to on: puts the register and the random numbers back to the stored loop at the next step.
+    sound Brings back the melody the song started with, or the one last kept.
+Write1      "Write 1"           0 1 0    switch                                 | Forces a 1 into the register on the next step
+    id write_1
+    how Acts when it goes from off to on: the next bit that comes in is a 1, whatever the loop and Change say.
+    sound Nudges the melody up towards the top of the range.
+Write0      "Write 0"           0 1 0    switch                                 | Forces a 0 into the register on the next step
+    id write_0
+    how Acts when it goes from off to on: the next bit that comes in is a 0, whatever the loop and Change say.
+    sound Nudges the melody down towards the bottom of the range.
+Keep        "Keep"              0 1 0    switch                                 | Stores the loop as it is now, as the one the song starts from
+    id keep
+    how Acts when it goes from off to on: copies the register and the random numbers into the stored loop, which is saved with the song and returned to by Reset and by every start.
+    sound Holds on to a drifted melody you like, so that it plays again from the start.

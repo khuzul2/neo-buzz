@@ -70,6 +70,18 @@ namespace NeoBuzz.MachineTests
                     e.Process(in block);
                 };
             }),
+            ["Neo Mutate"] = (NeoBuzz.Mutate.Params.Table, v =>
+            {
+                // Notes, not audio: the shift-register melody engine running at 120 BPM.
+                var e = new NeoBuzz.Mutate.MutateEngine(v);
+                e.SetSampleRate(Measure.Rate);
+                double beat = 0;
+                return (l, r, n) =>
+                {
+                    e.Process(new NeoBuzz.Mutate.MutateBlock { Samples = n, Playing = true, Beat = beat, SamplesPerBeat = Measure.Rate * 0.5 });
+                    beat += n / (Measure.Rate * 0.5);
+                };
+            }),
             ["Neo Audio"] = (NeoBuzz.NeoAudio.Params.Table, v => (l, r, n) => { }),   // its audio is the Session engine's (the app): nothing here to move
             ["Neo Drive"] = (NeoBuzz.Drive.Params.Table, v => { var e = new NeoBuzz.Drive.DriveEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
             ["Neo Comp"] = (NeoBuzz.Comp.Params.Table, v => { var e = new NeoBuzz.Comp.CompEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, null, null, n); }),

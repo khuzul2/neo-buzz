@@ -200,7 +200,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | machine_list | 10 | 0 | yes |
 | machine_open_editor | 3 | 2 | yes |
 | machine_pin | 1 | 2 | yes |
-| machine_readings | 57 | 49 | yes |
+| machine_readings | 58 | 50 | yes |
 | machine_remove | 2 | 0 | yes |
 | machine_set | 10 | 12 | yes |
 | machine_swap | 1 | 1 | yes |
@@ -219,14 +219,14 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | modulation_list | 8 | 7 | yes |
 | modulation_remove | 5 | 4 | yes |
 | note_chain | 3 | 5 | yes |
-| note_wire_connect | 4 | 5 | yes |
+| note_wire_connect | 5 | 7 | yes |
 | note_wire_disconnect | 1 | 1 | yes |
 | note_wires | 3 | 1 | yes |
 | notes_read | 8 | 2 | yes |
 | notes_transform | 4 | 5 | no |
 | notes_write | 26 | 9 | yes |
 | panel_set | 1 | 3 | yes |
-| param_get | 18 | 26 | yes |
+| param_get | 19 | 27 | yes |
 | param_lock | 1 | 2 | yes |
 | param_randomize | 1 | 1 | yes |
 | param_set | 57 | 40 | yes |
@@ -241,10 +241,10 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | patch_set | 2 | 1 | yes |
 | plot | 25 | 23 | yes |
 | preset_list | 8 | 7 | yes |
-| preset_load | 22 | 22 | yes |
+| preset_load | 23 | 23 | yes |
 | preset_save | 2 | 3 | yes |
 | redo | 0 | 0 | yes |
-| render | 64 | 84 | yes |
+| render | 65 | 85 | yes |
 | select | 3 | 3 | yes |
 | session_clip_set | 5 | 4 | yes |
 | session_get | 5 | 1 | yes |
@@ -275,7 +275,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | track_input | 5 | 9 | yes |
 | track_page_get | 1 | 2 | yes |
 | track_page_set | 1 | 1 | yes |
-| transport | 7 | 9 | yes |
+| transport | 8 | 10 | yes |
 | undo | 11 | 0 | yes |
 | view_show | 1 | 2 | yes |
 | wave_from_render | 2 | 2 | yes |

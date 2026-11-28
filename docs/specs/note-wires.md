@@ -4,7 +4,7 @@
 |---|---|
 | Status | NW1 (issue #171): design, then built in stages; see the status line at the end of each section |
 | Date | 2026-11-24 |
-| Scope | The base for note machines (Neo Chord, Arp, Notes, Pulse, Turing, Groove, Harmony: later tasks). Builds no new user-facing note machine. |
+| Scope | The base for note machines (Neo Chord, Arp, Notes, Pulse, Mutate, Groove, Harmony: later tasks). Builds no new user-facing note machine. |
 
 ## 1. What it is
 
