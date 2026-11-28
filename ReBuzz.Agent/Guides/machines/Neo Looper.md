@@ -12,7 +12,7 @@ A live looper that sits on a track: it records what comes in, plays it back in a
 
 ## Use it for
 
-- Building a loop live from a pad or footswitch: a drum pattern, a chord progression, then layers on top. In Sync it stays on the song's grid; in Free it is a sketch pad.
+- Building a loop live from a pad or footswitch: a drum beat, a chord progression, then layers on top. In Sync it stays on the song's grid; in Free it is a sketch pad.
 
 ## Key controls
 

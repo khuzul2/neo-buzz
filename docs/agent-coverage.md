@@ -143,7 +143,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 
 | Tool | Guides | Calls | Example |
 |---|---|---|---|
-| analyze | 59 | 115 | yes |
+| analyze | 60 | 116 | yes |
 | analyze_mix | 9 | 7 | yes |
 | app_status | 4 | 1 | yes |
 | arrangement_automation | 1 | 0 | yes |
@@ -175,7 +175,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | clip_get | 2 | 1 | yes |
 | clip_list | 3 | 2 | yes |
 | clip_rename | 0 | 0 | yes |
-| compare | 28 | 12 | yes |
+| compare | 29 | 12 | yes |
 | connect | 8 | 8 | yes |
 | connection_set | 5 | 1 | yes |
 | controller_list | 1 | 1 | yes |
@@ -193,7 +193,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | machine_clone | 1 | 1 | yes |
 | machine_command | 1 | 1 | yes |
 | machine_data_import | 12 | 15 | yes |
-| machine_describe | 44 | 30 | yes |
+| machine_describe | 45 | 31 | yes |
 | machine_find | 2 | 2 | yes |
 | machine_group | 1 | 2 | yes |
 | machine_latency | 2 | 1 | yes |
@@ -202,7 +202,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | machine_pin | 1 | 2 | yes |
 | machine_readings | 57 | 49 | yes |
 | machine_remove | 2 | 0 | yes |
-| machine_set | 10 | 12 | yes |
+| machine_set | 11 | 13 | yes |
 | machine_swap | 1 | 1 | yes |
 | machine_tracks | 2 | 1 | yes |
 | master_record | 2 | 4 | yes |
@@ -244,7 +244,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | preset_load | 22 | 22 | yes |
 | preset_save | 2 | 3 | yes |
 | redo | 0 | 0 | yes |
-| render | 64 | 84 | yes |
+| render | 65 | 84 | yes |
 | select | 3 | 3 | yes |
 | session_clip_set | 5 | 4 | yes |
 | session_get | 5 | 1 | yes |
