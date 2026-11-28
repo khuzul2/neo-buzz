@@ -65,7 +65,9 @@ jobs:
 
     - name: Studio (Avalonia, headless) with a hang dump
       shell: bash
-      run: dotnet test ReBuzz.Studio.Tests --blame-hang-timeout 6m --blame-hang-dump-type mini --results-directory blame --logger "console;verbosity=normal" 2>&1 | tee studio-test.log
+      run: |
+        git submodule update --init --depth 1 3rdParty/serilog/serilog
+        dotnet test ReBuzz.Studio.Tests --blame-hang-timeout 6m --blame-hang-dump-type mini --results-directory blame --logger "console;verbosity=normal" 2>&1 | tee studio-test.log
 
     - name: Upload the hang dump
       if: always()
