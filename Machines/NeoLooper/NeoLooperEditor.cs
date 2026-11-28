@@ -25,7 +25,7 @@ namespace NeoBuzz.Looper
         static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.Modulation, NeoColor.FromRgb(0x4F, 0xC3, 0xA1));
 
         const int WaveColumns = 640;
-        const double WaveW = 640, WaveH = 150, BannerW = 250;
+        const double WaveW = 680, WaveH = 150, BannerW = 250;
 
         protected override string Title => "Neo Looper";
         protected override NeoColor Accent => AccentColor;
@@ -82,7 +82,7 @@ namespace NeoBuzz.Looper
                 Layout.Column(
                     Layout.Row(new ParamKnob(ctx, P.Feedback), new ParamKnob(ctx, P.LoopLevel), new ParamKnob(ctx, P.Crossfade)),
                     Layout.Gap(1, 6),
-                    Layout.Row(new ParamChoice(ctx, P.Monitor, "Monitor", 70), Layout.Gap(6), new ParamChoice(ctx, P.Reverse, "Reverse", 70), Layout.Gap(6), new ParamChoice(ctx, P.HalfSpeed, "Half speed", 80))));
+                    Layout.Row(new ParamChoice(ctx, P.Monitor, "Monitor", 28), Layout.Gap(6), new ParamChoice(ctx, P.Reverse, "Reverse", 28), Layout.Gap(6), new ParamChoice(ctx, P.HalfSpeed, "Half speed", 28))));
 
             var memory = Layout.Column(
                 new ParamChoice(ctx, P.MaxLoop, "Max loop", 52),

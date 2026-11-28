@@ -2682,6 +2682,39 @@ namespace ReBuzz.Studio.Tests
                     Shot(editor!, "662-neo-notes-editor", "Neo Notes with every section on (the notes E, G and B held): the keyboard strip with the notes held above and the notes sent below (moved into C minor, spread over octaves), then Transpose, Scale, Spread, Velocity, Length, Echo and Humanize, each with its On switch.", "Add Neo Notes, switch its sections on, play notes into it, open its editor");
                     Core.UiHost.CloseWindows(m);
                 });
+                // LOO1: Neo Looper's editor with a four-bar loop in it, playing: the waveform with its bar lines and play head, the state banner,
+                // the pads, then Timing, Loop, Memory and Output.
+                Try("663-neo-looper-editor", () =>
+                {
+                    var m = Add("Neo Looper", "Looper");
+                    var inst = m.ManagedMachine!;
+                    var engine = inst.GetType().GetProperty("Engine", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!.GetValue(inst)!;
+                    engine.GetType().GetMethod("ApplyLimitsNow")!.Invoke(engine, null);
+                    int frames = 4 * 96000 / 2;
+                    var l = new float[frames]; var r = new float[frames];
+                    var rng = new System.Random(5);
+                    for (int i = 0; i < frames; i++)
+                    {
+                        double beat = i / 24000.0, inBeat = beat - System.Math.Floor(beat);
+                        double kick = System.Math.Exp(-inBeat * 14) * System.Math.Sin(2 * System.Math.PI * (55 + 90 * System.Math.Exp(-inBeat * 30)) * inBeat);
+                        double hat = (i / 12000) % 2 == 1 ? (rng.NextDouble() - 0.5) * System.Math.Exp(-(inBeat * 2 % 1) * 30) * 0.35 : 0;
+                        double bass = 0.25 * System.Math.Sin(2 * System.Math.PI * (i < frames / 2 ? 73.4 : 98.0) * i / 48000.0);
+                        l[i] = (float)(0.6 * kick + hat + bass);
+                        r[i] = (float)(0.6 * kick - hat * 0.8 + bass);
+                    }
+                    engine.GetType().GetMethod("Load")!.Invoke(engine, new object[] { l, r, frames, 8.0 });
+                    var work = inst.GetType().GetMethod("Work")!;
+                    var output = new Buzz.MachineInterface.Sample[256];
+                    var input = new Buzz.MachineInterface.Sample[256];
+                    for (int b = 0; b < 120; b++) work.Invoke(inst, new object[] { output, input, 256, Buzz.MachineInterface.WorkModes.WM_READWRITE });
+                    Core.UiHost.OpenGui(m, null);
+                    var editor = StudioMachineUiHost.GuiWindowOf(m);
+                    Assert.That(editor, Is.Not.Null, "its GUI opened");
+                    Dispatcher.UIThread.RunJobs();
+                    Wait(200);
+                    Shot(editor!, "663-neo-looper-editor", "Neo Looper holding a two-bar loop (a kick on every beat, a hat on the off-beats and a bass line that changes at the half): the waveform with its bar lines, the state banner, the Record, Play, Stop, Undo, Redo, Multiply and Clear pads, then Timing, Loop, Memory and Output with Amount and Mix.", "Add Neo Looper, load a loop into it, open its editor");
+                    Core.UiHost.CloseWindows(m);
+                });
                 // CHP1: Neo Chop's editor with a preset loaded (the values are set before the editor opens): the mode row with the stutter lit,
                 // the stutter's page, the sixteen steps and Output.
                 void ChopShot(string id, string machineName, int[] raws, string text)
