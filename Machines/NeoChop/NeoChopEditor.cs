@@ -46,7 +46,7 @@ namespace NeoBuzz.Chop
                 Layout.Column(
                     Layout.Row(new ParamChoice(ctx, P.Slice, "Slice", 40)),
                     Layout.Gap(1, 4),
-                    new ParamChoice(ctx, P.SliceFeel, "Feel", 62)),
+                    new ParamChoice(ctx, P.SliceFeel, "Feel", 72)),
                 Layout.Gap(8),
                 Layout.Row(new ParamKnob(ctx, P.StutterPitch), new ParamKnob(ctx, P.StutterDecay), new ParamKnob(ctx, P.StutterFilter)));
 
@@ -59,7 +59,7 @@ namespace NeoBuzz.Chop
                 Layout.Column(
                     new ParamChoice(ctx, P.RepeatGrid, "Grid", 40),
                     Layout.Gap(1, 4),
-                    new ParamChoice(ctx, P.RepeatFeel, "Feel", 62)),
+                    new ParamChoice(ctx, P.RepeatFeel, "Feel", 72)),
                 Layout.Gap(8),
                 Layout.Row(new ParamKnob(ctx, P.RepeatChance), new ParamKnob(ctx, P.Variation)));
 
@@ -72,7 +72,7 @@ namespace NeoBuzz.Chop
                 Layout.Column(
                     new ParamChoice(ctx, P.RetrigGrid, "Grid", 40),
                     Layout.Gap(1, 4),
-                    new ParamChoice(ctx, P.RetrigFeel, "Feel", 62)),
+                    new ParamChoice(ctx, P.RetrigFeel, "Feel", 72)),
                 Layout.Gap(8),
                 new ParamChoice(ctx, P.RetrigBack, "Back to", 50));
 
