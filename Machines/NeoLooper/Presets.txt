@@ -19,11 +19,11 @@ Crossfade = 3
 Loop level = 0
 
 preset "Layers — Fading Layers"
-comment "Every overdub pass lets the older layers fall to 70 %, so the loop keeps moving instead of piling up."
-Feedback = 70
+comment "Every overdub pass lets the older layers fall to 55 %, so the loop keeps moving instead of piling up."
+Feedback = 55
 Monitor = On
 Crossfade = 8
-Loop level = -1
+Loop level = -3
 
 preset "Stack — Endless Stack"
 comment "Everything is kept and Multiply makes the loop four times as long, with eight levels of undo, for long evolving builds."
@@ -57,8 +57,8 @@ Monitor = On
 Loop level = -2
 
 preset "Bed — Slow Decay Bed"
-comment "A quiet bed under what you play: only 40 % of the old loop survives each pass, and the loop sits 3 dB down."
-Feedback = 40
-Loop level = -3
+comment "A quiet bed under what you play: only 25 % of the old loop survives each pass, and the loop sits 9 dB down."
+Feedback = 25
+Loop level = -9
 Crossfade = 10
 Monitor = On

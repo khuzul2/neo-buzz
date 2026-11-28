@@ -209,6 +209,130 @@ namespace NeoBuzz.MachineTests
             }
         }
 
+        // ---------------------------------------------------------------- the other controls
+
+        static (float[] Out, LooperEngine E) Loop1Bar(Action<ParamValues> setup, int length, ChopRig.Seg[] plan = null, IList<LooperRig.Trig> more = null)
+        {
+            var v = LooperRig.Fresh(x => { LooperRig.Switch(x, P.Monitor, false); setup?.Invoke(x); });
+            var e = LooperRig.Engine(v);
+            var x0 = ChopRig.Ramp(length);
+            var trigs = new List<LooperRig.Trig> { T(0, P.Record), T(Bar(120) - 1000, P.Record) };
+            if (more != null) trigs.AddRange(more);
+            var (o, _) = LooperRig.Render(e, v, x0, (float[])x0.Clone(), plan ?? Plan(120), 256, trigs);
+            return (o, e);
+        }
+
+        [Test]
+        public void ReverseReadsTheLoopBackwards()
+        {
+            int bar = Bar(120);
+            var v = LooperRig.Fresh(x => { LooperRig.Switch(x, P.Monitor, false); LooperRig.Switch(x, P.Reverse, true); });
+            var e = LooperRig.Engine(v);
+            var x0 = ChopRig.Ramp(bar * 4);
+            var (o, _) = LooperRig.Render(e, v, x0, (float[])x0.Clone(), Plan(120), 256, new[] { T(0, P.Record), T(bar - 1000, P.Record) });
+            var (loop, _) = LooperRig.Loop(e);
+            int F = e.CrossfadeFrames, n = loop.Length;
+            for (int k = F; k < F + 200; k++) Assert.That(o[bar + k], Is.EqualTo(loop[n - 1 - k]), $"sample {k}");
+        }
+
+        [Test]
+        public void ThePedalSettingDecidesWhichChangeFires()
+        {
+            foreach (bool both in new[] { false, true })
+            {
+                var v = LooperRig.Fresh(x => { LooperRig.Choice(x, P.Sync, "Free"); if (both) LooperRig.Choice(x, P.Pedal, "Press and release"); });
+                var e = LooperRig.Engine(v);
+                var l = new float[256]; var r = new float[256];
+                void Block(int record) { v.Set(P.Record, record); e.SetTransport(false, 0, 24000, 4); e.Process(l, r, 256); }
+                Block(0); Block(1);
+                Assert.That(e.State, Is.EqualTo(LooperState.Recording));
+                Block(0);
+                Assert.That(e.State, Is.EqualTo(both ? LooperState.Playing : LooperState.Recording), $"release, both={both}");
+            }
+        }
+
+        [Test]
+        public void BeatQuantiseLandsOnTheBeatButTheTakeIsStillWholeBars()
+        {
+            int bar = Bar(120), beat = bar / 4;
+            var v = LooperRig.Fresh(x => { LooperRig.Choice(x, P.Quantise, "Beat"); LooperRig.Switch(x, P.Monitor, false); });
+            var e = LooperRig.Engine(v);
+            var x0 = ChopRig.Ramp(bar * 4);
+            // Press a little before beat 2 (it starts there), press again a little before beat 6 (a bar and a beat later): the take is rounded to one bar.
+            var (o, _) = LooperRig.Render(e, v, x0, (float[])x0.Clone(), Plan(120), 256, new[] { T(2 * beat - 600, P.Record), T(6 * beat - 600, P.Record) });
+            Assert.That(e.LoopFrames, Is.EqualTo(bar));
+            var (loop, _) = LooperRig.Loop(e);
+            int F = e.CrossfadeFrames;
+            Assert.That(ChopRig.FromRamp(loop[F]), Is.EqualTo(2 * beat + F), "the take began on beat 2");
+            for (int k = F; k < F + 50; k++) Assert.That(ChopRig.FromRamp(o[6 * beat + k]), Is.EqualTo(2 * beat + k), "it plays from beat 6");
+        }
+
+        [Test]
+        public void ATempoChangeRestartsTheLoopInTimeAtTheBarWithoutStretching()
+        {
+            int bar = Bar(120);
+            // The take is bar 1 at 120 BPM. At sample 200,000 the song slows to 100 BPM (a bar is then 115,200 samples): the loop keeps its speed and restarts at the song's bar line.
+            int change = 200000;
+            double beatAtChange = change / 24000.0;
+            var plan = new[] { new ChopRig.Seg(0, 0, 24000), new ChopRig.Seg(change, beatAtChange, ChopRig.Spb(100)) };
+            var (o, e) = Loop1Bar(x => { }, bar * 6, plan);
+            var (loop, _) = LooperRig.Loop(e);
+            double spb2 = ChopRig.Spb(100);
+            // The loop's origin is the close at beat 4; the loop is 4 beats: the next song line after the change is beat 12 (beats 8 and 12 are 120 and 100 BPM lines).
+            double wrapBeat = 12;
+            int wrap = change + (int)Math.Round((wrapBeat - beatAtChange) * spb2);
+            int F = e.CrossfadeFrames;
+            for (int k = F; k < F + 100; k++) Assert.That(o[wrap + k], Is.EqualTo(loop[k]), $"{k} samples after the song's bar line the loop is at its start again");
+            Assert.That(e.LoopFrames, Is.EqualTo(bar), "not stretched");
+        }
+
+        [Test]
+        public void EveryPresetIsClearlyDifferentFromTheDryAndFromTheOthers()
+        {
+            var rng = new Random(1234);
+            var x = new float[96000 * 8];
+            for (int i = 0; i < x.Length; i++) x[i] = (float)((rng.NextDouble() * 2 - 1) * 0.12); // eight bars of non-repeating noise, so a loop can be told from the live signal
+            var presets = PresetTests.AllPresets().Where(p => p.Machine == "Neo Looper").ToList();
+            Assert.That(presets.Count, Is.EqualTo(8));
+            var outs = new List<float[]>();
+            var window = new float[48000];
+            Array.Copy(x, 5 * 96000 + 4096, window, 0, window.Length);
+            foreach (var p in presets)
+            {
+                var v = new ParamValues(Params.Table);
+                foreach (var kv in p.Values) if (kv.Key >= 0) v.Set(kv.Key, kv.Value);
+                outs.Add(LooperRig.PresetRender(v, x, 13000)); // every press a little off the grid, so Bar and Beat differ
+            }
+            double Rel(float[] a, float[] b)
+            {
+                double d = 0, s = 0;
+                for (int i = 0; i < a.Length; i++) { double e = a[i] - b[i]; d += e * e; s += (double)b[i] * b[i] + 1e-12; }
+                return 10 * Math.Log10(d / s);
+            }
+            var report = new System.Text.StringBuilder();
+            for (int i = 0; i < presets.Count; i++)
+            {
+                double dry = Rel(outs[i], window);
+                report.AppendLine($"{presets[i].Preset}: {dry:0.0} dB from the dry");
+                Assert.That(dry, Is.GreaterThan(-9), $"{presets[i].Preset} against the dry");
+                for (int j = 0; j < i; j++)
+                {
+                    if (presets[i].Preset.StartsWith("Stack") || presets[j].Preset.StartsWith("Stack")) continue; // told apart by its length below: its four-bar loop only differs from the others once a later pass is played
+                    double d = Rel(outs[i], outs[j]);
+                    report.AppendLine($"  {presets[i].Preset} against {presets[j].Preset}: {d:0.0} dB");
+                    Assert.That(d, Is.GreaterThan(-12), $"{presets[i].Preset} against {presets[j].Preset}");
+                }
+            }
+            TestContext.Out.WriteLine(report.ToString());
+
+            var stack = presets.Single(p => p.Preset.StartsWith("Stack"));
+            var sv = new ParamValues(Params.Table);
+            foreach (var kv in stack.Values) if (kv.Key >= 0) sv.Set(kv.Key, kv.Value);
+            var se = LooperRig.Engine(sv);
+            LooperRig.Render(se, sv, x, (float[])x.Clone(), ChopRig.Constant(120), 256, LooperRig.Script(96000));
+            Assert.That(se.LoopFrames, Is.EqualTo(4 * 96000), "Stack's loop is four times as long as the take");
+        }
+
         // ---------------------------------------------------------------- clicks
 
         static (float[] L, float[] R)[] sources;

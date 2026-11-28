@@ -102,14 +102,14 @@ namespace NeoBuzz.MachineTests
         };
 
         /// <summary>The preset tests' one second of noise: the performance of <see cref="Script"/> (8 bars, the noise played over and over) and the second after bar 5 comes back (left channel).</summary>
-        public static float[] PresetRender(ParamValues v, float[] x)
+        public static float[] PresetRender(ParamValues v, float[] x, int shift = 0)
         {
             int bar = 96000, len = bar * 8;
             var l = new float[len];
             for (int i = 0; i < len; i++) l[i] = x[i % x.Length];
             var e = Engine(v);
-            var (ol, _) = Render(e, v, l, (float[])l.Clone(), ChopRig.Constant(120), 256, Script(bar));
-            var y = new float[x.Length];
+            var (ol, _) = Render(e, v, l, (float[])l.Clone(), ChopRig.Constant(120), 256, Script(bar).Select(t => new Trig(t.Sample + shift, t.Param)).ToList());
+            var y = new float[Math.Min(x.Length, 48000)];
             Array.Copy(ol, 5 * bar + 4096, y, 0, y.Length);
             return y;
         }
