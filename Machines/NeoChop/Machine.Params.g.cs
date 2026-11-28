@@ -19,7 +19,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Slice", Description = "Length of the slice that repeats (a quarter note is a beat)", MinValue = 0, MaxValue = 4, DefValue = 2)]
         public int Slice { get => Values[P.Slice]; set => Values.Set(P.Slice, value); }
 
-        [ParameterDecl(Name = "Slice feel", Description = "Straight, dotted (x1.5) or triplet (x2/3) slices", MinValue = 0, MaxValue = 2, DefValue = 0)]
+        [ParameterDecl(Name = "Slice feel", Description = "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) slices", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int SliceFeel { get => Values[P.SliceFeel]; set => Values.Set(P.SliceFeel, value); }
 
         [ParameterDecl(Name = "Repeats", Description = "Number of times the slice plays (Hold: until the note ends, or half the period when synced)", MinValue = 0, MaxValue = 16, DefValue = 3)]
@@ -52,7 +52,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Grid", Description = "Length of the slice that loops (a quarter note is a beat)", MinValue = 0, MaxValue = 4, DefValue = 1)]
         public int RepeatGrid { get => Values[P.RepeatGrid]; set => Values.Set(P.RepeatGrid, value); }
 
-        [ParameterDecl(Name = "Grid feel", Description = "Straight, dotted (x1.5) or triplet (x2/3) grid", MinValue = 0, MaxValue = 2, DefValue = 0)]
+        [ParameterDecl(Name = "Grid feel", Description = "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) grid", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int RepeatFeel { get => Values[P.RepeatFeel]; set => Values.Set(P.RepeatFeel, value); }
 
         [ParameterDecl(Name = "Variation", Description = "The chance that a loop of the slice is cut to half or a quarter of the grid (seeded)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -73,7 +73,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Retrigger grid", Description = "How often the audio jumps back (a quarter note is a beat)", MinValue = 0, MaxValue = 3, DefValue = 1)]
         public int RetrigGrid { get => Values[P.RetrigGrid]; set => Values.Set(P.RetrigGrid, value); }
 
-        [ParameterDecl(Name = "Retrigger feel", Description = "Straight, dotted (x1.5) or triplet (x2/3) grid", MinValue = 0, MaxValue = 2, DefValue = 0)]
+        [ParameterDecl(Name = "Retrigger feel", Description = "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) grid", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int RetrigFeel { get => Values[P.RetrigFeel]; set => Values.Set(P.RetrigFeel, value); }
 
         [ParameterDecl(Name = "Back to", Description = "Where each jump goes back to: the start of the current beat or of the current bar", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -88,7 +88,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Tape every", Description = "Synced: the period; the tape is stopped on its end", MinValue = 0, MaxValue = 5, DefValue = 2)]
         public int TapeEvery { get => Values[P.TapeEvery]; set => Values.Set(P.TapeEvery, value); }
 
-        [ParameterDecl(Name = "Stop sync", Description = "The stop time as a note value of the song (Free: the Stop time in ms)", MinValue = 0, MaxValue = 5, DefValue = 0)]
+        [ParameterDecl(Name = "Stop sync", Description = "The stop time as a note value of the song (Free: the Stop time in ms)", MinValue = 0, MaxValue = 10, DefValue = 0)]
         public int StopSync { get => Values[P.StopSync]; set => Values.Set(P.StopSync, value); }
 
         [ParameterDecl(Name = "Stop time", Description = "How long the slowdown to a stop takes, when Stop sync is Free", MinValue = 0, MaxValue = 1000, DefValue = 642)]
@@ -97,7 +97,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Stop curve", Description = "Shape of the slowdown: left of centre it slows early and trails off, right of centre it keeps speed and stops late", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int TapeCurve { get => Values[P.TapeCurve]; set => Values.Set(P.TapeCurve, value); }
 
-        [ParameterDecl(Name = "Start sync", Description = "The start time as a note value of the song (Free: the Start time in ms)", MinValue = 0, MaxValue = 5, DefValue = 0)]
+        [ParameterDecl(Name = "Start sync", Description = "The start time as a note value of the song (Free: the Start time in ms)", MinValue = 0, MaxValue = 10, DefValue = 0)]
         public int StartSync { get => Values[P.StartSync]; set => Values.Set(P.StartSync, value); }
 
         [ParameterDecl(Name = "Start time", Description = "How long the spin-up takes, when Start sync is Free (0: the sound returns at once)", MinValue = 0, MaxValue = 4000, DefValue = 300)]
@@ -109,7 +109,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Gate lock", Description = "Song: the steps follow the song position; Free: they run on their own at the song tempo, even when stopped", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int GateLock { get => Values[P.GateLock]; set => Values.Set(P.GateLock, value); }
 
-        [ParameterDecl(Name = "Gate rate", Description = "The length of one step (a quarter note is a beat)", MinValue = 0, MaxValue = 4, DefValue = 2)]
+        [ParameterDecl(Name = "Gate rate", Description = "The length of one step (a quarter note is a beat; Free: Gate Hz steps a second, whatever the tempo)", MinValue = 0, MaxValue = 10, DefValue = 2)]
         public int GateRate { get => Values[P.GateRate]; set => Values.Set(P.GateRate, value); }
 
         [ParameterDecl(Name = "Gate attack", Description = "How long a step takes to open", MinValue = 0, MaxValue = 1000, DefValue = 199)]
@@ -175,7 +175,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Pan", Description = "The auto-pan: on or off", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int PanOn { get => Values[P.PanOn]; set => Values.Set(P.PanOn, value); }
 
-        [ParameterDecl(Name = "Pan sync", Description = "The pan cycle as a length in the song (Free: the Pan rate in Hz)", MinValue = 0, MaxValue = 8, DefValue = 3)]
+        [ParameterDecl(Name = "Pan sync", Description = "The pan cycle as a length in the song (Free: the Pan rate in Hz)", MinValue = 0, MaxValue = 10, DefValue = 3)]
         public int PanSync { get => Values[P.PanSync]; set => Values.Set(P.PanSync, value); }
 
         [ParameterDecl(Name = "Pan rate", Description = "Cycles per second, when Pan sync is Free", MinValue = 0, MaxValue = 1000, DefValue = 500)]
@@ -201,6 +201,21 @@ namespace NeoBuzz.Chop
 
         [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
+
+        [ParameterDecl(Name = "Stop feel", Description = "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Stop sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int StopFeel { get => Values[P.StopFeel]; set => Values.Set(P.StopFeel, value); }
+
+        [ParameterDecl(Name = "Start feel", Description = "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Start sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int StartFeel { get => Values[P.StartFeel]; set => Values.Set(P.StartFeel, value); }
+
+        [ParameterDecl(Name = "Gate feel", Description = "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with a synced Gate rate)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int GateFeel { get => Values[P.GateFeel]; set => Values.Set(P.GateFeel, value); }
+
+        [ParameterDecl(Name = "Gate Hz", Description = "Steps a second when Gate rate is Free", MinValue = 0, MaxValue = 1000, DefValue = 705)]
+        public int GateHz { get => Values[P.GateHz]; set => Values.Set(P.GateHz, value); }
+
+        [ParameterDecl(Name = "Pan feel", Description = "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Pan sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int PanFeel { get => Values[P.PanFeel]; set => Values.Set(P.PanFeel, value); }
 
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);

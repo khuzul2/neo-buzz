@@ -16,6 +16,9 @@ namespace NeoBuzz.Chop
     [MachineDecl(Name = "Neo Chop", ShortName = "Chop", Author = "neo-buzz", MaxTracks = 1, InputCount = 1, OutputCount = 1)]
     public partial class NeoChopMachine : NeoMachineBase, IBuzzMachine, INoteCapable, INoteReceiver
     {
+        // State version 1 (SYN1b, tempo sync): see ChopMigrations.
+        internal override StateMigrations Migrations => ChopMigrations.Chain;
+
         readonly float[] left = new float[ChopEngine.MaxBlock], right = new float[ChopEngine.MaxBlock];
         int rate;
 

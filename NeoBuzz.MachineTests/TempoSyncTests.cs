@@ -331,7 +331,7 @@ namespace NeoBuzz.MachineTests
                 ("Neo Wave", "LFO1 sync", 11, NeoBuzz.Wave.Params.Table[NeoBuzz.Wave.P.L1Sync]), ("Neo Wave", "LFO2 sync", 11, NeoBuzz.Wave.Params.Table[NeoBuzz.Wave.P.L2Sync]),
                 ("Neo Ensemble", "Sync", 13, NeoBuzz.Ensemble.Params.Table[NeoBuzz.Ensemble.P.Sync]), ("Neo Filter", "LFO sync", 18, NeoBuzz.Filter.Params.Table[NeoBuzz.Filter.P.LfoSync]),
             };
-            Assert.That(LegacyChoiceSpans.SyncPins.Length, Is.EqualTo(expected.Length));
+            Assert.That(LegacyChoiceSpans.SyncPins.Length, Is.GreaterThanOrEqualTo(expected.Length), "SYN1b adds its own (Syn1bTempoSyncTests)");
             foreach (var (machine, name, oldMax, def) in expected)
             {
                 Assert.That(def.Name, Is.EqualTo(name), "the parameter's own name is what the modulator and the MIDI map see");

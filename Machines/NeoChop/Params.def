@@ -2,6 +2,13 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoChop
 namespace NeoBuzz.Chop
 class NeoChopMachine
+timing Slice feel=SliceFeel
+timing RepeatGrid feel=RepeatFeel
+timing RetrigGrid feel=RetrigFeel
+timing StopSync feel=StopFeel rate=StopTime
+timing StartSync feel=StartFeel rate=StartTime
+timing GateRate feel=GateFeel rate=GateHz unit=hz
+timing PanSync feel=PanFeel rate=PanRate unit=hz
 tracks 1
 summary Cuts up the audio on a track in time with the song: Stutter (repeats the last slice with pitch, decay and filter per repeat), Repeat (a bar-end loop of a grid slice, with chance and variation), Retrigger (jumps back to the start of the beat or bar on a grid), Tape stop and start, a 16-step Gate and an Auto-pan. The four cutting modes start in sync with the song, from a note (a note wire or the track's own note column) or both; the Gate and the Pan lock to the song or run free. Mix and Amount; every cut is crossfaded. Use it for stutters, glitches, drum fills, bar-end repeats, tape stops, trance-style gating and wide panning.
 
@@ -18,8 +25,8 @@ StutterEvery    "Stutter every"      0 5 2       enum 1_beat 2_beats 1_bar 2_bar
 Slice           "Slice"              0 4 2       enum 1/4 1/8 1/16 1/32 1/64                  | Length of the slice that repeats (a quarter note is a beat)
     how Sets the note value of the repeated slice.
     sound Long slices repeat a piece of the groove, short ones turn into a buzz.
-SliceFeel       "Slice feel"         0 2 0       enum Straight Dotted Triplet                 | Straight, dotted (x1.5) or triplet (x2/3) slices
-    how Makes the slice straight, dotted or triplet.
+SliceFeel       "Slice feel"         0 3 0       enum Straight Dotted Triplet Quintuplet      | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) slices
+    how Makes the slice straight, dotted, triplet or quintuplet.
     sound Dotted slices lilt, triplet slices roll.
 Repeats         "Repeats"            0 16 3      enum 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 Hold | Number of times the slice plays (Hold: until the note ends, or half the period when synced)
     how Sets how many times the slice plays, or Hold for as long as the note is down.
@@ -52,7 +59,7 @@ RepeatLength    "Length"             0 6 2       enum 1/16 1/8 1/4 1/2 1_bar 2_b
 RepeatGrid      "Grid"               0 4 1       enum 1/4 1/8 1/16 1/32 1/64                  | Length of the slice that loops (a quarter note is a beat)
     how Sets the note value of the looped slice.
     sound Coarse grids loop a piece of the groove, fine grids buzz.
-RepeatFeel      "Grid feel"          0 2 0       enum Straight Dotted Triplet                 | Straight, dotted (x1.5) or triplet (x2/3) grid
+RepeatFeel      "Grid feel"          0 3 0       enum Straight Dotted Triplet Quintuplet      | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) grid
     how Makes the grid straight, dotted or triplet.
     sound Dotted lilts, triplet rolls.
 Variation       "Variation"          0 1000 0    pct                                          | The chance that a loop of the slice is cut to half or a quarter of the grid (seeded)
@@ -74,7 +81,7 @@ RetrigLength    "Retrigger length"   0 6 3       enum 1/16 1/8 1/4 1/2 1_bar 2_b
 RetrigGrid      "Retrigger grid"     0 3 1       enum 1/4 1/8 1/16 1/32                       | How often the audio jumps back (a quarter note is a beat)
     how Sets the note value between jumps.
     sound Fine grids stammer, coarse ones loop.
-RetrigFeel      "Retrigger feel"     0 2 0       enum Straight Dotted Triplet                 | Straight, dotted (x1.5) or triplet (x2/3) grid
+RetrigFeel      "Retrigger feel"     0 3 0       enum Straight Dotted Triplet Quintuplet      | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) grid
     how Makes the jumps straight, dotted or triplet.
     sound Dotted lilts, triplet rolls.
 RetrigBack      "Back to"            0 1 0       enum Beat Bar                                | Where each jump goes back to: the start of the current beat or of the current bar
@@ -90,7 +97,7 @@ TapeTrig        "Tape trigger"       0 2 0       enum Synced Note Both          
 TapeEvery       "Tape every"         0 5 2       enum 1_beat 2_beats 1_bar 2_bars 4_bars 8_bars | Synced: the period; the tape is stopped on its end
     how Sets how often a synced tape stop happens.
     sound Every 4 bars gives a stop at the end of a phrase.
-StopSync        "Stop sync"          0 5 0       enum Free 1/16 1/8 1/4 1/2 1_bar             | The stop time as a note value of the song (Free: the Stop time in ms)
+StopSync        "Stop sync"          0 10 0      enum Free 1/16 1/8 1/4 1/2 1_bar 1/32 1/64 2_bars 4_bars 8_bars | The stop time as a note value of the song (Free: the Stop time in ms)
     how Sets whether the stop time is in milliseconds or in note values.
     sound Synced stops always last the same part of the beat.
 StopTime        "Stop time"          0 1000 642  exp 20 4000 ms 0                             | How long the slowdown to a stop takes, when Stop sync is Free
@@ -99,7 +106,7 @@ StopTime        "Stop time"          0 1000 642  exp 20 4000 ms 0               
 TapeCurve       "Stop curve"         0 2000 1000 bip                                          | Shape of the slowdown: left of centre it slows early and trails off, right of centre it keeps speed and stops late
     how Bends the slowdown.
     sound Left slows early and drags, right keeps going and then drops.
-StartSync       "Start sync"         0 5 0       enum Free 1/16 1/8 1/4 1/2 1_bar             | The start time as a note value of the song (Free: the Start time in ms)
+StartSync       "Start sync"         0 10 0      enum Free 1/16 1/8 1/4 1/2 1_bar 1/32 1/64 2_bars 4_bars 8_bars | The start time as a note value of the song (Free: the Start time in ms)
     how Sets whether the start time is in milliseconds or in note values.
     sound Synced starts always last the same part of the beat.
 StartTime       "Start time"         0 4000 300  lin 0 4000 ms 0                              | How long the spin-up takes, when Start sync is Free (0: the sound returns at once)
@@ -112,8 +119,8 @@ GateOn          "Gate"               0 1 0       switch                         
 GateLock        "Gate lock"          0 1 0       enum Song Free                               | Song: the steps follow the song position; Free: they run on their own at the song tempo, even when stopped
     how Chooses whether the gate follows the song or runs free.
     sound Song keeps the gate on the grid; Free lets it drift against the beat.
-GateRate        "Gate rate"          0 4 2       enum 1/4 1/8 1/16 1/32 1/64                  | The length of one step (a quarter note is a beat)
-    how Sets the note value of one step.
+GateRate        "Gate rate"          0 10 2      enum 1/4 1/8 1/16 1/32 1/64 1/2 1_bar 2_bars 4_bars 8_bars Free | The length of one step (a quarter note is a beat; Free: Gate Hz steps a second, whatever the tempo)
+    how Sets the note value of one step, from 8 bars down to 1/64, or leaves it Free to run Gate Hz steps a second.
     sound Slow rates chop out beats, fast ones turn the sound into a stutter.
 GateAttack      "Gate attack"        0 1000 199  exp 2 200 ms 1                               | How long a step takes to open
     how Sets how softly the gate opens.
@@ -179,7 +186,7 @@ group Pan
 PanOn           "Pan"                0 1 0       switch                                       | The auto-pan: on or off
     how Turns the auto-pan on or off.
     sound On, the sound swings between left and right.
-PanSync         "Pan sync"           0 8 3       enum Free 1/16 1/8 1/4 1/2 1_bar 2_bars 4_bars 8_bars | The pan cycle as a length in the song (Free: the Pan rate in Hz)
+PanSync         "Pan sync"           0 10 3      enum Free 1/16 1/8 1/4 1/2 1_bar 2_bars 4_bars 8_bars 1/32 1/64 | The pan cycle as a length in the song (Free: the Pan rate in Hz)
     how Sets whether the pan follows a note length of the song or runs in Hz.
     sound Synced pans lock to the beat, Free pans drift.
 PanRate         "Pan rate"           0 1000 500  exp 0.05 20 Hz 2                             | Cycles per second, when Pan sync is Free
@@ -207,3 +214,24 @@ Mix             "Mix"                0 1000 1000 pct                            
 Amount          "Amount"             0 1000 500  lin 0 200 % 0                                | Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated
     how Scales the stutter pitch, decay and filter, the repeat chance and the depth of the gate and the pan together.
     sound Turn it down to fade the chopping out without changing its rhythm, up to push it harder; at 0 the sound is clean.
+
+# Tempo sync (state version 1, SYN1b): a Feel for the tape's stop and start and the pan, and a Gate Hz and Feel for the gate (its rate list gained Free).
+# Appended: older songs and presets are Straight, and the gate rate they saved is a note value.
+group Tape
+StopFeel        "Stop feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Stop sync)
+    how Stretches a synced stop time to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern.
+StartFeel       "Start feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Start sync)
+    how Stretches a synced start time to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern.
+group Gate
+GateFeel        "Gate feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with a synced Gate rate)
+    how Stretches a synced step to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern.
+GateHz          "Gate Hz"            0 1000 705  exp 0.1 50 Hz 2                             | Steps a second when Gate rate is Free
+    how Sets how many gate steps play each second when Gate rate is Free; it ignores the song's tempo and runs on its own clock.
+    sound Slow rates chop out long pieces of sound, fast ones turn it into a buzz.
+group Pan
+PanFeel         "Pan feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Pan sync)
+    how Stretches a synced pan cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern.

@@ -102,16 +102,17 @@
    "name": "Slice feel",
    "group": "Stutter",
    "min": 0,
-   "max": 2,
+   "max": 3,
    "default": 0,
    "kind": "enum",
    "choices": [
     "Straight",
     "Dotted",
-    "Triplet"
+    "Triplet",
+    "Quintuplet"
    ],
-   "description": "Straight, dotted (x1.5) or triplet (x2/3) slices",
-   "how": "Makes the slice straight, dotted or triplet.",
+   "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) slices",
+   "how": "Makes the slice straight, dotted, triplet or quintuplet.",
    "sound": "Dotted slices lilt, triplet slices roll."
   },
   {
@@ -314,15 +315,16 @@
    "name": "Grid feel",
    "group": "Repeat",
    "min": 0,
-   "max": 2,
+   "max": 3,
    "default": 0,
    "kind": "enum",
    "choices": [
     "Straight",
     "Dotted",
-    "Triplet"
+    "Triplet",
+    "Quintuplet"
    ],
-   "description": "Straight, dotted (x1.5) or triplet (x2/3) grid",
+   "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) grid",
    "how": "Makes the grid straight, dotted or triplet.",
    "sound": "Dotted lilts, triplet rolls."
   },
@@ -443,15 +445,16 @@
    "name": "Retrigger feel",
    "group": "Retrigger",
    "min": 0,
-   "max": 2,
+   "max": 3,
    "default": 0,
    "kind": "enum",
    "choices": [
     "Straight",
     "Dotted",
-    "Triplet"
+    "Triplet",
+    "Quintuplet"
    ],
-   "description": "Straight, dotted (x1.5) or triplet (x2/3) grid",
+   "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) grid",
    "how": "Makes the jumps straight, dotted or triplet.",
    "sound": "Dotted lilts, triplet rolls."
   },
@@ -534,7 +537,7 @@
    "name": "Stop sync",
    "group": "Tape",
    "min": 0,
-   "max": 5,
+   "max": 10,
    "default": 0,
    "kind": "enum",
    "choices": [
@@ -543,7 +546,12 @@
     "1/8",
     "1/4",
     "1/2",
-    "1 bar"
+    "1 bar",
+    "1/32",
+    "1/64",
+    "2 bars",
+    "4 bars",
+    "8 bars"
    ],
    "description": "The stop time as a note value of the song (Free: the Stop time in ms)",
    "how": "Sets whether the stop time is in milliseconds or in note values.",
@@ -585,7 +593,7 @@
    "name": "Start sync",
    "group": "Tape",
    "min": 0,
-   "max": 5,
+   "max": 10,
    "default": 0,
    "kind": "enum",
    "choices": [
@@ -594,7 +602,12 @@
     "1/8",
     "1/4",
     "1/2",
-    "1 bar"
+    "1 bar",
+    "1/32",
+    "1/64",
+    "2 bars",
+    "4 bars",
+    "8 bars"
    ],
    "description": "The start time as a note value of the song (Free: the Start time in ms)",
    "how": "Sets whether the start time is in milliseconds or in note values.",
@@ -656,7 +669,7 @@
    "name": "Gate rate",
    "group": "Gate",
    "min": 0,
-   "max": 4,
+   "max": 10,
    "default": 2,
    "kind": "enum",
    "choices": [
@@ -664,10 +677,16 @@
     "1/8",
     "1/16",
     "1/32",
-    "1/64"
+    "1/64",
+    "1/2",
+    "1 bar",
+    "2 bars",
+    "4 bars",
+    "8 bars",
+    "Free"
    ],
-   "description": "The length of one step (a quarter note is a beat)",
-   "how": "Sets the note value of one step.",
+   "description": "The length of one step (a quarter note is a beat; Free: Gate Hz steps a second, whatever the tempo)",
+   "how": "Sets the note value of one step, from 8 bars down to 1/64, or leaves it Free to run Gate Hz steps a second.",
    "sound": "Slow rates chop out beats, fast ones turn the sound into a stutter."
   },
   {
@@ -1043,7 +1062,7 @@
    "name": "Pan sync",
    "group": "Pan",
    "min": 0,
-   "max": 8,
+   "max": 10,
    "default": 3,
    "kind": "enum",
    "choices": [
@@ -1055,7 +1074,9 @@
     "1 bar",
     "2 bars",
     "4 bars",
-    "8 bars"
+    "8 bars",
+    "1/32",
+    "1/64"
    ],
    "description": "The pan cycle as a length in the song (Free: the Pan rate in Hz)",
    "how": "Sets whether the pan follows a note length of the song or runs in Hz.",
@@ -1187,6 +1208,139 @@
    "description": "Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated",
    "how": "Scales the stutter pitch, decay and filter, the repeat chance and the depth of the gate and the pan together.",
    "sound": "Turn it down to fade the chopping out without changing its rhythm, up to push it harder; at 0 the sound is clean."
+  },
+  {
+   "index": 65,
+   "id": "StopFeel",
+   "name": "Stop feel",
+   "group": "Tape",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Stop sync)",
+   "how": "Stretches a synced stop time to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern."
+  },
+  {
+   "index": 66,
+   "id": "StartFeel",
+   "name": "Start feel",
+   "group": "Tape",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Start sync)",
+   "how": "Stretches a synced start time to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern."
+  },
+  {
+   "index": 67,
+   "id": "GateFeel",
+   "name": "Gate feel",
+   "group": "Gate",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with a synced Gate rate)",
+   "how": "Stretches a synced step to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern."
+  },
+  {
+   "index": 68,
+   "id": "GateHz",
+   "name": "Gate Hz",
+   "group": "Gate",
+   "min": 0,
+   "max": 1000,
+   "default": 705,
+   "kind": "exp",
+   "a": 0.1,
+   "b": 50.0,
+   "unit": "Hz",
+   "description": "Steps a second when Gate rate is Free",
+   "how": "Sets how many gate steps play each second when Gate rate is Free; it ignores the song's tempo and runs on its own clock.",
+   "sound": "Slow rates chop out long pieces of sound, fast ones turn it into a buzz."
+  },
+  {
+   "index": 69,
+   "id": "PanFeel",
+   "name": "Pan feel",
+   "group": "Pan",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Pan sync)",
+   "how": "Stretches a synced pan cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern."
+  }
+ ],
+ "timings": [
+  {
+   "division": "Slice",
+   "feel": "Slice feel",
+   "unit": "time"
+  },
+  {
+   "division": "Grid",
+   "feel": "Grid feel",
+   "unit": "time"
+  },
+  {
+   "division": "Retrigger grid",
+   "feel": "Retrigger feel",
+   "unit": "time"
+  },
+  {
+   "division": "Stop sync",
+   "feel": "Stop feel",
+   "rate": "Stop time",
+   "unit": "time"
+  },
+  {
+   "division": "Start sync",
+   "feel": "Start feel",
+   "rate": "Start time",
+   "unit": "time"
+  },
+  {
+   "division": "Gate rate",
+   "feel": "Gate feel",
+   "rate": "Gate Hz",
+   "unit": "hz"
+  },
+  {
+   "division": "Pan sync",
+   "feel": "Pan feel",
+   "rate": "Pan rate",
+   "unit": "hz"
   }
  ]
 }

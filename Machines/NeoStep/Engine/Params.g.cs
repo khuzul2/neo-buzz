@@ -46,7 +46,9 @@ namespace NeoBuzz.StepMachine
         public const int S30 = 35;
         public const int S31 = 36;
         public const int S32 = 37;
-        public const int Count = 38;
+        public const int Feel = 38;
+        public const int FreeMs = 39;
+        public const int Count = 40;
     }
 
     internal static class Params
@@ -57,7 +59,7 @@ namespace NeoBuzz.StepMachine
         public static readonly ParamDef[] Table =
         {
             new ParamDef(P.Steps, "steps", "Steps", 1, 32, 8, MapKind.Int, a: 0, b: 0, group: "Pattern", description: "How many steps the pattern has (1 … 32)", how: "Sets how many steps the pattern runs before it repeats, from 1 to 32.", sound: "Different step counts against the song's bars make the pattern shift against the beat."),
-            new ParamDef(P.Rate, "rate", "Rate", 0, 8, 4, MapKind.Enum, names: new[] { "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 dotted", "1/4 dotted", "1/8 dotted", "1/16 dotted" }, group: "Pattern", description: "How long each step lasts at the song's tempo", how: "Sets how long each step lasts, from 1/2 down to 1/32, straight or dotted.", sound: "Faster rates make a busier pattern; dotted rates lilt against the beat."),
+            new ParamDef(P.Rate, "rate", "Rate", 0, 14, 4, MapKind.Enum, names: new[] { "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 dotted", "1/4 dotted", "1/8 dotted", "1/16 dotted", "1/64", "1 bar", "2 bars", "4 bars", "8 bars", "Free" }, group: "Pattern", description: "How long each step lasts at the song's tempo (Free: the Free time)", how: "Sets how long each step lasts, from 8 bars down to 1/64, or leaves it Free to use the Free time in milliseconds.", sound: "Faster rates make a busier pattern; dotted rates lilt against the beat; long steps make slow, evolving movement."),
             new ParamDef(P.Glide, "glide", "Glide", 0, 1000, 0, MapKind.Percent, group: "Pattern", description: "How much of each step is spent gliding to its level", how: "Glides from one step's level to the next over up to a whole step.", sound: "At 0 % the steps jump; higher values slide between them like a ramp."),
             new ParamDef(P.Random, "random", "Random", 0, 1000, 0, MapKind.Percent, group: "Pattern", description: "Blends each step toward a random level", how: "Mixes each step's level toward a fresh random level, by this amount.", sound: "At 0 % the pattern repeats exactly; at 100 % every step is random."),
             new ParamDef(P.Swing, "swing", "Swing", 0, 750, 0, MapKind.Percent, group: "Pattern", description: "Delays every second step by up to 75 % of a step", how: "Delays every second step, up to three quarters of a step.", sound: "The pattern gets a shuffled, off-beat feel."),
@@ -94,6 +96,8 @@ namespace NeoBuzz.StepMachine
             new ParamDef(P.S30, "step_30", "Step 30", 0, 1000, 0, MapKind.Percent, group: "Levels", description: "Level of step 30, 0 … 100 %", how: "Sets the level of step 30, from 0 to 100 %.", sound: "The targets move to this level while step 30 plays."),
             new ParamDef(P.S31, "step_31", "Step 31", 0, 1000, 625, MapKind.Percent, group: "Levels", description: "Level of step 31, 0 … 100 %", how: "Sets the level of step 31, from 0 to 100 %.", sound: "The targets move to this level while step 31 plays."),
             new ParamDef(P.S32, "step_32", "Step 32", 0, 1000, 375, MapKind.Percent, group: "Levels", description: "Level of step 32, 0 … 100 %", how: "Sets the level of step 32, from 0 to 100 %.", sound: "The targets move to this level while step 32 plays."),
+            new ParamDef(P.Feel, "feel", "Feel", 0, 3, 0, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "Pattern", description: "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) steps", how: "Stretches every synced step to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the Rate is synced.", sound: "Dotted, triplet and quintuplet steps give the pattern an off-grid, lilting pulse against the beat."),
+            new ParamDef(P.FreeMs, "free_ms", "Free time", 0, 1000, 422, MapKind.Exp, a: 10, b: 4000, unit: "ms", digits: 0, group: "Pattern", description: "The length of a step in milliseconds when Rate is Free (10 ... 4000)", how: "Sets the step length in milliseconds, from 10 to 4000, when Rate is Free; it ignores the song's tempo.", sound: "Short times run a fast pattern, long ones a slow drift, whatever the tempo."),
         };
     }
 }

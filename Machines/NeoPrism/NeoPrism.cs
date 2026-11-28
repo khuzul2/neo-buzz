@@ -17,6 +17,9 @@ namespace NeoBuzz.Prism
     [MachineDecl(Name = "Neo Prism", ShortName = "Prism", Author = "neo-buzz", MaxTracks = 1, InputCount = 1, OutputCount = 1)]
     public partial class NeoPrismMachine : NeoMachineBase, IBuzzMachine, INoteCapable, INoteReceiver
     {
+        // State version 1 (SYN1b, tempo sync): see PrismMigrations.
+        internal override StateMigrations Migrations => PrismMigrations.Chain;
+
         readonly float[] left = new float[PrismEngine.MaxBlock], right = new float[PrismEngine.MaxBlock];
         int rate;
         int quietBlocks;

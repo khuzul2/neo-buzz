@@ -81,18 +81,31 @@ namespace NeoBuzz.DyeEssence
         };
 
         /// <summary>
-        /// Neo Filter's table with Type's range as it was before the Vowel type (0 ... 6). A slot stores a generic value that
-        /// <see cref="Map"/> spreads over the engine parameter's minimum, default and maximum, so a longer Type list would move
-        /// every stored Type above the middle to another filter in songs and presets that exist. Vowel is not offered here.
+        /// Neo Filter's table with Type's range as it was before the Vowel type (0 ... 6) and LFO sync's as it was before SYN1's 1/64 (0 ... 18). A slot
+        /// stores a generic value that <see cref="Map"/> spreads over the engine parameter's minimum, default and maximum, so a longer list would move
+        /// every stored choice above the middle to another one in songs and presets that exist. Vowel and 1/64 are not offered here.
         /// </summary>
-        static ParamDef[] MakeFilterTable()
+        static ParamDef[] MakeFilterTable() => Pinned("Neo Filter", NeoBuzz.Filter.Params.Table, NeoBuzz.Filter.P.Type, NeoBuzz.Filter.P.LfoSync);
+
+        /// <summary>
+        /// Neo Delay's table with Sync and Feel as they were before SYN1 (Sync 0 ... 8, Feel 0 ... 2): the rack stores generic values that
+        /// <see cref="Map"/> spreads over each parameter's range, so the grown lists (4 and 8 bars, Quintuplet) would move every stored Sync and Feel
+        /// of a Delay slot above the middle. The new divisions are not offered here (SYN1b).
+        /// </summary>
+        static ParamDef[] MakeDelayTable() => Pinned("Neo Delay", NeoBuzz.Delay.Params.Table, NeoBuzz.Delay.P.Sync, NeoBuzz.Delay.P.Feel);
+
+        /// <summary>A copy of a machine's table in which the listed choice parameters end at the last choice <see cref="LegacyChoiceSpans"/> records for them.</summary>
+        static ParamDef[] Pinned(string machine, ParamDef[] source, params int[] indexes)
         {
-            var t = (ParamDef[])NeoBuzz.Filter.Params.Table.Clone();
-            var d = t[NeoBuzz.Filter.P.Type];
-            const int Max = 6;
-            var names = new string[Max + 1];
-            Array.Copy(d.Names, names, names.Length);
-            t[NeoBuzz.Filter.P.Type] = new ParamDef(d.Index, d.Id, d.Name, d.Min, Max, d.Default, d.Kind, d.A, d.B, d.Exponent, d.Unit, d.Digits, names, d.Flag, d.Group, d.Description, d.How, d.Sound, d.Detent, d.FormerNames);
+            var t = (ParamDef[])source.Clone();
+            foreach (int i in indexes)
+            {
+                var d = t[i];
+                int max = LegacyChoiceSpans.OldMax(machine, d.Name) ?? d.Max;
+                var names = new string[max - d.Min + 1];
+                Array.Copy(d.Names, names, names.Length);
+                t[i] = new ParamDef(d.Index, d.Id, d.Name, d.Min, max, d.Default, d.Kind, d.A, d.B, d.Exponent, d.Unit, d.Digits, names, d.Flag, d.Group, d.Description, d.How, d.Sound, d.Detent, d.FormerNames);
+            }
             return t;
         }
 
@@ -133,7 +146,7 @@ namespace NeoBuzz.DyeEssence
                 F(NeoBuzz.Clipper.P.Xo1, "Crossover 1"), F(NeoBuzz.Clipper.P.Xo2, "Crossover 2"), F(NeoBuzz.Clipper.P.Stereo, "Stereo"),
                 F(NeoBuzz.Clipper.P.Output, "Output"),
             });
-            list[(int)FxType.Delay] = new FxTypeInfo(FxType.Delay, "Delay", NeoBuzz.Delay.Params.Table, new[]
+            list[(int)FxType.Delay] = new FxTypeInfo(FxType.Delay, "Delay", MakeDelayTable(), new[]
             {
                 F(NeoBuzz.Delay.P.Mode, "Mode"), F(NeoBuzz.Delay.P.Sync, "Sync"), F(NeoBuzz.Delay.P.Feel, "Feel"),
                 F(NeoBuzz.Delay.P.Time, "Time"), F(NeoBuzz.Delay.P.Offset, "Offset"), F(NeoBuzz.Delay.P.Feedback, "Feedback"),

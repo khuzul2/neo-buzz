@@ -57,6 +57,7 @@ ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.Sync, Feel = P.Feel,
 ParamTempoTime.Create(ctx, new TempoTimeSpec { Mode = P.Sync, Division = P.Rate, Feel = P.Feel, Rate = P.FreeMs, MaxSeconds = 2 });
 ```
 
+- A timing with no value of its own (`Rate = -1`: Neo Prism's delay, whose Free leaves its own times alone and whose Sync rounds them to a note) shows a division drop-down where the knob would be: "Free" or the divisions longest first, with the Feel picker beside it.
 - `Hz = true` for a rate in Hz (an LFO), otherwise the synced and free values read as times. `MaxSeconds` is the longest time the machine runs (0: none). `RateLabel` names the knob.
 - What it shows and writes is decided in `Machines/NeoBuzz.Editor/Core/TimingModel.cs`, with no window, and tested there: an old inline entry (`1/16T`) reads as 1/16 + Triplet, picking another division keeps that Feel, setting a Feel first turns the entry into its plain division so the two never multiply, and picking Sync goes back to the last division.
 

@@ -7,8 +7,10 @@ NeoBuzz.Arp	1	51	a3aa2d0b65b30cae
 NeoBuzz.AudioToMidi	0	40	f026429bd83d63bf
 NeoBuzz.Chip	0	41	5a6f97f568d7fa03
 NeoBuzz.Chip	1	42	eea71a6218c453fd
+NeoBuzz.Chip	2	52	4223f2035c9e0423
 NeoBuzz.Chord	0	23	59bb134d4b8604b5
 NeoBuzz.Chop	0	65	ac447eb70d3c1218
+NeoBuzz.Chop	1	70	db1e3631e0ebcd90
 NeoBuzz.Clipper	0	15	70d4b85d1bfad1fc
 NeoBuzz.Comp	0	16	45efdd9ad3e0f78b
 NeoBuzz.DeEsser	0	13	c0c0dfc6900f468a
@@ -19,6 +21,7 @@ NeoBuzz.Drive	0	11	4cb09c6eac994811
 NeoBuzz.Drive	1	12	cd6b54d3ab044f91
 NeoBuzz.Drums	0	67	ba7b50d1fbac9875
 NeoBuzz.DyeEssence	0	484	e435b17e73234109
+NeoBuzz.DyeEssence	1	490	600b974b092cb3fa
 NeoBuzz.Ensemble	0	14	dec55f5b282bf26e
 NeoBuzz.Ensemble	1	16	c8549a24c745775d
 NeoBuzz.EnvelopeMachine	0	9	730fc5b21a44391c
@@ -73,6 +76,7 @@ NeoBuzz.Scope	0	11	518994d8cbae37f0
 NeoBuzz.Space	0	11	6f810c41bf800d26
 NeoBuzz.Spectral	0	14	58894f78c44e8620
 NeoBuzz.StepMachine	0	38	bf0ec39eea1e2034
+NeoBuzz.StepMachine	1	40	7f96d1a734b69fb8
 NeoBuzz.Strip	0	38	bd2c4b3527061794
 NeoBuzz.Tape	0	15	c5adae7711a8f902
 NeoBuzz.Transient	0	17	03b3ae017f04a5a7
@@ -84,3 +88,4 @@ NeoBuzz.VoiceToMidi	0	91	9871503cf4670345
 NeoBuzz.Wave	0	83	744dec7ce1d8d67c
 NeoBuzz.Wave	1	85	4b9ff63f4793cff7
 NeoBuzz.Prism	0	27	58a0b9f7dfee3eda
+NeoBuzz.Prism	1	29	9b8a046bf24d640b

@@ -30,6 +30,8 @@
         <Parameter Name="FFT size" Group="1" Index="24" Track="0" Value="2" />
         <Parameter Name="Mix" Group="1" Index="25" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="26" Track="0" Value="500" />
+        <Parameter Name="Scramble feel" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Delay feel" Group="1" Index="28" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>At the start of every bar the spectrum is caught and held for the whole bar, so whatever was playing turns into a steady, endless chord that steps to the next one on the bar line.</Comment>
@@ -65,6 +67,8 @@
         <Parameter Name="FFT size" Group="1" Index="24" Track="0" Value="2" />
         <Parameter Name="Mix" Group="1" Index="25" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="26" Track="0" Value="500" />
+        <Parameter Name="Scramble feel" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Delay feel" Group="1" Index="28" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>Every frequency's level follows the sound over almost two seconds: attacks soften into swells and every note leaves a long, ghostly tail behind it.</Comment>
@@ -100,6 +104,8 @@
         <Parameter Name="FFT size" Group="1" Index="24" Track="0" Value="2" />
         <Parameter Name="Mix" Group="1" Index="25" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="26" Track="0" Value="500" />
+        <Parameter Name="Scramble feel" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Delay feel" Group="1" Index="28" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>Seven in ten of the bins in each narrow band swap places, and the shuffle changes on every eighth note: the tone stays roughly where it is but breaks into a grainy, stepping glitch in time with the song.</Comment>
@@ -135,6 +141,8 @@
         <Parameter Name="FFT size" Group="1" Index="24" Track="0" Value="2" />
         <Parameter Name="Mix" Group="1" Index="25" Track="0" Value="600" />
         <Parameter Name="Amount" Group="1" Index="26" Track="0" Value="500" />
+        <Parameter Name="Scramble feel" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Delay feel" Group="1" Index="28" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>Everything is shifted an octave up, smeared a little and sent through a dark 180 ms spectral echo that repeats, so each note blooms into a high, shimmering halo mixed in with the original.</Comment>
@@ -170,6 +178,8 @@
         <Parameter Name="FFT size" Group="1" Index="24" Track="0" Value="2" />
         <Parameter Name="Mix" Group="1" Index="25" Track="0" Value="700" />
         <Parameter Name="Amount" Group="1" Index="26" Track="0" Value="500" />
+        <Parameter Name="Scramble feel" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Delay feel" Group="1" Index="28" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>Every partial moves down a fifth while the broad spectral envelope stays put, so voices and instruments keep their body instead of turning into a growl; the shifted sound sits under the dry one.</Comment>
@@ -205,6 +215,8 @@
         <Parameter Name="FFT size" Group="1" Index="24" Track="0" Value="2" />
         <Parameter Name="Mix" Group="1" Index="25" Track="0" Value="700" />
         <Parameter Name="Amount" Group="1" Index="26" Track="0" Value="500" />
+        <Parameter Name="Scramble feel" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Delay feel" Group="1" Index="28" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>The lows come back after 30 ms and the highs after 600 ms, over and over with a darker tail: every hit is followed by a bright echo that climbs up through the spectrum.</Comment>
@@ -240,6 +252,8 @@
         <Parameter Name="FFT size" Group="1" Index="24" Track="0" Value="2" />
         <Parameter Name="Mix" Group="1" Index="25" Track="0" Value="850" />
         <Parameter Name="Amount" Group="1" Index="26" Track="0" Value="500" />
+        <Parameter Name="Scramble feel" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Delay feel" Group="1" Index="28" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>A near four-second blur, a wide smear across frequency and a soft 120 ms echo melt any sound into a slow, wide pad with no attack and a long, even tail.</Comment>
@@ -275,6 +289,8 @@
         <Parameter Name="FFT size" Group="1" Index="24" Track="0" Value="2" />
         <Parameter Name="Mix" Group="1" Index="25" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="26" Track="0" Value="500" />
+        <Parameter Name="Scramble feel" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Delay feel" Group="1" Index="28" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>Neighbouring bins are swapped on every one of twenty shuffles a second and the whole spectrum is moved down a fourth and a bit: voices and beats turn metallic and robotic.</Comment>
