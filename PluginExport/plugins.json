@@ -150,8 +150,8 @@
   "paramCount": 18,
   "params": [
    "Mode|0|2|0|enum",
-   "Sync|0|8|4|enum",
-   "Feel|0|2|1|enum",
+   "Sync|0|10|4|enum",
+   "Feel|0|3|1|enum",
    "Time|0|10000|6959|time",
    "Offset|0|1500|500|lin",
    "Feedback|0|1980|1340|lin",
@@ -375,7 +375,7 @@
    ],
    "settle": 0.5
   },
-  "paramCount": 22,
+  "paramCount": 23,
   "params": [
    "Type|0|7|0|enum",
    "Slope|0|1|0|enum",
@@ -387,7 +387,7 @@
    "Env attack|0|1000|459|time",
    "Env release|0|1000|588|time",
    "LFO rate|0|1000|489|freq",
-   "LFO sync|0|18|0|enum",
+   "LFO sync|0|19|0|enum",
    "LFO shape|0|6|0|enum",
    "LFO depth|0|400|0|lin",
    "LFO spread|0|180|0|lin",
@@ -398,7 +398,8 @@
    "Amount|0|2000|1000|lin",
    "Vowel|0|1000|0|pct",
    "Voice|0|2|0|enum",
-   "Vowel mod|0|1000|1000|pct"
+   "Vowel mod|0|1000|1000|pct",
+   "LFO feel|0|3|0|enum"
   ],
   "latencyDependsOnParams": false
  },
@@ -963,7 +964,7 @@
    "tolerance": 0.003,
    "automationTolerance": 0.005
   },
-  "paramCount": 102,
+  "paramCount": 104,
   "params": [
    "Voice mode|0|2|0|enum",
    "Polyphony|1|16|8|int",
@@ -1024,7 +1025,7 @@
    "Mod release|0|1000|500|time",
    "LFO1 shape|0|6|0|enum",
    "LFO1 rate|0|1000|500|freq",
-   "LFO1 sync|0|11|0|enum",
+   "LFO1 sync|0|13|0|enum",
    "LFO1 retrig|0|1|1|switch",
    "LFO1 fade|0|1000|0|pow",
    "LFO2 shape|0|6|1|enum",
