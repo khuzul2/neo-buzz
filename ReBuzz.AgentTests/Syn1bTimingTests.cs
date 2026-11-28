@@ -30,7 +30,7 @@ namespace ReBuzz.AgentTests
 
         static readonly (string Folder, int Timings)[] Machines =
         {
-            ("NeoStep", 1), ("NeoChip", 6), ("NeoChop", 7), ("NeoPrism", 2), ("DyeEssence", 6),
+            ("NeoStep", 1), ("NeoChip", 6), ("NeoChop", 7), ("NeoPrism", 2), ("DyeEssence", 2),
         };
 
         [Test]

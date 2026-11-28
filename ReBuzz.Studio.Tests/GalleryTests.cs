@@ -2773,14 +2773,10 @@ namespace ReBuzz.Studio.Tests
                     "Neo Prism, the Delay page in Free: the times as set, the drop-down reads Free, the Feel greyed.");
                 SyncShot("679-neo-prism-scramble-sync", "Neo Prism", "Prism 5", new[] { ("Scramble", 1), ("Scramble sync", 3), ("Scramble feel", 2) }, "Scramble",
                     "Neo Prism, the Scramble page in Sync: a triplet quarter note.");
-                SyncShot("680-dye-lfo-sync", "Dye Essence", "Dye 1", new[] { ("LFO1 sync", 5), ("LFO1 feel", 1) }, "Modulation",
-                    "Dye Essence, the Modulation page, LFO 1 in Sync: a dotted eighth.");
-                SyncShot("681-dye-lfo-free", "Dye Essence", "Dye 2", new[] { ("LFO1 sync", 0) }, "Modulation",
-                    "Dye Essence, the Modulation page, LFO 1 in Free: the rate in Hz.");
-                SyncShot("682-dye-arp-sync", "Dye Essence", "Dye 3", new[] { ("Arp mode", 1), ("Arp rate", 1), ("Arp feel", 2), ("Seq mode", 2), ("Seq rate", 2), ("Seq feel", 3) }, "Arp & Seq",
-                    "Dye Essence, the Arp & Seq page in Sync: a triplet sixteenth arpeggio and a quintuplet eighth sequence.");
-                SyncShot("683-dye-arp-free", "Dye Essence", "Dye 4", new[] { ("Arp mode", 1), ("Arp rate", 10), ("Arp free time", 422), ("Seq mode", 2), ("Seq rate", 10) }, "Arp & Seq",
-                    "Dye Essence, the Arp & Seq page in Free: the steps last a set time in ms whatever the tempo.");
+                SyncShot("680-dye-lfo-sync", "Dye Essence", "Dye 1", new[] { ("LFO1 sync", 5) }, "Modulation",
+                    "Dye Essence, the Modulation page, LFO 1 synced to an eighth (its list now runs to 1/64 and 8 bars at its end).");
+                SyncShot("682-dye-arp-sync", "Dye Essence", "Dye 3", new[] { ("Arp mode", 1), ("Arp rate", 1), ("Arp feel", 3), ("Seq mode", 2), ("Seq rate", 7), ("Seq feel", 2) }, "Arp & Seq",
+                    "Dye Essence, the Arp & Seq page: a quintuplet sixteenth arpeggio and a triplet 1/64 sequence (the rate lists run from 8 bars to 1/64, the Feel to Quintuplet).");
                 // SPC1: Neo Space's editor with a preset loaded: the room, the picture of the response with the pre-delay and the trim drawn on it,
                 // the tone and the output. The response is made in the background: the shot waits for it (Busy), then plays a few blocks.
                 void SpaceShot(string id, string machineName, int[] raws, string text)

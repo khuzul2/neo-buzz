@@ -103,4 +103,4 @@ ScrFeel         "Scramble feel"      0 3 0       enum Straight Dotted Triplet Qu
 group Spectral delay
 DelFeel         "Delay feel"         0 3 0       enum Straight Dotted Triplet Quintuplet      | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the delay sync)
     how Stretches the note both delay times are rounded to: one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
-    sound Dotted, triplet and quintuplet grids put the echoes off the beat, in a lilting pattern.
+    sound Dotted, triplet and quintuplet grids put the echoes off the beat, in a lilting rhythm.

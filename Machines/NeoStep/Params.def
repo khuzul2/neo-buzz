@@ -164,8 +164,8 @@ group Pattern
 Feel      "Feel"        0 3 0    enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) steps
     id feel
     how Stretches every synced step to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the Rate is synced.
-    sound Dotted, triplet and quintuplet steps give the pattern an off-grid, lilting pulse against the beat.
+    sound Dotted, triplet and quintuplet steps give the rhythm an off-grid, lilting pulse against the beat.
 FreeMs    "Free time"   0 1000 422 exp 10 4000 ms 0 | The length of a step in milliseconds when Rate is Free (10 ... 4000)
     id free_ms
     how Sets the step length in milliseconds, from 10 to 4000, when Rate is Free; it ignores the song's tempo.
-    sound Short times run a fast pattern, long ones a slow drift, whatever the tempo.
+    sound Short times run a fast rhythm, long ones a slow drift, whatever the tempo.

@@ -220,18 +220,18 @@ Amount          "Amount"             0 1000 500  lin 0 200 % 0                  
 group Tape
 StopFeel        "Stop feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Stop sync)
     how Stretches a synced stop time to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
-    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern.
+    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting rhythm.
 StartFeel       "Start feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Start sync)
     how Stretches a synced start time to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
-    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern.
+    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting rhythm.
 group Gate
 GateFeel        "Gate feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with a synced Gate rate)
     how Stretches a synced step to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
-    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern.
+    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting rhythm.
 GateHz          "Gate Hz"            0 1000 705  exp 0.1 50 Hz 2                             | Steps a second when Gate rate is Free
     how Sets how many gate steps play each second when Gate rate is Free; it ignores the song's tempo and runs on its own clock.
     sound Slow rates chop out long pieces of sound, fast ones turn it into a buzz.
 group Pan
 PanFeel         "Pan feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Pan sync)
     how Stretches a synced pan cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
-    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern.
+    sound Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting rhythm.

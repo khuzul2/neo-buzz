@@ -300,12 +300,10 @@ namespace NeoBuzz.DyeEssence
                 });
                 return Layout.Row(
                     Layout.Column(
-                        Layout.Row(new ParamDropdown(ctx, I(P.L1Shape), "shape", 92), Layout.Gap(6), new ParamChoice(ctx, I(P.L1Retrig), "Retrig", 30)),
+                        Layout.Row(new ParamDropdown(ctx, I(P.L1Shape), "shape", 92), Layout.Gap(4), new ParamDropdown(ctx, I(P.L1Sync), "sync", 66),
+                                   Layout.Gap(6), new ParamChoice(ctx, I(P.L1Retrig), "Retrig", 30)),
                         Layout.Gap(1, 4),
-                        Layout.Row(
-                            ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = I(P.L1Sync), Feel = P.L1Feel + l, Rate = I(P.L1Rate), Hz = true, KnobDiameter = D, Wide = true, RateLabel = "rate" }),
-                            Layout.Gap(6),
-                            Knobs(2, (I(P.L1Phase), "phase"), (I(P.L1Fade), "fade")))),
+                        Knobs(3, (I(P.L1Rate), "rate"), (I(P.L1Phase), "phase"), (I(P.L1Fade), "fade"))),
                     Layout.Gap(8),
                     view);
             }
@@ -342,7 +340,7 @@ namespace NeoBuzz.DyeEssence
             var arp = section("Arpeggiator", Layout.Column(
                 new ParamDropdown(ctx, P.ArpMode, width: 120),
                 Layout.Gap(1, 4),
-                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.ArpRate, Feel = P.ArpFeel, Rate = P.ArpFreeMs, KnobDiameter = D, Wide = true, RateLabel = "rate" }),
+                Layout.Row(new ParamDropdown(ctx, P.ArpRate, "rate", 56), Layout.Gap(4), new ParamDropdown(ctx, P.ArpFeel, "feel", 72)),
                 Layout.Gap(1, 4),
                 knobs(3, new[] { (P.ArpOct, "octaves"), (P.ArpGate, "gate"), (P.ArpSwing, "swing") }),
                 Layout.Gap(1, 2),
@@ -381,7 +379,8 @@ namespace NeoBuzz.DyeEssence
             var seq = section("Sequencer", Layout.Column(
                 Layout.Row(
                     new ParamDropdown(ctx, P.SeqMode, width: 80),
-                    Layout.Gap(8), ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.SeqRate, Feel = P.SeqFeel, Rate = P.SeqFreeMs, KnobDiameter = D, Wide = true, RateLabel = "rate" }),
+                    Layout.Gap(8), new ParamDropdown(ctx, P.SeqRate, "rate", 56),
+                    Layout.Gap(4), new ParamDropdown(ctx, P.SeqFeel, "feel", 72),
                     Layout.Gap(12), new ParamKnob(ctx, P.SeqLength, "length", D),
                     Layout.Gap(8), new ParamKnob(ctx, P.SeqSwing, "swing", D),
                     Layout.Gap(8), new ParamKnob(ctx, P.SeqSlew, "slew", D)),

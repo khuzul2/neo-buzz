@@ -1226,7 +1226,7 @@
    ],
    "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Stop sync)",
    "how": "Stretches a synced stop time to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
-   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern."
+   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting rhythm."
   },
   {
    "index": 66,
@@ -1245,7 +1245,7 @@
    ],
    "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Start sync)",
    "how": "Stretches a synced start time to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
-   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern."
+   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting rhythm."
   },
   {
    "index": 67,
@@ -1264,7 +1264,7 @@
    ],
    "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with a synced Gate rate)",
    "how": "Stretches a synced step to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
-   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern."
+   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting rhythm."
   },
   {
    "index": 68,
@@ -1299,7 +1299,7 @@
    ],
    "description": "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Pan sync)",
    "how": "Stretches a synced pan cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
-   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting pattern."
+   "sound": "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting rhythm."
   }
  ],
  "timings": [
