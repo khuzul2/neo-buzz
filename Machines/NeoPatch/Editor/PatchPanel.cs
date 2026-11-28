@@ -518,10 +518,10 @@ namespace NeoBuzz.Patch
                 var ci = info.Controls[c];
                 var map = model.MappingOf(n.Id, c);
                 bool hot = explain == (n.Id, c);
-                Text(cv, ci.Name, x0, y, 11, hot ? Palette.Text : Palette.DimText, hot);
-                string val = ControlScale.Format(ci, n.Controls[c]);
                 bool hasTiming = PatchTiming.TryGet(n.Kind, out var nt);
                 bool timingFree = !hasTiming || PatchTiming.IsFree(n);
+                if (!(hasTiming && c == nt.Sync)) Text(cv, ci.Name, x0, y, 11, hot ? Palette.Text : Palette.DimText, hot);
+                string val = ControlScale.Format(ci, n.Controls[c]);
                 if (hasTiming && c == nt.Sync)
                 {
                     TimingBlock(cv, n, nt, ref y, x0, wi, col);
