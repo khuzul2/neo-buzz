@@ -51,7 +51,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
             ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 940, 363),
             ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 679, 367),   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
-            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 880, 332),
+            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 880, 388),   // SYN1c: the shared tempo-time control for the pre-delay (332 before)
             ("Neo Analyzer", "NeoAnalyzerEditor", "neo-analyzer-editor", 1118, 398),
             ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1040, 338),   // SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
             ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1069, 343),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
