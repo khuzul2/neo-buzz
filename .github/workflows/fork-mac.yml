@@ -164,7 +164,18 @@ jobs:
       shell: bash
       env:
         SCREENSHOTS_DIR: ${{ github.workspace }}/studio-screenshots
-      run: dotnet test ReBuzz.Studio.Tests --logger "console;verbosity=normal" 2>&1 | tee studio-test.log
+      run: dotnet test ReBuzz.Studio.Tests --blame-hang-timeout 10m --blame-hang-dump-type mini --results-directory studio-blame --logger "console;verbosity=normal" 2>&1 | tee studio-test.log
+
+    # A Studio test that hangs (no test finishing for 10 minutes) is dumped and the step fails, instead of holding the runner for hours.
+    # The dump and the test sequence are kept for 7 days: dotnet-dump analyze <dump>, then clrstack -all.
+    - name: Studio hang dump
+      if: failure()
+      uses: actions/upload-artifact@v6
+      with:
+        name: studio-hang-macos
+        path: studio-blame/**
+        if-no-files-found: ignore
+        retention-days: 7
 
     - name: NeoBuzz Live.app (osx-arm64)
       if: always()
