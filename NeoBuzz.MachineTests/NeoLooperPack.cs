@@ -70,14 +70,14 @@ namespace NeoBuzz.MachineTests
             for (int i = 0; i < Length; i++) { l[i] = dl[i] + 0.45f * cl[i]; r[i] = dr[i] + 0.45f * cr[i]; }
             double peak = 1e-9;
             for (int i = 0; i < Length; i++) peak = Math.Max(peak, Math.Max(Math.Abs(l[i]), Math.Abs(r[i])));
-            float g = (float)(Math.Pow(10, -3.0 / 20) / peak);              // -3 dBFS
+            float g = (float)(Math.Pow(10, -14.0 / 20) / peak);             // -14 dBFS: the monitor and the loop (and the overdubs) add up
             for (int i = 0; i < Length; i++) { l[i] *= g; r[i] *= g; }
 
             var log = new StringBuilder();
             log.AppendLine("# Neo Looper listening pack");
             log.AppendLine();
             log.AppendLine("Source: a four-bar drum loop (Neo Drums, \"Classic — Punchy Kit\") with a four-chord loop (Neo Poly, \"Pad — Warm Strings\") under it, 120 BPM in 4/4,");
-            log.AppendLine($"played twice ({Length / Bar} bars, {Length / (double)Rate:0.0} s), at -3 dBFS peak before Neo Looper. Every file: 48 kHz, 16-bit, stereo WAV, one factory preset each.");
+            log.AppendLine($"played twice ({Length / Bar} bars, {Length / (double)Rate:0.0} s), at -14 dBFS peak before Neo Looper (the monitor, the loop and the overdubs add up, so the sum stays under full scale). Every file: 48 kHz, 16-bit, stereo WAV, one factory preset each.");
             log.AppendLine();
             log.AppendLine("Every file plays the same performance (a bar is 2.0 s; the presses are the ones a pad sends, just before the bar line; in a Sync preset each lands on the bar):");
             log.AppendLine();
