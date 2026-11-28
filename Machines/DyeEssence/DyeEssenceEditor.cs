@@ -340,7 +340,7 @@ namespace NeoBuzz.DyeEssence
             var arp = section("Arpeggiator", Layout.Column(
                 new ParamDropdown(ctx, P.ArpMode, width: 120),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamDropdown(ctx, P.ArpRate, "rate", 56), Layout.Gap(4), new ParamDropdown(ctx, P.ArpFeel, "feel", 72)),
+                Layout.Row(new ParamDropdown(ctx, P.ArpRate, "rate", 68), Layout.Gap(4), new ParamDropdown(ctx, P.ArpFeel, "feel", 96)),
                 Layout.Gap(1, 4),
                 knobs(3, new[] { (P.ArpOct, "octaves"), (P.ArpGate, "gate"), (P.ArpSwing, "swing") }),
                 Layout.Gap(1, 2),
@@ -379,8 +379,8 @@ namespace NeoBuzz.DyeEssence
             var seq = section("Sequencer", Layout.Column(
                 Layout.Row(
                     new ParamDropdown(ctx, P.SeqMode, width: 80),
-                    Layout.Gap(8), new ParamDropdown(ctx, P.SeqRate, "rate", 56),
-                    Layout.Gap(4), new ParamDropdown(ctx, P.SeqFeel, "feel", 72),
+                    Layout.Gap(8), new ParamDropdown(ctx, P.SeqRate, "rate", 68),
+                    Layout.Gap(4), new ParamDropdown(ctx, P.SeqFeel, "feel", 96),
                     Layout.Gap(12), new ParamKnob(ctx, P.SeqLength, "length", D),
                     Layout.Gap(8), new ParamKnob(ctx, P.SeqSwing, "swing", D),
                     Layout.Gap(8), new ParamKnob(ctx, P.SeqSlew, "slew", D)),
