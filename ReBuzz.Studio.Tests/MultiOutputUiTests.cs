@@ -74,18 +74,21 @@ namespace ReBuzz.Studio.Tests
                 {
                     // The view may still be settling its pan and zoom after the machines were added (slower on a runner): move the pointer to
                     // where the dot is now until the canvas itself says it is over that output, then drag from there.
-                    Point from = default, to = default;
+                    // It must also have stood still since the last try (the first CI run of the hover-only wait saw the tip at once, while the view
+                    // was still moving, and the drag that followed missed: AI1a's CI run 46156680083, both attempts).
+                    Point from = default, to = default, last = new Point(double.NaN, double.NaN);
                     string overDot = $"output {k + 1} of 3", hovered = null;
                     for (int tries = 0; tries < 50; tries++)
                     {
+                        last = from;
                         Settle();
+                        Thread.Sleep(20);
                         from = view.FromCanvas(view.Canvas.OutPortOf(multi, k), window);
                         to = view.PointOf(chain[k], window);
                         window.MouseMove(from);
                         Settle();
                         hovered = view.Canvas.HoverTip;
-                        if (hovered != null && hovered.Contains(overDot)) break;
-                        Thread.Sleep(20);
+                        if (from == last && hovered != null && hovered.Contains(overDot)) break;
                     }
                     Assert.That(hovered, Does.Contain(overDot), $"the pointer at {from} is over output {k + 1}'s dot");
                     Drag(window, from, to);
