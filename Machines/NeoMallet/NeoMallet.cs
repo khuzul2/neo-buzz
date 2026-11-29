@@ -17,6 +17,9 @@ namespace NeoBuzz.Mallet
     [MachineDecl(Name = "Neo Mallet", ShortName = "Mallet", Author = "neo-buzz", MaxTracks = 16, InputCount = 1, OutputCount = 1, Generator = true)]
     public partial class NeoMalletMachine : NeoSynthBase, IBuzzMachine
     {
+        // State version 2 (SYN1c tempo sync, AI1b resonator): see MalletMigrations.
+        internal override StateMigrations Migrations => MalletMigrations.Chain;
+
         readonly float[] left = new float[MalletEngine.MaxBlock], right = new float[MalletEngine.MaxBlock];
         int rate;
 
@@ -26,8 +29,6 @@ namespace NeoBuzz.Mallet
         }
 
         internal MalletEngine Engine { get; private set; }
-
-        internal override StateMigrations Migrations => MalletState.Chain;
 
         internal override void Restart()
         {
@@ -46,6 +47,7 @@ namespace NeoBuzz.Mallet
                 rate = SampleRate;
                 Engine.SetSampleRate(rate);
             }
+            Engine.Tempo = BeatsPerMinute;
             BeginBlock(Engine);
             n = Math.Min(n, MalletEngine.MaxBlock);
             bool resonator = Engine.WantsInput();

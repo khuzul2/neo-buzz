@@ -99,13 +99,13 @@ namespace NeoBuzz.MachineTests
         [Test]
         public void AnOldSavedStateLoadsThroughTheChainAndRendersBitIdentical()
         {
-            // A song saved at version 0 holds the 16 parameters of the base; the chain gives the new three their defaults, and the render is the base's.
+            // A song saved at version 0 holds the 16 parameters of the base; the chain gives the two of the tempo-time control and the new three their defaults, and the render is the base's.
             int length = (int)(Rate * (MalletPack.Beat * 24 + 1.8));
             var (name, vals) = FactoryPresets().First(p => p.Name == "Bars — Tremolo Bars");
             var saved = new int[16];
             for (int i = 0; i < 16; i++) saved[i] = vals.TryGetValue(i, out int x) ? x : Params.Table[i].Default;
-            var now = MalletState.Chain.MigrateGlobals(0, saved);
-            Assert.That(now.Length, Is.EqualTo(19));
+            var now = MalletMigrations.Chain.MigrateGlobals(0, saved);
+            Assert.That(now.Length, Is.EqualTo(21));
             Assert.That(now.Take(16), Is.EqualTo(saved), "nothing a song saved moves");
             Assert.That(now[P.Source], Is.EqualTo(0), "Source is Mallet");
             var v = new ParamValues(Params.Table);

@@ -46,7 +46,7 @@ namespace NeoBuzz.Chop
                 Layout.Column(
                     Layout.Row(new ParamChoice(ctx, P.Slice, "Slice", 40)),
                     Layout.Gap(1, 4),
-                    new ParamChoice(ctx, P.SliceFeel, "Feel", 56)),
+                    new ParamChoice(ctx, P.SliceFeel, "Feel", 72)),
                 Layout.Gap(8),
                 Layout.Row(new ParamKnob(ctx, P.StutterPitch), new ParamKnob(ctx, P.StutterDecay), new ParamKnob(ctx, P.StutterFilter)));
 
@@ -59,7 +59,7 @@ namespace NeoBuzz.Chop
                 Layout.Column(
                     new ParamChoice(ctx, P.RepeatGrid, "Grid", 40),
                     Layout.Gap(1, 4),
-                    new ParamChoice(ctx, P.RepeatFeel, "Feel", 56)),
+                    new ParamChoice(ctx, P.RepeatFeel, "Feel", 72)),
                 Layout.Gap(8),
                 Layout.Row(new ParamKnob(ctx, P.RepeatChance), new ParamKnob(ctx, P.Variation)));
 
@@ -72,7 +72,7 @@ namespace NeoBuzz.Chop
                 Layout.Column(
                     new ParamChoice(ctx, P.RetrigGrid, "Grid", 40),
                     Layout.Gap(1, 4),
-                    new ParamChoice(ctx, P.RetrigFeel, "Feel", 56)),
+                    new ParamChoice(ctx, P.RetrigFeel, "Feel", 72)),
                 Layout.Gap(8),
                 new ParamChoice(ctx, P.RetrigBack, "Back to", 50));
 
@@ -82,28 +82,24 @@ namespace NeoBuzz.Chop
                     Layout.Gap(1, 4),
                     new ParamDropdown(ctx, P.TapeEvery, "Every", 92)),
                 Layout.Gap(8),
-                Layout.Column(
-                    new ParamDropdown(ctx, P.StopSync, "Stop sync", 92),
-                    Layout.Gap(1, 4),
-                    new ParamDropdown(ctx, P.StartSync, "Start sync", 92)),
-                Layout.Gap(8),
-                Layout.Row(new ParamKnob(ctx, P.StopTime), new ParamKnob(ctx, P.TapeCurve), new ParamKnob(ctx, P.StartTime)));
+                Layout.Row(
+                    ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.StopSync, Feel = P.StopFeel, Rate = P.StopTime, RateLabel = "Stop time" }),
+                    new ParamKnob(ctx, P.TapeCurve),
+                    ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.StartSync, Feel = P.StartFeel, Rate = P.StartTime, RateLabel = "Start time" })));
 
             var gate = Layout.Row(
-                Layout.Column(
-                    new ParamChoice(ctx, P.GateLock, "Lock", 50),
-                    Layout.Gap(1, 4),
-                    new ParamChoice(ctx, P.GateRate, "Rate", 40)),
+                new ParamChoice(ctx, P.GateLock, "Lock", 50),
+                Layout.Gap(8),
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.GateRate, Feel = P.GateFeel, Rate = P.GateHz, Hz = true, RateLabel = "Rate" }),
                 Layout.Gap(8),
                 Layout.Row(new ParamKnob(ctx, P.GateAttack), new ParamKnob(ctx, P.GateRelease), new ParamKnob(ctx, P.GateDepth), new ParamKnob(ctx, P.GateAccent)));
 
             var pan = Layout.Row(
-                Layout.Column(
-                    new ParamDropdown(ctx, P.PanSync, "Sync", 92),
-                    Layout.Gap(1, 4),
-                    new ParamChoice(ctx, P.PanShape, "Shape", 56)),
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.PanSync, Feel = P.PanFeel, Rate = P.PanRate, Hz = true, RateLabel = "Rate" }),
                 Layout.Gap(8),
-                Layout.Row(new ParamKnob(ctx, P.PanRate), new ParamKnob(ctx, P.PanDepth), new ParamKnob(ctx, P.PanPhase)));
+                new ParamChoice(ctx, P.PanShape, "Shape", 56),
+                Layout.Gap(8),
+                Layout.Row(new ParamKnob(ctx, P.PanDepth), new ParamKnob(ctx, P.PanPhase)));
 
             // The sixteen steps of the gate: a small off / on / accent strip for each, in the order they play.
             var stepRow = new UIElement[31];

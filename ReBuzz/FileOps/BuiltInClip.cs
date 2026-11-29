@@ -31,19 +31,35 @@ namespace ReBuzz.FileOps
         public int[][] Global = Array.Empty<int[]>();               // [row][parameter]
         public int[][][] Tracks = Array.Empty<int[][]>();           // [track][row][parameter]
 
-        static List<ParameterCore> Group(MachineCore machine, int group) =>
-            group < machine.ParameterGroupsList.Count ? machine.ParameterGroupsList[group].ParametersList : new List<ParameterCore>();
+        static IReadOnlyList<ParameterCore> Group(MachineCore machine, int group) => SavedLayout.Group(machine, group);
 
         /// <summary>A group's rows, read as BMX stores them: each parameter's value by its type's size.</summary>
-        internal static int[][] ReadRows(Func<int, int> read, MachineCore machine, int group, int rows)
+        internal static int[][] ReadRows(Func<int, int> read, MachineCore machine, int group, int rows) =>
+            ReadRows(read, machine, null, group, rows);
+
+        /// <summary>
+        /// A group's rows as a song saved them: <paramref name="saved"/> holds the layout the song was saved with (PARA), so the stream is read at
+        /// that layout's widths. The rows come back in the layout the machine has now, each value in the column of the parameter of its name, and
+        /// a parameter the machine gained since has no value. Null (or the machine itself): the machine's own layout.
+        /// </summary>
+        internal static int[][] ReadRows(Func<int, int> read, MachineCore machine, MachineCore saved, int group, int rows)
         {
             var parameters = Group(machine, group);
+            var layout = saved == null || ReferenceEquals(saved, machine) ? parameters : Group(saved, group);
+            int[] toCurrent = ReferenceEquals(layout, parameters) || SavedLayout.Same(layout, parameters) ? null : SavedLayout.SavedToCurrent(layout, parameters);
             var result = new int[rows][];
             for (int i = 0; i < rows; i++)
             {
                 result[i] = new int[parameters.Count];
-                for (int j = 0; j < parameters.Count; j++)
-                    result[i][j] = read(parameters[j].GetTypeSize());
+                if (toCurrent != null)
+                    for (int j = 0; j < parameters.Count; j++)
+                        result[i][j] = parameters[j].NoValue;
+                for (int j = 0; j < layout.Count; j++)
+                {
+                    int value = read(layout[j].GetTypeSize());
+                    if (toCurrent == null) result[i][j] = value;
+                    else if (toCurrent[j] >= 0) result[i][toCurrent[j]] = value;
+                }
             }
             return result;
         }

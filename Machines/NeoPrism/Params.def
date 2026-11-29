@@ -2,6 +2,8 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoPrism
 namespace NeoBuzz.Prism
 class NeoPrismMachine
+timing ScrSync feel=ScrFeel rate=ScrRate unit=hz
+timing DelSync feel=DelFeel
 tracks 1
 summary Spectral effect on a short-time spectrum (FFT 1024 to 8192, 4x overlap) with five sections that can all run, in this order: Spectral pitch (a semitone and cents shift, phase-locked so a chord stays clear, with Formant keep), Scramble (swaps bins within bands, seeded, at a rate or in sync), Freeze (holds the spectrum, from a switch, a note or the song), Blur (smooths the spectrum over up to 4 s and across frequency) and Spectral delay (a delay that tilts from low to high frequencies, with feedback and damping). Mix and Amount; the reported latency is one frame. Use it for frozen chords, washed pads, bin-shuffle glitches, shimmer, formant-kept pitch shifts and rising spectral echoes.
 
@@ -28,7 +30,7 @@ ScrAmount       "Scramble amount"    0 1000 500  pct                            
 ScrWidth        "Band width"         2 64 8      int 0                                        | Bins that are shuffled together (a band)
     how Sets how many neighbouring bins are shuffled between themselves.
     sound Narrow bands keep the tone and add grit, wide ones scatter the pitch.
-ScrSync         "Scramble sync"      0 6 0       enum Free 1/16 1/8 1/4 1/2 1_bar 2_bars      | How often the shuffle changes: Free (the Rate in Hz) or a length in the song
+ScrSync         "Scramble sync"      0 10 0      enum Free 1/16 1/8 1/4 1/2 1_bar 2_bars 1/32 1/64 4_bars 8_bars | How often the shuffle changes: Free (the Rate in Hz) or a length in the song
     how Chooses whether a new shuffle comes at a free rate or on the beat grid of the song.
     sound Synced shuffles change in time with the music, free ones drift.
 ScrRate         "Scramble rate"      0 1000 565  exp 0.1 20 Hz 2                              | New shuffles per second, when the sync is Free
@@ -73,7 +75,7 @@ DelLow          "Low time"           0 1000 224  pow 0 2000 2 ms 0              
 DelHigh         "High time"          0 1000 447  pow 0 2000 2 ms 0                            | Delay of the highest frequencies
     how Sets the delay time at the top of the spectrum.
     sound Long high times make a rising or falling spectral echo.
-DelSync         "Delay sync"         0 4 0       enum Free 1/16 1/8 1/4 1/2                   | Free: the times as set; otherwise each time is rounded to a multiple of this note at the song's tempo
+DelSync         "Delay sync"         0 10 0      enum Free 1/16 1/8 1/4 1/2 1/32 1/64 1_bar 2_bars 4_bars 8_bars | Free: the times as set; otherwise each time is rounded to a multiple of this note at the song's tempo
     how Rounds both delay times to a multiple of a note length of the song.
     sound Synced delays echo in time with the music.
 DelFeedback     "Feedback"           0 1000 404  lin 0 99 % 0                                 | Share of the delayed spectrum fed back in (kept below 100 %)
@@ -92,3 +94,13 @@ Mix             "Mix"                0 1000 1000 pct                            
 Amount          "Amount"             0 1000 500  lin 0 200 % 0                                | Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated
     how Scales the shift, the scramble, the blur, the delay times and the feedback together.
     sound Turn it down to fade the effect out, up to push it harder; at 0 the sound is clean.
+
+# Tempo sync (state version 1, SYN1b): the Feel of the scramble's length and of the delay's note. Appended: older songs and presets are Straight.
+group Scramble
+ScrFeel         "Scramble feel"      0 3 0       enum Straight Dotted Triplet Quintuplet      | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the scramble sync)
+    how Stretches a synced shuffle length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet lengths make the shuffles change off the beat grid, in a lilting pulse.
+group Spectral delay
+DelFeel         "Delay feel"         0 3 0       enum Straight Dotted Triplet Quintuplet      | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the delay sync)
+    how Stretches the note both delay times are rounded to: one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet grids put the echoes off the beat, in a lilting rhythm.

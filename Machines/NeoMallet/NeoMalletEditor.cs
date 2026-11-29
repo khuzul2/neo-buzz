@@ -52,7 +52,10 @@ namespace NeoBuzz.Mallet
                 Build.Knobs(ctx, 2, D, P.Decay, P.Tilt),
                 Build.Knobs(ctx, 2, D, P.Bright, P.Release)));
 
-            var tremolo = S("Tremolo", Layout.Column(new ParamKnob(ctx, P.TremRate, diameter: D), new ParamKnob(ctx, P.TremDepth, diameter: D)));
+            // SYN1c: the rate is the tempo-time control (Free in Hz, or Sync: 8 bars to 1/64 with a Feel).
+            var tremolo = S("Tremolo", Layout.Row(
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.TremSync, Feel = P.TremFeel, Rate = P.TremRate, Hz = true, KnobDiameter = D }),
+                new ParamKnob(ctx, P.TremDepth, diameter: D)));
 
             // The resonator: the audio wired into the machine rings the bodies. Mix and Amount act in this mode only, so they stand dimmed and out of reach in Mallet mode; the mallet's own contact knobs are dimmed in Resonator mode.
             var resonatorKnobs = Layout.Row(new ParamKnob(ctx, P.Mix, diameter: D), new ParamKnob(ctx, P.Amount, diameter: D));

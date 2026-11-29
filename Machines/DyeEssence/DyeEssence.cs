@@ -170,6 +170,9 @@ namespace NeoBuzz.DyeEssence
     [MachineDecl(Name = "Dye Essence", ShortName = "Dye", Author = "neo-buzz", MaxTracks = 16, InputCount = 0, OutputCount = 1)]
     public partial class DyeEssenceMachine : NeoSynthBase, IBuzzMachine
     {
+        // State version 1 (SYN1b, tempo sync): see DyeMigrations.
+        internal override StateMigrations Migrations => DyeMigrations.Chain;
+
         internal static readonly string[] SlotNames = { "A", "B", "C" };
         static readonly int[] TableParam = { P.ATable, P.BTable, P.CTable };
         internal static readonly int[] LfoShapeParam = { P.L1Shape, P.L2Shape, P.L3Shape, P.L4Shape };

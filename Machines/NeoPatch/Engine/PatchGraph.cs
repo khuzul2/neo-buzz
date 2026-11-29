@@ -7,6 +7,7 @@
 
 using System;
 using System.Collections.Generic;
+using NeoBuzz.Dsp;
 using NeoBuzz.DyeEssence;
 
 namespace NeoBuzz.Patch
@@ -63,12 +64,12 @@ namespace NeoBuzz.Patch
         public const int FeedbackGain = 0;
         public const int NoiseColor = 0, NoiseLevel = 1;
         public const int SampleSource = 0, SampleTune = 1, SampleLevel = 2, SampleLoop = 3, SampleStart = 4, SampleFollow = 5;
-        public const int LfoShape = 0, LfoRate = 1, LfoDepth = 2, LfoOffset = 3, LfoPhase = 4, LfoRetrig = 5, LfoRateMod = 6;
+        public const int LfoShape = 0, LfoRate = 1, LfoDepth = 2, LfoOffset = 3, LfoPhase = 4, LfoRetrig = 5, LfoRateMod = 6, LfoSync = 7, LfoFeel = 8;
         public const int SlewRise = 0, SlewFall = 1;
-        public const int ShMode = 0, ShRate = 1;
+        public const int ShMode = 0, ShRate = 1, ShSync = 2, ShFeel = 3;
         public const int RandRate = 0, RandSmooth = 1, RandDepth = 2, RandOffset = 3;
         public const int ShaperMode = 0, ShaperDrive = 1, ShaperBias = 2, ShaperStages = 3, ShaperLevel = 4;
-        public const int DelayTime = 0, DelayFeedback = 1, DelayDamping = 2, DelayMix = 3, DelayTimeMod = 4;
+        public const int DelayTime = 0, DelayFeedback = 1, DelayDamping = 2, DelayMix = 3, DelayTimeMod = 4, DelaySync = 5, DelayFeel = 6;
         public const int MixGain = 0;
         public const int MathOp = 0, MathScale = 1, MathOffset = 2;
         public const int XfadeMix = 0, XfadeLaw = 1;
@@ -99,6 +100,22 @@ namespace NeoBuzz.Patch
         static readonly string[] ShaperModes = { "soft clip", "fold", "hard clip" };
         static readonly string[] MathOps = { "add", "multiply", "scale and offset", "min", "max", "abs", "invert" };
         static readonly string[] Off1 = { "off", "on" };
+
+        /// <summary>Tempo sync (SYN1c, docs/sdk/tempo-sync.md): a timing node's Sync control lists Free, then 8 bars down to 1/64; its Feel is Straight, Dotted, Triplet or Quintuplet.</summary>
+        public static readonly string[] SyncNames = { "Free", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64" };
+        /// <summary>The length in beats of each Sync entry (Free: 0), read from the names.</summary>
+        public static readonly double[] SyncBeats = TempoSync.BeatsTable(SyncNames);
+        /// <summary>The length in beats a node's Sync and Feel controls name (0 while Free).</summary>
+        public static double SyncedBeats(float sync, float feel)
+        {
+            int s = Math.Clamp((int)(sync + 0.5f), 0, SyncBeats.Length - 1);
+            return s > 0 ? TempoSync.Beats(SyncBeats[s], Math.Clamp((int)(feel + 0.5f), 0, 3)) : 0;
+        }
+        public static readonly string[] FeelNames = TempoSync.FeelNames;
+
+        /// <summary>A node's Sync and Feel controls, appended after its old ones (a patch saved before has neither and loads Free, Straight).</summary>
+        static ControlInfo SyncControl() => new ControlInfo("Sync", 0, SyncNames.Length - 1, 0, "", SyncNames);
+        static ControlInfo FeelControl() => new ControlInfo("Feel", 0, FeelNames.Length - 1, 0, "", FeelNames);
 
         static readonly NodeInfo[] table =
         {
@@ -156,6 +173,7 @@ namespace NeoBuzz.Patch
             {
                 new ControlInfo("Shape", 0, 6, 0, "", LfoShapes), new ControlInfo("Rate", 0.01f, 100, 2, "Hz"), new ControlInfo("Depth", 0, 1, 1), new ControlInfo("Offset", -1, 1, 0),
                 new ControlInfo("Phase", 0, 1, 0), new ControlInfo("Retrigger", 0, 1, 1, "", Off1), new ControlInfo("Rate mod", 0, 4, 1, "octaves per unit"),
+                SyncControl(), FeelControl(),
             }),
             // Slew
             new NodeInfo("Slew", "Modulation", true, false, false, new[] { P("In", PortType.Control) }, new[] { P("Out", PortType.Control) }, new[] { new ControlInfo("Rise", 0, 10, 0.05f, "s"), new ControlInfo("Fall", 0, 10, 0.05f, "s") }),
@@ -163,6 +181,7 @@ namespace NeoBuzz.Patch
             new NodeInfo("Sample & Hold", "Modulation", true, false, false, new[] { P("In", PortType.Control), P("Trigger", PortType.Gate) }, new[] { P("Out", PortType.Control) }, new[]
             {
                 new ControlInfo("Mode", 0, 1, 0, "", new[] { "sample", "track" }), new ControlInfo("Rate", 0.1f, 100, 4, "Hz"),
+                SyncControl(), FeelControl(),
             }),
             // Random
             new NodeInfo("Random", "Modulation", true, false, false, new[] { P("Trigger", PortType.Gate) }, new[] { P("Out", PortType.Control) }, new[]
@@ -180,6 +199,7 @@ namespace NeoBuzz.Patch
             {
                 new ControlInfo("Time", 0.05f, 2000, 50, "ms"), new ControlInfo("Feedback", -0.98f, 0.98f, 0.5f), new ControlInfo("Damping", 200, 20000, 8000, "Hz"),
                 new ControlInfo("Mix", 0, 1, 1), new ControlInfo("Time mod", 0, 4, 1, "octaves per unit"),
+                SyncControl(), FeelControl(),
             }),
             // Mixer
             new NodeInfo("Mixer", "Plumbing", true, false, false, new[] { P("In 1", PortType.Audio), P("In 2", PortType.Audio), P("In 3", PortType.Audio), P("In 4", PortType.Audio) }, new[] { P("Out", PortType.Audio) }, Gains(4, 1f)),

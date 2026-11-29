@@ -187,9 +187,19 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 audio.Read(800);
-                Wire(multi, chain[2], 2);                  // a new wire, from output 3, while it plays
+                var wire = Wire(multi, chain[2], 2);       // a new wire, from output 3, while it plays
                 var first = audio.Read(1);
                 TestContext.Out.WriteLine($"[notice] The first block after a new wire from output 3: {first.Bytes} bytes\n" + string.Join("\n", first.Log));
+                // GuardPolicy: a one-off of the runtime can land in this very block. The wire is then taken out and made again, up to the policy's
+                // attempts: an allocation that comes with every new wire fails each one.
+                for (int attempt = 1; attempt < NeoBuzz.TestSupport.GuardPolicy.Attempts && first.Bytes != 0; attempt++)
+                {
+                    Song.DisconnectMachines(wire);
+                    audio.Read(200);
+                    wire = Wire(multi, chain[2], 2);
+                    first = audio.Read(1);
+                    TestContext.Out.WriteLine($"[notice] Attempt {attempt + 1}, the first block after the wire is made again: {first.Bytes} bytes\n" + string.Join("\n", first.Log));
+                }
                 Assert.That(first.Bytes, Is.EqualTo(0), "the first block after the new wire allocated:\n" + string.Join("\n", first.Log));
                 var rest = AudioHygieneTests.Measured(() => audio.Read(2000));   // GuardPolicy: a one-off of the runtime is measured again
                 TestContext.Out.WriteLine($"[notice] 2000 blocks with all three outputs wired: {rest.Bytes} bytes");

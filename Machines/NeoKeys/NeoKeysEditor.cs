@@ -51,7 +51,10 @@ namespace NeoBuzz.Keys
 
             var preamp = S("Preamp", Layout.Row(new ParamKnob(ctx, P.Drive, diameter: D), new ParamKnob(ctx, P.Tone, diameter: D)));
 
-            var tremolo = S("Tremolo", Build.Knobs(ctx, 3, D, P.TremRate, P.TremDepth, P.Stereo));
+            // SYN1c: the rate is the tempo-time control (Free in Hz, or Sync: 8 bars to 1/64 with a Feel).
+            var tremolo = S("Tremolo", Layout.Row(
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.TremSync, Feel = P.TremFeel, Rate = P.TremRate, Hz = true, KnobDiameter = D }),
+                Build.Knobs(ctx, 2, D, P.TremDepth, P.Stereo)));
 
             var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 100);
             var output = S("Output", Layout.Row(new ParamKnob(ctx, P.Volume, diameter: 50), Layout.Gap(6), meter));

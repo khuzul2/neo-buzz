@@ -25,6 +25,7 @@ It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes 
 | Position | 30% | 50 % is the fundamental alone, the ends bring overtones |
 | Decay | 2 s | the fundamental's T60; 0.2 s for knocks, 10 s for chimes |
 | Damping tilt | 50% | how much sooner the high modes die |
+| Tremolo depth | 0% | 60 % with Tremolo rate 5 Hz is a vibraphone's motor; `Tremolo sync` `1/8` (or `1/8 dotted`, `1/16 quintuplet`, with `Tremolo feel`) follows the song's tempo, Free uses `Tremolo rate` |
 | Volume | 0 dB | notes peak around -4 dBFS alone; check `peak_db` with a chord |
 | Source | Mallet | Resonator rings the bodies from the wired audio; then Mix (dry/wet, no delay) and Amount (0 is the input bit for bit, 200 a longer decay) apply and the mallet's contact controls do not |
 
@@ -40,6 +41,7 @@ It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes 
 - A strike on a node (Position 50 % with a bar's second mode) leaves that mode out; the tone changes with Position.
 - In Resonator mode nothing rings without a held note, and nothing without a wire: with no input the machine is silent. Mallet mode ignores the wire, Mix and Amount.
 - A Resonator body rings at the held notes' pitches, so a drum loop wants notes that fit the song's key.
+- `Tremolo rate` is ignored while `Tremolo sync` is not Free; `Tremolo feel` only applies with it.
 - `Stretch` and `Inharmonicity` act on the Custom and Pluck models only.
 - A high Hardness (a short contact) on every voice is a sharp click: soften it or lower the velocity to hardness.
 

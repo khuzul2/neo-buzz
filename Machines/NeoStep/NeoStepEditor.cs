@@ -27,7 +27,7 @@ namespace NeoBuzz.StepMachine
                 new Section("Pattern", AccentColor, Layout.Column(
                     view,
                     Layout.Gap(1, 4),
-                    Layout.Row(new ParamKnob(ctx, P.Steps, diameter: 40), new ParamDropdown(ctx, P.Rate, "Rate", 90), new ParamKnob(ctx, P.Glide, diameter: 40),
+                    Layout.Row(new ParamKnob(ctx, P.Steps, diameter: 40), ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.Rate, Feel = P.Feel, Rate = P.FreeMs, KnobDiameter = 40, RateLabel = "Rate" }), new ParamKnob(ctx, P.Glide, diameter: 40),
                         new ParamKnob(ctx, P.Random, diameter: 40), new ParamKnob(ctx, P.Swing, diameter: 40), new ParamKnob(ctx, P.WriteGlide, diameter: 40)))));
         }
     }

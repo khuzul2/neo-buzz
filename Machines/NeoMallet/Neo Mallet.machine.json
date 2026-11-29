@@ -271,6 +271,51 @@
   },
   {
    "index": 16,
+   "id": "TremSync",
+   "name": "Tremolo sync",
+   "group": "Tremolo",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Free",
+    "8 bars",
+    "4 bars",
+    "2 bars",
+    "1 bar",
+    "1/2",
+    "1/4",
+    "1/8",
+    "1/16",
+    "1/32",
+    "1/64"
+   ],
+   "description": "One tremolo cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the Tremolo rate in Hz",
+   "how": "Locks one tremolo cycle to a length of the song's tempo, from 8 bars down to 1/64; Free uses the Tremolo rate in Hz.",
+   "sound": "A synced tremolo pulses in time with the music instead of drifting against it."
+  },
+  {
+   "index": 17,
+   "id": "TremFeel",
+   "name": "Tremolo feel",
+   "group": "Tremolo",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with Tremolo sync",
+   "how": "Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat."
+  },
+  {
+   "index": 18,
    "id": "Source",
    "name": "Source",
    "group": "Resonator",
@@ -287,7 +332,7 @@
    "sound": "Mallet plays tuned percussion; Resonator turns drums, noise or any sound into pitched ringing that follows your keys, and is silent when nothing is wired in."
   },
   {
-   "index": 17,
+   "index": 19,
    "id": "Mix",
    "name": "Mix",
    "group": "Resonator",
@@ -301,7 +346,7 @@
    "sound": "At 100 % you hear only the bodies; lower values keep the input, so a drum loop stays and gains a pitched ring."
   },
   {
-   "index": 18,
+   "index": 20,
    "id": "Amount",
    "name": "Amount",
    "group": "Resonator",
@@ -315,6 +360,14 @@
    "description": "Resonator only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (a longer decay)",
    "how": "Scales the decay time of the bodies, so the ringing grows or fades without changing its tuning; at 0 % the machine is out of the signal path and the input passes bit for bit. It does nothing in Mallet mode.",
    "sound": "Turn it down to hear the ringing fade out of the sound, and up to make the resonances longer."
+  }
+ ],
+ "timings": [
+  {
+   "division": "Tremolo sync",
+   "feel": "Tremolo feel",
+   "rate": "Tremolo rate",
+   "unit": "hz"
   }
  ]
 }

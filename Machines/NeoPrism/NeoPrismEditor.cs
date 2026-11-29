@@ -55,10 +55,7 @@ namespace NeoBuzz.Prism
                 new ParamChoice(ctx, P.FormantKeep, "Formant keep", 90));
 
             var scramble = Layout.Row(
-                Layout.Column(
-                    new ParamDropdown(ctx, P.ScrSync, "Sync", 92),
-                    Layout.Gap(1, 4),
-                    new ParamKnob(ctx, P.ScrRate)),
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.ScrSync, Feel = P.ScrFeel, Rate = P.ScrRate, Hz = true, RateLabel = "Rate" }),
                 Layout.Gap(8),
                 Layout.Row(new ParamKnob(ctx, P.ScrAmount), new ParamKnob(ctx, P.ScrWidth), new ParamKnob(ctx, P.ScrSeed)));
 
@@ -73,7 +70,8 @@ namespace NeoBuzz.Prism
             var blur = Layout.Row(new ParamKnob(ctx, P.BlurTime), new ParamKnob(ctx, P.Smear));
 
             var delay = Layout.Row(
-                new ParamDropdown(ctx, P.DelSync, "Sync", 92),
+                // No time of its own: Free leaves Low and High time as they are, Sync rounds both to a note (a grid longer than the longest delay is greyed out).
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.DelSync, Feel = P.DelFeel, RateLabel = "Round to", MaxSeconds = 2 }),
                 Layout.Gap(8),
                 Layout.Row(new ParamKnob(ctx, P.DelLow), new ParamKnob(ctx, P.DelHigh), new ParamKnob(ctx, P.DelFeedback), new ParamKnob(ctx, P.DelDamping)));
 

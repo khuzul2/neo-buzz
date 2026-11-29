@@ -9966,13 +9966,13 @@
     "note_parameter": "Note",
     "takes_midi": true
    },
-   "parameters": 19,
+   "parameters": 21,
    "track_parameters": 0,
-   "inferred": 19,
+   "inferred": 21,
    "from_description": 0,
    "inference_check": {
-    "agree": 19,
-    "of": 19
+    "agree": 21,
+    "of": 21
    },
    "notes": {
     "input": "midi",

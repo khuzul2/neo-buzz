@@ -544,7 +544,7 @@ namespace NeoBuzz.MachineTests
         {
             var table = Params.Table;
             Assert.That(table.Length, Is.EqualTo(P.Count));
-            Assert.That(table.Length, Is.EqualTo(17));
+            Assert.That(table.Length, Is.EqualTo(19));
             var rng = new Random(31);
             var a = new ParamValues(table);
             for (int i = 0; i < table.Length; i++) a.Set(i, table[i].Min + rng.Next(table[i].Max - table[i].Min + 1));

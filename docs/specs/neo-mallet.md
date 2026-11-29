@@ -54,7 +54,7 @@ at full velocity stay under -1 dBFS and click-free (`TheLevelIsThatOfAnInstrumen
 
 ## 5. Parameters and state
 
-`Params.def` (19 parameters, version 1; the first 16): Model, Hardness (ms), Position (%), Velocity to hardness (%), Mallet noise (%), Decay (s), Damping tilt (%), Brightness (%),
+`Params.def` (21 parameters, version 2; the first 16): Model, Hardness (ms), Position (%), Velocity to hardness (%), Mallet noise (%), Decay (s), Damping tilt (%), Brightness (%),
 Release damping (ms), Modes (4 to 32), Stretch (cents), Inharmonicity (%), Tremolo rate (Hz), Tremolo depth (%), Stereo spread (%), Volume (dB); then Source, Mix (%), Amount (%).
 New parameters are appended. Every continuous parameter is smoothed: Volume, tremolo and spread have their own ramps, the rest go through the per-tick slew and the per-sample gain glide.
 
@@ -104,7 +104,7 @@ series. The presets are levelled on the pack melody; a coherent strike of severa
 ## 10. Resonator mode (AI1b, issue #229)
 
 Host audio into an instrument exists (`docs/specs/instrument-input.md`), so the Resonator source is back, on the engine of this machine: **Source** (Mallet, the default, or Resonator), **Mix** and
-**Amount** are appended parameters 17 to 19 (state version 1; a version 0 song loads through an empty migration step with Source = Mallet, Mix 100 %, Amount 100 % and sounds as it did). The machine
+**Amount** are appended parameters 19 to 21, after the tempo-sync pair (state version 2; a version 1 song loads through a step that gives them Source = Mallet, Mix 100 %, Amount 100 % and sounds as it did). The machine
 declares one audio input (`InputCount = 1`, `Generator = true`).
 
 - **Mallet mode** is unchanged: the wire, Mix and Amount are not read, and every existing preset and an old saved state render bit for bit what they did (`EveryExistingPresetRendersBitIdenticalToTheBase`,

@@ -32,7 +32,7 @@ Follow the newest complete Neo machine as the pattern (see `docs/specs/machines.
 ## 5. Tests and CI
 - Build with `-m:1` if the machine is small; run the filtered tests of what you changed locally, then CI is the full check.
 - CI runs only on your own branch: Fork CI (`fork-ci.yml`), the package (`fork-package.yml`, `quick=true` on task branches; the full package runs on the wave) and, when the UI changed, the Mac gallery (`fork-mac.yml` with `gallery=true`). Rerun a job lost to runner capacity once and say so; don't rerun real failures, fix them.
-- Gallery screenshots: the branch `ci-artifacts-mac` holds the latest gallery run only. Read your shots right after your run (`git show origin/ci-artifacts-mac:headless/<file>` and `headless-light/`) and check them yourself.
+- Gallery screenshots: the branch `ci-artifacts-mac` holds the latest gallery run only. Read your shots right after your run (`git show origin/ci-artifacts-mac:headless/<file>` and `headless-light/`) and check them yourself. If another branch's run has overwritten them, take them from your run's own `mac-gallery` artifact (kept a week).
 - **Listening packs** (every new instrument or effect, and every sound change): renders of every preset on the brief's sources, 48 kHz WAV, kept local and never committed, with a README. Run a click detector (second difference against its local mean) on every render: 0 clicks unless the sound is meant to click. Blind A/B packs put each version in slot A in exactly half the items (±1), chosen by a seeded shuffle. The user approves the sound before the machine merges.
 
 ## 6. Antigravity: models, advisor and the issue protocol

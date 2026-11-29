@@ -680,11 +680,11 @@ namespace NeoBuzz.MachineTests
             Assert.That(File.ReadAllText(RepoFile("Machines", "NeoMallet", "NeoMallet.cs")), Does.Contain("InputCount = 1, OutputCount = 1, Generator = true"), "one audio input");
             Assert.That(File.ReadAllText(RepoFile("Machines", "NeoMallet", "NeoMallet.cs")), Does.Contain("IList<Sample[]> input"), "Work takes the input");
             Assert.That(Params.Table.Any(t => t.Id == "InDrive"), Is.False, "no Input drive");
-            Assert.That(Params.Table.Take(16).Select(t => t.Id), Is.EqualTo(MalletState.Version0Keys), "the first 16 are version 0's, in order");
-            Assert.That(Params.Table.Skip(16).Select(t => t.Id), Is.EqualTo(new[] { "Source", "Mix", "Amount" }), "Source, Mix and Amount are appended");
-            Assert.That(Params.Table.Length, Is.EqualTo(19));
-            Assert.That(MalletState.Chain.Current, Is.EqualTo(1), "state version 1");
-            Assert.That(MalletState.Chain.Validate(), Is.Empty);
+            Assert.That(Params.Table.Take(18).Select(t => t.Id), Is.EqualTo(MalletMigrations.Version1), "the first 18 are version 1's, in order");
+            Assert.That(Params.Table.Skip(18).Select(t => t.Id), Is.EqualTo(new[] { "Source", "Mix", "Amount" }), "Source, Mix and Amount are appended");
+            Assert.That(Params.Table.Length, Is.EqualTo(21));
+            Assert.That(MalletMigrations.Chain.Current, Is.EqualTo(2), "state version 2");
+            Assert.That(MalletMigrations.Chain.Validate(), Is.Empty);
         }
 
         [Test]

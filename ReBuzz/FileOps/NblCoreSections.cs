@@ -62,6 +62,10 @@ namespace ReBuzz.FileOps
 
         private readonly ReBuzzCore buzz;
         List<MachineCore> machines;
+        // Fork (machines.md, "how to append a parameter safely"): the layout each machine was saved with (its PARA proto), by the machine the song
+        // now holds, and the data the song gave its clip editors, until the editors' columns are mapped to the machines' current layouts.
+        readonly Dictionary<MachineCore, MachineCore> savedLayouts = new Dictionary<MachineCore, MachineCore>();
+        readonly List<(MachineCore Editor, byte[] Data)> editorBlobs = new List<(MachineCore, byte[])>();
         private ImportSongAction importAction;
         private int masterInputCount;
         private Dictionary<int, int> remappedWaveReferences;
@@ -366,6 +370,7 @@ namespace ReBuzz.FileOps
                 ushort attributeCount, tracks;
 
                 MachineCore machineProto = j < machines.Count ? machines[j] : GetMachine(name);
+                MachineCore savedLayout = machineProto;      // fork: its parameters are the song's own (PARA)
                 machines.Remove(machineProto);
                 machines.Insert(j, machineProto); // Reposition these accoring to machine order in bmx
                 type = ReadByte(fs);
@@ -497,6 +502,8 @@ namespace ReBuzz.FileOps
                 {
                     // Ignore?: Don't call Init for native machines yet. Wait until all machines are loaded and then call init. Control machines might need machine info.
                     var machineNew = buzz.MachineManager.CreateMachine(machineDLL.Name, machineDLL.Path, null, data, tracks, x, y, machineProto.Hidden, name, false);
+                    savedLayouts[machineNew] = savedLayout;
+                    if (machineProto.Hidden && data != null && data.Length > 0) editorBlobs.Add((machineNew, data));
 
                     // Saved machine parameter count/indexes might be a different from the machine that is currently available for ReBuzz. Create parameter mappings
                     RemapLoadedMachineParameterIndex(machineNew, machineProto);
@@ -553,6 +560,37 @@ namespace ReBuzz.FileOps
                     }
                 }
             }
+
+            MapEditorBlobsToCurrentLayouts();
+        }
+
+        /// <summary>
+        /// Fork: a clip editor's data names a machine's parameter by its place among the machine's global and track parameters, as the machine had
+        /// them when the song was saved. Each column is moved to the parameter's place now (the layout of PARA, then by name), so a machine that
+        /// has gained parameters since keeps its columns. Editor data that is not PatternXP's or the Modern Pattern Editor's is left as it is.
+        /// </summary>
+        void MapEditorBlobsToCurrentLayouts()
+        {
+            var maps = new Dictionary<string, EditorBlobLayout.Machine>(StringComparer.Ordinal);
+            EditorBlobLayout.Machine Of(string name)
+            {
+                if (maps.TryGetValue(name, out var found)) return found;
+                string current = importDictionaryAll.TryGetValue(name, out var renamed) ? renamed : name;
+                var machine = machines.FirstOrDefault(m => m.Name == current);
+                return maps[name] = machine != null && savedLayouts.TryGetValue(machine, out var saved) && machine.ParameterGroupsList.Count > 2 && saved.ParameterGroupsList.Count > 2
+                    ? new EditorBlobLayout.Machine(saved, machine) : null;
+            }
+
+            foreach (var (editor, blob) in editorBlobs)
+            {
+                byte[] mapped = EditorBlobLayout.Map(blob, Of);
+                if (mapped == null) continue;
+                if (editor.DLL.IsManaged && !editor.DLL.IsMissing && editor.DLL.Info.Flags.HasFlag(MachineInfoFlags.PATTERN_EDITOR))
+                    buzz.MachineManager.SetMachineData(editor, mapped);
+                else
+                    editor.Data = mapped;
+            }
+            editorBlobs.Clear();
         }
 
         private void RemapLoadedMachineParameterIndex(MachineCore machine, MachineCore savedMachine)
@@ -891,13 +929,14 @@ namespace ReBuzz.FileOps
                         }
 
                         // Global
-                        data.Global = BuiltInClip.ReadRows(read, machine, 1, rows);
+                        savedLayouts.TryGetValue(machine, out var saved);        // fork: read by the layout the song was saved with
+                        data.Global = BuiltInClip.ReadRows(read, machine, saved, 1, rows);
 
                         // Tracks
                         data.Tracks = new int[tracks][][];
                         for (int l = 0; l < tracks; l++)
                         {
-                            data.Tracks[l] = BuiltInClip.ReadRows(read, machine, 2, rows);
+                            data.Tracks[l] = BuiltInClip.ReadRows(read, machine, saved, 2, rows);
                         }
 
                         contents.Add((name, data));
@@ -1294,10 +1333,11 @@ namespace ReBuzz.FileOps
 
                     if (machine != null)
                     {
-                        var all = machine.AllParameters().Where(p => p.Flags.HasFlag(ParameterFlags.State));
-                        var param = all.ElementAtOrDefault(paramIndex);
+                        // Fork: the index is the place among the machine's state parameters in the layout the song was saved with.
+                        savedLayouts.TryGetValue(machine, out var saved);
+                        var param = SavedLayout.MidiParameter(machine, saved, paramIndex);
                         if (param != null)
-                            buzz.MidiControllerAssignments.BindParameter(param as ParameterCore, track, midiChannel, midiController);
+                            buzz.MidiControllerAssignments.BindParameter(param, track, midiChannel, midiController);
                     }
                 }
             }
