@@ -2740,6 +2740,40 @@ namespace ReBuzz.Studio.Tests
                         ("Stereo spread", 800), ("Volume", 859),
                     },
                     "Neo Chip with preset \"Raw — Lo-res grit\" loaded: repeating Saw down hardware envelope staircase picture, Unison mode, Raw and Lo-res DAC lit.");
+                void DelayTapsShot(string id, string name, int tracks, int page, string text)
+                {
+                    Try(id, () =>
+                    {
+                        var m = Add("Neo Delay", name);
+                        m.TrackCount = tracks;
+                        var levels = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Track).Parameters.First(p => p.Name == "Tap level");
+                        var pans = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Track).Parameters.First(p => p.Name == "Tap pan");
+                        var syncs = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Track).Parameters.First(p => p.Name == "Tap sync");
+                        for (int t = 0; t < tracks; t++)
+                        {
+                            levels.SetValue(t, 108 + 2 * (t % 4) - 6 * (t / 4));
+                            pans.SetValue(t, t % 2 == 0 ? 40 + 5 * t : 160 - 5 * t);
+                            syncs.SetValue(t, 3 + t % 4);
+                        }
+                        Core.UiHost.OpenGui(m, null);
+                        var editor = StudioMachineUiHost.GuiWindowOf(m);
+                        Assert.That(editor, Is.Not.Null, "its GUI opened");
+                        var neo = editor!.GetVisualDescendants().OfType<Control>().Single(c => c.GetType().Name == "NeoDelayEditor");
+                        var pages = neo.GetType().GetProperty("Pages", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(neo)!;
+                        var tabs = pages.GetType().GetProperty("Tabs")!.GetValue(pages)!;
+                        tabs.GetType().GetProperty("Selected")!.SetValue(tabs, page);
+                        var taps = pages.GetType().GetProperty("Taps")!.GetValue(pages)!;
+                        taps.GetType().GetMethod("Poll", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!.Invoke(taps, null);
+                        Dispatcher.UIThread.RunJobs();
+                        Wait(200);
+                        Shot(editor, id, text, "Add Neo Delay; add tracks (each is a tap); open its editor and pick the Taps tab.");
+                        Core.UiHost.CloseWindows(m);
+                    });
+                }
+                DelayTapsShot("740-neo-delay-taps-none", "Gallery Delay Taps 0", 0, 1, "Neo Delay's Taps page with no track: no row yet, Add tap to start.");
+                DelayTapsShot("741-neo-delay-taps-3", "Gallery Delay Taps 3", 3, 1, "Neo Delay's Taps page with 3 tracks: a row for each tap (on, sync, feel, time, level, pan, feedback, tone).");
+                DelayTapsShot("742-neo-delay-taps-8", "Gallery Delay Taps 8", 8, 1, "Neo Delay's Taps page with all 8 taps.");
+                DelayTapsShot("743-neo-delay-main", "Gallery Delay Taps Main", 3, 0, "Neo Delay's Main page with the Main | Taps tabs, at its usual window size.");
                 Try("660-neo-chord-editor", () =>
                 {
                     var m = Add("Neo Chord", "Chord");
