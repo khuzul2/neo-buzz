@@ -2,7 +2,7 @@
 // Neo Grain's editor (docs/specs/neo-grain.md): the source picker over a drawing of the source (its waveform with the Position and the Spray range on
 // it, and a dot for every grain playing, drawn from the engine's published snapshot with no allocation per frame), then the Grain, Pitch, Envelope and
 // Output sections. With Grains from set to Live (AI1b) the drawing is the last four seconds of the input, now at the right edge, and Position counts
-// back from it; the Source and Wave controls, Scan and Align stand dimmed (they are for a wave) and the Live section (Freeze, Mix, Amount) is lit. One
+// back from it; the Source and Wave controls, Scan and Align stand dimmed (they are for a wave) and the Live section (Freeze, Live stereo, Mix, Amount, Bloom) is lit. One
 // source for WPF and Avalonia (the Neo editor kit).
 
 using System;
@@ -60,11 +60,11 @@ namespace NeoBuzz.Grain
                 Layout.Gap(1, 2),
                 new ParamDropdown(ctx, P.Window, width: 130)));
 
-            // Live input: Freeze, Mix and Amount act only when the grains are cut from the input, so they stand dimmed in Wave mode.
+            // Live input: Freeze, Live stereo, Mix, Amount and Bloom act only when the grains are cut from the input, so they stand dimmed in Wave mode.
             var liveControls = Layout.Column(
-                new ParamChoice(ctx, P.Freeze, "Freeze", 56),
+                Layout.Row(new ParamChoice(ctx, P.Freeze, "Freeze", 56), Layout.Gap(8), new ParamDropdown(ctx, P.LiveStereo, "Live stereo", 78)),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.Mix, diameter: D), new ParamKnob(ctx, P.Amount, diameter: D)));
+                Layout.Row(new ParamKnob(ctx, P.Mix, diameter: D), new ParamKnob(ctx, P.Amount, diameter: D), new ParamKnob(ctx, P.Bloom, diameter: D)));
             var liveSection = S("Live input", liveControls);
             void ShowMode()
             {

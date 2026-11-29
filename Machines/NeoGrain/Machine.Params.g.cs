@@ -79,6 +79,12 @@ namespace NeoBuzz.Grain
         [ParameterDecl(Name = "Amount", Description = "Live only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (twice the spray, pitch, detune and reversed share)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
+        [ParameterDecl(Name = "Live stereo", Description = "Live only: how the cloud treats the input's two channels: Off cuts the grains from the mono sum (placed by Pan spread), Keep reads the left and right of the input so a stereo input keeps its width, Wide does that and also gives a mono input a stereo image of its own", MinValue = 0, MaxValue = 2, DefValue = 0)]
+        public int LiveStereo { get => Values[P.LiveStereo]; set => Values.Set(P.LiveStereo, value); }
+
+        [ParameterDecl(Name = "Bloom", Description = "Live only: lifts the fading end of a decaying note in the cloud, up to 12 dB, so a struck or plucked note blooms instead of dying away (0 % is off; a steady note is not changed)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        public int Bloom { get => Values[P.Bloom]; set => Values.Set(P.Bloom, value); }
+
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);
 

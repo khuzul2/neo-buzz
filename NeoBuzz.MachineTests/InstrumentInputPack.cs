@@ -371,16 +371,198 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
-        public void SoftHaloIsClearlyAudibleOnTheKeys()
+        public void SoftHaloIsClearlyAudibleLikeForLike()
         {
             var halo = PresetTests.AllPresets().First(p => p.Machine == "Neo Grain" && p.Preset == "Live — Soft Halo");
             var d = halo.Values.Where(kv => kv.Key >= 0).ToDictionary(kv => kv.Key, kv => kv.Value);
-            var (fitted, plain, side) = HaloOnKeys(d);
-            var (padL, padR) = PadPhrase(out _);
-            var (padFit, padPlain, _) = CloudResidual(d, padL, padR);
-            TestContext.Out.WriteLine($"HALO keys: residual {fitted:0.0} dB (best gain), {plain:0.0} dB (gain 1); side against mid {side:0.0} dB. Pad: residual {padFit:0.0} dB (best gain), {padPlain:0.0} dB (gain 1)");
-            Assert.That(plain >= -6.0 || side >= -6.0, Is.True, $"on the keys the halo shows by its residual (plain subtraction {plain:0.0} dB, needs -6 or more; {fitted:0.0} dB at the best gain) or its width (side {side:0.0} dB against mid, needs -6 or more)");
-            Assert.That(padFit, Is.InRange(-6.2, -2.2), "on the pad the residual stays within 2 dB of the -4.2 dB of round 3");
+            var (keysSide, bloom, padDry, padOut) = LikeForLike(d);
+            TestContext.Out.WriteLine($"HALO keys: side {keysSide:0.0} dB against mid, bloom {bloom:+0.0;-0.0} dB; pad: side against mid {padDry:0.0} dB dry, {padOut:0.0} dB with the halo");
+            Assert.That(keysSide, Is.GreaterThanOrEqualTo(-12.0), "on the keys (mono) the halo's side is at most 12 dB under its mid");
+            Assert.That(bloom, Is.GreaterThanOrEqualTo(6.0), "on the keys the level 0.6 to 0.9 s after each attack is at least 6 dB above the dry note's");
+            Assert.That(padOut, Is.GreaterThanOrEqualTo(padDry - 1.0), "on the pad the halo is not narrower than the dry (side against mid within 1 dB of it, or wider)");
+        }
+
+        [Test]
+        public void TheOtherLivePresetsAreBitIdenticalWithLiveStereoOff()
+        {
+            // The hashes of the renders of AI1d's head, before Live stereo existed (the pad and the keys phrase, each preset's own Mix, Drone on).
+            var before = new Dictionary<string, string>
+            {
+                ["Live — Octave Shimmer|pad"] = "ed3a7a44fb43e8d0d8a6642917e39cb9",
+                ["Live — Octave Shimmer|keys"] = "eb192c680a6647f0857b9c7159eb8709",
+                ["Live — Low Octave Bed|pad"] = "89a7812f788a0a474cdde4ca9ec8de3d",
+                ["Live — Low Octave Bed|keys"] = "dcd2c2df87b65c6b8e566b7e8588a6bb",
+            };
+            foreach (var kv in before)
+            {
+                var parts = kv.Key.Split('|');
+                Assert.That(LiveRenderHash(parts[0], parts[1] == "keys"), Is.EqualTo(kv.Value), $"{kv.Key}: the render is the one before Live stereo, bit for bit");
+            }
+            foreach (var name in new[] { "Live — Octave Shimmer", "Live — Low Octave Bed" })
+            {
+                var p = PresetTests.AllPresets().First(x => x.Machine == "Neo Grain" && x.Preset == name);
+                Assert.That(p.Values.TryGetValue(NeoBuzz.Grain.P.LiveStereo, out int ls) ? ls : 0, Is.EqualTo(0), name + ": Live stereo is Off");
+            }
+        }
+
+        /// <summary>Like for like: the preset as it ships (its own Mix) on the keys and on the pad. Returns the keys' side against mid, the keys' bloom (the level 0.6 to 0.9 s after each attack against the dry note's, dB, mean over the notes 5 s on), the pad's side against mid dry and with the preset.</summary>
+        internal static (double KeysSide, double Bloom, double PadSideDry, double PadSideOut) LikeForLike(Dictionary<int, int> preset)
+        {
+            double Side(float[] l, float[] r, int from, int to)
+            {
+                double m = 0, sd = 0;
+                for (int i = from; i < to; i++) { double a = (l[i] + r[i]) * 0.5, b = (l[i] - r[i]) * 0.5; m += a * a; sd += b * b; }
+                return 10 * Math.Log10(Math.Max(sd, 1e-30) / Math.Max(m, 1e-30));
+            }
+            (float[], float[]) Through(float[] il, float[] ir)
+            {
+                var v = new ParamValues(NeoBuzz.Grain.Params.Table);
+                foreach (var kv in preset) v.Set(kv.Key, kv.Value);
+                var e = new NeoBuzz.Grain.GrainEngine(v);
+                e.SetSampleRate(Rate);
+                e.Playing = true;
+                return Run((l, r, n) => e.Process(l, r, n), (l, r, pos) => { int n = Math.Min(256, Length - pos); Array.Copy(il, pos, l, 0, n); Array.Copy(ir, pos, r, 0, n); return 0; }, pos => { });
+            }
+            var (kl, kr) = KeysPhrase(out _);
+            var (ol, or) = Through(kl, kr);
+            double bloom = 0; int cnt = 0;
+            for (int k = 5; k < 15; k++)
+            {
+                int a = (int)((k + 0.6) * Rate), b = (int)((k + 0.9) * Rate);
+                double d = 0, o = 0;
+                for (int i = a; i < b; i++) { d += 0.5 * ((double)kl[i] * kl[i] + (double)kr[i] * kr[i]); o += 0.5 * ((double)ol[i] * ol[i] + (double)or[i] * or[i]); }
+                bloom += 10 * Math.Log10(Math.Max(o, 1e-30) / Math.Max(d, 1e-30)); cnt++;
+            }
+            var (pl, pr) = PadPhrase(out _);
+            var (ql, qr) = Through(pl, pr);
+            return (Side(ol, or, 5 * Rate, Length), bloom / cnt, Side(pl, pr, 5 * Rate, Length), Side(ql, qr, 5 * Rate, Length));
+        }
+
+        [Test, Explicit("measures like for like")]
+        public void MeasureLikeForLike()
+        {
+            var halo = PresetTests.AllPresets().First(p => p.Machine == "Neo Grain" && p.Preset == "Live — Soft Halo");
+            var d = halo.Values.Where(kv => kv.Key >= 0).ToDictionary(kv => kv.Key, kv => kv.Value);
+            var (ks, bl, pd, po) = LikeForLike(d);
+            TestContext.Out.WriteLine($"LIKE keys side {ks:0.0} dB, bloom {bl:+0.0;-0.0} dB; pad side dry {pd:0.0} dB, with halo {po:0.0} dB");
+        }
+
+        /// <summary>SHA-256 (first 32 hex digits) of the bits of a Live preset's render on the pad or the keys (its own Mix, Drone on, no note held).</summary>
+        internal static string LiveRenderHash(string preset, bool keys)
+        {
+            var p = PresetTests.AllPresets().First(x => x.Machine == "Neo Grain" && x.Preset == preset);
+            var (il, ir) = keys ? KeysPhrase(out _) : PadPhrase(out _);
+            var (l, r) = CloudOfPad(p.Values.Where(kv => kv.Key >= 0).ToDictionary(kv => kv.Key, kv => kv.Value), il, ir);
+            var bytes = new byte[l.Length * 8];
+            for (int i = 0; i < l.Length; i++) { BitConverter.GetBytes(l[i]).CopyTo(bytes, i * 8); BitConverter.GetBytes(r[i]).CopyTo(bytes, i * 8 + 4); }
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            return Convert.ToHexString(sha.ComputeHash(bytes)).Substring(0, 32).ToLowerInvariant();
+        }
+
+        [Test, Explicit("prints the hashes of the renders that must stay bit for bit")]
+        public void PrintTheLiveRenderHashes()
+        {
+            foreach (var name in new[] { "Live — Octave Shimmer", "Live — Low Octave Bed" })
+                foreach (bool keys in new[] { false, true })
+                    TestContext.Out.WriteLine($"HASH {name}|{(keys ? "keys" : "pad")}|{LiveRenderHash(name, keys)}");
+        }
+
+        [Test, Explicit("writes the like-for-like pack of Soft Halo (round 4): set NEO_AI1F_PACK to an output folder")]
+        public void WriteTheLikeForLikePack()
+        {
+            string dir = Environment.GetEnvironmentVariable("NEO_AI1F_PACK");
+            if (string.IsNullOrEmpty(dir)) Assert.Inconclusive("set NEO_AI1F_PACK");
+            Directory.CreateDirectory(dir);
+            string[] names = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+            string Note(int n) => names[n % 12] + (n / 12 - 1);
+            int half = 8 * Rate, fade = Rate / 100;
+            var log = new StringBuilder();
+            var json = new StringBuilder("{\n");
+            log.AppendLine("# AI1f listening pack: Neo Grain Live, Soft Halo, like for like (round 4)");
+            log.AppendLine();
+            log.AppendLine("Two files, 16.0 s each, 48 kHz, 16-bit, stereo WAV, levelled to a -3.0 dBFS peak (one gain for the whole file, so the two halves keep their real level against each other). Each file plays one phrase twice: the dry input first (0 to 8 s), then the same phrase through Live — Soft Halo (8 to 16 s). The cloud has no history before 8 s: the engine hears the phrase from its start. Both halves are cut to 8 s with a 10 ms fade at the cut.");
+            log.AppendLine("Keys: Neo Poly \"Keys — Electric Piano\", the first eight notes of a beat (1 s) each. Pad: Neo Poly \"Pad — Warm Strings\", the first four legato notes of 2 s each.");
+            log.AppendLine();
+            log.AppendLine("| File | Input | Peak | Side against mid: dry / Soft Halo | Mean 10 ms level: dry / Soft Halo | Bloom (level 0.6 to 0.9 s after each attack, Soft Halo against dry) | Samples at the limiter's knee (Soft Halo half) | Clicks (detector) | One-sample jumps |");
+            log.AppendLine("|---|---|---|---|---|---|---|---|---|");
+            var vals = PresetValues(NeoBuzz.Grain.Params.Table, "Neo Grain", "Live — Soft Halo");
+            Assert.That(vals.Choice(NeoBuzz.Grain.P.LiveStereo), Is.EqualTo(2), "Soft Halo: Live stereo Wide");
+            int clicksTotal = 0, jumpsTotal = 0;
+            var takes = new[] { ("keys", "01-soft-halo-keys-dry-then-halo.wav"), ("pad", "02-soft-halo-pad-dry-then-halo.wav") };
+            for (int t = 0; t < takes.Length; t++)
+            {
+                var (material, file) = takes[t];
+                bool pad = material == "pad";
+                var (fl, fr) = pad ? PadPhrase(out var padNotes) : KeysPhrase(out padNotes);
+                int[] ns = padNotes;
+                var il = new float[Length]; var ir = new float[Length];
+                Array.Copy(fl, il, half); Array.Copy(fr, ir, half);
+                var e = new NeoBuzz.Grain.GrainEngine(PresetValues(NeoBuzz.Grain.Params.Table, "Neo Grain", "Live — Soft Halo"));
+                e.SetSampleRate(Rate);
+                e.Playing = true;
+                var (hl, hr) = Run((l, r, n) => e.Process(l, r, n), (l, r, pos) => { int n = Math.Min(256, Length - pos); Array.Copy(il, pos, l, 0, n); Array.Copy(ir, pos, r, 0, n); return 0; }, pos => { });
+                var ol = new float[Length]; var or = new float[Length]; var dl = new float[Length]; var dr = new float[Length];
+                for (int i = 0; i < half; i++)
+                {
+                    float wOut = i >= half - fade ? (half - 1 - i) / (float)fade : 1f, wIn = i < fade ? i / (float)fade : 1f;
+                    ol[i] = il[i] * wOut; or[i] = ir[i] * wOut;
+                    ol[half + i] = hl[i] * wIn; or[half + i] = hr[i] * wIn;
+                    dl[i] = ol[i]; dr[i] = or[i]; dl[half + i] = ol[i]; dr[half + i] = or[i];       // the reference for the detectors: the same dry phrase twice
+                }
+                double SideMid(float[] l, float[] r, int a, int b)
+                {
+                    double m = 0, sd = 0;
+                    for (int i = a; i < b; i++) { double x = (l[i] + r[i]) * 0.5, y = (l[i] - r[i]) * 0.5; m += x * x; sd += y * y; }
+                    return 10 * Math.Log10(Math.Max(sd, 1e-30) / Math.Max(m, 1e-30));
+                }
+                double sideDry = SideMid(ol, or, 0, half), sideHalo = SideMid(ol, or, half, 2 * half);
+                double lvDry = MeanLevel(ol, or, 0, half), lvHalo = MeanLevel(ol, or, half, 2 * half);
+                string bloom = "(legato: no decay to lift)";
+                if (!pad)
+                {
+                    double b = 0; int cnt = 0;
+                    for (int k = 1; k < 8; k++)
+                    {
+                        int a0 = (int)((k + 0.6) * Rate), a1 = (int)((k + 0.9) * Rate);
+                        double d = 0, o = 0;
+                        for (int i = a0; i < a1; i++) { d += 0.5 * ((double)ol[i] * ol[i] + (double)or[i] * or[i]); o += 0.5 * ((double)ol[half + i] * ol[half + i] + (double)or[half + i] * or[half + i]); }
+                        b += 10 * Math.Log10(o / d); cnt++;
+                    }
+                    bloom = $"{b / cnt:+0.0;-0.0} dB";
+                }
+                int knee = 0;
+                for (int i = half; i < 2 * half; i++) if (Math.Max(Math.Abs(ol[i]), Math.Abs(or[i])) > 0.7) knee++;
+                var (wl, wr) = Level(ol, or, -3);
+                var (sl, sr) = Level(dl, dr, -3);
+                var (pk, _) = Levels(wl, wr);
+                int clicks = Clicks(wl, wr, sl, sr); clicksTotal += clicks;
+                int jumps = GrainTests.OneSampleJumps(wl, sl, 1.0, 0.04).Count + GrainTests.OneSampleJumps(wr, sr, 1.0, 0.04).Count; jumpsTotal += jumps;
+                WriteWav(Path.Combine(dir, file), wl, wr);
+                log.AppendLine($"| {file} | {(pad ? "Neo Poly pad, 4 legato notes of 2 s" : "Neo Poly keys, 8 notes of 1 s")} | {pk:0.0} dBFS | {sideDry:0.0} / {sideHalo:0.0} dB | {lvDry:0.0} / {lvHalo:0.0} dB ({lvHalo - lvDry:+0.0;-0.0}) | {bloom} | {knee} | {clicks} | {jumps} |");
+                json.AppendLine($"  \"{file}\": [");
+                var ev = new List<(double T, string What)>();
+                double step = pad ? 2.0 : 1.0;
+                int count = pad ? 4 : 8;
+                for (int c = 0; c < count; c++) ev.Add((c * step, "note " + Note(ns[c]) + (pad ? " begins (legato), dry" : " struck, dry")));
+                ev.Add((0.0, "the phrase, dry (the input alone)"));
+                ev.Add((8.0, "the same phrase with Soft Halo"));
+                for (int c = 0; c < count; c++) ev.Add((8.0 + c * step + (c == 0 ? 0.001 : 0), "note " + Note(ns[c]) + (pad ? " begins (legato), with Soft Halo" : " struck, with Soft Halo")));
+                ev.Add((16.0, "end"));
+                ev.Sort((x, y) => x.T.CompareTo(y.T));
+                json.AppendLine(string.Join(",\n", ev.Select(x => $"    {{ \"t\": {x.T:0.0}, \"what\": \"{Json(x.What)}\" }}")));
+                json.AppendLine(t == takes.Length - 1 ? "  ]" : "  ],");
+            }
+            json.AppendLine("}");
+            var haloVals = PresetTests.AllPresets().First(p => p.Machine == "Neo Grain" && p.Preset == "Live — Soft Halo").Values.Where(kv => kv.Key >= 0).ToDictionary(kv => kv.Key, kv => kv.Value);
+            var (ks, bl, pd, po) = LikeForLike(haloVals);
+            log.AppendLine();
+            log.AppendLine($"Gates (unit tests, the full 16-note keys phrase and the 8-note pad phrase, from 5 s on): keys side against mid {ks:0.0} dB (at least -12 dB), keys bloom {bl:+0.0;-0.0} dB (at least +6 dB), pad side against mid {pd:0.0} dB dry / {po:0.0} dB with Soft Halo (not narrower than the dry minus 1 dB). Round 4's first version (mono cloud, Pan spread 100 %) measured: keys side -19.8 dB, bloom +1.0 dB, pad side -14.4 dB.");
+            log.AppendLine("Soft Halo uses Live stereo = Wide and Bloom = 100 % (new, off by default), Mix 100 %: the dry is not in the Soft Halo half.");
+            log.AppendLine($"Click detector on both files: {clicksTotal} clicks; one-sample jumps: {jumpsTotal}.");
+            File.WriteAllText(Path.Combine(dir, "README.md"), log.ToString());
+            File.WriteAllText(Path.Combine(dir, "timeline.json"), json.ToString());
+            Assert.That(clicksTotal, Is.EqualTo(0), "0 clicks");
+            Assert.That(jumpsTotal, Is.EqualTo(0), "0 one-sample jumps");
         }
 
         [Test, Explicit("measures how far a Live preset's cloud is from its input")]

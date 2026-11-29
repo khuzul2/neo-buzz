@@ -396,6 +396,38 @@
    "description": "Live only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (twice the spray, pitch, detune and reversed share)",
    "how": "Scales Spray, Pitch, Pitch spray and Reverse chance together, so the cloud moves away from a plain echo of the input as it goes up; at 0 % the machine is out of the signal path and the input passes bit for bit. It does nothing in Wave mode.",
    "sound": "Turn it down and the cloud settles towards the input; turn it up and it scatters, shifts and reverses more."
+  },
+  {
+   "index": 24,
+   "id": "LiveStereo",
+   "name": "Live stereo",
+   "group": "Live input",
+   "min": 0,
+   "max": 2,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Off",
+    "Keep",
+    "Wide"
+   ],
+   "description": "Live only: how the cloud treats the input's two channels: Off cuts the grains from the mono sum (placed by Pan spread), Keep reads the left and right of the input so a stereo input keeps its width, Wide does that and also gives a mono input a stereo image of its own",
+   "how": "Off: the cloud is made of the mono sum of the input and Pan spread places each grain. Keep: every grain reads the input's left and right, so the cloud is as wide as the input (Pan spread then balances each grain). Wide: Keep, plus a decorrelated side signal made from the grains themselves, so a centred input gets a stereo image too.",
+   "sound": "Off is the plain cloud, as before. Keep leaves a stereo pad as wide as it came in. Wide opens up a centred sound such as a piano into a wide halo without the random panning thinning the stereo image."
+  },
+  {
+   "index": 25,
+   "id": "Bloom",
+   "name": "Bloom",
+   "group": "Live input",
+   "min": 0,
+   "max": 1000,
+   "default": 0,
+   "kind": "percent",
+   "unit": "%",
+   "description": "Live only: lifts the fading end of a decaying note in the cloud, up to 12 dB, so a struck or plucked note blooms instead of dying away (0 % is off; a steady note is not changed)",
+   "how": "Raises the cloud's level while the input falls away from a louder moment a moment ago, by the part of that fall set here (100 % lifts the tail of an electric-piano note by about 8 dB 0.75 s after its attack), never more than 12 dB. It does nothing to a steady sound and nothing at 0 %.",
+   "sound": "Turn it up and a piano note swells and hangs on in the halo instead of decaying; a pad is left as it is. There is no echo of the note before: the lift follows the note being played."
   }
  ]
 }

@@ -20,8 +20,10 @@ namespace NeoBuzz.Grain
         public const int OverviewColumns = 256;
 
         public readonly GrainSource Source = GrainSource.MakeLive(Capacity, 48000);
+        /// <summary>The side of the input, (left - right) / 2, in a ring of its own with the same indices and margins as <see cref="Source"/> (the mid): read by grains in the stereo modes only.</summary>
+        public readonly GrainSource Side = GrainSource.MakeLive(Capacity, 48000);
 
-        readonly float[] data;
+        readonly float[] data, sideData;
         long written;                    // frames recorded: the index of the next frame to write
         int writeIndex;                  // written mod Capacity
         int columnLength = 1, columnIndex, columnCount;
@@ -32,6 +34,7 @@ namespace NeoBuzz.Grain
         public LiveBuffer()
         {
             data = Source.Data;
+            sideData = Side.Data;
             Frames = (int)Math.Round(Seconds * rate);
             columnLength = Math.Max(1, Frames / OverviewColumns);
         }
@@ -50,6 +53,7 @@ namespace NeoBuzz.Grain
             Frames = (int)Math.Min(Math.Round(Seconds * sr), Capacity - Math.Round(0.55 * sr) - 64);
             columnLength = Math.Max(1, Frames / OverviewColumns);
             Source.SetRate(sr);
+            Side.SetRate(sr);
             if (sr != rate && written > 0) Clear();
             rate = sr;
         }
@@ -58,6 +62,7 @@ namespace NeoBuzz.Grain
         public void Clear()
         {
             Array.Clear(data, 0, data.Length);
+            Array.Clear(sideData, 0, sideData.Length);
             Array.Clear(overview, 0, overview.Length);
             written = 0; writeIndex = 0; columnIndex = 0; columnCount = 0; fadeLength = 0; fadeDone = 0;
         }
@@ -80,6 +85,10 @@ namespace NeoBuzz.Grain
                 data[pad + idx] = x;
                 if (idx < pad) data[pad + Capacity + idx] = x;
                 if (idx >= Capacity - pad) data[idx - (Capacity - pad)] = x;
+                float y = sideData[pad + idx] * f;
+                sideData[pad + idx] = y;
+                if (idx < pad) sideData[pad + Capacity + idx] = y;
+                if (idx >= Capacity - pad) sideData[idx - (Capacity - pad)] = y;
             }
             fadeLength = frames; fadeDone = 0;
         }
@@ -93,9 +102,14 @@ namespace NeoBuzz.Grain
             for (int i = 0; i < n; i++)
             {
                 float x = 0.5f * (left[i] + right[i]);
+                float y = 0.5f * (left[i] - right[i]);
                 if (!float.IsFinite(x)) x = 0f;
-                if (fadeDone < fadeLength) { x *= fadeDone / (float)fadeLength; fadeDone++; }
+                if (!float.IsFinite(y)) y = 0f;
+                if (fadeDone < fadeLength) { float f = fadeDone / (float)fadeLength; x *= f; y *= f; fadeDone++; }
                 data[pad + w] = x;
+                sideData[pad + w] = y;
+                if (w < pad) sideData[pad + Capacity + w] = y;
+                if (w >= Capacity - pad) sideData[w - (Capacity - pad)] = y;
                 // The margins hold a wrapped copy of the other end, so a grain reading past an end of the ring reads the other end's audio.
                 if (w < pad) data[pad + Capacity + w] = x;
                 if (w >= Capacity - pad) data[w - (Capacity - pad)] = x;

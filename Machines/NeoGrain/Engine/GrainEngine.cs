@@ -56,6 +56,12 @@ namespace NeoBuzz.Grain
         volatile GrainSource songSource;
         GrainSource sourceNow;
         int sourceKind;
+        int stereoMode;          // Live stereo (Off, Keep, Wide) as the last Update read it
+        float bloomTarget;       // Bloom as a share, 0 to 1 (Live)
+        bool bloomOn;            // this block's cloud is lifted by bloomGain (Bloom above 0, or still settling back to 0)
+        readonly float[] bloomGain = new float[MaxBlock];
+        double bloomFast, bloomHold;     // the input's power over 20 ms, and its slowly falling peak (0.5 s time constant)
+        float bloomBeta, bloomLast = 1f; // how much of the fall is lifted (smoothed), and the last gain
 
         // Tables.
         static readonly float[] kernel = MakeKernel();
@@ -89,6 +95,7 @@ namespace NeoBuzz.Grain
         readonly float[] gL = new float[MaxGrains], gR = new float[MaxGrains], gScale = new float[MaxGrains];
         readonly long[] gSerial = new long[MaxGrains];
         readonly float[] gFade = new float[MaxGrains], gFadeStep = new float[MaxGrains];     // a live grain the freeze would cut off fades out over 5 ms
+        readonly byte[] gStereo = new byte[MaxGrains];                                          // Live stereo for this grain, latched when it starts: 0 mono sum, 1 Keep, 2 Wide
         readonly float[] gRise = new float[MaxGrains];                                        // its stand-in (see FadeGrainsThatWouldCrossTheEdge) fades in over the same 5 ms
         int activeGrains;
 
@@ -245,6 +252,8 @@ namespace NeoBuzz.Grain
         {
             if (!force && !values.AnyDirty) return;
             sourceKind = values.Choice(P.Source);
+            stereoMode = values.Choice(P.LiveStereo);
+            bloomTarget = values.F(P.Bloom);
             windowShape = values.Choice(P.Window);
             seed = (int)values.Value(P.Seed);
             size.SetTarget(values.F(P.Size));
@@ -425,6 +434,7 @@ namespace NeoBuzz.Grain
             gTaps[g] = (int)Math.Ceiling(Half / a);
             gSerial[g] = ++serial;
             gFade[g] = 1f; gFadeStep[g] = 0f; gRise[g] = 0f;
+            gStereo[g] = (byte)(src.IsLive ? stereoMode : 0);
             lastGrain[v] = g; lastSerial[v] = gSerial[g];
             if (LogStart != null && LogCount < LogStart.Length) { LogStart[LogCount] = chunkStart + offset; LogLength[LogCount] = len; if (LogPosition != null) { LogPosition[LogCount] = back ? s - len * ratio : s; LogBackwards[LogCount] = back; } LogCount++; }
         }
@@ -514,6 +524,7 @@ namespace NeoBuzz.Grain
             Select();
             if (!liveMode)
             {
+                bloomOn = false;
                 bool sounding = Render(left, right, n);
                 OutMeter.Feed(left, right, n);
                 return sounding;
@@ -527,10 +538,42 @@ namespace NeoBuzz.Grain
             else if (!freeze && sinceUnfreeze < long.MaxValue / 4) sinceUnfreeze += n;
             frozen = freeze;
             if (!frozen) live.Record(left, right, n);
+            ComputeBloom(left, right, n);
             bool wet = Render(left, right, n);
             fx.End(left, right, n, 0);
             OutMeter.Feed(left, right, n);
             return wet;
+        }
+
+        /// <summary>
+        /// Bloom (Live): the gain that lifts the fading end of a decaying note. The input's power is followed (rising within 0.5 ms, falling over 20 ms, so a new attack is never lifted) and its peak is held and let fall with a time
+        /// constant of 0.5 s; where the input has fallen below that peak the cloud is raised by the share Bloom sets of the fall (in dB, at most 12 dB). A steady
+        /// sound is at its peak and is not changed; a note's start is not lifted (the peak is the note). While frozen the last gain stays. Off, nothing is touched.
+        /// </summary>
+        void ComputeBloom(float[] left, float[] right, int n)
+        {
+            float target = bloomTarget;
+            bool active = target > 0f || bloomBeta > 1e-4f;
+            bloomOn = active;
+            if (!active) { bloomBeta = 0f; return; }
+            if (frozen) { for (int i = 0; i < n; i++) bloomGain[i] = bloomLast; return; }
+            double af = 1.0 - PortableMath.Exp(-1.0 / (0.02 * fs)), aa = 1.0 - PortableMath.Exp(-1.0 / (0.0005 * fs)), dh = PortableMath.Exp(-1.0 / (0.5 * fs)), bs = 1.0 - PortableMath.Exp(-1.0 / (0.03 * fs));
+            double fast = bloomFast, hold = bloomHold, beta = bloomBeta;
+            float last = bloomLast;
+            for (int i = 0; i < n; i++)
+            {
+                double x = 0.5 * (left[i] + right[i]);
+                if (!double.IsFinite(x)) x = 0;
+                double p = x * x;
+                fast += (p - fast) * (p > fast ? aa : af);
+                hold = Math.Max(fast, hold * dh);
+                beta += (target - beta) * bs;
+                double ratio = (hold + 1e-10) / (fast + 1e-10);
+                double g = PortableMath.Pow(ratio, 0.5 * beta);
+                last = (float)Math.Min(4.0, g);
+                bloomGain[i] = last;
+            }
+            bloomFast = fast; bloomHold = hold; bloomBeta = (float)beta; bloomLast = last;
         }
 
         /// <summary>How far back (frames) and in what steps a stand-in grain looks for the place that carries on the waveform of the grain it replaces.</summary>
@@ -587,6 +630,7 @@ namespace NeoBuzz.Grain
                 p -= Math.Floor(p / cap) * cap;
                 gActive[c] = true; activeGrains++;
                 gVoice[c] = gVoice[g]; gN[c] = gN[g]; gLen[c] = gLen[g]; gDelay[c] = 0; gSrc[c] = gSrc[g]; gWin[c] = gWin[g];
+                gStereo[c] = gStereo[g];
                 gPos[c] = p; gInc[c] = gInc[g]; gL[c] = gL[g]; gR[c] = gR[g]; gScale[c] = gScale[g]; gTaps[c] = gTaps[g];
                 gSerial[c] = ++serial;
                 gFade[c] = 0f; gFadeStep[c] = 0f; gRise[c] = gStep;
@@ -689,10 +733,15 @@ namespace NeoBuzz.Grain
             for (int i = 0; i < m; i++)
             {
                 float vol = volume.Next();
+                if (bloomOn) vol *= bloomGain[pos + i];
                 outL[pos + i] = DspMath.Flush(SoftLimit(outL[pos + i] * vol));
                 outR[pos + i] = DspMath.Flush(SoftLimit(outR[pos + i] * vol));
             }
         }
+
+        /// <summary>Live stereo Wide: the mid is read this many seconds earlier for the decorrelated side (2.2 ms: its comb has its first null at 450 Hz), and the side gets this share of the difference.</summary>
+        const double WideSeconds = 0.0022;
+        const float WideAmount = 0.3f;
 
         void PlayGrain(int g, int m)
         {
@@ -713,6 +762,9 @@ namespace NeoBuzz.Grain
             var kern = kernel;
             float fade = gFade[g], fadeStep = gFadeStep[g], rise = gRise[g];
             bool fading = fadeStep > 0f;
+            int stereo = gStereo[g];
+            float[] sideData = stereo != 0 ? live.Side.Data : null;
+            int widen = (int)Math.Round(WideSeconds * fs);
             for (int i = i0; i < m; i++)
             {
                 if (n >= len) { gActive[g] = false; gSrc[g] = null; activeGrains--; return; }
@@ -727,7 +779,7 @@ namespace NeoBuzz.Grain
                     else if (ib < 0) { ib += length; p += length; }
                 }
                 float fr = (float)(p - ib);
-                float s = 0f;
+                float s = 0f, sSide = 0f, sLate = 0f;
                 if (ib - taps >= -pad && ib + taps < length + pad)
                 {
                     // The taps left of the point (distance fr, fr + 1, ...) and right of it (1 - fr, 2 - fr, ...): no sign to take, no range to test.
@@ -739,22 +791,51 @@ namespace NeoBuzz.Grain
                         ul += aRes; ur += aRes;
                     }
                     s *= a;
+                    if (stereo != 0)
+                    {
+                        // The side of the input at the same place; Wide also reads the mid a few milliseconds earlier (the same grain, later in the recording is not
+                        // needed: earlier is always recorded), whose difference from the mid is the decorrelated side a centred input gets.
+                        ul = fr * aRes + 0.5f; ur = (1f - fr) * aRes + 0.5f;
+                        for (int k = 0; k < taps; k++)
+                        {
+                            sSide += sideData[dl - k] * kern[(int)ul] + sideData[dr + k] * kern[(int)ur];
+                            ul += aRes; ur += aRes;
+                        }
+                        sSide *= a;
+                        if (stereo == 2)
+                        {
+                            int sh = ib - widen - taps < -pad ? length : 0;
+                            int el = dl - widen + sh, er = el + 1;
+                            ul = fr * aRes + 0.5f; ur = (1f - fr) * aRes + 0.5f;
+                            for (int k = 0; k < taps; k++)
+                            {
+                                sLate += data[el - k] * kern[(int)ul] + data[er + k] * kern[(int)ur];
+                                ul += aRes; ur += aRes;
+                            }
+                            sLate *= a;
+                        }
+                    }
                 }
-                float o = s * w;
+                float o = s * w, oL = o, oR = o;
+                if (stereo != 0)
+                {
+                    float wide = WideAmount * (s - sLate);
+                    oL = (s + sSide + wide) * w; oR = (s - sSide - wide) * w;
+                }
                 if (fading)
                 {
-                    o *= fade;
+                    oL *= fade; oR *= fade; o *= fade;
                     fade -= fadeStep;
                     if (fade <= 0f) { gActive[g] = false; gSrc[g] = null; activeGrains--; return; }
                 }
                 else if (rise > 0f)
                 {
-                    o *= fade;
+                    oL *= fade; oR *= fade; o *= fade;
                     fade += rise;
                     if (fade >= 1f) { fade = 1f; rise = 0f; }
                 }
-                bl[i] += o * gl;
-                br[i] += o * gr;
+                if (stereo != 0) { bl[i] += oL * gl; br[i] += oR * gr; }
+                else { bl[i] += o * gl; br[i] += o * gr; }
                 p += inc;
                 n++;
             }

@@ -128,13 +128,26 @@ namespace NeoBuzz.MachineTests
             var saved = new int[20];
             for (int i = 0; i < 20; i++) saved[i] = vals.TryGetValue(i, out int x) ? x : Params.Table[i].Default;
             var now = GrainState.Chain.MigrateGlobals(0, saved);
-            Assert.That(now.Length, Is.EqualTo(24));
+            Assert.That(now.Length, Is.EqualTo(26));
             Assert.That(now.Take(20), Is.EqualTo(saved), "nothing a song saved moves");
             Assert.That(now[P.Origin], Is.EqualTo(0), "Grains from is Wave");
             Assert.That(now[P.Freeze], Is.EqualTo(0));
             var preset = new Dictionary<int, int>();
             for (int i = 0; i < now.Length; i++) preset[i] = now[i];
             Assert.That(Hash(GrainPack.Play(preset, GrainPack.Phrase(), GrainPack.Length)), Is.EqualTo(BaseHashes[name]), "the old song sounds as it did");
+        }
+
+        [Test]
+        public void ASongSavedAtVersionOneLoadsWithLiveStereoOffAndBloomOff()
+        {
+            // AI1b's 24 parameters (Origin Live, Freeze, Mix, Amount included): the chain appends Live stereo and Bloom at their defaults, nothing else moves.
+            var saved = new int[24];
+            for (int i = 0; i < 24; i++) saved[i] = i switch { 20 => 1, 22 => 650, _ => Params.Table[i].Default };
+            var now = GrainState.Chain.MigrateGlobals(1, saved);
+            Assert.That(now.Length, Is.EqualTo(26));
+            Assert.That(now.Take(24), Is.EqualTo(saved), "nothing a song saved moves");
+            Assert.That(now[P.LiveStereo], Is.EqualTo(0), "Live stereo Off");
+            Assert.That(now[P.Bloom], Is.EqualTo(0), "Bloom 0 %");
         }
 
         [Test]
@@ -837,15 +850,20 @@ namespace NeoBuzz.MachineTests
         public void TheOriginFreezeMixAndAmountAreTheDocumented()
         {
             Assert.That(Params.Table.Take(20).Select(t => t.Id), Is.EqualTo(GrainState.Version0Keys), "the first 20 are version 0's, in order");
-            Assert.That(Params.Table.Skip(20).Select(t => t.Id), Is.EqualTo(new[] { "Origin", "Freeze", "Mix", "Amount" }), "Origin, Freeze, Mix and Amount are appended");
-            Assert.That(Params.Table.Length, Is.EqualTo(24));
+            Assert.That(Params.Table.Skip(20).Take(4).Select(t => t.Id), Is.EqualTo(GrainState.Version1Keys.Skip(20)), "Origin, Freeze, Mix and Amount are appended at version 1");
+            Assert.That(Params.Table.Skip(24).Select(t => t.Id), Is.EqualTo(new[] { "LiveStereo", "Bloom" }), "Live stereo and Bloom are appended at version 2");
+            Assert.That(Params.Table.Length, Is.EqualTo(26));
+            Assert.That(Params.Table.Take(24).Select(t => t.Id), Is.EqualTo(GrainState.Version1Keys), "version 1's layout, in order");
+            Assert.That(Params.Table[P.LiveStereo].Names, Is.EqualTo(new[] { "Off", "Keep", "Wide" }));
+            Assert.That(Params.Table[P.LiveStereo].Default, Is.EqualTo(0), "Off is the default: the mono cloud it always was");
+            Assert.That(Params.Table[P.Bloom].Default, Is.EqualTo(0), "Bloom 0 % is the default");
             Assert.That(Params.Table[P.Origin].Names, Is.EqualTo(new[] { "Wave", "Live" }));
             Assert.That(Params.Table[P.Origin].Default, Is.EqualTo(0), "Wave is the default");
             Assert.That(Params.Table[P.Freeze].Default, Is.EqualTo(0));
             Assert.That(Params.Table[P.Mix].Value(Params.Table[P.Mix].Default), Is.EqualTo(1.0).Within(1e-9), "Mix 100 %");
             Assert.That(Params.Table[P.Amount].Value(Params.Table[P.Amount].Default), Is.EqualTo(100).Within(1e-9), "Amount 100 %");
             Assert.That(Params.Table[P.Amount].Value(Params.Table[P.Amount].Max), Is.EqualTo(200).Within(1e-9), "Amount up to 200 %");
-            Assert.That(GrainState.Chain.Current, Is.EqualTo(1), "state version 1");
+            Assert.That(GrainState.Chain.Current, Is.EqualTo(2), "state version 2");
             Assert.That(GrainState.Chain.Validate(), Is.Empty);
         }
 

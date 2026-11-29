@@ -21,6 +21,8 @@ It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes 
 | Scan speed | 0% | 0 is frozen, 100 the source's own speed, negative runs backwards |
 | Pitch | 0 st | on top of the note; Pitch spray is a random detune in cents |
 | Grains from | Wave | Live cuts the grains from the wired audio; then Freeze holds the last four seconds, Mix is dry/wet with no delay (0 is the input untouched) and Amount scales Spray and Pitch (0 is the input bit for bit) |
+| Live stereo | Off | Live only: Off cuts the grains from the mono sum (Pan spread places them), Keep reads the input's left and right so a stereo input keeps its width, Wide also gives a centred input a stereo image |
+| Bloom | 0% | Live only: lifts the fading end of a decaying note in the cloud by up to 12 dB (no echo; a steady sound is unchanged) |
 
 ## Starting points
 
