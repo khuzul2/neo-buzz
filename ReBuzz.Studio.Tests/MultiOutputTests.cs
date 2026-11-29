@@ -191,7 +191,7 @@ namespace ReBuzz.Studio.Tests
                 var first = audio.Read(1);
                 TestContext.Out.WriteLine($"[notice] The first block after a new wire from output 3: {first.Bytes} bytes\n" + string.Join("\n", first.Log));
                 Assert.That(first.Bytes, Is.EqualTo(0), "the first block after the new wire allocated:\n" + string.Join("\n", first.Log));
-                var rest = audio.Read(2000);
+                var rest = AudioHygieneTests.Measured(() => audio.Read(2000));   // GuardPolicy: a one-off of the runtime is measured again
                 TestContext.Out.WriteLine($"[notice] 2000 blocks with all three outputs wired: {rest.Bytes} bytes");
                 Assert.That(rest.Bytes, Is.EqualTo(0), string.Join("\n", rest.Log));
             }
