@@ -139,23 +139,23 @@ Release = 500
 Volume = 9.4
 
 preset "Live — Soft Halo"
-comment "Wire in any sound and it is heard at once, with no note held: a wide, gentle halo of long, soft grains that follow the input as it plays, in tune with it. Each note starts once and the one before is gone as the next begins. Playing a note transposes the cloud."
+comment "Wire in any sound and it is heard at once, with no note held: a wide halo of long, soft grains that follow the input as it plays, a little detuned for a chorus-like shimmer around a centred dry sound, so it is clearly there on a piano or a pad. Each note starts once and the one before is gone as the next begins. Playing a note transposes the cloud."
 Origin = Live
 Align = 100
 Drone = On
 Size = 300
-Density = 200
+Density = 100
 Position = 0
 Spray = 0
 Window = Hann
-PitchSpray = 3
+PitchSpray = 7
 Reverse = 0
-PanSpread = 80
+PanSpread = 100
 Attack = 40
 Release = 600
 Mix = 65
 Amount = 100
-Volume = -7.0
+Volume = -4
 
 preset "Live — Octave Shimmer"
 comment "A smooth, bright shimmer an octave above the input, no grain reversed, that follows the input as it plays and keeps its level steady; it plays by itself with no note held. Switch Freeze on while the input holds a note you like and the cloud keeps shimmering on it while the input moves on under it."
