@@ -58,6 +58,9 @@ namespace NeoBuzz.Patch
         public uint[] Rng = new uint[V];
         public bool[] Init = new bool[V];
         readonly float[] start = new float[V], step = new float[V];
+        // The phase lock's own state (SYN1c): whether the last tick was locked, the cycle length it ran at, its offset and last position in cycles.
+        bool wasLocked;
+        double lockCycle, lockOff, lastTotal;
 
         public LfoJob() { for (int v = 0; v < V; v++) Rng[v] = 0x2545F491u * (uint)(v + 7); }
 
@@ -67,6 +70,14 @@ namespace NeoBuzz.Patch
             float sr = c.SampleRate, baseRate = Ctl[NodeInfo.LfoRate], rateMod = Ctl[NodeInfo.LfoRateMod], depth = Ctl[NodeInfo.LfoDepth], offset = Ctl[NodeInfo.LfoOffset], p0 = Ctl[NodeInfo.LfoPhase];
             int shape = (int)(Ctl[NodeInfo.LfoShape] + 0.5f);
             bool retrig = Ctl[NodeInfo.LfoRetrig] > 0.5f;
+            // Tempo sync (SYN1c): the rate is the song's tempo over the cycle's length in beats. While the transport runs and nothing else drives the
+            // phase (no Rate or Reset wire, and no note retrigger: a global node has none), the phase is the song position over the length, so
+            // every render of a song is the same and the LFO is on the beat; stopped, it runs free at the tempo.
+            double cycleBeats = NodeInfo.SyncedBeats(Ctl[NodeInfo.LfoSync], Ctl[NodeInfo.LfoFeel]);
+            if (cycleBeats > 0) baseRate = (float)TempoSync.Hz(cycleBeats, c.Bpm);
+            bool locked = cycleBeats > 0 && c.Playing && Rate == null && Reset == null && (!retrig || Global);
+            double beatsPerSample = c.Bpm / (60.0 * sr);
+            if (!locked) wasLocked = false;
             var o = Out.Data;
             for (int v = 0; v < V; v++)
             {
@@ -84,6 +95,17 @@ namespace NeoBuzz.Patch
             }
             for (int t = 0; t < PatchContext.Block; t += tick)
             {
+                double lockTotal = 0;
+                if (locked)
+                {
+                    // The song position over the cycle's length; a change of the length (a Feel or division pick) carries on from the phase it was at, so
+                    // nothing steps, and a change of tempo needs nothing (the position is in beats).
+                    double bp = c.BlockBeat + (t + tick) * beatsPerSample;
+                    if (!wasLocked) lockOff = 0;
+                    else if (lockCycle != cycleBeats) lockOff = lastTotal - bp / cycleBeats;
+                    lockCycle = cycleBeats; wasLocked = true;
+                    lockTotal = lastTotal = bp / cycleBeats + lockOff;
+                }
                 for (int v = 0; v < V; v++)
                 {
                     if (!c.Active[v]) continue;
@@ -95,11 +117,22 @@ namespace NeoBuzz.Patch
                         if (g > 0.5f && LastReset[v] <= 0.5f) Phase[v] = p0 - MathF.Floor(p0);
                         LastReset[v] = g;
                     }
-                    float ph = Phase[v] + rate * tick / sr;
-                    if (ph >= 1f)
+                    float ph;
+                    if (locked)
                     {
-                        ph -= MathF.Floor(ph);
-                        Rnd[v] = RndNext[v]; RndNext[v] = Ctl_.Rand(ref Rng[v]);
+                        // The phase at the end of this interval, from the song position (never a running sum, so it does not drift).
+                        double total = lockTotal + p0;
+                        ph = (float)(total - Math.Floor(total));
+                        if (ph < Phase[v]) { Rnd[v] = RndNext[v]; RndNext[v] = Ctl_.Rand(ref Rng[v]); }
+                    }
+                    else
+                    {
+                        ph = Phase[v] + rate * tick / sr;
+                        if (ph >= 1f)
+                        {
+                            ph -= MathF.Floor(ph);
+                            Rnd[v] = RndNext[v]; RndNext[v] = Ctl_.Rand(ref Rng[v]);
+                        }
                     }
                     Phase[v] = ph;
                     float y = Value(shape, ph, Rnd[v], RndNext[v]) * depth + offset;
@@ -127,6 +160,7 @@ namespace NeoBuzz.Patch
         {
             if (!(old is LfoJob o) || o.Global != Global) return false;
             Phase = o.Phase; Prev = o.Prev; Rnd = o.Rnd; RndNext = o.RndNext; LastReset = o.LastReset; Rng = o.Rng; Init = o.Init;
+            wasLocked = o.wasLocked; lockCycle = o.lockCycle; lockOff = o.lockOff; lastTotal = o.lastTotal;
             return true;
         }
     }
@@ -249,6 +283,9 @@ namespace NeoBuzz.Patch
         {
             int tick = c.CtlTick;
             float sr = c.SampleRate, rate = Ctl[NodeInfo.ShRate];
+            // Tempo sync (SYN1c): the automatic trigger runs at the song's tempo over the length in beats; it needs no phase.
+            double shBeats = NodeInfo.SyncedBeats(Ctl[NodeInfo.ShSync], Ctl[NodeInfo.ShFeel]);
+            if (shBeats > 0) rate = (float)TempoSync.Hz(shBeats, c.Bpm);
             bool track = Ctl[NodeInfo.ShMode] > 0.5f;
             var o = Out.Data;
             for (int t = 0; t < PatchContext.Block; t += tick)
@@ -460,6 +497,12 @@ namespace NeoBuzz.Patch
         public int Len;
         public Smooth SmTime, SmFb, SmMix;
 
+        /// <summary>The Time control's own shortest and longest (ms): a synced time is held between them, as the control is.</summary>
+        public const float MinSyncMs = 0.05f, MaxSyncMs = 2000f;
+
+        /// <summary>The time in ms of a length in beats at a tempo, held between the control's shortest and longest.</summary>
+        public static float SyncedMs(double beats, double bpm) => (float)Math.Clamp(TempoSync.Seconds(beats, bpm) * 1000.0, MinSyncMs, MaxSyncMs);
+
         public static DelayJob Make(float sampleRate, int slots)
         {
             var j = new DelayJob { Len = (int)(2.0 * sampleRate) + 8 };
@@ -471,7 +514,11 @@ namespace NeoBuzz.Patch
         {
             int tick = c.CtlTick;
             float sr = c.SampleRate;
-            float t0 = SmTime.Begin(Ctl[NodeInfo.DelayTime], out float dt);
+            // Tempo sync (SYN1c): the time is the length in beats at the song's tempo, held between the control's own shortest and longest (0.05 ms, 2 s).
+            float timeMs = Ctl[NodeInfo.DelayTime];
+            double dBeats = NodeInfo.SyncedBeats(Ctl[NodeInfo.DelaySync], Ctl[NodeInfo.DelayFeel]);
+            if (dBeats > 0) timeMs = SyncedMs(dBeats, c.Bpm);
+            float t0 = SmTime.Begin(timeMs, out float dt);
             float fb0 = SmFb.Begin(Ctl[NodeInfo.DelayFeedback], out float dfb);
             float mx0 = SmMix.Begin(Ctl[NodeInfo.DelayMix], out float dmx);
             float timeMod = Ctl[NodeInfo.DelayTimeMod];

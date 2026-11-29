@@ -60,5 +60,11 @@ namespace NeoBuzz.Verb
 
         [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
+
+        [ParameterDecl(Name = "Pre-delay sync", Description = "The pre-delay as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the Pre-delay in ms", MinValue = 0, MaxValue = 10, DefValue = 0)]
+        public int PreSync { get => Values[P.PreSync]; set => Values.Set(P.PreSync, value); }
+
+        [ParameterDecl(Name = "Pre-delay feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with Pre-delay sync", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int PreFeel { get => Values[P.PreFeel]; set => Values.Set(P.PreFeel, value); }
     }
 }

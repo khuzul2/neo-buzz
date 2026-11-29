@@ -460,7 +460,7 @@
    "name": "Env sync",
    "group": "Envelope",
    "min": 0,
-   "max": 11,
+   "max": 14,
    "default": 0,
    "kind": "enum",
    "choices": [
@@ -475,10 +475,13 @@
     "1/4T",
     "1/4",
     "1/2",
-    "1/1"
+    "1/1",
+    "2 bars",
+    "4 bars",
+    "8 bars"
    ],
    "description": "Tempo-synced hardware envelope period",
-   "how": "Locks the hardware-style envelope period to a musical note division of the song tempo.",
+   "how": "Locks the hardware-style envelope period to a musical note division of the song tempo, from 1/64 up to 8 bars.",
    "sound": "Keeps repeating saw and triangle amplitude pulses locked cleanly to the beat."
   },
   {
@@ -585,7 +588,7 @@
    "name": "Arp sync",
    "group": "Arpeggio",
    "min": 0,
-   "max": 6,
+   "max": 13,
    "default": 0,
    "kind": "enum",
    "choices": [
@@ -595,10 +598,17 @@
     "1/32",
     "1/32T",
     "1/64",
-    "1/64T"
+    "1/64T",
+    "1/8",
+    "1/4",
+    "1/2",
+    "1 bar",
+    "2 bars",
+    "4 bars",
+    "8 bars"
    ],
    "description": "Tempo-synced arpeggio step rate",
-   "how": "Locks the per-track arpeggiator step rate to a straight or triplet note division of the song tempo.",
+   "how": "Locks the per-track arpeggiator step rate to a note division of the song tempo, from 1/64 up to 8 bars.",
    "sound": "Keeps rapid chord arpeggios tight and aligned with drums and basslines."
   },
   {
@@ -730,6 +740,262 @@
    "description": "Stepped 16-level ADSR or continuous smooth ADSR (hardware modes stay stepped)",
    "how": "Switches the ADSR envelope between 16-level hardware steps and a continuous smooth curve; hardware envelope shapes stay stepped in both settings.",
    "sound": "Stepped gives classic lo-fi chip decay grit, while Smooth keeps short decays and releases clean and crackle-free."
+  },
+  {
+   "index": 42,
+   "id": "EnvFeel",
+   "name": "Env feel",
+   "group": "Sync",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with Env sync)",
+   "how": "Stretches a synced envelope period to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet timings give the movement an off-grid, lilting pulse against the beat."
+  },
+  {
+   "index": 43,
+   "id": "ArpFeel",
+   "name": "Arp feel",
+   "group": "Sync",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with Arp sync)",
+   "how": "Stretches a synced arpeggio step to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet timings give the movement an off-grid, lilting pulse against the beat."
+  },
+  {
+   "index": 44,
+   "id": "P1PwmSync",
+   "name": "P1 PWM sync",
+   "group": "Sync",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Free",
+    "8 bars",
+    "4 bars",
+    "2 bars",
+    "1 bar",
+    "1/2",
+    "1/4",
+    "1/8",
+    "1/16",
+    "1/32",
+    "1/64"
+   ],
+   "description": "Tempo-synced pulse 1 PWM LFO; Free uses the rate knob",
+   "how": "Locks the pulse 1 PWM cycle to a note value of the song's tempo, from 8 bars down to 1/64, or leaves it Free.",
+   "sound": "A synced cycle repeats in time with the music instead of drifting against it."
+  },
+  {
+   "index": 45,
+   "id": "P1PwmFeel",
+   "name": "P1 PWM feel",
+   "group": "Sync",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the PWM sync)",
+   "how": "Stretches a synced pulse 1 PWM cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet timings give the movement an off-grid, lilting pulse against the beat."
+  },
+  {
+   "index": 46,
+   "id": "P2PwmSync",
+   "name": "P2 PWM sync",
+   "group": "Sync",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Free",
+    "8 bars",
+    "4 bars",
+    "2 bars",
+    "1 bar",
+    "1/2",
+    "1/4",
+    "1/8",
+    "1/16",
+    "1/32",
+    "1/64"
+   ],
+   "description": "Tempo-synced pulse 2 PWM LFO; Free uses the rate knob",
+   "how": "Locks the pulse 2 PWM cycle to a note value of the song's tempo, from 8 bars down to 1/64, or leaves it Free.",
+   "sound": "A synced cycle repeats in time with the music instead of drifting against it."
+  },
+  {
+   "index": 47,
+   "id": "P2PwmFeel",
+   "name": "P2 PWM feel",
+   "group": "Sync",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the PWM sync)",
+   "how": "Stretches a synced pulse 2 PWM cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet timings give the movement an off-grid, lilting pulse against the beat."
+  },
+  {
+   "index": 48,
+   "id": "P3PwmSync",
+   "name": "P3 PWM sync",
+   "group": "Sync",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Free",
+    "8 bars",
+    "4 bars",
+    "2 bars",
+    "1 bar",
+    "1/2",
+    "1/4",
+    "1/8",
+    "1/16",
+    "1/32",
+    "1/64"
+   ],
+   "description": "Tempo-synced pulse 3 PWM LFO; Free uses the rate knob",
+   "how": "Locks the pulse 3 PWM cycle to a note value of the song's tempo, from 8 bars down to 1/64, or leaves it Free.",
+   "sound": "A synced cycle repeats in time with the music instead of drifting against it."
+  },
+  {
+   "index": 49,
+   "id": "P3PwmFeel",
+   "name": "P3 PWM feel",
+   "group": "Sync",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the PWM sync)",
+   "how": "Stretches a synced pulse 3 PWM cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet timings give the movement an off-grid, lilting pulse against the beat."
+  },
+  {
+   "index": 50,
+   "id": "VibSync",
+   "name": "Vib sync",
+   "group": "Sync",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Free",
+    "8 bars",
+    "4 bars",
+    "2 bars",
+    "1 bar",
+    "1/2",
+    "1/4",
+    "1/8",
+    "1/16",
+    "1/32",
+    "1/64"
+   ],
+   "description": "Tempo-synced vibrato LFO; Free uses the rate knob",
+   "how": "Locks the vibrato cycle to a note value of the song's tempo, from 8 bars down to 1/64, or leaves it Free.",
+   "sound": "A synced cycle repeats in time with the music instead of drifting against it."
+  },
+  {
+   "index": 51,
+   "id": "VibFeel",
+   "name": "Vib feel",
+   "group": "Sync",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with Vib sync)",
+   "how": "Stretches a synced vibrato cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet timings give the movement an off-grid, lilting pulse against the beat."
+  }
+ ],
+ "timings": [
+  {
+   "division": "Env sync",
+   "feel": "Env feel",
+   "rate": "Env period",
+   "unit": "time"
+  },
+  {
+   "division": "Arp sync",
+   "feel": "Arp feel",
+   "rate": "Arp rate",
+   "unit": "hz"
+  },
+  {
+   "division": "P1 PWM sync",
+   "feel": "P1 PWM feel",
+   "rate": "P1 PWM rate",
+   "unit": "hz"
+  },
+  {
+   "division": "P2 PWM sync",
+   "feel": "P2 PWM feel",
+   "rate": "P2 PWM rate",
+   "unit": "hz"
+  },
+  {
+   "division": "P3 PWM sync",
+   "feel": "P3 PWM feel",
+   "rate": "P3 PWM rate",
+   "unit": "hz"
+  },
+  {
+   "division": "Vib sync",
+   "feel": "Vib feel",
+   "rate": "Vib rate",
+   "unit": "hz"
   }
  ]
 }

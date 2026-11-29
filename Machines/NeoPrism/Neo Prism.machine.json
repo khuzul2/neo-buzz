@@ -136,7 +136,7 @@
    "name": "Scramble sync",
    "group": "Scramble",
    "min": 0,
-   "max": 6,
+   "max": 10,
    "default": 0,
    "kind": "enum",
    "choices": [
@@ -146,7 +146,11 @@
     "1/4",
     "1/2",
     "1 bar",
-    "2 bars"
+    "2 bars",
+    "1/32",
+    "1/64",
+    "4 bars",
+    "8 bars"
    ],
    "description": "How often the shuffle changes: Free (the Rate in Hz) or a length in the song",
    "how": "Chooses whether a new shuffle comes at a free rate or on the beat grid of the song.",
@@ -376,7 +380,7 @@
    "name": "Delay sync",
    "group": "Spectral delay",
    "min": 0,
-   "max": 4,
+   "max": 10,
    "default": 0,
    "kind": "enum",
    "choices": [
@@ -384,7 +388,13 @@
     "1/16",
     "1/8",
     "1/4",
-    "1/2"
+    "1/2",
+    "1/32",
+    "1/64",
+    "1 bar",
+    "2 bars",
+    "4 bars",
+    "8 bars"
    ],
    "description": "Free: the times as set; otherwise each time is rounded to a multiple of this note at the song's tempo",
    "how": "Rounds both delay times to a multiple of a note length of the song.",
@@ -468,6 +478,57 @@
    "description": "Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated",
    "how": "Scales the shift, the scramble, the blur, the delay times and the feedback together.",
    "sound": "Turn it down to fade the effect out, up to push it harder; at 0 the sound is clean."
+  },
+  {
+   "index": 27,
+   "id": "ScrFeel",
+   "name": "Scramble feel",
+   "group": "Scramble",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the scramble sync)",
+   "how": "Stretches a synced shuffle length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet lengths make the shuffles change off the beat grid, in a lilting pulse."
+  },
+  {
+   "index": 28,
+   "id": "DelFeel",
+   "name": "Delay feel",
+   "group": "Spectral delay",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the delay sync)",
+   "how": "Stretches the note both delay times are rounded to: one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet grids put the echoes off the beat, in a lilting rhythm."
+  }
+ ],
+ "timings": [
+  {
+   "division": "Scramble sync",
+   "feel": "Scramble feel",
+   "rate": "Scramble rate",
+   "unit": "hz"
+  },
+  {
+   "division": "Delay sync",
+   "feel": "Delay feel",
+   "unit": "time"
   }
  ]
 }

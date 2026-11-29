@@ -140,6 +140,8 @@ namespace NeoBuzz.Chop
         SmoothRamp gateDepthR, gateOnR;
         bool gateInit;
         double gateBeats = 0.25;
+        bool gateSong;                             // the steps follow the song: Lock is Song and the Gate rate is a note value (Free runs on its own clock)
+        double gateFreeLen = 6000;                 // samples a step lasts when Gate rate is Free
         double gateNextBeat;
         long gateNextAbs = long.MaxValue;
         int gateStep;
@@ -156,6 +158,10 @@ namespace NeoBuzz.Chop
         double panPhaseFree;
         bool panOn, panSynced;
         double panCycleBeats = 1, panRate = 1, panPhaseOffset;
+        // A synced pan whose cycle length changes (a new division or Feel) would jump to the new cycle's position: for 10 ms the old cycle's position fades into the new one.
+        double panOldCycleBeats;
+        int panBlendLeft, panBlendTotal;
+        bool panWasSynced, panCycleKnown;
         int panShape;
 
         // ---- parameters of the block
@@ -311,9 +317,9 @@ namespace NeoBuzz.Chop
 
         double RetrigSlice(int key) => notePick && key >= 0 ? Math.Max(ChopGrid.KeySlice[key % 12], 0.125) : ChopGrid.SliceBeats[Ch(P.RetrigGrid)] * ChopGrid.Feel(Ch(P.RetrigFeel));
 
-        double TapeStopSamples() => Ch(P.StopSync) == 0 ? v.Value(P.StopTime) * sampleRate / 1000.0 : ChopGrid.TimeBeats[Ch(P.StopSync)] * spb;
+        double TapeStopSamples() => Ch(P.StopSync) == 0 ? v.Value(P.StopTime) * sampleRate / 1000.0 : TempoSync.Beats(ChopGrid.TimeBeats[Ch(P.StopSync)], Ch(P.StopFeel)) * spb;
 
-        double TapeStartSamples() => Ch(P.StartSync) == 0 ? v.Value(P.StartTime) * sampleRate / 1000.0 : ChopGrid.TimeBeats[Ch(P.StartSync)] * spb;
+        double TapeStartSamples() => Ch(P.StartSync) == 0 ? v.Value(P.StartTime) * sampleRate / 1000.0 : TempoSync.Beats(ChopGrid.TimeBeats[Ch(P.StartSync)], Ch(P.StartFeel)) * spb;
 
         /// <summary>The period of a synced mode, how long before its end its window starts, and the chance that it happens.</summary>
         void Window(ChopMode m, Mode s)
@@ -1060,11 +1066,16 @@ namespace NeoBuzz.Chop
         void SetupGate()
         {
             bool on = v.On(P.GateOn);
-            bool song = Ch(P.GateLock) == 0;
+            // The Gate rate is a note value of the song, or Free: Gate Hz steps a second on the gate's own clock, whatever the Lock says.
+            double rateBeats = ChopGrid.GateBeats[Ch(P.GateRate)];
+            bool freeRate = rateBeats <= 0;
+            bool song = Ch(P.GateLock) == 0 && !freeRate;
+            gateSong = song;
             bool active = on && (!song || playing);
             gateOnR.SetTarget(active ? 1f : 0f);
             gateDepthR.SetTarget((float)v.Value(P.GateDepth));
-            gateBeats = ChopGrid.SliceBeats[Ch(P.GateRate)];
+            gateBeats = freeRate ? 0.25 : TempoSync.Beats(rateBeats, Ch(P.GateFeel));
+            gateFreeLen = freeRate ? sampleRate / Math.Max(0.1, v.Value(P.GateHz)) : 0;
             gateAttackSamples = Math.Max(2.0 * sampleRate / 1000.0, v.Value(P.GateAttack) * sampleRate / 1000.0);
             gateReleaseSamples = Math.Max(2.0 * sampleRate / 1000.0, v.Value(P.GateRelease) * sampleRate / 1000.0);
             gateAccent = (float)PortableMath.Exp10(v.Value(P.GateAccent) / 20.0);
@@ -1128,7 +1139,7 @@ namespace NeoBuzz.Chop
 
         void GateSample(int i, long t, ref float ol, ref float or)
         {
-            bool song = Ch(P.GateLock) == 0;
+            bool song = gateSong;
             if (song)
             {
                 if (t >= gateNextAbs)
@@ -1145,7 +1156,7 @@ namespace NeoBuzz.Chop
             else
             {
                 gateFreePos += 1.0;
-                double len = gateBeats * spb;
+                double len = gateFreeLen > 0 ? gateFreeLen : gateBeats * spb;
                 if (gateFreePos >= len)
                 {
                     gateFreePos -= len;
@@ -1175,12 +1186,43 @@ namespace NeoBuzz.Chop
             panOn = v.On(P.PanOn);
             int sync = Ch(P.PanSync);
             panSynced = sync != 0;
-            panCycleBeats = ChopGrid.PanBeats[sync];
+            double cycleBeats = TempoSync.Beats(ChopGrid.PanBeats[sync], Ch(P.PanFeel));
+            if (panCycleKnown && panSynced && panWasSynced && cycleBeats != panCycleBeats)
+            {
+                panOldCycleBeats = panCycleBeats;
+                panBlendTotal = panBlendLeft = Math.Max(1, (int)(0.010 * sampleRate));
+            }
+            panCycleBeats = cycleBeats;
+            panWasSynced = panSynced; panCycleKnown = true;
             panRate = v.Value(P.PanRate);
             panPhaseOffset = v.Value(P.PanPhase) / 360.0;
             panShape = Ch(P.PanShape);
             bool active = panOn && (!panSynced || playing);
             panDepthR.SetTarget(active ? (float)v.Value(P.PanDepth) : 0f);
+        }
+
+        double PanShape(double ph, double cycleBeats)
+        {
+            double p;
+            switch (panShape)
+            {
+                case 1:
+                    p = ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4;   // from the centre, going right, like the sine
+                    break;
+                case 2:
+                {
+                    // A square whose edges take the Smoothness time: sin(phase) scaled up and clamped.
+                    double edge = Math.Max(1e-4, 2 * Math.PI * (panSynced ? 1.0 / (cycleBeats * spb) : panRate / sampleRate) * F);
+                    double k = Math.Max(1.0, 2.0 / edge);
+                    double y = Math.Clamp(PortableMath.Sin(2 * Math.PI * ph) * k, -1.0, 1.0);
+                    p = 1.5 * y - 0.5 * y * y * y;
+                    break;
+                }
+                default:
+                    p = PortableMath.Sin(2 * Math.PI * ph);
+                    break;
+            }
+            return p;
         }
 
         void PanSample(int i, ref float ol, ref float or)
@@ -1191,24 +1233,14 @@ namespace NeoBuzz.Chop
             else { panPhaseFree += panRate / sampleRate; if (panPhaseFree >= 1e6) panPhaseFree -= 1e6; cycles = panPhaseFree; }
             cycles += panPhaseOffset;
             double ph = cycles - Math.Floor(cycles);
-            double p;
-            switch (panShape)
+            double p = PanShape(ph, panCycleBeats);
+            if (panBlendLeft > 0)
             {
-                case 1:
-                    p = ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4;   // from the centre, going right, like the sine
-                    break;
-                case 2:
-                {
-                    // A square whose edges take the Smoothness time: sin(phase) scaled up and clamped.
-                    double edge = Math.Max(1e-4, 2 * Math.PI * (panSynced ? 1.0 / (panCycleBeats * spb) : panRate / sampleRate) * F);
-                    double k = Math.Max(1.0, 2.0 / edge);
-                    double y = Math.Clamp(PortableMath.Sin(2 * Math.PI * ph) * k, -1.0, 1.0);
-                    p = 1.5 * y - 0.5 * y * y * y;
-                    break;
-                }
-                default:
-                    p = PortableMath.Sin(2 * Math.PI * ph);
-                    break;
+                double co = (b0 + i * bps) / panOldCycleBeats + panPhaseOffset;
+                double pOld = PanShape(co - Math.Floor(co), panOldCycleBeats);
+                double k = (double)panBlendLeft / panBlendTotal;
+                p = p + (pOld - p) * k;
+                panBlendLeft--;
             }
             p *= depth;
             if (p == 0) return;

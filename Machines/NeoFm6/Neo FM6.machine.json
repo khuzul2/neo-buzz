@@ -2594,6 +2594,51 @@
    "description": "How much velocity changes the level",
    "how": "Sets how much note velocity changes the level of operator 6, from 0 to 7.",
    "sound": "Higher values make hard playing brighter or louder, depending on whether it is a modulator or a carrier."
+  },
+  {
+   "index": 172,
+   "id": "LfoTime",
+   "name": "LFO time",
+   "group": "LFO",
+   "min": 0,
+   "max": 10,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Free",
+    "8 bars",
+    "4 bars",
+    "2 bars",
+    "1 bar",
+    "1/2",
+    "1/4",
+    "1/8",
+    "1/16",
+    "1/32",
+    "1/64"
+   ],
+   "description": "One LFO cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the LFO speed (0 to 99)",
+   "how": "Locks one LFO cycle to a length of the song's tempo, from 8 bars down to 1/64; Free uses the LFO speed (0 to 99).",
+   "sound": "A synced LFO sweeps in time with the music: vibrato and tremolo that land on the beat."
+  },
+  {
+   "index": 173,
+   "id": "LfoFeel",
+   "name": "LFO feel",
+   "group": "LFO",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with LFO time",
+   "how": "Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.",
+   "sound": "Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat."
   }
  ],
  "imports": [
@@ -2603,6 +2648,14 @@
     ".syx"
    ],
    "description": "A six-operator FM SysEx file: a 32-voice bank or one voice. item picks the voice to play (1–32; default 1); its parameters are set."
+  }
+ ],
+ "timings": [
+  {
+   "division": "LFO time",
+   "feel": "LFO feel",
+   "rate": "LFO speed",
+   "unit": "hz"
   }
  ]
 }

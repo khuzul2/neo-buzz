@@ -391,7 +391,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "LFO1 rate", Description = "Rate (free)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int L1Rate { get => Values[P.L1Rate]; set => Values.Set(P.L1Rate, value); }
 
-        [ParameterDecl(Name = "LFO1 sync", Description = "Tempo sync (overrides the rate)", MinValue = 0, MaxValue = 11, DefValue = 0)]
+        [ParameterDecl(Name = "LFO1 sync", Description = "Tempo sync (overrides the rate)", MinValue = 0, MaxValue = 13, DefValue = 0)]
         public int L1Sync { get => Values[P.L1Sync]; set => Values.Set(P.L1Sync, value); }
 
         [ParameterDecl(Name = "LFO1 retrig", Description = "Restart with each note (one per note); off: one free LFO for all notes", MinValue = 0, MaxValue = 1, DefValue = 1)]
@@ -409,7 +409,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "LFO2 rate", Description = "Rate (free)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int L2Rate { get => Values[P.L2Rate]; set => Values.Set(P.L2Rate, value); }
 
-        [ParameterDecl(Name = "LFO2 sync", Description = "Tempo sync (overrides the rate)", MinValue = 0, MaxValue = 11, DefValue = 0)]
+        [ParameterDecl(Name = "LFO2 sync", Description = "Tempo sync (overrides the rate)", MinValue = 0, MaxValue = 13, DefValue = 0)]
         public int L2Sync { get => Values[P.L2Sync]; set => Values.Set(P.L2Sync, value); }
 
         [ParameterDecl(Name = "LFO2 retrig", Description = "Restart with each note (one per note); off: one free LFO for all notes", MinValue = 0, MaxValue = 1, DefValue = 1)]
@@ -427,7 +427,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "LFO3 rate", Description = "Rate (free)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int L3Rate { get => Values[P.L3Rate]; set => Values.Set(P.L3Rate, value); }
 
-        [ParameterDecl(Name = "LFO3 sync", Description = "Tempo sync (overrides the rate)", MinValue = 0, MaxValue = 11, DefValue = 0)]
+        [ParameterDecl(Name = "LFO3 sync", Description = "Tempo sync (overrides the rate)", MinValue = 0, MaxValue = 13, DefValue = 0)]
         public int L3Sync { get => Values[P.L3Sync]; set => Values.Set(P.L3Sync, value); }
 
         [ParameterDecl(Name = "LFO3 retrig", Description = "Restart with each note (one per note); off: one free LFO for all notes", MinValue = 0, MaxValue = 1, DefValue = 1)]
@@ -445,7 +445,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "LFO4 rate", Description = "Rate (free)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int L4Rate { get => Values[P.L4Rate]; set => Values.Set(P.L4Rate, value); }
 
-        [ParameterDecl(Name = "LFO4 sync", Description = "Tempo sync (overrides the rate)", MinValue = 0, MaxValue = 11, DefValue = 0)]
+        [ParameterDecl(Name = "LFO4 sync", Description = "Tempo sync (overrides the rate)", MinValue = 0, MaxValue = 13, DefValue = 0)]
         public int L4Sync { get => Values[P.L4Sync]; set => Values.Set(P.L4Sync, value); }
 
         [ParameterDecl(Name = "LFO4 retrig", Description = "Restart with each note (one per note); off: one free LFO for all notes", MinValue = 0, MaxValue = 1, DefValue = 1)]
@@ -886,10 +886,10 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "Arp mode", Description = "Arpeggiator: how the held notes are played one by one on the song's grid (Off: the notes sound as played; Played: in the order they were pressed; Random: a seeded draw; Chord: all held notes at once, shifted up each step across the octave range). Overridden by the sequencer in Notes mode", MinValue = 0, MaxValue = 6, DefValue = 0)]
         public int ArpMode { get => Values[P.ArpMode]; set => Values.Set(P.ArpMode, value); }
 
-        [ParameterDecl(Name = "Arp rate", Description = "Arpeggiator: the length of a step (a quarter note is a beat)", MinValue = 0, MaxValue = 5, DefValue = 1)]
+        [ParameterDecl(Name = "Arp rate", Description = "Arpeggiator: the length of a step (a quarter note is a beat; Free: Arp free time)", MinValue = 0, MaxValue = 10, DefValue = 1)]
         public int ArpRate { get => Values[P.ArpRate]; set => Values.Set(P.ArpRate, value); }
 
-        [ParameterDecl(Name = "Arp feel", Description = "Arpeggiator: straight steps, dotted (1.5 x as long) or triplet (2/3 as long)", MinValue = 0, MaxValue = 2, DefValue = 0)]
+        [ParameterDecl(Name = "Arp feel", Description = "Arpeggiator: straight steps, dotted (1.5 x as long), triplet (2/3 as long) or quintuplet (4/5 as long)", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int ArpFeel { get => Values[P.ArpFeel]; set => Values.Set(P.ArpFeel, value); }
 
         [ParameterDecl(Name = "Arp octaves", Description = "Arpeggiator: how many octaves the held notes are repeated across (upwards)", MinValue = 0, MaxValue = 3, DefValue = 0)]
@@ -913,10 +913,10 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "Seq length", Description = "Step sequencer: the number of steps (1 to 32)", MinValue = 0, MaxValue = 31, DefValue = 15)]
         public int SeqLength { get => Values[P.SeqLength]; set => Values.Set(P.SeqLength, value); }
 
-        [ParameterDecl(Name = "Seq rate", Description = "Step sequencer: the length of a step", MinValue = 0, MaxValue = 5, DefValue = 1)]
+        [ParameterDecl(Name = "Seq rate", Description = "Step sequencer: the length of a step (Free: Seq free time)", MinValue = 0, MaxValue = 10, DefValue = 1)]
         public int SeqRate { get => Values[P.SeqRate]; set => Values.Set(P.SeqRate, value); }
 
-        [ParameterDecl(Name = "Seq feel", Description = "Step sequencer: straight steps, dotted or triplet", MinValue = 0, MaxValue = 2, DefValue = 0)]
+        [ParameterDecl(Name = "Seq feel", Description = "Step sequencer: straight steps, dotted, triplet or quintuplet", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int SeqFeel { get => Values[P.SeqFeel]; set => Values.Set(P.SeqFeel, value); }
 
         [ParameterDecl(Name = "Seq swing", Description = "Step sequencer: delays every second step, by up to half a step at 100%", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -1458,6 +1458,24 @@ namespace NeoBuzz.DyeEssence
 
         [ParameterDecl(Name = "C ir decay", Description = "Modal engine: scales the decay of every imported mode (100 %: as measured)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int CMImpDecay { get => Values[P.CMImpDecay]; set => Values.Set(P.CMImpDecay, value); }
+
+        [ParameterDecl(Name = "LFO1 feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the tempo sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int L1Feel { get => Values[P.L1Feel]; set => Values.Set(P.L1Feel, value); }
+
+        [ParameterDecl(Name = "LFO2 feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the tempo sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int L2Feel { get => Values[P.L2Feel]; set => Values.Set(P.L2Feel, value); }
+
+        [ParameterDecl(Name = "LFO3 feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the tempo sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int L3Feel { get => Values[P.L3Feel]; set => Values.Set(P.L3Feel, value); }
+
+        [ParameterDecl(Name = "LFO4 feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the tempo sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int L4Feel { get => Values[P.L4Feel]; set => Values.Set(P.L4Feel, value); }
+
+        [ParameterDecl(Name = "Arp free time", Description = "Arpeggiator: the length of a step in milliseconds when Arp rate is Free (10 ... 4000)", MinValue = 0, MaxValue = 1000, DefValue = 422)]
+        public int ArpFreeMs { get => Values[P.ArpFreeMs]; set => Values.Set(P.ArpFreeMs, value); }
+
+        [ParameterDecl(Name = "Seq free time", Description = "Step sequencer: the length of a step in milliseconds when Seq rate is Free (10 ... 4000)", MinValue = 0, MaxValue = 1000, DefValue = 422)]
+        public int SeqFreeMs { get => Values[P.SeqFreeMs]; set => Values.Set(P.SeqFreeMs, value); }
 
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);

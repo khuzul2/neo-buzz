@@ -23,12 +23,12 @@ A six-operator FM synth: glassy electric pianos, bells, mallets, punchy basses, 
 | Parameter | Value | Why |
 |---|---|---|
 | Algorithm | 5 | the wiring; 1-32 |
+| LFO time | Free | `Free` uses `LFO speed`; `1/4` and the rest follow the song's tempo (`1/8 dotted`, `1 bar triplet`), with `LFO feel`; `LFO sync` is still the key-sync switch |
 | Feedback | 3 | 0-7; 7 on a carrier is close to a saw |
 | Op2 level | 70 | modulator: the tone's brightness |
 | Op2 coarse | 1 | ratio 1 is saw-like; 3.5 or 1.41 bell-like |
 | Op2 vel sens | 7 | hard notes get brighter |
 | Op1 rate 4 | 60 | release speed of the carrier |
-| Transpose | 0 st | -24 to +24 |
 | Volume | -6 dB | check `peak_db` |
 
 ## Starting points
@@ -41,6 +41,7 @@ A six-operator FM synth: glassy electric pianos, bells, mallets, punchy basses, 
 ## Pitfalls
 
 - `Algorithm` takes 1-32, not 0-31.
+- `LFO speed` is ignored while `LFO time` is not Free; `LFO feel` only applies with it.
 - An operator with `OpN on` Off is silent; carriers at level 0 are silent too.
 - Fixed-frequency operators ignore the note; they follow pitch bend only.
 - Feedback 7 on a loud modulator turns to noise.

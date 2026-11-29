@@ -19,6 +19,8 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="400" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="828" />
+        <Parameter Name="Tremolo sync" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Tremolo feel" Group="1" Index="17" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>A soft marimba-like bar struck near its centre with a felt head: a round, woody thud with a short ring, the high modes gone in a few tenths of a second.</Comment>
@@ -43,6 +45,8 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="600" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="665" />
+        <Parameter Name="Tremolo sync" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Tremolo feel" Group="1" Index="17" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>Untuned bars of ringing metal struck with a hard stick: a bright, glassy chime with every overtone alive and a long shimmering tail.</Comment>
@@ -67,6 +71,8 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="700" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="400" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="778" />
+        <Parameter Name="Tremolo sync" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Tremolo feel" Group="1" Index="17" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>Metal bars with the motor on: a long, warm ring that swells and fades at 5 Hz, as on a vibraphone.</Comment>
@@ -91,6 +97,8 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="400" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="753" />
+        <Parameter Name="Tremolo sync" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Tremolo feel" Group="1" Index="17" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>A set of hollow tubes struck once: a pure, open tone with the octave and the twelfth above it, ringing for eight seconds.</Comment>
@@ -115,6 +123,8 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="300" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="786" />
+        <Parameter Name="Tremolo sync" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Tremolo feel" Group="1" Index="17" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>A big bell: a deep hum an octave below the note, the minor-third shimmer on top and a fourteen-second tail.</Comment>
@@ -139,6 +149,8 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="700" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="839" />
+        <Parameter Name="Tremolo sync" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Tremolo feel" Group="1" Index="17" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>Thin steel tines plucked with a thumb, like a music box: a sweet, short ping that darkens quickly.</Comment>
@@ -163,6 +175,8 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="550" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="885" />
+        <Parameter Name="Tremolo sync" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Tremolo feel" Group="1" Index="17" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>Wine glasses touched with a soft finger: a slow, beating, ethereal ring with the two halves of every mode drifting against each other.</Comment>
@@ -187,6 +201,8 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="650" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="735" />
+        <Parameter Name="Tremolo sync" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Tremolo feel" Group="1" Index="17" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>A big steel plate hit hard with a mallet: a crashing, clangorous burst of inharmonic overtones that rumbles on for five seconds like a stage thunder sheet.</Comment>

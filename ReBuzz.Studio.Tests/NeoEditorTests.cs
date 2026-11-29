@@ -43,7 +43,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Chord", "NeoChordEditor", "neo-chord-editor", 1186, 453),   // CHD1: the chord and mode on top, the keyboard, then voicing, velocity and strum (the size the editor draws at)
             ("Neo Random", "NeoRandomEditor", "neo-random-editor", 650, 791),
             ("Neo Pulse", "NeoPulseEditor", "neo-pulse-editor", 846, 685),   // PUL1: Clock & Probability, 8-lane Euclidean strips, synced Lane 1..8 detail pages
-            ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 1000, 624),   // NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
+            ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 1000, 660),   // SYN1: +38 px for the tempo-time control (624 before); NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
             ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 963, 875),   // P5a: two pages in the studio; AC1: the Accent and Slide row adds 68; AC3: the Full | Acid switch and the four limits add 104
             ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 994, 1006),
             ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1276, 725),   // P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
@@ -52,9 +52,9 @@ namespace ReBuzz.Studio.Tests
             ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
             ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 940, 363),
             ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 679, 367),   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
-            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 880, 332),
+            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 880, 388),   // SYN1c: the shared tempo-time control for the pre-delay (332 before)
             ("Neo Analyzer", "NeoAnalyzerEditor", "neo-analyzer-editor", 1118, 398),
-            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 978, 338),
+            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1040, 338),   // SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
             ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1069, 343),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
             ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 578),
             ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1144, 778),
@@ -73,7 +73,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1004, 300),
             ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1200, 836),   // the live view, key, pitch, triggers with the Train panel, chords and expression
             ("Neo Lo-Fi", "NeoLoFiEditor", "neo-lofi-editor", 1041, 241),   // LF2: Amount and Mix over Tone and Output (1000 x 330 with the three knobs in a column)
-            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 898, 546),   // CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
+            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 898, 595),   // SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
             ("Neo Prism", "NeoPrismEditor", "neo-prism-editor", 754, 658),   // PRI1: the spectrum, the section lights, the section page and Output (the size is read from the first CI run)
             ("Neo Shift", "NeoShiftEditor", "neo-shift-editor", 558, 652),   // SHF1: the spectrum with the shift, the mode tabs and page, Notes and Output (read from the first CI run)
             ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 964, 251),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
@@ -84,7 +84,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // the live roll, key, melody, drums with the Calibrate panel
             ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 667, 277),
             ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 675),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
-            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 886, 496),
+            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 886, 601),   // SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
             ("Neo Follow", "NeoFollowEditor", "neo-follow-editor", 664, 737),   // FOL1: the mode tabs, the Envelope controls and Shape, the live meter and the targets (read from the first CI run)
         };
 
@@ -334,7 +334,7 @@ namespace ReBuzz.Studio.Tests
         /// </summary>
         static void UiTick(Window window)
         {
-            var editor = window.GetVisualDescendants().OfType<Control>().First(c => c.GetType().BaseType?.Name == "NeoEditor");
+            var editor = window.GetVisualDescendants().OfType<Control>().First(c => c.GetType().BaseType?.Name == "NeoEditor" || c.GetType().BaseType?.BaseType?.Name == "NeoEditor");
             Assert.That((bool)Get(editor, "IsPolling"), Is.True, "the editor looks at its parameters every UI tick");
             editor.GetType().GetMethod("PollNow", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.Invoke(editor, null);
             Dispatcher.UIThread.RunJobs();
@@ -414,6 +414,63 @@ namespace ReBuzz.Studio.Tests
             finally
             {
                 Remove(m);
+            }
+        }
+
+        // SYN1 (docs/sdk/tempo-sync.md): param_set takes "1/8 dotted" for a timing's division, sets its Feel (and puts a Free time on Song
+        // tempo) through the manifest's timings, and the editor's tempo-time knob shows it.
+        [AvaloniaTest]
+        public void AnAgentSetsADivisionWithItsFeelThroughParamSetAndTheKnobShowsIt()
+        {
+            JsonObject Set(string machine, params (string Param, string Value)[] changes) => CallAgent("param_set", new JsonObject
+            {
+                ["machine"] = machine,
+                ["changes"] = new JsonArray(changes.Select(c => (JsonNode)new JsonObject { ["param"] = c.Param, ["value"] = c.Value }).ToArray()),
+            });
+            int Raw(IMachine m, string name) => Global(m, name).GetValue(0);
+            string Text(IMachine m, string name) { var p = Global(m, name); return p.DescribeValue(p.GetValue(0)); }
+
+            // Free is an entry of the division list (Neo LFO): "1/8 dotted" is the division 1/8 and the Feel Dotted.
+            var lfo = Add("Neo LFO", "Syn Lfo");
+            var arp = Add("Neo Arp", "Syn Arp");
+            var filter = Add("Neo Filter", "Syn Filter");
+            try
+            {
+                var window = OpenEditor(lfo);
+                var knob = Find(window, "TimingKnob", "Rate");
+                Set("Syn Lfo", ("Sync", "1/8 dotted"));
+                Assert.That(Text(lfo, "Sync"), Is.EqualTo("1/8"));
+                Assert.That(Text(lfo, "Feel"), Is.EqualTo("Dotted"));
+                UiTick(window);
+                Assert.That(Get(knob, "ValueText"), Is.EqualTo("1/8 dotted"), "the knob reads what the agent set");
+                Set("Syn Lfo", ("Sync", "1/16 quintuplet"));
+                Assert.That((Text(lfo, "Sync"), Text(lfo, "Feel")), Is.EqualTo(("1/16", "Quintuplet")));
+                Set("Syn Lfo", ("Sync", "1 bar triplet"));
+                Assert.That((Text(lfo, "Sync"), Text(lfo, "Feel")), Is.EqualTo(("1 bar", "Triplet")));
+                Set("Syn Lfo", ("Sync", "1/4"));
+                Assert.That(Text(lfo, "Sync"), Is.EqualTo("1/4"));
+                Assert.That(Text(lfo, "Feel"), Is.EqualTo("Triplet"), "a plain division leaves the Feel as it is");
+                Set("Syn Lfo", ("Sync", "Free"));
+                Assert.That(Raw(lfo, "Sync"), Is.EqualTo(0));
+                Assert.That(() => Set("Syn Lfo", ("Sync", "1/8 sextuplet")), Throws.Exception, "a feel the machine does not have is refused");
+
+                // A separate Timing switch (Neo Arp): a division puts it on Song tempo, a Free time machine too.
+                Set("Syn Arp", ("Timing", "Free time"));
+                Assert.That(Raw(arp, "Timing"), Is.EqualTo(1));
+                Set("Syn Arp", ("Rate", "1/16 triplet"));
+                Assert.That((Text(arp, "Rate"), Text(arp, "Feel"), Raw(arp, "Timing")), Is.EqualTo(("1/16", "Triplet", 0)), "the division, its Feel and Song tempo");
+                Set("Syn Arp", ("Rate", "2 bars"));
+                Assert.That(Text(arp, "Rate"), Is.EqualTo("2 bars"), "the appended divisions are named too");
+
+                // "1/16 triplet" is the plain 1/16 with the Feel (Neo Filter).
+                Set("Syn Filter", ("LFO sync", "1/16 triplet"));
+                Assert.That((Text(filter, "LFO sync"), Text(filter, "LFO feel")), Is.EqualTo(("1/16", "Triplet")));
+                Set("Syn Filter", ("LFO sync", "1/8d"));
+                Assert.That(Text(filter, "LFO sync"), Is.EqualTo("1/8D"), "the list's own word is taken as it is (the old inline entry, the same song as before)");
+            }
+            finally
+            {
+                Remove(lfo, arp, filter);
             }
         }
 
@@ -2121,7 +2178,10 @@ namespace ReBuzz.Studio.Tests
         /// <summary>The global parameters the window's knobs, choices and drop-downs are bound to (on any page, shown or not).</summary>
         static SortedSet<string> BoundGlobals(Window window) =>
             new(window.GetVisualDescendants().OfType<Control>().Where(c => c.GetType().Name is "ParamKnob" or "ParamChoice" or "ParamDropdown")
-                .Select(c => (string)Get(Get(Get(c, "Binding"), "Def"), "Name")));
+                .Select(c => (string)Get(Get(Get(c, "Binding"), "Def"), "Name"))
+                // SYN1: a timing's division, Feel and Timing switch are bound by the shared tempo-time control.
+                .Concat(window.GetVisualDescendants().OfType<Control>().Where(c => c.GetType().Name == "ParamTempoTime")
+                    .SelectMany(c => (IEnumerable<string>)Get(c, "BoundNames"))));
 
         static SortedSet<string> GlobalsOf(IMachine m) =>
             new(m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.Select(p => p.Name));
@@ -2263,7 +2323,7 @@ namespace ReBuzz.Studio.Tests
                 int Shown() => (int)Get(pages, "Selected");
                 pages.GetType().GetProperty("Selected")!.SetValue(pages, 0);   // the page shown last comes back; start on Synth
                 Dispatcher.UIThread.RunJobs();
-                IEnumerable<string> Visible() => Controls(window, "ParamKnob").Where(k => k.IsEffectivelyVisible).Select(k => AutomationProperties.GetName(k));
+                IEnumerable<string> Visible() => Controls(window, "ParamKnob").Concat(Controls(window, "TimingKnob")).Where(k => k.IsEffectivelyVisible).Select(k => AutomationProperties.GetName(k));
 
                 Assert.That(Visible(), Does.Contain("F1 cutoff").And.Not.Contain("amount"), "the Synth page: the filter, not the matrix's amounts");
                 Studio.Screenshot(window, "neo-poly-p5a-synth");

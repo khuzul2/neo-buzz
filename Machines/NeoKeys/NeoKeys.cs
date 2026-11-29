@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Dsp;
 using NeoBuzz.Machine;
 
 namespace NeoBuzz.Keys
@@ -15,6 +16,9 @@ namespace NeoBuzz.Keys
     [MachineDecl(Name = "Neo Keys", ShortName = "Keys", Author = "neo-buzz", MaxTracks = 16, InputCount = 0, OutputCount = 1)]
     public partial class NeoKeysMachine : NeoSynthBase, IBuzzMachine
     {
+        // State version 1 (SYN1c, tempo sync): see KeysMigrations.
+        internal override StateMigrations Migrations => KeysMigrations.Chain;
+
         readonly float[] left = new float[KeysEngine.MaxBlock], right = new float[KeysEngine.MaxBlock];
         int rate;
 
@@ -38,6 +42,7 @@ namespace NeoBuzz.Keys
                 rate = SampleRate;
                 Engine.SetSampleRate(rate);
             }
+            Engine.Tempo = BeatsPerMinute;
             BeginBlock(Engine);
             n = Math.Min(n, KeysEngine.MaxBlock);
             Array.Clear(left, 0, n);
