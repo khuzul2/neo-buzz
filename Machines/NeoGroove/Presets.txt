@@ -67,7 +67,7 @@ LengthMode = As played
 Lookahead = 20
 
 preset "Accent — Backbeat Accent"
-comment "No timing change: the second and fourth beat are hit hard, the first firmly, and the offbeat sixteenths softly: a velocity pattern that makes a flat line breathe."
+comment "No timing change: the second and fourth beat are hit hard, the first firmly, and the offbeat sixteenths softly: a velocity shape that makes a flat line breathe."
 Source = Built-in
 Groove = Backbeat accent
 GridFrom = Loop

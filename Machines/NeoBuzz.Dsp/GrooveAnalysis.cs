@@ -203,7 +203,7 @@ namespace NeoBuzz.Dsp
         /// <summary>A copy of the first <paramref name="max"/> samples above <see cref="HighBandHz"/>: two second-order Butterworth high-passes in a row (24 dB per octave).</summary>
         static float[] HighPass(float[] x, int max, int rate)
         {
-            double w = 2 * Math.PI * HighBandHz / rate, cs = Math.Cos(w), al = Math.Sin(w) / Math.Sqrt(2);
+            double w = 2 * Math.PI * HighBandHz / rate, cs = PortableMath.Cos(w), al = PortableMath.Sin(w) / Math.Sqrt(2);
             double a0 = 1 + al, b0 = (1 + cs) / 2 / a0, b1 = -(1 + cs) / a0, b2 = b0, a1 = -2 * cs / a0, a2 = (1 - al) / a0;
             var y = new float[max];
             double x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, v1 = 0, v2 = 0;

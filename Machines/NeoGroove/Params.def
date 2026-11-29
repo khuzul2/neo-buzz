@@ -11,7 +11,7 @@ Source      "Source"          0 1 0    enum Built-in Wave                     | 
     sound Built-in grooves work with no audio; a wave carries the feel of a real recording.
 Groove      "Groove"          0 11 1   enum Straight Light_swing Medium_swing Heavy_shuffle Laid_back Pushed Triplet_roll Backbeat_accent Dragged_offbeats Rushing_sixteenths Human_drift Ghost_notes | The built-in groove (used when Source is Built-in)
     id groove
-    how Picks one of twelve grooves made by our own code: swings, a laid-back or pushed feel, a triplet roll, accent patterns.
+    how Picks one of twelve grooves made by our own code: swings, a laid-back or pushed feel, a triplet roll, accent shapes.
     sound Light swing lilts the offbeats; Heavy shuffle leans them far back; Laid back sits behind the beat; Pushed leans ahead of it; Triplet roll pulls straight notes onto triplets.
 Wave        "Wave"            0 199 0  int 1 wave                             | The wave slot (1 to 200) analysed when Source is Wave; the song saves the template, this only names the slot
     id wave

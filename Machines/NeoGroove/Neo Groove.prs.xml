@@ -111,7 +111,7 @@
         <Parameter Name="Lookahead" Group="1" Index="10" Track="0" Value="0" />
       </Parameters>
       <Attributes />
-      <Comment>No timing change: the second and fourth beat are hit hard, the first firmly, and the offbeat sixteenths softly: a velocity pattern that makes a flat line breathe.</Comment>
+      <Comment>No timing change: the second and fourth beat are hit hard, the first firmly, and the offbeat sixteenths softly: a velocity shape that makes a flat line breathe.</Comment>
     </Preset>
   </Item>
   <Item Key="Feel — Dragged Offbeats">
