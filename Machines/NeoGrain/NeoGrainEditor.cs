@@ -104,14 +104,18 @@ namespace NeoBuzz.Grain
             double width = x1 - x0;
             bool frozen = ctx.Raw(P.Freeze) == 1;
             if (machine != null) machine.Engine.Live.CopyOverview(liveOverview); else Array.Clear(liveOverview, 0, liveOverview.Length);
-            float top2 = 0.05f;
-            for (int c = 0; c < liveOverview.Length; c++) top2 = Math.Max(top2, liveOverview[c]);
-            outline.Clear();
-            for (int c = 0; c < liveOverview.Length; c++) outline.LineTo(x0 + width * (c + 0.5) / liveOverview.Length, mid - Math.Max(0.6, half * liveOverview[c] / top2));
-            for (int c = liveOverview.Length - 1; c >= 0; c--) outline.LineTo(x0 + width * (c + 0.5) / liveOverview.Length, mid + Math.Max(0.6, half * liveOverview[c] / top2));
-            outline.Close();
-            outlined = null;
-            g.Path(outline, AccentColor.WithAlpha((byte)(frozen ? 70 : 120)), new NeoStroke(AccentColor.WithAlpha(200), 1, false));
+            float top2 = 0.05f, loudest = 0f;
+            for (int c = 0; c < liveOverview.Length; c++) { top2 = Math.Max(top2, liveOverview[c]); loudest = Math.Max(loudest, liveOverview[c]); }
+            // An empty buffer draws no outline: its flat centre line would run through the hint text.
+            if (loudest > 0f)
+            {
+                outline.Clear();
+                for (int c = 0; c < liveOverview.Length; c++) outline.LineTo(x0 + width * (c + 0.5) / liveOverview.Length, mid - Math.Max(0.6, half * liveOverview[c] / top2));
+                for (int c = liveOverview.Length - 1; c >= 0; c--) outline.LineTo(x0 + width * (c + 0.5) / liveOverview.Length, mid + Math.Max(0.6, half * liveOverview[c] / top2));
+                outline.Close();
+                outlined = null;
+                g.Path(outline, AccentColor.WithAlpha((byte)(frozen ? 70 : 120)), new NeoStroke(AccentColor.WithAlpha(200), 1, false));
+            }
 
             double spanMs = LiveBuffer.Seconds * 1000.0;
             double back = ctx.Value(P.Position), sprayMs = ctx.Value(P.Spray);
