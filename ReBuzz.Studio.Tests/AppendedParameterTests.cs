@@ -457,6 +457,49 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
+        // ------------------------------------------------------------------ the history's snapshots (a restore names parameters by their place in a group)
+
+        [AvaloniaTest]
+        public void ASnapshotTakenWithVersionOneRestoresIntoASongThatHasVersionTwo()
+        {
+            using var untitled = SnapshotTests.Untitled(out _);
+            try
+            {
+                Use(1);
+                NewSong();
+                var gt = Add("GT");
+                Param(gt, 1, "Gain").SetValue(0, 321);
+                Param(gt, 1, "Mode").SetValue(0, 3);
+                Param(gt, 2, "Level").SetValue(1, 222);
+                Param(gt, 2, "Shift").SetValue(1, 44);
+                Core.Snapshots.Bind(null);
+                var snap = Core.Snapshots.Capture("v1");
+                Core.Snapshots.Flush();
+
+                // The song as it is now has version 2's machine, with other values.
+                Use(2);
+                Core.SongCore.DeleteMachines(new[] { (IMachine)Machine("GT") });
+                Pump();
+                var two = Add("GT");
+                Param(two, 1, "Gain").SetValue(0, 10);
+                Param(two, 1, "Spare").SetValue(0, 900);
+                Param(two, 2, "Extra").SetValue(1, 800);
+
+                Core.Snapshots.Restore(snap);
+                Pump();
+                var back = Machine("GT");
+                Assert.That(Names(back, 1).Length, Is.EqualTo(4), "version 2's machine");
+                Assert.That(Globals(back).Take(3), Is.EqualTo(new[] { 321, 100, 3 }), "the snapshot's values, each in its column");
+                Assert.That(Track(back, 1).Take(2), Is.EqualTo(new[] { 222, 44 }));
+                Assert.That(Globals(back)[3], Is.Not.EqualTo(321).And.Not.EqualTo(222), "Spare is not another parameter's value");
+            }
+            finally
+            {
+                Use(1);
+                NewSong();
+            }
+        }
+
         // ------------------------------------------------------------------ the sound
 
         [AvaloniaTest]

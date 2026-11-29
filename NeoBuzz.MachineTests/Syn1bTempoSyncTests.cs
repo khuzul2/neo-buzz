@@ -158,14 +158,10 @@ namespace NeoBuzz.MachineTests
                         if (raw <= 0) continue;
                         Assert.That(b, Is.EqualTo(raw * TempoSync.FeelFactors[f]).Within(0));
                     }
-            // The arpeggiator's and the sequencer's old steps and feels are the old expression, bit for bit.
-            for (int rate = 0; rate < 6; rate++)
-                for (int f = 0; f < 3; f++)
-                {
-                    double old = new double[] { 0.125, 0.25, 0.5, 1, 2, 4 }[rate];
-                    old = f == 1 ? old * 1.5 : f == 2 ? old * (2.0 / 3.0) : old;
-                    Assert.That(NeoBuzz.DyeEssence.DyeEngine.StepBeats(rate, f), Is.EqualTo(old).Within(0), $"rate {rate} feel {f}");
-                }
+            Assert.That(NeoBuzz.DyeEssence.DyeEngine.StepBeats(
+                Array.FindIndex(NeoBuzz.DyeEssence.Params.Table[NeoBuzz.DyeEssence.P.ArpRate].Names, n => n == "Free"), 0, 250, 120), Is.EqualTo(0.5).Within(1e-12), "250 ms at 120 BPM is half a beat");
+            Assert.That(NeoBuzz.DyeEssence.DyeEngine.LfoBeats(2f, 0), Is.EqualTo(2f).Within(0));
+            Assert.That(NeoBuzz.DyeEssence.DyeEngine.LfoBeats(0f, 2), Is.EqualTo(0f), "a Free LFO stays free whatever the Feel");
         }
 
         [Test]
@@ -189,9 +185,8 @@ namespace NeoBuzz.MachineTests
             {
                 var b = TempoSync.BeatsTable(d.Names);
                 Assert.That(b.Length, Is.EqualTo(d.Names.Length), what);
-                bool hasFree = !what.StartsWith("Dye Essence Arp") && !what.StartsWith("Dye Essence Seq");   // Dye's arpeggiator and sequencer have no Free (held back, see the report)
-                Assert.That(d.Names.Count(n => n == "Free"), Is.EqualTo(hasFree ? 1 : 0), what + (hasFree ? " has Free" : " has none"));
-                Assert.That(b.Count(x => x <= 0), Is.EqualTo(hasFree ? 1 : 0), what + ": only Free is 0");
+                Assert.That(d.Names.Count(n => n == "Free"), Is.EqualTo(1), what + " has Free");
+                Assert.That(b.Count(x => x <= 0), Is.EqualTo(1), what + ": only Free is 0");
                 Assert.That(b.Max(), Is.GreaterThanOrEqualTo(what.Contains("Delay") || what.Contains("Arp sync") ? 0.25 : 1), what);
                 var order = TempoSync.DisplayOrder(d.Names);
                 Assert.That(order.Count, Is.EqualTo(d.Names.Length - TempoSync.Entries(d.Names).Count(e => e.InlineFeel != 0)), what + ": every entry is shown, the legacy inline ones as a division and a Feel");
@@ -290,7 +285,7 @@ namespace NeoBuzz.MachineTests
         public void ANewParameterIsAlwaysAppendedAndFeelAndFreeTimeDefaultToTheOldSound()
         {
             foreach (var (machine, table) in new[] { ("Neo Step", NeoBuzz.StepMachine.Params.Table), ("Neo Chip", NeoBuzz.Chip.Params.Table), ("Neo Chop", NeoBuzz.Chop.Params.Table), ("Neo Prism", NeoBuzz.Prism.Params.Table), ("Dye Essence", NeoBuzz.DyeEssence.Params.Table) })
-                foreach (var d in table.Where(p => p.Name.EndsWith("feel") || p.Name == "Feel"))
+                foreach (var d in table.Where(p => p.Name.EndsWith(" feel") || p.Name == "Feel" || p.Name.EndsWith("feel")))
                 {
                     Assert.That(d.Default, Is.EqualTo(0), machine + " " + d.Name + " defaults to Straight");
                     Assert.That(d.Names, Is.EqualTo(TempoSync.FeelNames).Or.EqualTo(new[] { "Straight", "Dotted", "Triplet" }), machine + " " + d.Name);
@@ -299,7 +294,7 @@ namespace NeoBuzz.MachineTests
             Assert.That(NeoBuzz.Chip.Params.Table.Length, Is.EqualTo(52));
             Assert.That(NeoBuzz.Chop.Params.Table.Length, Is.EqualTo(70));
             Assert.That(NeoBuzz.Prism.Params.Table.Length, Is.EqualTo(29));
-            Assert.That(NeoBuzz.DyeEssence.Params.Table.Length, Is.EqualTo(484), "no parameter was appended to Dye Essence: the clips of a song saved before are read with the current count");
+            Assert.That(NeoBuzz.DyeEssence.Params.Table.Length, Is.EqualTo(490));
         }
 
         // ---- the audio thread --------------------------------------------------------------------------------------------

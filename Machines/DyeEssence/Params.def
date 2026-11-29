@@ -3,8 +3,12 @@
 # grow, its values never move. Regenerate: python3 tools/gen-machine-params.py Machines/DyeEssence
 namespace NeoBuzz.DyeEssence
 class DyeEssenceMachine
-timing ArpRate feel=ArpFeel
-timing SeqRate feel=SeqFeel
+timing L1Sync feel=L1Feel rate=L1Rate unit=hz
+timing L2Sync feel=L2Feel rate=L2Rate unit=hz
+timing L3Sync feel=L3Feel rate=L3Rate unit=hz
+timing L4Sync feel=L4Feel rate=L4Rate unit=hz
+timing ArpRate feel=ArpFeel rate=ArpFreeMs
+timing SeqRate feel=SeqFeel rate=SeqFreeMs
 tracks 16
 summary Hybrid wavetable synth: three engine slots, each a morphing wavetable or an analog oscillator with 1–16 unison voices and two warps (bend, sync, FM, PM, AM, ring and more), a sub and a noise, samples (looped, reversed, tuned by root), granular clouds of them and additive partials (up to 128, morphing between sets, tilt, odd/even, stretch, damp), modal bodies (a bank of up to 64 resonating modes struck, plucked or bowed: string, tube, bar, membrane, plate or bell), spectral resynthesis of a sample (its partials and noise, played at any pitch and speed), two filters per note (ladder, state-variable, comb; serial to parallel), oversampled 2× or 4×; two modulation envelopes, four LFOs (built-in or drawn shapes), four macros and sixteen routes. Use it for wide unison leads, evolving pads, FM and sync basses, plucks and bells.
 import wavetable .wav | A WAV wavetable: frames of 2048 samples (or a clm chunk saying the frame size), or one short single cycle. Becomes a slot's "User" table: item 0 is slot A, 1 slot B, 2 slot C. The Harmonic engine reads its partial levels: the first frame is the "User" set, the last the "User" second set.
@@ -956,8 +960,8 @@ group Arp
 ArpMode    "Arp mode"      0 6    0    enum Off Up Down Up_Down Played Random Chord | Arpeggiator: how the held notes are played one by one on the song's grid (Off: the notes sound as played; Played: in the order they were pressed; Random: a seeded draw; Chord: all held notes at once, shifted up each step across the octave range). Overridden by the sequencer in Notes mode
     how Chooses how the arpeggiator plays held notes one at a time: up, down, up and down, as played, random or as a chord.
     sound Off passes notes through; the other modes turn held chords into a running pattern.
-ArpRate    "Arp rate"      0 9    1    enum 1/32 1/16 1/8 1/4 1/2 1_bar 1/64 2_bars 4_bars 8_bars | Arpeggiator: the length of a step (a quarter note is a beat)
-    how Sets the arpeggiator step length, from a 64th note to 8 bars.
+ArpRate    "Arp rate"      0 10   1    enum 1/32 1/16 1/8 1/4 1/2 1_bar 1/64 2_bars 4_bars 8_bars Free | Arpeggiator: the length of a step (a quarter note is a beat; Free: Arp free time)
+    how Sets the arpeggiator step length, from a 64th note to 8 bars, or leaves it Free to use the Arp free time in milliseconds.
     sound Short steps sound fast and busy, long ones slow and spacious.
 ArpFeel    "Arp feel"      0 3    0    enum Straight Dotted Triplet Quintuplet | Arpeggiator: straight steps, dotted (1.5 x as long), triplet (2/3 as long) or quintuplet (4/5 as long)
     how Chooses straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) arpeggiator steps.
@@ -985,8 +989,8 @@ SeqMode    "Seq mode"      0 2    0    enum Off Notes Mod | Step sequencer: Note
 SeqLength  "Seq length"    0 31   15   int 1 | Step sequencer: the number of steps (1 to 32)
     how Sets how many steps the sequencer plays, from 1 to 32.
     sound Short loops repeat quickly and feel tight; long ones evolve.
-SeqRate    "Seq rate"      0 9    1    enum 1/32 1/16 1/8 1/4 1/2 1_bar 1/64 2_bars 4_bars 8_bars | Step sequencer: the length of a step
-    how Sets the sequencer step length, from a 64th note to 8 bars.
+SeqRate    "Seq rate"      0 10   1    enum 1/32 1/16 1/8 1/4 1/2 1_bar 1/64 2_bars 4_bars 8_bars Free | Step sequencer: the length of a step (Free: Seq free time)
+    how Sets the sequencer step length, from a 64th note to 8 bars, or leaves it Free to use the Seq free time in milliseconds.
     sound Short steps sound fast and busy, long ones slow and spacious.
 SeqFeel    "Seq feel"      0 3    0    enum Straight Dotted Triplet Quintuplet | Step sequencer: straight steps, dotted, triplet or quintuplet
     how Chooses straight, dotted, triplet or quintuplet sequencer steps.
@@ -1553,3 +1557,30 @@ CMImpLen   "C ir length" 0 1000 624 time 0.05 2 | Modal engine: how long a stret
 CMImpDecay "C ir decay" 0 1000 200 lin 25 400 % 0 | Modal engine: scales the decay of every imported mode (100 %: as measured)
     how Scales how long each imported mode rings: 100 % is as measured, 25 % four times shorter and 400 % four times longer.
     sound Shorter damps the body into a dry thud; longer lets it ring on like a larger, harder one.
+
+# Tempo sync (SYN1b): a Feel for each LFO, and a free time in milliseconds for the arpeggiator and the step sequencer (their rate lists gained Free).
+# Appended: older songs and presets are Straight, and the rate they saved is a note value.
+group LFO 1
+L1Feel    "LFO1 feel"   0 3    0    enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the tempo sync)
+    how Stretches a synced cycle of LFO 1 to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet cycles give the movement an off-grid, lilting pulse against the beat.
+group LFO 2
+L2Feel    "LFO2 feel"   0 3    0    enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the tempo sync)
+    how Stretches a synced cycle of LFO 2 to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet cycles give the movement an off-grid, lilting pulse against the beat.
+group LFO 3
+L3Feel    "LFO3 feel"   0 3    0    enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the tempo sync)
+    how Stretches a synced cycle of LFO 3 to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet cycles give the movement an off-grid, lilting pulse against the beat.
+group LFO 4
+L4Feel    "LFO4 feel"   0 3    0    enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the tempo sync)
+    how Stretches a synced cycle of LFO 4 to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet cycles give the movement an off-grid, lilting pulse against the beat.
+group Arp
+ArpFreeMs  "Arp free time" 0 1000 422 exp 10 4000 ms 0 | Arpeggiator: the length of a step in milliseconds when Arp rate is Free (10 ... 4000)
+    how Sets the arpeggiator step length in milliseconds, from 10 to 4000, when Arp rate is Free; it ignores the song's tempo.
+    sound Short times run a fast, tempo-independent arpeggio, long ones a slow, spacious one.
+group Seq
+SeqFreeMs  "Seq free time" 0 1000 422 exp 10 4000 ms 0 | Step sequencer: the length of a step in milliseconds when Seq rate is Free (10 ... 4000)
+    how Sets the sequencer step length in milliseconds, from 10 to 4000, when Seq rate is Free; it ignores the song's tempo.
+    sound Short times run a fast, tempo-independent sequence, long ones a slow, spacious one.

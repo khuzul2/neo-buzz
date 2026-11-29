@@ -17,7 +17,7 @@
    "settle": 0.0,
    "tolerance": 0.003
   },
-  "paramCount": 484,
+  "paramCount": 490,
   "params": [
    "Voice mode|0|2|0|enum",
    "Polyphony|1|32|8|int",
