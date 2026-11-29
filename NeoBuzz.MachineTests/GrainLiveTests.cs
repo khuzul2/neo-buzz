@@ -570,6 +570,28 @@ namespace NeoBuzz.MachineTests
             }
         }
 
+        [Test]
+        public void LivePresetsPlayAtOnceWithNoNotes()
+        {
+            // The input starts 0.5 s into a running transport; no note is held. The preset's Drone cloud (and the input Mix lets through) must sound within 50 ms of it.
+            int len = Rate * 2, start = Rate / 2, within = Rate / 20;
+            var input = new float[len];
+            for (int i = start; i < len; i++) input[i] = (float)(0.5 * Math.Sin(2 * Math.PI * 220 * i / Rate));
+            foreach (var (name, vals) in LivePresets())
+            {
+                var v = new ParamValues(Params.Table);
+                foreach (var kv in vals) v.Set(kv.Key, kv.Value);
+                Assert.That(v.On(P.Drone), Is.True, $"{name}: Drone on");
+                var e = new GrainEngine(v); e.SetSampleRate(Rate);
+                e.Playing = true;
+                var t = RenderIn(e, input, len, 256);
+                double before = Measure.Peak(Mono(t), 0, start);
+                double first = Measure.Peak(Mono(t), start, start + within);
+                TestContext.Out.WriteLine($"{name}: {Measure.Db(before):0.0} dBFS before the input, {Measure.Db(first):0.0} dBFS in its first 50 ms");
+                Assert.That(Measure.Db(first), Is.GreaterThan(-40.0), $"{name}: sounds within 50 ms of the input starting");
+            }
+        }
+
         /// <summary>A held chord (and a note above it) on the engine of a preset, the input going in at every block.</summary>
         internal static Take PlayLive(Dictionary<int, int> preset, float[] input, int length, Action<GrainEngine, ParamValues, int> perBlock = null)
         {

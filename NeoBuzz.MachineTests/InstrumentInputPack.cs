@@ -209,5 +209,129 @@ namespace NeoBuzz.MachineTests
             File.WriteAllText(Path.Combine(dir, "README.md"), log.ToString());
             Assert.That(clicksTotal, Is.EqualTo(0));
         }
+
+        // ------------------------------------------------------------------------------------------ round 2 (AI1c): Neo Grain Live with the Drone, no notes held
+
+        /// <summary>A Neo Poly lead playing eight long notes, a bar (2 s) each and released at nine tenths of it, alone, mono, at a -6 dBFS peak.</summary>
+        static (float[] L, float[] R) Phrase()
+        {
+            int[] notes = { 57, 60, 64, 62, 60, 57, 64, 60 };
+            var v = PresetValues(NeoBuzz.Poly.Params.Table, "Neo Poly", "Lead — Smooth Saw");
+            var e = new NeoBuzz.Poly.PolyEngine(v);
+            e.SetSampleRate(Rate);
+            var (l, r) = Run((a, b, n) => e.Process(a, b, n), null, pos =>
+            {
+                for (int c = 0; c < Bars; c++)
+                {
+                    if (c * Bar >= pos && c * Bar < pos + 256) e.NoteOn(0, notes[c], 0.8f);
+                    int at = c * Bar + (int)(Bar * 0.9);
+                    if (at >= pos && at < pos + 256) e.NoteOff(0);
+                }
+            });
+            return Level(l, r, -6);
+        }
+
+        static double Db(float[] x, int a, int b) { double s = 0; for (int i = a; i < b; i++) s += (double)x[i] * x[i]; return 10 * Math.Log10(s / (b - a) + 1e-30); }
+
+        static (float[] L, float[] R) Level(float[] l, float[] r, double peakDb)
+        {
+            double pk = 1e-12;
+            for (int i = 0; i < l.Length; i++) pk = Math.Max(pk, Math.Max(Math.Abs(l[i]), Math.Abs(r[i])));
+            float g = (float)(Math.Pow(10, peakDb / 20) / pk);
+            var ol = new float[l.Length]; var or = new float[l.Length];
+            for (int i = 0; i < l.Length; i++) { ol[i] = l[i] * g; or[i] = r[i] * g; }
+            return (ol, or);
+        }
+
+        /// <summary>The median over 4096-sample frames of the spectral flatness (0 = a pure tone, 1 = white noise) of the 200 Hz to 8 kHz band, from sample <paramref name="from"/> on.</summary>
+        static double Flatness(float[] x, int from)
+        {
+            var list = new List<double>();
+            for (int at = from; at + 4096 <= x.Length; at += 4096)
+            {
+                var m = Fft.Magnitudes(x, at, 4096);
+                int lo = 200 * 4096 / Rate, hi = 8000 * 4096 / Rate;
+                double ls = 0, s = 0; int n = 0;
+                for (int k = lo; k < hi; k++) { double p = m[k] * m[k] + 1e-14; ls += Math.Log(p); s += p; n++; }
+                if (s / n > 1e-10) list.Add(Math.Exp(ls / n) / (s / n));
+            }
+            list.Sort();
+            return list.Count == 0 ? 0 : list[list.Count / 2];
+        }
+
+        /// <summary>How many times in a second the 10 ms level of a signal rises by 6 dB or more over the level 30 ms before it (the repeats of a stutter).</summary>
+        static double OnsetsPerSecond(float[] x, int from)
+        {
+            int w = Rate / 100;
+            var env = new List<double>();
+            for (int at = from; at + w <= x.Length; at += w) { double s = 0; for (int i = 0; i < w; i++) s += (double)x[at + i] * x[at + i]; env.Add(10 * Math.Log10(s / w + 1e-12)); }
+            int count = 0;
+            for (int i = 3; i < env.Count; i++) if (env[i] > -60 && env[i] - env[i - 3] >= 6 && env[i - 1] - env[i - 4] < 6) count++;
+            return count / ((x.Length - from) / (double)Rate);
+        }
+
+        [Test, Explicit("writes the round 2 listening pack: set NEO_AI1C_PACK to an output folder")]
+        public void WriteTheRoundTwoListeningPack()
+        {
+            string dir = Environment.GetEnvironmentVariable("NEO_AI1C_PACK");
+            if (string.IsNullOrEmpty(dir)) Assert.Inconclusive("set NEO_AI1C_PACK");
+            Directory.CreateDirectory(dir);
+            var (pl, pr) = Phrase();
+            var (dl, dr) = Level(Drums().L, Drums().R, -6);
+            int intro = 3 * Rate, fade = Rate / 20;
+            var log = new StringBuilder();
+            log.AppendLine("# AI1c listening pack: Neo Grain, Grains from = Live, round 2");
+            log.AppendLine();
+            log.AppendLine($"Three files, {Length / (double)Rate:0.0} s each, 48 kHz, 16-bit, stereo WAV, levelled to a -3.0 dBFS peak. No notes are held: every preset has Drone on, so the cloud plays by itself at the input's own pitch plus the preset's Pitch.");
+            log.AppendLine("Each take starts with 3.0 s of the input dry (nothing of Neo Grain's cloud); the cloud comes in from 3.0 s (the transport starts then, and the buffer has been recording since 0 s), crossfaded over 50 ms. The phrase is Neo Poly \"Lead — Smooth Saw\", one voice, eight long notes (A3, C4, E4, D4, C4, A3, E4, C4), 2.0 s each. The drum loop is Neo Drums \"Classic — Punchy Kit\", four bars twice. Click detector: clicks that the input itself does not have.");
+            log.AppendLine();
+            log.AppendLine("| File | Preset | Input | Time map | Peak | RMS dry 0-3 s / cloud 3 s on | Clicks | Flatness in / out | Onsets per s in / out |");
+            log.AppendLine("|---|---|---|---|---|---|---|---|---|");
+            var gc = Comments("NeoGrain");
+            int clicksTotal = 0, index = 0;
+            foreach (var p in PresetTests.AllPresets().Where(p => p.Machine == "Neo Grain" && p.Preset.StartsWith("Live —")))
+            {
+                index++;
+                bool shimmer = p.Preset.Contains("Frozen Shimmer"), stutter = p.Preset.Contains("Stutter");
+                var il = stutter ? dl : pl; var ir = stutter ? dr : pr;
+                var v = PresetValues(NeoBuzz.Grain.Params.Table, "Neo Grain", p.Preset);
+                Assert.That(v.On(NeoBuzz.Grain.P.Drone), Is.True, p.Preset + ": Drone on");
+                var e = new NeoBuzz.Grain.GrainEngine(v);
+                e.SetSampleRate(Rate);
+                var (wl, wr) = Run((l, r, n) => e.Process(l, r, n), (l, r, pos) => { int n = Math.Min(256, Length - pos); Array.Copy(il, pos, l, 0, n); Array.Copy(ir, pos, r, 0, n); return 0; }, pos =>
+                {
+                    e.Playing = pos + 256 > intro;
+                    if (shimmer && 7 * Rate >= pos && 7 * Rate < pos + 256) v.Set(NeoBuzz.Grain.P.Freeze, 1);
+                    if (shimmer && 13 * Rate >= pos && 13 * Rate < pos + 256) v.Set(NeoBuzz.Grain.P.Freeze, 0);
+                });
+                for (int i = 0; i < Length; i++)
+                {
+                    double w = Math.Clamp((i - intro) / (double)fade, 0, 1);
+                    wl[i] = (float)((1 - w) * il[i] + w * wl[i]); wr[i] = (float)((1 - w) * ir[i] + w * wr[i]);
+                }
+                (wl, wr) = Level(wl, wr, -3);
+                var (sl, sr) = Level(il, ir, -3);
+                var (pk, rms) = Levels(wl, wr);
+                int clicks = Clicks(wl, wr, sl, sr); clicksTotal += clicks;
+                string file = $"{index:00}-grain-{Slug(p.Preset)}.wav";
+                WriteWav(Path.Combine(dir, file), wl, wr);
+                string map = shimmer ? "0-3 s the phrase dry; from 3 s the cloud; Freeze on at 7.0 s (the note then held) to 13.0 s, the phrase moving on under the frozen cloud" : "0-3 s the input dry; from 3 s the cloud";
+                log.AppendLine($"| {file} | {p.Preset} | {(stutter ? "drum loop alone" : "Neo Poly lead phrase alone")} | {map} | {pk:0.0} dBFS | {Db(wl, 0, intro):0.0} / {Db(wl, intro, Length):0.0} dBFS | {clicks} | {Flatness(il, intro):0.000} / {Flatness(wl, intro):0.000} | {OnsetsPerSecond(il, intro):0.0} / {OnsetsPerSecond(wl, intro):0.0} |");
+                log.AppendLine($"|  |  | {gc.GetValueOrDefault(p.Preset, "")} |  |  |  |  |  |  |");
+            }
+            log.AppendLine();
+            log.AppendLine("## What changed from round 1");
+            log.AppendLine();
+            log.AppendLine("Round 1 held the chords Am, F, C, G on Neo Grain while drums and a pad playing the same chords went in: every note transposed the whole cloud, so the mix came out at three or four pitches at once. Now no note is held, every Live preset has Drone on, and the sources are a single sustained phrase and the drum loop alone.");
+            log.AppendLine();
+            log.AppendLine("- Trailing Cloud: Mix 40 to 65 % (the cloud is now louder than the input; the input stays at 35 %). Size 150 ms, Density 30/s, Position 12 %, Spray 120 ms, Pitch 0 are unchanged.");
+            log.AppendLine("- Frozen Shimmer: Position 60 to 20 % (0.8 s back, so a freeze lands on the held note, not the one before), Spray 200 to 120 ms, Pitch spray 18 to 8 ct. Pitch +12 st, Reverse 30 %, Mix 75 % unchanged.");
+            log.AppendLine("- Scattered Stutter: Mix 100 to 70 % (the input stays at 30 %, so it is heard at once), Pitch -12 to 0, Spray 300 to 200 ms, Reverse 35 to 20 %, Volume 3.5 to 5.0 dB. It is on the drum loop, not the phrase: grains of 45 ms cut from a held note only flutter the same tone, while on drums they bring back pieces of the hits (onsets per second go from 4.2 to 9.8, the spectral flatness stays at the input's 0.14, so it is not turning the loop into noise).");
+            log.AppendLine("- Noise check: the spectral flatness of the cloud against its input (a tone is near 0, noise near 1) is in the table: Trailing Cloud 0.005 against 0.004, Frozen Shimmer 0.015 against 0.004 (the octave and the reversed grains add some), Scattered Stutter 0.14 against 0.14.");
+            log.AppendLine();
+            log.AppendLine($"Click detector, all files: {clicksTotal} clicks.");
+            File.WriteAllText(Path.Combine(dir, "README.md"), log.ToString());
+            Assert.That(clicksTotal, Is.EqualTo(0));
+        }
     }
 }

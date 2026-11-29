@@ -139,8 +139,9 @@ Release = 500
 Volume = 9.4
 
 preset "Live — Trailing Cloud"
-comment "Wire in any sound and hold a note: a soft cloud of 150 ms grains cut from half a second behind the input, so it follows what you play and blurs it into a wide wash that trails after it. Four tenths of the input stays in the sound."
+comment "Wire in any sound and it is heard at once, with no note held: a soft cloud of 150 ms grains cut from half a second behind the input, in tune with it, blurs what you play into a wide wash that trails after it. Playing a note transposes the cloud. About a third of the sound is the input itself."
 Origin = Live
+Drone = On
 Size = 150
 Density = 30
 Position = 12
@@ -149,20 +150,21 @@ Window = Hann
 PanSpread = 70
 Attack = 40
 Release = 600
-Mix = 40
+Mix = 65
 Amount = 100
 Volume = 8.0
 
 preset "Live — Frozen Shimmer"
-comment "A bright, reversing shimmer an octave up, cut from two and a half seconds back with long grains. It plays as a trailing cloud as it is; switch Freeze on while the input holds something you like and the cloud keeps playing that moment, whatever comes in after."
+comment "A bright shimmer an octave above the input, some grains reversed, cut from the last second with long grains; it plays by itself with no note held. Switch Freeze on while the input holds a note you like and the cloud keeps shimmering on that note while the input moves on under it."
 Origin = Live
+Drone = On
 Size = 280
 Density = 45
-Position = 60
-Spray = 200
+Position = 20
+Spray = 120
 Window = Gauss
 Pitch = 12
-PitchSpray = 18
+PitchSpray = 8
 Reverse = 30
 PanSpread = 90
 Attack = 400
@@ -172,18 +174,19 @@ Amount = 100
 Volume = 9.0
 
 preset "Live — Scattered Stutter"
-comment "Short grains, few of them, thrown across the last second of the input: the sound you play comes back in broken, uneven little repeats, some of them backwards, an octave lower, only the grains, no input."
+comment "Short grains, few of them, thrown across the last second of the input with no note held: best on drums or any short sounds, which come back in broken, uneven little repeats, some of them backwards, over the input itself."
 Origin = Live
+Drone = On
 Size = 45
 Density = 14
 Position = 25
-Spray = 300
+Spray = 200
 Window = Tukey
-Pitch = -12
-Reverse = 35
+Pitch = 0
+Reverse = 20
 PanSpread = 80
 Attack = 5
 Release = 250
-Mix = 100
+Mix = 70
 Amount = 100
-Volume = 3.5
+Volume = 5.0
