@@ -1,0 +1,140 @@
+# Neo Mutate factory presets (docs/specs/neo-mutate.md). Rebuild: python3 tools/gen-machine-presets.py Machines/NeoMutate
+machine "Neo Mutate"
+
+preset "Riff — Locked Riff"
+comment "An eight-step minor riff that never changes: the loop is locked at 0 % Change and repeats exactly."
+Timing = Song tempo
+Rate = 1/16
+Feel = Straight
+Loop = 8
+Change = 0
+Lock = Off
+Key = C
+Scale type = Natural minor
+Range = 2
+Octave = 0
+Density = 85
+Gate = 55
+Velocity = 105
+Accent = 50
+Channel = 1
+Seed = 3
+
+preset "Drift — Slow Drift"
+comment "A sixteen-step dorian line in eighths that changes a note now and then, so it morphs over a minute."
+Timing = Song tempo
+Rate = 1/8
+Feel = Straight
+Loop = 16
+Change = 8
+Key = D
+Scale type = Dorian
+Range = 2
+Octave = 0
+Density = 90
+Gate = 80
+Velocity = 100
+Accent = 35
+Seed = 11
+
+preset "Mutation — Busy Mutation"
+comment "Twelve fast sixteenths over three octaves of mixolydian, changing about every other pass: restless."
+Timing = Song tempo
+Rate = 1/16
+Feel = Straight
+Loop = 12
+Change = 45
+Key = G
+Scale type = Mixolydian
+Range = 3
+Octave = 0
+Density = 95
+Gate = 40
+Velocity = 105
+Accent = 60
+Seed = 21
+
+preset "Bass — Sparse Bass"
+comment "A seven-step, dotted-eighth bass two octaves down: few notes, long gates, a slow change. Play it on a bass voice."
+Timing = Song tempo
+Rate = 1/8
+Feel = Dotted
+Loop = 7
+Change = 12
+Key = E
+Scale type = Natural minor
+Range = 1
+Octave = -2
+Density = 60
+Gate = 90
+Velocity = 110
+Accent = 30
+Seed = 12
+
+preset "Arp — Triplet Roll"
+comment "A six-step major pentatonic arpeggio in eighth-note triplets, short and locked: a steady rolling line."
+Timing = Song tempo
+Rate = 1/8
+Feel = Triplet
+Loop = 6
+Change = 0
+Key = C
+Scale type = Major pentatonic
+Range = 2
+Octave = 0
+Density = 100
+Gate = 35
+Velocity = 100
+Accent = 30
+Seed = 8
+
+preset "Lead — Wide Leaps"
+comment "Sixteen steps of lydian across four octaves, with strong accents and a little change: big jumps and a floating line."
+Timing = Song tempo
+Rate = 1/8
+Feel = Straight
+Loop = 16
+Change = 20
+Key = F
+Scale type = Lydian
+Range = 4
+Octave = 0
+Density = 65
+Gate = 70
+Velocity = 115
+Accent = 80
+Seed = 42
+
+preset "Wander — Quintuplet Wander"
+comment "A five-step minor pentatonic loop in sixteenth quintuplets that is inverted on every pass, so the line repeats every ten steps."
+Timing = Song tempo
+Rate = 1/16
+Feel = Quintuplet
+Loop = 5
+Change = 100
+Key = A
+Scale type = Minor pentatonic
+Range = 2
+Octave = 0
+Density = 100
+Gate = 50
+Velocity = 100
+Accent = 40
+Seed = 17
+
+preset "Glitch — Chromatic Stabs"
+comment "Thirty-second-note chromatic stabs, a high octave, short gates and many rests: a nervous, glitchy line."
+Timing = Song tempo
+Rate = 1/32
+Feel = Straight
+Loop = 16
+Change = 60
+Key = C
+Scale type = Chromatic
+Range = 1
+Octave = 1
+Density = 55
+Gate = 20
+Velocity = 110
+Accent = 70
+Seed = 99
