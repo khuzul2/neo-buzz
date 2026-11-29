@@ -45,15 +45,23 @@ namespace NeoBuzz.MachineTests
             return (ol, or);
         }
 
+        // The take: bars 0-3 isolated hits with room around them (a snare in bar 0, a short Neo Poly stab in bar 1, bars 2 and 3 for the tails), then bars 4-7 the drum loop with the phrase.
+        const int LoopFrom = 4;
+        static readonly int SnareAt = Beat / 4;                        // 0.125 s
+        static readonly int StabAt = Beat * 4 + Beat / 4;              // 2.125 s: a bar later
+        static readonly int StabLength = Beat / 2;
+        static readonly int LoopStart = Beat * 4 * LoopFrom;           // 8 s
+
         static (float[], float[]) Drums()
         {
             var e = new NeoBuzz.Drums.DrumsEngine(PresetValues(NeoBuzz.Drums.Params.Table, "Neo Drums", "Classic — Punchy Kit"));
             e.SetSampleRate(Rate);
             return Run((l, r, n) => e.Process(l, r, n), pos =>
             {
-                for (int s = 0; s < Bars * 16; s++)
+                if (SnareAt >= pos && SnareAt < pos + 256) e.NoteOn(1, 38, 0.95f);
+                for (int s = 0; s < (Bars - LoopFrom) * 16; s++)
                 {
-                    int at = s * StepSamples;
+                    int at = LoopStart + s * StepSamples;
                     if (at < pos || at >= pos + 256) continue;
                     int b = s % 16, bar = (s / 16) % 4;
                     if (b == 0 || b == 10 || b == 8 || (b == 13 && bar % 2 == 1)) e.NoteOn(0, 36, b == 0 ? 0.95f : 0.8f);
@@ -64,7 +72,7 @@ namespace NeoBuzz.MachineTests
             });
         }
 
-        /// <summary>A short phrase (single notes, so the taps' echoes are heard apart): a pluck every half bar.</summary>
+        /// <summary>Neo Poly: one short stab in bar 1, then a plucked phrase (a note every half bar) under the loop.</summary>
         static (float[], float[]) Phrase()
         {
             var e = new NeoBuzz.Poly.PolyEngine(PresetValues(NeoBuzz.Poly.Params.Table, "Neo Poly", "Pad — Warm Strings"));
@@ -73,10 +81,13 @@ namespace NeoBuzz.MachineTests
             int half = Beat * 2;
             return Run((l, r, n) => e.Process(l, r, n), pos =>
             {
-                for (int c = 0; c < Bars * 2; c++)
+                if (StabAt >= pos && StabAt < pos + 256) e.NoteOn(0, 57, 0.8f);
+                if (StabAt + StabLength >= pos && StabAt + StabLength < pos + 256) e.NoteOff(0);
+                for (int c = 0; c < (Bars - LoopFrom) * 2; c++)
                 {
-                    if (c * half >= pos && c * half < pos + 256) e.NoteOn(0, notes[c % notes.Length], 0.75f);
-                    int off = c * half + Beat / 2;
+                    int on = LoopStart + c * half;
+                    if (on >= pos && on < pos + 256) e.NoteOn(0, notes[c % notes.Length], 0.75f);
+                    int off = on + Beat / 2;
                     if (off >= pos && off < pos + 256) e.NoteOff(0);
                 }
             });
@@ -126,37 +137,46 @@ namespace NeoBuzz.MachineTests
             var (pl, pr) = Phrase();
             var l = new float[Length];
             var r = new float[Length];
-            double peak = 1e-9;
             for (int i = 0; i < Length; i++)
             {
-                l[i] = dl[i] + 0.6f * pl[i]; r[i] = dr[i] + 0.6f * pr[i];
-                peak = Math.Max(peak, Math.Max(Math.Abs(l[i]), Math.Abs(r[i])));
+                // the stab is level with the snare; the phrase sits under the loop
+                float pg = i < LoopStart ? 0.9f : 0.6f;
+                l[i] = dl[i] + pg * pl[i]; r[i] = dr[i] + pg * pr[i];
             }
-            float g = (float)(Math.Pow(10, -3.0 / 20) / peak);               // loud material: -3 dBFS peak, room for the echoes on top
-            for (int i = 0; i < Length; i++) { l[i] *= g; r[i] *= g; }
             var srcClicksL = ClickDetector.Find(l);
             var srcClicksR = ClickDetector.Find(r);
 
             var log = new StringBuilder();
+            var json = new StringBuilder("{\n");
             log.AppendLine("# Neo Delay taps listening pack (EXT2, issue #191)");
             log.AppendLine();
-            log.AppendLine("Source: a four-bar drum loop (Neo Drums, \"Classic — Punchy Kit\") with a plucked phrase (Neo Poly, \"Pad — Warm Strings\", one note every half bar) over it,");
-            log.AppendLine($"120 BPM in 4/4, played twice ({Bars} bars, {Length / (double)Rate:0.0} s), at -3 dBFS peak before Neo Delay. Every file: 48 kHz, 16-bit, stereo WAV, the machine at one \"Taps — \" preset");
-            log.AppendLine("(the song's tempo drives the synced taps). Click detector (second difference against its local mean) on every file: clicks the source itself does not have.");
+            log.AppendLine("Every file is 16 s at 120 BPM (a bar is 2 s), 48 kHz, 16-bit, stereo WAV, the machine at one \"Taps — \" preset, **levelled to a -3 dBFS peak** (the file, after Neo Delay). Same take in every file:");
+            log.AppendLine();
+            log.AppendLine("| Time | What plays |");
+            log.AppendLine("|---|---|");
+            log.AppendLine($"| 0.0 - 8.0 s (bars 1-4) | **Isolated hits with space around them**, so each tap's echo is heard on its own, with its time and pan: a single snare (Neo Drums) at {SnareAt / (double)Rate:0.000} s, then a short stab (Neo Poly, A3, {StabLength / (double)Rate:0.00} s) a bar later at {StabAt / (double)Rate:0.000} s; bars 3 and 4 are left empty for the tails. |");
+            log.AppendLine($"| 8.0 - 16.0 s (bars 5-8) | The same preset on a **drum loop** (Neo Drums, \"Classic — Punchy Kit\") with a plucked phrase (Neo Poly, \"Pad — Warm Strings\", a note every half bar). |");
+            log.AppendLine();
+            log.AppendLine("`timeline.json` lists, for each file, what to listen for and when (seconds from the start). The taps' times below are at 120 BPM; pan and level are the tap's own settings (the main delay line adds its own echo and the stab and snare come through it too). Click detector (second difference against its local mean) on every file: clicks the source itself does not have.");
             log.AppendLine();
             log.AppendLine("| File | Preset | Taps | What to listen for | Peak | RMS | Clicks |");
             log.AppendLine("|---|---|---|---|---|---|---|");
             int index = 0, clicksTotal = 0;
-            foreach (var p in NeoDelayTapsTests.TapPresets().Where(p => p.Name.StartsWith("Taps — ")))
+            var presets = NeoDelayTapsTests.TapPresets().Where(p => p.Name.StartsWith("Taps — ")).ToList();
+            foreach (var p in presets)
             {
                 index++;
                 var (ol, or) = NeoDelayTapsTests.RenderPreset(p, l, r);
                 var clicks = ClickDetector.Find(ol).Where(c => !srcClicksL.Any(o => Math.Abs(o - c) <= 96))
                     .Union(ClickDetector.Find(or).Where(c => !srcClicksR.Any(o => Math.Abs(o - c) <= 96))).ToList();
                 clicksTotal += clicks.Count;
+                double pk0 = 1e-12;
+                for (int i = 0; i < Length; i++) pk0 = Math.Max(pk0, Math.Max(Math.Abs(ol[i]), Math.Abs(or[i])));
+                float g = (float)(Math.Pow(10, -3.0 / 20) / pk0);              // each file to a -3 dBFS peak
                 double pk = 0, sq = 0;
                 for (int i = 0; i < Length; i++)
                 {
+                    ol[i] *= g; or[i] *= g;
                     pk = Math.Max(pk, Math.Max(Math.Abs(ol[i]), Math.Abs(or[i])));
                     sq += (double)ol[i] * ol[i] + (double)or[i] * or[i];
                 }
@@ -164,7 +184,32 @@ namespace NeoBuzz.MachineTests
                 string file = $"{index:00}-{Slug(p.Name)}.wav";
                 WriteWav(Path.Combine(dir, file), ol, or);
                 log.AppendLine($"| {file} | {p.Name} | {p.Taps.Count} | {comments.GetValueOrDefault(p.Name, "")} | {20 * Math.Log10(pk):0.0} dBFS | {20 * Math.Log10(rms):0.0} dBFS | {clicks.Count} |");
+
+                // The tap map: each tap's first echo of a hit, in time order.
+                var map = new List<(double Ms, string Where, double Db, int Tap)>();
+                for (int t = 0; t < p.Taps.Count; t++)
+                {
+                    var v = new ParamValues(NeoBuzz.Delay.Params.Taps);
+                    foreach (var kv in p.Taps[t]) v.Set(kv.Key, kv.Value);
+                    double ms = NeoBuzz.Delay.TapBank.Seconds(v, 120) * 1000;
+                    double pan = v.Value(NeoBuzz.Delay.TapP.TapPan), db = v.Value(NeoBuzz.Delay.TapP.TapLevel);
+                    map.Add((ms, pan < -0.2 ? "left" : pan > 0.2 ? "right" : "centre", db, t + 1));
+                }
+                map = map.OrderBy(m => m.Ms).ToList();
+                string list = string.Join("; ", map.Select(m => $"tap {m.Tap} at +{m.Ms:0} ms ({m.Where}, {(double.IsNegativeInfinity(m.Db) ? "off" : m.Db.ToString("0") + " dB")})"));
+                var events = new List<string>
+                {
+                    $"{{ \"t\": {SnareAt / (double)Rate:0.000}, \"what\": \"a single snare: hear the {p.Taps.Count} taps answer one by one, in time order: {list}\" }}",
+                    $"{{ \"t\": {StabAt / (double)Rate:0.000}, \"what\": \"a short stab, a bar later: the same taps again, now on a held tone: {list}\" }}",
+                    $"{{ \"t\": {Math.Min(LoopStart / (double)Rate - 0.5, StabAt / (double)Rate + map.Max(m => m.Ms) / 1000 + 0.3):0.000}, \"what\": \"after the last echo of the stab: silence, only the tails (a tap with feedback keeps repeating and fades; the others have stopped)\" }}",
+                    $"{{ \"t\": {LoopStart / (double)Rate:0.000}, \"what\": \"the drum loop and the phrase start: the same preset on the full groove, the taps make a rhythm of their own with it\" }}",
+                };
+                json.AppendLine($"  \"{file}\": [");
+                json.AppendLine("    " + string.Join(",\n    ", events));
+                json.AppendLine("  ]" + (index < presets.Count ? "," : ""));
             }
+            json.AppendLine("}");
+            File.WriteAllText(Path.Combine(dir, "timeline.json"), json.ToString());
             log.AppendLine();
             log.AppendLine($"Click detector, all files: {clicksTotal} clicks.");
             File.WriteAllText(Path.Combine(dir, "README.md"), log.ToString());
