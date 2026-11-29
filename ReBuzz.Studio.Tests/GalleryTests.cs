@@ -2837,7 +2837,7 @@ namespace ReBuzz.Studio.Tests
                 PrismShot("663-neo-prism-scramble", "Prism 2", new[] { 0, 24, 100, 0, 1, 700, 6, 2, 565, 7, 0, 0, 2, 3, 1000, 0, 354, 0, 0, 224, 447, 0, 404, 300, 2, 1000, 500 },
                     "Neo Prism with the preset \"Scramble — Bin Shuffle Glitch\" loaded: the Scramble light on and its page (synced to an eighth note).");
                 // SYN1b: the five machines' editors with a timing on show, Free and Sync (the page is picked by its tab's name before the shot).
-                void SyncShot(string id, string gear, string machineName, (string Param, int Raw)[] values, string page, string text)
+                void SyncPageShot(string id, string gear, string machineName, (string Param, int Raw)[] values, string page, string text)
                 {
                     Try(id, () =>
                     {
@@ -2861,33 +2861,33 @@ namespace ReBuzz.Studio.Tests
                         Core.UiHost.CloseWindows(m);
                     });
                 }
-                SyncShot("670-neo-step-sync", "Neo Step", "Step", new[] { ("Steps", 8), ("Rate", 3), ("Feel", 2), ("Glide", 300), ("Step 1", 1000), ("Step 3", 600), ("Step 5", 800), ("Step 7", 400) }, null,
+                SyncPageShot("670-neo-step-sync", "Neo Step", "Step", new[] { ("Steps", 8), ("Rate", 3), ("Feel", 2), ("Glide", 300), ("Step 1", 1000), ("Step 3", 600), ("Step 5", 800), ("Step 7", 400) }, null,
                     "Neo Step in Sync: Rate 1/16 with the Feel Triplet (the shared tempo-time control: the knob steps through the divisions and reads the note, a Free | Sync switch under it, the Feel picker beside it).");
-                SyncShot("671-neo-step-free", "Neo Step", "Step 2", new[] { ("Steps", 8), ("Rate", 14), ("Free time", 422), ("Step 1", 1000), ("Step 3", 600), ("Step 5", 800), ("Step 7", 400) }, null,
+                SyncPageShot("671-neo-step-free", "Neo Step", "Step 2", new[] { ("Steps", 8), ("Rate", 14), ("Free time", 422), ("Step 1", 1000), ("Step 3", 600), ("Step 5", 800), ("Step 7", 400) }, null,
                     "Neo Step in Free: Rate Free, the knob reads the step time in ms and the Feel is greyed.");
-                SyncShot("672-neo-chop-tape-sync", "Neo Chop", "Chop 3", new[] { ("Stutter", 0), ("Tape", 1), ("Stop sync", 3), ("Stop feel", 1), ("Start sync", 2), ("Start feel", 2) }, "Tape",
+                SyncPageShot("672-neo-chop-tape-sync", "Neo Chop", "Chop 3", new[] { ("Stutter", 0), ("Tape", 1), ("Stop sync", 3), ("Stop feel", 1), ("Start sync", 2), ("Start feel", 2) }, "Tape",
                     "Neo Chop, the Tape page in Sync: the stop time a dotted quarter and the start time a triplet eighth, as the tempo-time control reads them.");
-                SyncShot("673-neo-chop-gate-sync", "Neo Chop", "Chop 4", new[] { ("Stutter", 0), ("Gate", 1), ("Gate rate", 2), ("Gate feel", 2) }, "Gate",
+                SyncPageShot("673-neo-chop-gate-sync", "Neo Chop", "Chop 4", new[] { ("Stutter", 0), ("Gate", 1), ("Gate rate", 2), ("Gate feel", 2) }, "Gate",
                     "Neo Chop, the Gate page in Sync: a triplet sixteenth step.");
-                SyncShot("674-neo-chop-gate-free", "Neo Chop", "Chop 5", new[] { ("Stutter", 0), ("Gate", 1), ("Gate rate", 10), ("Gate Hz", 705) }, "Gate",
+                SyncPageShot("674-neo-chop-gate-free", "Neo Chop", "Chop 5", new[] { ("Stutter", 0), ("Gate", 1), ("Gate rate", 10), ("Gate Hz", 705) }, "Gate",
                     "Neo Chop, the Gate page in Free: the Gate Hz knob, the Feel greyed.");
-                SyncShot("675-neo-chop-pan-free", "Neo Chop", "Chop 6", new[] { ("Stutter", 0), ("Pan", 1), ("Pan sync", 0) }, "Pan",
+                SyncPageShot("675-neo-chop-pan-free", "Neo Chop", "Chop 6", new[] { ("Stutter", 0), ("Pan", 1), ("Pan sync", 0) }, "Pan",
                     "Neo Chop, the Pan page in Free: the Pan rate in Hz.");
-                SyncShot("676-neo-chip-sync", "Neo Chip", "Chip 3", new[] { ("Env mode", 1), ("Env sync", 5), ("Env feel", 1), ("Arp mode", 1), ("Arp sync", 5), ("Arp feel", 2), ("P1 PWM sync", 6), ("P1 PWM feel", 2), ("Vib sync", 5), ("Vib feel", 3) }, null,
+                SyncPageShot("676-neo-chip-sync", "Neo Chip", "Chip 3", new[] { ("Env mode", 1), ("Env sync", 5), ("Env feel", 1), ("Arp mode", 1), ("Arp sync", 5), ("Arp feel", 2), ("P1 PWM sync", 6), ("P1 PWM feel", 2), ("Vib sync", 5), ("Vib feel", 3) }, null,
                     "Neo Chip with every timing in Sync: the envelope period (a dotted sixteenth), the arpeggio (a triplet sixteenth), the pulse 1 PWM LFO and the vibrato.");
-                SyncShot("677-neo-prism-delay-sync", "Neo Prism", "Prism 3", new[] { ("Delay", 1), ("Delay sync", 2), ("Delay feel", 1) }, "Delay",
+                SyncPageShot("677-neo-prism-delay-sync", "Neo Prism", "Prism 3", new[] { ("Delay", 1), ("Delay sync", 2), ("Delay feel", 1) }, "Delay",
                     "Neo Prism, the Delay page in Sync: the times rounded to a dotted eighth (the control has a division drop-down where the other machines have a knob).");
-                SyncShot("678-neo-prism-delay-free", "Neo Prism", "Prism 4", new[] { ("Delay", 1), ("Delay sync", 0) }, "Delay",
+                SyncPageShot("678-neo-prism-delay-free", "Neo Prism", "Prism 4", new[] { ("Delay", 1), ("Delay sync", 0) }, "Delay",
                     "Neo Prism, the Delay page in Free: the times as set, the drop-down reads Free, the Feel greyed.");
-                SyncShot("679-neo-prism-scramble-sync", "Neo Prism", "Prism 5", new[] { ("Scramble", 1), ("Scramble sync", 3), ("Scramble feel", 2) }, "Scramble",
+                SyncPageShot("679-neo-prism-scramble-sync", "Neo Prism", "Prism 5", new[] { ("Scramble", 1), ("Scramble sync", 3), ("Scramble feel", 2) }, "Scramble",
                     "Neo Prism, the Scramble page in Sync: a triplet quarter note.");
-                SyncShot("680-dye-lfo-sync", "Dye Essence", "Dye 1", new[] { ("LFO1 sync", 5), ("LFO1 feel", 1) }, "Modulation",
+                SyncPageShot("680-dye-lfo-sync", "Dye Essence", "Dye 1", new[] { ("LFO1 sync", 5), ("LFO1 feel", 1) }, "Modulation",
                     "Dye Essence, the Modulation page, LFO 1 in Sync: a dotted eighth.");
-                SyncShot("681-dye-lfo-free", "Dye Essence", "Dye 2", new[] { ("LFO1 sync", 0) }, "Modulation",
+                SyncPageShot("681-dye-lfo-free", "Dye Essence", "Dye 2", new[] { ("LFO1 sync", 0) }, "Modulation",
                     "Dye Essence, the Modulation page, LFO 1 in Free: the rate in Hz.");
-                SyncShot("682-dye-arp-sync", "Dye Essence", "Dye 3", new[] { ("Arp mode", 1), ("Arp rate", 1), ("Arp feel", 2), ("Seq mode", 2), ("Seq rate", 2), ("Seq feel", 3) }, "Arp & Seq",
+                SyncPageShot("682-dye-arp-sync", "Dye Essence", "Dye 3", new[] { ("Arp mode", 1), ("Arp rate", 1), ("Arp feel", 2), ("Seq mode", 2), ("Seq rate", 2), ("Seq feel", 3) }, "Arp & Seq",
                     "Dye Essence, the Arp & Seq page in Sync: a triplet sixteenth arpeggio and a quintuplet eighth sequence.");
-                SyncShot("683-dye-arp-free", "Dye Essence", "Dye 4", new[] { ("Arp mode", 1), ("Arp rate", 10), ("Arp free time", 422), ("Seq mode", 2), ("Seq rate", 10) }, "Arp & Seq",
+                SyncPageShot("683-dye-arp-free", "Dye Essence", "Dye 4", new[] { ("Arp mode", 1), ("Arp rate", 10), ("Arp free time", 422), ("Seq mode", 2), ("Seq rate", 10) }, "Arp & Seq",
                     "Dye Essence, the Arp & Seq page in Free: the steps last a set time in ms whatever the tempo.");
                 // SHF1: Neo Shift's editor with a preset loaded (the values are set before the editor opens): the spectrum with the picture of the shift
                 // (the input's line moved, or the carrier), the mode tabs with the mode's page, Follow notes and Root, and Output.
