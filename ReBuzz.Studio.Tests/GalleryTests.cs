@@ -2801,7 +2801,7 @@ namespace ReBuzz.Studio.Tests
                     Assert.That(editor, Is.Not.Null, "its GUI opened");
                     Dispatcher.UIThread.RunJobs();
                     Wait(200);
-                    Shot(editor!, "664-neo-groove-editor", "Neo Groove with the built-in Heavy shuffle on sixteenths over one bar: the template as a bar of steps (each step's nudge from its grid line, offbeats late, and its accent as a height), the source and grid on top, then Timing, Velocity, Length and the 20 ms lookahead with its note that live MIDI through it is that late.");
+                    Shot(editor!, "664-neo-groove-editor", "Neo Groove with the built-in Heavy shuffle on sixteenths over one bar: the template as a bar of steps (each step's nudge from its grid line, offbeats late, and its accent as a height), the source and grid on top, then Timing, Velocity, Length and the 20 ms lookahead with its note that live MIDI through it is that late.", "Add Neo Groove, pick the Heavy shuffle groove on 1/16, open its editor");
                     Core.UiHost.CloseWindows(m);
                 });
                 // CHP1: Neo Chop's editor with a preset loaded (the values are set before the editor opens): the mode row with the stutter lit,
