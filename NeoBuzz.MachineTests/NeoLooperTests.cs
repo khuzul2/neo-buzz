@@ -510,6 +510,42 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void HalfSpeedDoesNotStepWhenTheLoopPointBlendLands()
+        {
+            // LOO1b: at half speed the head has played only half of the blended frames when the post-roll arrives, so blending them then made a step in
+            // the first pass (found in the listening pack: the Octave Down Wash take). The blend waits until the head has passed the frames it changes.
+            var v = LooperRig.Fresh(x => { LooperRig.Choice(x, P.Sync, "Free"); LooperRig.Switch(x, P.Monitor, false); LooperRig.Switch(x, P.HalfSpeed, true); });
+            var e = LooperRig.Engine(v);
+            int len = 40000, close = 9728;
+            var x0 = new float[len];
+            // 300 Hz while the take is recorded, 2 kHz after it: the post-roll is not the head's own continuation.
+            for (int i = 0; i < len; i++) x0[i] = 0.5f * (float)Math.Sin(2 * Math.PI * (i < close ? 300.0 : 2000.0) * i / Rate);
+            var (l, _) = LooperRig.Render(e, v, x0, (float[])x0.Clone(), Plan(120), 256, new[] { T(256, P.Record), T(close, P.Record) });
+            Assert.That(e.LoopFrames, Is.EqualTo(close - 256));
+            double worst = 0;
+            for (int i = close + 2; i < close + 6000; i++) worst = Math.Max(worst, Math.Abs(l[i] - l[i - 1]));
+            // The loop is a 300 Hz tone an octave down (150 Hz): its steepest step is 0.5 * 2 pi * 150 / 48000, about 0.01.
+            Assert.That(worst, Is.LessThan(0.03), "no step in the first pass at half speed");
+        }
+
+        [Test]
+        public void MultiplyKeepsTheLoopsPlaceInTheSongsCycle()
+        {
+            // LOO1b: the loop's phase is the song position from the take's start. Multiply at a bar that is not a multiple of the new length from the take used to leave
+            // the head where it was while the phase said another place, so the loop jumped back at the first wrap and its first cycle was one bar short.
+            int bar = Bar(120);
+            var v = LooperRig.Fresh();
+            var e = LooperRig.Engine(v);
+            var x = ChopRig.Ramp(bar * 8);
+            int got = -1;
+            // Record from bar 1 to bar 2 (the take is one bar, playing from bar 2); Multiply lands on bar 5, three bars after the take began: not a multiple of two.
+            var trigs = new[] { T(bar - 1000, P.Record), T(2 * bar - 1000, P.Record), T(5 * bar - 1000, P.Multiply) };
+            LooperRig.Render(e, v, x, (float[])x.Clone(), Plan(120), 256, trigs, 4, p => { if (p == 6 * bar + 2048) got = e.Position; });
+            Assert.That(e.LoopFrames, Is.EqualTo(2 * bar));
+            Assert.That(got, Is.EqualTo(bar + 2048 + 256), "one bar after the multiply the head is in the second bar of the new loop, not back at its start");
+        }
+
+        [Test]
         public void MemoryFollowsTheLimitsAndStaysUnderTheCap()
         {
             foreach (int choice in new[] { 0, 1, 2, 3 })

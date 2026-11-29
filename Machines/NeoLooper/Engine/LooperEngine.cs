@@ -553,7 +553,7 @@ namespace NeoBuzz.Looper
                 case LooperCmd.Undo: DoUndo(); break;
                 case LooperCmd.Redo: DoRedo(); break;
                 case LooperCmd.Clear: DoClear(); break;
-                case LooperCmd.Multiply: DoMultiply(); break;
+                case LooperCmd.Multiply: DoMultiply(beat); break;
             }
         }
 
@@ -763,6 +763,7 @@ namespace NeoBuzz.Looper
 
         void SetLive(int buf, int count, double beats)
         {
+            postWant = 0;
             live = buf;
             frames = count;
             loopBeats = beats;
@@ -781,6 +782,7 @@ namespace NeoBuzz.Looper
         void DoClear()
         {
             if (state == LooperState.Empty) return;
+            postWant = 0;
             FinishCopy();
             if (state == LooperState.Recording) { Free(live); live = -1; frames = 0; state = LooperState.Empty; return; }
             // The old loop is the undo level; the empty loop needs no buffer.
@@ -805,15 +807,23 @@ namespace NeoBuzz.Looper
             Revision++;
         }
 
-        void DoMultiply()
+        void DoMultiply(double beat)
         {
             // Not while a pass is recording: close it first (its fade is not cut short).
             if (state != LooperState.Playing && state != LooperState.Stopped) return;
             long len = (long)frames * mulBy;
             if (len > pool.Frames) return;       // does not fit the limit
+            postWant = 0;
             FinishCopy();
             int b = AllocBufferForPass();
             if (b < 0) return;
+            // The loop's phase is the song position from its origin: the cycle gets longer, the head stays where it is, so the origin moves to where the head's
+            // frame 0 would have played (else the first wrap of the longer cycle jumps the head back to the song's old phase, a short cycle).
+            if (sync && tPlaying && loopBeats > 0 && frames > 0 && state == LooperState.Playing)
+            {
+                int at = reverse ? frames - 1 - head.Pos : head.Pos;
+                origin = beat - at * (loopBeats / frames);
+            }
             StartCopy(live, frames, b, (int)len);
             live = b;
             frames = (int)len;
@@ -882,9 +892,14 @@ namespace NeoBuzz.Looper
             // The post-roll after a take: the input that follows the take, blended into its head when it is whole.
             if (postWant > 0)
             {
-                postL[postCount] = inL;
-                postR[postCount] = inR;
-                if (++postCount >= postWant) { BlendPost(); postWant = 0; }
+                if (postCount < postWant)
+                {
+                    postL[postCount] = inL;
+                    postR[postCount] = inR;
+                    postCount++;
+                }
+                // At half speed the head has played only half of the frames the blend changes: it waits until the head is past them (no step in the first pass).
+                if (postCount >= postWant && (!half || head.Pos >= postWant)) { BlendPost(); postWant = 0; }
             }
 
             switch (state)
