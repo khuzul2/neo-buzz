@@ -4,7 +4,7 @@ A granular synth. Every note is a cloud of grains: tiny slices of a source, each
 
 The source is built in (Chord, Bells, Noise, made by code) or a wave of the song: set Source to Song wave and Wave to the slot (1 to 200); an empty slot is silent. Align moves each grain's start within 20 ms to where the sound already playing continues best, so a tonal source stays one clean tone at the note's pitch; with Align at 0 the grain rate adds a comb of sidebands and a tone turns buzzy.
 
-It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes one audio input. Grains from = Wave (the default) reads the source above and ignores the wire. Grains from = Live records the audio wired into it (`connect` from the source to Grain) into a rolling four-second buffer and cuts the grains from that: Position then means how far back from now (0 % is the input as it arrives, about 0.15 ms late, 100 % is four seconds ago) and Scan, Align and the Source choice do not apply. Freeze stops the recording so the last four seconds are held and the input after it is not heard; the cloud carries on through the moment it goes on or off without a dip. Mix blends the input (not delayed) with the cloud; Amount scales Spray, Pitch, Pitch spray and Reverse chance. The audio of an audio clip as a source is planned for later.
+It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes one audio input. Grains from = Wave (the default) reads the source above and ignores the wire. Grains from = Live records the audio wired into it (`connect` from the source to Grain) into a rolling four-second buffer and cuts the grains from that: Position then means how far back from now (0 % is the input as it arrives, about 0.15 ms late, 100 % is four seconds ago) and Scan, Align and the Source choice do not apply. Live stereo (Off, Keep, Wide) lets the cloud keep a stereo input's width or give a centred one a stereo image, and Bloom lifts the fading end of a decaying note by up to 12 dB (no echo); both are off by default. Freeze stops the recording so the last four seconds are held and the input after it is not heard; the cloud carries on through the moment it goes on or off without a dip. Mix blends the input (not delayed) with the cloud; Amount scales Spray, Pitch, Pitch spray and Reverse chance. The audio of an audio clip as a source is planned for later.
 
 ## Use it for
 
@@ -21,8 +21,6 @@ It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes 
 | Scan speed | 0% | 0 is frozen, 100 the source's own speed, negative runs backwards |
 | Pitch | 0 st | on top of the note; Pitch spray is a random detune in cents |
 | Grains from | Wave | Live cuts the grains from the wired audio; then Freeze holds the last four seconds, Mix is dry/wet with no delay (0 is the input untouched) and Amount scales Spray and Pitch (0 is the input bit for bit) |
-| Live stereo | Off | Live only: Off cuts the grains from the mono sum (Pan spread places them), Keep reads the input's left and right so a stereo input keeps its width, Wide also gives a centred input a stereo image |
-| Bloom | 0% | Live only: lifts the fading end of a decaying note in the cloud by up to 12 dB (no echo; a steady sound is unchanged) |
 
 ## Starting points
 
