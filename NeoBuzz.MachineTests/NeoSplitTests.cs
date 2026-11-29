@@ -251,7 +251,7 @@ namespace NeoBuzz.MachineTests
             var e = Engine(v);
             var (ol, or) = Run(e, l, r);
             int latency = e.Latency;
-            Assert.That(latency, Is.EqualTo(mode == SplitEngine.Mode.TransientBody ? 96 : 0), "2 ms of lookahead in Transient and Body, none in Mid and Side");
+            Assert.That(latency, Is.EqualTo(mode == SplitEngine.Mode.TransientBody ? 144 : 0), "3 ms of lookahead in Transient and Body, none in Mid and Side");
             var sl = Sum(ol);
             var sr = Sum(or);
             double worst = 0;
@@ -302,7 +302,7 @@ namespace NeoBuzz.MachineTests
         public void TransientBody_TheTransientOutputPeaksWithEachHitOfTheDrumLoop()
         {
             // Our Neo Drums loop (a kick, a snare, closed hats and an open hat, two bars at 120 BPM) at the default settings. For each hit the
-            // input's own peak within 30 ms of the note is the hit; the transient output's peak (after the 2 ms lookahead) must fall within
+            // input's own peak within 30 ms of the note is the hit; the transient output's peak (after the 3 ms lookahead) must fall within
             // 2 ms of it and carry at least half of its level, and the body output holds what follows.
             int len = Rate * 5;
             var (dl, dr) = DrumLoop(2, len);
@@ -631,7 +631,7 @@ namespace NeoBuzz.MachineTests
             Run(e, x, x);
             var r = e.Readings();
             Assert.That(r.Keys, Is.EquivalentTo(new[] { "out1_db", "out2_db", "out3_db", "out4_db", "latency_samples" }));
-            Assert.That(r["latency_samples"], Is.EqualTo(96));
+            Assert.That(r["latency_samples"], Is.EqualTo(144));
             Assert.That(r["out1_db"], Is.GreaterThan(-60));
             Assert.That(r["out3_db"], Is.EqualTo(-120));
         }

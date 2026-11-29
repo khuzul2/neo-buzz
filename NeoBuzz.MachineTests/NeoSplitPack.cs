@@ -120,9 +120,11 @@ namespace NeoBuzz.MachineTests
             log.AppendLine("| File | Preset | Source | What to listen for | Parts: peak / RMS (dBFS) | Clicks away from the joins | Clicks at the joins | Source's own |");
             log.AppendLine("|---|---|---|---|---|---|---|---|");
             int index = 0, clicksTotal = 0, joinTotal = 0, ownTotal = 0;
+            bool onlyTransient = Environment.GetEnvironmentVariable("NEO_SPLIT_PACK_ONLY") == "transient";   // round 2 of SPL1b: files 05 to 07 only (the numbering stays)
             foreach (var p in PresetTests.AllPresets().Where(p => p.Machine == "Neo Split"))
             {
                 index++;
+                if (onlyTransient && !p.Preset.StartsWith("Transient")) continue;
                 var v = new ParamValues(Params.Table);
                 foreach (var kv in p.Values) if (kv.Key >= 0) v.Set(kv.Key, kv.Value);
                 var mode = (SplitEngine.Mode)v.Choice(P.Mode);

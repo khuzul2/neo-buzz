@@ -2,7 +2,7 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoSplit
 namespace NeoBuzz.Split
 class NeoSplitMachine
-summary Splits one stereo input into four outputs that add up to the input, each wired to its own chain. Bands: two, three or four frequency bands on Linkwitz–Riley crossovers (24 or 48 dB/oct) whose bands sum flat; Transient and Body: the onsets on output 1 and what is left on output 2, found by two followers of the level with a 2 ms lookahead; Mid and Side: the centre on output 1 and the difference on output 2, so that the two add up to left and right. It only routes: there is no Mix or Amount, and the outputs summed are the input (Bands: flat in level, the phase turned by the crossovers' allpass). Use it for parallel processing: a different chain for the lows and the highs, the hits and the tails, or the middle and the sides.
+summary Splits one stereo input into four outputs that add up to the input, each wired to its own chain. Bands: two, three or four frequency bands on Linkwitz–Riley crossovers (24 or 48 dB/oct) whose bands sum flat; Transient and Body: the onsets on output 1 and what is left on output 2, found by two followers of the level with a 3 ms lookahead; Mid and Side: the centre on output 1 and the difference on output 2, so that the two add up to left and right. It only routes: there is no Mix or Amount, and the outputs summed are the input (Bands: flat in level, the phase turned by the crossovers' allpass). Use it for parallel processing: a different chain for the lows and the highs, the hits and the tails, or the middle and the sides.
 
 group Mode
 Mode       "Mode"          0 2 0     enum Bands Transient_/_Body Mid_/_Side | What is split: frequency bands, the transients and the body, or mid and side (the outputs are named Out 1 to Out 4; what each carries depends on the mode)
@@ -38,4 +38,4 @@ reading out1_db       dB      | Peak level of output 1 over the last block, in d
 reading out2_db       dB      | Peak level of output 2
 reading out3_db       dB      | Peak level of output 3
 reading out4_db       dB      | Peak level of output 4
-reading latency_samples samples | The delay of every output: 0 in Bands and Mid and Side, the 2 ms lookahead in Transient and Body (reported to NeoBuzz Live)
+reading latency_samples samples | The delay of every output: 0 in Bands and Mid and Side, the 3 ms lookahead in Transient and Body (reported to NeoBuzz Live)
