@@ -24,7 +24,7 @@ FreeMs      "Free time"         20 2000 125 lin 20 2000 ms 0                    
     sound Short times run a fast, tempo-independent melody; long ones a slow, spacious one.
 
 group Loop
-Loop        "Loop"              2 16 8   int 0 steps                            | The loop length in steps (2 … 16)
+Loop        "Loop"              2 16 8   int 0                                  | The loop length in steps (2 … 16)
     id loop
     how Sets how many steps the register turns through before the melody comes round again (with Change at 0 %).
     sound Short loops make a tight riff; long loops a melody that takes its time to come round.

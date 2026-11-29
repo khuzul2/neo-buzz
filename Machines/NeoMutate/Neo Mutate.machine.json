@@ -104,7 +104,6 @@
    "default": 8,
    "kind": "int",
    "a": 0.0,
-   "unit": "steps",
    "description": "The loop length in steps (2 … 16)",
    "how": "Sets how many steps the register turns through before the melody comes round again (with Change at 0 %).",
    "sound": "Short loops make a tight riff; long loops a melody that takes its time to come round."

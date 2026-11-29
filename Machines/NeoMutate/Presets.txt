@@ -72,7 +72,7 @@ Accent = 30
 Seed = 12
 
 preset "Arp — Triplet Roll"
-comment "A six-step major pentatonic arpeggio in eighth-note triplets, short and locked: a steady rolling pattern."
+comment "A six-step major pentatonic arpeggio in eighth-note triplets, short and locked: a steady rolling line."
 Timing = Song tempo
 Rate = 1/8
 Feel = Triplet
