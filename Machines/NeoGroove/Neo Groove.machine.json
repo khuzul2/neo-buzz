@@ -107,7 +107,7 @@
     "1/32"
    ],
    "description": "The step the groove is laid out in",
-   "how": "Sets the step size of the template: eighths, sixteenths or thirty-seconds of a beat's quarter note.",
+   "how": "Sets the step size of the template: eighth, sixteenth or thirty-second notes.",
    "sound": "A finer grid carries finer detail of a groove; a coarser one carries only the big swing."
   },
   {
@@ -200,8 +200,9 @@
    "min": 0,
    "max": 60,
    "default": 20,
-   "kind": "int",
+   "kind": "linear",
    "a": 0.0,
+   "b": 60.0,
    "unit": "ms",
    "description": "Every note leaves this long after it arrives, so notes can be pushed earlier than they came (the track is compensated; live MIDI through it is this late)",
    "how": "Delays every note by this many milliseconds so that early shifts are possible; the engine compensates the track by the same amount.",

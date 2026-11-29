@@ -17,41 +17,31 @@ using NeoBuzz.Machine;
 
 namespace NeoBuzz.Groove
 {
-    /// <summary>What the analysis is doing, for the editor.</summary>
-    internal enum GrooveStatus { Idle, Reading, Analysing, Done, Failed }
-
     [MachineDecl(Name = "Neo Groove", ShortName = "Groove", Author = "neo-buzz", MaxTracks = 0, InputCount = 0, OutputCount = 1)]
     public partial class NeoGrooveMachine : NeoMachineBase, IBuzzMachine, INoteCapable, INoteReceiver
     {
+        readonly GrooveCore core;
         readonly GrooveEngine engine;
         INoteEmitter emitter;
         int rate;
         volatile bool stopRequested;
-        int barCheck;
 
         readonly object gate = new object();
         readonly GrooveEvent[] legacy = new GrooveEvent[256];
         int legacyCount;
-
-        // The analysis (worker thread) and what the song saves.
-        GrooveState state = new GrooveState();
-        GrooveTemplate fresh;                       // a template just made: the audio thread takes it at the start of a block
-        volatile int status;                        // GrooveStatus
-        volatile string reason;
         int lastSlot = -1, lastSource = -1;
-        long analysisThreadId;                      // for the tests: the thread the last analysis ran on
 
         public NeoGrooveMachine(IBuzzMachineHost host) : base(host, Params.Table)
         {
-            engine = new GrooveEngine(Values);
-            Waves = new GrooveWaves(() => Wavetable, OnClip);
+            core = new GrooveCore(Values) { Beats = GrooveBeats.Analyse };
+            engine = core.Engine;
+            Waves = new GrooveWaves(() => Wavetable, clip => core.Analyse(clip));
         }
 
         internal GrooveEngine Engine => engine;
         internal GrooveWaves Waves { get; }
-        internal GrooveStatus Status => (GrooveStatus)status;
-        internal string Reason => reason;
-        internal long AnalysisThreadId => Interlocked.Read(ref analysisThreadId);
+        internal GrooveStatus Status => core.Status;
+        internal string Reason => core.Reason;
 
         /// <summary>The song's wavetable (null before the machine is in a song).</summary>
         internal IWavetable Wavetable
@@ -66,7 +56,7 @@ namespace NeoBuzz.Groove
         bool INoteCapable.AcceptsNotes => true;
         bool INoteCapable.SendsNotes => true;
 
-        /// <summary>Samples of delay ReBuzz compensates: the lookahead (docs/specs/neo-groove.md §6).</summary>
+        /// <summary>Samples of delay ReBuzz compensates: the lookahead (docs/specs/neo-groove.md section 4).</summary>
         public int GetLatency()
         {
             double ms = Values.Value(P.Lookahead);
@@ -79,40 +69,20 @@ namespace NeoBuzz.Groove
         /// <summary>The song's saved state: the template taken from a wave.</summary>
         public GrooveState MachineState
         {
-            get
-            {
-                lock (gate)
-                {
-                    var t = engine.Stored;
-                    var s = state.Copy();
-                    s.Template = t == null ? "" : Convert.ToBase64String(t.ToBytes());
-                    return s;
-                }
-            }
+            get => core.Save();
             set
             {
-                lock (gate)
-                {
-                    state = value?.Copy() ?? new GrooveState();
-                    var t = string.IsNullOrEmpty(state.Template) ? null : GrooveTemplate.FromBytes(SafeBase64(state.Template));
-                    engine.Stored = t;
-                    // A song's own template and slot: nothing is analysed because the song opened.
-                    lastSlot = Math.Max(0, state.Slot) - 1;
-                    lastSource = 1;
-                }
+                core.Load(value);
+                // A song's own template and slot: nothing is analysed because the song opened.
+                lastSlot = Math.Max(0, core.Origin.Slot) - 1;
+                lastSource = 1;
             }
-        }
-
-        static byte[] SafeBase64(string s)
-        {
-            try { return Convert.FromBase64String(s); } catch (FormatException) { return null; }
         }
 
         /// <summary>The wave the template was taken from, for the editor: its name, and whether the slot still holds a wave that looks like it.</summary>
         internal void TemplateOrigin(out int slot, out string name, out bool missing, out bool differs)
         {
-            GrooveState s;
-            lock (gate) s = state;
+            var s = core.Origin;
             slot = s.Slot; name = s.WaveName ?? ""; missing = false; differs = false;
             if (slot < 1) return;
             try
@@ -173,37 +143,8 @@ namespace NeoBuzz.Groove
         /// <summary>Reads the wave of the Wave slot and makes its template (the Analyse command and button, and picking a slot).</summary>
         public void Analyse()
         {
-            status = (int)GrooveStatus.Reading;
-            reason = null;
+            core.Status = GrooveStatus.Reading;
             Waves.Want(Values[P.Wave] + 1);
-        }
-
-        void OnClip(GrooveClip clip)
-        {
-            status = (int)GrooveStatus.Analysing;
-            int grid = Values.Choice(P.Grid), feel = Values.Choice(P.Feel), bars = Values.Choice(P.Bars), from = Values.Choice(P.GridFrom);
-            Task.Run(() =>
-            {
-                Interlocked.Exchange(ref analysisThreadId, Environment.CurrentManagedThreadId);
-                try
-                {
-                    string why;
-                    GrooveTemplate t = from == 1 ? GrooveBeats.Analyse(clip.Samples, clip.Samples.Length, clip.Rate, grid, feel, bars, out why)
-                                                 : GrooveAnalysis.FromLoop(clip.Samples, clip.Samples.Length, clip.Rate, grid, feel, bars, out why);
-                    if (t == null) { reason = why ?? "no groove was found"; status = (int)GrooveStatus.Failed; return; }
-                    lock (gate)
-                    {
-                        state.Slot = clip.Slot; state.WaveName = clip.Name; state.Fingerprint = clip.Fingerprint; state.GridFrom = from;
-                    }
-                    Volatile.Write(ref fresh, t);
-                    status = (int)GrooveStatus.Done;
-                }
-                catch (Exception ex)
-                {
-                    reason = ex.Message;
-                    status = (int)GrooveStatus.Failed;
-                }
-            });
         }
 
         /// <summary>Agent server and renders ask first: true while a wave is being read or analysed.</summary>
@@ -213,9 +154,8 @@ namespace NeoBuzz.Groove
             {
                 try
                 {
-                    var s = Status;
-                    if (s == GrooveStatus.Reading) Waves.Synchronise();
-                    return Status == GrooveStatus.Reading || Status == GrooveStatus.Analysing || Volatile.Read(ref fresh) != null;
+                    if (core.Status == GrooveStatus.Reading) Waves.Synchronise();
+                    return core.Status == GrooveStatus.Reading || core.Status == GrooveStatus.Analysing || core.Fresh;
                 }
                 catch (Exception) { return false; }
             }
@@ -229,8 +169,7 @@ namespace NeoBuzz.Groove
             if (SampleRate != rate) { rate = SampleRate; engine.SetSampleRate(rate); }
             // Under the audio lock: the song's waves can't change while the wave is copied in.
             Waves.Pump(GrooveWaves.FramesPerBlock);
-            var made = Interlocked.Exchange(ref fresh, null);
-            if (made != null) engine.Stored = made;
+            core.TakeFresh();
             WatchSlot();
             ReadClock();
             bool edge = TransportStopped();
@@ -260,7 +199,7 @@ namespace NeoBuzz.Groove
             if (lastSource < 0) { lastSource = src; lastSlot = slot; return; }
             bool picked = src == 1 && (lastSource != 1 || slot != lastSlot) && (slot != lastSlot || engine.Stored == null);
             lastSource = src; lastSlot = slot;
-            if (picked && Status != GrooveStatus.Reading && Status != GrooveStatus.Analysing) Analyse();
+            if (picked && core.Status != GrooveStatus.Reading && core.Status != GrooveStatus.Analysing) Analyse();
         }
 
         void ReadClock()

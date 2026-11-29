@@ -23,7 +23,7 @@ GridFrom    "Grid from"       0 1 0    enum Loop Beats                        | 
     sound Loop is exact for a drum loop; Beats follows a live player.
 Grid        "Grid"            0 2 1    enum 1/8 1/16 1/32                      | The step the groove is laid out in
     id grid
-    how Sets the step size of the template: eighths, sixteenths or thirty-seconds of a beat's quarter note.
+    how Sets the step size of the template: eighth, sixteenth or thirty-second notes.
     sound A finer grid carries finer detail of a groove; a coarser one carries only the big swing.
 Feel        "Feel"            0 1 0    enum Straight Triplet                  | Whether the steps are straight or triplets
     id feel
@@ -47,7 +47,7 @@ LengthMode  "Length"          0 1 0    enum As_played Follow_groove          | W
     id length
     how As played moves a note's end with its start; Follow groove moves the end by the groove position of the step it falls on.
     sound As played keeps notes the length they were; Follow groove opens and closes the gaps the way the groove does.
-Lookahead   "Lookahead"       0 60 20  int 0 ms                               | Every note leaves this long after it arrives, so notes can be pushed earlier than they came (the track is compensated; live MIDI through it is this late)
+Lookahead   "Lookahead"       0 60 20  lin 0 60 ms 0                             | Every note leaves this long after it arrives, so notes can be pushed earlier than they came (the track is compensated; live MIDI through it is this late)
     id lookahead
     how Delays every note by this many milliseconds so that early shifts are possible; the engine compensates the track by the same amount.
     sound The track sounds as it did; live MIDI played through it is this late. 0 turns the delay off and lets only on-time and late shifts through.

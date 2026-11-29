@@ -35,6 +35,7 @@ NeoBuzz.Fm6	1	174	07673e0374c6edee
 NeoBuzz.FollowMachine	0	23	7a38453e70ac63f0
 NeoBuzz.Gate	0	15	04189a5ccf665c32
 NeoBuzz.Grain	0	20	330320474c0bc614
+NeoBuzz.Groove	0	11	825816ea6623a47e
 NeoBuzz.Imager	0	14	17e3f5ad19d4a511
 NeoBuzz.Keys	0	17	d72be52c27df6096
 NeoBuzz.Keys	1	19	0dffb0e50459ca58

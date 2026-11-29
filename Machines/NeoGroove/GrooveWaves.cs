@@ -224,7 +224,7 @@ namespace NeoBuzz.Groove
             var mono = load.Left;
             if (load.Right != null)
                 for (int i = 0; i < mono.Length; i++) mono[i] = 0.5f * (mono[i] + load.Right[i]);
-            var made = new GrooveClip(load.Sig.Name, mono, load.Sig.Rate, load.Slot, Fingerprint(mono, load.Sig.Rate));
+            var made = new GrooveClip(load.Sig.Name, mono, load.Sig.Rate, load.Slot, GrooveClip.FingerprintOf(mono, load.Sig.Rate));
             lock (gate)
             {
                 if (!ReferenceEquals(pending, load)) return;
@@ -234,19 +234,6 @@ namespace NeoBuzz.Groove
                 Volatile.Write(ref pending, null);
             }
             try { ready?.Invoke(made); } catch (Exception) { }
-        }
-
-        /// <summary>The wave's fingerprint: its length, its rate and a hash of 64 frames spread over it, so the editor can say the wave is not the one the template came from.</summary>
-        public static string Fingerprint(float[] x, int rate)
-        {
-            ulong h = 1469598103934665603UL;
-            int n = x?.Length ?? 0;
-            for (int i = 0; i < 64 && n > 0; i++)
-            {
-                int bits = BitConverter.SingleToInt32Bits(x[(int)((long)i * (n - 1) / 63)]);
-                h = (h ^ (uint)bits) * 1099511628211UL;
-            }
-            return n.ToString() + ":" + rate.ToString() + ":" + h.ToString("x16");
         }
 
         /// <summary>
@@ -282,20 +269,6 @@ namespace NeoBuzz.Groove
             timer = null;
             try { if (subscribed != null) subscribed.WaveChanged -= OnWaveChanged; } catch (Exception) { }
             subscribed = null;
-        }
-    }
-
-    /// <summary>A wave read for the analysis: mono, at its own rate.</summary>
-    internal sealed class GrooveClip
-    {
-        public readonly string Name;
-        public readonly float[] Samples;
-        public readonly int Rate, Slot;
-        public readonly string Fingerprint;
-
-        public GrooveClip(string name, float[] samples, int rate, int slot, string fingerprint)
-        {
-            Name = name ?? ""; Samples = samples; Rate = rate; Slot = slot; Fingerprint = fingerprint;
         }
     }
 }
