@@ -142,7 +142,9 @@ namespace NeoBuzz.Grain
             double x0 = r.X + 6, x1 = r.X + r.Width - 6, top = r.Y + 6, bottom = r.Y + r.Height - 6, mid = 0.5 * (top + bottom), half = 0.5 * (bottom - top);
             double width = x1 - x0;
             g.Rect(new NeoRect(r.X, r.Y, r.Width, r.Height), Palette.Track, new NeoStroke(Palette.PanelEdge, 1), 4);
-            g.Line(new NeoPoint(x0, mid), new NeoPoint(x1, mid), new NeoStroke(Palette.Grid, 1, false));
+            // The hint of an empty live buffer sits on the middle, so no centre line there.
+            bool emptyLive = ctx.Raw(P.Origin) == 1 && machine != null && machine.Engine.Live.Edge == 0;
+            if (!emptyLive) g.Line(new NeoPoint(x0, mid), new NeoPoint(x1, mid), new NeoStroke(Palette.Grid, 1, false));
 
             if (ctx.Raw(P.Origin) == 1) { DrawLive(g, r, ctx, machine, x0, x1, top, bottom, mid, half); return; }
 
