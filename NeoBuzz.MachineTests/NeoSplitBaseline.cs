@@ -8,7 +8,7 @@ namespace NeoBuzz.MachineTests
     /// <summary>What the Neo Split engine did before SPL1b (commit abcd17809), as numbers: the baseline of two gates in NeoSplitGating.</summary>
     internal static class SplitBaseline
     {
-        public static readonly string[] TransientPresets = { "Transient — Sharp Hits", "Transient — Soft Attacks", "Transient — Long Body" };
+        public static readonly string[] TransientPresets = { "Transient — Punchy Hits", "Transient — Soft Attacks", "Transient — Long Body" };
         public static readonly string[] OtherPresets =
         {
             "Bands — Two-Way Bass and Top", "Bands — Three-Way Mix", "Bands — Four-Way Master", "Bands — Sub Under 60 Hz", "Mid / Side — Mid and Side",

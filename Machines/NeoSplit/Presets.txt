@@ -35,12 +35,12 @@ Bands = 2
 Slope = 48 dB/oct
 Crossover 1 = 60
 
-preset "Transient — Sharp Hits"
-comment "Only the sharpest hits go to Out 1, cut short at 10 ms so that it holds the click of a kick or a snare; Out 2 holds the rest, the body and the tail, without the click. A gate or a short reverb on Out 1, a compressor on Out 2."
+preset "Transient — Punchy Hits"
+comment "Out 1 is the drum hits with their punch: the first 35 ms or so of every kick and snare, with the low end of the kick and the body of the snare intact, fading out smoothly over 80 ms; Out 2 is the pad, the tails and what is left. Solo Out 1 for a tight, dry drum part to compress or saturate, and Out 2 for the room and the sustain. Holds the punch where Long Body leaves most of the kick's low end to Out 2."
 Mode = Transient / Body
-Sensitivity = 85
-Transient length = 10
-Body smoothing = 0
+Sensitivity = 100
+Transient length = 35
+Body smoothing = 80
 
 preset "Transient — Soft Attacks"
 comment "A sensitive detector with a long transient, 50 ms: Out 1 takes every swell and attack, the whole front of a note, including soft ones such as strings, plucks and ghost notes; Out 2 holds what is left, the sustained part."

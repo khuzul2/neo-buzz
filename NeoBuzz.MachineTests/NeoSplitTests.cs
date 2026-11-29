@@ -464,7 +464,7 @@ namespace NeoBuzz.MachineTests
         static readonly string[] PresetNames =
         {
             "Bands — Two-Way Bass and Top", "Bands — Three-Way Mix", "Bands — Four-Way Master", "Bands — Sub Under 60 Hz",
-            "Transient — Sharp Hits", "Transient — Soft Attacks", "Transient — Long Body", "Mid / Side — Mid and Side",
+            "Transient — Punchy Hits", "Transient — Soft Attacks", "Transient — Long Body", "Mid / Side — Mid and Side",
         };
 
         static ParamValues Preset(string name)

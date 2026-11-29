@@ -11,7 +11,7 @@ namespace NeoBuzz.MachineTests
     /// </summary>
     internal static class SplitGating
     {
-        public static readonly string[] TransientPresets = { "Transient — Sharp Hits", "Transient — Soft Attacks", "Transient — Long Body" };
+        public static readonly string[] TransientPresets = { "Transient — Punchy Hits", "Transient — Soft Attacks", "Transient — Long Body" };
 
         /// <summary>Cubic Hermite resampling of a 48 kHz signal to <paramref name="rate"/> (the sources are made at 48 kHz only).</summary>
         public static float[] Resample(float[] x, int rate)

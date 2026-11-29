@@ -34,7 +34,7 @@ The outputs are named `Out 1` to `Out 4` in every mode (the host reads the names
 
 ## Starting points
 
-- "Bands — Two-Way Bass and Top", "Bands — Three-Way Mix", "Bands — Four-Way Master", "Bands — Sub Under 60 Hz", "Transient — Sharp Hits", "Transient — Soft Attacks", "Transient — Long Body", "Mid / Side — Mid and Side".
+- "Bands — Two-Way Bass and Top", "Bands — Three-Way Mix", "Bands — Four-Way Master", "Bands — Sub Under 60 Hz", "Transient — Punchy Hits", "Transient — Soft Attacks", "Transient — Long Body", "Mid / Side — Mid and Side".
 
 ## Pitfalls
 

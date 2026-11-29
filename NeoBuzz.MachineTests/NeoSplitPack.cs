@@ -125,6 +125,7 @@ namespace NeoBuzz.MachineTests
             {
                 index++;
                 if (onlyTransient && !p.Preset.StartsWith("Transient")) continue;
+                if (Environment.GetEnvironmentVariable("NEO_SPLIT_PACK_ONLY") == "punchy" && p.Preset != SplitPunch.Preset) continue;   // SPL1c: file 05 only
                 var v = new ParamValues(Params.Table);
                 foreach (var kv in p.Values) if (kv.Key >= 0) v.Set(kv.Key, kv.Value);
                 var mode = (SplitEngine.Mode)v.Choice(P.Mode);

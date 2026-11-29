@@ -62,10 +62,10 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
-        public void TheEdgesTakeAtLeast1Point5MsUpAnd4MsDown([Values(0.0, 50.0, 100.0)] double sens, [Values(2.0, 10.0, 50.0, 100.0)] double length, [Values(0.0, 20.0, 100.0)] double smoothing)
+        public void TheEdgesTakeAtLeast1Point5MsUpAnd4MsDown([Values(0.0, 0.5, 1.0)] double sens, [Values(2.0, 10.0, 50.0, 100.0)] double length, [Values(0.0, 20.0, 100.0)] double smoothing)
         {
             var (rise, fall, peak) = Edges(sens, length, smoothing);
-            TestContext.Out.WriteLine($"sensitivity {sens} %, length {length} ms, smoothing {smoothing} ms: peak gain {peak:F2}, rise {rise:F2} ms, fall {fall:F2} ms");
+            TestContext.Out.WriteLine($"sensitivity {sens * 100:0} %, length {length} ms, smoothing {smoothing} ms: peak gain {peak:F2}, rise {rise:F2} ms, fall {fall:F2} ms");
             Assert.That(peak, Is.GreaterThan(0.5), "the hit makes a gain to measure");
             Assert.That(rise, Is.GreaterThanOrEqualTo(1.5), "10 to 90 % rise, ms");
             Assert.That(fall, Is.GreaterThanOrEqualTo(4.0), "90 to 10 % fall, ms");
@@ -74,13 +74,13 @@ namespace NeoBuzz.MachineTests
         [Test]
         public void TheEdgesTakeTheSameTimeAtEveryRate([Values(44100, 96000)] int rate)
         {
-            var (rise, fall, _) = Edges(50, 20, 0, rate);
+            var (rise, fall, _) = Edges(0.5, 20, 0, rate);
             TestContext.Out.WriteLine($"{rate}: rise {rise:F2} ms, fall {fall:F2} ms");
             Assert.That(rise, Is.GreaterThanOrEqualTo(1.5));
             Assert.That(fall, Is.GreaterThanOrEqualTo(4.0));
         }
 
-        // Gate 3: the hit stays on Out 1: its first 5 ms, hit for hit, within 1 dB of what abcd17809 gave (the numbers below were measured on that commit).
+        // Gate 3 (round 2; Punchy Hits replaced Sharp Hits in round 3, so only the two presets that stayed): the hit stays on Out 1: its first 5 ms, hit for hit, within 1 dB of what abcd17809 gave (the numbers below were measured on that commit).
         public static readonly Dictionary<string, double[]> Before = new Dictionary<string, double[]>
         {
             ["Transient — Long Body"] = new[] { 14.81, 6.19, 9.49, 6.08, 7.48, 4.30, 4.00, 9.50, 8.73, 15.05, 7.71, 0.62, 9.02 },
@@ -89,9 +89,8 @@ namespace NeoBuzz.MachineTests
         };
 
         [Test]
-        public void TheHitsStayOnOutOne([Values(0, 1, 2)] int which)
+        public void TheHitsStayOnOutOne([Values("Transient — Soft Attacks", "Transient — Long Body")] string preset)
         {
-            string preset = SplitGating.TransientPresets[which];
             var before = Before[preset];
             var after = SplitBaseline.HitEnergyDb(preset);
             Assert.That(after.Length, Is.EqualTo(before.Length));
@@ -172,6 +171,30 @@ namespace NeoBuzz.MachineTests
                 Array.Copy(e.SplitGain, 0, g, pos, n);
             }
             Assert.That(g, Is.EqualTo(a));
+        }
+
+        // SPL1c: Out 1 of Punchy Hits keeps the punch: each kick's energy below 150 Hz over its first 40 ms, each snare's from 150 Hz to 1 kHz over its first 30 ms, within 6 dB of the input's.
+        [Test]
+        public void PunchyHitsKeepThePunchOnOutOne()
+        {
+            var (kicks, snares) = SplitPunch.Ratios(SplitBaseline.Preset(SplitPunch.Preset));
+            TestContext.Out.WriteLine($"Punchy Hits: {kicks.Length} kicks below 150 Hz over 40 ms, worst {kicks.Min():F2} dB; {snares.Length} snares 150 Hz to 1 kHz over 30 ms, worst {snares.Min():F2} dB");
+            Assert.That(kicks.Length, Is.GreaterThanOrEqualTo(6));
+            Assert.That(snares.Length, Is.GreaterThanOrEqualTo(5));
+            Assert.That(kicks.Min(), Is.GreaterThanOrEqualTo(-6.0), "kicks");
+            Assert.That(snares.Min(), Is.GreaterThanOrEqualTo(-6.0), "snares");
+            var lb = SplitPunch.Ratios(SplitBaseline.Preset("Transient — Long Body"));
+            TestContext.Out.WriteLine($"for comparison, Long Body: kicks worst {lb.Kicks.Min():F2} dB, snares worst {lb.Snares.Min():F2} dB");
+        }
+
+        [Test]
+        public void PunchyHitsHoldsMoreOfThePunchThanLongBody()
+        {
+            var punchy = SplitPunch.Ratios(SplitBaseline.Preset(SplitPunch.Preset));
+            var longBody = SplitPunch.Ratios(SplitBaseline.Preset("Transient — Long Body"));
+            TestContext.Out.WriteLine($"worst kick: Punchy Hits {punchy.Kicks.Min():F1} dB, Long Body {longBody.Kicks.Min():F1} dB; worst snare: {punchy.Snares.Min():F1} against {longBody.Snares.Min():F1} dB");
+            Assert.That(punchy.Kicks.Min(), Is.GreaterThan(longBody.Kicks.Min() + 3));
+            Assert.That(punchy.Snares.Min(), Is.GreaterThan(longBody.Snares.Min() + 3));
         }
     }
 }

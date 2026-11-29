@@ -68,7 +68,7 @@
       <Comment>Two outputs split at 60 Hz with the steepest slope, 48 dB/oct: Out 1 holds only the sub, Out 2 everything above it with almost no overlap; for a chain that works on the sub alone (mono, a saturator, a compressor) without touching the bass line.</Comment>
     </Preset>
   </Item>
-  <Item Key="Transient — Sharp Hits">
+  <Item Key="Transient — Punchy Hits">
     <Preset Machine="Neo Split">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="1" />
@@ -77,12 +77,12 @@
         <Parameter Name="Crossover 1" Group="1" Index="3" Track="0" Value="2594" />
         <Parameter Name="Crossover 2" Group="1" Index="4" Track="0" Value="5663" />
         <Parameter Name="Crossover 3" Group="1" Index="5" Track="0" Value="8257" />
-        <Parameter Name="Sensitivity" Group="1" Index="6" Track="0" Value="850" />
-        <Parameter Name="Transient length" Group="1" Index="7" Track="0" Value="411" />
-        <Parameter Name="Body smoothing" Group="1" Index="8" Track="0" Value="0" />
+        <Parameter Name="Sensitivity" Group="1" Index="6" Track="0" Value="1000" />
+        <Parameter Name="Transient length" Group="1" Index="7" Track="0" Value="732" />
+        <Parameter Name="Body smoothing" Group="1" Index="8" Track="0" Value="800" />
       </Parameters>
       <Attributes />
-      <Comment>Only the sharpest hits go to Out 1, cut short at 10 ms so that it holds the click of a kick or a snare; Out 2 holds the rest, the body and the tail, without the click. A gate or a short reverb on Out 1, a compressor on Out 2.</Comment>
+      <Comment>Out 1 is the drum hits with their punch: the first 35 ms or so of every kick and snare, with the low end of the kick and the body of the snare intact, fading out smoothly over 80 ms; Out 2 is the pad, the tails and what is left. Solo Out 1 for a tight, dry drum part to compress or saturate, and Out 2 for the room and the sustain. Holds the punch where Long Body leaves most of the kick's low end to Out 2.</Comment>
     </Preset>
   </Item>
   <Item Key="Transient — Soft Attacks">
