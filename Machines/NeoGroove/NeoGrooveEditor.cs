@@ -97,7 +97,8 @@ namespace NeoBuzz.Groove
         /// <summary>The template as a bar of steps: a grid line per step, the hit's nudge left or right of it, and its accent as the height of the bar.</summary>
         static void DrawTemplate(INeoCanvas g, NeoRect r, EditorContext ctx, GrooveEngine e)
         {
-            var t = e?.Active;
+            // A built-in groove is drawn from the parameters as they are now (the engine reads them a block at a time, and not at all while no block runs).
+            var t = ctx.Raw(P.Source) == 0 ? BuiltInGrooves.Get(ctx.Raw(P.Groove), ctx.Raw(P.Grid), ctx.Raw(P.Feel), ctx.Raw(P.Bars)) : e?.Active;
             if (t == null)
             {
                 g.Text("The template appears here.", r.X + 8, r.Y + 8, 10, Palette.DimText, false, NeoAlign.Left);
