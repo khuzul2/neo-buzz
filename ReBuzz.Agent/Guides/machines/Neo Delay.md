@@ -34,15 +34,16 @@ Each track of the machine is an extra tap: a mono delay of the dry input with it
 
 | Parameter | Range | Default |
 |---|---|---|
-| Tap sync, Tap feel | Free or 1/64 to 8 bars; Straight, Dotted, Triplet, Quintuplet | 1/8, Dotted |
-| Tap time | 1 ms to 5 s (used when Tap sync is Free) | about 375 ms |
+| Tap sync | Free, 1/64 to 8 bars | 1/8 |
+| Tap feel | Straight, Dotted, Triplet, Quintuplet | Dotted |
+| Tap time | 1 ms to 5 s (used when Tap sync is Free) | 375 ms |
 | Tap level | Off, then -60 to 0 dB | -6 dB |
-| Tap pan | -100 % to +100 % | centre |
-| Tap feedback | 0 to 95 % (its own loop; it cannot run away) | 0 % |
-| Tap tone | 200 Hz to 20 kHz low-pass in the loop (20 kHz is open) | open |
+| Tap pan | -100% to +100% | 0% |
+| Tap feedback | 0 to 95 % (its own loop; it cannot run away) | 0% |
+| Tap tone | 200 Hz to 20 kHz low-pass in the loop (20 kHz is open) | 20 kHz |
 | Tap on | off or on | on |
 
-`param_set(machine="Echo", changes=[{"param": "Tap sync", "track": 0, "value": "1/8 dotted"}, {"param": "Tap level", "track": 0, "value": "-4 dB"}])` sets a tap's note value and its feel together. Taps save with the song and in presets: the "Taps — ..." presets add their own taps (applying any other preset removes them), for example "Taps — Dotted Cascade", "Taps — Ping-pong Ladder", "Taps — Rhythmic Three", "Taps — Wide Slapback Pair".
+`param_set(machine="Echo", changes=[{"param": "Tap sync", "track": 0, "value": "1/8 dotted"}, {"param": "Tap level", "track": 0, "value": "-4 dB"}])` sets a tap's note value and its feel together. Taps save with the song and in presets: the Taps presets add their own taps (applying any other preset removes them), for example "Taps — Dotted Cascade", "Taps — Ping-pong Ladder", "Taps — Rhythmic Three", "Taps — Wide Slapback Pair".
 
 ## Starting points
 

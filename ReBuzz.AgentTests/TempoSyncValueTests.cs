@@ -88,7 +88,7 @@ namespace ReBuzz.AgentTests
             Assert.That(root, Is.Not.Null, "the repository");
             var want = new Dictionary<string, int>
             {
-                ["NeoDelay"] = 1, ["NeoLfo"] = 1, ["NeoRandom"] = 1, ["NeoArp"] = 1, ["NeoPulse"] = 1, ["NeoNotes"] = 2,
+                ["NeoDelay"] = 2, ["NeoLfo"] = 1, ["NeoRandom"] = 1, ["NeoArp"] = 1, ["NeoPulse"] = 1, ["NeoNotes"] = 2,
                 ["NeoPoly"] = 2, ["NeoWave"] = 2, ["NeoEnsemble"] = 1, ["NeoFilter"] = 1,
                 ["NeoKeys"] = 1, ["NeoMallet"] = 1, ["NeoFm6"] = 1, ["NeoVerb"] = 1, ["NeoSpace"] = 1,
             };
@@ -96,14 +96,14 @@ namespace ReBuzz.AgentTests
             {
                 var manifest = MachineManifest.Load(Directory.GetFiles(Path.Combine(root!, "Machines", folder), "*.machine.json").Single())!;
                 Assert.That(manifest.Timings, Has.Count.EqualTo(count), folder);
-                var names = manifest.Parameters.Select(p => p.Name).ToHashSet();
+                var names = manifest.Parameters.Concat(manifest.TrackParameters).Select(p => p.Name).ToHashSet();
                 foreach (var t in manifest.Timings)
                 {
                     Assert.That(names, Does.Contain(t.Division), folder);
                     Assert.That(names, Does.Contain(t.Feel), folder + ": " + t.Division + " has a Feel");
                     Assert.That(names, Does.Contain(t.Rate), folder + ": " + t.Division + " has a free knob");
                     if (t.Mode.Length > 0) Assert.That(names, Does.Contain(t.Mode), folder);
-                    var feel = manifest.Parameters.Single(p => p.Name == t.Feel);
+                    var feel = manifest.Parameters.Concat(manifest.TrackParameters).Single(p => p.Name == t.Feel);
                     Assert.That(feel.Mapping.Names, Is.EqualTo(new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }), folder + ": the Feel's words");
                 }
             }
