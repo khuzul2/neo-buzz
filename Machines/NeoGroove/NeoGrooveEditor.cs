@@ -104,7 +104,7 @@ namespace NeoBuzz.Groove
                 g.Text("The template appears here.", r.X + 8, r.Y + 8, 10, Palette.DimText, false, NeoAlign.Left);
                 return;
             }
-            double x0 = r.X + 6, w = (r.Width - 12) / t.Steps, top = r.Y + 8, bottom = r.Bottom - 16, mid = (top + bottom) / 2;
+            double w = (r.Width - 12) / (t.Steps + 0.3), x0 = r.X + 6 + 0.15 * w, top = r.Y + 8, bottom = r.Bottom - 16, mid = (top + bottom) / 2;
             int spb = t.StepsPerBeat;
             int look = ctx.Raw(P.Lookahead);
             double stepMs = e.SamplesPerBeat / spb / 48.0;                         // ms of a step at 48 kHz (the picture only)
@@ -123,10 +123,13 @@ namespace NeoBuzz.Groove
                 {
                     double db = t.Level[i] / 100.0;
                     double hgt = Math.Clamp((bottom - top) * 0.42 + db * 4.2, 3, bottom - top - 2);
-                    double bx = cx + nudge;
+                    double half = Math.Max(1.5, w * 0.22);
+                    double bx = Math.Clamp(cx + nudge, r.X + 3 + half, r.Right - 3 - half);                  // the bar stays inside the panel
                     g.Line(new NeoPoint(cx, mid + 2), new NeoPoint(bx, mid + 2), new NeoStroke(AccentColor.Tint(0.5), 1));
-                    g.Rect(new NeoRect(bx - Math.Max(1.5, w * 0.22), bottom - hgt, Math.Max(3, w * 0.44), hgt), AccentColor, default, 1);
+                    g.Rect(new NeoRect(bx - half, bottom - hgt, Math.Max(3, half * 2), hgt), AccentColor, default, 1);
                 }
+                else
+                    g.Line(new NeoPoint(cx, bottom - 9), new NeoPoint(cx, bottom), new NeoStroke(AccentColor, 2));       // a step with no nudge and no accent: a short marker on its line
             }
             g.Text(t.Steps + " steps, " + t.Bars + " bar" + (t.Bars > 1 ? "s" : ""), x0, r.Bottom - 12, 9, Palette.DimText, false, NeoAlign.Left);
             g.Text("a bar's width is a step's: a nudge to the right is late, to the left early", r.Right - 8, r.Bottom - 12, 9, Palette.DimText, false, NeoAlign.Right);
