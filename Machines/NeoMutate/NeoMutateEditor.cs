@@ -66,8 +66,8 @@ namespace NeoBuzz.Mutate
 
             return Layout.Column(
                 Layout.Row(loopSection, rollSection),
-                Layout.Row(clock, loop, output),
-                Layout.Row(pitch, rhythm));
+                Layout.Row(clock, loop, pitch),
+                Layout.Row(rhythm, output));
         }
 
         /// <summary>A button that presses a trigger parameter: on, then off a moment later (the machine acts on the edge, and the press is not an undo step).</summary>
@@ -91,7 +91,7 @@ namespace NeoBuzz.Mutate
             int loop = Math.Clamp(ctx.Raw(P.Loop), 2, 16);
             int reg = e?.Register ?? 0;
             var c = new NeoPoint(r.X + r.Width / 2, r.Y + r.Height / 2 - 4);
-            double radius = Math.Min(r.Width, r.Height) / 2 - 24;
+            double radius = Math.Min(r.Width, r.Height) / 2 - 31;
             double lamp = 12;
             g.Ellipse(c, radius + 2, radius + 2, NeoFill.None, new NeoStroke(Palette.PanelEdge, 1));
             for (int i = 0; i < MutateEngine.MaxLoop; i++)
@@ -108,9 +108,9 @@ namespace NeoBuzz.Mutate
                 g.Text((on ? "1" : "0"), p.X, p.Y - 5.5, 10, on ? Palette.Background : inLoop ? Palette.DimText : Palette.PanelEdge, false, NeoAlign.Center);
             }
             // the bit that leaves, marked outside the ring
-            var q = NeoGeometry.Polar(c, radius + 25, (loop - 1) * 360.0 / MutateEngine.MaxLoop);
+            var q = NeoGeometry.Polar(c, radius + 23, (loop - 1) * 360.0 / MutateEngine.MaxLoop);
             g.Text("out", q.X, q.Y - 5, 9, Palette.DimText, false, NeoAlign.Center);
-            var h = NeoGeometry.Polar(c, radius + 25, 0);
+            var h = NeoGeometry.Polar(c, radius + 23, 0);
             g.Text("in", h.X, h.Y - 5, 9, AccentColor, false, NeoAlign.Center);
 
             g.Text(loop.ToString(CultureInfo.InvariantCulture) + " steps", c.X, c.Y - 18, 16, Palette.Text, true, NeoAlign.Center);
@@ -147,7 +147,8 @@ namespace NeoBuzz.Mutate
             }
             int key = ctx.Raw(P.Key), scale = ctx.Raw(P.Scale);
             int low = MutateEngine.PitchBase + 12 * (ctx.Raw(P.Octave) - 3) + key;
-            if (hi < lo) { lo = low; hi = low + 12 * Math.Max(1, ctx.Raw(P.Range)); }
+            bool none = hi < lo;
+            if (none) { lo = low; hi = low + 12 * Math.Max(1, ctx.Raw(P.Range)); }
             lo = Math.Max(0, lo - 2);
             hi = Math.Min(127, hi + 2);
             while (hi - lo < 12) { if (lo > 0) lo--; if (hi < 127) hi++; if (lo == 0 && hi == 127) break; }
@@ -164,6 +165,7 @@ namespace NeoBuzz.Mutate
                 g.Rect(new NeoRect(r.X, y, keyW - 2, Math.Max(1, rowH - 0.5)), IsBlack[p % 12] ? Palette.Track : Palette.PanelEdge, NeoStroke.None);
                 if (p % 12 == 0 && rowH >= 6) g.Text(NoteName(p), r.X + 2, y + Math.Max(0, (rowH - 9) / 2), 8, Palette.DimText, false, NeoAlign.Left);
             }
+            if (none) g.Text("The last sixteen notes appear here while the song plays", x0 + w / 2, y0 + rows * rowH / 2 - 6, 11, Palette.DimText, false, NeoAlign.Center);
             double cw = w / count;
             for (int i = 0; i <= count; i += 4) g.Line(new NeoPoint(x0 + i * cw, y0), new NeoPoint(x0 + i * cw, y0 + rows * rowH), new NeoStroke(Palette.Grid, 1));
             for (int i = 0; i < count; i++)
