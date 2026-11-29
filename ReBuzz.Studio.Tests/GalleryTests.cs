@@ -2654,7 +2654,7 @@ namespace ReBuzz.Studio.Tests
                     Assert.That(editor, Is.Not.Null, "its GUI opened");
                     Dispatcher.UIThread.RunJobs();
                     Wait(200);
-                    Shot(editor!, "668-neo-mallet-resonator-editor", "Neo Mallet with Source set to Resonator and Mix at 45 %: the audio wired into the machine rings one body for each held note; the Resonator section (Source, Mix, Amount) is lit and the mallet's own Exciter section is dimmed because it does not apply.", "Add Neo Mallet, set Source to Resonator, open its editor");
+                    Shot(editor!, "668-neo-mallet-resonator-editor", "Neo Mallet with Source set to Resonator and Mix at 45 %: the audio wired into the machine rings one body for each held note; the Resonator section (Source, Mix, Amount) is lit and the mallet's contact knobs (Hardness, Velocity to hardness, Mallet noise) are dimmed because they do not apply; Position still does.", "Add Neo Mallet, set Source to Resonator, open its editor");
                     Core.UiHost.CloseWindows(m);
                 });
                 // AI1b: Neo Grain with Grains from = Live and Freeze on: the live buffer drawing, the Live input section (Freeze, Mix, Amount) lit, the wave source and Scan and Align dimmed.

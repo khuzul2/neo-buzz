@@ -62,7 +62,7 @@ New parameters are appended. Every continuous parameter is smoothed: Volume, tre
 
 House style (NeoEditor): the Model drop-down, the **mode drawing** (a line per mode on a log axis of frequency against the note, its height the mode's gain at the strike
 position and Brightness, the carrier lit), Modes, Stretch and Inharmonicity; Exciter (Hardness, Position, Velocity to hardness, Mallet noise); Decay and damping (Decay, Damping tilt,
-Brightness, Release damping); Tremolo; Output (Volume, Stereo spread, meter). Mac gallery shot `660-neo-mallet-editor`, dark and light, with the Church Bell preset.
+Brightness, Release damping); Tremolo; Resonator (AI1b: Source, Mix, Amount; Mix and Amount are dimmed in Mallet mode, and Hardness, Velocity to hardness and Mallet noise in Resonator mode); Output (Volume, Stereo spread, meter). Mac gallery shots `660-neo-mallet-editor` (dark and light, with the Church Bell preset) and `668-neo-mallet-resonator-editor`.
 
 ## 7. Presets
 
