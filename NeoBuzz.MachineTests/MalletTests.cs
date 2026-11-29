@@ -675,7 +675,7 @@ namespace NeoBuzz.MachineTests
             Assert.That(File.ReadAllText(RepoFile("Machines", "NeoMallet", "NeoMallet.cs")), Does.Not.Contain("Sample[] input"), "Work takes no input");
             foreach (var id in new[] { "Source", "InDrive", "Mix", "Amount" })
                 Assert.That(Params.Table.Any(t => t.Id == id), Is.False, $"no {id} parameter");
-            Assert.That(Params.Table.Length, Is.EqualTo(16));
+            Assert.That(Params.Table.Length, Is.EqualTo(18));
         }
 
         [Test]

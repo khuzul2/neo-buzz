@@ -24,7 +24,9 @@ namespace NeoBuzz.Mallet
         public const int TremDepth = 13;
         public const int Spread = 14;
         public const int Volume = 15;
-        public const int Count = 16;
+        public const int TremSync = 16;
+        public const int TremFeel = 17;
+        public const int Count = 18;
     }
 
     internal static class Params
@@ -50,6 +52,8 @@ namespace NeoBuzz.Mallet
             new ParamDef(P.TremDepth, "TremDepth", "Tremolo depth", 0, 1000, 0, MapKind.Percent, group: "Tremolo", description: "Depth of the tremolo: at 100 % the level swings between full and silent", how: "Sets how deeply the level swings, from 0 % (off) to 100 %.", sound: "Turn it up for the pulsing of a vibraphone with its motor on."),
             new ParamDef(P.Spread, "Spread", "Stereo spread", 0, 1000, 400, MapKind.Percent, group: "Output", description: "How far the notes are placed left and right by their pitch (0 % is all centre)", how: "Sets how widely low and high notes are spread across the stereo field, from 0 to 100 %.", sound: "Like a real instrument seen from the front, low bars sit left and high bars right."),
             new ParamDef(P.Volume, "Volume", "Volume", 0, 1000, 750, MapKind.Db, a: -60, b: 12, flag: true, group: "Output", description: "Output level", how: "Sets the final level in dB, from off to +12.", sound: "It makes the instrument louder or quieter without changing its character."),
+            new ParamDef(P.TremSync, "TremSync", "Tremolo sync", 0, 10, 0, MapKind.Enum, names: new[] { "Free", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64" }, group: "Tremolo", description: "One tremolo cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the Tremolo rate in Hz", how: "Locks one tremolo cycle to a length of the song's tempo, from 8 bars down to 1/64; Free uses the Tremolo rate in Hz.", sound: "A synced tremolo pulses in time with the music instead of drifting against it."),
+            new ParamDef(P.TremFeel, "TremFeel", "Tremolo feel", 0, 3, 0, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "Tremolo", description: "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with Tremolo sync", how: "Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.", sound: "Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat."),
         };
     }
 }

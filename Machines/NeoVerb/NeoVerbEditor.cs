@@ -32,7 +32,7 @@ namespace NeoBuzz.Verb
                 Layout.Gap(6),
                 Layout.Column(
                     Layout.Row(new ParamKnob(ctx, P.Decay, diameter: 56), new ParamKnob(ctx, P.Size, diameter: 56)),
-                    Layout.Row(new ParamKnob(ctx, P.PreDelay), new ParamKnob(ctx, P.Diffusion)),
+                    Layout.Row(ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.PreSync, Feel = P.PreFeel, Rate = P.PreDelay, MaxSeconds = 0.25 }), new ParamKnob(ctx, P.Diffusion)),
                     Layout.Row(new ParamKnob(ctx, P.LowDecay), new ParamKnob(ctx, P.Damping))));
 
             var response = new GraphView(230, 170, (g, r) => DrawResponse(g, r, ctx));
@@ -68,7 +68,7 @@ namespace NeoBuzz.Verb
             for (int i = 0; i < Params.Table.Length; i++) rawValues.Set(i, ctx.Raw(i));
             FxStage.Fill(rawValues, values, P.Amount, VerbEngine.AmountRules);
             double t60 = values.Value(P.Decay);
-            double pre = values.Value(P.PreDelay) / 1000;
+            double pre = VerbEngine.PreDelayMs(values, ctx.SongTempo()) / 1000;
             bool freeze = values.On(P.Freeze);
             double span = Math.Max(0.5, Math.Min(40, (freeze ? 4 : t60 * 1.15) + pre));
             double X(double t) => r.Left + 8 + t / span * (r.Width - 16);

@@ -47,8 +47,11 @@ namespace NeoBuzz.Fm6
             // LFO and controllers.
             var lfo = S("LFO", Layout.Column(
                 Layout.Row(new ParamDropdown(ctx, P.LfoWave, width: 96), Layout.Gap(6), new ParamChoice(ctx, P.LfoSync, "Key sync", 34)),
-                CompactW(ctx, 3, 64, P.LfoSpeed, "Speed", P.LfoDelay, "Delay", P.PitchSens, "P sens",
-                                     P.LfoPmd, "Pitch", P.LfoAmd, "Amp"),
+                // SYN1c: the speed is the tempo-time control (Free: the 0 to 99 speed, Sync: 8 bars to 1/64 with a Feel), beside the other four.
+                Layout.Row(
+                    ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.LfoTime, Feel = P.LfoFeel, Rate = P.LfoSpeed, Hz = true, RateLabel = "Speed", KnobDiameter = D }),
+                    Layout.Gap(4),
+                    CompactW(ctx, 2, 64, P.LfoDelay, "Delay", P.PitchSens, "P sens", P.LfoPmd, "Pitch", P.LfoAmd, "Amp")),
                 Compact(ctx, 4, P.WheelPitch, "Whl P", P.WheelAmp, "Whl A", P.AtPitch, "AT P", P.AtAmp, "AT A")));
 
             var voice = S("Voice", Layout.Column(

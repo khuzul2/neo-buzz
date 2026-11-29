@@ -58,6 +58,12 @@ namespace NeoBuzz.Keys
         [ParameterDecl(Name = "Volume", Description = "Output level", MinValue = 0, MaxValue = 1000, DefValue = 790)]
         public int Volume { get => Values[P.Volume]; set => Values.Set(P.Volume, value); }
 
+        [ParameterDecl(Name = "Tremolo sync", Description = "One tremolo cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the Tremolo rate in Hz", MinValue = 0, MaxValue = 10, DefValue = 0)]
+        public int TremSync { get => Values[P.TremSync]; set => Values.Set(P.TremSync, value); }
+
+        [ParameterDecl(Name = "Tremolo feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with Tremolo sync", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int TremFeel { get => Values[P.TremFeel]; set => Values.Set(P.TremFeel, value); }
+
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);
 

@@ -24,7 +24,7 @@ It is a normal instrument: a generator that plays by notes (keyboard, MIDI, a no
 | Decay | 3 s | the fundamental's T60; the higher modes die sooner |
 | Release | 120 ms | the damper: 8 ms is detached, 1.5 s rings on |
 | Drive | 0 dB | 0 is bypassed; 10 to 20 dB crunches |
-| Tremolo depth | 0% | 60 % at 4.5 Hz with Auto-pan 100 % sweeps left and right |
+| Tremolo depth | 0% | 60 % at 4.5 Hz with Auto-pan 100 % sweeps left and right; `Tremolo sync` `1/8` (or `1/8 dotted`, `1/16 quintuplet`, 8 bars to 1/64, with `Tremolo feel`) follows the song's tempo, Free uses `Tremolo rate` |
 | Volume | -3 dB | the default patch sits at -22 dB RMS; check `peak_db` with a chord |
 
 ## Starting points
@@ -35,6 +35,7 @@ It is a normal instrument: a generator that plays by notes (keyboard, MIDI, a no
 ## Pitfalls
 
 - It has no audio input, no Mix and no Amount: it only plays notes.
+- `Tremolo rate` is ignored while `Tremolo sync` is not Free; `Tremolo feel` only applies with it.
 - Pickup select and Mute act on the String model only.
 - A close Pickup and a high Drive on a full-velocity chord is loud and gritty: lower Volume and check `peak_db`.
 - The sustain pedal holds notes until it lifts; a long Release makes the same ringing without it.

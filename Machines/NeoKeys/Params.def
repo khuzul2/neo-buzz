@@ -2,6 +2,7 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoKeys
 namespace NeoBuzz.Keys
 class NeoKeysMachine
+timing TremSync feel=TremFeel rate=TremRate unit=hz
 tracks 16
 summary Electric keys by physical modelling: a hammer strikes a tine, a steel reed or a string, and a pickup reads it. The tine and the reed are decaying beam modes beside a slower tone bar or body; the string is a stiff string with a damper. The pickup is the instrument's voice: a magnetic one turns the displacement into a bark that fades as the note dies, an electrostatic one gives the reed an odd-order buzz, and the string has a neck and a bridge pickup. Hardness, touch and a velocity curve shape the hammer; key noise adds the hammer and damper thumps; a preamp drive, a tone tilt and a tremolo with auto-pan finish it. 16 voices and a sustain pedal. Use it for ballad and soul keys, barking drive keys, reedy buzz, funky plucks and muted staccato.
 
@@ -64,3 +65,10 @@ group Output
 Volume      "Volume"        0 1000  790   db -60 12 inf                   | Output level
     how Sets the final level in dB, from off to +12.
     sound It makes the instrument louder or quieter without changing its character.
+group Tremolo
+TremSync    "Tremolo sync" 0 10 0 enum Free 8_bars 4_bars 2_bars 1_bar 1/2 1/4 1/8 1/16 1/32 1/64 | One tremolo cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the Tremolo rate in Hz
+    how Locks one tremolo cycle to a length of the song's tempo, from 8 bars down to 1/64; Free uses the Tremolo rate in Hz.
+    sound A synced tremolo pulses in time with the music instead of drifting against it.
+TremFeel    "Tremolo feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with Tremolo sync
+    how Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat.

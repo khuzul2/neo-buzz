@@ -21,7 +21,7 @@ Path: `Pre-delay`, input `Diffusion`, `Early` reflections, a 16-line feedback ne
 |---|---|---|
 | Mode | Plate | Hall for pads, Room for drums, Chamber for vocals |
 | Decay | 1.6 s | gone by the next downbeat; 1-2 beats for drums, 1-2 bars for pads |
-| Pre-delay | 20 ms | the attack stays dry; 60000 / BPM x the beat fraction |
+| Pre-delay | 20 ms | the attack stays dry; `Pre-delay sync` `1/16` (or `1/16 dotted`, with `Pre-delay feel`) follows the tempo and is held at 250 ms, Free uses this value |
 | High damping | 12 kHz | lower (3-6 kHz) is darker and farther |
 | Low cut | 200 Hz | keeps the return clean; 200-400 Hz |
 | High cut | 8 kHz | 6-10 kHz keeps it from hissing |
@@ -38,6 +38,7 @@ Path: `Pre-delay`, input `Diffusion`, `Early` reflections, a 16-line feedback ne
 ## Pitfalls
 
 - `Freeze` On takes no new input: automate it with steps (On, then Off) so the reverb hears the next section.
+- `Pre-delay` is ignored while `Pre-delay sync` is not Free; a synced time longer than 250 ms is held at 250 ms.
 - `Shimmer` above 50 % with a long decay builds up: watch the level with `machine_readings`.
 - `Width` above 100 % lowers the tail's correlation: check the mix in mono.
 - Long decays on sends add up across parts: filter the return with `Low cut` and `High cut`.
