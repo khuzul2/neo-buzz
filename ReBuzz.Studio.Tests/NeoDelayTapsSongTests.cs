@@ -51,6 +51,25 @@ namespace ReBuzz.Studio.Tests
         }
 
         /// <summary>The song every test starts from: a Neo Delay with Mix 60 % and Feedback and Time moved a little, so the render is clearly an echo.</summary>
+        static int savedRate = -1, savedBpm;
+
+        internal static void RestoreRate()
+        {
+            if (savedRate >= 0) { Studio.Host.Core.SelectedAudioDriverSampleRate = savedRate; Studio.Host.Core.BPM = savedBpm; }
+            savedRate = -1;
+        }
+
+        /// <summary>
+        /// Before the machine is added: the reference was made at 44100 Hz and 126 BPM (the machine's time is synced by default); the audio driver of the runner or what an
+        /// earlier test left must not change it. <see cref="RestoreRate"/> puts them back.
+        /// </summary>
+        internal static void Prepare()
+        {
+            if (savedRate < 0) { savedRate = Studio.Host.Core.SelectedAudioDriverSampleRate; savedBpm = Studio.Host.Core.BPM; }
+            Studio.Host.Core.SelectedAudioDriverSampleRate = 44100;
+            Studio.Host.Core.BPM = 126;
+        }
+
         internal static void Shape(MachineCore m)
         {
             var g = m.ParameterGroups.First(p => p.Type == ParameterGroupType.Global).Parameters;
@@ -153,6 +172,7 @@ namespace ReBuzz.Studio.Tests
         public void ANewNeoDelayInASongHasNoTrackAndRendersBitForBitAsMainsDoes()
         {
             AudioHygieneTests.NewSong();
+            NeoDelaySongRender.Prepare();
             var m = Add("Neo Delay", "Song Delay");
             try
             {
@@ -162,7 +182,11 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(x.Any(v => v != 0), Is.True, "there is a sound");
                 AssertAsMainsRender(x, "a new Neo Delay");
             }
-            finally { AudioHygieneTests.NewSong(); }
+            finally
+            {
+                NeoDelaySongRender.RestoreRate();
+                AudioHygieneTests.NewSong();
+            }
         }
 
         // (b)
@@ -172,6 +196,7 @@ namespace ReBuzz.Studio.Tests
             AudioHygieneTests.NewSong();
             try
             {
+                NeoDelaySongRender.Prepare();
                 var m = Add("Neo Delay", "Old Song Delay");
                 NeoDelaySongRender.Shape(m);
                 var opened = SaveAndOpen(m, "Old Song Delay");
@@ -179,7 +204,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(TapParam(opened, "Tap level").Group.TrackCount, Is.EqualTo(0), "and no track values");
                 AssertAsMainsRender(NeoDelaySongRender.Render(opened), "the opened song");
             }
-            finally { AudioHygieneTests.NewSong(); }
+            finally { NeoDelaySongRender.RestoreRate(); AudioHygieneTests.NewSong(); }
         }
 
         // (c)
@@ -200,7 +225,7 @@ namespace ReBuzz.Studio.Tests
                 AssertTaps(opened, expected, "after opening");
                 Assert.That(NeoDelaySongRender.Render(opened, true), Is.EqualTo(before), "the same render");
             }
-            finally { AudioHygieneTests.NewSong(); }
+            finally { NeoDelaySongRender.RestoreRate(); AudioHygieneTests.NewSong(); }
         }
 
         // (d) Neo Pulse has no track parameter (its track count can't change); Neo Chip's can (1 to 4), so it stands for the machines with a variable count.
@@ -246,7 +271,7 @@ namespace ReBuzz.Studio.Tests
                 back.Apply(chip, true);
                 Assert.That(chip.TrackCount, Is.EqualTo(3), "also after the preset is written and read");
             }
-            finally { AudioHygieneTests.NewSong(); }
+            finally { NeoDelaySongRender.RestoreRate(); AudioHygieneTests.NewSong(); }
         }
 
         // (e)
