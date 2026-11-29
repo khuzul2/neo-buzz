@@ -9,7 +9,7 @@ namespace NeoBuzz.MachineTests
     /// <summary>
     /// The Neo Harmony listening pack (docs/specs/neo-harmony.md, HAR1): every factory preset on one sung line, 15 s, written as 16-bit 48 kHz stereo WAV files
     /// with a README (the peak and RMS of each file, the click detector's result). The line is the test singer (additive harmonic synthesis through vowel formants,
-    /// vibrato, glides, noise-burst consonants), turned to -9 dBFS peak (the voices add up to 5 dB, so the files stay under 0 dBFS), in each preset's own key and scale; the Chords preset has a four-chord progression
+    /// vibrato, glides, noise-burst consonants), the first 3 s alone then the harmonies in, each file turned to a -3 dBFS peak; the Chords preset has a four-chord progression
     /// from Neo Chord (C, F, G, C) on its note input. The engine's latency is taken out (a host compensates it). Local only, never committed: run it by hand
     ///   NEO_HARMONY_PACK=/some/folder dotnet test NeoBuzz.MachineTests --filter "FullyQualifiedName~NeoHarmonyPack"
     /// </summary>
@@ -82,6 +82,24 @@ namespace NeoBuzz.MachineTests
             return rig.Sent.Where(s => s.Ev.Kind == ChordEvent.On || s.Ev.Kind == ChordEvent.Off).Select(s => (s.T, s.Ev.Kind == ChordEvent.On, (int)s.Ev.Data1, (int)s.Ev.Data2)).ToList();
         }
 
+        const double HarmoniesIn = 3.0;
+        static readonly string[] Ordinal = { "unison", "second", "third", "fourth", "fifth", "sixth", "seventh", "octave" };
+
+        /// <summary>A voice in plain words: "a third above", "an octave below", "the next chord tone above".</summary>
+        static string Words(int step, int oct, bool chords)
+        {
+            string how;
+            if (chords)
+                how = step == 0 ? "the nearest chord tone" : $"the {(Math.Abs(step) == 1 ? "next" : Math.Abs(step) == 2 ? "second" : "third")} chord tone {(step > 0 ? "above" : "below")} the sung note";
+            else
+            {
+                string name = Ordinal[Math.Min(7, Math.Abs(step))];
+                string art = name == "octave" || name == "unison" ? "an " : "a ";
+                how = step == 0 ? "the sung note" : art + name + (step > 0 ? " above" : " below");
+            }
+            return oct == 0 ? how : $"{how}, {(oct > 0 ? "+" : "-")}{Math.Abs(oct)} octave{(Math.Abs(oct) > 1 ? "s" : "")}";
+        }
+
         [Test, Explicit("writes the listening pack: set NEO_HARMONY_PACK to an output folder")]
         public void WriteTheListeningPack()
         {
@@ -92,15 +110,21 @@ namespace NeoBuzz.MachineTests
             Assert.That(presets.Count, Is.EqualTo(8));
             var comments = Comments();
             var chordEvents = Progression();
+            string[] chordNames = { "C major (C E G)", "F major (F A C)", "G major (G B D)", "C major (C E G)" };
 
             var log = new StringBuilder();
             log.AppendLine("# Neo Harmony listening pack (HAR1)").AppendLine();
-            log.AppendLine("Source: one sung line (our own test singer: additive harmonic synthesis through vowel formants, vibrato 35 cents, glides, noise-burst consonants), 22 notes,");
-            log.AppendLine($"{Seconds:0} s, turned to -9 dBFS peak (the voices add up to 5 dB, so the files stay under 0 dBFS), in each preset's own key and scale. The Chords preset also gets a four-chord progression from Neo Chord (Major Triads: C, F, G, C, 3.75 s each) on its");
-            log.AppendLine("note input. Every file: 48 kHz, 16-bit, stereo WAV, the engine's latency taken out (a host compensates it). Each file is the machine at one factory preset.");
+            log.AppendLine("Source: one sung line (our own test singer: additive harmonic synthesis through vowel formants, vibrato 35 cents, glides, noise-burst consonants),");
+            log.AppendLine($"{Seconds:0} s, in each preset's own key and scale. Every file: 48 kHz, 16-bit, stereo WAV, the engine's latency taken out (a host compensates it).");
+            log.AppendLine($"**How each take runs:** the first {HarmoniesIn:0} s are the sung line alone (Neo Harmony's Amount at 0 %, which is the input unchanged); at {HarmoniesIn:0.0} s Amount goes to the preset's own value and the harmonies come in");
+            log.AppendLine("(in the Falling preset the lead goes away at that moment, because its Dry level is Off: harmonies only). **Level:** every file is turned to a -3 dBFS peak as a whole (one gain per file, so the");
+            log.AppendLine("sung line alone is quieter than -3 dBFS where the harmonies add to it). The Chords preset has a four-chord progression from Neo Chord (Major Triads: C, F, G, C, 3.75 s each) on its note input, and a");
+            log.AppendLine("sung line of long notes held across the changes, so you hear the voices move when each chord lands. Time maps are below and in timeline.json (a list per file of { t, what }).");
             log.AppendLine("Click detector (second difference against its local mean) on both channels of every file; the dry line has 0 clicks.").AppendLine();
             log.AppendLine("| File | Preset | What to listen for | Peak | RMS | Clicks |");
             log.AppendLine("|---|---|---|---|---|---|");
+            var maps = new StringBuilder();
+            var timelines = new Dictionary<string, List<Dictionary<string, object>>>();
             int index = 0, clicksTotal = 0;
             foreach (var p in presets)
             {
@@ -108,20 +132,29 @@ namespace NeoBuzz.MachineTests
                 foreach (var kv in p.Values) if (kv.Key >= 0) v.Set(kv.Key, kv.Value);
                 int key = v[Idx("Key")], scale = v[Idx("Scale")];
                 bool chords = v[Idx("Mode")] == 1;
-                var notes = HarmonySinger.Melody(chords ? 0 : key, chords ? 1 : scale, 60, 0.62, 0.04, Degrees);
-                var line = HarmonySinger.Sing(notes, 35, Seconds);
-                float peak = 1e-9f;
-                foreach (float s in line.X) peak = Math.Max(peak, Math.Abs(s));
-                float g = (float)(Math.Pow(10, -9.0 / 20) / peak);
-                var x = new float[line.X.Length];
-                for (int i = 0; i < x.Length; i++) x[i] = line.X[i] * g;
-                int dryClicks = ClickDetector.Find(x).Count;
+                SungNote[] notes;
+                if (chords)
+                {
+                    // Long notes (C major), three of them spanning a chord change at 3.75, 7.5 and 11.25 s.
+                    double[][] n = { new[] { 0.1, 1.6, 64 }, new[] { 1.85, 1.35, 67 }, new[] { 3.3, 1.9, 64 }, new[] { 5.4, 1.5, 65 }, new[] { 7.0, 1.9, 67 }, new[] { 9.1, 1.5, 64 }, new[] { 10.7, 1.9, 62 }, new[] { 12.8, 2.0, 64 } };
+                    notes = n.Select((a, k) => new SungNote(a[0], a[1], a[2], (k % 5) / 4.0)).ToArray();
+                }
+                else notes = HarmonySinger.Melody(key, scale, 60, 0.62, 0.04, Degrees);
+                SungLine line = null; int dryClicks = 0;
+                for (ulong seed = 3; seed < 20; seed++)   // a source with no click of its own (the singer's noise bursts are random)
+                {
+                    line = HarmonySinger.Sing(notes, 35, Seconds, seed);
+                    dryClicks = ClickDetector.Find(line.X).Count;
+                    if (dryClicks == 0) break;
+                }
+                var x = line.X;
 
-                int ev = 0;
+                int amount = v[Idx("Amount")], ev = 0;
                 var r = Run(x, v, 64, (b, e) =>
                 {
-                    if (!chords) return;
                     long at = (long)b * 64;
+                    v.Set(Idx("Amount"), at < HarmoniesIn * Rate ? 0 : amount);      // the line alone, then the harmonies
+                    if (!chords) return;
                     while (ev < chordEvents.Count && chordEvents[ev].T < at + 64)
                     {
                         e.MidiNote(0, chordEvents[ev].Note, chordEvents[ev].On ? Math.Max(1, chordEvents[ev].Vel) : 0);
@@ -132,17 +165,43 @@ namespace NeoBuzz.MachineTests
                 int len = x.Length - lat;
                 var ol = new float[len]; var or = new float[len];
                 Array.Copy(r.L, lat, ol, 0, len); Array.Copy(r.R, lat, or, 0, len);
+                // -3 dBFS peak, one gain per file
+                double pre = Math.Pow(10, PeakDb(ol, or, 0) / 20);
+                float gain = (float)(Math.Pow(10, -3.0 / 20) / pre);
+                for (int i = 0; i < len; i++) { ol[i] *= gain; or[i] *= gain; }
                 int clicks = ClickDetector.Find(ol).Count + ClickDetector.Find(or).Count;
                 Assert.That(ol.All(float.IsFinite) && or.All(float.IsFinite), Is.True, p.Preset);
                 double pk = PeakDb(ol, or, 0), rms = RmsDb(ol, or, 0);
                 string file = $"{++index:00}-{Slug(p.Preset)}.wav";
                 WriteWav(Path.Combine(dir, file), ol, or);
                 clicksTotal += clicks;
+
+                var tl = new List<Dictionary<string, object>>();
+                void At(double t, string what) => tl.Add(new Dictionary<string, object> { ["t"] = t, ["what"] = what });
+                At(0.0, "the sung line alone, no harmonies (Amount at 0 %)");
+                var parts = new List<string>();
+                for (int k = 1; k <= 4; k++)
+                    if (v[Idx($"V{k}On")] == 1) parts.Add($"voice {k}: " + Words(v[Idx($"V{k}Step")] - 7, v[Idx($"V{k}Oct")] - 2, chords));
+                string lead = v[Idx("DryLevel")] == 0 ? "; the sung line itself goes away (Dry level Off): harmonies only" : "";
+                At(HarmoniesIn, "harmonies in: " + string.Join("; ", parts) + lead);
+                if (chords)
+                {
+                    for (int c = 0; c < 4; c++)
+                        At(c * 3.75, c == 0 ? $"the note input holds {chordNames[0]} (the voices take its tones once they are in, at 3 s)" : $"chord change on the note input to {chordNames[c]}: the voices move to its tones");
+                    tl.Sort((a, b2) => ((double)a["t"]).CompareTo((double)b2["t"]));
+                }
+                timelines[file] = tl;
+                maps.AppendLine($"### {file}").AppendLine();
+                foreach (var e in tl) maps.AppendLine($"- {(double)e["t"]:0.00} s: {e["what"]}");
+                maps.AppendLine();
+
                 TestContext.Out.WriteLine($"{file}: peak {pk:0.0} dBFS, RMS {rms:0.0} dBFS, {clicks} clicks (dry {dryClicks})");
-                log.AppendLine($"| {file} | {p.Preset} | {(comments.TryGetValue(p.Preset, out var c) ? c : "")} | {pk:0.0} dBFS | {rms:0.0} dBFS | {clicks} |");
+                log.AppendLine($"| {file} | {p.Preset} | {(comments.TryGetValue(p.Preset, out var c2) ? c2 : "")} | {pk:0.0} dBFS | {rms:0.0} dBFS | {clicks} |");
             }
-            log.AppendLine().AppendLine($"Clicks over the eight files: {clicksTotal}.");
+            log.AppendLine().AppendLine($"Clicks over the eight files: {clicksTotal}.").AppendLine();
+            log.AppendLine("## Time maps").AppendLine().Append(maps);
             File.WriteAllText(Path.Combine(dir, "README.md"), log.ToString());
+            File.WriteAllText(Path.Combine(dir, "timeline.json"), System.Text.Json.JsonSerializer.Serialize(timelines, new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
             Assert.That(clicksTotal, Is.EqualTo(0), "no click in any file");
         }
     }
