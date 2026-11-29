@@ -328,3 +328,14 @@ jobs:
         git -c user.name='github-actions' -c user.email='github-actions@users.noreply.github.com' commit -q -m "Mac UI gallery: run $GITHUB_RUN_ID ($GITHUB_REF_NAME $GITHUB_SHA)"
         git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" ci-artifacts-mac
         echo "::notice title=Mac UI gallery::$(find . -name '*.png' | wc -l) pictures pushed to ci-artifacts-mac"
+
+    # ci-artifacts-mac holds only the latest gallery run, so parallel branches overwrite each other's shots there. Each run's own shots are
+    # also kept as this artifact for a week: gh api repos/<repo>/actions/runs/<run>/artifacts, then .../actions/artifacts/<id>/zip.
+    - name: Upload the gallery as this run's artifact
+      if: always() && hashFiles('gallery/**/*.png') != ''
+      uses: actions/upload-artifact@v6
+      with:
+        name: mac-gallery
+        path: gallery/
+        retention-days: 7
+        if-no-files-found: ignore
