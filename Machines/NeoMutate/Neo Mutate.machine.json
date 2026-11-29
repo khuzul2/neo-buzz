@@ -12,7 +12,7 @@
   "sequencer",
   "tempo-sync"
  ],
- "use_for": "A looping melody that changes bit by bit: a 16-bit shift register of 2 to 16 steps flips as it turns, held to a key and scale, with density, gate and accent; lock a riff or let it drift, mutate or keep it. Drives any synth on a note wire.",
+ "use_for": "A looping melody that changes bit by bit: a shift register of 2 to 16 steps, held to a key and scale; lock a riff or let it drift, mutate or keep it. Drives any synth on a note wire.",
  "note_out": true,
  "tracks": 0,
  "track_parameters": [],
