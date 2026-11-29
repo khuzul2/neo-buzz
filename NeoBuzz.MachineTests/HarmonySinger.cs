@@ -184,6 +184,24 @@ namespace NeoBuzz.MachineTests
             return new Result { L = ol, R = or, Latency = e.Latency, Engine = e };
         }
 
+        /// <summary>
+        /// The preset tests' render: the shared noise source is unvoiced, where harmonies are silent by design, so the preset hears a sung line instead (our
+        /// test singer in the preset's own key and scale, turned to the source's RMS) and, for Chords mode, a held C major triad on the note input.
+        /// </summary>
+        public static float[] PresetRender(ParamValues v, float[] x)
+        {
+            int key = v[Idx("Key")], scale = v[Idx("Scale")];
+            bool chords = v[Idx("Mode")] == 1;
+            var notes = HarmonySinger.Melody(chords ? 0 : key, chords ? 1 : scale, 60, 0.4, 0.03, new[] { 0, 2, 4, 2, 0 });
+            var line = HarmonySinger.Sing(notes, 30, x.Length / HarmonySinger.Rate);
+            double sq = 0, sx = 0; int half = x.Length / 2, cnt = x.Length - half;
+            for (int i = half; i < x.Length; i++) { sq += (double)line.X[i] * line.X[i]; sx += (double)x[i] * x[i]; }
+            float g = (float)Math.Sqrt(sx / Math.Max(1e-30, sq));
+            var y = new float[x.Length];
+            for (int i = 0; i < y.Length; i++) y[i] = line.X[i] * g;
+            return Run(y, v, 256, (b, e) => { if (b == 0 && chords) foreach (int n in new[] { 48, 52, 55 }) e.MidiNote(0, n, 90); }).L;
+        }
+
         /// <summary>The shared tracker as judge: (output sample index of the audio described, MIDI) of every voiced estimate.</summary>
         public static List<(long At, double Midi)> Judge(float[] y, PitchRange range = PitchRange.Full)
         {

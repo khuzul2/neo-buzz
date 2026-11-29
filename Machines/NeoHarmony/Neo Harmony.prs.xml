@@ -278,7 +278,7 @@
         <Parameter Name="Highest note" Group="1" Index="7" Track="0" Value="84" />
         <Parameter Name="Glide" Group="1" Index="8" Track="0" Value="150" />
         <Parameter Name="Expression" Group="1" Index="9" Track="0" Value="1000" />
-        <Parameter Name="Dry level" Group="1" Index="10" Track="0" Value="800" />
+        <Parameter Name="Dry level" Group="1" Index="10" Track="0" Value="0" />
         <Parameter Name="V1 on" Group="1" Index="11" Track="0" Value="1" />
         <Parameter Name="V1 interval" Group="1" Index="12" Track="0" Value="5" />
         <Parameter Name="V1 octave" Group="1" Index="13" Track="0" Value="2" />
@@ -315,7 +315,7 @@
         <Parameter Name="Mix" Group="1" Index="44" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
-      <Comment>Harmonies below the lead in A minor: a third and a fifth under it, with the lead itself tucked 12 dB down so the two harmonies carry it. Turn Dry level to Off to hear the harmonies alone.</Comment>
+      <Comment>Harmonies only, in A minor: a third and a fifth below the lead, with the lead itself off, so it sits beside a lead sung on another track.</Comment>
     </Preset>
   </Item>
   <Item Key="Chords — Chords from the Note Input">

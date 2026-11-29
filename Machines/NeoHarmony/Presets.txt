@@ -117,13 +117,13 @@ V2 delay = 35
 V2 formant = Follow
 
 preset "Falling — Falling Thirds"
-comment "Harmonies below the lead in A minor: a third and a fifth under it, with the lead itself tucked 12 dB down so the two harmonies carry it. Turn Dry level to Off to hear the harmonies alone."
+comment "Harmonies only, in A minor: a third and a fifth below the lead, with the lead itself off, so it sits beside a lead sung on another track."
 Mode = Scale
 Key = A
 Scale = Natural minor
 Glide = 30
 Expression = 100
-Dry level = -12
+Dry level = raw:0
 V1 on = On
 V1 interval = -2
 V1 level = -2

@@ -24,7 +24,7 @@ A consonant or breath fades the harmonies out (5 ms) and they come back with the
 `NeoHarmonyEditor.cs`, house style: Harmonies (Mode, Key, Scale, No chord, Note channel), Tracker (Range, Lowest, Highest), Output (Glide, Expression, Dry level, Amount, Mix); a four-octave keyboard shows the sung note (S) and each voice's note (1 to 4), the scale shaded and the held chord outlined, live from the readings; four voice sections of knobs.
 
 ## Presets (8, `Presets.txt`)
-Duet - Third Above; Duet - Thirds and Fifths; Octaves - Octave Double; Choir - Four-Part Choir; Low - Low Drone; Falling - Falling Thirds (A natural minor, the lead 12 dB down); Chords - Chords from the Note Input; Stack - Dorian Stack.
+Duet - Third Above; Duet - Thirds and Fifths; Octaves - Octave Double; Choir - Four-Part Choir; Low - Low Drone; Falling - Falling Thirds (A natural minor, harmonies only); Chords - Chords from the Note Input; Stack - Dorian Stack.
 
 ## Gates and their tests (`NeoBuzz.MachineTests/NeoHarmonyTests.cs`, singer in `HarmonySinger.cs`)
 The test singer is additive harmonic synthesis (source falling h^-1.5) through Neo Learn Formant's vowel formants, with vibrato, glides and noise-burst consonants. The shared tracker (Voice range) is the pitch judge.
