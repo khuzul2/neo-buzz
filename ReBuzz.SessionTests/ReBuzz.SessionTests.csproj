@@ -44,6 +44,7 @@
     <Compile Include="..\ReBuzz\Core\Tracks\TrackModel.cs" Link="Engine\TrackModel.cs" />
     <!-- Note wires (docs/specs/note-wires.md): the state, the rules and the queue and merge. -->
     <Compile Include="..\ReBuzz\Core\NoteWires\NoteWirePlan.cs" Link="Engine\NoteWirePlan.cs" />
+    <Compile Include="..\ReBuzz\Core\NoteWires\NoteLatency.cs" Link="Engine\NoteLatency.cs" />
     <Compile Include="..\ReBuzzGUI\BuzzGUI.Interfaces\INoteWires.cs" Link="Engine\INoteWires.cs" />
     <Compile Include="..\ReBuzz\Core\LatencyRing.cs;..\ReBuzz\Core\LatencyPlan.cs" Link="Engine\%(Filename)%(Extension)" />
     <Compile Include="..\ReBuzzGUI\BuzzGUI.Interfaces\MachineInterface\Sample.cs" Link="Engine\Sample.cs" />
