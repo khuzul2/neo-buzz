@@ -1,0 +1,193 @@
+# Neo Harmony factory presets (docs/specs/neo-harmony.md). Rebuild: python3 tools/gen-machine-presets.py Machines/NeoHarmony
+machine "Neo Harmony"
+
+preset "Duet — Third Above"
+comment "One voice a third above the lead in C major, just behind it in level and close to the middle: the classic duet."
+Mode = Scale
+Key = C
+Scale = Major
+Glide = 40
+Expression = 100
+Dry level = 0
+V1 on = On
+V1 interval = 2
+V1 octave = 0
+V1 level = -5
+V1 pan = -20
+V1 detune = 0
+V1 delay = 0
+V1 formant = Keep
+
+preset "Duet — Thirds and Fifths"
+comment "A third above on the left and a fifth above on the right: the open triad around the lead, with a few milliseconds of looseness."
+Mode = Scale
+Key = C
+Scale = Major
+Glide = 40
+Expression = 100
+Dry level = 0
+V1 on = On
+V1 interval = 2
+V1 level = -6
+V1 pan = -55
+V1 detune = 4
+V1 delay = 5
+V2 on = On
+V2 interval = 4
+V2 level = -7
+V2 pan = 55
+V2 detune = -4
+V2 delay = 9
+
+preset "Octaves — Octave Double"
+comment "The lead doubled an octave below and, quieter, an octave above, slightly detuned each side: a thick, wide lead in any key."
+Mode = Scale
+Key = C
+Scale = Chromatic
+Glide = 20
+Expression = 100
+Dry level = 0
+V1 on = On
+V1 interval = 0
+V1 octave = -1
+V1 level = -3
+V1 pan = -30
+V1 detune = -8
+V2 on = On
+V2 interval = 0
+V2 octave = 1
+V2 level = -9
+V2 pan = 30
+V2 detune = 8
+
+preset "Choir — Four-Part Choir"
+comment "Four voices around the lead (an octave below, a third below, a third and a fifth above) spread wide and a little late each, with a slow glide: a small choir."
+Mode = Scale
+Key = G
+Scale = Major
+Glide = 70
+Expression = 70
+Dry level = -2
+V1 on = On
+V1 interval = -7
+V1 level = -7
+V1 pan = -70
+V1 detune = -9
+V1 delay = 6
+V2 on = On
+V2 interval = -2
+V2 level = -8
+V2 pan = -25
+V2 detune = 6
+V2 delay = 14
+V3 on = On
+V3 interval = 2
+V3 level = -8
+V3 pan = 25
+V3 detune = -6
+V3 delay = 21
+V4 on = On
+V4 interval = 4
+V4 level = -9
+V4 pan = 70
+V4 detune = 9
+V4 delay = 28
+
+preset "Low — Low Drone"
+comment "Two voices an octave below the lead, the formants following the pitch so they sound like a bigger singer, one detuned and late: a slow, low drone under the line."
+Mode = Scale
+Key = A
+Scale = Natural minor
+Glide = 200
+Expression = 100
+Dry level = -6
+V1 on = On
+V1 interval = 0
+V1 octave = -1
+V1 level = -2
+V1 pan = -15
+V1 formant = Follow
+V2 on = On
+V2 interval = 0
+V2 octave = -1
+V2 level = -4
+V2 pan = 15
+V2 detune = -15
+V2 delay = 35
+V2 formant = Follow
+
+preset "Falling — Falling Thirds"
+comment "Harmonies below the lead in A minor: a third and a fifth under it, with the lead itself tucked 12 dB down so the two harmonies carry it. Turn Dry level to Off to hear the harmonies alone."
+Mode = Scale
+Key = A
+Scale = Natural minor
+Glide = 30
+Expression = 100
+Dry level = -12
+V1 on = On
+V1 interval = -2
+V1 level = -2
+V1 pan = -35
+V1 detune = 3
+V2 on = On
+V2 interval = -4
+V2 level = -3
+V2 pan = 35
+V2 detune = -3
+V2 delay = 7
+
+preset "Chords — Chords from the Note Input"
+comment "Chords mode: three voices take the chord tones held on the note input (the next two above the sung note and the next below), keeping the last chord between notes. Play it from Neo Chord, a clip or a keyboard."
+Mode = Chords
+No chord = Hold last
+Glide = 20
+Expression = 100
+Dry level = 0
+V1 on = On
+V1 interval = 1
+V1 level = -6
+V1 pan = -45
+V1 delay = 4
+V2 on = On
+V2 interval = 2
+V2 level = -7
+V2 pan = 45
+V2 delay = 8
+V3 on = On
+V3 interval = -1
+V3 level = -7
+V3 pan = 0
+V3 delay = 12
+
+preset "Stack — Dorian Stack"
+comment "Four voices in D dorian (a third, a fifth and a thirteenth above, an octave below), loosely timed and wide: a stacked, shimmering harmony."
+Mode = Scale
+Key = D
+Scale = Dorian
+Glide = 50
+Expression = 85
+Dry level = 0
+V1 on = On
+V1 interval = 2
+V1 level = -7
+V1 pan = -80
+V1 detune = 5
+V1 delay = 10
+V2 on = On
+V2 interval = 4
+V2 level = -8
+V2 pan = -30
+V2 detune = -5
+V2 delay = 20
+V3 on = On
+V3 interval = 6
+V3 level = -9
+V3 pan = 30
+V3 detune = 7
+V3 delay = 30
+V4 on = On
+V4 interval = -7
+V4 level = -8
+V4 pan = 80
+V4 detune = -7
+V4 delay = 40

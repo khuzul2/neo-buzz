@@ -201,7 +201,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | machine_list | 10 | 0 | yes |
 | machine_open_editor | 3 | 2 | yes |
 | machine_pin | 1 | 2 | yes |
-| machine_readings | 58 | 50 | yes |
+| machine_readings | 59 | 52 | yes |
 | machine_remove | 2 | 0 | yes |
 | machine_set | 10 | 12 | yes |
 | machine_swap | 1 | 1 | yes |
@@ -230,7 +230,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | param_get | 19 | 27 | yes |
 | param_lock | 1 | 2 | yes |
 | param_randomize | 1 | 1 | yes |
-| param_set | 57 | 40 | yes |
+| param_set | 58 | 41 | yes |
 | patch_add_node | 2 | 1 | yes |
 | patch_connect | 2 | 3 | yes |
 | patch_describe | 3 | 1 | yes |

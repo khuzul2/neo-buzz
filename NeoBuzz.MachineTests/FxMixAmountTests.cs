@@ -104,6 +104,11 @@ namespace NeoBuzz.MachineTests
             new Case { Name = "Neo Imager", Table = NeoBuzz.Imager.Params.Table,
                 Make = v => { var e = new NeoBuzz.Imager.ImagerEngine(v); e.SetSampleRate(Measure.Rate); return R(e, (x, l, r, n) => x.Process(l, r, n), x => x.Latency); },
                 Active = v => { foreach (string w in new[] { "Width1", "Width2", "Width3", "Width4" }) Set(v, w, 40); Set(v, "Stereo4", 0.4); } },
+            // Neo Harmony (neo-harmony.md): a sung line in; the voices are the effect (Amount scales their levels), the dry stays as it is.
+            new Case { Name = "Neo Harmony", Table = NeoBuzz.Harmony.Params.Table, PeakLimit = 4,
+                Make = v => { var e = new NeoBuzz.Harmony.HarmonyEngine(v); e.SetSampleRate(Measure.Rate); return R(e, (x, l, r, n) => x.Process(l, r, n), x => x.Latency); },
+                Active = v => { SetRaw(v, "V2On", 1); },
+                Material = () => { var s = Measure.Sine(220, Measure.Rate, 0.4); return (s, s); } },
             new Case { Name = "Neo Limiter", Table = NeoBuzz.Limiter.Params.Table, PeakLimit = 4,
                 Make = v => { var e = new NeoBuzz.Limiter.LimiterEngine(v); e.SetSampleRate(Measure.Rate); return R(e, (x, l, r, n) => x.Process(l, r, n), x => x.Latency); },
                 Active = v => { Set(v, "InputGain", 9); },

@@ -2069,7 +2069,7 @@ namespace ReBuzz.Studio.Tests
                 }
 
                 // Every Neo machine's editor, as a double click opens it.
-                var neo = Core.MachineDLLs.Values.Where(d => d?.Info != null && d.Name.StartsWith("Neo ") && !d.Name.StartsWith("Neo Learn ") && !d.Name.StartsWith("Neo Plug") && d.Name != "Neo Patch" && d.Name != "Neo Tune" && d.Info.Type != MachineType.Master)
+                var neo = Core.MachineDLLs.Values.Where(d => d?.Info != null && d.Name.StartsWith("Neo ") && !d.Name.StartsWith("Neo Learn ") && !d.Name.StartsWith("Neo Plug") && d.Name != "Neo Patch" && d.Name != "Neo Tune" && d.Name != "Neo Harmony" && d.Info.Type != MachineType.Master)
                     .Select(d => d.Name).OrderBy(x => x, System.StringComparer.Ordinal).ToList();
                 // Dye Essence, a Neo-family machine with its own name (docs/specs/dye-essence.md), after them (the others keep their numbers).
                 if (Core.MachineDLLs.ContainsKey("Dye Essence")) neo.Add("Dye Essence");
@@ -2078,6 +2078,8 @@ namespace ReBuzz.Studio.Tests
                     if (Core.MachineDLLs.ContainsKey(learn)) neo.Add(learn);
                 // Neo Tune (docs/specs/neo-tune.md), after them for the same reason (Neo Utility, Neo Verb and Neo Wave keep their numbers).
                 if (Core.MachineDLLs.ContainsKey("Neo Tune")) neo.Add("Neo Tune");
+                // Neo Harmony (docs/specs/neo-harmony.md), after Neo Tune for the same reason.
+                if (Core.MachineDLLs.ContainsKey("Neo Harmony")) neo.Add("Neo Harmony");
                 int i = 0;
                 foreach (var gear in neo)
                 {
