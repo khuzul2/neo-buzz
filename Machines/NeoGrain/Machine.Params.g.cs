@@ -19,7 +19,7 @@ namespace NeoBuzz.Grain
         [ParameterDecl(Name = "Density", Description = "Grains started each second by each note, 1 to 200", MinValue = 0, MaxValue = 1000, DefValue = 565)]
         public int Density { get => Values[P.Density]; set => Values.Set(P.Density, value); }
 
-        [ParameterDecl(Name = "Position", Description = "Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note); Live: how far back from now, 0 % (the input as it arrives) to 100 % (4 s ago)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Position", Description = "Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note); with Grains from set to Live, how far back from now, 0 % (the input as it arrives) to 100 % (4 s ago)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Position { get => Values[P.Position]; set => Values.Set(P.Position, value); }
 
         [ParameterDecl(Name = "Spray", Description = "Random spread of each grain's start around the position, plus or minus this many milliseconds of the source", MinValue = 0, MaxValue = 1000, DefValue = 80)]

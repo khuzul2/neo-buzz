@@ -14,23 +14,18 @@ It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes 
 
 | Parameter | Value | Why |
 |---|---|---|
-| Source | Chord | Chord, Bells, Noise, or Song wave with Wave naming the slot |
 | Grain size | 100 ms | 5 ms is grainy and buzzy, 500 ms a smooth blend |
 | Density | 20 /s | grains per second per note; the level is kept steady as it grows |
 | Position | 50% | where in the source the grains are read |
 | Spray | 80 ms | random scatter of the start: 0 repeats one slice |
 | Scan speed | 0% | 0 is frozen, 100 the source's own speed, negative runs backwards |
-| Align | 60% | up for tonal sources, 0 for noise and glitch |
 | Pitch | 0 st | on top of the note; Pitch spray is a random detune in cents |
-| Grains from | Wave | Live cuts the grains from the wired audio |
-| Freeze | off | Live only: holds the last four seconds, ignores the input after it |
-| Mix | 100% | Live only: dry/wet, no delay; 0 is the input untouched |
-| Amount | 100% | Live only: 0 is the input bit for bit, 200 doubles the spread and pitch |
+| Grains from | Wave | Live cuts the grains from the wired audio; then Freeze holds the last four seconds, Mix is dry/wet with no delay (0 is the input untouched) and Amount scales Spray and Pitch (0 is the input bit for bit) |
 
 ## Starting points
 
 - "Pads — Frozen Pad", "Pads — Dark Drone", "Textures — Slow Scan Texture", "Textures — Wide Spray".
-- Wired audio, Grains from = Live: "Live — Trailing Cloud", "Live — Frozen Shimmer" (switch Freeze on while the input holds a moment you like), "Live — Scattered Stutter".
+- With audio wired in and Grains from = Live, try "Live — Trailing Cloud", "Live — Frozen Shimmer" (switch Freeze on while the input holds a moment you like), "Live — Scattered Stutter".
 - "Glitch — Glitter Cloud", "Glitch — Stutter Grains", "Shimmer — Reverse Shimmer", "Shimmer — Pitched Swarm".
 
 ## Pitfalls

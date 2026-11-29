@@ -12,7 +12,7 @@
   "sampler",
   "polyphonic"
  ],
- "use_for": "Granular synth for frozen pads, glittering clouds, slow evolving textures, stutters and drones made from a wave of the song, a built-in chord, bells or noise, or the audio wired into it (Live: a rolling four-second buffer with Freeze); played by notes or as a drone.",
+ "use_for": "Granular synth for frozen pads, glittering clouds, textures, stutters and drones from a built-in source, a song wave or wired audio (Live, with Freeze); played by notes.",
  "note_in": true,
  "tracks": 16,
  "track_parameters": [
@@ -95,9 +95,9 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note); Live: how far back from now, 0 % (the input as it arrives) to 100 % (4 s ago)",
+   "description": "Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note); with Grains from set to Live, how far back from now, 0 % (the input as it arrives) to 100 % (4 s ago)",
    "how": "Sets the place in the source the grains are cut from, from the start (0 %) to the end (100 %). With Grains from set to Live it sets how far behind the input the grains read, from right now (0 %) to four seconds back (100 %).",
-   "sound": "Moving it walks through the source; with Scan at 0 it holds one moment of it, frozen. Live: at 0 % the cloud follows the input closely, further up it trails behind as an echo of what was played."
+   "sound": "Moving it walks through the source; with Scan at 0 it holds one moment of it, frozen. In Live mode, at 0 % the cloud follows the input closely, further up it trails behind as an echo of what was played."
   },
   {
    "index": 5,
@@ -347,7 +347,7 @@
     "Live"
    ],
    "description": "What the grains are cut from: the source above (Wave: a built-in source or a wave of the song) or the audio wired into the machine, recorded into a rolling four-second buffer (Live)",
-   "how": "Wave: the cloud reads the source chosen above, and the audio input is ignored. Live: the audio wired into the machine is recorded as it arrives and the grains are cut from the last four seconds of it.",
+   "how": "Wave: the cloud reads the source chosen above, and the audio input is ignored. In Live mode the audio wired into the machine is recorded as it arrives and the grains are cut from the last four seconds of it.",
    "sound": "Wave plays clouds of a fixed sound; Live turns whatever you play or wire in into a cloud that trails behind it, and is silent when nothing is wired in."
   },
   {

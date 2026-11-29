@@ -19,9 +19,9 @@ Size        "Grain size"    0 1000 650   exp 5 500 ms 1            | Length of e
 Density     "Density"       0 1000 565   exp 1 200 /s 1            | Grains started each second by each note, 1 to 200
     how Sets how many grains each note starts every second, from 1 to 200.
     sound Few grains are sparse and rhythmic; many make a dense, continuous cloud. The level is kept steady as the cloud thickens.
-Position    "Position"      0 1000 500   pct                       | Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note); Live: how far back from now, 0 % (the input as it arrives) to 100 % (4 s ago)
+Position    "Position"      0 1000 500   pct                       | Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note); with Grains from set to Live, how far back from now, 0 % (the input as it arrives) to 100 % (4 s ago)
     how Sets the place in the source the grains are cut from, from the start (0 %) to the end (100 %). With Grains from set to Live it sets how far behind the input the grains read, from right now (0 %) to four seconds back (100 %).
-    sound Moving it walks through the source; with Scan at 0 it holds one moment of it, frozen. Live: at 0 % the cloud follows the input closely, further up it trails behind as an echo of what was played.
+    sound Moving it walks through the source; with Scan at 0 it holds one moment of it, frozen. In Live mode, at 0 % the cloud follows the input closely, further up it trails behind as an echo of what was played.
 Spray       "Spray"         0 1000 80    lin 0 500 ms 0            | Random spread of each grain's start around the position, plus or minus this many milliseconds of the source
     how Sets how far each grain's start position is scattered around Position, from 0 to 500 ms.
     sound Zero repeats one slice; a little blurs it into a pad; a lot gives a wide, shimmering cloud of the whole neighbourhood.
@@ -72,7 +72,7 @@ Volume      "Volume"        0 1000 847   db -60 12 inf             | Output leve
     sound It makes the cloud louder or quieter without changing its character.
 group Live input
 Origin      "Grains from"   0 1     0     enum Wave Live                  | What the grains are cut from: the source above (Wave: a built-in source or a wave of the song) or the audio wired into the machine, recorded into a rolling four-second buffer (Live)
-    how Wave: the cloud reads the source chosen above, and the audio input is ignored. Live: the audio wired into the machine is recorded as it arrives and the grains are cut from the last four seconds of it.
+    how Wave: the cloud reads the source chosen above, and the audio input is ignored. In Live mode the audio wired into the machine is recorded as it arrives and the grains are cut from the last four seconds of it.
     sound Wave plays clouds of a fixed sound; Live turns whatever you play or wire in into a cloud that trails behind it, and is silent when nothing is wired in.
 Freeze      "Freeze"        0 1     0     switch                          | Live only: stops recording, so the last four seconds are held and the input after the switch is not heard; Position then counts back from the moment of the freeze
     how Holds the live buffer where it is while it is on; with it off the buffer records again.

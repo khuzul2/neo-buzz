@@ -12,7 +12,7 @@
   "bright",
   "polyphonic"
  ],
- "use_for": "Modal synth for marimba, vibraphone and glockenspiel bars, chimes, bells, tines, plucks, glass and struck plates; a playable instrument that also takes one audio input: its Resonator source rings the bodies from wired audio, such as a drum loop or noise.",
+ "use_for": "Modal synth for marimba, vibraphone and glockenspiel bars, chimes, bells, tines and plucks; plays by notes, and its Resonator rings wired audio such as a drum loop.",
  "note_in": true,
  "tracks": 16,
  "track_parameters": [

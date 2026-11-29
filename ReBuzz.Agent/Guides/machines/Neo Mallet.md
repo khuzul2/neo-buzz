@@ -25,16 +25,13 @@ It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes 
 | Position | 30% | 50 % is the fundamental alone, the ends bring overtones |
 | Decay | 2 s | the fundamental's T60; 0.2 s for knocks, 10 s for chimes |
 | Damping tilt | 50% | how much sooner the high modes die |
-| Tremolo depth | 0% | 60 % with Tremolo rate 5 Hz is a vibraphone's motor |
 | Volume | 0 dB | notes peak around -4 dBFS alone; check `peak_db` with a chord |
-| Source | Mallet | Resonator rings the bodies from the wired audio; then Mix and Amount apply and the exciter controls do not |
-| Mix | 100% | Resonator only: dry/wet, no delay; 0 is the input untouched |
-| Amount | 100% | Resonator only: 0 is the input bit for bit, 200 a longer decay |
+| Source | Mallet | Resonator rings the bodies from the wired audio; then Mix (dry/wet, no delay) and Amount (0 is the input bit for bit, 200 a longer decay) apply and the mallet's contact controls do not |
 
 ## Starting points
 
 - "Bars — Soft Wooden Bars", "Bars — Bright Metal Bars", "Bars — Tremolo Bars".
-- Wired audio, Source = Resonator: "Resonator — Tuned Drum Ring" (drums), "Resonator — Chord on Noise" (noise), "Resonator — Soft Resonant Bed" (any pad or loop).
+- With audio wired in and Source = Resonator, try "Resonator — Tuned Drum Ring" (drums), "Resonator — Chord on Noise" (noise), "Resonator — Soft Resonant Bed" (any pad or loop).
 - "Chimes — Hollow Tube Chimes", "Bells — Church Bell", "Plucked — Thumb Tines", "Glass — Glass Harmonics", "Plates — Struck Steel Plate".
 
 ## Pitfalls
