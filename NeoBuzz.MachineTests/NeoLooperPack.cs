@@ -57,6 +57,17 @@ namespace NeoBuzz.MachineTests
             public readonly int[] Notes;
             public readonly float Vel;
             public Ev(int step, int len, float vel, params int[] notes) { At = step * Step; Len = len * Step; Key = 0; Vel = vel; Notes = notes; }
+            Ev(int at, int len, float vel, int[] notes, bool raw) { At = at; Len = len; Key = 0; Vel = vel; Notes = notes; }
+            /// <summary>The same event, moved by <paramref name="by"/> samples (a player's timing).</summary>
+            public Ev Moved(int by) => new Ev(At + by, Len, Vel, Notes, true);
+        }
+
+        static class Human
+        {
+            /// <summary>A phrase played by a person: every 16th step has its own small slip (the first step none), in samples (up to 31 ms).</summary>
+            static readonly int[] Slip = { 0, 1100, -900, 1500, -600, 1200, -1300, 800, -400, 1400, -1000, 700, -1200, 1000, -700, 900 };
+            public static Ev[] Play(Ev[] events) => events.Select(e => e.Moved(Slip[e.At / Step % 16])).ToArray();
+            public static (int First, int End) Span(Ev[] events) => (events.Min(e => e.At), events.Max(e => e.At + e.Len));
         }
 
         /// <summary>A Neo Poly part: the events played by the preset, <paramref name="bars"/> bars and a tail, balanced by loudness.</summary>
@@ -69,7 +80,7 @@ namespace NeoBuzz.MachineTests
         }
 
         /// <summary>The drum fill: Neo Drums "Classic — Punchy Kit", lanes 0 to 3 (kick, snare, closed hat, open hat).</summary>
-        static (float[], float[]) Fill()
+        static (float[], float[]) Fill(bool human = false)
         {
             var v = LooperRig.PresetValues(NeoBuzz.Drums.Params.Table, "Neo Drums", "Classic — Punchy Kit");
             var e = new NeoBuzz.Drums.DrumsEngine(v);
@@ -79,9 +90,13 @@ namespace NeoBuzz.MachineTests
             void Hit(int step, int l, float vel) => ev.Add(new Ev(step, 1, vel, lane[l]));
             Hit(0, 0, 0.95f); Hit(0, 2, 0.6f); Hit(2, 2, 0.5f); Hit(4, 1, 0.9f); Hit(4, 2, 0.6f); Hit(6, 0, 0.8f); Hit(6, 3, 0.6f);
             Hit(8, 1, 0.65f); Hit(10, 1, 0.7f); Hit(11, 1, 0.75f); Hit(12, 1, 0.8f); Hit(13, 1, 0.85f); Hit(14, 1, 0.95f); Hit(15, 1, 1.0f); Hit(14, 0, 0.95f);
-            var y = RunSynth(Bar + Beat, ev.ToArray(), (key, note, vel) => e.NoteOn(Array.IndexOf(lane, note), note, vel), key => { }, (l, r, n) => e.Process(l, r, n));
+            var played = human ? Human.Play(ev.ToArray()) : ev.ToArray();
+            FillSpan = Human.Span(played);
+            var y = RunSynth(Bar + Beat, played, (key, note, vel) => e.NoteOn(Array.IndexOf(lane, note), note, vel), key => { }, (l, r, n) => e.Process(l, r, n));
             return Normalise(y, 1);
         }
+
+        static (int First, int End) FillSpan;
 
         static (float[], float[]) RunSynth(int length, Ev[] events, Action<int, int, float> on, Action<int> off, Action<float[], float[], int> process)
         {
@@ -123,18 +138,24 @@ namespace NeoBuzz.MachineTests
         sealed class Parts
         {
             public readonly Dictionary<string, (float[] L, float[] R)> Audio = new();
+            /// <summary>For the parts played by a person (Free Sketch): where the first note starts and the last one ends, in samples from the part's start.</summary>
+            public readonly Dictionary<string, (int First, int End)> Span = new();
+            /// <summary>How many notes (onsets) each of the riff's parts has.</summary>
+            public int RiffNotes;
+
             public Parts()
             {
                 // Layer 1: a one-bar chord riff, off the beat (Neo Poly "Keys — Chord Stab Bright"): Am and G.
                 int[] am = { 57, 60, 64 }, g = { 55, 59, 62 };
-                Audio["riff"] = Poly("Keys — Chord Stab Bright", 1,
-                    new Ev(0, 2, 0.8f, am), new Ev(3, 2, 0.7f, am), new Ev(6, 1, 0.75f, g), new Ev(8, 2, 0.8f, am), new Ev(11, 2, 0.7f, g), new Ev(14, 1, 0.75f, am));
+                var riff = new[] { new Ev(0, 2, 0.8f, am), new Ev(3, 2, 0.7f, am), new Ev(6, 1, 0.75f, g), new Ev(8, 2, 0.8f, am), new Ev(11, 2, 0.7f, g), new Ev(14, 1, 0.75f, am) };
+                RiffNotes = riff.Length;
+                Audio["riff"] = Poly("Keys — Chord Stab Bright", 1, riff);
                 // Layer 2: a bass line (Neo Poly "Bass — Classic Sub"), eighths with a push.
-                Audio["bass"] = Poly("Bass — Classic Sub", 1,
-                    new Ev(0, 2, 0.9f, 33), new Ev(3, 2, 0.8f, 33), new Ev(6, 1, 0.85f, 31), new Ev(8, 2, 0.9f, 33), new Ev(10, 1, 0.8f, 36), new Ev(12, 2, 0.85f, 31), new Ev(14, 1, 0.8f, 28));
+                var bass = new[] { new Ev(0, 2, 0.9f, 33), new Ev(3, 2, 0.8f, 33), new Ev(6, 1, 0.85f, 31), new Ev(8, 2, 0.9f, 33), new Ev(10, 1, 0.8f, 36), new Ev(12, 2, 0.85f, 31), new Ev(14, 1, 0.8f, 28) };
+                Audio["bass"] = Poly("Bass — Classic Sub", 1, bass);
                 // Layer 3: a short lead phrase (Neo Poly "Lead — Smooth Saw").
-                Audio["lead"] = Poly("Lead — Smooth Saw", 1,
-                    new Ev(0, 1, 0.8f, 76), new Ev(2, 1, 0.75f, 72), new Ev(4, 3, 0.8f, 69), new Ev(9, 1, 0.75f, 72), new Ev(11, 1, 0.75f, 74), new Ev(12, 3, 0.8f, 76));
+                var lead = new[] { new Ev(0, 1, 0.8f, 76), new Ev(2, 1, 0.75f, 72), new Ev(4, 3, 0.8f, 69), new Ev(9, 1, 0.75f, 72), new Ev(11, 1, 0.75f, 74), new Ev(12, 3, 0.8f, 76) };
+                Audio["lead"] = Poly("Lead — Smooth Saw", 1, lead);
                 // A second, different lead figure (Fading Layers' last pass).
                 Audio["lead2"] = Poly("Lead — Square Chip", 1,
                     new Ev(0, 2, 0.8f, 81), new Ev(3, 1, 0.75f, 79), new Ev(5, 2, 0.75f, 76), new Ev(8, 1, 0.8f, 74), new Ev(10, 2, 0.8f, 72), new Ev(14, 1, 0.75f, 76));
@@ -145,6 +166,15 @@ namespace NeoBuzz.MachineTests
                     new Ev(32, 6, 0.8f, 67), new Ev(40, 4, 0.75f, 69), new Ev(46, 2, 0.75f, 72),
                     new Ev(48, 10, 0.85f, 76), new Ev(60, 3, 0.75f, 72));
                 Audio["fill"] = Fill();
+                // The same four parts as a person plays them (Free Sketch): every note a little off the grid, the phrase as long as it is.
+                foreach (var (name, preset, ev) in new[] { ("riffF", "Keys — Chord Stab Bright", riff), ("bassF", "Bass — Classic Sub", bass), ("leadF", "Lead — Smooth Saw", lead) })
+                {
+                    var played = Human.Play(ev);
+                    Audio[name] = Poly(preset, 1, played);
+                    Span[name] = Human.Span(played);
+                }
+                Audio["fillF"] = Fill(true);
+                Span["fillF"] = FillSpan;
             }
         }
 
@@ -161,77 +191,115 @@ namespace NeoBuzz.MachineTests
 
         sealed class Take
         {
-            public string Preset, Shows;
-            public bool Metronome = true;
-            public List<(string Part, int Bar, string What)> Played = new();
+            public string Preset;
+            public bool Metronome = true, Human;
+            public List<(string Part, int Start, string What)> Played = new();
             public List<Press> Presses = new();
-            public double LeadBars = 0;
-            public int UndoAt = -1;
+            /// <summary>The start of slot k (the k-th bar, or the k-th pass of a loop that is not a bar), and the slot's length.</summary>
+            public Func<int, int> At;
+            public int Slot = Bar;
+            public int RiffFrom;        // where the riff's recording starts (the press that opens it lands here)
+            public string RiffPart = "riff";
         }
 
-        /// <summary>A press that waits for a line: <paramref name="earlyMs"/> before it (a negative value is late), a beat and a half ahead.</summary>
-        static Press Q(int param, double line, int earlyMs, string name, string what) =>
-            new Press { Param = param, Sample = (int)(line * Bar) - Ahead - earlyMs * Rate / 1000, Quantised = true, Name = name, What = what };
+        /// <summary>The same small set of timings in every take: each press comes 21 to 44 ms before the moment it is meant for.</summary>
+        static readonly Dictionary<string, int> Early = new()
+        {
+            ["Record 1"] = 34, ["Record 2"] = 27, ["Record 3"] = 41, ["Record 4"] = 22, ["Record 5"] = 38, ["Record 6"] = 30,
+            ["Multiply"] = 25, ["Record 7"] = 44, ["Record 8"] = 36, ["Record 9"] = 28, ["Record 10"] = 21, ["Stop"] = 31,
+        };
 
-        /// <summary>A press that acts at once (undo, redo), <paramref name="lateMs"/> after the bar line.</summary>
-        static Press I(int param, int bar, int lateMs, string name, string what) =>
-            new Press { Param = param, Sample = bar * Bar + lateMs * Rate / 1000, Quantised = false, Name = name, What = what };
-
-        static Take MakeTake(string preset)
+        static Take MakeTake(string preset, Parts parts)
         {
             string kind = preset.Contains("Fading") ? "fading" : preset.Contains("Endless") ? "stack" : preset.Contains("Slow Decay") ? "bed" : "plain";
-            var t = new Take { Preset = preset, Metronome = !preset.Contains("Free Sketch") };
-            t.Played.Add(("riff", 1, "You play a chord riff, once (layer 1)"));
-            t.Presses.Add(Q(P.Record, 1, 34, "Record 1", "Recording starts: the loop listens to the chord riff"));
-            t.Presses.Add(Q(P.Record, 2, 27, "Record 2", "The take closes and the loop plays. You stop playing: the riff now repeats by itself"));
-            t.Played.Add(("bass", 3, "You play a bass line over the loop, once (layer 2)"));
-            t.Presses.Add(Q(P.Record, 3, -18, "Record 3", "Overdub starts: the loop records the bass line"));
-            t.Presses.Add(Q(P.Record, 4, 25, "Record 4", "Overdub ends. You stop playing: riff and bass repeat"));
+            bool human = preset.Contains("Free Sketch");
+            var t = new Take { Preset = preset, Metronome = !human, Human = human };
+            // Bar and the other synced presets: phrases start on the bar line. Beat Catcher: a pickup, a bar long, starting on beat 3.
+            int shift = preset.Contains("Beat Catcher") ? 2 * Beat : 0;
+            int off0 = 0, L = Bar;
+            string rf = human ? "riffF" : "riff", bs = human ? "bassF" : "bass", ld = human ? "leadF" : "lead", fl = human ? "fillF" : "fill";
+            t.RiffPart = rf;
+            if (human)
+            {
+                // Free: a phrase a little off any grid, from 1.29 s; the press 30 ms before its first note, the closing one right after its last note ends.
+                int t0 = 62000, p1 = t0 - 30 * Rate / 1000, ls = BlockStart(p1);
+                int p2 = t0 + parts.Span[rf].End + 15 * Rate / 1000;
+                L = BlockStart(p2) - ls;
+                off0 = t0 - ls;
+                t.At = k => ls + (k - 1) * L + off0;
+                t.Slot = L;
+            }
+            else t.At = k => k * Bar + shift;
+            Press Q(int param, int line, string name, string what) =>
+                new Press { Param = param, Sample = t.At(line) - Early[name] * Rate / 1000, Quantised = true, Name = name, What = what };
+            Press I(int param, int bar, int lateMs, string name, string what) =>
+                new Press { Param = param, Sample = t.At(bar) + lateMs * Rate / 1000, Quantised = false, Name = name, What = what };
+            // A record press that opens a pass (before the phrase) and one that closes it (before the line; right after the last note for Free).
+            Press Open(int line, string name, string what) => Q(P.Record, line, name, what);
+            Press Close(int line, string name, string what, string part) => human
+                ? new Press { Param = P.Record, Sample = t.At(line - 1) + parts.Span[part].End + 15 * Rate / 1000, Quantised = true, Name = name, What = what }
+                : Q(P.Record, line, name, what);
+
+            t.Played.Add((rf, t.At(1), "You play a chord riff, once (layer 1)"));
+            t.Presses.Add(human
+                ? new Press { Param = P.Record, Sample = 62000 - 30 * Rate / 1000, Quantised = true, Name = "Record 1", What = "Recording starts: the loop listens to the chord riff" }
+                : Open(1, "Record 1", "Recording starts: the loop listens to the chord riff"));
+            t.Presses.Add(human
+                ? new Press { Param = P.Record, Sample = 62000 + parts.Span[rf].End + 15 * Rate / 1000, Quantised = true, Name = "Record 2", What = "The take closes and the loop plays. You stop playing: the riff now repeats by itself" }
+                : Q(P.Record, 2, "Record 2", "The take closes and the loop plays. You stop playing: the riff now repeats by itself"));
+            t.Played.Add((bs, t.At(3), "You play a bass line over the loop, once (layer 2)"));
+            t.Presses.Add(Open(3, "Record 3", "Overdub starts: the loop records the bass line"));
+            t.Presses.Add(Close(3 + 1, "Record 4", "Overdub ends. You stop playing: riff and bass repeat", bs));
             switch (kind)
             {
                 case "fading":
-                    t.Played.Add(("lead", 5, "You play a lead phrase over the loop, once"));
-                    t.Presses.Add(Q(P.Record, 5, 41, "Record 5", "Overdub 2 starts: the riff drops to 55 % as it goes round, the lead is recorded"));
-                    t.Presses.Add(Q(P.Record, 6, -30, "Record 6", "Overdub 2 ends. You stop playing: the riff is now 30 %"));
-                    t.Played.Add(("fill", 7, "You play a drum fill over the loop, once"));
-                    t.Presses.Add(Q(P.Record, 7, 12, "Record 7", "Overdub 3 starts: the drum fill is recorded, everything older falls to 55 % again"));
-                    t.Presses.Add(Q(P.Record, 8, 38, "Record 8", "Overdub 3 ends. You stop playing: the riff is now 17 %"));
-                    t.Played.Add(("lead2", 9, "You play a second lead figure over the loop, once"));
-                    t.Presses.Add(Q(P.Record, 9, -22, "Record 9", "Overdub 4 starts: the second lead is recorded, the riff falls to 9 %"));
-                    t.Presses.Add(Q(P.Record, 10, 31, "Record 10", "Overdub 4 ends. You stop playing: the riff is nearly gone, the newest layers carry the loop"));
-                    t.Presses.Add(Q(P.Stop, 12, 28, "Stop", "Stop: the loop fades out"));
+                    t.Played.Add((ld, t.At(5), "You play a lead phrase over the loop, once"));
+                    t.Presses.Add(Open(5, "Record 5", "Overdub 2 starts: the riff drops to 55 % as it goes round, the lead is recorded"));
+                    t.Presses.Add(Close(6, "Record 6", "Overdub 2 ends. You stop playing: the riff is now 30 %", ld));
+                    t.Played.Add((fl, t.At(7), "You play a drum fill over the loop, once"));
+                    t.Presses.Add(Open(7, "Record 7", "Overdub 3 starts: the drum fill is recorded, everything older falls to 55 % again"));
+                    t.Presses.Add(Close(8, "Record 8", "Overdub 3 ends. You stop playing: the riff is now 17 %", fl));
+                    t.Played.Add(("lead2", t.At(9), "You play a second lead figure over the loop, once"));
+                    t.Presses.Add(Open(9, "Record 9", "Overdub 4 starts: the second lead is recorded, the riff falls to 9 %"));
+                    t.Presses.Add(Close(10, "Record 10", "Overdub 4 ends. You stop playing: the riff is nearly gone, the newest layers carry the loop", "lead2"));
+                    t.Presses.Add(Q(P.Stop, 12, "Stop", "Stop: the loop fades out"));
                     break;
                 case "bed":
-                    t.Played.Add(("lead", 5, "You play a lead phrase over the loop, once"));
-                    t.Presses.Add(Q(P.Record, 5, 41, "Record 5", "Overdub 2 starts: the older layers fall to 25 %, the lead is recorded"));
-                    t.Presses.Add(Q(P.Record, 6, -30, "Record 6", "Overdub 2 ends. You stop playing: a quiet bed (riff 6 %, bass 25 %, lead)"));
-                    t.Played.Add(("live", 6, "You play a live lead over the quiet bed (not recorded)"));
-                    t.Presses.Add(Q(P.Stop, 11, 28, "Stop", "Stop: the bed fades out"));
+                    t.Played.Add((ld, t.At(5), "You play a lead phrase over the loop, once"));
+                    t.Presses.Add(Open(5, "Record 5", "Overdub 2 starts: the older layers fall to 25 %, the lead is recorded"));
+                    t.Presses.Add(Close(6, "Record 6", "Overdub 2 ends. You stop playing: a quiet bed (riff 6 %, bass 25 %, lead)", ld));
+                    t.Played.Add(("live", t.At(6), "You play a live lead over the quiet bed (not recorded)"));
+                    t.Presses.Add(Q(P.Stop, 11, "Stop", "Stop: the bed fades out"));
                     break;
                 case "stack":
-                    t.Played.Add(("lead", 5, "You play a lead phrase over the loop, once (layer 3)"));
-                    t.Presses.Add(Q(P.Record, 5, 41, "Record 5", "Overdub starts: the loop records the lead (layer 3), nothing older fades"));
-                    t.Presses.Add(Q(P.Record, 6, -30, "Record 6", "Overdub ends. You stop playing: riff, bass and lead repeat"));
-                    t.Presses.Add(Q(P.Multiply, 7, 22, "Multiply", "Multiply x4: the loop is now four bars, the same bar four times"));
-                    t.Played.Add(("fill", 8, "You play a drum fill over the loop, once"));
-                    t.Presses.Add(Q(P.Record, 8, 31, "Record 7", "Overdub starts: the drum fill is recorded on the second bar of the four"));
-                    t.Presses.Add(Q(P.Record, 9, 16, "Record 8", "Overdub ends. You stop playing: the fill will come back once every four bars"));
-                    t.Presses.Add(Q(P.Stop, 13, 28, "Stop", "Stop: the loop fades out"));
+                    t.Played.Add((ld, t.At(5), "You play a lead phrase over the loop, once (layer 3)"));
+                    t.Presses.Add(Open(5, "Record 5", "Overdub starts: the loop records the lead (layer 3), nothing older fades"));
+                    t.Presses.Add(Close(6, "Record 6", "Overdub ends. You stop playing: riff, bass and lead repeat", ld));
+                    t.Presses.Add(MultiplyPress(7, "Multiply x4: the loop is now four bars, the same bar four times"));
+                    t.Played.Add((fl, t.At(8), "You play a drum fill over the loop, once"));
+                    t.Presses.Add(Open(8, "Record 7", "Overdub starts: the drum fill is recorded on the second bar of the four"));
+                    t.Presses.Add(Close(9, "Record 8", "Overdub ends. You stop playing: the fill will come back once every four bars", fl));
+                    t.Presses.Add(Q(P.Stop, 13, "Stop", "Stop: the loop fades out"));
                     break;
                 default:
-                    t.Played.Add(("lead", 5, "You play a short lead phrase over the loop, once (layer 3)"));
-                    t.Presses.Add(Q(P.Record, 5, 41, "Record 5", "Overdub starts: the loop records the lead (layer 3)"));
-                    t.Presses.Add(Q(P.Record, 6, -30, "Record 6", "Overdub ends. You stop playing: riff, bass and lead repeat"));
+                    t.Played.Add((ld, t.At(5), "You play a short lead phrase over the loop, once (layer 3)"));
+                    t.Presses.Add(Open(5, "Record 5", "Overdub starts: the loop records the lead (layer 3)"));
+                    t.Presses.Add(Close(6, "Record 6", "Overdub ends. You stop playing: riff, bass and lead repeat", ld));
                     t.Presses.Add(I(P.Undo, 6, 20, "Undo", "Undo: the lead is gone, riff and bass stay"));
                     t.Presses.Add(I(P.Redo, 7, 35, "Redo", "Redo: the lead is back"));
-                    t.Presses.Add(Q(P.Multiply, 8, 22, "Multiply", "Multiply x2: the loop is now two bars, the same bar twice"));
-                    t.Played.Add(("fill", 9, "You play a drum fill over the loop, once"));
-                    t.Presses.Add(Q(P.Record, 9, 31, "Record 7", "Overdub starts: the drum fill is recorded on one bar of the two"));
-                    t.Presses.Add(Q(P.Record, 10, 16, "Record 8", "Overdub ends. You stop playing: the fill comes back every second bar"));
-                    t.Presses.Add(Q(P.Stop, 12, 28, "Stop", "Stop: the loop fades out"));
+                    t.Presses.Add(MultiplyPress(8, "Multiply x2: the loop is now two bars, the same bar twice"));
+                    t.Played.Add((fl, t.At(9), "You play a drum fill over the loop, once"));
+                    t.Presses.Add(Open(9, "Record 7", "Overdub starts: the drum fill is recorded on one bar of the two"));
+                    t.Presses.Add(Close(10, "Record 8", "Overdub ends. You stop playing: the fill comes back every second bar", fl));
+                    t.Presses.Add(Q(P.Stop, 12, "Stop", "Stop: the loop fades out"));
                     break;
             }
             return t;
+
+            // Multiply: synced takes press just before the line; Free (immediate, wherever the head is) just after the loop's start, so the new cycle starts there.
+            Press MultiplyPress(int line, string what) => human
+                ? new Press { Param = P.Multiply, Sample = t.At(line) - off0 + 2000, Quantised = true, Name = "Multiply", What = what }
+                : Q(P.Multiply, line, "Multiply", what);
         }
 
         // ------------------------------------------------------------------------------------------------------------------ rendering and measuring
@@ -240,6 +308,7 @@ namespace NeoBuzz.MachineTests
         {
             public float[] L, R;
             public List<(int Pos, LooperState State, int Frames)> States = new();
+            public float[] LoopL, LoopR;     // the loop's first pass: a copy taken just after the take closed (once the loop-point blend is done)
         }
 
         static ParamValues PresetValues(string preset)
@@ -259,6 +328,8 @@ namespace NeoBuzz.MachineTests
             var (ol, or) = LooperRig.Render(e, v, inL, inR, ChopRig.Constant(Bpm), 256, trigs, 4, pos =>
             {
                 if (e.State != last) { last = e.State; res.States.Add((pos, e.State, e.LoopFrames)); }
+                var first = res.States.FirstOrDefault(x => x.State == LooperState.Playing);
+                if (res.LoopL == null && first.State == LooperState.Playing && pos >= first.Pos + 8192 && e.Snapshot(out var sl, out var sr, out _, out _)) { res.LoopL = sl; res.LoopR = sr; }
             });
             res.L = ol; res.R = or;
             return res;
@@ -268,11 +339,11 @@ namespace NeoBuzz.MachineTests
         {
             var l = new float[Length];
             var r = new float[Length];
-            foreach (var (name, bar, _) in t.Played)
+            foreach (var (name, start, _) in t.Played)
             {
                 if (only != null && only != name) continue;
                 var (pl, pr) = parts.Audio[name];
-                int at = bar * Bar;
+                int at = start;
                 for (int i = 0; i < pl.Length && at + i < Length; i++) { l[at + i] += pl[i]; r[at + i] += pr[i]; }
             }
             return (l, r);
@@ -297,6 +368,37 @@ namespace NeoBuzz.MachineTests
             double s = 0;
             for (int i = from; i < to; i++) s += (double)l[i] * l[i] + (double)r[i] * r[i];
             return scale * Math.Sqrt(s / (2.0 * Math.Max(1, to - from)));
+        }
+
+        /// <summary>Note onsets (sample positions from <paramref name="from"/>): where the 2 ms level jumps to 2.5 times what it was over the 12 ms before, at least 4 % of the loudest.</summary>
+        static List<int> Onsets(float[] l, float[] r, int from, int count)
+        {
+            const int hop = 96;
+            int nh = count / hop;
+            var e = new double[nh];
+            for (int h = 0; h < nh; h++)
+            {
+                double sum = 0;
+                for (int i = 0; i < hop; i++)
+                {
+                    int k = from + h * hop + i;
+                    if (k >= 0 && k < l.Length) { double x = l[k] + r[k]; sum += x * x; }
+                }
+                e[h] = Math.Sqrt(sum / hop);
+            }
+            double max = e.Length == 0 ? 0 : e.Max();
+            var found = new List<int>();
+            int lastHop = -100;
+            for (int h = 0; h < nh; h++)
+            {
+                double prev = 0;
+                int c = 0;
+                for (int j = Math.Max(0, h - 6); j < h; j++) { prev += e[j]; c++; }
+                prev = c == 0 ? 0 : prev / c;
+                if (e[h] > 0.04 * max && e[h] > 2.5 * Math.Max(prev, 0.01 * max) && h - lastHop > 8) { found.Add(h * hop); lastHop = h; }
+                else if (e[h] > 0.04 * max && h - lastHop <= 8 && e[h] > 2.5 * Math.Max(prev, 0.01 * max)) lastHop = h;
+            }
+            return found;
         }
 
         static float[] Sub(float[] a, float[] b)
@@ -325,10 +427,10 @@ namespace NeoBuzz.MachineTests
         static readonly Dictionary<string, string> Shows = new()
         {
             ["Bar"] = "The everyday looper. Recording, closing and every overdub wait for the bar line, so the riff, bass and lead sit exactly on the metronome. Undo, redo, multiply and the fill are all heard.",
-            ["Beat"] = "Same performance, but the loop starts and stops on the next beat, a beat earlier than Bar in this performance (the presses are a beat and a half before the line). The loop starts earlier, and each layer's last beat falls outside the recorded window, so riff and bass lose their last notes: the price of catching a phrase quickly.",
+            ["Beat"] = "Catching a phrase that does not start on a bar line: every phrase here is a bar-long pickup that starts on beat 3. The presses come about 30 ms before beat 3, the loop catches that beat, holds the whole riff and every layer sits on the beat. (Bar Looper would have waited for the next bar line, two beats later.)",
             ["Layers"] = "Every overdub lets the older layers fall to 55 %. Four passes: the chord riff is heard fading away from full to nearly nothing while newer layers carry the loop.",
             ["Stack"] = "Everything stays (100 %). Riff, bass and lead pile up, Multiply x4 makes a four-bar loop, a drum fill is overdubbed on the second bar of the four and comes back once every four bars.",
-            ["Sketch"] = "No grid: the take is exactly as long as the time between your two presses, not a whole number of bars. There is no metronome in this take. The loop is a few milliseconds longer than a bar, so it slips against the bar line and against what you play live.",
+            ["Sketch"] = "No grid, no metronome: a phrase played a little off any grid, with small timing slips. The presses come 30 ms before its first note and right after its last note ends, and the loop is exactly that long (not a bar), holding the whole phrase. Every layer is played to the loop's own length.",
             ["Octave"] = "The loop plays an octave down at half speed and you hear only the loop (the input is not monitored): the riff, bass and lead come back low and slow.",
             ["Tape"] = "The loop runs backwards: the riff, bass and lead come back reversed, soft turns, with the live input on top.",
             ["Bed"] = "Only 25 % of the old loop stays at each pass and the loop sits 9 dB down: a quiet bed (riff, bass, lead), and a live lead played over it in bars 6 to 9.",
@@ -353,10 +455,11 @@ namespace NeoBuzz.MachineTests
             var startTimes = new Dictionary<string, double>();
             string freeNote = "";
             var clickWhere = new StringBuilder();
+            var noteCounts = new StringBuilder();
             foreach (var preset in presets)
             {
                 index++;
-                var t = MakeTake(preset);
+                var t = MakeTake(preset, parts);
                 string key = Shows.Keys.First(k => preset.StartsWith(k + " "));
                 var v0 = PresetValues(preset);
                 bool monitor = v0.On(P.Monitor);
@@ -421,8 +524,26 @@ namespace NeoBuzz.MachineTests
                 Assert.That(Math.Abs(play.Pos - BlockStart(r2)), Is.LessThanOrEqualTo(256), $"{preset}: the loop plays where the take closes");
                 startTimes[key] = r2 / (double)Rate;
 
+                // ---- gate 0: the loop's first pass holds every note of the riff (no note cut at either end)
+                {
+                    var rr = layerRun[t.RiffPart];
+                    Assert.That(rr.Run.LoopL, Is.Not.Null, $"{preset}: a copy of the loop's first pass");
+                    int n = rr.Run.LoopL.Length;
+                    var whole = Onsets(rr.L, rr.R, 0, Length);
+                    var slice = Onsets(rr.L, rr.R, r1, n);
+                    var inLoop = Onsets(rr.Run.LoopL, rr.Run.LoopR, 0, n);
+                    Assert.That(whole.Count, Is.EqualTo(parts.RiffNotes), $"{preset}: the detector finds the riff's notes");
+                    Assert.That(slice.Count, Is.EqualTo(whole.Count), $"{preset}: the recorded window holds every note of the riff");
+                    Assert.That(inLoop.Count, Is.EqualTo(whole.Count), $"{preset}: the loop's first pass holds every note");
+                    for (int k = 0; k < slice.Count; k++)
+                        Assert.That(Math.Abs(inLoop[k] - slice[k]), Is.LessThanOrEqualTo(480), $"{preset}: note {k} sits where it was played (within 10 ms)");
+                    double worstMs = Enumerable.Range(0, slice.Count).Max(k => Math.Abs(inLoop[k] - slice[k])) / 48.0;
+                    gates.AppendLine($"| {file} | {preset} | the loop's first pass holds every note of the riff | notes played {whole.Count}; in the recorded window {slice.Count}; in the loop {inLoop.Count}; the loop is {Fmt(n / (double)Rate, "0.000")} s, first note {Fmt(inLoop[0] / 48.0)} ms after its start, last note {Fmt((n - inLoop[^1]) / 48.0)} ms before its end; every note within {Fmt(worstMs)} ms of where it was played |");
+                    noteCounts.AppendLine($"| {file} | {preset} | {whole.Count} | {slice.Count} | {inLoop.Count} |");
+                }
+
                 // ---- gate 1: after layer 1 is recorded and the input stops, the loop alone carries the riff
-                var riff = layerRun["riff"];
+                var riff = layerRun[t.RiffPart];
                 double LayerLoop(string name, int from, int to)
                 {
                     var (run, il, ir) = layerRun[name];
@@ -430,11 +551,11 @@ namespace NeoBuzz.MachineTests
                     for (int i = 0; i < Length; i++) { rl[i] = run.L[i] - (monitor ? il[i] : 0f); rr[i] = run.R[i] - (monitor ? ir[i] : 0f); }
                     return Rms(rl, rr, from, to, scale);
                 }
-                double loopRiff(int from, int to) => LayerLoop("riff", from, to);
-                int w2a = 2 * Bar + Rate / 10 * 3, w2b = 3 * Bar - Rate * 6 / 10;
+                double loopRiff(int from, int to) => LayerLoop(t.RiffPart, from, to);
+                int w2a = t.At(2) + Rate / 10 * 3, w2b = t.At(2) + t.Slot - Rate * 6 / 10;
                 double riffAlone = Db(loopRiff(w2a, w2b));
                 double inputThere = Db(Rms(riff.L, riff.R, w2a, w2b, scale));
-                double riffLive = Db(Rms(riff.L, riff.R, Bar, 2 * Bar, scale));
+                double riffLive = Db(Rms(riff.L, riff.R, t.At(1), t.At(1) + t.Slot, scale));
                 Assert.That(riffAlone, Is.GreaterThan(-40), $"{preset}: the loop alone carries the riff");
                 gates.AppendLine($"| {file} | {preset} | the loop starts playing (engine state change, block of 256) | at {Fmt(play.Pos / (double)Rate, "0.000")} s; the closing press lands at {Fmt(r2 / (double)Rate, "0.000")} s |");
                 gates.AppendLine($"| {file} | {preset} | the riff from the loop alone, input silent (bar 2) | {Fmt(riffAlone)} dBFS from the loop; the input in that window: {Fmt(inputThere)} dBFS (silence); the riff as you played it in bar 1: {Fmt(riffLive)} dBFS over the whole bar |");
@@ -443,7 +564,7 @@ namespace NeoBuzz.MachineTests
                 if (t.Presses.Any(p => p.Param == P.Undo))
                 {
                     var noUndo = t.Presses.Where(p => p.Param != P.Undo && p.Param != P.Redo).Select(p => new LooperRig.Trig(p.Sample, p.Param)).OrderBy(p => p.Sample).ToList();
-                    var lead = layerRun["lead"];
+                    var lead = layerRun[t.Human ? "leadF" : "lead"];
                     var refRun = Run(preset, lead.L, lead.R, noUndo);
                     double LeadLoop(RunResult rr, int from, int to)
                     {
@@ -451,7 +572,7 @@ namespace NeoBuzz.MachineTests
                         for (int i = 0; i < Length; i++) { xl[i] = rr.L[i] - (monitor ? lead.L[i] : 0f); xr[i] = rr.R[i] - (monitor ? lead.R[i] : 0f); }
                         return Rms(xl, xr, from, to, scale);
                     }
-                    int ua = 6 * Bar + Rate * 15 / 100, ub = 7 * Bar, ra = 7 * Bar + Rate * 15 / 100, rb = 8 * Bar - 1000;
+                    int ua = t.At(6) + Rate * 15 / 100, ub = t.At(7), ra = t.At(7) + Rate * 15 / 100, rb = t.At(8) - 1000;
                     double lead0 = Db(LeadLoop(refRun, ua, ub)), lead1 = Db(LeadLoop(lead.Run, ua, ub));
                     double lead2 = Db(LeadLoop(refRun, ra, rb)), lead3 = Db(LeadLoop(lead.Run, ra, rb));
                     Assert.That(lead1, Is.LessThan(lead0 - 30), $"{preset}: undo removes the lead");
@@ -468,7 +589,7 @@ namespace NeoBuzz.MachineTests
                     for (int k = 0; k < 5; k++)
                     {
                         int b = 2 + 2 * k;
-                        double d = Db(loopRiff(b * Bar + Rate / 10 * 3, (b + 1) * Bar - Rate * 6 / 10));
+                        double d = Db(loopRiff(t.At(b) + Rate / 10 * 3, t.At(b) + t.Slot - Rate * 6 / 10));
                         if (k == 0) first = d;
                         double want = 20 * Math.Log10(Math.Pow(0.55, k));
                         Assert.That(d - first, Is.EqualTo(want).Within(1.0), $"{preset}: the riff after {k} passes");
@@ -482,7 +603,7 @@ namespace NeoBuzz.MachineTests
                 {
                     var fl4 = new StringBuilder();
                     var ds = new List<double>();
-                    for (int b = 9; b <= 12; b++) { double d = Db(LayerLoop("fill", b * Bar + Rate / 10, (b + 1) * Bar - 1000)); ds.Add(d); fl4.Append($"bar {b}: {Fmt(d)} dBFS; "); }
+                    for (int b = 9; b <= 12; b++) { double d = Db(LayerLoop(t.Human ? "fillF" : "fill", t.At(b) + Rate / 10, t.At(b) + t.Slot - 1000)); ds.Add(d); fl4.Append($"bar {b}: {Fmt(d)} dBFS; "); }
                     Assert.That(ds[3], Is.GreaterThan(ds.Take(3).Max() + 30), $"{preset}: the fill comes round once in four bars: {fl4}");
                     gates.AppendLine($"| {file} | {preset} | the drum fill from the loop, bars 9 to 12 of a four-bar cycle (it was played in bar 8) | {fl4}it returns only in bar 12 |");
                     gates.AppendLine($"| {file} | {preset} | the loop's length after Multiply x4 | {Fmt(play.Frames / (double)Rate, "0.000")} s as recorded, x4 = {Fmt(4 * play.Frames / (double)Rate, "0.000")} s |");
@@ -492,22 +613,22 @@ namespace NeoBuzz.MachineTests
                     var bl = new StringBuilder();
                     for (int b = 6; b <= 9; b++)
                     {
-                        double bed = Db(Rms(Sub(full.L, layerRun["live"].L), Sub(full.R, layerRun["live"].R), b * Bar, (b + 1) * Bar, scale));
-                        double live = Db(Rms(layerRun["live"].L, layerRun["live"].R, b * Bar, (b + 1) * Bar, scale));
+                        double bed = Db(Rms(Sub(full.L, layerRun["live"].L), Sub(full.R, layerRun["live"].R), t.At(b), t.At(b) + t.Slot, scale));
+                        double live = Db(Rms(layerRun["live"].L, layerRun["live"].R, t.At(b), t.At(b) + t.Slot, scale));
                         bl.Append($"bar {b}: bed {Fmt(bed)} dBFS, live lead {Fmt(live)} dBFS; ");
                     }
                     gates.AppendLine($"| {file} | {preset} | the quiet bed (everything but the live lead) against the live lead | {bl}|");
                     for (int k = 0; k < 3; k++)
                     {
                         int b = 2 + 2 * k;
-                        gates.AppendLine($"| {file} | {preset} | the riff in the bed after {k} passes (bar {b}) | {Fmt(Db(loopRiff(b * Bar + Rate / 10 * 3, (b + 1) * Bar - Rate * 6 / 10)))} dBFS |");
+                        gates.AppendLine($"| {file} | {preset} | the riff in the bed after {k} passes (bar {b}) | {Fmt(Db(loopRiff(t.At(b) + Rate / 10 * 3, t.At(b) + t.Slot - Rate * 6 / 10)))} dBFS |");
                     }
                 }
                 else if (key != "Layers")
                 {
                     var fl4 = new StringBuilder();
                     var ds = new List<double>();
-                    for (int b = 10; b <= 11; b++) { double d = Db(LayerLoop("fill", b * Bar + Rate / 10, (b + 1) * Bar - 1000)); ds.Add(d); fl4.Append($"bar {b}: {Fmt(d)} dBFS; "); }
+                    for (int b = 10; b <= 11; b++) { double d = Db(LayerLoop(t.Human ? "fillF" : "fill", t.At(b) + Rate / 10, t.At(b) + t.Slot - 1000)); ds.Add(d); fl4.Append($"bar {b}: {Fmt(d)} dBFS; "); }
                     gates.AppendLine($"| {file} | {preset} | the drum fill from the loop, bars 10 and 11 of the two-bar cycle | {fl4}|");
                 }
 
@@ -516,8 +637,8 @@ namespace NeoBuzz.MachineTests
                 if (key == "Sketch")
                 {
                     int frames = play.Frames;
-                    freeNote = $"Free Sketch's first take is {frames} frames = {Fmt(frames / (double)Rate, "0.000")} s; a bar is {Bar} frames = {Fmt(Bar / (double)Rate, "0.000")} s. The loop is {frames - Bar} frames ({Fmt((frames - Bar) / 48.0)} ms) longer than a bar, so it slips {Fmt((frames - Bar) / 48.0)} ms later against the bar line on every pass.";
-                    extra = $" Loop length {frames} frames = {Fmt(frames / (double)Rate, "0.000")} s ({Fmt((frames - Bar) / 48.0)} ms longer than the bar of {Fmt(Bar / (double)Rate, "0.000")} s).";
+                    freeNote = $"Free Sketch's first take is {frames} frames = {Fmt(frames / (double)Rate, "0.000")} s: exactly the time between the two presses (30 ms before the riff's first note, 15 ms after its last note ended), not a whole bar ({Fmt(Bar / (double)Rate, "0.000")} s). Every other pass of this take is played to that length, so nothing slips against what you play.";
+                    extra = $" Loop length {frames} frames = {Fmt(frames / (double)Rate, "0.000")} s (a bar would be {Fmt(Bar / (double)Rate, "0.000")} s).";
                 }
                 table.AppendLine($"| {file} | {preset} | {Shows[key]}{extra} | {Fmt(Db(pk), "0.0")} dBFS | {Fmt(Db(rms), "0.0")} dBFS | {fresh.Count} (the dry performance itself has {own.Count}) |");
 
@@ -527,7 +648,7 @@ namespace NeoBuzz.MachineTests
                 // ---- timeline
                 var events = new List<(double T, string What)>();
                 events.Add((0, t.Metronome ? "Count-in: the metronome alone" : "Count-in: silence (no metronome in this take)"));
-                foreach (var (_, bar, what) in t.Played) events.Add((bar * Bar / (double)Rate, what));
+                foreach (var (_, start, what) in t.Played) events.Add((start / (double)Rate, what));
                 foreach (var p in t.Presses) events.Add((landing[p] / (double)Rate, p.What));
                 events = events.Select((e, i) => (e, i)).OrderBy(x => x.e.T).ThenBy(x => x.i).Select(x => x.e).ToList();
                 timeline.Append($"  \"{file}\": [\n");
@@ -549,11 +670,11 @@ namespace NeoBuzz.MachineTests
             log.AppendLine();
             log.AppendLine("## The performance (the same in every file; the Fading, Stack and Bed takes change the middle, as noted)");
             log.AppendLine();
-            log.AppendLine("A quiet metronome (a tick on every beat, the downbeat higher and louder, -24 dBFS on the downbeat) goes to the output only, never into the looper, so you can hear the grid. Free Sketch has no metronome.");
+            log.AppendLine("A quiet metronome (a tick on every beat, the downbeat higher and louder, -24 dBFS on the downbeat) goes to the output only, never into the looper, so you can hear the grid. Free Sketch has no metronome. In the Bar, Fading, Stack, Octave, Tape and Bed takes every phrase starts on a bar line (bars 1 to 12 below). **Beat Catcher** plays the same performance as a pickup: every phrase starts on beat 3 (0.75 s later than the bar line). **Free Sketch** plays the same four parts with small timing slips (up to 31 ms), in passes of the loop's own length instead of bars.");
             log.AppendLine();
             log.AppendLine("| Bar | What you hear |");
             log.AppendLine("|---|---|");
-            log.AppendLine("| 0 | Count-in: the metronome only |");
+            log.AppendLine("| 0 | Count-in: the metronome only (Free Sketch: silence) |");
             log.AppendLine("| 1 | Record: you play a chord riff once (layer 1; Neo Poly) |");
             log.AppendLine("| 2 | The take closes and the loop plays. **You stop playing: the riff comes back from the loop alone** |");
             log.AppendLine("| 3 | Overdub: you play a bass line once (layer 2; a second Neo Poly voice) |");
@@ -568,11 +689,11 @@ namespace NeoBuzz.MachineTests
             log.AppendLine();
             log.AppendLine("Differences: **Fading Layers** does four overdub passes (bass, lead, drum fill, a second lead) and runs on until the chord riff is nearly gone. **Endless Stack** multiplies x4 (no undo and redo), overdubs the fill on the second of the four bars and lets it come round once. **Slow Decay Bed** records the bass and the lead, then you play a live lead (bars 6 to 9, not recorded) over the quiet bed.");
             log.AppendLine();
-            log.AppendLine("The presses are those of a player: each Record, Multiply and Stop is pressed a beat and a half (0.525 s) before the line it means, a few tens of ms early or late (from 41 ms early to 30 ms late), and Undo and Redo a few tens of ms after the bar line, the same in every take. What the preset does with them is the difference between the takes:");
+            log.AppendLine("The presses are those of a player: each Record, Multiply and Stop is pressed 21 to 44 ms before the moment it is meant for (the phrase's first note, or the line where it should stop; the same small set of timings in every take), and Undo and Redo a few tens of ms after the bar line. In Free Sketch the closing press comes 15 ms after the last note has ended, and Multiply just after the loop's start. What the preset does with them is the difference between the takes:");
             log.AppendLine();
-            log.AppendLine($"* **Bar** waits for the bar line: the loop starts playing at {Fmt(tBar, "0.000")} s.");
-            log.AppendLine($"* **Beat** takes the next beat, a beat sooner: the loop starts playing at {Fmt(tBeat, "0.000")} s, and each layer is recorded a beat early, so its last beat is missing.");
-            log.AppendLine($"* **Free** acts at once, on the press itself: the loop starts at {Fmt(tFree, "0.000")} s and its length is exactly what you pressed, not a whole bar.");
+            log.AppendLine($"* **Bar** snaps the press to the bar line: the loop starts playing at {Fmt(tBar, "0.000")} s.");
+            log.AppendLine($"* **Beat** snaps it to the beat, here beat 3: the loop starts playing at {Fmt(tBeat, "0.000")} s, a bar long, starting on beat 3.");
+            log.AppendLine($"* **Free** acts at the press itself: the loop starts at {Fmt(tFree, "0.000")} s and its length is exactly what you pressed, not a whole bar.");
             log.AppendLine();
             log.AppendLine("## Files");
             log.AppendLine();
@@ -583,6 +704,14 @@ namespace NeoBuzz.MachineTests
             log.Append(table);
             log.AppendLine();
             log.AppendLine($"Click detector, all files: {clicksTotal} clicks.");
+            log.AppendLine();
+            log.AppendLine("## Notes in the loop's first pass");
+            log.AppendLine();
+            log.AppendLine("Note onsets of the riff (a 2 ms level jump), counted in the riff as played, in the part of it the take records, and in the loop's first pass (a copy of the loop taken after the loop-point blend). Every count is the riff's six notes, and each note in the loop sits within 10 ms of where it was played: no note is cut at either end.");
+            log.AppendLine();
+            log.AppendLine("| File | Preset | Notes played | In the recorded window | In the loop's first pass |");
+            log.AppendLine("|---|---|---|---|---|");
+            log.Append(noteCounts);
             log.AppendLine();
             log.AppendLine("## Checks made on the audio (each part rendered alone through the same presses, so its share of the loop can be measured)");
             log.AppendLine();
@@ -600,7 +729,7 @@ namespace NeoBuzz.MachineTests
             log.AppendLine();
             log.AppendLine(freeNote);
             log.AppendLine();
-            log.AppendLine("Round 1's Free Sketch (the same presses as the other takes, a little before each bar line, at 120 BPM): the first take was 94,976 frames, 1,024 frames (21.3 ms) short of the 96,000-frame bar, because Free takes exactly the time between the two presses (rounded down to the start of the block each lands in). The loop therefore restarted 21 ms earlier against the drums on every pass (21, 43, 64 ms ...): the stutter. The engine did what Free is for; the presses made a loop that was not a bar. Round 2's presses are 7 ms apart from a bar and the take has no other music to flam against.");
+            log.AppendLine("Round 1's Free Sketch (the same presses as the other takes, a little before each bar line, at 120 BPM): the first take was 94,976 frames, 1,024 frames (21.3 ms) short of the 96,000-frame bar, because Free takes exactly the time between the two presses (rounded down to the start of the block each lands in). The loop therefore restarted 21 ms earlier against the drums on every pass (21, 43, 64 ms ...): the stutter. The engine did what Free is for; the presses made a loop that was not a bar. Round 2 plays Free Sketch to its own loop length, with no metronome and no other music to flam against.");
             log.AppendLine();
             log.AppendLine("## What building this pack found in the engine (fixed in this round, with tests)");
             log.AppendLine();
