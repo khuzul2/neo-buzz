@@ -3026,6 +3026,10 @@ namespace ReBuzz.Core
         MachineCore[] latencyMachines = Array.Empty<MachineCore>();
         MachineConnectionCore[] latencyConnections = Array.Empty<MachineConnectionCore>();
         int[] latencyOwn = Array.Empty<int>(), latencyDelays = Array.Empty<int>();
+        // Note machines that hold notes back (GRV1, note-wires.md section 12): their latency counts for the machines the notes feed.
+        ReBuzz.Core.NoteWires.NoteLatencyPlan noteLatencyPlan = ReBuzz.Core.NoteWires.NoteLatencyPlan.Empty;
+        MachineCore[] noteLatencyMachines = Array.Empty<MachineCore>();
+        int[] noteLatencyOwn = Array.Empty<int>(), noteLatencyArrival = Array.Empty<int>(), latencyNoteIndex = Array.Empty<int>();
 
         /// <summary>A machine's latency changed on the audio thread: the plan is applied before the next block's work.</summary>
         internal volatile bool LatencyDirty;
@@ -3104,6 +3108,41 @@ namespace ReBuzz.Core
             latencyConnections = plan.Connections.Select(c => connections[c]).ToArray();
             latencyOwn = new int[plan.Count];
             latencyDelays = new int[latencyConnections.Length];
+            BuildNoteLatencyPlan();
+        }
+
+        /// <summary>The note wires' latency (a song with none has the plan it always had): each machine on a note wire, and for each machine of the plan its place in it.</summary>
+        void BuildNoteLatencyPlan()
+        {
+            noteLatencyPlan = ReBuzz.Core.NoteWires.NoteLatencyPlan.Empty;
+            noteLatencyMachines = Array.Empty<MachineCore>();
+            latencyNoteIndex = new int[latencyMachines.Length];
+            Array.Fill(latencyNoteIndex, -1);
+            var noteState = NoteWires?.State;
+            if (noteState == null || noteState.IsEmpty || songCore == null) return;
+            var index = new Dictionary<MachineCore, int>();
+            var list = new List<MachineCore>();
+            var edges = new List<(int, int)>();
+            int Of(string name)
+            {
+                MachineCore m = null;
+                foreach (var c in songCore.MachinesList) if (c.Name == name) { m = c; break; }
+                if (m == null) return -1;
+                if (!index.TryGetValue(m, out int i)) { i = list.Count; index[m] = i; list.Add(m); }
+                return i;
+            }
+            foreach (var e in noteState.AllEdges())
+            {
+                int f = Of(e.From), t = Of(e.To);
+                if (f >= 0 && t >= 0) edges.Add((f, t));
+            }
+            if (edges.Count == 0) return;
+            noteLatencyMachines = list.ToArray();
+            noteLatencyPlan = ReBuzz.Core.NoteWires.NoteLatencyPlan.Build(list.Count, edges);
+            noteLatencyOwn = new int[list.Count];
+            noteLatencyArrival = new int[list.Count];
+            for (int i = 0; i < latencyMachines.Length; i++)
+                if (index.TryGetValue(latencyMachines[i], out int k)) latencyNoteIndex[i] = k;
         }
 
         void ApplyLatencyPlan(bool onUiThread)
@@ -3113,6 +3152,14 @@ namespace ReBuzz.Core
             bool on = engineSettings.MachineDelayCompensation;
             for (int i = 0; i < latencyMachines.Length; i++)
                 latencyOwn[i] = on ? latencyMachines[i].LatencyCompensated : 0;
+            if (on && !noteLatencyPlan.IsEmpty)
+            {
+                // The notes a machine gets arrive that late (a note insert's lookahead): its sound is that late too, so the other paths wait for it.
+                for (int k = 0; k < noteLatencyMachines.Length; k++) noteLatencyOwn[k] = noteLatencyMachines[k].LatencyCompensated;
+                noteLatencyPlan.Apply(noteLatencyOwn, noteLatencyArrival);
+                for (int i = 0; i < latencyMachines.Length; i++)
+                    if (latencyNoteIndex[i] >= 0) latencyOwn[i] += noteLatencyArrival[latencyNoteIndex[i]];
+            }
             plan.Apply(latencyOwn, latencyDelays);
             int fade = LatencyFade;
             for (int j = 0; j < latencyConnections.Length; j++)

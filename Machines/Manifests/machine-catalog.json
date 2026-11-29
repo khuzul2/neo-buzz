@@ -707,6 +707,17 @@
    "note_in": true,
    "note_out": true
   },
+  "Neo Groove": {
+   "category": "Control",
+   "tags": [
+    "midi",
+    "notes",
+    "tempo-sync"
+   ],
+   "use_for": "Give a stiff note part the swing, push, drag and accents of a groove, built in or taken from a wave of the song (a drum loop or a recording). Sits before an instrument.",
+   "note_in": true,
+   "note_out": true
+  },
   "Neo Tune": {
    "category": "Modulation",
    "tags": [

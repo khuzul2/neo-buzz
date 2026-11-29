@@ -173,6 +173,7 @@ namespace ReBuzz.Core.NoteWires
         {
             state = next;
             Rebuild();
+            buzz.LatencyGraphChanged();          // a note insert's latency counts for the machine it feeds (note-wires.md section 12)
             if (modified) buzz.SetModifiedFlag();
             Changed?.Invoke();
         }
@@ -208,7 +209,7 @@ namespace ReBuzz.Core.NoteWires
         /// <summary>A machine became ready (its managed class exists): its ports are known now.</summary>
         internal void MachineReady()
         {
-            if (!state.IsEmpty) Rebuild();
+            if (!state.IsEmpty) { Rebuild(); buzz.LatencyGraphChanged(); }
         }
 
         /// <summary>Rebuilds the NoteNodes from the state and the machines now in the song. UI thread or loader; takes the audio lock.</summary>
