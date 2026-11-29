@@ -138,55 +138,61 @@ Attack = 80
 Release = 500
 Volume = 9.4
 
-preset "Live — Trailing Cloud"
-comment "Wire in any sound and it is heard at once, with no note held: a soft cloud of 150 ms grains cut from half a second behind the input, in tune with it, blurs what you play into a wide wash that trails after it. Playing a note transposes the cloud. About a third of the sound is the input itself."
+preset "Live — Soft Halo"
+comment "Wire in any sound and it is heard at once, with no note held: a wide, gentle halo of long, soft grains that follow the input as it plays, in tune with it. Each note starts once and the one before is gone as the next begins. Playing a note transposes the cloud."
 Origin = Live
+Align = 100
 Drone = On
-Size = 150
-Density = 30
-Position = 12
-Spray = 120
+Size = 300
+Density = 200
+Position = 0
+Spray = 0
 Window = Hann
-PanSpread = 70
+PitchSpray = 3
+Reverse = 0
+PanSpread = 80
 Attack = 40
 Release = 600
 Mix = 65
 Amount = 100
-Volume = 8.0
+Volume = -7.0
 
-preset "Live — Frozen Shimmer"
-comment "A bright shimmer an octave above the input, some grains reversed, cut from the last second with long grains; it plays by itself with no note held. Switch Freeze on while the input holds a note you like and the cloud keeps shimmering on that note while the input moves on under it."
+preset "Live — Octave Shimmer"
+comment "A smooth, bright shimmer an octave above the input, no grain reversed, that follows the input as it plays and keeps its level steady; it plays by itself with no note held. Switch Freeze on while the input holds a note you like and the cloud keeps shimmering on it while the input moves on under it."
 Origin = Live
+Align = 100
 Drone = On
-Size = 280
-Density = 45
-Position = 20
-Spray = 120
-Window = Gauss
+Size = 150
+Density = 200
+Position = 0
+Spray = 0
+Window = Hann
 Pitch = 12
-PitchSpray = 8
-Reverse = 30
+PitchSpray = 0
+Reverse = 0
 PanSpread = 90
-Attack = 400
-Release = 1800
-Mix = 75
-Amount = 100
-Volume = 9.0
-
-preset "Live — Scattered Stutter"
-comment "Short grains, few of them, thrown across the last second of the input with no note held: best on drums or any short sounds, which come back in broken, uneven little repeats, some of them backwards, over the input itself."
-Origin = Live
-Drone = On
-Size = 45
-Density = 14
-Position = 25
-Spray = 200
-Window = Tukey
-Pitch = 0
-Reverse = 20
-PanSpread = 80
-Attack = 5
-Release = 250
+Attack = 200
+Release = 1200
 Mix = 70
 Amount = 100
 Volume = 5.0
+
+preset "Live — Low Octave Bed"
+comment "A soft bed an octave below the input: long, smooth grains that follow what you play and add a warm low layer under it, with no note held. About a third of the sound is the input itself."
+Origin = Live
+Align = 100
+Drone = On
+Size = 200
+Density = 200
+Position = 0
+Spray = 0
+Window = Hann
+Pitch = -12
+PitchSpray = 0
+Reverse = 0
+PanSpread = 60
+Attack = 100
+Release = 800
+Mix = 65
+Amount = 100
+Volume = 7.0

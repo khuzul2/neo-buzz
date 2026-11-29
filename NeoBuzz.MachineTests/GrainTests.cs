@@ -83,7 +83,7 @@ namespace NeoBuzz.MachineTests
             return t;
         }
 
-        static float[] Mono(Take t) => t.L.Zip(t.R, (a, b) => 0.5f * (a + b)).ToArray();
+        internal static float[] Mono(Take t) => t.L.Zip(t.R, (a, b) => 0.5f * (a + b)).ToArray();
 
         /// <summary>A Blackman-Harris windowed, zero-padded amplitude spectrum (a sine of amplitude 1 reads about 1).</summary>
         static double[] Spectrum(float[] x, int offset, int n, int pad = 2)

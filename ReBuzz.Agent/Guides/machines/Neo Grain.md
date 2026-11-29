@@ -25,7 +25,7 @@ It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes 
 ## Starting points
 
 - "Pads — Frozen Pad", "Pads — Dark Drone", "Textures — Slow Scan Texture", "Textures — Wide Spray".
-- With audio wired in and Grains from = Live, try "Live — Trailing Cloud", "Live — Frozen Shimmer" (switch Freeze on while the input holds a moment you like), "Live — Scattered Stutter"; they play with no note held (Drone on, at the input's pitch while the transport runs), and a held note transposes the cloud.
+- With audio wired in and Grains from = Live, try "Live — Soft Halo", "Live — Octave Shimmer" (switch Freeze on while the input holds a moment you like), "Live — Low Octave Bed"; they follow the note being played (Position 0, no spray) and play with no note held (Drone on, at the input's pitch while the transport runs), and a held note transposes the cloud.
 - "Glitch — Glitter Cloud", "Glitch — Stutter Grains", "Shimmer — Reverse Shimmer", "Shimmer — Pitched Swarm".
 
 ## Pitfalls
