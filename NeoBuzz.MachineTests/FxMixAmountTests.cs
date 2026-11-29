@@ -137,7 +137,7 @@ namespace NeoBuzz.MachineTests
                 Make = v => { var e = new NeoBuzz.Tune.TuneEngine(v); e.SetSampleRate(Measure.Rate); return R(e, (x, l, r, n) => x.Process(l, r, n), x => x.Latency); },
                 Active = v => { SetRaw(v, "Scale", 0); Set(v, "Retune", 20); },
                 Material = () => { var s = Measure.Sine(226, Measure.Rate, 0.4); return (s, s); } },
-            new Case { Name = "Neo Verb", Table = NeoBuzz.Verb.Params.Table, OwnMix = true, PeakLimit = 4,
+            new Case { Name = "Neo Verb", Table = NeoBuzz.Verb.Params.Table, OwnMix = true, PeakLimit = 4, AfterAmount = 2,   // SYN1c: the pre-delay Sync and Feel, appended
                 Make = v => { var e = new NeoBuzz.Verb.VerbEngine(v); e.SetSampleRate(Measure.Rate); return R(e, (x, l, r, n) => x.Process(l, r, n), x => 0); },
                 Active = v => { Set(v, "Mix", 0.4); Set(v, "Decay", 3); } },
             // Neo Lo-Fi: its own Amount scaling (Lo-Fi's perceptual rules, LoFiGoldenTests) and its own Mix (no latency); the stage owns

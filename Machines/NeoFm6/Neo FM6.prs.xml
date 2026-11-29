@@ -175,6 +175,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -355,6 +357,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="3" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="5" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -535,6 +539,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -715,6 +721,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -895,6 +903,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="4" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1075,6 +1085,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1255,6 +1267,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1435,6 +1449,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1615,6 +1631,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1795,6 +1813,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="4" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1975,6 +1995,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="2" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -2155,6 +2177,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -2335,6 +2359,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -2515,6 +2541,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -2695,6 +2723,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -2875,6 +2905,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3055,6 +3087,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3235,6 +3269,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3415,6 +3451,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3595,6 +3633,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3775,6 +3815,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3955,6 +3997,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -4135,6 +4179,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -4315,6 +4361,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -4495,6 +4543,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -4675,6 +4725,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -4855,6 +4907,8 @@
         <Parameter Name="Op6 rate sc" Group="1" Index="169" Track="0" Value="0" />
         <Parameter Name="Op6 amp sens" Group="1" Index="170" Track="0" Value="0" />
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
+        <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
+        <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment></Comment>

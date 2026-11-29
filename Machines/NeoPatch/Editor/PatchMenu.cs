@@ -19,6 +19,8 @@ namespace NeoBuzz.Patch
         /// <summary>A heading: shown, never picked.</summary>
         public bool Header;
         public bool Checked;
+        /// <summary>Shown dimmed and never picked (a division that cannot fit).</summary>
+        public bool Disabled;
     }
 
     internal sealed class PatchMenu
@@ -115,7 +117,7 @@ namespace NeoBuzz.Patch
         public bool Accept()
         {
             if (Prompt != null) { Prompt(Text); return true; }
-            if (Selected < 0 || Selected >= Visible.Count || Visible[Selected].Header) return false;
+            if (Selected < 0 || Selected >= Visible.Count || Visible[Selected].Header || Visible[Selected].Disabled) return false;
             Visible[Selected].Pick?.Invoke();
             return true;
         }
@@ -166,7 +168,7 @@ namespace NeoBuzz.Patch
                 }
                 if (i == Selected) cv.Rect(row, Tokens.SelectionFill, NeoStroke.None, 4);
                 if (it.Colour.IsVisible) cv.Ellipse(new NeoPoint(row.X + 12, row.Y + 12), 4, 4, it.Colour, NeoStroke.None);
-                cv.Text((it.Checked ? "✓ " : "") + it.Label, row.X + 24, row.Y + 4, Tokens.FontBody, i == Selected ? NeoColor.FromRgb(255, 255, 255) : Palette.Text, maxWidth: row.Width - 36 - (it.Detail != null ? 110 : 0));
+                cv.Text((it.Checked ? "✓ " : "") + it.Label, row.X + 24, row.Y + 4, Tokens.FontBody, it.Disabled ? Palette.DimText : i == Selected ? NeoColor.FromRgb(255, 255, 255) : Palette.Text, maxWidth: row.Width - 36 - (it.Detail != null ? 110 : 0));
                 if (!string.IsNullOrEmpty(it.Detail))
                     cv.Text(it.Detail, row.Right - 8, row.Y + 6, 11, i == Selected ? NeoColor.FromRgb(0xD0, 0xE0, 0xF8) : Palette.DimText, align: NeoAlign.Right, maxWidth: 104);
             }

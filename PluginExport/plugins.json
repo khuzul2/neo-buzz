@@ -17,7 +17,7 @@
    "settle": 0.0,
    "tolerance": 0.003
   },
-  "paramCount": 484,
+  "paramCount": 490,
   "params": [
    "Voice mode|0|2|0|enum",
    "Polyphony|1|32|8|int",
@@ -421,7 +421,7 @@
    "settle": 0.0,
    "tolerance": 0.003
   },
-  "paramCount": 172,
+  "paramCount": 174,
   "params": [
    "Algorithm|0|31|0|int",
    "Feedback|0|7|0|int",
@@ -1055,7 +1055,7 @@
     "automation"
    ]
   },
-  "paramCount": 18,
+  "paramCount": 20,
   "params": [
    "Mode|0|3|0|enum",
    "Pre-delay|0|1000|80|lin",
@@ -1074,7 +1074,9 @@
    "Low cut|0|1000|389|freq",
    "High cut|0|1000|804|freq",
    "Mix|0|1000|300|pct",
-   "Amount|0|2000|1000|lin"
+   "Amount|0|2000|1000|lin",
+   "Pre-delay sync|0|10|0|enum",
+   "Pre-delay feel|0|3|0|enum"
   ],
   "latencyDependsOnParams": false
  }

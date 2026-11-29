@@ -56,6 +56,9 @@ namespace NeoBuzz.Patch
             rt.SetSampleRate(sr);
         }
 
+        /// <summary>The song's clock for the next host buffer (see <see cref="PatchRuntime.SetTransport"/>).</summary>
+        public void SetTransport(double bpm, bool playing, double beat) => rt.SetTransport(bpm, playing, beat);
+
         public bool Process(float[] left, float[] right, int n)
         {
             ApplyParameters();

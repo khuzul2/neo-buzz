@@ -86,12 +86,29 @@
     <!-- The timing probe's machine (TestMachines/ClipProbe, docs/specs/clips.md §5.6), the same way. -->
     <MSBuild Projects="TestMachines\ClipProbe\ClipProbe.csproj" Targets="Restore" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration);_ClipProbeRestore=true" />
     <MSBuild Projects="TestMachines\ClipProbe\ClipProbe.csproj" Targets="Build" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration)" />
+    <!-- The several-output proof machine (TestMachines/MultiOut, docs/specs/multi-output.md), the same way. -->
+    <MSBuild Projects="TestMachines\MultiOut\MultiOut.csproj" Targets="Restore" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration);_MultiOutRestore=true" />
+    <MSBuild Projects="TestMachines\MultiOut\MultiOut.csproj" Targets="Build" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration)" />
+    <!-- The audio-into-an-instrument proof machines (TestMachines/InstrumentInput, docs/specs/instrument-input.md), the same way. -->
+    <MSBuild Projects="TestMachines\InstrumentInput\InputTest.csproj" Targets="Restore" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration);_InputTestRestore=true" />
+    <MSBuild Projects="TestMachines\InstrumentInput\InputTest.csproj" Targets="Build" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration)" />
+    <MSBuild Projects="TestMachines\InstrumentInput\NoiseTest.csproj" Targets="Restore" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration);_NoiseTestRestore=true" />
+    <MSBuild Projects="TestMachines\InstrumentInput\NoiseTest.csproj" Targets="Build" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration)" />
   </Target>
 
   <!-- The versioned state tests' effect with three state versions (docs/specs/machines.md §3.4), in the tests' Gear/Effects the same way. -->
   <Target Name="VersionedTestGear" AfterTargets="Build">
     <MSBuild Projects="TestMachines\VersionedTest\VersionedTest.csproj" Targets="Restore" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration);_VersionedTestRestore=true" />
     <MSBuild Projects="TestMachines\VersionedTest\VersionedTest.csproj" Targets="Build" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration)" />
+  </Target>
+
+  <!-- The appended parameters' test machine in two versions with one name (docs/specs/machines.md, "how to append a parameter safely"): version 1 in
+       the tests' Gear/Generators, version 2 in Gear/Growing2, a folder the engine does not scan (a test points the machine at it). -->
+  <Target Name="GrowingTestGear" AfterTargets="Build">
+    <MSBuild Projects="TestMachines\GrowingTest\V1\GrowingTest.csproj" Targets="Restore" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration);_GrowingV1Restore=true" />
+    <MSBuild Projects="TestMachines\GrowingTest\V1\GrowingTest.csproj" Targets="Build" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration)" />
+    <MSBuild Projects="TestMachines\GrowingTest\V2\GrowingTest.csproj" Targets="Restore" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration);_GrowingV2Restore=true" />
+    <MSBuild Projects="TestMachines\GrowingTest\V2\GrowingTest.csproj" Targets="Build" Properties="GearDir=$(MSBuildProjectDirectory)/$(OutDir)Gear/;Configuration=$(Configuration)" />
   </Target>
 
   <!-- Dye Essence's G0 stress machine (docs/specs/dye-essence.md §5.2): about 700 parameters and a large

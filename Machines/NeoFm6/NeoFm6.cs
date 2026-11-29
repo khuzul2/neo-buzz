@@ -10,6 +10,7 @@ using System.IO;
 using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Dsp;
 using NeoBuzz.Machine;
 
 namespace NeoBuzz.Fm6
@@ -24,6 +25,9 @@ namespace NeoBuzz.Fm6
     [MachineDecl(Name = "Neo FM6", ShortName = "FM6", Author = "neo-buzz", MaxTracks = 16, InputCount = 0, OutputCount = 1)]
     public partial class NeoFm6Machine : NeoSynthBase, IBuzzMachine
     {
+        // State version 1 (SYN1c, tempo sync): see Fm6Migrations.
+        internal override StateMigrations Migrations => Fm6Migrations.Chain;
+
         readonly float[] left = new float[FmEngine.MaxBlock], right = new float[FmEngine.MaxBlock];
         int rate;
         NeoFm6State state = new NeoFm6State();
@@ -113,6 +117,7 @@ namespace NeoBuzz.Fm6
                 rate = SampleRate;
                 Engine.SetSampleRate(rate);
             }
+            Engine.Tempo = BeatsPerMinute;
             BeginBlock(Engine);
             n = Math.Min(n, FmEngine.MaxBlock);
             if (!Engine.Process(left, right, n)) return false;

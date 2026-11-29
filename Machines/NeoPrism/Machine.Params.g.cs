@@ -28,7 +28,7 @@ namespace NeoBuzz.Prism
         [ParameterDecl(Name = "Band width", Description = "Bins that are shuffled together (a band)", MinValue = 2, MaxValue = 64, DefValue = 8)]
         public int ScrWidth { get => Values[P.ScrWidth]; set => Values.Set(P.ScrWidth, value); }
 
-        [ParameterDecl(Name = "Scramble sync", Description = "How often the shuffle changes: Free (the Rate in Hz) or a length in the song", MinValue = 0, MaxValue = 6, DefValue = 0)]
+        [ParameterDecl(Name = "Scramble sync", Description = "How often the shuffle changes: Free (the Rate in Hz) or a length in the song", MinValue = 0, MaxValue = 10, DefValue = 0)]
         public int ScrSync { get => Values[P.ScrSync]; set => Values.Set(P.ScrSync, value); }
 
         [ParameterDecl(Name = "Scramble rate", Description = "New shuffles per second, when the sync is Free", MinValue = 0, MaxValue = 1000, DefValue = 565)]
@@ -70,7 +70,7 @@ namespace NeoBuzz.Prism
         [ParameterDecl(Name = "High time", Description = "Delay of the highest frequencies", MinValue = 0, MaxValue = 1000, DefValue = 447)]
         public int DelHigh { get => Values[P.DelHigh]; set => Values.Set(P.DelHigh, value); }
 
-        [ParameterDecl(Name = "Delay sync", Description = "Free: the times as set; otherwise each time is rounded to a multiple of this note at the song's tempo", MinValue = 0, MaxValue = 4, DefValue = 0)]
+        [ParameterDecl(Name = "Delay sync", Description = "Free: the times as set; otherwise each time is rounded to a multiple of this note at the song's tempo", MinValue = 0, MaxValue = 10, DefValue = 0)]
         public int DelSync { get => Values[P.DelSync]; set => Values.Set(P.DelSync, value); }
 
         [ParameterDecl(Name = "Feedback", Description = "Share of the delayed spectrum fed back in (kept below 100 %)", MinValue = 0, MaxValue = 1000, DefValue = 404)]
@@ -87,6 +87,12 @@ namespace NeoBuzz.Prism
 
         [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
+
+        [ParameterDecl(Name = "Scramble feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the scramble sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int ScrFeel { get => Values[P.ScrFeel]; set => Values.Set(P.ScrFeel, value); }
+
+        [ParameterDecl(Name = "Delay feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the delay sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int DelFeel { get => Values[P.DelFeel]; set => Values.Set(P.DelFeel, value); }
 
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);

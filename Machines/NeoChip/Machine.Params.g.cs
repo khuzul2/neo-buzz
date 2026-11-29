@@ -85,7 +85,7 @@ namespace NeoBuzz.Chip
         [ParameterDecl(Name = "Env period", Description = "Hardware-style envelope period when unsynced", MinValue = 0, MaxValue = 1000, DefValue = 552)]
         public int EnvPeriod { get => Values[P.EnvPeriod]; set => Values.Set(P.EnvPeriod, value); }
 
-        [ParameterDecl(Name = "Env sync", Description = "Tempo-synced hardware envelope period", MinValue = 0, MaxValue = 11, DefValue = 0)]
+        [ParameterDecl(Name = "Env sync", Description = "Tempo-synced hardware envelope period", MinValue = 0, MaxValue = 14, DefValue = 0)]
         public int EnvSync { get => Values[P.EnvSync]; set => Values.Set(P.EnvSync, value); }
 
         [ParameterDecl(Name = "Arp mode", Description = "Per-track arpeggio order", MinValue = 0, MaxValue = 4, DefValue = 0)]
@@ -106,7 +106,7 @@ namespace NeoBuzz.Chip
         [ParameterDecl(Name = "Arp rate", Description = "Free arpeggio step rate in Hz", MinValue = 0, MaxValue = 1000, DefValue = 607)]
         public int ArpRate { get => Values[P.ArpRate]; set => Values.Set(P.ArpRate, value); }
 
-        [ParameterDecl(Name = "Arp sync", Description = "Tempo-synced arpeggio step rate", MinValue = 0, MaxValue = 6, DefValue = 0)]
+        [ParameterDecl(Name = "Arp sync", Description = "Tempo-synced arpeggio step rate", MinValue = 0, MaxValue = 13, DefValue = 0)]
         public int ArpSync { get => Values[P.ArpSync]; set => Values.Set(P.ArpSync, value); }
 
         [ParameterDecl(Name = "Pitch sweep", Description = "Linear pitch sweep rate in semitones per second", MinValue = 0, MaxValue = 1000, DefValue = 500)]
@@ -132,6 +132,36 @@ namespace NeoBuzz.Chip
 
         [ParameterDecl(Name = "Envelope", Description = "Stepped 16-level ADSR or continuous smooth ADSR (hardware modes stay stepped)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Envelope { get => Values[P.Envelope]; set => Values.Set(P.Envelope, value); }
+
+        [ParameterDecl(Name = "Env feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with Env sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int EnvFeel { get => Values[P.EnvFeel]; set => Values.Set(P.EnvFeel, value); }
+
+        [ParameterDecl(Name = "Arp feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with Arp sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int ArpFeel { get => Values[P.ArpFeel]; set => Values.Set(P.ArpFeel, value); }
+
+        [ParameterDecl(Name = "P1 PWM sync", Description = "Tempo-synced pulse 1 PWM LFO; Free uses the rate knob", MinValue = 0, MaxValue = 10, DefValue = 0)]
+        public int P1PwmSync { get => Values[P.P1PwmSync]; set => Values.Set(P.P1PwmSync, value); }
+
+        [ParameterDecl(Name = "P1 PWM feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the PWM sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int P1PwmFeel { get => Values[P.P1PwmFeel]; set => Values.Set(P.P1PwmFeel, value); }
+
+        [ParameterDecl(Name = "P2 PWM sync", Description = "Tempo-synced pulse 2 PWM LFO; Free uses the rate knob", MinValue = 0, MaxValue = 10, DefValue = 0)]
+        public int P2PwmSync { get => Values[P.P2PwmSync]; set => Values.Set(P.P2PwmSync, value); }
+
+        [ParameterDecl(Name = "P2 PWM feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the PWM sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int P2PwmFeel { get => Values[P.P2PwmFeel]; set => Values.Set(P.P2PwmFeel, value); }
+
+        [ParameterDecl(Name = "P3 PWM sync", Description = "Tempo-synced pulse 3 PWM LFO; Free uses the rate knob", MinValue = 0, MaxValue = 10, DefValue = 0)]
+        public int P3PwmSync { get => Values[P.P3PwmSync]; set => Values.Set(P.P3PwmSync, value); }
+
+        [ParameterDecl(Name = "P3 PWM feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the PWM sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int P3PwmFeel { get => Values[P.P3PwmFeel]; set => Values.Set(P.P3PwmFeel, value); }
+
+        [ParameterDecl(Name = "Vib sync", Description = "Tempo-synced vibrato LFO; Free uses the rate knob", MinValue = 0, MaxValue = 10, DefValue = 0)]
+        public int VibSync { get => Values[P.VibSync]; set => Values.Set(P.VibSync, value); }
+
+        [ParameterDecl(Name = "Vib feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with Vib sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int VibFeel { get => Values[P.VibFeel]; set => Values.Set(P.VibFeel, value); }
 
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);

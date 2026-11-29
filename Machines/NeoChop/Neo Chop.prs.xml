@@ -68,6 +68,11 @@
         <Parameter Name="Note picks slice" Group="1" Index="62" Track="0" Value="0" />
         <Parameter Name="Mix" Group="1" Index="63" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="64" Track="0" Value="500" />
+        <Parameter Name="Stop feel" Group="1" Index="65" Track="0" Value="0" />
+        <Parameter Name="Start feel" Group="1" Index="66" Track="0" Value="0" />
+        <Parameter Name="Gate feel" Group="1" Index="67" Track="0" Value="0" />
+        <Parameter Name="Gate Hz" Group="1" Index="68" Track="0" Value="705" />
+        <Parameter Name="Pan feel" Group="1" Index="69" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>The last half of every bar stammers: the sixteenth note before it repeats eight times, each repeat a little quieter and darker, then the next bar starts clean.</Comment>
@@ -141,6 +146,11 @@
         <Parameter Name="Note picks slice" Group="1" Index="62" Track="0" Value="0" />
         <Parameter Name="Mix" Group="1" Index="63" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="64" Track="0" Value="500" />
+        <Parameter Name="Stop feel" Group="1" Index="65" Track="0" Value="0" />
+        <Parameter Name="Start feel" Group="1" Index="66" Track="0" Value="0" />
+        <Parameter Name="Gate feel" Group="1" Index="67" Track="0" Value="0" />
+        <Parameter Name="Gate Hz" Group="1" Index="68" Track="0" Value="705" />
+        <Parameter Name="Pan feel" Group="1" Index="69" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>The end of every bar loops an eighth-note slice for half a bar, like a record skipping into the next bar; the loop is the same slice every time.</Comment>
@@ -214,6 +224,11 @@
         <Parameter Name="Note picks slice" Group="1" Index="62" Track="0" Value="0" />
         <Parameter Name="Mix" Group="1" Index="63" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="64" Track="0" Value="500" />
+        <Parameter Name="Stop feel" Group="1" Index="65" Track="0" Value="0" />
+        <Parameter Name="Start feel" Group="1" Index="66" Track="0" Value="0" />
+        <Parameter Name="Gate feel" Group="1" Index="67" Track="0" Value="0" />
+        <Parameter Name="Gate Hz" Group="1" Index="68" Track="0" Value="705" />
+        <Parameter Name="Pan feel" Group="1" Index="69" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>The last beat of every two beats rolls a triplet sixteenth six times, each repeat two semitones higher and thinner: a rising, glitchy burst that sits across the beat.</Comment>
@@ -287,6 +302,11 @@
         <Parameter Name="Note picks slice" Group="1" Index="62" Track="0" Value="0" />
         <Parameter Name="Mix" Group="1" Index="63" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="64" Track="0" Value="500" />
+        <Parameter Name="Stop feel" Group="1" Index="65" Track="0" Value="0" />
+        <Parameter Name="Start feel" Group="1" Index="66" Track="0" Value="0" />
+        <Parameter Name="Gate feel" Group="1" Index="67" Track="0" Value="0" />
+        <Parameter Name="Gate Hz" Group="1" Index="68" Track="0" Value="705" />
+        <Parameter Name="Pan feel" Group="1" Index="69" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>The second half of every bar keeps jumping back to the start of the beat it is in every sixteenth note, so each beat is hammered into a machine-gun roll before the next bar arrives.</Comment>
@@ -360,6 +380,11 @@
         <Parameter Name="Note picks slice" Group="1" Index="62" Track="0" Value="0" />
         <Parameter Name="Mix" Group="1" Index="63" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="64" Track="0" Value="500" />
+        <Parameter Name="Stop feel" Group="1" Index="65" Track="0" Value="0" />
+        <Parameter Name="Start feel" Group="1" Index="66" Track="0" Value="0" />
+        <Parameter Name="Gate feel" Group="1" Index="67" Track="0" Value="0" />
+        <Parameter Name="Gate Hz" Group="1" Index="68" Track="0" Value="705" />
+        <Parameter Name="Pan feel" Group="1" Index="69" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>Every fourth bar the sound winds down to a stop over the last 700 ms, stays silent for the bar line, and spins back up over 350 ms.</Comment>
@@ -433,6 +458,11 @@
         <Parameter Name="Note picks slice" Group="1" Index="62" Track="0" Value="0" />
         <Parameter Name="Mix" Group="1" Index="63" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="64" Track="0" Value="500" />
+        <Parameter Name="Stop feel" Group="1" Index="65" Track="0" Value="0" />
+        <Parameter Name="Start feel" Group="1" Index="66" Track="0" Value="0" />
+        <Parameter Name="Gate feel" Group="1" Index="67" Track="0" Value="0" />
+        <Parameter Name="Gate Hz" Group="1" Index="68" Track="0" Value="705" />
+        <Parameter Name="Pan feel" Group="1" Index="69" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>A sixteen-step eighth-note gate that pumps the whole sound: accented beats, open off-beats and gaps between, with a fast attack and a short release.</Comment>
@@ -506,6 +536,11 @@
         <Parameter Name="Note picks slice" Group="1" Index="62" Track="0" Value="0" />
         <Parameter Name="Mix" Group="1" Index="63" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="64" Track="0" Value="500" />
+        <Parameter Name="Stop feel" Group="1" Index="65" Track="0" Value="0" />
+        <Parameter Name="Start feel" Group="1" Index="66" Track="0" Value="0" />
+        <Parameter Name="Gate feel" Group="1" Index="67" Track="0" Value="0" />
+        <Parameter Name="Gate Hz" Group="1" Index="68" Track="0" Value="705" />
+        <Parameter Name="Pan feel" Group="1" Index="69" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>The sound swings from the far left to the far right and back once every bar, locked to the song.</Comment>
@@ -579,6 +614,11 @@
         <Parameter Name="Note picks slice" Group="1" Index="62" Track="0" Value="0" />
         <Parameter Name="Mix" Group="1" Index="63" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="64" Track="0" Value="500" />
+        <Parameter Name="Stop feel" Group="1" Index="65" Track="0" Value="0" />
+        <Parameter Name="Start feel" Group="1" Index="66" Track="0" Value="0" />
+        <Parameter Name="Gate feel" Group="1" Index="67" Track="0" Value="0" />
+        <Parameter Name="Gate Hz" Group="1" Index="68" Track="0" Value="705" />
+        <Parameter Name="Pan feel" Group="1" Index="69" Track="0" Value="0" />
       </Parameters>
       <Attributes />
       <Comment>A busy, human chop: random sixteenth loops at the end of every bar (they come and go, the same way each play), a soft sixteenth gate with accents and a gentle triangle pan.</Comment>

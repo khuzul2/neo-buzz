@@ -23,7 +23,7 @@ Path: the response is shaped (`Length` trim, `Reverse`, `Low cut`, `High cut`, `
 |---|---|---|
 | Room | Chamber | rooms are in order of size; Wave uses the slot in `Wave` |
 | Wave | 1 | the slot (1-200) when `Room` is Wave; an empty slot plays the hall and says so |
-| Pre-delay | 20 ms | keeps the attack dry; 60000 / BPM x the beat fraction |
+| Pre-delay | 20 ms | keeps the attack dry; `Pre-delay sync` `1/16` (or `1/16 dotted`, with `Pre-delay feel`) follows the tempo and is held at 250 ms, Free uses this value |
 | Length | 100 % | shorter cuts the tail with a fade (a tighter room) |
 | Low cut | 150 Hz | keeps the return from muddying the bass; the lowest setting is off |
 | High cut | 9 kHz | darker and farther; the highest setting is off |
@@ -40,6 +40,7 @@ Path: the response is shaped (`Length` trim, `Reverse`, `Low cut`, `High cut`, `
 
 - With `Room` on Wave the song saves the wave, not the machine: the slot must hold a wave. Loading a wave or moving `Pre-delay`, `Length`, the cuts, `Width` or `Reverse` builds a new response (up to about a second for a long one): the old one plays until the new one is crossfaded in.
 - `Reverse` plays the whole response backwards from the trimmed end, so it needs a long `Length`; the tail comes before the sound it follows.
+- A synced `Pre-delay` rebuilds the response when the tempo or the Feel moves (the old one is crossfaded out); a longer time than 250 ms is held.
 - A response longer than 10 s is cut; very long waves cost more CPU (about one percent of a core for 4 s of stereo).
 - A response is mono-compatible only at `Width` 0; check long tails in mono.
 - Several long reverbs on sends add up: filter each return with `Low cut` and `High cut`.

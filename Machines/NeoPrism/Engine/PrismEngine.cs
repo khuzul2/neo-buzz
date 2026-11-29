@@ -242,7 +242,9 @@ namespace NeoBuzz.Prism
 
         // ------------------------------------------------------------------------------------------------ settings
 
-        static readonly double[] SyncBeats = { 0, 0.25, 0.5, 1, 2, 4, 8 };
+        /// <summary>The beats of each Scramble sync entry and each Delay sync entry, read from the lists' names (Free: 0); the old entries keep their values.</summary>
+        static readonly double[] SyncBeats = TempoSync.BeatsTable(Params.Table[P.ScrSync].Names);
+        static readonly double[] DelBeats = TempoSync.BeatsTable(Params.Table[P.DelSync].Names);
 
         void ReadSettings(ParamValues v)
         {
@@ -256,7 +258,7 @@ namespace NeoBuzz.Prism
             s.ScrSeed = (int)Math.Round(v.Value(P.ScrSeed));
             int sync = v.Choice(P.ScrSync);
             if (sync == 0) { s.ScrHz = v.Value(P.ScrRate); s.ScrBeats = 0; }
-            else { s.ScrHz = 0; s.ScrBeats = SyncBeats[sync]; }
+            else { s.ScrHz = 0; s.ScrBeats = TempoSync.Beats(SyncBeats[sync], v.Choice(P.ScrFeel)); }
             s.Hold = v.F(P.Hold);
             s.BlurOn = v.On(P.BlurOn);
             s.BlurSeconds = v.Value(P.BlurTime) / 1000.0;
@@ -266,7 +268,7 @@ namespace NeoBuzz.Prism
             int ds = v.Choice(P.DelSync);
             if (ds > 0)
             {
-                double unit = SyncBeats[ds] * spb / rate;       // a note's length in seconds
+                double unit = TempoSync.Beats(DelBeats[ds], v.Choice(P.DelFeel)) * spb / rate;       // a note's length in seconds
                 low = Math.Round(low / unit) * unit;
                 high = Math.Round(high / unit) * unit;
             }

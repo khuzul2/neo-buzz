@@ -180,7 +180,9 @@ namespace NeoBuzz.Fm6
         public const int O6RateSc = 169;
         public const int O6AmpSens = 170;
         public const int O6VelSens = 171;
-        public const int Count = 172;
+        public const int LfoTime = 172;
+        public const int LfoFeel = 173;
+        public const int Count = 174;
     }
 
     internal static class Params
@@ -362,6 +364,8 @@ namespace NeoBuzz.Fm6
             new ParamDef(P.O6RateSc, "O6RateSc", "Op6 rate sc", 0, 7, 0, MapKind.Int, a: 0, b: 0, group: "Operator 6", description: "Envelopes run faster for higher notes", how: "Makes the envelope of operator 6 run faster for higher notes, from 0 to 7.", sound: "Higher notes decay sooner, as they do on a plucked or struck instrument."),
             new ParamDef(P.O6AmpSens, "O6AmpSens", "Op6 amp sens", 0, 3, 0, MapKind.Int, a: 0, b: 0, group: "Operator 6", description: "How much LFO / wheel / aftertouch amplitude modulation applies", how: "Sets how much LFO, wheel and aftertouch amplitude modulation reaches operator 6, from 0 to 3.", sound: "Higher values let tremolo shape this operator, and zero leaves it steady."),
             new ParamDef(P.O6VelSens, "O6VelSens", "Op6 vel sens", 0, 7, 0, MapKind.Int, a: 0, b: 0, group: "Operator 6", description: "How much velocity changes the level", how: "Sets how much note velocity changes the level of operator 6, from 0 to 7.", sound: "Higher values make hard playing brighter or louder, depending on whether it is a modulator or a carrier."),
+            new ParamDef(P.LfoTime, "LfoTime", "LFO time", 0, 10, 0, MapKind.Enum, names: new[] { "Free", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64" }, group: "LFO", description: "One LFO cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the LFO speed (0 to 99)", how: "Locks one LFO cycle to a length of the song's tempo, from 8 bars down to 1/64; Free uses the LFO speed (0 to 99).", sound: "A synced LFO sweeps in time with the music: vibrato and tremolo that land on the beat."),
+            new ParamDef(P.LfoFeel, "LfoFeel", "LFO feel", 0, 3, 0, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "LFO", description: "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with LFO time", how: "Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.", sound: "Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat."),
         };
     }
 }

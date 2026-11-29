@@ -90,25 +90,50 @@ namespace NeoBuzz.Space
     /// <summary>Everything that decides the response: the raw values of the parameters that shape it and the wave's version.</summary>
     internal readonly struct SpaceKey : IEquatable<SpaceKey>
     {
+        // PreDelay is the free pre-delay (0 while a sync is on: then the sync, its Feel and the tempo are what shape the response).
         public readonly int Rate, Room, Slot, WaveVersion, PreDelay, Length, LowCut, HighCut, Width, Reverse;
+        /// <summary>Pre-delay sync and its Feel (SYN1c); with a sync on, the song's tempo too (it shapes the response then), else 0.</summary>
+        public readonly int PreSync, PreFeel;
+        public readonly double PreBpm;
 
-        public SpaceKey(int rate, int room, int slot, int waveVersion, int[] v)
+        public SpaceKey(int rate, int room, int slot, int waveVersion, int[] v, double bpm = 0)
         {
             Rate = rate; Room = room; Slot = slot; WaveVersion = waveVersion;
-            PreDelay = v[P.PreDelay]; Length = v[P.Length]; LowCut = v[P.LowCut]; HighCut = v[P.HighCut]; Width = v[P.Width]; Reverse = v[P.Reverse];
+            PreDelay = v[P.PreSync] > 0 ? 0 : v[P.PreDelay]; Length = v[P.Length]; LowCut = v[P.LowCut]; HighCut = v[P.HighCut]; Width = v[P.Width]; Reverse = v[P.Reverse];
+            PreSync = v[P.PreSync]; PreFeel = v[P.PreFeel];
+            PreBpm = PreSync > 0 ? bpm : 0;
         }
 
         public bool Equals(SpaceKey o) => Rate == o.Rate && Room == o.Room && Slot == o.Slot && WaveVersion == o.WaveVersion && PreDelay == o.PreDelay
-            && Length == o.Length && LowCut == o.LowCut && HighCut == o.HighCut && Width == o.Width && Reverse == o.Reverse;
+            && Length == o.Length && LowCut == o.LowCut && HighCut == o.HighCut && Width == o.Width && Reverse == o.Reverse
+            && PreSync == o.PreSync && PreFeel == o.PreFeel && PreBpm == o.PreBpm;
 
         public override bool Equals(object o) => o is SpaceKey k && Equals(k);
 
-        public override int GetHashCode() => HashCode.Combine(Rate, Room, Slot, WaveVersion, PreDelay, Length, HashCode.Combine(LowCut, HighCut, Width, Reverse));
+        public override int GetHashCode() => HashCode.Combine(Rate, Room, Slot, WaveVersion, PreDelay, Length, HashCode.Combine(LowCut, HighCut, Width, Reverse, PreSync, PreFeel, PreBpm));
     }
 
     internal sealed class SpaceEngine
     {
         public const int MaxBlock = 256;
+
+        /// <summary>The longest pre-delay, ms (Pre-delay's own top): a longer synced one is held here.</summary>
+        public const double MaxPreDelayMs = 250.0;
+
+        /// <summary>The length in beats of each entry of Pre-delay sync (Free: 0), read from the list's names (TempoSync, SYN1c).</summary>
+        internal static readonly double[] PreBeats = TempoSync.BeatsTable(Params.Table[P.PreSync].Names);
+
+        /// <summary>The pre-delay in ms: <paramref name="freeMs"/> while Free, else the length the sync and Feel name at <paramref name="bpm"/>, held at 250 ms.</summary>
+        internal static double PreDelayMs(int sync, int feel, double bpm, double freeMs)
+        {
+            if (sync <= 0) return freeMs;
+            double ms = TempoSync.Seconds(TempoSync.Beats(PreBeats[Math.Min(sync, PreBeats.Length - 1)], feel), bpm) * 1000.0;
+            return Math.Min(ms, MaxPreDelayMs);
+        }
+
+        double bpm = 120;
+        /// <summary>The song's tempo in beats per minute (a synced pre-delay is part of the response, so a new tempo makes a new response and fades to it).</summary>
+        public double Tempo { get => bpm; set => bpm = value > 0 ? value : 120; }
 
         /// <summary>Samples of delay the host compensates: none (see the file's header).</summary>
         public const int Latency = 0;
@@ -260,7 +285,7 @@ namespace NeoBuzz.Space
                 }
             }
             else waves?.Want(0);
-            var key = new SpaceKey(rate, room, slot, version, v);
+            var key = new SpaceKey(rate, room, slot, version, v, bpm);
             if (haveWanted && key.Equals(wanted))
             {
                 status = fell ? SpaceStatus.WaveMissing : (Volatile.Read(ref state) == 0 && current != null && current.Key.Equals(key) ? SpaceStatus.Ready : SpaceStatus.Preparing);
@@ -296,7 +321,7 @@ namespace NeoBuzz.Space
                 }
                 var s = new SpaceSettings
                 {
-                    PreDelayMs = d[P.PreDelay].Value(key.PreDelay),
+                    PreDelayMs = PreDelayMs(key.PreSync, key.PreFeel, key.PreBpm, d[P.PreDelay].Value(key.PreDelay)),
                     LengthPercent = d[P.Length].Value(key.Length),
                     LowCutHz = d[P.LowCut].Value(key.LowCut),
                     HighCutHz = d[P.HighCut].Value(key.HighCut),

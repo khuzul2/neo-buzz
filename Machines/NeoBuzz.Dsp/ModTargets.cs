@@ -15,7 +15,7 @@ namespace NeoBuzz.Dsp
     /// <summary>Choice lists that grew after songs saved modulator depths on them, by machine and parameter name, with their old last choice.</summary>
     internal static class LegacyChoiceSpans
     {
-        /// <summary>SYN1 (tempo sync): the Sync, Rate and Feel lists that gained 1/64, bars and Quintuplet at their end, with their old last choice.</summary>
+        /// <summary>SYN1 (tempo sync): the Sync, Rate and Feel lists that gained 1/64, bars, Free and Quintuplet at their end (SYN1a, SYN1b), with their old last choice.</summary>
         public static readonly (string Machine, string Parameter, int OldMax)[] SyncPins =
         {
             ("Neo Delay", "Sync", 8),
@@ -30,6 +30,27 @@ namespace NeoBuzz.Dsp
             ("Neo Notes", "Fixed feel", 2),
             ("Neo Notes", "Echo rate", 6),
             ("Neo Notes", "Echo feel", 2),
+            // SYN1b
+            ("Neo Step", "Rate", 8),
+            ("Neo Chip", "Env sync", 11),
+            ("Neo Chip", "Arp sync", 6),
+            ("Neo Chop", "Slice feel", 2),
+            ("Neo Chop", "Grid feel", 2),
+            ("Neo Chop", "Retrigger feel", 2),
+            ("Neo Chop", "Stop sync", 5),
+            ("Neo Chop", "Start sync", 5),
+            ("Neo Chop", "Gate rate", 4),
+            ("Neo Chop", "Pan sync", 8),
+            ("Neo Prism", "Scramble sync", 6),
+            ("Neo Prism", "Delay sync", 4),
+            ("Dye Essence", "LFO1 sync", 11),
+            ("Dye Essence", "LFO2 sync", 11),
+            ("Dye Essence", "LFO3 sync", 11),
+            ("Dye Essence", "LFO4 sync", 11),
+            ("Dye Essence", "Arp rate", 5),
+            ("Dye Essence", "Arp feel", 2),
+            ("Dye Essence", "Seq rate", 5),
+            ("Dye Essence", "Seq feel", 2),
             ("Neo Poly", "LFO1 sync", 11),
             ("Neo Poly", "LFO2 sync", 11),
             ("Neo Wave", "LFO1 sync", 11),

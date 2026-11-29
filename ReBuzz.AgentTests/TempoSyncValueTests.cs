@@ -90,6 +90,7 @@ namespace ReBuzz.AgentTests
             {
                 ["NeoDelay"] = 1, ["NeoLfo"] = 1, ["NeoRandom"] = 1, ["NeoArp"] = 1, ["NeoPulse"] = 1, ["NeoMutate"] = 1, ["NeoNotes"] = 2,
                 ["NeoPoly"] = 2, ["NeoWave"] = 2, ["NeoEnsemble"] = 1, ["NeoFilter"] = 1,
+                ["NeoKeys"] = 1, ["NeoMallet"] = 1, ["NeoFm6"] = 1, ["NeoVerb"] = 1, ["NeoSpace"] = 1,
             };
             foreach (var (folder, count) in want)
             {
@@ -105,6 +106,31 @@ namespace ReBuzz.AgentTests
                     var feel = manifest.Parameters.Single(p => p.Name == t.Feel);
                     Assert.That(feel.Mapping.Names, Is.EqualTo(new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }), folder + ": the Feel's words");
                 }
+            }
+        }
+
+        // SYN1c: Neo Keys, Neo Mallet, Neo FM6, Neo Verb and Neo Space each say a timing in the agent's words, read from the real manifest.
+        [Test]
+        public void TheAgentsWordsWorkForEveryTimingSyn1cAdded()
+        {
+            string root = AppContext.BaseDirectory;
+            while (root != null && !Directory.Exists(Path.Combine(root, "Machines", "NeoLfo"))) root = Path.GetDirectoryName(root);
+            foreach (string folder in new[] { "NeoKeys", "NeoMallet", "NeoFm6", "NeoVerb", "NeoSpace" })
+            {
+                var manifest = MachineManifest.Load(Directory.GetFiles(Path.Combine(root!, "Machines", folder), "*.machine.json").Single())!;
+                var t = manifest.Timings.Single();
+                var ps = manifest.Parameters.ToList();
+                var dp = ps.Single(p => p.Name == t.Division); var fp = ps.Single(p => p.Name == t.Feel);
+                var d = Enum(dp.Name, ps.IndexOf(dp), dp.Mapping.Names.ToArray()); var f = Enum(fp.Name, ps.IndexOf(fp), fp.Mapping.Names.ToArray());
+                Assert.That(d.Mapping.Names[0], Is.EqualTo("Free"), folder);
+                Assert.That(Say(d, f, "1/8 dotted"), Is.EqualTo((7, (int?)1)), folder);
+                Assert.That(Say(d, f, "1/16 quintuplet"), Is.EqualTo((8, (int?)3)), folder);
+                Assert.That(Say(d, f, "1 bar triplet"), Is.EqualTo((4, (int?)2)), folder);
+                Assert.That(Say(d, f, "1/8"), Is.EqualTo((7, (int?)null)), folder);
+                Assert.That(Say(d, f, "1_bar"), Is.EqualTo((4, (int?)null)), folder);
+                Assert.That(Say(d, f, "Free"), Is.EqualTo((0, (int?)null)), folder);
+                Assert.That(V.ResolveTiming(d, f, JsonValue.Create("raw:3"), 0, out int? none), Is.EqualTo(3), folder);
+                Assert.That(none, Is.Null, folder);
             }
         }
     }
