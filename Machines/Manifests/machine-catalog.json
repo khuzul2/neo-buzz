@@ -684,6 +684,18 @@
    "note_in": true,
    "note_out": true
   },
+  "Neo Mutate": {
+   "category": "Control",
+   "tags": [
+    "midi",
+    "notes",
+    "rhythmic",
+    "sequencer",
+    "tempo-sync"
+   ],
+   "use_for": "A looping melody that changes bit by bit: a shift register of 2 to 16 steps, held to a key and scale; lock a riff or let it drift, mutate or keep it. Drives any synth on a note wire.",
+   "note_out": true
+  },
   "Neo Notes": {
    "category": "Control",
    "tags": [

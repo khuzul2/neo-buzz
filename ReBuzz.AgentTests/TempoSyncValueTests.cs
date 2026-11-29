@@ -88,7 +88,7 @@ namespace ReBuzz.AgentTests
             Assert.That(root, Is.Not.Null, "the repository");
             var want = new Dictionary<string, int>
             {
-                ["NeoDelay"] = 1, ["NeoLfo"] = 1, ["NeoRandom"] = 1, ["NeoArp"] = 1, ["NeoPulse"] = 1, ["NeoNotes"] = 2,
+                ["NeoDelay"] = 1, ["NeoLfo"] = 1, ["NeoRandom"] = 1, ["NeoArp"] = 1, ["NeoPulse"] = 1, ["NeoMutate"] = 1, ["NeoNotes"] = 2,
                 ["NeoPoly"] = 2, ["NeoWave"] = 2, ["NeoEnsemble"] = 1, ["NeoFilter"] = 1,
                 ["NeoKeys"] = 1, ["NeoMallet"] = 1, ["NeoFm6"] = 1, ["NeoVerb"] = 1, ["NeoSpace"] = 1,
             };
