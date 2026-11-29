@@ -351,6 +351,72 @@ namespace NeoBuzz.MachineTests
             }
         }
 
+        /// <summary>A loop of a kick on every beat (60 Hz, 180 ms) and a hat on every sixteenth (offbeats a fifth of a step late): the hat 1/4 beat after each kick sits in the kick's shadow.</summary>
+        static float[] KickAndHats(double bpm, int bars, out int length)
+        {
+            double stepSamples = 60.0 / bpm * Rate / 4;
+            length = (int)Math.Round(stepSamples * 16 * bars);
+            var x = new float[length + 8000];
+            var rnd = new Random(11);
+            var hat = new float[1800];
+            double w1 = 0, w2 = 0;
+            for (int i = 0; i < hat.Length; i++)
+            {
+                double w = rnd.NextDouble() * 2 - 1;
+                double d = w - 2 * w1 + w2;                      // a second difference: the noise's top
+                w2 = w1; w1 = w;
+                hat[i] = (float)(d * 0.25 * Math.Exp(-i / 350.0));
+            }
+            for (int s = 0; s < 16 * bars; s++)
+            {
+                int start = (int)Math.Round((s + ((s & 1) == 1 ? 0.2 : 0)) * stepSamples);
+                for (int i = 0; i < hat.Length && start + i < x.Length; i++) x[start + i] += hat[i] * (s % 4 == 0 ? 1f : 0.8f);
+                if (s % 4 == 0)
+                    for (int i = 0; i < 8600 && start + i < x.Length; i++)
+                        x[start + i] += (float)(0.9 * Math.Sin(2 * Math.PI * 60 * i / Rate) * Math.Exp(-i / 2200.0));
+            }
+            return x;
+        }
+
+        /// <summary>The steps (of a 16-step bar, taken over all its bars) whose offset is within 2 ms of the known one: the offbeats a fifth late, the others on the line.</summary>
+        static int StepsFound(GrooveTemplate t, double bpm)
+        {
+            double stepMs = 60000.0 / bpm / 4;
+            int found = 0;
+            for (int s = 0; s < t.Steps; s++)
+            {
+                double wantMs = (s & 1) == 1 ? 0.2 * stepMs : 0;
+                if (Math.Abs(t.Offset[s] / 10000.0 * stepMs - wantMs) <= 2.0 && ((s & 1) == 0 || t.Offset[s] != 0)) found++;
+            }
+            return found;
+        }
+
+        [TestCase(90.0)]
+        [TestCase(120.0)]
+        [TestCase(174.0)]
+        public void Extract_HatsInTheShadowOfAKickOnEveryBeat_AreAllFound(double bpm)
+        {
+            var x = KickAndHats(bpm, 2, out int length);
+            var before = GrooveAnalysis.FromLoop(x, length, Rate, 1, 0, 1, out string why0, highBand: false);
+            var after = GrooveAnalysis.FromLoop(x, length, Rate, 1, 0, 1, out string why);
+            Assert.That(after, Is.Not.Null, why);
+            int nb = before == null ? 0 : StepsFound(before, bpm), na = StepsFound(after, bpm);
+            TestContext.Out.WriteLine($"kick + hats at {bpm} BPM: steps found full band only {nb} of {after.Steps}, with the high band {na} of {after.Steps}");
+            Assert.That(na, Is.EqualTo(after.Steps), $"every step has a hit and is read within 2 ms of its offset at {bpm} BPM (the full band alone found {nb} of {after.Steps})");
+        }
+
+        [Test]
+        public void Extract_ThePacksSwungDrumLoop_FindsEveryOffbeatWithinTwoMilliseconds()
+        {
+            var x = NeoGroovePack.SourceLoop(out int length);                        // 120 BPM, 2 bars, hats on every sixteenth, kicks on steps 0, 8, 10
+            var before = GrooveAnalysis.FromLoop(x, length, Rate, 1, 0, 1, out _, highBand: false);
+            var after = GrooveAnalysis.FromLoop(x, length, Rate, 1, 0, 1, out string why);
+            Assert.That(after, Is.Not.Null, why);
+            int nb = before == null ? 0 : StepsFound(before, 120), na = StepsFound(after, 120);
+            TestContext.Out.WriteLine($"the pack's loop: steps found full band only {nb} of {after.Steps}, with the high band {na} of {after.Steps}");
+            Assert.That(na, Is.EqualTo(after.Steps), $"all {after.Steps} steps found (the full band alone found {nb})");
+        }
+
         [Test]
         public void Extract_SilenceGivesNoTemplate()
         {

@@ -263,11 +263,16 @@ namespace NeoBuzz.MachineTests
             log.AppendLine(string.Format(inv, "| {0} | (from a wave) | The first 7 s are the source: a Neo Drums loop of our own with a strong swing (60 % - the offbeat sixteenths a fifth of a step late - and accents). Then 8 s of the straight line through Neo Groove reading that loop: its swing and accents on the hats and the kick. | {1:0.0} dBFS | {2:0.0} dBFS | {3} |", fromWave, wp, wr, ClickDetector.Find(Mono(fl, fr)).Count));
             log.AppendLine();
             log.AppendLine("The template taken from the loop (offset in % of a step, level in dB): " + string.Join(" ", Enumerable.Range(0, template.Steps).Select(i => string.Format(inv, "{0:0}/{1:0.0}", template.Offset[i] / 100.0, template.Level[i] / 100.0))));
+            // Steps found: every step of the loop has a hat; a step with no hit reads 0/0.0. The offbeats the full band alone misses are the hats right after a kick (steps 1, 9 and 11 of each bar).
+            var fullBandOnly = GrooveAnalysis.FromLoop(loop, loopLen, Rate, 1, 0, 1, out _, highBand: false);
+            int Found(GrooveTemplate t) => Enumerable.Range(0, t.Steps).Count(i => Math.Abs(t.Offset[i] / 10000.0 * 6000 - ((i & 1) == 1 ? 0.2 * 6000 : 0)) <= 96 && ((i & 1) == 0 || t.Offset[i] != 0));
+            log.AppendLine();
+            log.AppendLine(string.Format(inv, "Steps found within 2 ms of their known offset: {0} of {1} (the full band alone found {2} of {1}: the hats right after a kick, steps 1, 9 and 11 of each bar, were hidden by the kick and now are found in the band above 5 kHz).", Found(template), template.Steps, Found(fullBandOnly)));
             File.WriteAllText(Path.Combine(dir, "README.md"), log.ToString());
         }
 
         /// <summary>7 s of Neo Drums of our own with a strong swing: two bars of a hat on every sixteenth (the offbeats a fifth of a step late, accented on the beats) and a kick, repeated.</summary>
-        static float[] SourceLoop(out int length)
+        internal static float[] SourceLoop(out int length)
         {
             length = (int)(Spb * 8);                    // 2 bars of 4 beats
             var e = new NeoBuzz.Drums.DrumsEngine(Values(NeoBuzz.Drums.Params.Table, PresetValuesOf("Neo Drums", "Classic — Punchy Kit")));

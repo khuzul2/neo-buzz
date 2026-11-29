@@ -94,7 +94,7 @@ namespace NeoBuzz.Dsp
         /// The groove of a steady loop: the audio holds <paramref name="barsChoice"/>'s number of bars (the downbeat at its first sample), so the grid is the audio's length
         /// divided into the template's steps. Null and a reason when no groove is found.
         /// </summary>
-        public static GrooveTemplate FromLoop(float[] x, int count, int rate, int grid, int feel, int barsChoice, out string reason)
+        public static GrooveTemplate FromLoop(float[] x, int count, int rate, int grid, int feel, int barsChoice, out string reason, bool highBand = true)
         {
             reason = null;
             if (x == null || count < rate / 4) { reason = "the wave is too short"; return null; }
@@ -106,7 +106,7 @@ namespace NeoBuzz.Dsp
             var padded = new float[pre + count];
             Array.Copy(x, count - pre, padded, 0, pre);
             Array.Copy(x, 0, padded, pre, count);
-            var hits = Onsets(padded, padded.Length, rate, t => (t - pre) * perSample, pre);
+            var hits = Onsets(padded, padded.Length, rate, t => (t - pre) * perSample, pre, highBand);
             return Fold(hits, grid, feel, barsChoice, steps, out reason);
         }
 
@@ -140,31 +140,83 @@ namespace NeoBuzz.Dsp
             return Fold(hits, grid, feel, barsChoice, steps, out reason);
         }
 
-        static List<Hit> Onsets(float[] x, int count, int rate, Func<double, double> toStep, long skipBefore = 0)
+        /// <summary>The high band's corner, Hz: a hat or the top of a snare sits above it, a kick's body doesn't.</summary>
+        const double HighBandHz = 5000;
+
+        /// <summary>A high-band hit this close to a full-band one, seconds, is the same hit.</summary>
+        const double SameHitSeconds = 0.012;
+
+        /// <summary>
+        /// The hits of the audio, found in two bands. The full band finds the loud hits, and a loud onset masks the detector for a while after it, so a hat 150 ms after a kick is
+        /// missed; the same detector on the audio above <see cref="HighBandHz"/> (the kick's body is gone from it) finds those. A high-band hit counts when no full-band hit is
+        /// within <see cref="SameHitSeconds"/> of it; its level is the full band's, as every level is.
+        /// </summary>
+        static List<Hit> Onsets(float[] x, int count, int rate, Func<double, double> toStep, long skipBefore = 0, bool highBand = true)
         {
             int max = Math.Min(count, (int)(MaxSeconds * rate));
+            var full = Detect(x, max, rate);
+            var high = highBand ? Detect(HighPass(x, max, rate), max, rate) : new List<long>();
+            long near = (long)(SameHitSeconds * rate);
+            var at = new List<long>(full.Count + high.Count);
+            at.AddRange(full);
+            int f = 0;
+            foreach (long h in high)
+            {
+                while (f < full.Count && full[f] < h - near) f++;
+                bool same = f < full.Count && full[f] <= h + near;
+                if (!same) at.Add(h);
+            }
+            at.Sort();
+            var hits = new List<Hit>(at.Count);
+            for (int i = 0; i < at.Count; i++)
+            {
+                long a = at[i];
+                if (a >= max || a < skipBefore) continue;
+                // The level: the RMS from a millisecond before the onset to 16 ms after it, or half way to the next onset when that is sooner. A window this wide doesn't
+                // depend on the sample the onset was placed at, as the detector's 12 ms after it does.
+                long next = i + 1 < at.Count ? at[i + 1] : max;
+                long from = Math.Max(0, a - rate / 1000), to = Math.Min(max, a + Math.Min(rate * 16 / 1000, Math.Max(rate / 1000, (next - a) / 2)));
+                double sum = 0;
+                for (long k = from; k < to; k++) sum += (double)x[k] * x[k];
+                double ms = to > from ? sum / (to - from) : 0;
+                float db = ms > 1e-12 ? (float)(10 * PortableMath.Log10(ms)) : -120f;
+                hits.Add(new Hit { Pos = toStep(a), Db = db });
+            }
+            return hits;
+        }
+
+        /// <summary>The onset positions (samples) the shared detector finds in the first <paramref name="max"/> samples, in order.</summary>
+        static List<long> Detect(float[] x, int max, int rate)
+        {
             var det = new OnsetDetector(rate);
             var events = new OnsetEvent[det.MaxEvents(max) + 8];
             int n = det.Process(x, 0, max, events, 0);
             // The detector reports a hit a hop late: feed it silence to finish the last one.
             var tail = new float[det.FrameSize * 2];
             if (n < events.Length - det.MaxEvents(tail.Length)) n += det.Process(tail, 0, tail.Length, events, n);
-            var hits = new List<Hit>(n);
-            for (int i = 0; i < n; i++)
+            var list = new List<long>(n);
+            for (int i = 0; i < n; i++) list.Add(events[i].Sample);
+            list.Sort();
+            return list;
+        }
+
+        /// <summary>A copy of the first <paramref name="max"/> samples above <see cref="HighBandHz"/>: two second-order Butterworth high-passes in a row (24 dB per octave).</summary>
+        static float[] HighPass(float[] x, int max, int rate)
+        {
+            double w = 2 * Math.PI * HighBandHz / rate, cs = Math.Cos(w), al = Math.Sin(w) / Math.Sqrt(2);
+            double a0 = 1 + al, b0 = (1 + cs) / 2 / a0, b1 = -(1 + cs) / a0, b2 = b0, a1 = -2 * cs / a0, a2 = (1 - al) / a0;
+            var y = new float[max];
+            double x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, v1 = 0, v2 = 0;
+            for (int i = 0; i < max; i++)
             {
-                long at = events[i].Sample;
-                if (at >= max || at < skipBefore) continue;
-                // The level: the RMS from a millisecond before the onset to 16 ms after it, or half way to the next onset when that is sooner. A window this wide doesn't
-                // depend on the sample the onset was placed at, as the detector's 12 ms after it does.
-                long next = i + 1 < n ? events[i + 1].Sample : max;
-                long from = Math.Max(0, at - rate / 1000), to = Math.Min(max, at + Math.Min(rate * 16 / 1000, Math.Max(rate / 1000, (next - at) / 2)));
-                double sum = 0;
-                for (long k = from; k < to; k++) sum += (double)x[k] * x[k];
-                double ms = to > from ? sum / (to - from) : 0;
-                float db = ms > 1e-12 ? (float)(10 * PortableMath.Log10(ms)) : -120f;
-                hits.Add(new Hit { Pos = toStep(at), Db = db });
+                double xi = x[i];
+                double yi = b0 * xi + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+                x2 = x1; x1 = xi; y2 = y1; y1 = yi;
+                double vi = b0 * yi + b1 * u1 + b2 * u2 - a1 * v1 - a2 * v2;
+                u2 = u1; u1 = yi; v2 = v1; v1 = vi;
+                y[i] = (float)vi;
             }
-            return hits;
+            return y;
         }
 
         static GrooveTemplate Fold(List<Hit> hits, int grid, int feel, int barsChoice, int steps, out string reason)
