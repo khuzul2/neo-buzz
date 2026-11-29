@@ -86,6 +86,8 @@ CI checks that every generated file is up to date (`--all --check` on both gener
 | Page | What it covers |
 |---|---|
 | [tutorial.md](tutorial.md) | Build a tremolo effect step by step: parameters, engine, Mix and Amount, presets, editor, entries, tests. |
+| [outputs.md](outputs.md) | A machine with several outputs: `OutputCount`, `[NeoOutputs]` names, how the studio routes them. |
+| [inputs.md](inputs.md) | A generator that takes audio: `Generator = true` with `InputCount`, how its `Work` reads the input, how the studio wires it. |
 | [params.md](params.md) | The `Params.def` syntax (every map kind, enums, switches, groups, how and sound lines, track parameters, appending) and the `Presets.txt` syntax. |
 | [editor.md](editor.md) | The editor kit: controls, binding, theming, the gallery. |
 | [tempo-sync.md](tempo-sync.md) | Every musical timing: Free, or Sync from 8 bars to 1/64 with a Feel (Straight, Dotted, Triplet, Quintuplet): the parameters, `TempoSync`, the shared control and the agent's words. |

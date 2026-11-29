@@ -212,7 +212,7 @@ namespace ReBuzz.Studio.Tests
         }
 
         /// <summary>GuardPolicy: a read that allocated is made again (up to 3 in all); the first that allocated nothing wins, else the last.</summary>
-        static Cost Measured(Func<Cost> read)
+        internal static Cost Measured(Func<Cost> read)
         {
             Cost cost = null;
             for (int attempt = 0; attempt < NeoBuzz.TestSupport.GuardPolicy.Attempts; attempt++)
