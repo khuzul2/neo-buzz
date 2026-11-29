@@ -275,6 +275,95 @@ namespace NeoBuzz.MachineTests
 
         static string Json(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
+        /// <summary>The mean of the 10 ms levels (dB, power of both channels) from <paramref name="a"/> to <paramref name="b"/>, a level under -80 dB counting as -80.</summary>
+        internal static double MeanLevel(float[] l, float[] r, int a, int b)
+        {
+            int w = Rate / 100; double sum = 0; int count = 0;
+            for (int at = a; at + w <= b; at += w)
+            {
+                double sq = 0;
+                for (int i = 0; i < w; i++) sq += (double)l[at + i] * l[at + i] + (double)r[at + i] * r[at + i];
+                sum += Math.Max(-80.0, 10 * Math.Log10(sq / (2.0 * w) + 1e-30)); count++;
+            }
+            return sum / count;
+        }
+
+        /// <summary>A Live preset on a pad: the engine's own output (Drone on, no note held, Mix as the preset has it), from the start.</summary>
+        static (float[] L, float[] R) CloudOfPad(Dictionary<int, int> preset, float[] il, float[] ir)
+        {
+            var v = new ParamValues(NeoBuzz.Grain.Params.Table);
+            foreach (var kv in preset) v.Set(kv.Key, kv.Value);
+            var e = new NeoBuzz.Grain.GrainEngine(v);
+            e.SetSampleRate(Rate);
+            e.Playing = true;
+            return Run((l, r, n) => e.Process(l, r, n), (l, r, pos) => { int n = Math.Min(256, Length - pos); Array.Copy(il, pos, l, 0, n); Array.Copy(ir, pos, r, 0, n); return 0; }, pos => { });
+        }
+
+        [Test]
+        public void EveryLivePresetSitsWithin2DbOfThePadAndNeverHitsTheLimiter()
+        {
+            var (padL, padR) = PadPhrase(out _);
+            double dry = MeanLevel(padL, padR, 3 * Rate, Length);
+            var bad = new List<string>();
+            foreach (var p in PresetTests.AllPresets().Where(p => p.Machine == "Neo Grain" && p.Preset.StartsWith("Live —")))
+            {
+                var (wl, wr) = CloudOfPad(p.Values.Where(kv => kv.Key >= 0).ToDictionary(kv => kv.Key, kv => kv.Value), padL, padR);
+                double cloud = MeanLevel(wl, wr, 3 * Rate, Length);
+                double peak = 0; int hits = 0;
+                for (int i = 0; i < Length; i++) { double a = Math.Max(Math.Abs(wl[i]), Math.Abs(wr[i])); peak = Math.Max(peak, a); if (a > 0.7) hits++; }
+                TestContext.Out.WriteLine($"LEVEL {p.Preset}: mean 10 ms level {cloud:0.0} dB against the dry pad's {dry:0.0} dB ({cloud - dry:+0.0;-0.0} dB); peak {20 * Math.Log10(peak):0.0} dBFS; {hits} samples over the limiter's knee (0.7)");
+                if (Math.Abs(cloud - dry) > 2.0) bad.Add($"{p.Preset}: {cloud - dry:+0.0;-0.0} dB against the dry pad");
+                if (hits > 0) bad.Add($"{p.Preset}: {hits} samples reach the limiter's knee");
+            }
+            Assert.That(bad, Is.Empty, "each preset within 2 dB of the dry pad, no sample at the limiter's knee");
+        }
+
+        /// <summary>
+        /// How different a Live preset's cloud is from the input it is cut from: the pad goes through the preset at Mix 100 (the cloud alone, Drone on), the cloud is
+        /// lined up with the dry (the lag, within 200 frames, where they agree best), and the residual is the energy of (cloud - gain x dry) against the energy of the
+        /// dry, in dB, from 5 s on (the buffer is full). The gain is the one that fits best, so a plain change of level does not count as a difference; the plain
+        /// difference (gain 1) is given as well. The nearer to 0 dB, the less the cloud is anything but the input.
+        /// </summary>
+        internal static (double Fitted, double Plain, int Lag) CloudResidual(Dictionary<int, int> preset, float[] dl, float[] dr)
+        {
+            var v = new ParamValues(NeoBuzz.Grain.Params.Table);
+            foreach (var kv in preset) v.Set(kv.Key, kv.Value);
+            v.Set(NeoBuzz.Grain.P.Mix, 1000);
+            var e = new NeoBuzz.Grain.GrainEngine(v);
+            e.SetSampleRate(Rate);
+            e.Playing = true;
+            var (wl, wr) = Run((l, r, n) => e.Process(l, r, n), (l, r, pos) => { int n = Math.Min(256, Length - pos); Array.Copy(dl, pos, l, 0, n); Array.Copy(dr, pos, r, 0, n); return 0; }, pos => { });
+            int from = 5 * Rate, n2 = Length - from - 400;
+            double bestC = double.NegativeInfinity; int lag = 0;
+            for (int d = 0; d <= 200; d++)
+            {
+                double c = 0;
+                for (int i = from; i < from + Rate; i += 3) c += (double)wl[i + d] * dl[i] + (double)wr[i + d] * dr[i];
+                if (c > bestC) { bestC = c; lag = d; }
+            }
+            double wd = 0, dd = 0, ww = 0;
+            for (int i = from; i < from + n2; i++)
+            {
+                wd += (double)wl[i + lag] * dl[i] + (double)wr[i + lag] * dr[i];
+                dd += (double)dl[i] * dl[i] + (double)dr[i] * dr[i];
+                ww += (double)wl[i + lag] * wl[i + lag] + (double)wr[i + lag] * wr[i + lag];
+            }
+            double g = wd / dd;
+            double fitted = ww - 2 * g * wd + g * g * dd, plain = ww - 2 * wd + dd;
+            return (10 * Math.Log10(Math.Max(fitted, 1e-30) / dd), 10 * Math.Log10(Math.Max(plain, 1e-30) / dd), lag);
+        }
+
+        [Test, Explicit("measures how far a Live preset's cloud is from its input")]
+        public void MeasureTheCloudResidual()
+        {
+            var (padL, padR) = PadPhrase(out _);
+            foreach (var p in PresetTests.AllPresets().Where(p => p.Machine == "Neo Grain" && p.Preset.StartsWith("Live —")))
+            {
+                var (fitted, plain, lag) = CloudResidual(p.Values.Where(kv => kv.Key >= 0).ToDictionary(kv => kv.Key, kv => kv.Value), padL, padR);
+                TestContext.Out.WriteLine($"RESID {p.Preset}: cloud against the dry pad, residual {fitted:0.0} dB (best gain), {plain:0.0} dB (gain 1), lag {lag} frames");
+            }
+        }
+
         [Test, Explicit("writes the round 3 listening pack: set NEO_AI1D_PACK to an output folder")]
         public void WriteTheRoundThreeListeningPack()
         {
@@ -295,8 +384,8 @@ namespace NeoBuzz.MachineTests
             log.AppendLine();
             log.AppendLine($"Lowest 10 ms level of the pad phrase after 0.5 s: {LowestLevel(padL, Rate / 2):0.0} dBFS (no digital silence between its notes); of the keys phrase: {LowestLevel(keyL, Rate / 2):0.0} dBFS (the notes ring out).");
             log.AppendLine();
-            log.AppendLine("| File | Preset | Input | Peak | RMS dry 0-3 s / cloud 3 s on | Input onsets / output onsets (3 s on) | Clicks (detector) | One-sample jumps |");
-            log.AppendLine("|---|---|---|---|---|---|---|---|");
+            log.AppendLine("| File | Preset | Input | Peak | RMS dry 0-3 s / cloud 3 s on | Mean 10 ms level: input / cloud, 3 s on | Samples at the limiter's knee | Input onsets / output onsets (3 s on) | Clicks (detector) | One-sample jumps |");
+            log.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
             var takes = new[]
             {
                 ("Live — Soft Halo", "pad", "01-grain-soft-halo-pad.wav"),
@@ -325,6 +414,9 @@ namespace NeoBuzz.MachineTests
                     double w = Math.Clamp((i - intro) / (double)fade, 0, 1);
                     wl[i] = (float)((1 - w) * il[i] + w * wl[i]); wr[i] = (float)((1 - w) * ir[i] + w * wr[i]);
                 }
+                double meanIn = MeanLevel(il, ir, intro, Length), meanOut = MeanLevel(wl, wr, intro, Length);
+                int knee = 0;
+                for (int i = intro; i < Length; i++) if (Math.Max(Math.Abs(wl[i]), Math.Abs(wr[i])) > 0.7) knee++;
                 (wl, wr) = Level(wl, wr, -3);
                 var (sl, sr) = Level(il, ir, -3);
                 var (pk, rms) = Levels(wl, wr);
@@ -332,7 +424,7 @@ namespace NeoBuzz.MachineTests
                 int jumps = GrainTests.OneSampleJumps(wl, sl, ratio, shimmer ? 4.1 : 0.04).Count + GrainTests.OneSampleJumps(wr, sr, ratio, shimmer ? 4.1 : 0.04).Count; jumpsTotal += jumps;
                 int onIn = GrainTests.SmoothOnsets(sl.Skip(intro).ToArray()).Count, onOut = GrainTests.SmoothOnsets(wl.Skip(intro).ToArray()).Count;
                 WriteWav(Path.Combine(dir, file), wl, wr);
-                log.AppendLine($"| {file} | {preset} | {(pad ? "Neo Poly pad phrase alone" : "Neo Poly keys phrase alone")} | {pk:0.0} dBFS | {Db(wl, 0, intro):0.0} / {Db(wl, intro, Length):0.0} dBFS | {onIn} / {onOut} | {clicks} | {jumps} |");
+                log.AppendLine($"| {file} | {preset} | {(pad ? "Neo Poly pad phrase alone" : "Neo Poly keys phrase alone")} | {pk:0.0} dBFS | {Db(wl, 0, intro):0.0} / {Db(wl, intro, Length):0.0} dBFS | {meanIn:0.0} / {meanOut:0.0} dB ({meanOut - meanIn:+0.0;-0.0}) | {knee} | {onIn} / {onOut} | {clicks} | {jumps} |");
 
                 json.AppendLine($"  \"{file}\": [");
                 var ev = new List<(double T, string What)> { (0.0, "the input alone, dry (" + (pad ? "pad phrase" : "keys phrase") + ")") };
@@ -351,8 +443,8 @@ namespace NeoBuzz.MachineTests
             log.AppendLine();
             log.AppendLine("## The gates (unit tests, synthetic input: a plucked note, a legato note change, a held 200 Hz note with two overtones)");
             log.AppendLine();
-            log.AppendLine("| Preset | Pluck: onsets in the output | Held note: 10 ms level spread | Note change 200 to 300 Hz: old note falls within 150 ms | Within 50 ms of the input starting |");
-            log.AppendLine("|---|---|---|---|---|");
+            log.AppendLine("| Preset | Pluck: onsets in the output | Held note: 10 ms level spread | Note change 200 to 300 Hz: old note falls within 150 ms | Within 50 ms of the input starting | Held note, cloud alone: 10 ms level through Freeze on / off | Residual of the cloud (Mix 100) against the dry pad, best gain / gain 1 |");
+            log.AppendLine("|---|---|---|---|---|---|---|");
             int glen = Rate * 3;
             foreach (var p in PresetTests.AllPresets().Where(p => p.Machine == "Neo Grain" && p.Preset.StartsWith("Live —")))
             {
@@ -369,8 +461,12 @@ namespace NeoBuzz.MachineTests
                 for (int i = Rate / 2; i < start.Length; i++) start[i] = (float)(0.5 * Math.Sin(2 * Math.PI * 220 * i / Rate));
                 var first = GrainTests.Mono(GrainTests.PlayDrone(vals, start, start.Length));
                 double fp = 20 * Math.Log10(first.Skip(Rate / 2).Take(Rate / 20).Max(Math.Abs) + 1e-12);
-                log.AppendLine($"| {p.Preset} | {on} | {spread:0.00} dB | {before - after:0.0} dB | {fp:0.0} dBFS |");
+                var (fOn, fOff, _) = GrainTests.FreezeDeviation(vals);
+                var (resFit, resPlain, _) = CloudResidual(vals, padL, padR);
+                log.AppendLine($"| {p.Preset} | {on} | {spread:0.00} dB | {before - after:0.0} dB | {fp:0.0} dBFS | {fOn:0.00} / {fOff:0.00} dB | {resFit:0.0} / {resPlain:0.0} dB |");
             }
+            log.AppendLine();
+            log.AppendLine("Gates added in this round: the cloud carries through Freeze on and off within 1.5 dB (the cloud alone, a held note); every Live preset sits within 2 dB of the dry pad (mean 10 ms level, 3 s on) with no sample at the limiter's knee (0.7). The residual column is how far the cloud is from its input: a cloud under -8 dB would be too like it to hear.");
             log.AppendLine();
             log.AppendLine($"Click detector on all files: {clicksTotal} clicks. One-sample jumps (a second difference over 0.01 and 5 times its local mean that the input does not have): {jumpsTotal}.");
             File.WriteAllText(Path.Combine(dir, "README.md"), log.ToString());

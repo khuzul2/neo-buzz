@@ -27,6 +27,7 @@ namespace NeoBuzz.Grain
         int columnLength = 1, columnIndex, columnCount;
         readonly float[] overview = new float[OverviewColumns];
         double rate = 48000;
+        int fadeLength, fadeDone;         // the first frames recorded after a freeze fade in over this many
 
         public LiveBuffer()
         {
@@ -58,7 +59,29 @@ namespace NeoBuzz.Grain
         {
             Array.Clear(data, 0, data.Length);
             Array.Clear(overview, 0, overview.Length);
-            written = 0; writeIndex = 0; columnIndex = 0; columnCount = 0;
+            written = 0; writeIndex = 0; columnIndex = 0; columnCount = 0; fadeLength = 0; fadeDone = 0;
+        }
+
+        /// <summary>
+        /// Recording starts again after a freeze, from where it stopped: what comes in now has nothing to do with the last frames held. So that the join is no
+        /// step, the last <paramref name="frames"/> held fade out to nothing and the input fades in over as many: a grain that reads across the join hears a
+        /// short dip, not a click.
+        /// </summary>
+        public void JoinAfterFreeze(int frames)
+        {
+            const int pad = GrainSource.Pad;
+            frames = (int)Math.Min(frames, Math.Min(written, Capacity / 2));
+            if (frames < 2) { fadeLength = 0; return; }
+            for (int k = 1; k <= frames; k++)
+            {
+                int idx = (int)((written - k) % Capacity);
+                float f = (k - 1) / (float)frames;                                // the newest frame goes to 0
+                float x = data[pad + idx] * f;
+                data[pad + idx] = x;
+                if (idx < pad) data[pad + Capacity + idx] = x;
+                if (idx >= Capacity - pad) data[idx - (Capacity - pad)] = x;
+            }
+            fadeLength = frames; fadeDone = 0;
         }
 
         /// <summary>Records <paramref name="n"/> frames, the mean of the two channels (a non-finite sample is recorded as silence).</summary>
@@ -71,6 +94,7 @@ namespace NeoBuzz.Grain
             {
                 float x = 0.5f * (left[i] + right[i]);
                 if (!float.IsFinite(x)) x = 0f;
+                if (fadeDone < fadeLength) { x *= fadeDone / (float)fadeLength; fadeDone++; }
                 data[pad + w] = x;
                 // The margins hold a wrapped copy of the other end, so a grain reading past an end of the ring reads the other end's audio.
                 if (w < pad) data[pad + Capacity + w] = x;

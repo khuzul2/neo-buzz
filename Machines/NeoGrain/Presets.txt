@@ -160,7 +160,7 @@ Volume = -7.0
 preset "Live — Octave Shimmer"
 comment "A smooth, bright shimmer an octave above the input, no grain reversed, that follows the input as it plays and keeps its level steady; it plays by itself with no note held. Switch Freeze on while the input holds a note you like and the cloud keeps shimmering on it while the input moves on under it."
 Origin = Live
-Align = 100
+Align = 10
 Drone = On
 Size = 150
 Density = 200
@@ -173,16 +173,16 @@ Reverse = 0
 PanSpread = 90
 Attack = 200
 Release = 1200
-Mix = 70
+Mix = 55
 Amount = 100
-Volume = 5.0
+Volume = 12.0
 
 preset "Live — Low Octave Bed"
 comment "A soft bed an octave below the input: long, smooth grains that follow what you play and add a warm low layer under it, with no note held. About a third of the sound is the input itself."
 Origin = Live
-Align = 100
+Align = 0
 Drone = On
-Size = 200
+Size = 140
 Density = 200
 Position = 0
 Spray = 0
@@ -193,6 +193,6 @@ Reverse = 0
 PanSpread = 60
 Attack = 100
 Release = 800
-Mix = 65
+Mix = 25
 Amount = 100
-Volume = 7.0
+Volume = 12.0

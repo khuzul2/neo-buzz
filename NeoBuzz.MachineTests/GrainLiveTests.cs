@@ -591,7 +591,7 @@ namespace NeoBuzz.MachineTests
             {
                 double t = (i - start) / (double)Rate, y = 0;
                 for (int h = 1; h <= 4; h++) y += Math.Sin(2 * Math.PI * hz * h * t) / h;
-                x[i] = (float)(0.15 * y * Math.Exp(-t / 0.3));
+                x[i] = (float)(0.08 * y * Math.Exp(-t / 0.3));
             }
             return x;
         }
@@ -605,7 +605,7 @@ namespace NeoBuzz.MachineTests
             {
                 double soft = Math.Min(1.0, i / (0.05 * Rate));
                 double wa = Math.Clamp((change + fade - i) / (double)fade, 0, 1), wb = 1 - wa;
-                x[i] = (float)(0.18 * soft * (wa * Math.Sin(2 * Math.PI * a * i / Rate) + wb * Math.Sin(2 * Math.PI * b * i / Rate)));
+                x[i] = (float)(0.1 * soft * (wa * Math.Sin(2 * Math.PI * a * i / Rate) + wb * Math.Sin(2 * Math.PI * b * i / Rate)));
             }
             return x;
         }
@@ -638,7 +638,7 @@ namespace NeoBuzz.MachineTests
         /// <summary>
         /// The stricter click check: a spike of the second difference over 0.01 and over 5 times the local mean (240 samples each side, the spike's own 3 samples left out)
         /// that the input does not have: it must also be over 1.25 times the largest second difference the input has within 40 ms either side, times the square of the
-        /// pitch ratio (a cloud an octave up has four times the curvature of what it is cut from); <paramref name="lookBack"/> is how far back in the input that is looked (a frozen cloud is cut from up to 4 s earlier).
+        /// pitch ratio and the cloud's overall gain over the input (a cloud an octave up has four times the curvature of what it is cut from); <paramref name="lookBack"/> is how far back in the input that is looked (a frozen cloud is cut from up to 4 s earlier).
         /// </summary>
         internal static List<int> OneSampleJumps(float[] x, float[] input, double ratio = 1.0, double lookBack = 0.04)
         {
@@ -647,7 +647,9 @@ namespace NeoBuzz.MachineTests
             for (int i = 1; i < n - 1; i++) ai[i] = Math.Abs(input[i + 1] - 2.0 * input[i] + input[i - 1]);
             var bm = new double[n / block + 1];
             for (int i = 0; i < n; i++) bm[i / block] = Math.Max(bm[i / block], ai[i]);
-            double allow = 1.25 * Math.Max(1.0, ratio * ratio);
+            double sx = 0, si = 0;
+            for (int i = 0; i < n; i++) { sx += (double)x[i] * x[i]; si += (double)input[i] * input[i]; }
+            double allow = 1.25 * Math.Max(1.0, ratio * ratio) * Math.Max(1.0, Math.Sqrt(sx / Math.Max(si, 1e-12)));
             var a = new double[n];
             for (int i = 1; i < n - 1; i++) a[i] = Math.Abs(x[i + 1] - 2.0 * x[i] + x[i - 1]);
             var c = new double[n + 1];
@@ -689,7 +691,7 @@ namespace NeoBuzz.MachineTests
             {
                 double soft = Math.Min(1.0, i / (0.05 * Rate)), y = 0;
                 for (int h = 1; h <= 3; h++) y += Math.Sin(2 * Math.PI * hz * h * i / Rate) / h;
-                x[i] = (float)(0.12 * soft * y);
+                x[i] = (float)(0.07 * soft * y);
             }
             return x;
         }
@@ -724,6 +726,44 @@ namespace NeoBuzz.MachineTests
                 if (main >= 1.0) bad.Add(name);
             }
             Assert.That(bad, Is.Empty, "steady: the 10 ms level varies under 1 dB");
+        }
+
+        /// <summary>
+        /// A held 200 Hz note with a Live preset's cloud alone (Mix 100: the dry input would add to a frozen cloud of its own pitch with a phase of its own); Freeze on at 3 s and
+        /// off at 5 s (block starts). How far the 10 ms level moves, in dB, from 50 ms before to 300 ms after each switch, from the level in the 250 ms before that.
+        /// </summary>
+        internal static (double On, double Off, double Level) FreezeDeviation(Dictionary<int, int> preset)
+        {
+            int len = Rate * 7, on = 3 * Rate / 256 * 256, off = 5 * Rate / 256 * 256, w = Rate / 100;
+            var v = new ParamValues(Params.Table);
+            foreach (var kv in preset) v.Set(kv.Key, kv.Value);
+            v.Set(P.Mix, 1000);
+            var e = new GrainEngine(v); e.SetSampleRate(Rate); e.Playing = true;
+            var x = Mono(RenderIn(e, HeldNote(len, 200), len, 256, new List<(int, Action)> { (on, () => v.Set(P.Freeze, 1)), (off, () => v.Set(P.Freeze, 0)) }));
+            double Level(int at) { double sq = 0; for (int i = 0; i < w; i++) sq += (double)x[at + i] * x[at + i]; return 10 * Math.Log10(sq / w + 1e-12); }
+            double Worst(int edge)
+            {
+                double reference = 0; int count = 0;
+                for (int at = edge - Rate * 3 / 10; at < edge - Rate / 20; at += w) { reference += Level(at); count++; }
+                reference /= count;
+                double worst = 0;
+                for (int at = edge - Rate / 20; at < edge + Rate * 3 / 10; at += Rate / 500) worst = Math.Max(worst, Math.Abs(Level(at) - reference));
+                return worst;
+            }
+            return (Worst(on), Worst(off), Level(on - Rate / 10));
+        }
+
+        [Test]
+        public void TheCloudCarriesThroughAFreezeOnAndOff()
+        {
+            var bad = new List<string>();
+            foreach (var (name, vals) in LivePresets())
+            {
+                var (on, off, level) = FreezeDeviation(vals);
+                TestContext.Out.WriteLine($"{name}: the 10 ms level moves at most {on:0.00} dB through Freeze on and {off:0.00} dB through Freeze off (the cloud's level before: {level:0.0} dB)");
+                if (on >= 1.5 || off >= 1.5) bad.Add($"{name}: on {on:0.00} dB, off {off:0.00} dB");
+            }
+            Assert.That(bad, Is.Empty, "the cloud carries through a freeze on and off within 1.5 dB");
         }
 
         [Test]

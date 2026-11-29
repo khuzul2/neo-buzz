@@ -35,6 +35,8 @@ namespace NeoBuzz.Grain
         const int Half = 6, TableRes = 2048;
         const int MaxTaps = 2 * (Half * 8) + 2;
         const int AlignWidth = 32;
+        /// <summary>The stretch a frozen cloud's new grain is matched over (about 4 ms): longer, so that the grains of a frozen cloud keep in step with each other, not only with the one before.</summary>
+        const int AlignWidthFrozen = 192;
         const float LimitKnee = 0.7f, LimitCeiling = 0.89f;
 
         /// <summary>The settings the engine reads: the machine's own in Wave mode, those with Amount applied in Live mode.</summary>
@@ -44,6 +46,7 @@ namespace NeoBuzz.Grain
         bool liveMode;
         readonly LiveBuffer live = new LiveBuffer();
         bool frozen;
+        long sinceUnfreeze = long.MaxValue / 2;     // frames since the freeze was released (large: never frozen)
         long blockEdge;                       // the frames recorded before this block's
         int chunkPos;                         // where the chunk being rendered starts in its block
         double fs = 48000;
@@ -86,6 +89,7 @@ namespace NeoBuzz.Grain
         readonly float[] gL = new float[MaxGrains], gR = new float[MaxGrains], gScale = new float[MaxGrains];
         readonly long[] gSerial = new long[MaxGrains];
         readonly float[] gFade = new float[MaxGrains], gFadeStep = new float[MaxGrains];     // a live grain the freeze would cut off fades out over 5 ms
+        readonly float[] gRise = new float[MaxGrains];                                        // its stand-in (see FadeGrainsThatWouldCrossTheEdge) fades in over the same 5 ms
         int activeGrains;
 
         // Block buffers.
@@ -93,6 +97,7 @@ namespace NeoBuzz.Grain
         readonly float[][] busL = new float[Slots][], busR = new float[Slots][];
         readonly float[] envBuf = new float[Tick];
         readonly float[] align = new float[AlignWidth];
+        readonly float[] alignWide = new float[AlignWidthFrozen];
 
         // Smoothed settings.
         SmoothRamp volume, size, density, position, spray, scan, pitch, pitchSpray, reverse, panSpread, alignAmt;
@@ -392,6 +397,10 @@ namespace NeoBuzz.Grain
                 delay = Math.Clamp(delay, lowest, highest);
                 double now = frozen ? blockEdge - 1 : blockEdge + chunkPos + offset;
                 s = now - delay;
+                // While the cloud is frozen, and for half a second after it is released, a new grain takes the place (further back, never nearer the edge) where it
+                // carries on the waveform of the grain before it: the grains then add up to the level the cloud had, instead of passing through a dip where the
+                // grains of the two stretches of the recording are out of step. Align sets how far it may look.
+                if (alignNow > 0f && !back && (frozen || sinceUnfreeze < (long)(0.5 * fs))) s += AlignShift(v, offset, s, inc, len, src, highest - delay);
                 s -= Math.Floor(s / LiveBuffer.Capacity) * LiveBuffer.Capacity;
                 if (back) s += len * ratio;
             }
@@ -415,7 +424,7 @@ namespace NeoBuzz.Grain
             gScale[g] = (float)a;
             gTaps[g] = (int)Math.Ceiling(Half / a);
             gSerial[g] = ++serial;
-            gFade[g] = 1f; gFadeStep[g] = 0f;
+            gFade[g] = 1f; gFadeStep[g] = 0f; gRise[g] = 0f;
             lastGrain[v] = g; lastSerial[v] = gSerial[g];
             if (LogStart != null && LogCount < LogStart.Length) { LogStart[LogCount] = chunkStart + offset; LogLength[LogCount] = len; if (LogPosition != null) { LogPosition[LogCount] = back ? s - len * ratio : s; LogBackwards[LogCount] = back; } LogCount++; }
         }
@@ -427,51 +436,55 @@ namespace NeoBuzz.Grain
         /// grain this voice started last: the sum of squared differences over 32 samples between the two grains' waveforms, searched coarsely and then
         /// frame by frame, with a parabola through the best three for the fraction.
         /// </summary>
-        double AlignShift(int v, int offset, double s, double inc, int len, GrainSource src)
+        double AlignShift(int v, int offset, double s, double inc, int len, GrainSource src, double maxBack = double.MaxValue)
         {
+            bool backOnly = maxBack != double.MaxValue;
             int pg = lastGrain[v];
             if (pg < 0 || !gActive[pg] || gSerial[pg] != lastSerial[v] || gSrc[pg] != src) return 0.0;
             int ahead = offset - Math.Max(0, gDelay[pg]);
-            int w = Math.Min(AlignWidth, Math.Min(len / 2, gLen[pg] - gN[pg] - Math.Max(ahead, 0)));
+            var buf = backOnly ? alignWide : align;
+            int w = Math.Min(buf.Length, Math.Min(len / 2, gLen[pg] - gN[pg] - Math.Max(ahead, 0)));
             if (w < 8 || ahead < 0) return 0.0;
             double radius = Math.Min(AlignSeconds, sizeNow * 0.001 * 0.25) * alignNow * src.Rate;
             int r = (int)radius;
+            if (backOnly) r = (int)Math.Min(r, maxBack - 2);
             if (r < 1) return 0.0;
             double p0 = gPos[pg] + gInc[pg] * ahead;
             double pinc = gInc[pg];
-            for (int i = 0; i < w; i++) align[i] = Lin(src, p0 + pinc * i);
+            for (int i = 0; i < w; i++) buf[i] = Lin(src, p0 + pinc * i);
             int stride = Math.Max(1, r / 48);
             double best = double.MaxValue; int bestD = 0;
             for (int d = 0; d <= r; d += stride)
             {
-                for (int sign = d == 0 ? 1 : -1; sign <= 1; sign += 2)
+                for (int sign = d == 0 ? 1 : -1; sign <= (backOnly && d != 0 ? -1 : 1); sign += 2)
                 {
                     int dd = sign * d;
-                    double c = Cost(src, s + dd, inc, w);
+                    double c = Cost(src, s + dd, inc, w, buf);
                     if (c < best) { best = c; bestD = dd; }
                 }
             }
             if (stride > 1)
             {
-                int lo = Math.Max(-r, bestD - stride), hi = Math.Min(r, bestD + stride);
+                int lo = Math.Max(-r, bestD - stride), hi = Math.Min(backOnly ? 0 : r, bestD + stride);
                 for (int dd = lo; dd <= hi; dd++)
                 {
-                    double c = Cost(src, s + dd, inc, w);
+                    double c = Cost(src, s + dd, inc, w, buf);
                     if (c < best) { best = c; bestD = dd; }
                 }
             }
-            double c0 = Cost(src, s + bestD - 1, inc, w), c1 = best, c2 = Cost(src, s + bestD + 1, inc, w);
+            double c0 = Cost(src, s + bestD - 1, inc, w, buf), c1 = best, c2 = Cost(src, s + bestD + 1, inc, w, buf);
             double den = c0 - 2 * c1 + c2, frac = 0;
             if (den > 1e-20) frac = Math.Clamp(0.5 * (c0 - c2) / den, -1.0, 1.0);
-            return bestD + frac;
+            double shift = bestD + frac;
+            return backOnly ? Math.Clamp(shift, -(double)r, 0.0) : shift;
         }
 
-        double Cost(GrainSource src, double start, double inc, int w)
+        double Cost(GrainSource src, double start, double inc, int w, float[] reference)
         {
             double sum = 0;
             for (int i = 0; i < w; i++)
             {
-                float d = Lin(src, start + inc * i) - align[i];
+                float d = Lin(src, start + inc * i) - reference[i];
                 sum += d * d;
             }
             return sum;
@@ -510,6 +523,8 @@ namespace NeoBuzz.Grain
             bool freeze = values.On(P.Freeze);
             blockEdge = live.Edge;
             if (freeze && !frozen) FadeGrainsThatWouldCrossTheEdge();
+            if (!freeze && frozen) { sinceUnfreeze = 0; live.JoinAfterFreeze((int)(FadeSeconds * fs)); }
+            else if (!freeze && sinceUnfreeze < long.MaxValue / 4) sinceUnfreeze += n;
             frozen = freeze;
             if (!frozen) live.Record(left, right, n);
             bool wet = Render(left, right, n);
@@ -518,18 +533,65 @@ namespace NeoBuzz.Grain
             return wet;
         }
 
-        /// <summary>A freeze stops the input where it is: a live grain still running towards that edge would read what was never recorded, so it fades out over 5 ms.</summary>
+        /// <summary>How far back (frames) and in what steps a stand-in grain looks for the place that carries on the waveform of the grain it replaces.</summary>
+        const int StandInSearch = 480, StandInStep = 2, StandInMatch = 240;
+
+        /// <summary>
+        /// A freeze stops the input where it is: a live grain still running towards that edge would read what was never recorded, so it fades out over 5 ms.
+        /// To keep the cloud going through that moment a stand-in grain (the same window position, level, pan and pitch) takes over at once, fading in over the
+        /// same 5 ms, reading from far enough back to reach the end of its window before the edge: its place is the one, within the next 10 ms of the recording,
+        /// where the stretch just before it best matches the stretch the grain it replaces has just played (what comes after the edge was never recorded), so the two add up to a steady level. If no grain is free the old one just fades out.
+        /// </summary>
         void FadeGrainsThatWouldCrossTheEdge()
         {
             double newest = live.NewestRing, cap = LiveBuffer.Capacity;
             float step = (float)(1.0 / (FadeSeconds * fs));
+            var data = live.Source.Data;
+            int pad = GrainSource.Pad, capacity = LiveBuffer.Capacity;
             for (int g = 0; g < MaxGrains; g++)
             {
-                if (!gActive[g] || gSrc[g] == null || !gSrc[g].IsLive || gInc[g] <= 0 || gFadeStep[g] > 0f) continue;
+                if (!gActive[g] || gSrc[g] == null || !gSrc[g].IsLive || gInc[g] <= 0 || gFadeStep[g] > 0f || gRise[g] > 0f) continue;
                 double room = newest - gPos[g];
                 if (room < -0.5 * cap) room += cap; else if (room > 0.5 * cap) room -= cap;
                 double reach = gInc[g] * (gLen[g] - gN[g]) + gTaps[g] + 1;
-                if (reach > room) { gFade[g] = 1f; gFadeStep[g] = step; }
+                if (reach <= room) continue;
+                // The grain fades over 5 ms, or over the time it has recorded audio left to read if that is shorter (what lies past the edge is not the input).
+                double valid = (room - gTaps[g] - 1) / gInc[g] / fs;
+                float gStep = (float)(1.0 / (Math.Clamp(valid, 0.001, FadeSeconds) * fs));
+                gFade[g] = 1f; gFadeStep[g] = gStep;
+                if (gLen[g] - gN[g] < (int)(2 * FadeSeconds * fs)) continue;             // nearly over: its window is all but closed
+                int c = -1;
+                for (int i = 0; i < MaxGrains; i++) if (!gActive[i]) { c = i; break; }
+                if (c < 0) continue;
+                // The nearest place that reads only what was recorded, and how far back it may go.
+                double nearest = reach - room, farthest = live.Frames - 2.0 * gTaps[g] - reach + room - StandInMatch * gInc[g];
+                if (nearest > farthest) continue;
+                double inc = gInc[g];
+                int bestShift = 0; double best = double.NegativeInfinity;
+                for (int sh = 0; sh <= StandInSearch && nearest + sh <= farthest; sh += StandInStep)
+                {
+                    double dot = 0, energy = 1e-12;
+                    double a = gPos[g] - StandInMatch * inc, b = gPos[g] - nearest - sh - StandInMatch * inc;      // the stretch just played: a place that carries on from the same waveform
+                    for (int k = 0; k < StandInMatch; k++)
+                    {
+                        int ia = (int)Math.Floor(a), ib = (int)Math.Floor(b);
+                        ia = ((ia % capacity) + capacity) % capacity; ib = ((ib % capacity) + capacity) % capacity;
+                        float x = data[pad + ia], y = data[pad + ib];
+                        dot += (double)x * y; energy += (double)y * y;
+                        a += inc; b += inc;
+                    }
+                    double score = dot / Math.Sqrt(energy);
+                    if (score > best) { best = score; bestShift = sh; }
+                }
+                double p = gPos[g] - nearest - bestShift;
+                p -= Math.Floor(p / cap) * cap;
+                gActive[c] = true; activeGrains++;
+                gVoice[c] = gVoice[g]; gN[c] = gN[g]; gLen[c] = gLen[g]; gDelay[c] = 0; gSrc[c] = gSrc[g]; gWin[c] = gWin[g];
+                gPos[c] = p; gInc[c] = gInc[g]; gL[c] = gL[g]; gR[c] = gR[g]; gScale[c] = gScale[g]; gTaps[c] = gTaps[g];
+                gSerial[c] = ++serial;
+                gFade[c] = 0f; gFadeStep[c] = 0f; gRise[c] = gStep;
+                int vc = gVoice[g];
+                if (lastGrain[vc] == g && lastSerial[vc] == gSerial[g]) { lastGrain[vc] = c; lastSerial[vc] = gSerial[c]; }     // the next grain matches the stand-in, whose waveform is all recorded
             }
         }
 
@@ -649,7 +711,7 @@ namespace NeoBuzz.Grain
             bool loop = src.Loop;
             float aRes = a * TableRes;
             var kern = kernel;
-            float fade = gFade[g], fadeStep = gFadeStep[g];
+            float fade = gFade[g], fadeStep = gFadeStep[g], rise = gRise[g];
             bool fading = fadeStep > 0f;
             for (int i = i0; i < m; i++)
             {
@@ -685,12 +747,18 @@ namespace NeoBuzz.Grain
                     fade -= fadeStep;
                     if (fade <= 0f) { gActive[g] = false; gSrc[g] = null; activeGrains--; return; }
                 }
+                else if (rise > 0f)
+                {
+                    o *= fade;
+                    fade += rise;
+                    if (fade >= 1f) { fade = 1f; rise = 0f; }
+                }
                 bl[i] += o * gl;
                 br[i] += o * gr;
                 p += inc;
                 n++;
             }
-            gN[g] = n; gPos[g] = p; gFade[g] = fade;
+            gN[g] = n; gPos[g] = p; gFade[g] = fade; gRise[g] = rise;
             if (n >= len) { gActive[g] = false; gSrc[g] = null; activeGrains--; }
         }
 
