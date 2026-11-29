@@ -738,7 +738,7 @@
     "bright",
     "polyphonic"
    ],
-   "use_for": "Modal synth for marimba, vibraphone and glockenspiel bars, chimes, bells, tines, plucks, glass and struck plates; a playable instrument with no audio input.",
+   "use_for": "Modal synth for marimba, vibraphone and glockenspiel bars, chimes, bells, tines, plucks, glass and struck plates; a playable instrument that also takes one audio input: its Resonator source rings the bodies from wired audio, such as a drum loop or noise.",
    "note_in": true
   },
   "Neo Grain": {
@@ -750,7 +750,7 @@
     "sampler",
     "polyphonic"
    ],
-   "use_for": "Granular synth for frozen pads, glittering clouds, slow evolving textures, stutters and drones made from a wave of the song or a built-in chord, bells or noise; played by notes or as a drone.",
+   "use_for": "Granular synth for frozen pads, glittering clouds, slow evolving textures, stutters and drones made from a wave of the song, a built-in chord, bells or noise, or the audio wired into it (Live: a rolling four-second buffer with Freeze); played by notes or as a drone.",
    "note_in": true
   },
   "Neo Keys": {

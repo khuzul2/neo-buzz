@@ -9966,13 +9966,13 @@
     "note_parameter": "Note",
     "takes_midi": true
    },
-   "parameters": 16,
+   "parameters": 19,
    "track_parameters": 0,
-   "inferred": 16,
+   "inferred": 19,
    "from_description": 0,
    "inference_check": {
-    "agree": 16,
-    "of": 16
+    "agree": 19,
+    "of": 19
    },
    "notes": {
     "input": "midi",
@@ -10082,13 +10082,13 @@
     "note_parameter": "Note",
     "takes_midi": true
    },
-   "parameters": 20,
+   "parameters": 24,
    "track_parameters": 0,
-   "inferred": 19,
+   "inferred": 23,
    "from_description": 0,
    "inference_check": {
-    "agree": 20,
-    "of": 20
+    "agree": 24,
+    "of": 24
    },
    "notes": {
     "input": "midi",

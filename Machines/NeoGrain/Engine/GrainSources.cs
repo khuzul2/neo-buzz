@@ -19,10 +19,12 @@ namespace NeoBuzz.Grain
         /// <summary>Mono audio: <see cref="Pad"/> zeros (or the wrapped tail), the <see cref="Length"/> frames, <see cref="Pad"/> zeros (or the wrapped head).</summary>
         public readonly float[] Data;
         public readonly int Length;
-        public readonly double Rate;
+        public double Rate { get; private set; }
         /// <summary>Loops without a seam: a grain that runs past the end carries on from the start.</summary>
         public readonly bool Loop;
         public readonly string Name;
+        /// <summary>The live buffer: a ring the engine writes the input into while grains read it (<see cref="LiveBuffer"/>).</summary>
+        public bool IsLive { get; private set; }
         /// <summary>The largest absolute value in each of <see cref="OverviewColumns"/> parts, 0 to 1 (the editor's waveform).</summary>
         public readonly float[] Overview = new float[OverviewColumns];
 
@@ -58,6 +60,12 @@ namespace NeoBuzz.Grain
             if (top > 0)
                 for (int c = 0; c < OverviewColumns; c++) Overview[c] /= top;
         }
+
+        /// <summary>The ring of a live source: <paramref name="frames"/> frames and their margins, looping, zeroed (its wrapped margins are kept by the writer).</summary>
+        internal static GrainSource MakeLive(int frames, double rate) => new GrainSource("Live", new float[frames], frames, rate, true) { IsLive = true };
+
+        /// <summary>The sample rate the ring is read at (the engine's, set off the audio thread's allocation path: it only stores a number).</summary>
+        internal void SetRate(double rate) => Rate = rate > 0 ? rate : 44100;
 
         /// <summary>A song wave: two channels (the right may be null) mixed to mono.</summary>
         public static GrainSource FromWave(string name, float[] left, float[] right, int length, double rate)

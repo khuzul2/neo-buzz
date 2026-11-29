@@ -1,7 +1,7 @@
 # Neo Grain
 
-Status: GRN1 (issue #185). A granular synth: clouds of grains cut from a built-in source or a wave of the song, played by notes. A normal instrument (a generator), clean room.
-Live input and the audio of an audio clip as sources are later (section 9).
+Status: GRN1 (issue #185). A granular synth: clouds of grains cut from a built-in source or a wave of the song, played by notes. An instrument (a generator) that also takes one audio input (Live, AI1b: section 10), clean room.
+The audio of an audio clip as a source is later (section 9).
 Code: `Machines/NeoGrain` (engine in `Engine/GrainEngine.cs`, the sources in `Engine/GrainSources.cs`, the song's wave in `GrainWaveSource.cs`, parameters in `Params.def`),
 gates in `NeoBuzz.MachineTests/GrainTests.cs`, the listening pack in `GrainPack.cs`, guide `ReBuzz.Agent/Guides/machines/Neo Grain.md`.
 
@@ -99,7 +99,29 @@ The Source section (the source dropdown, the Wave knob, the drawing of the sourc
 
 ## 9. What is not here, and why
 
-- **Live input.** The host cannot feed audio into a generator yet; it comes with host audio input into a generator (the same backlog item as Neo Mallet's resonator). Neo Grain has `InputCount = 0` and no Mix or Amount (those belong to effects).
+- **Live input** was here and is done: section 10.
 - **The audio of an audio clip as a source.** The brief asked for it read-only through the existing public clip API. **There is none a machine can reach:** an audio clip's audio is a ReBuzz-internal `AudioSource` (`ReBuzz/Core/Clips/AudioClip.cs`, internal to the engine assembly) behind the session layout and the asset store, which since NA1 belongs to the song and not the wavetable; no interface in `BuzzGUI.Interfaces` returns it, and a task may not add one (the allowed paths are the machine's). The engine takes any `GrainSource`
   (`SetWave`), so a host that publishes clip audio later needs only a second `GrainWaveSource` and a Source choice (appended, so version 0 songs load unchanged). Until then a clip's audio reaches Neo Grain by being exported into a wave of the song.
 - **Pitch bend, mod wheel and aftertouch** are not used.
+
+## 10. Live input (AI1b, issue #229)
+
+With host audio into instruments (`docs/specs/instrument-input.md`) Neo Grain takes one audio input (`InputCount = 1`, `Generator = true`). Appended parameters 21 to 24 (state version 1; a version 0 song loads through an
+empty migration step with Grains from = Wave, Freeze off, Mix 100 %, Amount 100 %): **Grains from** (`Origin`: Wave, the default, or Live), **Freeze**, **Mix**, **Amount**.
+
+- **Wave** is unchanged: the wire, Freeze, Mix and Amount are not read, and the eight existing presets and an old saved state render bit for bit what they did.
+- **Live:** the wired audio (the mean of its two channels) is recorded into a ring of 2^20 frames made once (no allocation on the audio thread) and the grains are cut from the last **four seconds** of it
+  (`LiveBuffer.Seconds`; 192000 frames at 48 kHz, 4 s at every rate). The engine writes a block's input before it starts that block's grains. **Position** is how far back from now: 0 % is the input as it arrives and
+  100 % is exactly four seconds back (an impulse that arrived 192000 frames before a grain starts is heard at the grain's matching frame). At Position 0 the input is heard **7 samples (0.146 ms at 48 kHz)** after it
+  arrives: a grain's start is held back by the interpolator's taps so it never reads a frame that has not been recorded. A grain pitched up (or reversed, or frozen) is held back by the distance it gains on the input;
+  a grain so long and pitched so high that it would outrun the input is not played. Spray, Pitch, Pitch spray, Reverse chance, the window and the pan act as they do on a wave; Scan, Align and the Source choice do not apply.
+- **Freeze** stops recording: the last four seconds are held, the input after the switch is not heard (a render with input A then B is bit-identical to A then silence), and Position counts back from the moment of the
+  freeze. Grains that would cross the frozen edge fade out over 5 ms. Releasing Freeze records again from where it stopped (a splice in the buffer there).
+- **Mix and Amount** through `FxStage`: Mix is dry/wet with no latency (the dry is not delayed), Amount 0 % gives the input bit for bit and scales Spray, Pitch, Pitch spray and Reverse chance (100 % the settings as they
+  stand, 200 % twice the spread and interval).
+- **Editor:** a Grains from dropdown; the Source and Wave controls, Scan and Align are dimmed in Live; the display draws the rolling buffer with Position counted back from the right edge and the Spray range; a Live input
+  section (Freeze, Mix, Amount) is dimmed in Wave.
+- **Tests:** `GrainLiveTests.cs` (a part of `GrainTests`: bit-identity, the 7-sample delay and the impulse test, Position to the sample at 25, 50 and 100 %, the exact buffer length at 44.1, 48, 96 and 192 kHz, Freeze, no grain
+  reads ahead of what was recorded, Mix and Amount at 0 % bit-exact, no click at block sizes 16, 64, 256, the same samples at every block size, no zipper noise above -60 dB, 0 bytes over 2000 blocks with 128 grains, no
+  denormals, the three presets audible and clearly different) and, through the Studio engine, `InstrumentInputResonatorTests` (a source into Neo Grain Live is heard, Wave ignores it, save and load keep wire and sound).
+- **Presets:** "Live — Trailing Cloud", "Live — Frozen Shimmer" (it ships with Freeze off, because a frozen empty buffer is silent: switch it on while the input holds something), "Live — Scattered Stutter".

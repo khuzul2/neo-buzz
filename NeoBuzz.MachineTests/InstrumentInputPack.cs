@@ -1,0 +1,213 @@
+using System.Text;
+using NeoBuzz.Dsp;
+using static NeoBuzz.MachineTests.PrismRig;
+
+namespace NeoBuzz.MachineTests
+{
+    /// <summary>
+    /// The listening pack of AI1b (#229): Neo Mallet's Resonator and Neo Grain's Live input, three presets each, 8 bars (16 s) at 120 BPM, written as
+    /// 16-bit 48 kHz stereo WAV files with a README. Local only, never committed: run it by hand with NEO_AI1B_PACK set to the output folder.
+    ///   NEO_AI1B_PACK=/some/folder dotnet test NeoBuzz.MachineTests --filter "FullyQualifiedName~InstrumentInputPack"
+    /// Mallet: a four-bar Neo Drums loop (twice) is wired into Neo Mallet in Resonator mode; Neo Poly's chord progression (a bar each: Am, F, C, G, twice)
+    /// supplies the notes that are held, so the drums ring at the chords' pitches (the file is Neo Mallet's output only).
+    /// Grain: the same drums with the Neo Poly pad playing the chords is the input of Neo Grain in Live mode; the same chords are the notes held on Neo Grain.
+    /// </summary>
+    [TestFixture]
+    public class InstrumentInputPack
+    {
+        const int Bars = 8;
+        static readonly int StepSamples = (int)(Spb(120) / 4);          // a sixteenth
+        static readonly int Length = (int)(Spb(120) * 4 * Bars);
+        static readonly int Bar = (int)(Spb(120) * 4);
+        static readonly int[][] Chords = { new[] { 45, 52, 57, 60 }, new[] { 41, 48, 57, 60 }, new[] { 48, 52, 55, 60 }, new[] { 43, 50, 55, 59 } };
+
+        static ParamValues PresetValues(ParamDef[] table, string machine, string preset)
+        {
+            var found = PresetTests.AllPresets().First(p => p.Machine == machine && p.Preset == preset);
+            var v = new ParamValues(table);
+            foreach (var kv in found.Values) if (kv.Key >= 0) v.Set(kv.Key, kv.Value);
+            return v;
+        }
+
+        static (float[] L, float[] R) Run(Action<float[], float[], int> process, Func<float[], float[], int, int> feed, Action<int> atBlock)
+        {
+            var ol = new float[Length];
+            var or = new float[Length];
+            var l = new float[256];
+            var r = new float[256];
+            for (int pos = 0; pos < Length; pos += 256)
+            {
+                atBlock(pos);
+                int n = Math.Min(256, Length - pos);
+                Array.Clear(l, 0, 256);
+                Array.Clear(r, 0, 256);
+                feed?.Invoke(l, r, pos);
+                process(l, r, n);
+                Array.Copy(l, 0, ol, pos, n);
+                Array.Copy(r, 0, or, pos, n);
+            }
+            return (ol, or);
+        }
+
+        static (float[] L, float[] R) Drums()
+        {
+            var v = PresetValues(NeoBuzz.Drums.Params.Table, "Neo Drums", "Classic — Punchy Kit");
+            var e = new NeoBuzz.Drums.DrumsEngine(v);
+            e.SetSampleRate(Rate);
+            return Run((l, r, n) => e.Process(l, r, n), null, pos =>
+            {
+                for (int s = 0; s < Bars * 16; s++)
+                {
+                    int at = s * StepSamples;
+                    if (at < pos || at >= pos + 256) continue;
+                    int b = s % 16, bar = (s / 16) % 4;
+                    if (b == 0 || b == 10 || b == 8 || (b == 13 && bar % 2 == 1)) e.NoteOn(0, 36, b == 0 ? 0.95f : 0.8f);
+                    if (b == 4 || b == 12) e.NoteOn(1, 38, 0.9f);
+                    if (b % 2 == 0) e.NoteOn(2, 42, b % 4 == 0 ? 0.8f : 0.5f);
+                    if (b == 14) e.NoteOn(3, 46, 0.6f);
+                }
+            });
+        }
+
+        static (float[] L, float[] R) Pad()
+        {
+            var v = PresetValues(NeoBuzz.Poly.Params.Table, "Neo Poly", "Pad — Warm Strings");
+            var e = new NeoBuzz.Poly.PolyEngine(v);
+            e.SetSampleRate(Rate);
+            return Run((l, r, n) => e.Process(l, r, n), null, pos => Chord(pos, (k, n) => e.NoteOn(k, n, 0.7f), k => e.NoteOff(k)));
+        }
+
+        /// <summary>The chords of a bar each: on at the bar's start, off at nine tenths of it.</summary>
+        static void Chord(int pos, Action<int, int> on, Action<int> off)
+        {
+            for (int c = 0; c < Bars; c++)
+            {
+                if (c * Bar >= pos && c * Bar < pos + 256) for (int k = 0; k < 4; k++) on(k, Chords[c % 4][k]);
+                int at = c * Bar + (int)(Bar * 0.9);
+                if (at >= pos && at < pos + 256) for (int k = 0; k < 4; k++) off(k);
+            }
+        }
+
+        static void WriteWav(string path, float[] l, float[] r)
+        {
+            using var f = File.Create(path);
+            using var w = new BinaryWriter(f);
+            int n = l.Length, bytes = n * 4;
+            w.Write(Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + bytes); w.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
+            w.Write(16); w.Write((short)1); w.Write((short)2); w.Write(Rate); w.Write(Rate * 4); w.Write((short)4); w.Write((short)16);
+            w.Write(Encoding.ASCII.GetBytes("data")); w.Write(bytes);
+            for (int i = 0; i < n; i++)
+            {
+                w.Write((short)Math.Clamp((int)Math.Round(l[i] * 32767.0), -32768, 32767));
+                w.Write((short)Math.Clamp((int)Math.Round(r[i] * 32767.0), -32768, 32767));
+            }
+        }
+
+        static string Slug(string s) =>
+            new string(s.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Replace("--", "-").Trim('-');
+
+        static Dictionary<string, string> Comments(string folder)
+        {
+            var map = new Dictionary<string, string>();
+            string dir = TestContext.CurrentContext.TestDirectory;
+            while (dir != null && !File.Exists(Path.Combine(dir, "Machines", folder, "Presets.txt"))) dir = Path.GetDirectoryName(dir);
+            if (dir == null) return map;
+            string name = null;
+            foreach (var line in File.ReadAllLines(Path.Combine(dir, "Machines", folder, "Presets.txt")))
+            {
+                if (line.StartsWith("preset \"")) name = line.Substring(8).TrimEnd('"');
+                else if (name != null && line.StartsWith("comment \"")) map[name] = line.Substring(9).TrimEnd('"');
+            }
+            return map;
+        }
+
+        static (double Peak, double Rms) Levels(float[] l, float[] r)
+        {
+            double pk = 1e-12, sq = 0;
+            for (int i = 0; i < l.Length; i++) { pk = Math.Max(pk, Math.Max(Math.Abs(l[i]), Math.Abs(r[i]))); sq += (double)l[i] * l[i] + (double)r[i] * r[i]; }
+            return (20 * Math.Log10(pk), 10 * Math.Log10(sq / (2.0 * l.Length) + 1e-30));
+        }
+
+        /// <summary>Clicks in a file that its own source does not have (within 96 samples of one in the source does not count).</summary>
+        static int Clicks(float[] l, float[] r, float[] sl, float[] sr)
+        {
+            var own = ClickDetector.Find(sl).Concat(ClickDetector.Find(sr)).ToList();
+            return ClickDetector.Find(l).Concat(ClickDetector.Find(r)).Count(c => !own.Any(o => Math.Abs(o - c) <= 96));
+        }
+
+        [Test, Explicit("writes the listening pack: set NEO_AI1B_PACK to an output folder")]
+        public void WriteTheListeningPack()
+        {
+            string dir = Environment.GetEnvironmentVariable("NEO_AI1B_PACK");
+            if (string.IsNullOrEmpty(dir)) Assert.Inconclusive("set NEO_AI1B_PACK");
+            Directory.CreateDirectory(dir);
+            var (dl, dr) = Drums();
+            var (cl, cr) = Pad();
+            var log = new StringBuilder();
+            log.AppendLine("# AI1b listening pack: instrument input");
+            log.AppendLine();
+            log.AppendLine($"Six files, {Length / (double)Rate:0.0} s each, 120 BPM in 4/4, {Bars} bars, 48 kHz, 16-bit, stereo WAV. The source is a four-bar loop of Neo Drums (\"Classic — Punchy Kit\") played twice.");
+            log.AppendLine("Chords of a bar each (Am, F, C, G, twice), held for nine tenths of the bar. Click detector (second difference against its local mean) on every file: clicks that the source itself does not have.");
+            log.AppendLine();
+            int clicksTotal = 0, index = 0;
+
+            log.AppendLine("## Neo Mallet, Source = Resonator (files 01 to 03)");
+            log.AppendLine();
+            log.AppendLine("The drum loop alone is wired into Neo Mallet (the file is Neo Mallet's output only); Neo Poly's chords supply the notes held on Neo Mallet. Every drum hit sets bodies going at the held chord's pitches (the chord changes each bar, notes released after nine tenths of it, so the ringing falls with Release before the next chord); the part of the loop that Mix keeps is heard dry, with no delay. Where no note is held there is no ringing.");
+            log.AppendLine();
+            log.AppendLine("| File | Preset | What to listen for | Peak | RMS | Clicks |");
+            log.AppendLine("|---|---|---|---|---|---|");
+            var mc = Comments("NeoMallet");
+            foreach (var p in PresetTests.AllPresets().Where(p => p.Machine == "Neo Mallet" && p.Preset.StartsWith("Resonator —")))
+            {
+                index++;
+                var e = new NeoBuzz.Mallet.MalletEngine(PresetValues(NeoBuzz.Mallet.Params.Table, "Neo Mallet", p.Preset));
+                e.SetSampleRate(Rate);
+                var (wl, wr) = Run((l, r, n) => e.Process(l, r, n), (l, r, pos) => { int n = Math.Min(256, Length - pos); Array.Copy(dl, pos, l, 0, n); Array.Copy(dr, pos, r, 0, n); 
+                    return 0; }, pos => Chord(pos, (k, n) => e.NoteOn(k, n, 0.8f), k => e.NoteOff(k)));
+                var (pk, rms) = Levels(wl, wr);
+                int clicks = Clicks(wl, wr, dl, dr); clicksTotal += clicks;
+                string file = $"{index:00}-mallet-{Slug(p.Preset)}.wav";
+                WriteWav(Path.Combine(dir, file), wl, wr);
+                log.AppendLine($"| {file} | {p.Preset} | {mc.GetValueOrDefault(p.Preset, "")} | {pk:0.0} dBFS | {rms:0.0} dBFS | {clicks} |");
+            }
+            log.AppendLine();
+
+            log.AppendLine("## Neo Grain, Grains from = Live (files 04 to 06)");
+            log.AppendLine();
+            log.AppendLine("The drums with the Neo Poly pad under them (at -3 dBFS peak) are wired into Neo Grain, and the same chords are held on Neo Grain, so the grains are cut from what has just played. The first four seconds fill the buffer: Position reaches back up to four seconds, so deeper settings sound after that long. For \"Live — Frozen Shimmer\" Freeze goes on at bar 5 (8.0 s) and off at bar 7 (12.0 s): while it is on, what is in the buffer keeps playing and the song after it is not heard in the grains.");
+            log.AppendLine();
+            log.AppendLine("| File | Preset | What to listen for | Peak | RMS | Clicks |");
+            log.AppendLine("|---|---|---|---|---|---|");
+            var song = new float[Length]; var songR = new float[Length];
+            double sp = 1e-9;
+            for (int i = 0; i < Length; i++) { song[i] = dl[i] + 0.45f * cl[i]; songR[i] = dr[i] + 0.45f * cr[i]; sp = Math.Max(sp, Math.Max(Math.Abs(song[i]), Math.Abs(songR[i]))); }
+            float g = (float)(Math.Pow(10, -3.0 / 20) / sp);
+            for (int i = 0; i < Length; i++) { song[i] *= g; songR[i] *= g; }
+            var gc = Comments("NeoGrain");
+            foreach (var p in PresetTests.AllPresets().Where(p => p.Machine == "Neo Grain" && p.Preset.StartsWith("Live —")))
+            {
+                index++;
+                var v = PresetValues(NeoBuzz.Grain.Params.Table, "Neo Grain", p.Preset);
+                var e = new NeoBuzz.Grain.GrainEngine(v);
+                e.SetSampleRate(Rate);
+                bool shimmer = p.Preset.Contains("Frozen Shimmer");
+                var (wl, wr) = Run((l, r, n) => e.Process(l, r, n), (l, r, pos) => { int n = Math.Min(256, Length - pos); Array.Copy(song, pos, l, 0, n); Array.Copy(songR, pos, r, 0, n); return 0; }, pos =>
+                {
+                    Chord(pos, (k, n) => e.NoteOn(k, n, 0.8f), k => e.NoteOff(k));
+                    if (shimmer && 4 * Bar >= pos && 4 * Bar < pos + 256) v.Set(NeoBuzz.Grain.P.Freeze, 1);
+                    if (shimmer && 6 * Bar >= pos && 6 * Bar < pos + 256) v.Set(NeoBuzz.Grain.P.Freeze, 0);
+                });
+                var (pk, rms) = Levels(wl, wr);
+                int clicks = Clicks(wl, wr, song, songR); clicksTotal += clicks;
+                string file = $"{index:00}-grain-{Slug(p.Preset)}.wav";
+                WriteWav(Path.Combine(dir, file), wl, wr);
+                log.AppendLine($"| {file} | {p.Preset} | {gc.GetValueOrDefault(p.Preset, "")} | {pk:0.0} dBFS | {rms:0.0} dBFS | {clicks} |");
+            }
+            log.AppendLine();
+            log.AppendLine($"Click detector, all files: {clicksTotal} clicks.");
+            File.WriteAllText(Path.Combine(dir, "README.md"), log.ToString());
+            Assert.That(clicksTotal, Is.EqualTo(0));
+        }
+    }
+}

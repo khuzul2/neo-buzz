@@ -1,6 +1,6 @@
 # Neo Mallet
 
-Status: MAL1 (issue #187). A modal synth for mallets, bars, bells and plucks: a normal instrument (a generator), clean room. A resonator mode is later (section 10).
+Status: MAL1 (issue #187). A modal synth for mallets, bars, bells and plucks: a normal instrument (a generator), clean room. It also takes audio: a Resonator source rings the bodies from a wired source (AI1b, section 10).
 Code: `Machines/NeoMallet` (engine in `Engine/MalletEngine.cs`, mode tables in `Engine/MalletModels.cs`, parameters in `Params.def`),
 gates in `NeoBuzz.MachineTests/MalletTests.cs`, guide `ReBuzz.Agent/Guides/machines/Neo Mallet.md`.
 
@@ -44,10 +44,9 @@ Each model has a level trim (`Trim` in `MalletModels.cs`) so that the models sit
 
 ## 4. The shape: a generator
 
-Neo Mallet is a **generator**, a normal instrument like the other Neo synths: no audio input (`InputCount = 0`), notes in through the host's note input (`note_in`), 16 tracks of Note
-and Velocity, MIDI and note wires. It can start a new track on an empty-space drop and replace a generator. It has no Mix and no Amount (those belong to effects; the shared helper is
-not used). The first build was an effect that also played by notes (so that audio could ring the bank); the project owner decided an effect cannot be a track's instrument, so the
-resonator source, the input, Mix and Amount were removed before anything shipped (the state is still version 0, its layout line rewritten).
+Neo Mallet is a **generator**, an instrument like the other Neo synths, with one audio input (`InputCount = 1`, AI1b: section 10), notes in through the host's note input (`note_in`), 16 tracks of Note
+and Velocity, MIDI and note wires. It can start a new track on an empty-space drop and replace a generator. Its Mix and Amount (AI1b) act in Resonator mode only. The first build was an effect that also played by notes (so that audio could ring the bank); the project owner decided an effect cannot be a track's instrument, so the
+resonator source was taken out before anything shipped and came back with AI1b (section 10) as a generator that takes one audio input.
 
 Level: a strike's pulse gain is 0.65 and every preset's Volume is set so that the pack's melody (a tune and a bass note, velocities 0.6 to 0.9) peaks between -6 and -3 dBFS
 (measured -5.1 to -4.5, under the knee: the limiter does not touch it). The output limiter is transparent below 0.7 (-3.1 dBFS: the output is exactly linear in Volume there) and rounds above it with slope 1 at the knee and a smooth approach to a ceiling of 0.89 (-1 dBFS), so four notes struck together
@@ -55,8 +54,8 @@ at full velocity stay under -1 dBFS and click-free (`TheLevelIsThatOfAnInstrumen
 
 ## 5. Parameters and state
 
-`Params.def` (16 parameters, version 0): Model, Hardness (ms), Position (%), Velocity to hardness (%), Mallet noise (%), Decay (s), Damping tilt (%), Brightness (%),
-Release damping (ms), Modes (4 to 32), Stretch (cents), Inharmonicity (%), Tremolo rate (Hz), Tremolo depth (%), Stereo spread (%), Volume (dB).
+`Params.def` (19 parameters, version 1; the first 16): Model, Hardness (ms), Position (%), Velocity to hardness (%), Mallet noise (%), Decay (s), Damping tilt (%), Brightness (%),
+Release damping (ms), Modes (4 to 32), Stretch (cents), Inharmonicity (%), Tremolo rate (Hz), Tremolo depth (%), Stereo spread (%), Volume (dB); then Source, Mix (%), Amount (%).
 New parameters are appended. Every continuous parameter is smoothed: Volume, tremolo and spread have their own ramps, the rest go through the per-tick slew and the per-sample gain glide.
 
 ## 6. Editor
@@ -102,11 +101,21 @@ on every model) and the smooth, corner-free fade of a steal or kill, whose last 
 Modes above 0.45 of the sample rate are dropped, so high notes on the bright models ring fewer than the Modes setting (at C7 every mode above the tenth ratio of a bar is gone). No per-mode detune or per-mode decay editing (the tilt and Brightness shape them all together); the Custom model is the open
 series. The presets are levelled on the pack melody; a coherent strike of several notes at once peaks 3 to 5 dB above it, and the limiter rounds what passes -3.1 dBFS and holds -1 dBFS.
 
-## 10. Resonator mode: later, needs audio into an instrument
+## 10. Resonator mode (AI1b, issue #229)
 
-The first design had a Resonator source: audio into the machine rings one body for each held note (the drive normalised so each mode adds the same power to white noise; a gate rising
-over 5 ms and falling with Release damping; a held chord tuned white noise within 1 cent, worst 0.31 cent), so a drum loop turned into pitched ringing that followed the keys. It needs
-audio going into an instrument, which the host cannot do today (an instrument has no audio input, a generator cannot take a sidechain), and an effect cannot be a track's instrument.
-It comes back when the host can feed audio to an instrument, either as a sidechain input on a generator or as a separate Neo Resonator effect that takes notes and shares this engine
-(the modes, the exciter and the per-tick slew are the same code); then it gets Mix and Amount like any effect. The first version's engine and tests are in the history of
-`machines/neo-mallet-mal1` (head 1a7d595).
+Host audio into an instrument exists (`docs/specs/instrument-input.md`), so the Resonator source is back, on the engine of this machine: **Source** (Mallet, the default, or Resonator), **Mix** and
+**Amount** are appended parameters 17 to 19 (state version 1; a version 0 song loads through an empty migration step with Source = Mallet, Mix 100 %, Amount 100 % and sounds as it did). The machine
+declares one audio input (`InputCount = 1`, `Generator = true`).
+
+- **Mallet mode** is unchanged: the wire, Mix and Amount are not read, and every existing preset and an old saved state render bit for bit what they did (`EveryExistingPresetRendersBitIdenticalToTheBase`,
+  `AnOldSavedStateLoadsThroughTheChainAndRendersBitIdentical`, `MalletModeIgnoresTheInputMixAndAmount`).
+- **Resonator mode:** the wired audio (the mean of its two channels) drives one body for each held note, the same modes, tilt, brightness and tremolo as a struck note. The drive is normalised so each mode adds
+  the same power to white noise; a gate rises over 5 ms when the note is held and falls with Release damping when it is let go; nothing rings without a held note. A held chord tunes white noise within 1 cent
+  (measured 0.305 cent worst). Hardness, Position, Mallet noise and Velocity to hardness do not apply and the editor dims them.
+- **Mix and Amount** through the shared helper (`FxStage`): Mix is dry/wet with no latency (the dry is not delayed), Amount 0 % gives the input bit for bit, 100 % the settings as they stand, 200 % a longer
+  decay (Amount scales Decay on a log rule). Switching Source in a running song fades the sounding notes in 5 ms: no click.
+- **Wiring:** in the Machines view or with the agent's `connect`, a source (Neo Drums, a noise, an effect's output) is wired into Neo Mallet like an effect's input. With nothing wired the Resonator is silent.
+- **Tests:** `MalletResonatorTests` (the gates above, the tuning, the gate rise and fall, silence with no input, Mix and Amount at 0 % bit-exact, no click at block sizes 16, 64 and 256, the same samples at every block size, no
+  zipper noise above -60 dB under automation of Mix, Amount and Position, 0 bytes over 2000 blocks with 16 voices and 32 modes, no denormals in the tails, the three presets audible and clearly different) and, through
+  the Studio engine, `InstrumentInputResonatorTests` (a Neo Drums loop wired in rings at the held note's pitch, save and load keep the wire and the sound sample for sample).
+- **Presets:** "Resonator — Tuned Drum Ring", "Resonator — Chord on Noise", "Resonator — Soft Resonant Bed" (the guide and `Presets.txt` say what to wire in).

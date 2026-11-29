@@ -19,7 +19,7 @@ namespace NeoBuzz.Grain
         [ParameterDecl(Name = "Density", Description = "Grains started each second by each note, 1 to 200", MinValue = 0, MaxValue = 1000, DefValue = 565)]
         public int Density { get => Values[P.Density]; set => Values.Set(P.Density, value); }
 
-        [ParameterDecl(Name = "Position", Description = "Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Position", Description = "Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note); Live: how far back from now, 0 % (the input as it arrives) to 100 % (4 s ago)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Position { get => Values[P.Position]; set => Values.Set(P.Position, value); }
 
         [ParameterDecl(Name = "Spray", Description = "Random spread of each grain's start around the position, plus or minus this many milliseconds of the source", MinValue = 0, MaxValue = 1000, DefValue = 80)]
@@ -66,6 +66,18 @@ namespace NeoBuzz.Grain
 
         [ParameterDecl(Name = "Volume", Description = "Output level", MinValue = 0, MaxValue = 1000, DefValue = 847)]
         public int Volume { get => Values[P.Volume]; set => Values.Set(P.Volume, value); }
+
+        [ParameterDecl(Name = "Grains from", Description = "What the grains are cut from: the source above (Wave: a built-in source or a wave of the song) or the audio wired into the machine, recorded into a rolling four-second buffer (Live)", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int Origin { get => Values[P.Origin]; set => Values.Set(P.Origin, value); }
+
+        [ParameterDecl(Name = "Freeze", Description = "Live only: stops recording, so the last four seconds are held and the input after the switch is not heard; Position then counts back from the moment of the freeze", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int Freeze { get => Values[P.Freeze]; set => Values.Set(P.Freeze, value); }
+
+        [ParameterDecl(Name = "Mix", Description = "Live only: dry/wet, the audio coming in against the cloud (the dry signal is not delayed: there is no latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
+
+        [ParameterDecl(Name = "Amount", Description = "Live only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (twice the spray, pitch, detune and reversed share)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);

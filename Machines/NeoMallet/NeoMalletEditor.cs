@@ -1,7 +1,8 @@
 #nullable disable
 // Neo Mallet's editor (docs/specs/neo-mallet.md): the model picker with a drawing of the model's modes (one line per mode on a log axis of
 // frequency ratio, its height the mode's gain at the strike position), then the Exciter (Hardness, Position, Velocity, Noise), Decay and
-// Damping, Tremolo and Output. One source for WPF and Avalonia (the Neo editor kit).
+// Damping, Tremolo, the Resonator source (AI1b: Source, and Mix and Amount, dimmed while the source is the mallet) and Output. One source for WPF and
+// Avalonia (the Neo editor kit).
 
 using System;
 #if !AVALONIA   // the studio's flavour takes these names from its kit (NeoBuzz.Editor.Avalonia/WpfNames.cs)
@@ -51,6 +52,21 @@ namespace NeoBuzz.Mallet
 
             var tremolo = S("Tremolo", Layout.Column(new ParamKnob(ctx, P.TremRate, diameter: D), new ParamKnob(ctx, P.TremDepth, diameter: D)));
 
+            // The resonator: the audio wired into the machine rings the bodies. Mix and Amount act in this mode only, so they stand dimmed and out of reach in Mallet mode.
+            var resonatorKnobs = Layout.Row(new ParamKnob(ctx, P.Mix, diameter: D), new ParamKnob(ctx, P.Amount, diameter: D));
+            var resonator = S("Resonator", Layout.Column(
+                new ParamDropdown(ctx, P.Source, width: 110),
+                Layout.Gap(1, 4),
+                resonatorKnobs));
+            void ShowResonator()
+            {
+                bool on = ctx.Raw(P.Source) == 1;
+                resonatorKnobs.Opacity = on ? 1 : 0.38;
+                resonatorKnobs.IsHitTestVisible = on;
+            }
+            ctx.Changed += ShowResonator;
+            ShowResonator();
+
             var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 100);
             var output = S("Output", Layout.Row(
                 Layout.Column(new ParamKnob(ctx, P.Volume, diameter: 50), new ParamKnob(ctx, P.Spread, diameter: D)),
@@ -59,7 +75,7 @@ namespace NeoBuzz.Mallet
 
             return Layout.Column(
                 Layout.Row(model, exciter, decay),
-                Layout.Row(tremolo, output));
+                Layout.Row(tremolo, resonator, output));
         }
 
         /// <summary>One line for each mode: its place on a log axis of frequency against the note, its height its gain (at the strike position and Brightness).</summary>

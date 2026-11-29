@@ -19,6 +19,9 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="400" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="828" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A soft marimba-like bar struck near its centre with a felt head: a round, woody thud with a short ring, the high modes gone in a few tenths of a second.</Comment>
@@ -43,6 +46,9 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="600" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="665" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>Untuned bars of ringing metal struck with a hard stick: a bright, glassy chime with every overtone alive and a long shimmering tail.</Comment>
@@ -67,6 +73,9 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="700" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="400" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="778" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>Metal bars with the motor on: a long, warm ring that swells and fades at 5 Hz, as on a vibraphone.</Comment>
@@ -91,6 +100,9 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="400" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="753" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A set of hollow tubes struck once: a pure, open tone with the octave and the twelfth above it, ringing for eight seconds.</Comment>
@@ -115,6 +127,9 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="300" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="786" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A big bell: a deep hum an octave below the note, the minor-third shimmer on top and a fourteen-second tail.</Comment>
@@ -139,6 +154,9 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="700" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="839" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>Thin steel tines plucked with a thumb, like a music box: a sweet, short ping that darkens quickly.</Comment>
@@ -163,6 +181,9 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="550" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="885" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>Wine glasses touched with a soft finger: a slow, beating, ethereal ring with the two halves of every mode drifting against each other.</Comment>
@@ -187,9 +208,93 @@
         <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
         <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="650" />
         <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="735" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="0" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A big steel plate hit hard with a mallet: a crashing, clangorous burst of inharmonic overtones that rumbles on for five seconds like a stage thunder sheet.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Resonator — Tuned Drum Ring">
+    <Preset Machine="Neo Mallet">
+      <Parameters>
+        <Parameter Name="Model" Group="1" Index="0" Track="0" Value="2" />
+        <Parameter Name="Hardness" Group="1" Index="1" Track="0" Value="486" />
+        <Parameter Name="Position" Group="1" Index="2" Track="0" Value="350" />
+        <Parameter Name="Velocity to hardness" Group="1" Index="3" Track="0" Value="600" />
+        <Parameter Name="Mallet noise" Group="1" Index="4" Track="0" Value="100" />
+        <Parameter Name="Decay" Group="1" Index="5" Track="0" Value="440" />
+        <Parameter Name="Damping tilt" Group="1" Index="6" Track="0" Value="600" />
+        <Parameter Name="Brightness" Group="1" Index="7" Track="0" Value="575" />
+        <Parameter Name="Release damping" Group="1" Index="8" Track="0" Value="556" />
+        <Parameter Name="Modes" Group="1" Index="9" Track="0" Value="10" />
+        <Parameter Name="Stretch" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Inharmonicity" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Tremolo rate" Group="1" Index="12" Track="0" Value="691" />
+        <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
+        <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="500" />
+        <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="875" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="1" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="450" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="500" />
+      </Parameters>
+      <Attributes />
+      <Comment>Wire in a drum loop and hold a chord: every kick, snare and hat sets a ringing metal bar going at the notes you hold, half ring and half the loop itself, so the groove stays and takes on a pitch.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Resonator — Chord on Noise">
+    <Preset Machine="Neo Mallet">
+      <Parameters>
+        <Parameter Name="Model" Group="1" Index="0" Track="0" Value="4" />
+        <Parameter Name="Hardness" Group="1" Index="1" Track="0" Value="486" />
+        <Parameter Name="Position" Group="1" Index="2" Track="0" Value="220" />
+        <Parameter Name="Velocity to hardness" Group="1" Index="3" Track="0" Value="600" />
+        <Parameter Name="Mallet noise" Group="1" Index="4" Track="0" Value="100" />
+        <Parameter Name="Decay" Group="1" Index="5" Track="0" Value="769" />
+        <Parameter Name="Damping tilt" Group="1" Index="6" Track="0" Value="250" />
+        <Parameter Name="Brightness" Group="1" Index="7" Track="0" Value="525" />
+        <Parameter Name="Release damping" Group="1" Index="8" Track="0" Value="867" />
+        <Parameter Name="Modes" Group="1" Index="9" Track="0" Value="8" />
+        <Parameter Name="Stretch" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Inharmonicity" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Tremolo rate" Group="1" Index="12" Track="0" Value="691" />
+        <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
+        <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="700" />
+        <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="917" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="1" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="500" />
+      </Parameters>
+      <Attributes />
+      <Comment>Wire in noise (or anything with a lot of hiss) and hold a chord: the noise is turned into a breathy tube-like chord that rings on while you hold the keys and dies within a second of letting go. Only the chord is heard.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Resonator — Soft Resonant Bed">
+    <Preset Machine="Neo Mallet">
+      <Parameters>
+        <Parameter Name="Model" Group="1" Index="0" Track="0" Value="8" />
+        <Parameter Name="Hardness" Group="1" Index="1" Track="0" Value="486" />
+        <Parameter Name="Position" Group="1" Index="2" Track="0" Value="120" />
+        <Parameter Name="Velocity to hardness" Group="1" Index="3" Track="0" Value="600" />
+        <Parameter Name="Mallet noise" Group="1" Index="4" Track="0" Value="100" />
+        <Parameter Name="Decay" Group="1" Index="5" Track="0" Value="867" />
+        <Parameter Name="Damping tilt" Group="1" Index="6" Track="0" Value="200" />
+        <Parameter Name="Brightness" Group="1" Index="7" Track="0" Value="325" />
+        <Parameter Name="Release damping" Group="1" Index="8" Track="0" Value="1000" />
+        <Parameter Name="Modes" Group="1" Index="9" Track="0" Value="12" />
+        <Parameter Name="Stretch" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Inharmonicity" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Tremolo rate" Group="1" Index="12" Track="0" Value="691" />
+        <Parameter Name="Tremolo depth" Group="1" Index="13" Track="0" Value="0" />
+        <Parameter Name="Stereo spread" Group="1" Index="14" Track="0" Value="600" />
+        <Parameter Name="Volume" Group="1" Index="15" Track="0" Value="917" />
+        <Parameter Name="Source" Group="1" Index="16" Track="0" Value="1" />
+        <Parameter Name="Mix" Group="1" Index="17" Track="0" Value="800" />
+        <Parameter Name="Amount" Group="1" Index="18" Track="0" Value="750" />
+      </Parameters>
+      <Attributes />
+      <Comment>A slow, dark glass bed under whatever you wire in: beating, soft modes that swell on every hit of the input and linger for seconds after, with the input itself still on top.</Comment>
     </Preset>
   </Item>
 </PresetDictionary>

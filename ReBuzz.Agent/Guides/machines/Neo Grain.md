@@ -4,7 +4,7 @@ A granular synth. Every note is a cloud of grains: tiny slices of a source, each
 
 The source is built in (Chord, Bells, Noise, made by code) or a wave of the song: set Source to Song wave and Wave to the slot (1 to 200); an empty slot is silent. Align moves each grain's start within 20 ms to where the sound already playing continues best, so a tonal source stays one clean tone at the note's pitch; with Align at 0 the grain rate adds a comb of sidebands and a tone turns buzzy.
 
-It is a normal instrument: a generator that plays by notes (keyboard, MIDI, a note wire) with no audio input. The audio of an audio clip and the live input as sources are planned for later.
+It is an instrument that plays by notes (keyboard, MIDI, a note wire) and takes one audio input. Grains from = Wave (the default) reads the source above and ignores the wire. Grains from = Live records the audio wired into it (`connect` from the source to Grain) into a rolling four-second buffer and cuts the grains from that: Position then means how far back from now (0 % is the input as it arrives, about 0.15 ms late, 100 % is four seconds ago) and Scan, Align and the Source choice do not apply. Freeze stops the recording so the last four seconds are held and the input after it is not heard. Mix blends the input (not delayed) with the cloud; Amount scales Spray, Pitch, Pitch spray and Reverse chance. The audio of an audio clip as a source is planned for later.
 
 ## Use it for
 
@@ -22,10 +22,15 @@ It is a normal instrument: a generator that plays by notes (keyboard, MIDI, a no
 | Scan speed | 0% | 0 is frozen, 100 the source's own speed, negative runs backwards |
 | Align | 60% | up for tonal sources, 0 for noise and glitch |
 | Pitch | 0 st | on top of the note; Pitch spray is a random detune in cents |
+| Grains from | Wave | Live cuts the grains from the wired audio |
+| Freeze | off | Live only: holds the last four seconds, ignores the input after it |
+| Mix | 100% | Live only: dry/wet, no delay; 0 is the input untouched |
+| Amount | 100% | Live only: 0 is the input bit for bit, 200 doubles the spread and pitch |
 
 ## Starting points
 
 - "Pads — Frozen Pad", "Pads — Dark Drone", "Textures — Slow Scan Texture", "Textures — Wide Spray".
+- Wired audio, Grains from = Live: "Live — Trailing Cloud", "Live — Frozen Shimmer" (switch Freeze on while the input holds a moment you like), "Live — Scattered Stutter".
 - "Glitch — Glitter Cloud", "Glitch — Stutter Grains", "Shimmer — Reverse Shimmer", "Shimmer — Pitched Swarm".
 
 ## Pitfalls
@@ -35,7 +40,9 @@ It is a normal instrument: a generator that plays by notes (keyboard, MIDI, a no
 - A dense cloud on many voices hits the 128-grain limit: the newest grains are refused, so a chord of long dense notes thins out.
 - Pitching a source up by more than about two octaves above its own brightness can alias: the interpolator low-passes a grain read faster than the source, which also dulls it.
 - Drone sounds only while the song plays; it uses Attack and Release and holds at full level.
-- It has no audio input, no Mix and no Amount: it only plays notes.
+- In Live mode nothing sounds without a wire, and nothing before the buffer holds the audio Position reaches back to: a grain read from 3 s back is silent for the first 3 s.
+- Live grains pitched far up or very long would outrun the input: they are not played, so lower Pitch or Grain size if a cloud thins out.
+- Releasing Freeze records again from where it stopped, so the buffer has a seam there.
 
 ## Pairs well with
 

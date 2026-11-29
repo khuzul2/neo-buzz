@@ -5,7 +5,9 @@
 // detune, direction and pan (Roads, Microsound; Truax, Real-time granular synthesis; our own DSP). The first grain of a note starts at once; a cloud
 // is made of at most 128 grains in all, 16 voices and a drone voice. A grain that starts near sounding ones can be aligned to them (the start moves
 // within +-20 ms to where the waveform continues best, as WSOLA does), so a tonal source keeps its pitch instead of taking the comb of the grain rate.
-// Randomness comes from one seeded stream per note: a render repeats exactly. Pure; no allocation after construction.
+// Randomness comes from one seeded stream per note: a render repeats exactly. Live input (AI1b): with Grains from = Live the audio wired in is recorded into
+// a ring (LiveBuffer) that the grains read, Position meaning how far back from now; Mix and Amount (the shared FxStage) act in this mode only, and in Wave mode the
+// engine reads the machine's settings as they are, bit for bit as before. Pure; no allocation after construction.
 
 using System;
 using NeoBuzz.Dsp;
@@ -35,7 +37,15 @@ namespace NeoBuzz.Grain
         const int AlignWidth = 32;
         const float LimitKnee = 0.7f, LimitCeiling = 0.89f;
 
-        readonly ParamValues values;
+        /// <summary>The settings the engine reads: the machine's own in Wave mode, those with Amount applied in Live mode.</summary>
+        ParamValues values;
+        readonly ParamValues raw;
+        readonly FxStage fx;
+        bool liveMode;
+        readonly LiveBuffer live = new LiveBuffer();
+        bool frozen;
+        long blockEdge;                       // the frames recorded before this block's
+        int chunkPos;                         // where the chunk being rendered starts in its block
         double fs = 48000;
 
         // The source: a built-in one or the song's wave; a grain keeps the one it started with.
@@ -75,6 +85,7 @@ namespace NeoBuzz.Grain
         readonly double[] gPos = new double[MaxGrains], gInc = new double[MaxGrains];
         readonly float[] gL = new float[MaxGrains], gR = new float[MaxGrains], gScale = new float[MaxGrains];
         readonly long[] gSerial = new long[MaxGrains];
+        readonly float[] gFade = new float[MaxGrains], gFadeStep = new float[MaxGrains];     // a live grain the freeze would cut off fades out over 5 ms
         int activeGrains;
 
         // Block buffers.
@@ -113,13 +124,40 @@ namespace NeoBuzz.Grain
 
         public GrainEngine(ParamValues values)
         {
+            raw = values;
             this.values = values;
+            fx = new FxStage(values, P.Amount, P.Mix, AmountRules, maxLatency: 16, maxBlock: MaxBlock);
             for (int k = 0; k < GrainSource.BuiltInCount; k++) builtIns[k] = GrainSource.BuiltIn(k);
             for (int v = 0; v < Slots; v++) { busL[v] = new float[Tick]; busR[v] = new float[Tick]; lastGrain[v] = -1; }
             SetSampleRate(48000);
         }
 
+        /// <summary>What Amount scales (Live mode): the scatter of the cloud, so that 0 is a plain trailing echo and 200 % twice the spray, pitch, detune and reversed share.</summary>
+        public static readonly AmountRule[] AmountRules =
+        {
+            AmountRule.Lin(P.Spray, 0),
+            AmountRule.Lin(P.Pitch, 0),
+            AmountRule.Lin(P.PitchSpray, 0),
+            AmountRule.Lin(P.Reverse, 0),
+        };
+
         public float SampleRate => (float)fs;
+
+        /// <summary>The source is Live: the audio wired in is recorded and the grains are cut from it.</summary>
+        public bool IsLive => liveMode;
+
+        /// <summary>Latency of the effect path: none (the dry is the input, not delayed).</summary>
+        public int Latency => 0;
+
+        /// <summary>The live buffer (the editor draws it; the tests read its span).</summary>
+        internal LiveBuffer Live => live;
+
+        /// <summary>Whether this block's source is Live (and so reads the input), settled before the block is rendered.</summary>
+        public bool WantsInput()
+        {
+            Select();
+            return liveMode;
+        }
 
         public bool IsActive
         {
@@ -136,8 +174,11 @@ namespace NeoBuzz.Grain
         /// <summary>The song's wave to read when Source is Song wave (null: none, silence). Any thread.</summary>
         public void SetWave(GrainSource wave) => songSource = wave;
 
-        /// <summary>The source the grains are cut from now (null: a Song wave source with no wave).</summary>
-        public GrainSource CurrentSource => sourceKind == 3 ? songSource : builtIns[Math.Clamp(sourceKind, 0, 2)];
+        /// <summary>The song's wave the engine holds (null: none).</summary>
+        public GrainSource SongWave => songSource;
+
+        /// <summary>The source the grains are cut from now (null: a Song wave source with no wave); in Live mode the live buffer.</summary>
+        public GrainSource CurrentSource => liveMode ? live.Source : sourceKind == 3 ? songSource : builtIns[Math.Clamp(sourceKind, 0, 2)];
 
         public void SetSampleRate(float rate)
         {
@@ -148,6 +189,10 @@ namespace NeoBuzz.Grain
             scan.Setup(0.03, tickRate); pitch.Setup(0.03, tickRate); pitchSpray.Setup(0.03, tickRate); reverse.Setup(0.03, tickRate);
             panSpread.Setup(0.03, tickRate); alignAmt.Setup(0.03, tickRate);
             OutMeter.SetSampleRate(rate);
+            fx.SetSampleRate(rate);
+            live.SetSampleRate(rate);
+            liveMode = raw.Choice(P.Origin) == 1;
+            values = liveMode ? fx.Effective : raw;
             KillAll();
             Update(true);
             volume.Reset(volume.Target); size.Reset(size.Target); density.Reset(density.Target); position.Reset(position.Target); spray.Reset(spray.Target);
@@ -175,6 +220,21 @@ namespace NeoBuzz.Grain
         }
 
         // ── settings ────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// The source for this block: Wave reads the machine's settings as they are, Live the settings with Amount applied. A change of source fades every
+        /// sounding voice out over 5 ms and reads the settings again.
+        /// </summary>
+        void Select()
+        {
+            bool l = raw.Choice(P.Origin) == 1;
+            if (l) fx.Sync();
+            if (l == liveMode) return;
+            liveMode = l;
+            values = l ? fx.Effective : raw;
+            AllNotesOff(true);
+            Update(true);
+        }
 
         void Update(bool force)
         {
@@ -217,6 +277,7 @@ namespace NeoBuzz.Grain
 
         public void NoteOn(int k, int n, float vel)
         {
+            Select();
             Update(false);
             int slot = -1;
             for (int v = 0; v < Voices; v++) if (state[v] == Free) { slot = v; break; }
@@ -316,10 +377,31 @@ namespace NeoBuzz.Grain
             ratio = Math.Clamp(ratio, 1e-3, 64.0);
             bool back = reverseNow > 0f && rng[v].NextUnipolar() < reverseNow;
             double inc = back ? -ratio : ratio;
-            double s = positionNow * src.Length + scanOffset[v] + (sprayNow > 0 ? rng[v].NextBipolar() * sprayNow * 0.001 * src.Rate : 0.0);
-            s -= Math.Floor(s / src.Length) * src.Length;
-            if (back) s += len * ratio;
-            if (alignNow > 0f) s += AlignShift(v, offset, s, inc, len, src);
+            double s;
+            if (src.IsLive)
+            {
+                // Position is how far back from now: the newest recorded frame (the one at this instant, or the last one before a freeze). The grain's
+                // first frame is that far behind it, but never so near that the interpolator, or the grain running faster than the input, would
+                // read what has not been recorded: at least the taps ahead of the read point plus the distance the read point gains on the input.
+                double ak = ratio > 1.0 ? 0.95 / Math.Min(ratio, 8.0) : 1.0;
+                double margin = Math.Ceiling(Half / ak) + 1.0;
+                double reach = back || frozen ? len * ratio : Math.Max(0.0, len * (ratio - 1.0));
+                double lowest = margin + reach, highest = live.Frames;
+                if (lowest > highest) return;              // a grain this long pitched this far up would run past the input: it is not played
+                double delay = positionNow * highest + (sprayNow > 0 ? rng[v].NextBipolar() * sprayNow * 0.001 * fs : 0.0);
+                delay = Math.Clamp(delay, lowest, highest);
+                double now = frozen ? blockEdge - 1 : blockEdge + chunkPos + offset;
+                s = now - delay;
+                s -= Math.Floor(s / LiveBuffer.Capacity) * LiveBuffer.Capacity;
+                if (back) s += len * ratio;
+            }
+            else
+            {
+                s = positionNow * src.Length + scanOffset[v] + (sprayNow > 0 ? rng[v].NextBipolar() * sprayNow * 0.001 * src.Rate : 0.0);
+                s -= Math.Floor(s / src.Length) * src.Length;
+                if (back) s += len * ratio;
+                if (alignNow > 0f) s += AlignShift(v, offset, s, inc, len, src);
+            }
 
             float pan = panNow > 0f ? rng[v].NextBipolar() * panNow : 0f;
             DspMath.PanGains(pan, out float gl, out float gr);
@@ -333,6 +415,7 @@ namespace NeoBuzz.Grain
             gScale[g] = (float)a;
             gTaps[g] = (int)Math.Ceiling(Half / a);
             gSerial[g] = ++serial;
+            gFade[g] = 1f; gFadeStep[g] = 0f;
             lastGrain[v] = g; lastSerial[v] = gSerial[g];
             if (LogStart != null && LogCount < LogStart.Length) { LogStart[LogCount] = chunkStart + offset; LogLength[LogCount] = len; if (LogPosition != null) { LogPosition[LogCount] = back ? s - len * ratio : s; LogBackwards[LogCount] = back; } LogCount++; }
         }
@@ -407,10 +490,51 @@ namespace NeoBuzz.Grain
 
         // ── a block ─────────────────────────────────────────────────────────
 
-        /// <summary>One stereo block: the sound replaces whatever is in the buffers.</summary>
+        /// <summary>
+        /// One stereo block in place. Wave: the sound replaces whatever is in the buffers (the input is ignored). Live: the buffers hold the input on entry
+        /// (it is recorded, and kept as the dry for Mix) and the sound on return; the result says whether the sound is not silent (a caller with an input
+        /// wired keeps the block whatever it returns, as the dry passes).
+        /// </summary>
         public bool Process(float[] left, float[] right, int n)
         {
             if (n > MaxBlock) throw new ArgumentOutOfRangeException(nameof(n));
+            Select();
+            if (!liveMode)
+            {
+                bool sounding = Render(left, right, n);
+                OutMeter.Feed(left, right, n);
+                return sounding;
+            }
+            fx.Begin(left, right, n);
+            Update(false);
+            bool freeze = values.On(P.Freeze);
+            blockEdge = live.Edge;
+            if (freeze && !frozen) FadeGrainsThatWouldCrossTheEdge();
+            frozen = freeze;
+            if (!frozen) live.Record(left, right, n);
+            bool wet = Render(left, right, n);
+            fx.End(left, right, n, 0);
+            OutMeter.Feed(left, right, n);
+            return wet;
+        }
+
+        /// <summary>A freeze stops the input where it is: a live grain still running towards that edge would read what was never recorded, so it fades out over 5 ms.</summary>
+        void FadeGrainsThatWouldCrossTheEdge()
+        {
+            double newest = live.NewestRing, cap = LiveBuffer.Capacity;
+            float step = (float)(1.0 / (FadeSeconds * fs));
+            for (int g = 0; g < MaxGrains; g++)
+            {
+                if (!gActive[g] || gSrc[g] == null || !gSrc[g].IsLive || gInc[g] <= 0 || gFadeStep[g] > 0f) continue;
+                double room = newest - gPos[g];
+                if (room < -0.5 * cap) room += cap; else if (room > 0.5 * cap) room -= cap;
+                double reach = gInc[g] * (gLen[g] - gN[g]) + gTaps[g] + 1;
+                if (reach > room) { gFade[g] = 1f; gFadeStep[g] = step; }
+            }
+        }
+
+        bool Render(float[] left, float[] right, int n)
+        {
             Update(false);
             bool any = IsActive || (Playing && wantDrone);
             int pos = 0;
@@ -425,7 +549,6 @@ namespace NeoBuzz.Grain
             for (int i = 0; i < n; i++) { left[i] = outL[i]; right[i] = outR[i]; }
             clock0 += n;
             PublishDots();
-            OutMeter.Feed(left, right, n);
             return any || IsActive;
         }
 
@@ -442,6 +565,7 @@ namespace NeoBuzz.Grain
         {
             for (int i = 0; i < m; i++) { outL[pos + i] = 0f; outR[pos + i] = 0f; }
             chunkStart = clock0 + pos;
+            chunkPos = pos;
             double period = fs / Math.Max(0.5, densityNow);
             // Grains start.
             for (int v = 0; v < Slots; v++)
@@ -525,6 +649,8 @@ namespace NeoBuzz.Grain
             bool loop = src.Loop;
             float aRes = a * TableRes;
             var kern = kernel;
+            float fade = gFade[g], fadeStep = gFadeStep[g];
+            bool fading = fadeStep > 0f;
             for (int i = i0; i < m; i++)
             {
                 if (n >= len) { gActive[g] = false; gSrc[g] = null; activeGrains--; return; }
@@ -553,12 +679,18 @@ namespace NeoBuzz.Grain
                     s *= a;
                 }
                 float o = s * w;
+                if (fading)
+                {
+                    o *= fade;
+                    fade -= fadeStep;
+                    if (fade <= 0f) { gActive[g] = false; gSrc[g] = null; activeGrains--; return; }
+                }
                 bl[i] += o * gl;
                 br[i] += o * gr;
                 p += inc;
                 n++;
             }
-            gN[g] = n; gPos[g] = p;
+            gN[g] = n; gPos[g] = p; gFade[g] = fade;
             if (n >= len) { gActive[g] = false; gSrc[g] = null; activeGrains--; }
         }
 
@@ -619,8 +751,20 @@ namespace NeoBuzz.Grain
                 if (!gActive[g]) continue;
                 var src = gSrc[g];
                 if (src == null) continue;
-                double p = gPos[g] / src.Length;
-                p -= Math.Floor(p);
+                double p;
+                if (src.IsLive)
+                {
+                    // Live: how far back from now, as a share of the span: 1 is now (the right edge of the drawing), 0 is the oldest second.
+                    double back = live.NewestRing - gPos[g];
+                    back -= Math.Floor(back / LiveBuffer.Capacity) * LiveBuffer.Capacity;
+                    p = 1.0 - back / Math.Max(1, live.Frames);
+                    if (p < 0.0) p = 0.0; else if (p > 1.0) p = 1.0;
+                }
+                else
+                {
+                    p = gPos[g] / src.Length;
+                    p -= Math.Floor(p);
+                }
                 pp[c] = (float)p;
                 double x = (double)gN[g] / Math.Max(1, gLen[g]);
                 pl[c] = (float)PortableMath.Sin(Math.PI * Math.Clamp(x, 0.0, 1.0));

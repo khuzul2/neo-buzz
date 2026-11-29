@@ -2641,6 +2641,38 @@ namespace ReBuzz.Studio.Tests
                     Shot(editor!, "662-neo-grain-editor", "Neo Grain with the Glitter Cloud preset: the built-in bells' waveform with the Position line and the Spray range on it, then Grain (size, density, position, spray, scan, align, seed, window), Pitch, the ADSR and Output.", "Add Neo Grain, load Glitter Cloud, open its editor");
                     Core.UiHost.CloseWindows(m);
                 });
+                // AI1b: Neo Mallet with Source = Resonator (the Tuned Drum Ring settings): the Resonator section is live (Source, Mix, Amount) and the exciter is dimmed.
+                Try("668-neo-mallet-resonator-editor", () =>
+                {
+                    var m = Add("Neo Mallet", "Mallet");
+                    string[] names = { "Model", "Decay", "Damping tilt", "Brightness", "Release damping", "Source", "Mix", "Amount" };
+                    int[] raws = { 2, 560, 600, 575, 700, 1, 450, 500 };
+                    var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
+                    for (int k = 0; k < names.Length; k++) group.Parameters.First(p => p.Name == names[k]).SetValue(0, raws[k]);
+                    Core.UiHost.OpenGui(m, null);
+                    var editor = StudioMachineUiHost.GuiWindowOf(m);
+                    Assert.That(editor, Is.Not.Null, "its GUI opened");
+                    Dispatcher.UIThread.RunJobs();
+                    Wait(200);
+                    Shot(editor!, "668-neo-mallet-resonator-editor", "Neo Mallet with Source set to Resonator and Mix at 45 %: the audio wired into the machine rings one body for each held note; the Resonator section (Source, Mix, Amount) is lit and the mallet's own Exciter section is dimmed because it does not apply.", "Add Neo Mallet, set Source to Resonator, open its editor");
+                    Core.UiHost.CloseWindows(m);
+                });
+                // AI1b: Neo Grain with Grains from = Live and Freeze on: the live buffer drawing, the Live input section (Freeze, Mix, Amount) lit, the wave source and Scan and Align dimmed.
+                Try("669-neo-grain-live-editor", () =>
+                {
+                    var m = Add("Neo Grain", "Grain");
+                    string[] names = { "Grains from", "Freeze", "Mix", "Amount", "Grain size", "Density", "Position", "Spray" };
+                    int[] raws = { 1, 1, 600, 500, 600, 600, 150, 400 };
+                    var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
+                    for (int k = 0; k < names.Length; k++) group.Parameters.First(p => p.Name == names[k]).SetValue(0, raws[k]);
+                    Core.UiHost.OpenGui(m, null);
+                    var editor = StudioMachineUiHost.GuiWindowOf(m);
+                    Assert.That(editor, Is.Not.Null, "its GUI opened");
+                    Dispatcher.UIThread.RunJobs();
+                    Wait(200);
+                    Shot(editor!, "669-neo-grain-live-editor", "Neo Grain with Grains from set to Live and Freeze on: the display shows the rolling four-second buffer (empty here, nothing is wired in) with Position counted back from now, the Live input section (Freeze, Mix, Amount) is lit and the wave source, Scan and Align are dimmed because they do not apply.", "Add Neo Grain, set Grains from to Live, switch Freeze on, open its editor");
+                    Core.UiHost.CloseWindows(m);
+                });
                 // LF2: the editor with a retuned preset loaded (the values are set before the editor opens), at its own Amount and at 150 %.
                 void LoFiShot(string id, string machineName, int[] raws, string text)
                 {

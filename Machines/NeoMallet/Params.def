@@ -3,7 +3,7 @@
 namespace NeoBuzz.Mallet
 class NeoMalletMachine
 tracks 16
-summary A modal synth for mallets, bars, bells and plucks: each note rings a bank of up to 32 decaying modes (soft, hard, metal and bright bars, a tube, a bell, a tine, a stiff string, glass, a plate, or a custom stretched series), struck by a mallet whose contact time sets how much of the highs it excites, at a position along the body that weighs each mode, or plucked. Decay, a damping tilt that kills the highs sooner, brightness, a tremolo, release damping and velocity to hardness shape it. 16 voices. Use it for marimba, vibraphone and glockenspiel, chimes, bells, music-box tines, harp-like plucks and glass pads.
+summary A modal synth for mallets, bars, bells and plucks: each note rings a bank of up to 32 decaying modes (soft, hard, metal and bright bars, a tube, a bell, a tine, a stiff string, glass, a plate, or a custom stretched series), struck by a mallet whose contact time sets how much of the highs it excites, at a position along the body that weighs each mode, or plucked. Decay, a damping tilt that kills the highs sooner, brightness, a tremolo, release damping and velocity to hardness shape it. In Resonator mode the audio wired into the machine rings the same bodies, tuned to the notes you hold, with Mix and Amount. 16 voices. Use it for marimba, vibraphone and glockenspiel, chimes, bells, music-box tines, harp-like plucks and glass pads, and for turning drum loops and noise into pitched resonances.
 
 group Model
 Model       "Model"         0 10    0     enum Soft_bar Hard_bar Metal_bar Bright_bar Tube Bell Tine Pluck Glass Plate Custom | The body: which modes the note rings (their frequency ratios and weights)
@@ -59,3 +59,13 @@ Spread      "Stereo spread" 0 1000  400   pct                             | How 
 Volume      "Volume"        0 1000  750   db -60 12 inf                   | Output level
     how Sets the final level in dB, from off to +12.
     sound It makes the instrument louder or quieter without changing its character.
+group Resonator
+Source      "Source"        0 1     0     enum Mallet Resonator           | Where the energy comes from: a note strikes (or plucks) a body (Mallet), or the audio wired into the machine rings one body for each held note (Resonator)
+    how Mallet: every note strikes a body of its own and the audio input is ignored. Resonator: nothing is struck, the audio wired into the machine drives one body for each held note.
+    sound Mallet plays tuned percussion; Resonator turns drums, noise or any sound into pitched ringing that follows your keys, and is silent when nothing is wired in.
+Mix         "Mix"           0 1000  1000  pct                             | Resonator only: dry/wet, the audio coming in against the sound of the bodies (the dry signal is not delayed: there is no latency)
+    how Blends the audio wired into the machine with the sound of the bodies; it does nothing in Mallet mode.
+    sound At 100 % you hear only the bodies; lower values keep the input, so a drum loop stays and gains a pitched ring.
+Amount      "Amount"        0 1000  500   lin 0 200 % 0                   | Resonator only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (a longer decay)
+    how Scales the decay time of the bodies, so the ringing grows or fades without changing its tuning; at 0 % the machine is out of the signal path and the input passes bit for bit. It does nothing in Mallet mode.
+    sound Turn it down to hear the ringing fade out of the sound, and up to make the resonances longer.

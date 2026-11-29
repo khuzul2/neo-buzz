@@ -24,7 +24,10 @@ namespace NeoBuzz.Mallet
         public const int TremDepth = 13;
         public const int Spread = 14;
         public const int Volume = 15;
-        public const int Count = 16;
+        public const int Source = 16;
+        public const int Mix = 17;
+        public const int Amount = 18;
+        public const int Count = 19;
     }
 
     internal static class Params
@@ -50,6 +53,9 @@ namespace NeoBuzz.Mallet
             new ParamDef(P.TremDepth, "TremDepth", "Tremolo depth", 0, 1000, 0, MapKind.Percent, group: "Tremolo", description: "Depth of the tremolo: at 100 % the level swings between full and silent", how: "Sets how deeply the level swings, from 0 % (off) to 100 %.", sound: "Turn it up for the pulsing of a vibraphone with its motor on."),
             new ParamDef(P.Spread, "Spread", "Stereo spread", 0, 1000, 400, MapKind.Percent, group: "Output", description: "How far the notes are placed left and right by their pitch (0 % is all centre)", how: "Sets how widely low and high notes are spread across the stereo field, from 0 to 100 %.", sound: "Like a real instrument seen from the front, low bars sit left and high bars right."),
             new ParamDef(P.Volume, "Volume", "Volume", 0, 1000, 750, MapKind.Db, a: -60, b: 12, flag: true, group: "Output", description: "Output level", how: "Sets the final level in dB, from off to +12.", sound: "It makes the instrument louder or quieter without changing its character."),
+            new ParamDef(P.Source, "Source", "Source", 0, 1, 0, MapKind.Enum, names: new[] { "Mallet", "Resonator" }, group: "Resonator", description: "Where the energy comes from: a note strikes (or plucks) a body (Mallet), or the audio wired into the machine rings one body for each held note (Resonator)", how: "Mallet: every note strikes a body of its own and the audio input is ignored. Resonator: nothing is struck, the audio wired into the machine drives one body for each held note.", sound: "Mallet plays tuned percussion; Resonator turns drums, noise or any sound into pitched ringing that follows your keys, and is silent when nothing is wired in."),
+            new ParamDef(P.Mix, "Mix", "Mix", 0, 1000, 1000, MapKind.Percent, group: "Resonator", description: "Resonator only: dry/wet, the audio coming in against the sound of the bodies (the dry signal is not delayed: there is no latency)", how: "Blends the audio wired into the machine with the sound of the bodies; it does nothing in Mallet mode.", sound: "At 100 % you hear only the bodies; lower values keep the input, so a drum loop stays and gains a pitched ring."),
+            new ParamDef(P.Amount, "Amount", "Amount", 0, 1000, 500, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Resonator", description: "Resonator only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (a longer decay)", how: "Scales the decay time of the bodies, so the ringing grows or fades without changing its tuning; at 0 % the machine is out of the signal path and the input passes bit for bit. It does nothing in Mallet mode.", sound: "Turn it down to hear the ringing fade out of the sound, and up to make the resonances longer."),
         };
     }
 }

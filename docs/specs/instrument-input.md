@@ -36,5 +36,5 @@ A generator can take audio when it declares an input. This is the host side: the
 
 ## Not done
 
-- No shipped machine takes audio yet (AI1b).
+- Done in AI1b: Neo Mallet (Source = Resonator) and Neo Grain (Grains from = Live) take one audio input; the audio of an audio clip as a source for Neo Grain is not done.
 - The Session View's mixer has no strip for an instrument's input wires.

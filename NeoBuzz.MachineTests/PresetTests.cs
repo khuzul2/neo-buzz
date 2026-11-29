@@ -33,7 +33,7 @@ namespace NeoBuzz.MachineTests
             // neo-mallet.md: the modal synth; in its Resonator source the pink noise is what rings the held chord.
             ["Neo Mallet"] = (NeoBuzz.Mallet.Params.Table, (v, x) => RenderMallet(v, x)),
             // neo-grain.md: the granular synth; its presets read built-in sources, so the render needs no song.
-            ["Neo Grain"] = (NeoBuzz.Grain.Params.Table, (v, x) => RenderSynth(new NeoBuzz.Grain.GrainEngine(v), (e, l, r, n) => ((NeoBuzz.Grain.GrainEngine)e).Process(l, r, n), x.Length)),
+            ["Neo Grain"] = (NeoBuzz.Grain.Params.Table, (v, x) => RenderGrain(v, x)),
             // neo-keys.md: the electric keys; the chord held for two thirds of the take.
             ["Neo Keys"] = (NeoBuzz.Keys.Params.Table, (v, x) => RenderKeys(v, x)),
             ["Neo Poly"] = (NeoBuzz.Poly.Params.Table, (v, x) => RenderSynth(new NeoBuzz.Poly.PolyEngine(v), (e, l, r, n) => ((NeoBuzz.Poly.PolyEngine)e).Process(l, r, n), x.Length)),
@@ -336,6 +336,36 @@ namespace NeoBuzz.MachineTests
             return y;
         }
 
+        /// <summary>Neo Grain: the chord held for two thirds of the take; with Grains from = Live (AI1b) the take's input is what the cloud is cut from.</summary>
+        static float[] RenderGrain(ParamValues v, float[] x)
+        {
+            var engine = new NeoBuzz.Grain.GrainEngine(v);
+            if (v.Choice(NeoBuzz.Grain.P.Origin) != 1)
+                return RenderSynth(engine, (e, l, r, n) => ((NeoBuzz.Grain.GrainEngine)e).Process(l, r, n), x.Length);
+            engine.SetSampleRate((float)Measure.Rate);
+            var y = new float[x.Length];
+            var l = new float[256];
+            var r = new float[256];
+            // The input has been playing for four seconds (the whole of what Position reaches back over) before the chord comes: the take's input, repeated.
+            for (int pos = 0; pos < 4 * Measure.Rate; pos += 256)
+            {
+                for (int i = 0; i < 256; i++) { l[i] = r[i] = x[(pos + i) % x.Length]; }
+                engine.Process(l, r, 256);
+            }
+            int[] chord = NotesOverride ?? new[] { 48, 52, 55, 59 };
+            for (int k = 0; k < chord.Length; k++) engine.NoteOn(k, chord[k], 0.8f);
+            for (int pos = 0; pos < x.Length; pos += 256)
+            {
+                if (pos <= x.Length * 2 / 3 && pos + 256 > x.Length * 2 / 3)
+                    for (int k = 0; k < chord.Length; k++) engine.NoteOff(k);
+                int n = Math.Min(256, x.Length - pos);
+                for (int i = 0; i < n; i++) { l[i] = r[i] = x[(4 * Measure.Rate + pos + i) % x.Length]; }
+                engine.Process(l, r, n);
+                for (int i = 0; i < n; i++) y[pos + i] = Math.Max(Math.Abs(l[i]), Math.Abs(r[i])) * Math.Sign(l[i] + r[i] + 1e-12f);
+            }
+            return y;
+        }
+
         /// <summary>Neo Mallet: the chord held for two thirds of the take (<paramref name="x"/> only gives the length: it is an instrument).</summary>
         static float[] RenderMallet(ParamValues v, float[] x)
         {
@@ -345,13 +375,14 @@ namespace NeoBuzz.MachineTests
             var l = new float[256];
             var r = new float[256];
             int[] chord = NotesOverride ?? new[] { 48, 52, 55, 59 };
+            bool resonator = v.Choice(NeoBuzz.Mallet.P.Source) == 1;      // AI1b: the resonator rings the audio wired in (here the take's input)
             for (int k = 0; k < chord.Length; k++) engine.NoteOn(k, chord[k], 0.8f);
             for (int pos = 0; pos < x.Length; pos += 256)
             {
                 if (pos <= x.Length * 2 / 3 && pos + 256 > x.Length * 2 / 3)
                     for (int k = 0; k < chord.Length; k++) engine.NoteOff(k);
                 int n = Math.Min(256, x.Length - pos);
-                for (int i = 0; i < n; i++) { l[i] = r[i] = 0f; }
+                for (int i = 0; i < n; i++) { l[i] = r[i] = resonator ? x[pos + i] : 0f; }
                 engine.Process(l, r, n);
                 for (int i = 0; i < n; i++) y[pos + i] = Math.Max(Math.Abs(l[i]), Math.Abs(r[i])) * Math.Sign(l[i] + r[i] + 1e-12f);
             }
