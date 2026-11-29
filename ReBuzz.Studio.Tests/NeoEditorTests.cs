@@ -72,14 +72,14 @@ namespace ReBuzz.Studio.Tests
             ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1004, 300),
             ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1200, 836),   // the live view, key, pitch, triggers with the Train panel, chords and expression
             ("Neo Lo-Fi", "NeoLoFiEditor", "neo-lofi-editor", 1041, 241),   // LF2: Amount and Mix over Tone and Output (1000 x 330 with the three knobs in a column)
-            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 898, 546),   // CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
+            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 898, 595),   // SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
             ("Neo Prism", "NeoPrismEditor", "neo-prism-editor", 754, 658),   // PRI1: the spectrum, the section lights, the section page and Output (the size is read from the first CI run)
             ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 964, 251),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
             ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1364, 381),   // FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
             ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // the live roll, key, melody, drums with the Calibrate panel
             ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 667, 277),
             ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 675),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
-            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 886, 496),
+            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 886, 601),   // SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
         };
 
         static ReBuzzCore Core => Studio.Host.Core;

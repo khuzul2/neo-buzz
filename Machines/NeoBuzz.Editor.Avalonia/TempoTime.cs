@@ -24,7 +24,8 @@ namespace NeoBuzz.Editor
         public int Feel = -1;
         /// <summary>The Song tempo / Free time switch of Neo Arp's shape; -1 when Free is an entry of the Division list.</summary>
         public int Mode = -1;
-        /// <summary>The knob that sets the free value (Hz, or ms).</summary>
+        /// <summary>The knob that sets the free value (Hz, or ms). -1: the timing has no value of its own to turn (SYN1b: Neo Prism's delay, whose Free leaves its own
+        /// times alone and whose Sync rounds them to a note); the control then shows a division drop-down where the knob would be.</summary>
         public int Rate = -1;
         /// <summary>The free value and the synced one are shown in Hz (an LFO), otherwise as a time.</summary>
         public bool Hz;
@@ -67,14 +68,14 @@ namespace NeoBuzz.Editor
             division = ctx.Bind(spec.Division, v => { Remember(); changed(v); });
             if (spec.Feel >= 0) feel = ctx.Bind(spec.Feel, changed);
             if (spec.Mode >= 0) mode = ctx.Bind(spec.Mode, v => { Remember(); changed(v); });
-            rate = ctx.Bind(spec.Rate, changed);
+            if (spec.Rate >= 0) rate = ctx.Bind(spec.Rate, changed);
             Remember();
         }
 
         public TimingModel Model { get; }
         public TempoTimeSpec Spec => spec;
         public EditorContext Context => ctx;
-        /// <summary>The free rate or time parameter (what the knob is in Free).</summary>
+        /// <summary>The free rate or time parameter (what the knob is in Free); null for a timing with no value of its own.</summary>
         public ParamBinding Rate => rate;
 
         public int DivisionRaw => division.Value;
@@ -107,6 +108,21 @@ namespace NeoBuzz.Editor
         public string Readout() => Model.Readout(DivisionRaw, FeelRaw, ModeRaw, Tempo, "");
 
         public string KnobText => Model.KnobText(DivisionRaw, FeelRaw, ModeRaw, Tempo);
+
+        /// <summary>What the division drop-down of a timing with no knob says: "Free", or "1/8 dotted" (the division and its Feel).</summary>
+        public string DivisionText => IsFree ? "Free" : KnobText;
+
+        /// <summary>The divisions the drop-down of a timing with no knob lists, longest first; the ones that cannot fit the machine's longest time at this tempo are greyed out.</summary>
+        public IEnumerable<TimingItem> DivisionItems()
+        {
+            int shown = Model.Shown(DivisionRaw, FeelRaw, out _).Index;
+            foreach (var e in Model.Steps)
+            {
+                var pick = e;
+                yield return new TimingItem(TempoSync.Label(e.DivisionBeats, 0), Model.Fits(e, FeelRaw, Tempo), !IsFree && e.Index == shown,
+                    () => Apply(Model.PickDivision(DivisionRaw, FeelRaw, pick)));
+            }
+        }
 
         public IEnumerable<TimingItem> FeelItems()
         {
@@ -342,12 +358,22 @@ namespace NeoBuzz.Editor
             Orientation = Avalonia.Layout.Orientation.Vertical;
             Controller = new TempoTimeController(ctx, spec, _ => Refresh());
             var c = Controller;
-            Knob = new TimingKnob(ctx, c, spec.KnobDiameter, spec.RateLabel);
             bool wide = spec.Wide && spec.Feel >= 0;
-            double w = Math.Max(wide ? WideWidth : MinWidth, Knob.Width);
-            Knob.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
+            double w;
+            if (spec.Rate >= 0)
+            {
+                Knob = new TimingKnob(ctx, c, spec.KnobDiameter, spec.RateLabel);
+                w = Math.Max(wide ? WideWidth : MinWidth, Knob.Width);
+                Knob.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
+            }
+            else
+            {
+                // No value of its own (SYN1b): a division drop-down stands where the knob would be, dimmed in Free.
+                w = wide ? WideWidth : MinWidth;
+                Grid = new TimingDropdown(spec.RateLabel ?? "Division", w - 2, ctx.Accent, () => c.DivisionText, c.DivisionItems, () => !c.IsFree, "The note the times are rounded to, from 8 bars down to 1/64");
+            }
             Switch = new TimingSwitch(c, ctx.Accent, wide ? SwitchWidth : w);
-            Children.Add(Knob);
+            if (Knob != null) Children.Add(Knob); else Children.Add(Grid);
             Children.Add(Layout.Gap(1, 2));
             if (spec.Feel >= 0)
             {
@@ -383,7 +409,8 @@ namespace NeoBuzz.Editor
             {
                 var t = Controller.Context.Table;
                 var s = Controller.Spec;
-                var r = new List<string> { t[s.Division].Name, t[s.Rate].Name };
+                var r = new List<string> { t[s.Division].Name };
+                if (s.Rate >= 0) r.Add(t[s.Rate].Name);
                 if (s.Feel >= 0) r.Add(t[s.Feel].Name);
                 if (s.Mode >= 0) r.Add(t[s.Mode].Name);
                 return r;
@@ -391,13 +418,16 @@ namespace NeoBuzz.Editor
         }
 
         public TimingKnob Knob { get; }
+        /// <summary>The division drop-down of a timing with no knob (null when there is a knob).</summary>
+        public TimingDropdown Grid { get; }
         public TimingSwitch Switch { get; }
         public TimingDropdown Feel { get; }
 
         void Refresh()
         {
             shownTempo = Controller.Tempo;
-            Knob.Show();
+            Knob?.Show();
+            Grid?.Refresh();
             Switch.InvalidateVisual();
             Feel?.Refresh();
         }

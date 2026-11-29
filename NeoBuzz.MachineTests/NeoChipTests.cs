@@ -1277,10 +1277,10 @@ namespace NeoBuzz.MachineTests
         {
             var chain = ChipEngine.Migrations;
             Assert.That(chain.Validate(), Is.Empty);
-            Assert.That(chain.Current, Is.EqualTo(1));
+            Assert.That(chain.Current, Is.EqualTo(2), "version 2 is SYN1b (tempo sync)");
             Assert.That(chain.Keys.Count, Is.EqualTo(Params.Table.Length));
 
-            // v1 round-trip.
+            // The current version round-trips.
             var savedV1 = new int[Params.Table.Length];
             var keyedV1 = new Dictionary<string, int>();
             for (int i = 0; i < Params.Table.Length; i++)
@@ -1289,8 +1289,8 @@ namespace NeoBuzz.MachineTests
                 savedV1[i] = val;
                 keyedV1[Params.Table[i].Id] = val;
             }
-            Assert.That(chain.MigrateGlobals(1, savedV1), Is.EqualTo(savedV1));
-            var roundKeyV1 = chain.Migrate(1, keyedV1);
+            Assert.That(chain.MigrateGlobals(2, savedV1), Is.EqualTo(savedV1));
+            var roundKeyV1 = chain.Migrate(2, keyedV1);
             foreach (var kv in keyedV1)
                 Assert.That(roundKeyV1[kv.Key], Is.EqualTo(kv.Value));
 
@@ -1304,7 +1304,7 @@ namespace NeoBuzz.MachineTests
                 keyedV0[Params.Table[i].Id] = val;
             }
             var migratedPos = chain.MigrateGlobals(0, savedV0);
-            Assert.That(migratedPos.Length, Is.EqualTo(42));
+            Assert.That(migratedPos.Length, Is.EqualTo(Params.Table.Length));
             for (int i = 0; i < 41; i++)
                 Assert.That(migratedPos[i], Is.EqualTo(savedV0[i]), $"v0 global {i} preserved");
             Assert.That(migratedPos[P.Envelope], Is.EqualTo(0), "v0 -> v1 migrates Envelope to Stepped (0)");
@@ -1313,6 +1313,14 @@ namespace NeoBuzz.MachineTests
             foreach (var kv in keyedV0)
                 Assert.That(migratedKey[kv.Key], Is.EqualTo(kv.Value), $"v0 keyed {kv.Key} preserved");
             Assert.That(migratedKey["Envelope"], Is.EqualTo(0), "v0 -> v1 keyed migrates Envelope to Stepped (0)");
+
+            // v1 -> v2 (SYN1b): the 42 globals a version-1 song holds keep their values; the Feel and the PWM and vibrato Sync and Feel parameters are Straight and Free.
+            var savedOld = new int[42];
+            for (int i = 0; i < 42; i++) savedOld[i] = Params.Table[i].Min + (Params.Table[i].Max - Params.Table[i].Min) / 2;
+            var fromV1 = chain.MigrateGlobals(1, savedOld);
+            Assert.That(fromV1.Length, Is.EqualTo(Params.Table.Length));
+            for (int i = 0; i < 42; i++) Assert.That(fromV1[i], Is.EqualTo(savedOld[i]), $"v1 global {i} preserved");
+            for (int i = 42; i < Params.Table.Length; i++) Assert.That(fromV1[i], Is.EqualTo(Params.Table[i].Default), $"v1 -> v2 {Params.Table[i].Id} takes its default");
         }
 
         [Test]

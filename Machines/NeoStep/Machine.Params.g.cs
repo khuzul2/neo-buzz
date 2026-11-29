@@ -10,7 +10,7 @@ namespace NeoBuzz.StepMachine
         [ParameterDecl(Name = "Steps", Description = "How many steps the pattern has (1 … 32)", MinValue = 1, MaxValue = 32, DefValue = 8)]
         public int Steps { get => Values[P.Steps]; set => Values.Set(P.Steps, value); }
 
-        [ParameterDecl(Name = "Rate", Description = "How long each step lasts at the song's tempo", MinValue = 0, MaxValue = 8, DefValue = 4)]
+        [ParameterDecl(Name = "Rate", Description = "How long each step lasts at the song's tempo (Free: the Free time)", MinValue = 0, MaxValue = 14, DefValue = 4)]
         public int Rate { get => Values[P.Rate]; set => Values.Set(P.Rate, value); }
 
         [ParameterDecl(Name = "Glide", Description = "How much of each step is spent gliding to its level", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -120,5 +120,11 @@ namespace NeoBuzz.StepMachine
 
         [ParameterDecl(Name = "Step 32", Description = "Level of step 32, 0 … 100 %", MinValue = 0, MaxValue = 1000, DefValue = 375)]
         public int S32 { get => Values[P.S32]; set => Values.Set(P.S32, value); }
+
+        [ParameterDecl(Name = "Feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) steps", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int Feel { get => Values[P.Feel]; set => Values.Set(P.Feel, value); }
+
+        [ParameterDecl(Name = "Free time", Description = "The length of a step in milliseconds when Rate is Free (10 ... 4000)", MinValue = 0, MaxValue = 1000, DefValue = 422)]
+        public int FreeMs { get => Values[P.FreeMs]; set => Values.Set(P.FreeMs, value); }
     }
 }

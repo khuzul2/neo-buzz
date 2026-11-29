@@ -30,8 +30,8 @@ namespace NeoBuzz.Chop
         /// <summary>Slice and grid note values (1/4, 1/8, 1/16, 1/32, 1/64) in beats; a quarter note is a beat.</summary>
         public static readonly double[] SliceBeats = { 1.0, 0.5, 0.25, 0.125, 0.0625 };
 
-        /// <summary>Straight, dotted, triplet.</summary>
-        public static double Feel(int feel) => feel == 1 ? 1.5 : feel == 2 ? 2.0 / 3.0 : 1.0;
+        /// <summary>Straight, dotted, triplet, quintuplet (SYN1b): what a Feel multiplies a note value by.</summary>
+        public static double Feel(int feel) => feel == 1 ? 1.5 : feel == 2 ? 2.0 / 3.0 : feel == 3 ? 4.0 / 5.0 : 1.0;
 
         /// <summary>The periods of "every" (1 beat, 2 beats, 1 bar, 2, 4, 8 bars) in beats.</summary>
         public static readonly double[] EveryBeats = { 1, 2, 4, 8, 16, 32 };
@@ -39,11 +39,14 @@ namespace NeoBuzz.Chop
         /// <summary>Window lengths (1/16 of a bar, 1/8, 1/4, 1/2, 1, 2, 4 bars) in beats.</summary>
         public static readonly double[] LengthBeats = { 0.25, 0.5, 1, 2, 4, 8, 16 };
 
-        /// <summary>The note values of a synced time (Free, 1/16, 1/8, 1/4, 1/2, 1 bar) in beats; Free is 0.</summary>
-        public static readonly double[] TimeBeats = { 0, 0.25, 0.5, 1, 2, 4 };
+        /// <summary>The note values of a synced stop or start time (Free, 1/16, 1/8, 1/4, 1/2, 1 bar, then 1/32, 1/64, 2, 4, 8 bars) in beats, read from the list's names; Free is 0.</summary>
+        public static readonly double[] TimeBeats = TempoSync.BeatsTable(Params.Table[P.StopSync].Names);
 
-        /// <summary>One pan cycle (Free, 1/16, 1/8, 1/4, 1/2, 1 bar, 2, 4, 8 bars) in beats; Free is 0.</summary>
-        public static readonly double[] PanBeats = { 0, 0.25, 0.5, 1, 2, 4, 8, 16, 32 };
+        /// <summary>One pan cycle (Free, 1/16, 1/8, 1/4, 1/2, 1 bar, 2, 4, 8 bars, then 1/32, 1/64) in beats, read from the list's names; Free is 0.</summary>
+        public static readonly double[] PanBeats = TempoSync.BeatsTable(Params.Table[P.PanSync].Names);
+
+        /// <summary>One gate step (1/4, 1/8, 1/16, 1/32, 1/64, then 1/2, 1, 2, 4, 8 bars) in beats, read from the list's names; Free (the last entry) is 0.</summary>
+        public static readonly double[] GateBeats = TempoSync.BeatsTable(Params.Table[P.GateRate].Names);
 
         /// <summary>
         /// What a key picks when "Note picks slice" is on: the twelve keys of an octave, C up to B, are 1/4, dotted 1/8, 1/8, triplet 1/8,

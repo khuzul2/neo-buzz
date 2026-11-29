@@ -35,7 +35,7 @@
    "name": "Rate",
    "group": "Pattern",
    "min": 0,
-   "max": 8,
+   "max": 14,
    "default": 4,
    "kind": "enum",
    "choices": [
@@ -47,11 +47,17 @@
     "1/2 dotted",
     "1/4 dotted",
     "1/8 dotted",
-    "1/16 dotted"
+    "1/16 dotted",
+    "1/64",
+    "1 bar",
+    "2 bars",
+    "4 bars",
+    "8 bars",
+    "Free"
    ],
-   "description": "How long each step lasts at the song's tempo",
-   "how": "Sets how long each step lasts, from 1/2 down to 1/32, straight or dotted.",
-   "sound": "Faster rates make a busier pattern; dotted rates lilt against the beat."
+   "description": "How long each step lasts at the song's tempo (Free: the Free time)",
+   "how": "Sets how long each step lasts, from 8 bars down to 1/64, or leaves it Free to use the Free time in milliseconds.",
+   "sound": "Faster rates make a busier pattern; dotted rates lilt against the beat; long steps make slow, evolving movement."
   },
   {
    "index": 2,
@@ -558,6 +564,49 @@
    "description": "Level of step 32, 0 … 100 %",
    "how": "Sets the level of step 32, from 0 to 100 %.",
    "sound": "The targets move to this level while step 32 plays."
+  },
+  {
+   "index": 38,
+   "id": "feel",
+   "name": "Feel",
+   "group": "Pattern",
+   "min": 0,
+   "max": 3,
+   "default": 0,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) steps",
+   "how": "Stretches every synced step to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the Rate is synced.",
+   "sound": "Dotted, triplet and quintuplet steps give the rhythm an off-grid, lilting pulse against the beat."
+  },
+  {
+   "index": 39,
+   "id": "free_ms",
+   "name": "Free time",
+   "group": "Pattern",
+   "min": 0,
+   "max": 1000,
+   "default": 422,
+   "kind": "exp",
+   "a": 10.0,
+   "b": 4000.0,
+   "unit": "ms",
+   "description": "The length of a step in milliseconds when Rate is Free (10 ... 4000)",
+   "how": "Sets the step length in milliseconds, from 10 to 4000, when Rate is Free; it ignores the song's tempo.",
+   "sound": "Short times run a fast rhythm, long ones a slow drift, whatever the tempo."
+  }
+ ],
+ "timings": [
+  {
+   "division": "Rate",
+   "feel": "Feel",
+   "rate": "Free time",
+   "unit": "time"
   }
  ]
 }
