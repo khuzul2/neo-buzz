@@ -823,6 +823,15 @@
    "use_for": "Shift the pitch by semitones (fast or smooth, with stereo detune), shift every frequency by hertz for barber-pole and bell tones, or ring-modulate; notes can set the shift or the carrier.",
    "note_in": true
   },
+  "Neo Looper": {
+   "category": "Modulation",
+   "tags": [
+    "tempo-sync",
+    "rhythmic",
+    "tape"
+   ],
+   "use_for": "Build a loop live from a MIDI pad or footswitch: record, overdub, multiply and undo, in time with the song's bars, with feedback, reverse and half speed."
+  },
   "Neo Chop": {
    "category": "Modulation",
    "tags": [
