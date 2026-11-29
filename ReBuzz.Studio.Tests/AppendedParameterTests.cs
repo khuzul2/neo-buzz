@@ -275,6 +275,35 @@ namespace ReBuzz.Studio.Tests
             return mpe ? ClipBlobWriter.WriteMpe(new[] { clip }) : ClipBlobWriter.WritePxp(new[] { clip });
         }
 
+        /// <summary>The loader's side of the test above: a song's editor keeps the view of its clips' columns, numbered as its machine had its parameters.</summary>
+        [AvaloniaTest]
+        public void TheClipEditorOfASongOpenedWithTheNewVersionViewsTheSameParameters()
+        {
+            string Columns(MachineCore gt) =>
+                string.Join(" ", ClipBlob.Parse(gt.ClipEditorData).Clips.SelectMany(c => c.Columns).Select(c => $"{c.ParamIndex}.{c.Track}").OrderBy(x => x, StringComparer.Ordinal));
+            string before = null;
+            Grow(() =>
+            {
+                var gt = Add("GT");
+                gt.CreateClip("A", 16);
+                var clip = gt.ClipsList.Single(p => p.Name == "A");
+                var lanes = new[] { Lane("GT", 1, 1, 0, (0, 500)), Lane("GT", 2, 1, 1, (0, 20)), Lane("GT", 2, 0, 0, (2 * TB, 700)) };
+                foreach (var l in lanes) l.Meta[ClipColumnCore.SessionAutomationKey] = "1";
+                ClipStore.Write(clip, Content("GT", 16, lanes), Core.SongCore, new ClipLog());
+                Pump();
+                before = Columns(gt);
+            }, _ =>
+            {
+                var gt = Machine("GT");
+                var clip = gt.ClipsList.Single(p => p.Name == "A");
+                // The song's own columns are right (TAP2); the editor's view of them is what its blob numbers: Level 3 and Shift 4 in version 1,
+                // 4 and 5 now (a fourth global).
+                Assert.That(clip.ColumnsList.Select(c => c.Parameter.Name), Is.EqualTo(new[] { "Bias", "Shift", "Level" }));
+                Assert.That(before, Is.EqualTo("0.0 1.0 2.0 3.0 3.1 4.0 4.1"), "version 1: three globals, then Level and Shift on both tracks");
+                Assert.That(Columns(gt), Is.EqualTo("0.0 1.0 2.0 4.0 4.1 5.0 5.1"), "now: the track parameters' numbers moved by the fourth global; none names Spare or Extra");
+            });
+        }
+
         // ------------------------------------------------------------------ TAP2: a clip's columns, which hold the automation
 
         [AvaloniaTest]
