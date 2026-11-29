@@ -2536,5 +2536,213 @@ namespace ReBuzz.Studio.Tests
                 AudioHygieneTests.NewSong();
             }
         }
+        // ------------------------------------------------------------------ Neo Delay's taps (EXT2, #191)
+
+        static IParameter TapParam(IMachine m, string name) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Track).Parameters.First(p => p.Name == name);
+
+        static object TapBank(object managed) =>
+            Get(managed, "Engine").GetType().GetField("Taps", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(Get(managed, "Engine"))!;
+
+        static object TapValues(object managed, int tap) =>
+            TapBank(managed).GetType().GetMethod("Values")!.Invoke(TapBank(managed), new object[] { tap })!;
+
+        static int TapRaw(object values, int index) => (int)values.GetType().GetProperty("Item")!.GetValue(values, new object[] { index })!;
+
+        static void WorkEffect(object managed, Buzz.MachineInterface.Sample[] output, Buzz.MachineInterface.Sample[] input) =>
+            managed.GetType().GetMethod("Work")!.Invoke(managed, new object[] { output, input, output.Length, Buzz.MachineInterface.WorkModes.WM_READWRITE });
+
+        [AvaloniaTest]
+        public void NeoDelayStartsWithNoTapAndItsTapsPageKeepsTheWindowSizeAndShowsTheTracksTheMachineHas()
+        {
+            AudioHygieneTests.NewSong();
+            var m = Add("Neo Delay", "Taps Delay");
+            try
+            {
+                Assert.That(m.TrackCount, Is.EqualTo(0), "a new Neo Delay has no tap");
+                var window = OpenEditor(m);
+                var editor = Controls(window, "NeoDelayEditor").Single();
+                var size = (window.Bounds.Width, window.Bounds.Height);
+                var pages = Get(editor, "Pages");
+                var tabs = Get(pages, "Tabs");
+                var taps = Get(pages, "Taps");
+                void Poll() { taps.GetType().GetMethod("Poll", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.Invoke(taps, null); Dispatcher.UIThread.RunJobs(); }
+                int Rows() => (int)Get(taps, "ShownRows");
+                string Shown(int tap, string column) => (string)Get(((Func<int, string, Control>)(Delegate.CreateDelegate(typeof(Func<int, string, Control>), taps, taps.GetType().GetMethod("Cell")!)))(tap, column), "Shown");
+                tabs.GetType().GetProperty("Selected")!.SetValue(tabs, 1);
+                Poll();
+                Frame(window, "neo-delay-taps-none");
+                Assert.Multiple(() =>
+                {
+                    Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "the Taps page has the Main page's size");
+                    Assert.That(Rows(), Is.EqualTo(0), "no track, no row");
+                });
+                m.TrackCount = 3;
+                Poll();
+                var level = TapParam(m, "Tap level");
+                level.SetValue(1, 114);   // -3 dB
+                var pan = TapParam(m, "Tap pan");
+                pan.SetValue(2, 40);      // -60 %
+                TapParam(m, "Tap sync").SetValue(0, 0);                  // Free
+                TapParam(m, "Tap time").SetValue(0, 6959);
+                Poll();
+                var after = Frame(window, "neo-delay-taps-3");
+                Assert.Multiple(() =>
+                {
+                    Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "still the same size");
+                    Assert.That(Rows(), Is.EqualTo(3), "a row for each track");
+                    Assert.That(Shown(1, "Level"), Is.EqualTo("−3.0 dB"));
+                    Assert.That(Shown(2, "Pan"), Does.Contain("60"));
+                    Assert.That(Shown(0, "Level"), Is.EqualTo("−6.0 dB"), "a new tap starts at -6 dB");
+                });
+                m.TrackCount = 8;
+                Poll();
+                Frame(window, "neo-delay-taps-8");
+                Assert.That(Rows(), Is.EqualTo(8));
+                tabs.GetType().GetProperty("Selected")!.SetValue(tabs, 0);
+                Poll();
+                Frame(window, "neo-delay-taps-main");
+                Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "back on Main: the same size");
+                m.TrackCount = 0;
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
+
+        [AvaloniaTest]
+        public void NeoDelayReadsEveryTracksTapEvenWhenEightTracksChangeOneParameterInOneTick()
+        {
+            AudioHygieneTests.NewSong();
+            var m = Add("Neo Delay", "Same Tick Delay");
+            try
+            {
+                m.TrackCount = 8;
+                var level = TapParam(m, "Tap level");
+                var pan = TapParam(m, "Tap pan");
+                for (int t = 0; t < 8; t++)
+                {
+                    level.SetValue(t, 20 + 10 * t);   // the same parameter on all 8 tracks, no tick between
+                    pan.SetValue(t, 5 + 25 * t);
+                }
+                var input = new Buzz.MachineInterface.Sample[256];
+                var output = new Buzz.MachineInterface.Sample[256];
+                WorkEffect(m.ManagedMachine, output, input);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(Get(TapBank(m.ManagedMachine), "Count"), Is.EqualTo(8), "the engine runs 8 taps");
+                    for (int t = 0; t < 8; t++)
+                    {
+                        var values = TapValues(m.ManagedMachine, t);
+                        Assert.That(TapRaw(values, 3), Is.EqualTo(20 + 10 * t), $"tap {t}: level");
+                        Assert.That(TapRaw(values, 4), Is.EqualTo(5 + 25 * t), $"tap {t}: pan");
+                    }
+                });
+                m.TrackCount = 2;
+                WorkEffect(m.ManagedMachine, output, input);
+                Assert.That(Get(TapBank(m.ManagedMachine), "Count"), Is.EqualTo(2), "removing tracks removes taps");
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
+
+        [AvaloniaTest]
+        public void NeoDelaysTapsAndTheirTrackCountSurviveSavingAndOpeningTheSongAndSoundTheSame()
+        {
+            AudioHygieneTests.NewSong();
+            string path = TestTemp.Path("neo-delay-taps-" + Guid.NewGuid().ToString("N") + ".nbl");
+            try
+            {
+                var m = Add("Neo Delay", "Saved Taps");
+                m.TrackCount = 5;
+                string[] names = { "Tap sync", "Tap feel", "Tap time", "Tap level", "Tap pan", "Tap feedback", "Tap tone", "Tap on" };
+                var rng = new Random(191);
+                var expected = new int[5, names.Length];
+                for (int t = 0; t < 5; t++)
+                    for (int k = 0; k < names.Length; k++)
+                    {
+                        var p = TapParam(m, names[k]);
+                        int v = names[k] == "Tap on" ? 1 : rng.Next(p.MinValue, p.MaxValue + 1);
+                        if (names[k] == "Tap feedback") v = Math.Min(v, 60);
+                        p.SetValue(t, v);
+                        expected[t, k] = v;
+                    }
+                Global(m, "Mix").SetValue(0, 600);
+                Core.SaveSongCopy(path);
+                Core.Modified = false;
+                var before = Render(m);
+                ReBuzz.Studio.Shell.Dialogs.Responder = (mm, c, b) => UserAnswer.No;
+                Core.OpenSongFile(path);
+                AudioHygieneTests.Pump();
+                var opened = Core.SongCore.MachinesList.Single(x => x.Name == "Saved Taps");
+                Assert.That(opened, Is.Not.SameAs(m), "the song was opened");
+                Assert.That(opened.TrackCount, Is.EqualTo(5), "the taps are back");
+                Assert.Multiple(() =>
+                {
+                    for (int t = 0; t < 5; t++)
+                        for (int k = 0; k < names.Length; k++)
+                            Assert.That(TapParam(opened, names[k]).GetValue(t), Is.EqualTo(expected[t, k]), $"tap {t}: {names[k]}");
+                });
+                var after = Render(opened);
+                Assert.That(after, Is.EqualTo(before), "the same sound after the song is opened");
+                Assert.That(before.Any(x => x != 0), Is.True, "and there is a sound");
+            }
+            finally
+            {
+                ReBuzz.Studio.Shell.Dialogs.Responder = null;
+                try { File.Delete(path); } catch (IOException) { }
+                AudioHygieneTests.NewSong();
+            }
+
+            static float[] Render(MachineCore machine)
+            {
+                var rng = new Random(5);
+                var input = new Buzz.MachineInterface.Sample[256];
+                var output = new Buzz.MachineInterface.Sample[256];
+                var all = new List<float>();
+                for (int block = 0; block < 120; block++)
+                {
+                    for (int i = 0; i < 256; i++)
+                    {
+                        float s = block < 20 ? (float)(rng.NextDouble() - 0.5) * 16000 : 0;
+                        input[i] = new Buzz.MachineInterface.Sample(s, -s);
+                    }
+                    WorkEffect(machine.ManagedMachine, output, input);
+                    foreach (var o in output) { all.Add(o.L); all.Add(o.R); }
+                }
+                return all.ToArray();
+            }
+        }
+
+        [AvaloniaTest]
+        public void NeoDelaysPresetsCarryTheirTapsAndAnOldPresetTakesThemAway()
+        {
+            AudioHygieneTests.NewSong();
+            var m = Add("Neo Delay", "Preset Taps");
+            try
+            {
+                Assert.That(m.TrackCount, Is.EqualTo(0));
+                m.GetPreset("Taps — Dotted Cascade").Apply(m, true);
+                Assert.That(m.TrackCount, Is.EqualTo(4), "the preset adds its four taps");
+                Assert.That(TapParam(m, "Tap level").GetValue(0), Is.EqualTo(112), "tap 1: -4 dB");
+                Assert.That(TapParam(m, "Tap pan").GetValue(1), Is.EqualTo(160), "tap 2: +60 %");
+                m.GetPreset("Taps — Ping-pong Ladder").Apply(m, true);
+                Assert.That(m.TrackCount, Is.EqualTo(6), "another preset: its own count");
+                m.GetPreset("Mix — Slapback").Apply(m, true);
+                Assert.That(m.TrackCount, Is.EqualTo(0), "an older preset has no taps");
+                // A preset made from the machine keeps its taps.
+                m.TrackCount = 3;
+                var saved = new BuzzGUI.Common.Presets.Preset(m, false, false);
+                m.TrackCount = 0;
+                saved.Apply(m, true);
+                Assert.That(m.TrackCount, Is.EqualTo(3), "a saved preset brings its taps back");
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
     }
 }

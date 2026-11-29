@@ -253,8 +253,8 @@ namespace ReBuzz.Agent
                             // SYN1 (docs/sdk/tempo-sync.md): a timing's division takes "1/8 dotted", "1 bar triplet", "1/16 quintuplet"; the manifest's
                             // timings say which parameter is its Feel and which its Song tempo / Free time switch.
                             var timing = SongModel.Manifest(m)?.Timings.FirstOrDefault(t => t.Division.Trim() == p.Name.Trim());
-                            AgentParam feelParam = timing is { Feel.Length: > 0 } ? all.FirstOrDefault(x => x.Name.Trim() == timing.Feel.Trim() && !x.IsTrack) : null;
-                            AgentParam modeParam = timing is { Mode.Length: > 0 } ? all.FirstOrDefault(x => x.Name.Trim() == timing.Mode.Trim() && !x.IsTrack) : null;
+                            AgentParam feelParam = timing is { Feel.Length: > 0 } ? all.FirstOrDefault(x => x.Name.Trim() == timing.Feel.Trim() && x.IsTrack == p.IsTrack) : null;   // a track timing (Neo Delay's taps) has its Feel on the same track
+                            AgentParam modeParam = timing is { Mode.Length: > 0 } ? all.FirstOrDefault(x => x.Name.Trim() == timing.Mode.Trim() && x.IsTrack == p.IsTrack) : null;
                             int? feelRaw = null;
                             try
                             {
@@ -270,7 +270,7 @@ namespace ReBuzz.Agent
                                       refusal != null ? $"outside its safe range, {p.Info.SafeRange.Text(p.Info.Describe)}: {p.Info.SafeRange.Reason}" : null));
                             // A division with a feel sets the Feel too; a division of a timing that has a Song tempo / Free time switch puts it on Song tempo.
                             if (feelRaw is int fr && feelParam != null)
-                                plan.Add((feelParam, 0, fr, feelParam.Info.Describe(feelParam.Parameter.GetValue(0)), null));
+                                plan.Add((feelParam, feelParam.IsTrack ? track : 0, fr, feelParam.Info.Describe(feelParam.Parameter.GetValue(feelParam.IsTrack ? track : 0)), null));
                             if (modeParam != null && forms[0] == "value" && timing != null && p.Info.Describe(raw) is { } shown && !shown.Equals("Free", StringComparison.OrdinalIgnoreCase)
                                 && modeParam.Parameter.GetValue(0) != modeParam.Info.Min && !plan.Any(x => x.P == modeParam))
                                 plan.Add((modeParam, 0, modeParam.Info.Min, modeParam.Info.Describe(modeParam.Parameter.GetValue(0)), null));

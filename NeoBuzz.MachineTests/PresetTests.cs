@@ -437,7 +437,7 @@ namespace NeoBuzz.MachineTests
                 {
                     var preset = item.Element("Preset")!;
                     var values = new Dictionary<int, int>();
-                    foreach (var p in preset.Element("Parameters")!.Elements("Parameter"))
+                    foreach (var p in preset.Element("Parameters")!.Elements("Parameter").Where(q => (int?)q.Attribute("Group") != 2))   // a track group (a tap) has its own table
                     {
                         int index = (int)p.Attribute("Index")!;
                         values[index] = (int)p.Attribute("Value")!;
@@ -467,7 +467,7 @@ namespace NeoBuzz.MachineTests
                     // A preset's machine data (its state lines), when it has some, reads back to its machine's state.
                     var state = PresetState(file, (string)item.Attribute("Key")!);
                     if (state != null) Assert.That(state.Name.LocalName, Does.EndWith("State"), $"{item.Attribute("Key")}: its data is a machine state");
-                    foreach (var p in preset.Element("Parameters")!.Elements("Parameter"))
+                    foreach (var p in preset.Element("Parameters")!.Elements("Parameter").Where(q => (int?)q.Attribute("Group") != 2))   // a track group (a tap) has its own table
                     {
                         int index = (int)p.Attribute("Index")!;
                         int value = (int)p.Attribute("Value")!;

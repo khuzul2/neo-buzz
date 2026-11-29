@@ -2314,6 +2314,9 @@ namespace ReBuzz.Core
             return machine;
         }
 
+        /// <summary>Fork: a machine whose tracks are optional (an effect that can have none: Neo Delay's taps) is created with no track.</summary>
+        internal static bool OptionalTracks(IMachineInfo info) => info.Type == MachineType.Effect && info.MinTracks == 0 && info.MaxTracks > 0;
+
         internal MachineCore CreateMachine(int id, float x, float y)
         {
             MachineCore machine = null;
@@ -2349,7 +2352,8 @@ namespace ReBuzz.Core
                     trackcount = MachineDll.Info.MinTracks;
             }
 
-            if (trackcount <= 0)
+            // Fork (Neo Delay's taps): an effect whose tracks are optional extras (managed, MinTracks 0, MaxTracks above 0) starts with none.
+            if (trackcount <= 0 && !(MachineDLLs.ContainsKey(machine) && OptionalTracks(MachineDLLs[machine].Info)))
                 trackcount = 1;
 
             MachineCore machineCore = MachineManager.CreateMachine(machine, path, instrument, data, trackcount, x, y, false, name);
