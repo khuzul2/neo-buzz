@@ -64,6 +64,17 @@ namespace ReBuzz.Studio.Tests
         /// <summary>SHA-256 of NeoDelaySongRender's render of a Neo Delay shaped by Shape, on main.</summary>
         const string MainHash = "32A9357C4E90D7205C43B8EC2F621BAB863D257E51A728B2895AFD3BB3468B08";
 
+        /// <summary>
+        /// The render is main's on Linux, the platform the hash was made on (floating-point libraries differ a few bits between operating systems: the Windows
+        /// runner's render of main's Neo Delay has another hash, so no hash from one platform stands for another). Elsewhere the same code must give the same
+        /// render as <paramref name="again"/>, a second machine made the same way.
+        /// </summary>
+        static void AssertAsMainsRender(float[] x, Func<float[]> again, string why)
+        {
+            if (OperatingSystem.IsLinux()) Assert.That(NeoDelaySongRender.Hash(x), Is.EqualTo(MainHash), why + ": the same samples as main's Neo Delay");
+            else Assert.That(x, Is.EqualTo(again()), why + ": the same samples as a second Neo Delay made the same way");
+        }
+
         static ReBuzzCore Core => Studio.Host.Core;
         static readonly string[] TapNames = { "Tap sync", "Tap feel", "Tap time", "Tap level", "Tap pan", "Tap feedback", "Tap tone", "Tap on" };
 
@@ -140,7 +151,12 @@ namespace ReBuzz.Studio.Tests
                 NeoDelaySongRender.Shape(m);
                 var x = NeoDelaySongRender.Render(m);
                 Assert.That(x.Any(v => v != 0), Is.True, "there is a sound");
-                Assert.That(NeoDelaySongRender.Hash(x), Is.EqualTo(MainHash), "the same samples as main's Neo Delay");
+                AssertAsMainsRender(x, () =>
+                {
+                    var second = Add("Neo Delay", "Song Delay 2");
+                    NeoDelaySongRender.Shape(second);
+                    return NeoDelaySongRender.Render(second);
+                }, "a new Neo Delay");
             }
             finally { AudioHygieneTests.NewSong(); }
         }
@@ -154,10 +170,11 @@ namespace ReBuzz.Studio.Tests
             {
                 var m = Add("Neo Delay", "Old Song Delay");
                 NeoDelaySongRender.Shape(m);
+                var before = NeoDelaySongRender.Render(m);
                 var opened = SaveAndOpen(m, "Old Song Delay");
                 Assert.That(opened.TrackCount, Is.EqualTo(0), "no tap");
                 Assert.That(TapParam(opened, "Tap level").Group.TrackCount, Is.EqualTo(0), "and no track values");
-                Assert.That(NeoDelaySongRender.Hash(NeoDelaySongRender.Render(opened)), Is.EqualTo(MainHash), "sounds as main's does");
+                AssertAsMainsRender(NeoDelaySongRender.Render(opened), () => before, "the opened song");
             }
             finally { AudioHygieneTests.NewSong(); }
         }
