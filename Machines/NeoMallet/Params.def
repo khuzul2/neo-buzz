@@ -2,6 +2,7 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoMallet
 namespace NeoBuzz.Mallet
 class NeoMalletMachine
+timing TremSync feel=TremFeel rate=TremRate unit=hz
 tracks 16
 summary A modal synth for mallets, bars, bells and plucks: each note rings a bank of up to 32 decaying modes (soft, hard, metal and bright bars, a tube, a bell, a tine, a stiff string, glass, a plate, or a custom stretched series), struck by a mallet whose contact time sets how much of the highs it excites, at a position along the body that weighs each mode, or plucked. Decay, a damping tilt that kills the highs sooner, brightness, a tremolo, release damping and velocity to hardness shape it. 16 voices. Use it for marimba, vibraphone and glockenspiel, chimes, bells, music-box tines, harp-like plucks and glass pads.
 
@@ -59,3 +60,10 @@ Spread      "Stereo spread" 0 1000  400   pct                             | How 
 Volume      "Volume"        0 1000  750   db -60 12 inf                   | Output level
     how Sets the final level in dB, from off to +12.
     sound It makes the instrument louder or quieter without changing its character.
+group Tremolo
+TremSync    "Tremolo sync" 0 10 0 enum Free 8_bars 4_bars 2_bars 1_bar 1/2 1/4 1/8 1/16 1/32 1/64 | One tremolo cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the Tremolo rate in Hz
+    how Locks one tremolo cycle to a length of the song's tempo, from 8 bars down to 1/64; Free uses the Tremolo rate in Hz.
+    sound A synced tremolo pulses in time with the music instead of drifting against it.
+TremFeel    "Tremolo feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with Tremolo sync
+    how Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat.

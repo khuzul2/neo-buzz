@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Dsp;
 using NeoBuzz.Machine;
 
 namespace NeoBuzz.Mallet
@@ -15,6 +16,9 @@ namespace NeoBuzz.Mallet
     [MachineDecl(Name = "Neo Mallet", ShortName = "Mallet", Author = "neo-buzz", MaxTracks = 16, InputCount = 0, OutputCount = 1)]
     public partial class NeoMalletMachine : NeoSynthBase, IBuzzMachine
     {
+        // State version 1 (SYN1c, tempo sync): see MalletMigrations.
+        internal override StateMigrations Migrations => MalletMigrations.Chain;
+
         readonly float[] left = new float[MalletEngine.MaxBlock], right = new float[MalletEngine.MaxBlock];
         int rate;
 
@@ -38,6 +42,7 @@ namespace NeoBuzz.Mallet
                 rate = SampleRate;
                 Engine.SetSampleRate(rate);
             }
+            Engine.Tempo = BeatsPerMinute;
             BeginBlock(Engine);
             n = Math.Min(n, MalletEngine.MaxBlock);
             Array.Clear(left, 0, n);

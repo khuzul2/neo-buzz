@@ -25,7 +25,7 @@ It is a normal instrument: a generator that plays by notes (keyboard, MIDI, a no
 | Position | 30% | 50 % is the fundamental alone, the ends bring overtones |
 | Decay | 2 s | the fundamental's T60; 0.2 s for knocks, 10 s for chimes |
 | Damping tilt | 50% | how much sooner the high modes die |
-| Tremolo depth | 0% | 60 % with Tremolo rate 5 Hz is a vibraphone's motor |
+| Tremolo depth | 0% | 60 % with Tremolo rate 5 Hz is a vibraphone's motor; `Tremolo sync` `1/8` (or `1/8 dotted`, `1/16 quintuplet`, with `Tremolo feel`) follows the song's tempo, Free uses `Tremolo rate` |
 | Volume | 0 dB | notes peak around -4 dBFS alone; check `peak_db` with a chord |
 
 ## Starting points
@@ -38,6 +38,7 @@ It is a normal instrument: a generator that plays by notes (keyboard, MIDI, a no
 - Modes above 0.45 of the sample rate are dropped, so high notes on a bright model have fewer modes.
 - A strike on a node (Position 50 % with a bar's second mode) leaves that mode out; the tone changes with Position.
 - It has no audio input, no Mix and no Amount: it only plays notes.
+- `Tremolo rate` is ignored while `Tremolo sync` is not Free; `Tremolo feel` only applies with it.
 - `Stretch` and `Inharmonicity` act on the Custom and Pluck models only.
 - A high Hardness (a short contact) on every voice is a sharp click: soften it or lower the velocity to hardness.
 

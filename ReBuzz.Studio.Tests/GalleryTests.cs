@@ -2214,6 +2214,47 @@ namespace ReBuzz.Studio.Tests
                     PatchShot("484-neo-patch-refused-loop", "cycle", "A wire that would make a loop is refused: the banner names the loop and says to use a Feedback node; the loop is outlined in red.", "Drag a wire from an output back to an input upstream of it.");
                 }
 
+                // SYN1c (docs/sdk/tempo-sync.md): the tempo-time control of the six machines in Sync (the editor shots above show them Free), and Neo Patch's
+                // node inspector with a synced Delay and a synced LFO selected.
+                void SyncShot(string id, string gear, (string Name, int Value)[] sets, string what)
+                {
+                    Try(id, () =>
+                    {
+                        var m = Add(gear, gear.Replace("Neo ", "") + " sync");
+                        foreach (var (name, value) in sets)
+                            m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, value);
+                        Core.UiHost.OpenGui(m, null);
+                        var editor = StudioMachineUiHost.GuiWindowOf(m);
+                        Assert.That(editor, Is.Not.Null, "its GUI opened");
+                        var busy = m.ManagedMachine?.GetType().GetProperty("Busy");
+                        var clock = System.Diagnostics.Stopwatch.StartNew();
+                        while (busy?.GetValue(m.ManagedMachine) is true && clock.ElapsedMilliseconds < 5000) Thread.Sleep(20);
+                        Wait(200);
+                        Shot(editor!, id, what + KeyboardUnder(m), "Set the timing's Free | Sync switch to Sync and pick a division and a Feel.");
+                        Core.UiHost.CloseWindows(m);
+                    });
+                }
+                if (Core.MachineDLLs.ContainsKey("Neo Keys"))
+                {
+                    SyncShot("590-neo-keys-sync", "Neo Keys", new[] { ("Tremolo depth", 700), ("Tremolo sync", 7), ("Tremolo feel", 1) }, "Neo Keys with the tremolo in Sync on a dotted eighth: the knob reads the division, the Feel picker is live.");
+                    SyncShot("591-neo-mallet-sync", "Neo Mallet", new[] { ("Tremolo depth", 700), ("Tremolo sync", 7), ("Tremolo feel", 1) }, "Neo Mallet with the tremolo in Sync on a dotted eighth.");
+                    SyncShot("592-neo-fm6-sync", "Neo FM6", new[] { ("LFO time", 7), ("LFO feel", 1) }, "Neo FM6 with the LFO in Sync on a dotted eighth (its LFO sync switch is the key restart, a separate control).");
+                    SyncShot("593-neo-verb-sync", "Neo Verb", new[] { ("Pre-delay sync", 8), ("Pre-delay feel", 1) }, "Neo Verb with the pre-delay in Sync on a dotted sixteenth.");
+                    SyncShot("594-neo-space-sync", "Neo Space", new[] { ("Pre-delay sync", 8), ("Pre-delay feel", 1) }, "Neo Space with the pre-delay in Sync on a dotted sixteenth.");
+                }
+                if (Core.MachineDLLs.ContainsKey("Neo Patch"))
+                {
+                    foreach (var (id, kind, what) in new[] { ("595-neo-patch-sync-delay", "sync-delay", "Neo Patch: a Delay node in Sync (a dotted eighth): the Time slider rests, the division shows with its readout, the Feel chips are live."), ("596-neo-patch-sync-lfo", "sync-lfo", "Neo Patch: an LFO node in Sync (a quarter note): the Rate slider rests and the readout says the Hz at the song's tempo.") })
+                        Try(id, () =>
+                        {
+                            var m = Add("Neo Patch", "Patch " + kind);
+                            var editor = NeoPatchStudioTests.GalleryShot(kind, m);
+                            Wait(200);
+                            Shot(editor, id, what, "Click the node; set Timing to Sync.");
+                            Core.UiHost.CloseWindows(m);
+                        });
+                }
+
                 // P5a (ux-overhaul.md): the pages and the open panels of the three editors that gained them, in the states the default shots don't show.
                 void P5aShot(string id, string gear, System.Action<Window, MachineCore> arrange, string what, string how)
                 {
@@ -2795,6 +2836,59 @@ namespace ReBuzz.Studio.Tests
                     "Neo Prism with the preset \"Pitch — Octave Up Shimmer\" loaded: the spectrum (in and out) with the delay's time curve over it, the five section lights (Pitch and Delay lit), the section page below, and Output with FFT size, Amount, Mix and the meters.");
                 PrismShot("663-neo-prism-scramble", "Prism 2", new[] { 0, 24, 100, 0, 1, 700, 6, 2, 565, 7, 0, 0, 2, 3, 1000, 0, 354, 0, 0, 224, 447, 0, 404, 300, 2, 1000, 500 },
                     "Neo Prism with the preset \"Scramble — Bin Shuffle Glitch\" loaded: the Scramble light on and its page (synced to an eighth note).");
+                // SYN1b: the five machines' editors with a timing on show, Free and Sync (the page is picked by its tab's name before the shot).
+                void SyncPageShot(string id, string gear, string machineName, (string Param, int Raw)[] values, string page, string text)
+                {
+                    Try(id, () =>
+                    {
+                        var m = Add(gear, machineName);
+                        var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
+                        foreach (var (paramName, rawVal) in values) group.Parameters.First(p => p.Name == paramName).SetValue(0, rawVal);
+                        Core.UiHost.OpenGui(m, null);
+                        var editor = StudioMachineUiHost.GuiWindowOf(m);
+                        Assert.That(editor, Is.Not.Null, "its GUI opened");
+                        Dispatcher.UIThread.RunJobs();
+                        if (page != null)
+                            foreach (var pages in editor!.GetVisualDescendants().OfType<Control>().Where(c => c.GetType().Name == "Pages"))
+                            {
+                                var names = (System.Collections.Generic.IReadOnlyList<string>)pages.GetType().GetProperty("Names")!.GetValue(pages)!;
+                                for (int k = 0; k < names.Count; k++)
+                                    if (names[k] == page) pages.GetType().GetProperty("Selected")!.SetValue(pages, k);
+                            }
+                        Dispatcher.UIThread.RunJobs();
+                        Wait(200);
+                        Shot(editor!, id, text, "Add " + gear + "; set its timing; open its editor" + (page != null ? " and pick the " + page + " page." : "."));
+                        Core.UiHost.CloseWindows(m);
+                    });
+                }
+                SyncPageShot("670-neo-step-sync", "Neo Step", "Step", new[] { ("Steps", 8), ("Rate", 3), ("Feel", 2), ("Glide", 300), ("Step 1", 1000), ("Step 3", 600), ("Step 5", 800), ("Step 7", 400) }, null,
+                    "Neo Step in Sync: Rate 1/16 with the Feel Triplet (the shared tempo-time control: the knob steps through the divisions and reads the note, a Free | Sync switch under it, the Feel picker beside it).");
+                SyncPageShot("671-neo-step-free", "Neo Step", "Step 2", new[] { ("Steps", 8), ("Rate", 14), ("Free time", 422), ("Step 1", 1000), ("Step 3", 600), ("Step 5", 800), ("Step 7", 400) }, null,
+                    "Neo Step in Free: Rate Free, the knob reads the step time in ms and the Feel is greyed.");
+                SyncPageShot("672-neo-chop-tape-sync", "Neo Chop", "Chop 3", new[] { ("Stutter", 0), ("Tape", 1), ("Stop sync", 3), ("Stop feel", 1), ("Start sync", 2), ("Start feel", 2) }, "Tape",
+                    "Neo Chop, the Tape page in Sync: the stop time a dotted quarter and the start time a triplet eighth, as the tempo-time control reads them.");
+                SyncPageShot("673-neo-chop-gate-sync", "Neo Chop", "Chop 4", new[] { ("Stutter", 0), ("Gate", 1), ("Gate rate", 2), ("Gate feel", 2) }, "Gate",
+                    "Neo Chop, the Gate page in Sync: a triplet sixteenth step.");
+                SyncPageShot("674-neo-chop-gate-free", "Neo Chop", "Chop 5", new[] { ("Stutter", 0), ("Gate", 1), ("Gate rate", 10), ("Gate Hz", 705) }, "Gate",
+                    "Neo Chop, the Gate page in Free: the Gate Hz knob, the Feel greyed.");
+                SyncPageShot("675-neo-chop-pan-free", "Neo Chop", "Chop 6", new[] { ("Stutter", 0), ("Pan", 1), ("Pan sync", 0) }, "Pan",
+                    "Neo Chop, the Pan page in Free: the Pan rate in Hz.");
+                SyncPageShot("676-neo-chip-sync", "Neo Chip", "Chip 3", new[] { ("Env mode", 1), ("Env sync", 5), ("Env feel", 1), ("Arp mode", 1), ("Arp sync", 5), ("Arp feel", 2), ("P1 PWM sync", 6), ("P1 PWM feel", 2), ("Vib sync", 5), ("Vib feel", 3) }, null,
+                    "Neo Chip with every timing in Sync: the envelope period (a dotted sixteenth), the arpeggio (a triplet sixteenth), the pulse 1 PWM LFO and the vibrato.");
+                SyncPageShot("677-neo-prism-delay-sync", "Neo Prism", "Prism 3", new[] { ("Delay", 1), ("Delay sync", 2), ("Delay feel", 1) }, "Delay",
+                    "Neo Prism, the Delay page in Sync: the times rounded to a dotted eighth (the control has a division drop-down where the other machines have a knob).");
+                SyncPageShot("678-neo-prism-delay-free", "Neo Prism", "Prism 4", new[] { ("Delay", 1), ("Delay sync", 0) }, "Delay",
+                    "Neo Prism, the Delay page in Free: the times as set, the drop-down reads Free, the Feel greyed.");
+                SyncPageShot("679-neo-prism-scramble-sync", "Neo Prism", "Prism 5", new[] { ("Scramble", 1), ("Scramble sync", 3), ("Scramble feel", 2) }, "Scramble",
+                    "Neo Prism, the Scramble page in Sync: a triplet quarter note.");
+                SyncPageShot("680-dye-lfo-sync", "Dye Essence", "Dye 1", new[] { ("LFO1 sync", 5), ("LFO1 feel", 1) }, "Modulation",
+                    "Dye Essence, the Modulation page, LFO 1 in Sync: a dotted eighth.");
+                SyncPageShot("681-dye-lfo-free", "Dye Essence", "Dye 2", new[] { ("LFO1 sync", 0) }, "Modulation",
+                    "Dye Essence, the Modulation page, LFO 1 in Free: the rate in Hz.");
+                SyncPageShot("682-dye-arp-sync", "Dye Essence", "Dye 3", new[] { ("Arp mode", 1), ("Arp rate", 1), ("Arp feel", 2), ("Seq mode", 2), ("Seq rate", 2), ("Seq feel", 3) }, "Arp & Seq",
+                    "Dye Essence, the Arp & Seq page in Sync: a triplet sixteenth arpeggio and a quintuplet eighth sequence.");
+                SyncPageShot("683-dye-arp-free", "Dye Essence", "Dye 4", new[] { ("Arp mode", 1), ("Arp rate", 10), ("Arp free time", 422), ("Seq mode", 2), ("Seq rate", 10) }, "Arp & Seq",
+                    "Dye Essence, the Arp & Seq page in Free: the steps last a set time in ms whatever the tempo.");
                 // SHF1: Neo Shift's editor with a preset loaded (the values are set before the editor opens): the spectrum with the picture of the shift
                 // (the input's line moved, or the carrier), the mode tabs with the mode's page, Follow notes and Root, and Output.
                 void ShiftShot(string id, string machineName, int[] raws, string text)

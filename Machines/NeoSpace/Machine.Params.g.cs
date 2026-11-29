@@ -39,5 +39,11 @@ namespace NeoBuzz.Space
 
         [ParameterDecl(Name = "Output", Description = "Level of the reverb (the wet signal)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Output { get => Values[P.Output]; set => Values.Set(P.Output, value); }
+
+        [ParameterDecl(Name = "Pre-delay sync", Description = "The pre-delay as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the Pre-delay in ms", MinValue = 0, MaxValue = 10, DefValue = 0)]
+        public int PreSync { get => Values[P.PreSync]; set => Values.Set(P.PreSync, value); }
+
+        [ParameterDecl(Name = "Pre-delay feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with Pre-delay sync", MinValue = 0, MaxValue = 3, DefValue = 0)]
+        public int PreFeel { get => Values[P.PreFeel]; set => Values.Set(P.PreFeel, value); }
     }
 }

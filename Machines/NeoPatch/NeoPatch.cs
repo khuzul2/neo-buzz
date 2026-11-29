@@ -173,10 +173,38 @@ namespace NeoBuzz.Patch
                 rate = SampleRate;
                 Engine.SetSampleRate(rate);
             }
+            ReadClock();
             BeginBlock(Engine);
             n = Math.Min(n, PatchEngine.MaxBlock);
             if (!Engine.Process(left, right, n)) return false;
             return Join(left, right, output, n);
+        }
+
+        /// <summary>The tempo, the transport and the song position at the start of this block, from the host (a synced LFO node locks to the position).</summary>
+        void ReadClock()
+        {
+            double bpm = BeatsPerMinute;
+            bool playing = false;
+            double beat = 0;
+            var mi = host?.MasterInfo;
+            if (mi != null)
+            {
+                int spt = Math.Max(1, mi.SamplesPerTick), tpb = Math.Max(1, mi.TicksPerBeat);
+                try
+                {
+                    var buzz = host.Machine?.Graph?.Buzz;
+                    if (buzz != null && buzz.Playing)
+                    {
+                        playing = true;
+                        beat = (buzz.Song.PlayPosition + mi.PosInTick / (double)spt) / tpb;
+                    }
+                }
+                catch (Exception)
+                {
+                    playing = false;
+                }
+            }
+            Engine.SetTransport(bpm, playing, beat);
         }
 
         public IEnumerable<IMenuItem> Commands => new IMenuItem[]

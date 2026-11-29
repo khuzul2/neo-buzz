@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Dsp;
 using NeoBuzz.Machine;
 
 namespace NeoBuzz.Verb
@@ -14,6 +15,9 @@ namespace NeoBuzz.Verb
     [MachineDecl(Name = "Neo Verb", ShortName = "Verb", Author = "neo-buzz", MaxTracks = 0, InputCount = 1, OutputCount = 1)]
     public partial class NeoVerbMachine : NeoMachineBase, IBuzzMachine
     {
+        // State version 1 (SYN1c, tempo sync): see VerbMigrations.
+        internal override StateMigrations Migrations => VerbMigrations.Chain;
+
         readonly float[] left = new float[VerbEngine.MaxBlock], right = new float[VerbEngine.MaxBlock];
         int rate;
         int quietBlocks;
@@ -32,6 +36,7 @@ namespace NeoBuzz.Verb
                 rate = SampleRate;
                 Engine.SetSampleRate(rate);
             }
+            Engine.Tempo = BeatsPerMinute;
             n = Math.Min(n, VerbEngine.MaxBlock);
             bool hasInput = (mode & WorkModes.WM_READ) != 0 && HasSignal(input, n);
             if (hasInput) Split(input, left, right, n);

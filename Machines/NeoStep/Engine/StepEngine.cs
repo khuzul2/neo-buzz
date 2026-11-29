@@ -9,12 +9,14 @@ namespace NeoBuzz.StepMachine
 {
     internal sealed class StepEngine
     {
-        /// <summary>Step lengths in beats for the Rate choices: 1/2 … 1/32, then the dotted ones.</summary>
-        public static readonly double[] RateBeats = { 2, 1, 0.5, 0.25, 0.125, 3, 1.5, 0.75, 0.375 };
+        /// <summary>Step lengths in beats for the Rate choices, read from the list's names (SYN1b, docs/sdk/tempo-sync.md): 1/2 … 1/32, the dotted ones,
+        /// then 1/64 and 1 to 8 bars; Free is 0 (the step then lasts Free time, whatever the tempo).</summary>
+        public static readonly double[] RateBeats = TempoSync.BeatsTable(Params.Table[P.Rate].Names);
 
         readonly ParamValues v;
         Rng rng = new Rng(0x51ED2701u);
         double freeBeats;
+        double freeSteps;
         long lastStep = long.MinValue;
         float randomLevel;
         double y;
@@ -45,11 +47,16 @@ namespace NeoBuzz.StepMachine
 
         public float Step(double dt, double beats, bool playing, double bpm)
         {
-            double stepBeats = RateBeats[Math.Clamp(v.Choice(P.Rate), 0, RateBeats.Length - 1)];
+            int rate = Math.Clamp(v.Choice(P.Rate), 0, RateBeats.Length - 1);
+            bool free = RateBeats[rate] <= 0;   // Free: the step lasts Free time, on its own clock
+            double stepBeats = TempoSync.Beats(RateBeats[rate], v.Choice(P.Feel));
+            double stepSeconds = free ? Math.Max(1e-3, v.Value(P.FreeMs) * 0.001) : 0;
             freeBeats += dt * bpm / 60.0;
-            double b = playing ? beats : freeBeats;
             double swing = Math.Clamp(v.Value(P.Swing), 0, 0.75);
-            var (index, frac) = Locate(b / stepBeats, swing);
+            double pos;
+            if (free) { freeSteps += dt / stepSeconds; pos = freeSteps; }   // steps counted, so a changed time never jumps the sequence
+            else pos = (playing ? beats : freeBeats) / stepBeats;
+            var (index, frac) = Locate(pos, swing);
             int n = Steps;
             int slot = (int)(((index % n) + n) % n);
             Current = slot;
@@ -70,7 +77,12 @@ namespace NeoBuzz.StepMachine
                 // Over the glide's share of the step the level moves from where it was; later it sits.
                 double k = frac >= glide ? 1.0 : frac / glide;
                 if (k >= 1) y = target;
-                else y += (target - y) * Math.Min(1.0, dt / Math.Max(1e-4, (glide - frac) * stepBeats * 60.0 / bpm) );
+                else
+                {
+                    // The rest of the glide in seconds: a synced step's from the tempo (the old expression, bit for bit), a free one's as set.
+                    double left = free ? (glide - frac) * stepSeconds : (glide - frac) * stepBeats * 60.0 / bpm;
+                    y += (target - y) * Math.Min(1.0, dt / Math.Max(1e-4, left));
+                }
             }
             return (float)Math.Clamp(y, 0, 1);
         }

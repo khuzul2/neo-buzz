@@ -29,6 +29,8 @@ namespace NeoBuzz.Patch
         void BeginMacro();
         void EndMacro();
         int Voices { get; }
+        /// <summary>The song's tempo, for the timing readout and the greyed-out divisions.</summary>
+        double Tempo => 120;
     }
 
     internal sealed partial class PatchSurface : IGraphInputPlus
@@ -542,7 +544,7 @@ namespace NeoBuzz.Patch
         bool MenuDown(double x, double y)
         {
             int row = Menu.RowAt(x, y, w, h);
-            if (row >= 0 && !Menu.Visible[row].Header)
+            if (row >= 0 && !Menu.Visible[row].Header && !Menu.Visible[row].Disabled)
             {
                 var m = Menu;
                 var item = m.Visible[row];

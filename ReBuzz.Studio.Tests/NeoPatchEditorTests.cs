@@ -170,6 +170,23 @@ namespace ReBuzz.Studio.Tests
                     Call(r.Surface, "Fit");
                     break;
                 }
+                case "sync-delay":
+                case "sync-lfo":
+                {
+                    // SYN1c: the node inspector's timing block, a synced Delay (a dotted eighth) and a synced LFO (a quarter), the node selected.
+                    var asm = m.ManagedMachine.GetType().Assembly;
+                    var graph = asm.GetType("NeoBuzz.Patch.PatchTemplates")!.GetMethod("SyncDemo", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!.Invoke(null, null)!;
+                    var text = asm.GetType("NeoBuzz.Patch.PatchText")!.GetMethod("Save", new[] { graph.GetType() })!.Invoke(null, new[] { graph });
+                    Call(r.Engine, "SetPatch", text!);
+                    Call(r.Model, "Replaced");
+                    Call(r.Surface, "TidyIfStacked");
+                    Call(r.Surface, "Fit");
+                    r.Settle();
+                    var node = Call(Get(r.Model, "Graph"), "Find", kind == "sync-delay" ? 5 : 3);
+                    var rect = Call(r.Surface, "NodeRect", node);
+                    MachineViewTests.Click(r.Window, r.P(Num(rect, "X") + 60, Num(rect, "Y") + 10));
+                    break;
+                }
                 case "selected":
                 case "menu":
                 case "cycle":

@@ -510,22 +510,43 @@ namespace NeoBuzz.Chip
         public const int PulseCount = 3;
         public const int ChannelCount = 4;
 
+        /// <summary>The keys of state version 0, in order (what a song saved before the Envelope option contains).</summary>
+        public static readonly string[] Version0 =
+        {
+            "P1Duty", "P1Pwm", "P1PwmRate", "P1Pan",
+            "P2Duty", "P2Pwm", "P2PwmRate", "P2Pan",
+            "P3Duty", "P3Pwm", "P3PwmRate", "P3Pan",
+            "NoiseMode", "NoisePitch", "NoisePan", "NoiseMidiCh",
+            "VoiceMode", "Detune", "VelDepth", "Raw",
+            "EnvMode", "EnvAttack", "EnvDecay", "EnvSustain", "EnvRelease", "EnvPeriod", "EnvSync",
+            "ArpMode", "ArpSteps", "ArpStep1", "ArpStep2", "ArpStep3", "ArpRate", "ArpSync",
+            "Sweep", "VibDepth", "VibRate", "VibDelay",
+            "Spread", "LoResDac", "Volume",
+        };
+
+        /// <summary>The keys of state version 1, in order: version 0 and the Envelope option.</summary>
+        public static readonly string[] Version1 = Concat(Version0, "Envelope");
+
+        static string[] Concat(string[] a, params string[] b)
+        {
+            var r = new string[a.Length + b.Length];
+            a.CopyTo(r, 0);
+            b.CopyTo(r, a.Length);
+            return r;
+        }
+
         /// <summary>
         /// State version 1: Envelope (Stepped, Smooth) appended at the end. Older songs and presets migrate to Stepped (0).
+        /// State version 2 (SYN1b, tempo sync): Env sync and Arp sync gained longer divisions at the end of their lists (every value a song
+        /// saved means what it did), and a Feel for each, a Sync and a Feel for the three PWM LFOs and the vibrato were appended: an older
+        /// song is Straight and Free, which sounds as before.
         /// </summary>
         public static readonly StateMigrations Migrations = new StateMigrations(Params.Table)
-            .Step(new[]
-            {
-                "P1Duty", "P1Pwm", "P1PwmRate", "P1Pan",
-                "P2Duty", "P2Pwm", "P2PwmRate", "P2Pan",
-                "P3Duty", "P3Pwm", "P3PwmRate", "P3Pan",
-                "NoiseMode", "NoisePitch", "NoisePan", "NoiseMidiCh",
-                "VoiceMode", "Detune", "VelDepth", "Raw",
-                "EnvMode", "EnvAttack", "EnvDecay", "EnvSustain", "EnvRelease", "EnvPeriod", "EnvSync",
-                "ArpMode", "ArpSteps", "ArpStep1", "ArpStep2", "ArpStep3", "ArpRate", "ArpSync",
-                "Sweep", "VibDepth", "VibRate", "VibDelay",
-                "Spread", "LoResDac", "Volume",
-            }, s => s.Add("Envelope", 0));
+            .Step(Version0, s => s.Add("Envelope", 0))
+            .Step(Version1, s => s
+                .Add("EnvFeel", 0).Add("ArpFeel", 0)
+                .Add("P1PwmSync", 0).Add("P1PwmFeel", 0).Add("P2PwmSync", 0).Add("P2PwmFeel", 0).Add("P3PwmSync", 0).Add("P3PwmFeel", 0)
+                .Add("VibSync", 0).Add("VibFeel", 0));
 
         /// <summary>
         /// Per-channel linear mix headroom (0.20f) combined with cos/sin equal-power pan (0.7071 at
@@ -1100,7 +1121,20 @@ namespace NeoBuzz.Chip
 
         // ------------------------------------------------------------------ Tempo sync helpers
 
-        /// <summary>Hardware envelope sync division duration in seconds.</summary>
+        /// <summary>The beats of each Env sync entry, read from its names (Free: 0).</summary>
+        static readonly double[] EnvBeats = TempoSync.BeatsTable(Params.Table[P.EnvSync].Names);
+        /// <summary>The beats of each Arp sync entry (Free: 0).</summary>
+        static readonly double[] ArpBeats = TempoSync.BeatsTable(Params.Table[P.ArpSync].Names);
+        /// <summary>The beats of each PWM and vibrato sync entry: Free, 8 bars … 1/64.</summary>
+        static readonly double[] CycleBeats = TempoSync.BeatsTable(Params.Table[P.P1PwmSync].Names);
+
+        /// <summary>The last Env sync and Arp sync entries the lists had before SYN1b: their straight times keep the old expressions below, bit for bit.</summary>
+        const int EnvOldLast = 11, ArpOldLast = 6;
+
+        /// <summary>The song's tempo as every sync time here takes it: kept to 20 … 400 BPM.</summary>
+        static double Tempo20To400(double bpm) => Math.Clamp(bpm, 20.0, 400.0);
+
+        /// <summary>Hardware envelope sync division duration in seconds (the list as it was before SYN1b, straight: frozen, the old expression).</summary>
         public static double EnvSyncSeconds(int syncChoice, double bpm)
         {
             double beat = 60.0 / Math.Clamp(bpm, 20.0, 400.0);
@@ -1121,7 +1155,7 @@ namespace NeoBuzz.Chip
             };
         }
 
-        /// <summary>Arpeggio sync division duration in seconds (1/16 to 1/64, straight or triplet).</summary>
+        /// <summary>Arpeggio sync division duration in seconds (1/16 to 1/64, straight or triplet: the list as it was before SYN1b; frozen, the old expression).</summary>
         public static double ArpSyncSeconds(int syncChoice, double bpm)
         {
             double beat = 60.0 / Math.Clamp(bpm, 20.0, 400.0);
@@ -1136,6 +1170,24 @@ namespace NeoBuzz.Chip
                 _ => 1.0 / 12.0,
             };
         }
+
+        /// <summary>The envelope period of a synced entry and Feel in seconds: the old entries straight keep their old bits, the rest come from the shared helper.</summary>
+        public static double EnvSyncSeconds(int syncChoice, int feel, double bpm)
+        {
+            if (feel == 0 && syncChoice >= 1 && syncChoice <= EnvOldLast) return EnvSyncSeconds(syncChoice, bpm);
+            return TempoSync.Seconds(TempoSync.Beats(EnvBeats[Math.Clamp(syncChoice, 0, EnvBeats.Length - 1)], feel), Tempo20To400(bpm));
+        }
+
+        /// <summary>The arpeggio step of a synced entry and Feel in seconds, the same way.</summary>
+        public static double ArpSyncSeconds(int syncChoice, int feel, double bpm)
+        {
+            if (feel == 0 && syncChoice >= 1 && syncChoice <= ArpOldLast) return ArpSyncSeconds(syncChoice, bpm);
+            return TempoSync.Seconds(TempoSync.Beats(ArpBeats[Math.Clamp(syncChoice, 0, ArpBeats.Length - 1)], feel), Tempo20To400(bpm));
+        }
+
+        /// <summary>The rate in Hz of a PWM LFO or the vibrato: the free rate, or one cycle per division of the song's tempo.</summary>
+        public static double CycleHz(int syncChoice, int feel, double bpm, double freeHz) =>
+            syncChoice > 0 ? TempoSync.Hz(TempoSync.Beats(CycleBeats[Math.Clamp(syncChoice, 0, CycleBeats.Length - 1)], feel), Tempo20To400(bpm)) : freeHz;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         static int ArpOffsetFor(ChipArpMode mode, int steps, int s0, int s1, int s2, long stepIdx)
@@ -1204,7 +1256,7 @@ namespace NeoBuzz.Chip
             int envSustain = (int)values.Value(P.EnvSustain);
             double envRelease = values.Value(P.EnvRelease);
             int envSync = values.Choice(P.EnvSync);
-            double envPeriod = envSync > 0 ? EnvSyncSeconds(envSync, Tempo) : values.Value(P.EnvPeriod);
+            double envPeriod = envSync > 0 ? EnvSyncSeconds(envSync, values.Choice(P.EnvFeel), Tempo) : values.Value(P.EnvPeriod);
 
             ChipArpMode arpMode = (ChipArpMode)Math.Clamp(values.Choice(P.ArpMode), 0, 4);
             int arpSteps = Math.Clamp((int)values.Value(P.ArpSteps), 1, 3);
@@ -1212,11 +1264,11 @@ namespace NeoBuzz.Chip
             int arpS2 = (int)values.Value(P.ArpStep2);
             int arpS3 = (int)values.Value(P.ArpStep3);
             int arpSync = values.Choice(P.ArpSync);
-            double arpStepSamples = Math.Max(1.0, (arpSync > 0 ? ArpSyncSeconds(arpSync, Tempo) : 1.0 / Math.Max(0.5, values.Value(P.ArpRate))) * sampleRate);
+            double arpStepSamples = Math.Max(1.0, (arpSync > 0 ? ArpSyncSeconds(arpSync, values.Choice(P.ArpFeel), Tempo) : 1.0 / Math.Max(0.5, values.Value(P.ArpRate))) * sampleRate);
 
             float sweepTarget = (float)values.Value(P.Sweep);
             float vibDepthTarget = (float)values.Value(P.VibDepth);
-            double vibRate = values.Value(P.VibRate);
+            double vibRate = CycleHz(values.Choice(P.VibSync), values.Choice(P.VibFeel), Tempo, values.Value(P.VibRate));
             double vibDelaySec = values.Value(P.VibDelay) * 0.001;
 
             // Per-channel targets: base duty, PWM, pan (combined with stereo spread).
@@ -1227,9 +1279,9 @@ namespace NeoBuzz.Chip
             float p0Pwm = (float)values.Value(P.P1Pwm);
             float p1Pwm = (float)values.Value(P.P2Pwm);
             float p2Pwm = (float)values.Value(P.P3Pwm);
-            double p0PwmRate = values.Value(P.P1PwmRate);
-            double p1PwmRate = values.Value(P.P2PwmRate);
-            double p2PwmRate = values.Value(P.P3PwmRate);
+            double p0PwmRate = CycleHz(values.Choice(P.P1PwmSync), values.Choice(P.P1PwmFeel), Tempo, values.Value(P.P1PwmRate));
+            double p1PwmRate = CycleHz(values.Choice(P.P2PwmSync), values.Choice(P.P2PwmFeel), Tempo, values.Value(P.P2PwmRate));
+            double p2PwmRate = CycleHz(values.Choice(P.P3PwmSync), values.Choice(P.P3PwmFeel), Tempo, values.Value(P.P3PwmRate));
 
             volumeRamp.SetTarget(volTarget);
             rawMixRamp.SetTarget(rawTarget);

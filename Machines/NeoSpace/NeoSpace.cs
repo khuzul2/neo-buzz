@@ -8,6 +8,7 @@ using System.Linq;
 using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Dsp;
 using NeoBuzz.Machine;
 
 namespace NeoBuzz.Space
@@ -15,6 +16,9 @@ namespace NeoBuzz.Space
     [MachineDecl(Name = "Neo Space", ShortName = "Space", Author = "neo-buzz", MaxTracks = 0, InputCount = 1, OutputCount = 1)]
     public partial class NeoSpaceMachine : NeoMachineBase, IBuzzMachine, IDisposable
     {
+        // State version 1 (SYN1c, tempo sync): see SpaceMigrations.
+        internal override StateMigrations Migrations => SpaceMigrations.Chain;
+
         readonly float[] left = new float[SpaceEngine.MaxBlock], right = new float[SpaceEngine.MaxBlock];
         readonly Sample[] chunkIn = new Sample[SpaceEngine.MaxBlock], chunkOut = new Sample[SpaceEngine.MaxBlock];
         int rate;
@@ -65,6 +69,7 @@ namespace NeoBuzz.Space
                     int room = HostValue(P.Room);
                     Waves.Want(room == SpaceEngine.WaveRoom ? HostValue(P.Wave) + 1 : 0);
                     Waves.Synchronise();
+                    Engine.Tempo = BeatsPerMinute;
                     Engine.Poll(HostValue);
                     return Engine.Pending || Waves.Pending;
                 }
@@ -103,6 +108,7 @@ namespace NeoBuzz.Space
                 rate = SampleRate;
                 Engine.SetSampleRate(rate);
             }
+            Engine.Tempo = BeatsPerMinute;
             // Under the audio lock: the song's waves can't change while the wave is copied in.
             Waves.Pump(SpaceWaves.FramesPerBlock);
             bool hasInput = (mode & WorkModes.WM_READ) != 0 && HasSignal(input, n);

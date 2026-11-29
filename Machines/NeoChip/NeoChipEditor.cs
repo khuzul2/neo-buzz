@@ -48,12 +48,12 @@ namespace NeoBuzz.Chip
                 Margin = new Thickness(8, 2, 8, 2),
             };
 
-            UIElement PulseStrip(string title, int duty, int pwm, int rate, int pan) => Strip(title, Layout.Column(
+            UIElement PulseStrip(string title, int duty, int pwm, int rate, int sync, int feel, int pan) => Strip(title, Layout.Column(
                 new ParamChoice(ctx, duty, "Duty", cellWidth: 44),
                 Layout.Gap(1, 4),
                 Layout.Row(
                     new ParamKnob(ctx, pwm, "PWM", D),
-                    new ParamKnob(ctx, rate, "Rate", D),
+                    ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = sync, Feel = feel, Rate = rate, Hz = true, KnobDiameter = D, RateLabel = "Rate" }),
                     new ParamKnob(ctx, pan, "Pan", D))));
 
             var noiseStrip = Strip("Noise", Layout.Column(
@@ -67,11 +67,11 @@ namespace NeoBuzz.Chip
                     new ParamKnob(ctx, P.NoisePan, "Pan", D))));
 
             var channels = S("Channels", Layout.Row(
-                PulseStrip("Pulse 1", P.P1Duty, P.P1Pwm, P.P1PwmRate, P.P1Pan),
+                PulseStrip("Pulse 1", P.P1Duty, P.P1Pwm, P.P1PwmRate, P.P1PwmSync, P.P1PwmFeel, P.P1Pan),
                 Divider(),
-                PulseStrip("Pulse 2", P.P2Duty, P.P2Pwm, P.P2PwmRate, P.P2Pan),
+                PulseStrip("Pulse 2", P.P2Duty, P.P2Pwm, P.P2PwmRate, P.P2PwmSync, P.P2PwmFeel, P.P2Pan),
                 Divider(),
-                PulseStrip("Pulse 3", P.P3Duty, P.P3Pwm, P.P3PwmRate, P.P3Pan),
+                PulseStrip("Pulse 3", P.P3Duty, P.P3Pwm, P.P3PwmRate, P.P3PwmSync, P.P3PwmFeel, P.P3Pan),
                 Divider(),
                 noiseStrip));
 
@@ -83,9 +83,7 @@ namespace NeoBuzz.Chip
                 Layout.Row(
                     new ParamDropdown(ctx, P.EnvMode, "Mode", width: 112),
                     Layout.Gap(6),
-                    new ParamChoice(ctx, P.Envelope, "Envelope", cellWidth: 58),
-                    Layout.Gap(6),
-                    new ParamDropdown(ctx, P.EnvSync, "Sync", width: 74)),
+                    new ParamChoice(ctx, P.Envelope, "Envelope", cellWidth: 58)),
                 Layout.Gap(1, 6),
                 envGraph,
                 Layout.Gap(1, 6),
@@ -94,27 +92,25 @@ namespace NeoBuzz.Chip
                     new ParamKnob(ctx, P.EnvDecay, "Decay", D),
                     new ParamKnob(ctx, P.EnvSustain, "Sustain", D),
                     new ParamKnob(ctx, P.EnvRelease, "Release", D),
-                    new ParamKnob(ctx, P.EnvPeriod, "Period", D))));
+                    ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.EnvSync, Feel = P.EnvFeel, Rate = P.EnvPeriod, KnobDiameter = D, RateLabel = "Period" }))));
 
             // Arpeggio & Motion section.
             var arpMotion = S("Arpeggio & Motion", Layout.Column(
                 Layout.Row(
                     new ParamDropdown(ctx, P.ArpMode, "Arp", width: 100),
                     Layout.Gap(6),
-                    new ParamChoice(ctx, P.ArpSteps, "Steps", cellWidth: 28),
-                    Layout.Gap(6),
-                    new ParamDropdown(ctx, P.ArpSync, "Sync", width: 72)),
+                    new ParamChoice(ctx, P.ArpSteps, "Steps", cellWidth: 28)),
                 Layout.Gap(1, 6),
                 Layout.Row(
                     new ParamKnob(ctx, P.ArpStep1, "Step 1", D),
                     new ParamKnob(ctx, P.ArpStep2, "Step 2", D),
                     new ParamKnob(ctx, P.ArpStep3, "Step 3", D),
-                    new ParamKnob(ctx, P.ArpRate, "Rate", D)),
+                    ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.ArpSync, Feel = P.ArpFeel, Rate = P.ArpRate, Hz = true, KnobDiameter = D, RateLabel = "Rate" })),
                 Layout.Gap(1, 6),
                 Layout.Row(
                     new ParamKnob(ctx, P.Sweep, "Sweep", D),
                     new ParamKnob(ctx, P.VibDepth, "Vib depth", D),
-                    new ParamKnob(ctx, P.VibRate, "Vib rate", D),
+                    ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.VibSync, Feel = P.VibFeel, Rate = P.VibRate, Hz = true, KnobDiameter = D, RateLabel = "Vib rate" }),
                     new ParamKnob(ctx, P.VibDelay, "Vib delay", D))));
 
             // Output & Voice section with live vertical output meter.
@@ -252,7 +248,8 @@ namespace NeoBuzz.Chip
                 g.Path(path, AccentColor.WithAlpha(0x30), new NeoStroke(AccentColor, 1.5));
                 string modeName = Params.Table[P.EnvMode].Describe(mode);
                 int sync = ctx.Raw(P.EnvSync);
-                string periodText = sync > 0 ? Params.Table[P.EnvSync].Describe(sync) : Params.Table[P.EnvPeriod].Describe(ctx.Raw(P.EnvPeriod));
+                int feel = ctx.Raw(P.EnvFeel);
+                string periodText = sync > 0 ? Params.Table[P.EnvSync].Describe(sync) + (feel > 0 ? " " + Params.Table[P.EnvFeel].Describe(feel).ToLowerInvariant() : "") : Params.Table[P.EnvPeriod].Describe(ctx.Raw(P.EnvPeriod));
                 g.Text($"{modeName} · {periodText}", plot.Left + 2, plot.Top - 1, 9.5, Palette.DimText);
             }
         }
