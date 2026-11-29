@@ -271,10 +271,22 @@ namespace ReBuzz.Studio.Tests
                 var steady = audio.Read(2000, describe: true);
                 TestContext.Out.WriteLine($"[notice] 2000 blocks with the input wired from the start, a note held: {steady.Bytes} bytes");
                 Assert.That(steady.Bytes, Is.EqualTo(0), string.Join("\n", steady.Log));
-                Wire(late, m, 0x2000);                      // a new wire into the instrument while it plays
+                var wire = Wire(late, m, 0x2000);           // a new wire into the instrument while it plays
                 Pump();                                     // the UI thread's work after a wire (the delay compensation's rebuild) is done before the audio thread reads on
                 var first = audio.Read(1, describe: true);
                 TestContext.Out.WriteLine($"[notice] The first block after a new wire into the instrument: {first.Bytes} bytes\n" + string.Join("\n", first.Log));
+                // GuardPolicy: the runtime's one-off 56 bytes (see below) can land in this very block. The wire is then taken out and made again, up to
+                // the policy's attempts: an allocation that comes with every new wire fails each one.
+                for (int attempt = 1; attempt < NeoBuzz.TestSupport.GuardPolicy.Attempts && first.Bytes != 0; attempt++)
+                {
+                    Song.DisconnectMachines(wire);
+                    Pump();
+                    audio.Read(200);
+                    wire = Wire(late, m, 0x2000);
+                    Pump();
+                    first = audio.Read(1, describe: true);
+                    TestContext.Out.WriteLine($"[notice] Attempt {attempt + 1}, the first block after the wire is made again: {first.Bytes} bytes\n" + string.Join("\n", first.Log));
+                }
                 Assert.That(first.Bytes, Is.EqualTo(0), "the first block after the new wire allocated:\n" + string.Join("\n", first.Log));
                 // As the hygiene tests read (AudioHygieneTests.Measured, GuardPolicy): a read that allocated is made again, up to the policy's attempts.
                 // A new wire of any machine, an effect's too, leaves one 56-byte allocation outside every stage of the block, somewhere in the next
