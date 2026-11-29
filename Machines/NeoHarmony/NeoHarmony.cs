@@ -13,7 +13,7 @@ using NeoBuzz.Machine;
 namespace NeoBuzz.Harmony
 {
     [MachineDecl(Name = "Neo Harmony", ShortName = "Harmony", Author = "neo-buzz", MaxTracks = 0, InputCount = 1, OutputCount = 1)]
-    public partial class NeoHarmonyMachine : NeoMachineBase, IBuzzMachine
+    public partial class NeoHarmonyMachine : NeoMachineBase, IBuzzMachine, INoteCapable, INoteReceiver
     {
         readonly float[] left = new float[HarmonyEngine.MaxBlock], right = new float[HarmonyEngine.MaxBlock];
         int rate;
@@ -55,6 +55,22 @@ namespace NeoBuzz.Harmony
         }
 
         public int GetLatency() => Engine.Latency;
+
+        // Note wires (docs/specs/note-wires.md): it takes notes (the chord, from Neo Chord, a clip or a keyboard) and sends none.
+        bool INoteCapable.AcceptsNotes => true;
+        bool INoteCapable.SendsNotes => false;
+
+        void INoteReceiver.ReceiveNotes(ReadOnlySpan<NoteMessage> events)
+        {
+            // Audio thread, just before Work: the chord changes take effect at the start of this block.
+            for (int i = 0; i < events.Length; i++)
+            {
+                var e = events[i];
+                if (e.Kind == NoteMessageKind.NoteOn) Engine.MidiNote(e.Channel, e.Data1, Math.Max(1, e.Data2));
+                else if (e.Kind == NoteMessageKind.NoteOff) Engine.MidiNote(e.Channel, e.Data1, 0);
+                else if (e.Kind == NoteMessageKind.Controller) MidiControlChange(e.Data1, e.Channel, e.Data2);
+            }
+        }
 
         /// <summary>The chord: notes held on the note input (all channels or the one chosen).</summary>
         public void MidiNote(int channel, int value, int velocity) => Engine.MidiNote(channel, value, velocity);
