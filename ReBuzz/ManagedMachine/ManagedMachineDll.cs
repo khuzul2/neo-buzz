@@ -155,6 +155,7 @@ namespace ReBuzz.ManagedMachine
             {
                 nmi.MinTracks = 1;
                 nmi.MaxTracks = Math.Max(1, machineInfo.MaxTracks);
+                nmi.MinTracks = Math.Clamp(machineInfo.MinTracks, 0, nmi.MaxTracks);   // fork: 0 = optional tracks (Neo Delay's taps)
             }
 
             this.MachineInfo = nmi;

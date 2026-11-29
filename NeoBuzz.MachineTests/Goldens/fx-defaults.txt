@@ -51,6 +51,14 @@ Neo Delay	Tape — Analog Wobble (Dark)	28ac1ee8d986af67	1aeb631796dff7c6
 Neo Delay	Rhythm — Sixteenth Stutter	262a4236aad0eb79	31842df2f92d835c
 Neo Delay	Texture — Comb Resonator	9b6f11cc10d82263	5e4625bcbc4a7b26
 Neo Delay	Texture — Lo-Fi Telephone Echo	63527f0a717a726f	fc6d6ebdc4972062
+Neo Delay	Taps — Dotted Cascade	137c66640afb3e8e	f3ac2d3c0d9f4ae5
+Neo Delay	Taps — Ping-pong Ladder	d3e6bb965d04a4fc	dc2cdfd5f5805165
+Neo Delay	Taps — Rhythmic Three	fb83f9aa0a874c41	39754786779fca5e
+Neo Delay	Taps — Wide Slapback Pair	ae123cd83e526457	3980577110cbe127
+Neo Delay	Taps — Triplet Shimmer Ring	3bab9b501b87f2ca	b57b2be995aa6c2f
+Neo Delay	Taps — Dark Tape Run	73b6be5ff12de8bb	ae7233a480dcd919
+Neo Delay	Taps — Quintuplet Scatter	554dcdb5578d5786	af6cdce51c58b7d2
+Neo Delay	Taps — Long Bar Echoes	69e7297aeee9515f	beb48579e54566da
 Neo Dither	(defaults)	4c74c0a57c0faba2	f8c97084c5cf1c94
 Neo Dither	16 bit — TPDF (Standard)	4c74c0a57c0faba2	f8c97084c5cf1c94
 Neo Dither	16 bit — TPDF, Light Shaping	dc52b47115e03f51	d4853898b1f60a29

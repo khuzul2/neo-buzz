@@ -510,7 +510,7 @@ namespace ReBuzz.Core.SongHistory
         static MachineCore CreateHidden(ReBuzzCore core, LiveSong.Machine t, string name)
         {
             var dll = core.MachineDLLs[t.Gear];
-            var m = core.MachineManager.CreateMachine(t.Gear, dll.Path, t.Instrument, t.Data, Math.Max(1, t.Tracks), t.X, t.Y, true, name);
+            var m = core.MachineManager.CreateMachine(t.Gear, dll.Path, t.Instrument, t.Data, t.Tracks > 0 ? t.Tracks : ReBuzzCore.OptionalTracks(dll.Info) ? 0 : 1, t.X, t.Y, true, name);
             if (m == null) throw new InvalidOperationException("\"" + t.Name + "\" couldn't be created");
             return m;
         }
