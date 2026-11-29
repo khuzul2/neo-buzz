@@ -81,6 +81,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1207, 331),   // VOC1: Carrier, the live bands, Voice and Output
             ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1189, 331),   // AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output (size from the Mac gallery shot, 2378 x 662 px at 2x)
             ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1364, 381),   // FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
+            ("Neo Harmony", "NeoHarmonyEditor", "neo-harmony-editor", 1252, 527),   // HAR1: the sections and the keyboard over the four voices (read from the local run)
             ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // the live roll, key, melody, drums with the Calibrate panel
             ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 667, 277),
             ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 675),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)

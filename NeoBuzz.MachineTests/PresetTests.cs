@@ -119,6 +119,7 @@ namespace NeoBuzz.MachineTests
             // neo-amp.md: the amp, the cabinet and the tuner (the cabinet is made before the first block, as the machine's Busy does).
             ["Neo Amp"] = (NeoBuzz.Amp.Params.Table, (v, x) => AmpRig.PresetRender(v, x)),
             // neo-tune.md: the pitch corrector.
+            ["Neo Harmony"] = (NeoBuzz.Harmony.Params.Table, (v, x) => HarmonyRig.PresetRender(v, x)),
             ["Neo Tune"] = (NeoBuzz.Tune.Params.Table, (v, x) => RenderEffect(x, (l, r, n) => Fresh(v, () => { var e = new NeoBuzz.Tune.TuneEngine(v); e.SetSampleRate(Measure.Rate); return e; }).Process(l, r, n))),
             ["Neo Strip"] = (NeoBuzz.Strip.Params.Table, (v, x) => RenderEffect(x, (l, r, n) => Fresh(v, () => { var e = new NeoBuzz.Strip.StripEngine(v); e.SetSampleRate(Measure.Rate); return e; }).Process(l, r, n))),
             // voice-to-midi.md: Neo Voice to MIDI passes its input through at the Monitor level (its presets set what it plays as MIDI).

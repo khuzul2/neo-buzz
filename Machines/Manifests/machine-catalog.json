@@ -718,6 +718,17 @@
    ],
    "use_for": "Pitch correction for a lead vocal or a solo line: moves the voice to a key and scale (or to MIDI notes), hard or natural, with formant control, transpose and added vibrato."
   },
+  "Neo Harmony": {
+   "category": "Modulation",
+   "tags": [
+    "pitch-shift",
+    "vocal",
+    "monophonic",
+    "midi"
+   ],
+   "use_for": "Live vocal harmonies: one to four voices sing with a lead, in key or on the chord held on the note input, each with its own level, pan, detune, delay and formant. Low latency for singing through it.",
+   "note_in": true
+  },
   "Neo Organ": {
    "category": "Synths",
    "tags": [

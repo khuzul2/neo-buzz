@@ -2099,7 +2099,7 @@ namespace ReBuzz.Studio.Tests
                 }
 
                 // Every Neo machine's editor, as a double click opens it.
-                var neo = Core.MachineDLLs.Values.Where(d => d?.Info != null && d.Name.StartsWith("Neo ") && !d.Name.StartsWith("Neo Learn ") && !d.Name.StartsWith("Neo Plug") && d.Name != "Neo Patch" && d.Name != "Neo Tune" && d.Info.Type != MachineType.Master)
+                var neo = Core.MachineDLLs.Values.Where(d => d?.Info != null && d.Name.StartsWith("Neo ") && !d.Name.StartsWith("Neo Learn ") && !d.Name.StartsWith("Neo Plug") && d.Name != "Neo Patch" && d.Name != "Neo Tune" && d.Name != "Neo Harmony" && d.Info.Type != MachineType.Master)
                     .Select(d => d.Name).OrderBy(x => x, System.StringComparer.Ordinal).ToList();
                 // Dye Essence, a Neo-family machine with its own name (docs/specs/dye-essence.md), after them (the others keep their numbers).
                 if (Core.MachineDLLs.ContainsKey("Dye Essence")) neo.Add("Dye Essence");
@@ -2108,6 +2108,8 @@ namespace ReBuzz.Studio.Tests
                     if (Core.MachineDLLs.ContainsKey(learn)) neo.Add(learn);
                 // Neo Tune (docs/specs/neo-tune.md), after them for the same reason (Neo Utility, Neo Verb and Neo Wave keep their numbers).
                 if (Core.MachineDLLs.ContainsKey("Neo Tune")) neo.Add("Neo Tune");
+                // Neo Harmony (docs/specs/neo-harmony.md), after Neo Tune for the same reason.
+                if (Core.MachineDLLs.ContainsKey("Neo Harmony")) neo.Add("Neo Harmony");
                 int i = 0;
                 foreach (var gear in neo)
                 {
@@ -2634,6 +2636,20 @@ namespace ReBuzz.Studio.Tests
                     Wait(200);
                     Shot(editor!, "656-neo-mutate-editor", "Neo Mutate: the register as a ring of sixteen lights (the loop length marked, the newest bit lit) with the Mutate, Reset, Write 1, Write 0 and Keep buttons under it, the last sixteen notes as a small piano roll with the scale's notes shaded, and the Clock, Loop, Output, Pitch and Rhythm groups below.", "Add Neo Mutate, set Loop 16, Change 20, Minor pentatonic over three octaves, play six beats and open its editor");
                     Core.Playing = false;
+                    Core.UiHost.CloseWindows(m);
+                });
+                // HAR1: Neo Harmony with three voices on (a third and a fifth above, a third below): the keyboard, the sections and the voice columns.
+                Try("657-neo-harmony-editor", () =>
+                {
+                    var m = Add("Neo Harmony", "Harmony");
+                    void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
+                    Set("V2 on", 1); Set("V3 on", 1);
+                    Core.UiHost.OpenGui(m, null);
+                    var editor = StudioMachineUiHost.GuiWindowOf(m);
+                    Assert.That(editor, Is.Not.Null, "its GUI opened");
+                    Dispatcher.UIThread.RunJobs();
+                    Wait(200);
+                    Shot(editor!, "657-neo-harmony-editor", "Neo Harmony: Harmonies (Mode, Key, Scale, No chord, Note channel), Tracker (Range, Lowest, Highest) and Output (Glide, Expression, Dry level, Amount, Mix) over a four-octave keyboard that shows the sung note and each voice's note, and the four voice columns (On, Interval, Octave, Level, Pan, Detune, Delay, Formant).", "Double-click the machine in the Machine View.");
                     Core.UiHost.CloseWindows(m);
                 });
                 // MAL1: Neo Mallet with the Church Bell preset's values set before the editor opens: the Bell model's mode drawing, the exciter, decay and damping.
