@@ -83,7 +83,7 @@ Amount     "Amount"       0 2000 1000 lin 0 200 % 1               | Effect stren
     sound Turn it down to ease the amp back to clean, up to push it into heavier distortion.
 group Engine
 EngineKind "Engine"       0 1 1      enum Classic Circuit        | Classic: the amp and cabinets as before; Circuit: cabinets and microphones made from the speaker's and the microphone's physics (an old song loads on Classic)
-    how Chooses how the cabinet and microphone are made. Classic keeps the designed cabinets, the mic position as a tone control and the older sound exactly; Circuit builds each cabinet from a speaker model (cone size, box, cone breakup) and places one or two real microphones in front of it. Changing it while playing crossfades over about 30 ms.
+    how Chooses how the cabinet and microphone are made: Classic keeps the designed cabinets and the older sound exactly, Circuit builds each cabinet from a speaker model and places one or two microphones in front of it.
     sound Classic is the sound of earlier songs; Circuit is more detailed and moves with the microphone: closer is warmer and bassier, off to the side is darker, the cone's own resonances colour the middle.
 group Cabinet
 MicDist    "Mic distance" 0 1000 500 exp 1 100 cm 1               | Circuit: how far the microphone is from the speaker, 1 to 100 cm
