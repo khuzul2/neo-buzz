@@ -1,0 +1,620 @@
+#nullable disable
+// Neo Amp (docs/specs/neo-amp.md §18): the Circuit engine's amp, solved per sample at the oversampled rate.
+//
+//   in ─► [up ×F] ─► triode stage 1 ─► … ─► stage N ─► tone stack ─► Master ─► phase inverter ─► two coupling networks ─► push-pull pair
+//                      (Gain: the volume pot in front of one stage)                        ▲                               │ plate-to-plate
+//                                                                                          │                               ▼
+//                         negative feedback (Presence and Resonance shape it) ◄── speaker ◄── output transformer ◄─────────┘
+//                      the supply: mains ─► rectifier ─► reservoir ─► the output stage, and (filtered) every preamp stage ─► Sag
+//
+// Every stage is a circuit solved with its own components, not a curve with a bias:
+//   * The triode stage: plate load Rp, cathode resistor Rk with its bypass capacitor Ck, the plate current of Koren's model (CircuitTubes.cs).
+//     Per sample the plate current Ip is the unknown of one equation, Ip = I(Vgk(Ip), Vpk(Ip)), where the cathode voltage follows from Ip,
+//     the grid current and the capacitor's trapezoidal companion model; Newton's method from last sample's value converges in two steps
+//     (the DK method's nodal solution, Yeh, Abel and Smith, "Automated physical modeling of nonlinear audio circuits for real-time audio
+//     effects, part I", IEEE TASLP 18(4), 2010, with the table lookup of the nonlinearity and a one-dimensional unknown).
+//   * The coupling network between two stages is a capacitor, the source resistance of the stage before (its plate load in parallel with its
+//     plate resistance at the operating point, from the same Newton step) and the next grid's leak and grid current. The grid current flows when
+//     the grid goes above the cathode; it charges the coupling capacitor, which holds the new bias until the grid leak bleeds it off with the
+//     time constant Rg Cc. That is the stage "blocking": it bias-shifts on a hard hit, sounds tighter, and recovers.
+//   * The phase inverter is a long-tailed pair: a soft limit on the plate swing it can pass.
+//   * The output pair is two pentodes (Koren) biased by a fixed grid supply, driven through coupling capacitors with grid current: class AB.
+//     Their plate-to-plate voltage V is the unknown of one equation per sample, tube currents against the transformer: the magnetising
+//     branch (flux linkage lambda: a leaky integral of V with a saturating current, I_m = lambda / Lm (1 + (lambda / lambda_sat)²)) and the
+//     secondary, a trapezoidal state-space model of the speaker's electrical impedance (winding resistance and leakage inductance, the
+//     voice coil's resistance and inductance and the parallel resonance of the box, from its Thiele-Small values: Small, JAES 1972) behind the turns
+//     ratio. Newton's method again, three steps at most.
+//   * The negative feedback takes the speaker terminals' voltage back to the phase inverter through a one-sample delay. Presence shunts the
+//     highs out of the feedback (its high-pass fraction is taken away), Resonance the lows, so they act inside the loop.
+//   * The supply is a mains rectifier into a reservoir capacitor: C dV/dt = (|v_ac| - V) / Rs while the diode conducts, minus the load the
+//     tubes draw. Sag sets the source resistance Rs: the voltage droops under a loud chord and recovers, the output tubes' plates and screens
+//     and, through a filter each, the preamp's stages follow it. (Pakarinen and Yeh, Computer Music Journal 33(2), 2009, describe the parts.)
+//
+// Allocation-free after construction; portable maths only; the sums in a fixed order.
+
+using System;
+using System.Runtime.CompilerServices;
+using NeoBuzz.Dsp;
+
+namespace NeoBuzz.Amp
+{
+    /// <summary>What the engine asks of an amp core, Classic's or the Circuit's.</summary>
+    internal interface IAmpCore
+    {
+        int VoicingIndex { get; }
+        int Factor { get; }
+        Voicing Definition { get; }
+        int Latency { get; }
+        void Configure(int voicing, int oversampling, double sampleRate, int speaker = 3);
+        void Reset();
+        void Process(float[] input, float[] output, int n, in AmpSettings s, float[] gain, float[] power, double gainNorm);
+    }
+
+    internal sealed class CircuitCore : IAmpCore
+    {
+        public const int MaxBlock = 256;
+        internal static double PlateCap = 220e-12, PlateHz = 16000, TapHz = 14000, PiHz = 14000, ToneHz = 12000;
+        const int Chunk = 32;
+        const double MainsHz = 50.0;
+        internal const double Re = 6.5, Qmech = 5.0;
+
+        struct Pre
+        {
+            // constants of the stage
+            public double Rp, Rk, InvRk, Ak, G, Rstop, Rg, Ac, InvAc, SupFrac, SupA, LpA;
+            public bool Coupled;
+            // state
+            public double Gc, Hp, Vf, Vb, Vb1, Vb2, Vk, Ick, Ip, Vp, Vg, Ig, Vc, Ic, VpRef, Ro;
+        }
+
+        readonly FastOversampler os = new FastOversampler(MaxBlock);
+        readonly Pre[] st = new Pre[4];
+        readonly double[] num = new double[5], den = new double[5];
+        readonly double[] pcomp = new double[Chunk];
+        ToneFilter tone;
+        CircuitVoicing cv;
+        Voicing v;
+        Triode triode = Triode.T12AX7;
+        GridCurrent preGrid = new GridCurrent(3.0e-4, 12.0);
+        GridCurrent powGrid = new GridCurrent(1.0e-3, 10.0);
+        int voicingIndex = -1, factor = 4, speakerIndex = 3;
+        double rate = 48000, osRate = 192000, T = 1.0 / 192000;
+
+        // the tone stack and the knobs
+        double sBass = 0.5, sMid = 0.5, sTreble = 0.5, sSag, sPres, sRes;
+        double lastBass = double.NaN, lastMid = double.NaN, lastTreble = double.NaN;
+        double toneComp = 1;
+        bool toneDirty = true, primed;
+        double smoothK;
+        double hpState, hpA;
+        double levelLin = 1;
+        double powerRef = 1;
+
+        // the phase inverter and the output stage
+        double piMil, piMilA, piOutDc, piMil1, piMil2;
+        // stray capacitance in front of the phase inverter and the output grids: three poles each, so that no edge a driven stage makes is sharper than the oversampled rate can hold
+        double toneLp1, toneLp2, toneLp3, toneLpA;
+        double vgp1, vgp2, igp1, igp2, vcp1, icp1, vcp2, icp2;
+        double acp, invAcp;
+        Pentode pent;
+        double pentScale, vg2k;
+        int pentCount;
+        double Vpp, vppPrev;
+        double lamH, im, invLm;
+        double lamS2inv;
+        // the speaker's electrical model (trapezoid): x = (coil current, motional voltage, resonance inductor current)
+        readonly double[] mx = new double[9], nx = new double[3], xs = new double[3];
+        double gs, v2Prev, isPrev, vSpk;
+        double invN;
+        // feedback
+        double fbLpP, fbLpR, fbComp, fbComp2, fbSignal, aP, aR, aC, presK, resK;
+        // the supply
+        double vm, vacPk, rs, cres, iLoad, osc, ocs, oscSin, oscCos;
+        int oscCount;
+        double idleLoad;
+        // test seams
+        internal double TestFeedbackScale = 1.0;
+        /// <summary>Test hook: the input sample drives the phase inverter directly (half a volt at full scale), so the power stage and its load are measured alone.</summary>
+        internal bool TestDirect;
+        double gcap, icapPrev, vcapPrev;
+        // the output tap: the speaker terminals' voltage through a 4th order Butterworth low-pass at 14 kHz (the voice coil's inductance makes spikes at every edge of a driven
+        // stage that carry on far above the audio band; the anti-alias filter that follows is built for a signal that is already band-limited)
+        Biquad tapA, tapB;
+        // the preamp's share of the rail: the supply seen through two poles at 5 Hz (the preamp rail's first filter), so the ripple of the rectifier is far down before it meets a stage
+        double vmSlow1, vmSlow2, slowA;
+        // the output tubes' plates and screens: the reservoir seen through a choke and a second capacitor (two poles at 20 Hz), so that the rectifier's 100 Hz ripple is a small thing and the sag (tens of ms) is not
+        double vmP1, vmP2, vmP, powA;
+
+        public CircuitCore() { Configure(0, 4, 48000); }
+
+        public int VoicingIndex => voicingIndex;
+        public int Factor => factor;
+        public Voicing Definition => v;
+        public int Latency => os.Latency;
+        public int Speaker => speakerIndex;
+        public CircuitVoicing Circuit => cv;
+
+        /// <summary>The main rail's voltage now (the output stage's plate supply), volts.</summary>
+        public double SupplyVoltage => vm;
+        /// <summary>The voltage on the coupling capacitor in front of stage <paramref name="k"/> (0 for stage 0), volts.</summary>
+        public double CouplingVoltage(int k) => st[k].Vc;
+        /// <summary>The coupling network's time constant in front of stage <paramref name="k"/>: the grid leak times the capacitor, seconds.</summary>
+        public double CouplingTimeConstant(int k) => st[k].Coupled ? st[k].Rg * cv.Cc[k] : 0;
+        public double CouplingCap(int k) => st[k].Coupled ? cv.Cc[k] : 0;
+        /// <summary>The plate voltage of stage <paramref name="k"/> at rest and now, volts.</summary>
+        public double PlateRest(int k) => st[k].VpRef;
+        public double PlateNow(int k) => st[k].Vp;
+        /// <summary>The plate current of stage <paramref name="k"/>, amps.</summary>
+        public double PlateCurrent(int k) => st[k].Ip;
+        /// <summary>The speaker terminals' voltage now, volts.</summary>
+        public double SpeakerVoltage => vSpk;
+        /// <summary>The impedance of the speaker's electrical model at <paramref name="hz"/> (ohms, magnitude), as the amp sees it behind the transformer's secondary.</summary>
+        public double SpeakerImpedance(double hz) => Impedance(speakerIndex, hz, cv);
+
+        // ---- the speaker's electrical parameters, from the cabinet's driver (Thiele-Small, Small 1972)
+
+        internal static void SpeakerParts(int speaker, out double fres, out double qtc, out double le)
+        {
+            var d = AmpCircuit.DriverOf(Math.Clamp(speaker, 1, 6));
+            double s = d.OpenBack ? 1.0 : Math.Sqrt(1 + d.Alpha);
+            fres = d.Fs * s;
+            qtc = Math.Min(d.Qts * s, 0.8 * Qmech);
+            le = 0.9e-3 * d.Radius / 0.13;
+        }
+
+        /// <summary>The impedance of the voice coil, the resonance and the winding at the secondary terminals, ohms (complex).</summary>
+        internal static System.Numerics.Complex SpeakerZ(int speaker, double hz, CircuitVoicing c)
+        {
+            SpeakerParts(speaker, out double fres, out double qtc, out double le);
+            double qec = qtc * Qmech / (Qmech - qtc);
+            double w = 2 * Math.PI * hz, w0 = 2 * Math.PI * fres;
+            double res = Re * Qmech / qec, cm = qec / (w0 * Re), lc = Re / (w0 * qec);
+            // Zmot = 1 / (1 / R + jwC + 1 / (jwL))
+            double yr = 1.0 / res, yi = w * cm - 1.0 / (w * lc);
+            double zr = yr / (yr * yr + yi * yi), zi = -yi / (yr * yr + yi * yi);
+            return new System.Numerics.Complex(c.RwSec + Re + zr, w * (c.LeakSec + le) + zi);
+        }
+
+        /// <summary>|Z| of the voice coil, the resonance and the winding at the secondary terminals, ohms.</summary>
+        internal static double Impedance(int speaker, double hz, CircuitVoicing c) => SpeakerZ(speaker, hz, c).Magnitude;
+
+        // ------------------------------------------------------------------------------------------------------------------------
+
+        public void Configure(int voicing, int oversampling, double sampleRate, int speaker = 3)
+        {
+            TubeTables.Ensure();
+            voicingIndex = Math.Clamp(voicing, 0, Voicing.All.Length - 1);
+            v = Voicing.All[voicingIndex];
+            cv = CircuitVoicing.All[voicingIndex];
+            speakerIndex = Math.Clamp(speaker, 1, 6);
+            factor = oversampling >= 8 ? 8 : oversampling >= 4 ? 4 : 2;
+            rate = sampleRate;
+            osRate = sampleRate * factor;
+            T = 1.0 / osRate;
+            os.SetFactor(factor);
+            os.Reset();
+            smoothK = 1.0 - PortableMath.Exp(-(double)Chunk / (0.03 * rate));
+            levelLin = DspMath.DbToGain(cv.LevelDb);
+            powerRef = DspMath.DbToGain(v.PowerMinDb + (v.PowerMaxDb - v.PowerMinDb) * 0.6);
+            tone.Reset(); tone.Gain = 1;
+            toneDirty = true; primed = false;
+            lastBass = lastMid = lastTreble = double.NaN;
+            hpA = 1.0 - PortableMath.Exp(-2 * Math.PI * 12.0 / osRate);
+            hpState = 0;
+            slowA = 1.0 - PortableMath.Exp(-2 * Math.PI * 5.0 / osRate);
+            powA = 1.0 - PortableMath.Exp(-2 * Math.PI * 20.0 / osRate);
+            tapA.Set(BiquadType.LowPass, TapHz, osRate, 0.5412); tapB.Set(BiquadType.LowPass, TapHz, osRate, 1.3066);
+            tapA.Reset(); tapB.Reset();
+
+            // the supply at rest: the reservoir settled under the idle load
+            pent = cv.Tube;
+            vacPk = cv.Vmain * 1.04;
+            cres = cv.Reservoir;
+            double sag0 = 0.3;
+            rs = cv.RsMin + (cv.RsMax - cv.RsMin) * sag0 * v.SagDepth;
+            vm = cv.Vmain;
+            vg2k = vm * 0.98;
+            pentScale = pent.Scale(vg2k);
+            double ip0 = pent.Current(-cv.Vbias, vm, vg2k, pentScale, out _, out _);
+            idleLoad = 2 * ip0 * 1.12 + 0.006;
+            oscSin = PortableMath.Sin(2 * Math.PI * MainsHz * T);
+            oscCos = PortableMath.Cos(2 * Math.PI * MainsHz * T);
+            osc = 0; ocs = 1; oscCount = 0;
+            iLoad = idleLoad;
+            for (int i = 0, n = (int)(0.2 * osRate); i < n; i++) SupplyStep(idleLoad);
+            vg2k = vm * 0.98;
+            pentScale = pent.Scale(vg2k);
+            pentCount = 0;
+
+            // the preamp stages at their operating points
+            vmSlow1 = vmSlow2 = vm; vmP1 = vmP2 = vmP = vm;
+            for (int k = 0; k < 4; k++)
+            {
+                var s = default(Pre);
+                if (k < cv.Stages)
+                {
+                    s.Rp = cv.Rp[k]; s.Rk = cv.Rk[k]; s.InvRk = 1.0 / s.Rk;
+                    s.Ak = cv.Ck[k] > 0 ? 2 * cv.Ck[k] / T : 0;
+                    s.G = s.InvRk + s.Ak;
+                    s.Rstop = cv.Rstop; s.Rg = cv.Rg[k];
+                    s.Coupled = k > 0;
+                    s.Ac = s.Coupled ? 2 * cv.Cc[k] / T : 0;
+                    s.InvAc = s.Coupled ? 1.0 / s.Ac : 0;
+                    s.SupFrac = cv.SupFrac[k];
+                    s.Gc = 2 * PlateCap / T;
+                    s.SupA = 1.0 - PortableMath.Exp(-T / (0.5 * cv.SupTau[k]));
+                    s.Vb = s.Vb1 = s.Vb2 = vm * s.SupFrac;
+                    // DC: the grid at the leak's end (ground), no grid current
+                    double ip = 0.0005;
+                    for (int it = 0; it < 60; it++)
+                    {
+                        double vk = ip * s.Rk;
+                        double i0 = triode.Current(-vk, s.Vb - ip * (s.Rp + s.Rk), out double gm, out double gp);
+                        double f = ip - i0;
+                        double df = 1 + gm * s.Rk + gp * (s.Rp + s.Rk);
+                        ip -= f / df;
+                        if (ip < 0) ip = 0;
+                    }
+                    s.Ip = ip; s.Vk = ip * s.Rk; s.Ick = 0;
+                    s.Vp = s.VpRef = s.Vf = s.Hp = s.Vb - ip * s.Rp;
+                    s.Vg = 0; s.Ig = 0; s.Ro = s.Rp * 0.45;
+                    if (k > 0) s.Vc = st[k - 1].VpRef;
+                    s.Ic = 0;
+                }
+                st[k] = s;
+            }
+
+            // the phase inverter and the output stage at rest
+            piMil = piMil1 = piMil2 = 0; piMilA = 1.0 - PortableMath.Exp(-2 * Math.PI * PiHz / osRate);
+            toneLp1 = toneLp2 = toneLp3 = 0; toneLpA = 1.0 - PortableMath.Exp(-2 * Math.PI * ToneHz / osRate);
+            acp = 2 * cv.PowerCc / T; invAcp = 1.0 / acp;
+            vgp1 = vgp2 = -cv.Vbias; igp1 = igp2 = 0;
+            vcp1 = vcp2 = cv.Vbias; icp1 = icp2 = 0;
+            Vpp = vppPrev = 0; gcap = 2 * cv.PrimaryCap / T; icapPrev = 0; vcapPrev = 0;
+            invLm = 1.0 / cv.Lm;
+            lamS2inv = 1.0 / (cv.FluxSat * cv.FluxSat);
+            lamH = 0; im = 0;
+            invN = 1.0 / cv.TurnsRatio;
+            SpeakerDiscrete();
+            gs = nx[0];
+            Array.Clear(xs, 0, 3);
+            v2Prev = 0; isPrev = 0; vSpk = 0;
+            fbLpP = fbLpR = fbComp = fbComp2 = fbSignal = 0;
+            aP = 1.0 - PortableMath.Exp(-2 * Math.PI * Math.Max(500.0, v.PresHz) / osRate);
+            aR = 1.0 - PortableMath.Exp(-2 * Math.PI * Math.Max(20.0, v.ResHz) / osRate);
+            aC = 1.0 - PortableMath.Exp(-2 * Math.PI * 3000.0 / osRate);
+            presK = resK = 0;
+        }
+
+        public void Reset()
+        {
+            Configure(voicingIndex < 0 ? 0 : voicingIndex, factor, rate, speakerIndex);
+        }
+
+        // The speaker's electrical states in state-space form and their trapezoid solution.
+        void SpeakerDiscrete()
+        {
+            SpeakerParts(speakerIndex, out double fres, out double qtc, out double le);
+            double qec = qtc * Qmech / (Qmech - qtc);
+            double w0 = 2 * Math.PI * fres;
+            double res = Re * Qmech / qec, cm = qec / (w0 * Re), lc = Re / (w0 * qec);
+            double lt = cv.LeakSec + le, rt = cv.RwSec + Re;
+            double a00 = -rt / lt, a01 = -1.0 / lt, a02 = 0;
+            double a10 = 1.0 / cm, a11 = -1.0 / (res * cm), a12 = -1.0 / cm;
+            double a20 = 0, a21 = 1.0 / lc, a22 = 0;
+            double h = 0.5 * T;
+            // P = (I - hA)^-1
+            double b00 = 1 - h * a00, b01 = -h * a01, b02 = -h * a02;
+            double b10 = -h * a10, b11 = 1 - h * a11, b12 = -h * a12;
+            double b20 = -h * a20, b21 = -h * a21, b22 = 1 - h * a22;
+            double det = b00 * (b11 * b22 - b12 * b21) - b01 * (b10 * b22 - b12 * b20) + b02 * (b10 * b21 - b11 * b20);
+            double i = 1.0 / det;
+            double p00 = (b11 * b22 - b12 * b21) * i, p01 = (b02 * b21 - b01 * b22) * i, p02 = (b01 * b12 - b02 * b11) * i;
+            double p10 = (b12 * b20 - b10 * b22) * i, p11 = (b00 * b22 - b02 * b20) * i, p12 = (b02 * b10 - b00 * b12) * i;
+            double p20 = (b10 * b21 - b11 * b20) * i, p21 = (b01 * b20 - b00 * b21) * i, p22 = (b00 * b11 - b01 * b10) * i;
+            // M = P (I + hA)
+            double c00 = 1 + h * a00, c01 = h * a01, c02 = h * a02;
+            double c10 = h * a10, c11 = 1 + h * a11, c12 = h * a12;
+            double c20 = h * a20, c21 = h * a21, c22 = 1 + h * a22;
+            mx[0] = p00 * c00 + p01 * c10 + p02 * c20; mx[1] = p00 * c01 + p01 * c11 + p02 * c21; mx[2] = p00 * c02 + p01 * c12 + p02 * c22;
+            mx[3] = p10 * c00 + p11 * c10 + p12 * c20; mx[4] = p10 * c01 + p11 * c11 + p12 * c21; mx[5] = p10 * c02 + p11 * c12 + p12 * c22;
+            mx[6] = p20 * c00 + p21 * c10 + p22 * c20; mx[7] = p20 * c01 + p21 * c11 + p22 * c21; mx[8] = p20 * c02 + p21 * c12 + p22 * c22;
+            // N = P h B, B = (1 / Lt, 0, 0)
+            double bl = h / lt;
+            nx[0] = p00 * bl; nx[1] = p10 * bl; nx[2] = p20 * bl;
+        }
+
+        // ---- the supply
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        void SupplyStep(double load)
+        {
+            // the mains: a rotation (no libm per sample), full-wave rectified
+            double s = osc * oscCos + ocs * oscSin;
+            double c = ocs * oscCos - osc * oscSin;
+            osc = s; ocs = c;
+            if (++oscCount >= 8192)
+            {
+                oscCount = 0;
+                double mag = Math.Sqrt(osc * osc + ocs * ocs);
+                osc /= mag; ocs /= mag;
+            }
+            double vac = vacPk * (s < 0 ? -s : s);
+            double vnc = vm - T * load / cres;
+            if (vac > vnc)
+            {
+                double ct = cres / T;
+                double vn = (ct * vm + vac / rs - load) / (ct + 1.0 / rs);
+                vm = vn > vac ? vac : vn;
+            }
+            else vm = vnc;
+        }
+
+        // ---- a grid node: the stage before, a coupling capacitor, the grid leak and the grid current
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static double GridNode(double vs, double hc, double rt, double rg, double vref, double vk, in GridCurrent gc, out double ig)
+        {
+            double g1 = 1.0 / rt, g2 = 1.0 / rg;
+            double vg = ((vs - hc) * g1 + vref * g2) / (g1 + g2);
+            ig = 0;
+            if (vg - vk < -0.8) return vg;
+            for (int it = 0; it < 5; it++)
+            {
+                double i = gc.Current(vg - vk, out double di);
+                double f = (vs - vg - hc) * g1 - (vg - vref) * g2 - i;
+                double df = -(g1 + g2 + di);
+                double dv = f / df;
+                if (dv > 2.0) dv = 2.0; else if (dv < -2.0) dv = -2.0;
+                vg -= dv;
+                ig = i;
+                if (dv < 2e-5 && dv > -2e-5) break;
+            }
+            return vg;
+        }
+
+        // ------------------------------------------------------------------------------------------------------------------------
+
+        public void Process(float[] input, float[] output, int n, in AmpSettings s, float[] gain, float[] power, double gainNorm)
+        {
+            if (!primed)
+            {
+                sBass = s.Bass; sMid = s.Mid; sTreble = s.Treble; sSag = s.Sag; sPres = s.Presence; sRes = s.Resonance;
+                primed = true;
+                toneDirty = true;
+            }
+            int stages = cv.Stages;
+            int gs0 = v.GainStage;
+            double invOut = 1.0 / cv.OutVolts;
+            double vin0 = cv.InputVolts;
+            double fbBeta = cv.Feedback * TestFeedbackScale;
+            for (int c0 = 0; c0 < n; c0 += Chunk)
+            {
+                int m = Math.Min(Chunk, n - c0);
+                sBass += (s.Bass - sBass) * smoothK;
+                sMid += (s.Mid - sMid) * smoothK;
+                sTreble += (s.Treble - sTreble) * smoothK;
+                sSag += (s.Sag - sSag) * smoothK;
+                sPres += (s.Presence - sPres) * smoothK;
+                sRes += (s.Resonance - sRes) * smoothK;
+                if (Math.Abs(s.Bass - sBass) < 1e-7) sBass = s.Bass;
+                if (Math.Abs(s.Mid - sMid) < 1e-7) sMid = s.Mid;
+                if (Math.Abs(s.Treble - sTreble) < 1e-7) sTreble = s.Treble;
+                if (Math.Abs(s.Sag - sSag) < 1e-7) sSag = s.Sag;
+                if (Math.Abs(s.Presence - sPres) < 1e-7) sPres = s.Presence;
+                if (Math.Abs(s.Resonance - sRes) < 1e-7) sRes = s.Resonance;
+                UpdateTone();
+                presK = 0.9 * sPres; resK = 0.9 * sRes;
+                rs = cv.RsMin + (cv.RsMax - cv.RsMin) * sSag * v.SagDepth;
+
+                float[] buf = os.Up(input, c0, m);
+                int total = m * factor;
+                int f = factor;
+                for (int i = 0; i < m; i++) pcomp[i] = 1.0 / Math.Sqrt(power[c0 + i] / powerRef);
+                double comp = toneComp;
+                for (int i = 0; i < total; i++)
+                {
+                    int j = c0 + i / f;
+                    // ---- the supply
+                    SupplyStep(iLoad);
+                    if (++pentCount >= 8)
+                    {
+                        pentCount = 0;
+                        vg2k = vmP * 0.98;
+                        pentScale = pent.Scale(vg2k);
+                    }
+
+                    vmP1 += (vm - vmP1) * powA;
+                    vmP2 += (vmP1 - vmP2) * powA;
+                    vmP = vmP2;
+                    vmSlow1 += (vm - vmSlow1) * slowA;
+                    vmSlow2 += (vmSlow1 - vmSlow2) * slowA;
+                    // ---- the preamp
+                    double vs = buf[i] * vin0;
+                    double ro = 0;
+                    double vpPrevRef = 0;
+                    double volume = gain[j] * 0.01;     // the Gain knob's 0 to 40 dB as the volume pot: 0.01 (-40 dB) to 1
+                    for (int k = 0; k < stages; k++)
+                    {
+                        ref Pre q = ref st[k];
+                        q.Vb1 += (vmSlow2 * q.SupFrac - q.Vb1) * q.SupA;     // three poles: the rail's 100 Hz ripple does not reach the signal
+                        q.Vb2 += (q.Vb1 - q.Vb2) * q.SupA;
+                        q.Vb += (q.Vb2 - q.Vb) * q.SupA;
+                        double src = vs, rsrc = ro;
+                        double hc = 0, rt;
+                        if (q.Coupled)
+                        {
+                            if (k == gs0) src = vpPrevRef + (vs - vpPrevRef) * volume;
+                            hc = q.Vc + q.Ic * q.InvAc;
+                            rt = rsrc + q.Rstop + q.InvAc;
+                        }
+                        else rt = q.Rstop;
+                        double ig;
+                        double vg = GridNode(src, hc, rt, q.Rg, 0.0, q.Vk, preGrid, out ig);
+                        if (q.Coupled)
+                        {
+                            double ic = (src - vg - hc) / rt;
+                            q.Vc += (ic + q.Ic) * q.InvAc;
+                            q.Ic = ic;
+                        }
+                        q.Vg = vg; q.Ig = ig;
+                        // the plate: Newton on the plate current
+                        double hk = q.Ak * q.Vk + q.Ick;
+                        double ip = q.Ip;
+                        double gm = 0, gp = 0, df = 1;
+                        // the plate node has a capacitance (the next grid's Miller capacitance and the wiring): a trapezoid companion, so the plate is a Thevenin source
+                        double rpe = 1.0 / (1.0 / q.Rp + q.Gc);
+                        double vbe = (q.Vb / q.Rp + q.Gc * q.Hp) * rpe;
+                        for (int it = 0; it < 6; it++)
+                        {
+                            double vk = (ip + ig + hk) / q.G;
+                            double i0 = triode.Current(vg - vk, vbe - rpe * ip - vk, out gm, out gp);
+                            double fe = ip - i0;
+                            df = 1 + gm / q.G + gp * (rpe + 1.0 / q.G);
+                            double dip = fe / df;
+                            ip -= dip;
+                            if (ip < 0) ip = 0;
+                            else if (ip * rpe > vbe) ip = vbe / rpe;
+                            if (dip < 1e-10 && dip > -1e-10) break;
+                        }
+                        double vkn = (ip + ig + hk) / q.G;
+                        q.Ick = q.Ak * vkn - hk;
+                        q.Vk = vkn;
+                        q.Ip = ip;
+                        q.Vp = vbe - rpe * ip;
+                        q.Hp = q.Vp + (q.Gc * (q.Vp - q.Hp)) / q.Gc;       // = 2 Vp - Hp: the next step's history (Vp + i_cap / g)
+                        q.Ro = rpe * (1 + (gm + gp) / q.G) / df;
+                        vpPrevRef = q.VpRef;
+                        vs = q.Vp;
+                        ro = q.Ro;
+                    }
+                    // the last plate, coupled to the tone stack: its alternating part
+                    double ac = vs - st[stages - 1].VpRef;
+                    hpState += hpA * (ac - hpState);
+                    double sig = ac - hpState;
+                    double t0 = tone.Process(sig) * comp;
+                    toneLp1 += toneLpA * (t0 - toneLp1);
+                    toneLp2 += toneLpA * (toneLp1 - toneLp2);
+                    toneLp3 += toneLpA * (toneLp2 - toneLp3);
+                    double t = toneLp3;
+
+                    // ---- the phase inverter
+                    double xin = (TestDirect ? buf[i] * 0.5 : t * power[j] * cv.PiDrive) - fbSignal;
+                    double z = xin * cv.PiGain / cv.PiLimit;
+                    double vd = cv.PiLimit * z / Math.Sqrt(1.0 + z * z);
+                    piMil1 += piMilA * (vd - piMil1);
+                    piMil2 += piMilA * (piMil1 - piMil2);
+                    piMil += piMilA * (piMil2 - piMil);
+                    // ---- the output tubes' grids
+                    {
+                        double rt = cv.PiRo + cv.PowerStop + invAcp;
+                        double hc1 = vcp1 + icp1 * invAcp;
+                        vgp1 = GridNode(piMil, hc1, rt, cv.PowerRg, -cv.Vbias, 0.0, powGrid, out igp1);
+                        double i1c = (piMil - vgp1 - hc1) / rt;
+                        vcp1 += (i1c + icp1) * invAcp; icp1 = i1c;
+                        double hc2 = vcp2 + icp2 * invAcp;
+                        vgp2 = GridNode(-piMil, hc2, rt, cv.PowerRg, -cv.Vbias, 0.0, powGrid, out igp2);
+                        double i2c = (-piMil - vgp2 - hc2) / rt;
+                        vcp2 += (i2c + icp2) * invAcp; icp2 = i2c;
+                    }
+                    // ---- the plate-to-plate voltage
+                    double hsp = mx[0] * xs[0] + mx[1] * xs[1] + mx[2] * xs[2] + nx[0] * v2Prev;
+                    double lamBase = lamH;
+                    double V = Vpp;
+                    double ia = 0, ib = 0;
+                    // the current balance at the primary falls with V everywhere (the tube on the side that V pulls down gives less, the other more, the load takes more), so there is
+                    // one root, between the rails: Newton's steps, kept inside a bracket that every evaluation narrows, and bisected when one leaves it
+                    double lo = -2 * vmP, hi = 2 * vmP;
+                    for (int it = 0; it < 10; it++)
+                    {
+                        double p1 = vmP - 0.5 * V, p2 = vmP + 0.5 * V;
+                        ia = pent.Current(vgp1, p1, vg2k, pentScale, out double gm1, out double gp1);
+                        ib = pent.Current(vgp2, p2, vg2k, pentScale, out double gm2, out double gp2);
+                        double lam = lamBase + 0.5 * T * V;
+                        double q2 = lam * lam * lamS2inv;
+                        double imv = lam * invLm * (1 + q2);
+                        double dim = invLm * (1 + 3 * q2);
+                        double isec = gs * V * invN + hsp;
+                        double icap = gcap * (V - vcapPrev) - icapPrev;
+                        double fe = 0.5 * (ia - ib) - imv - isec * invN - icap;
+                        double dfe = -0.25 * (gp1 + gp2) - dim * 0.5 * T - gs * invN * invN - gcap;
+                        if (fe > 0) lo = V; else hi = V;
+                        double vn = V - fe / dfe;
+                        if (!(vn > lo && vn < hi)) vn = 0.5 * (lo + hi);
+                        double dv = vn - V;
+                        V = vn;
+                        if (dv < 0.002 && dv > -0.002) break;
+                    }
+                    double lamN = lamBase + 0.5 * T * V;
+                    double q2n = lamN * lamN * lamS2inv;
+                    im = lamN * invLm * (1 + q2n);
+                    lamH = lamN + 0.5 * T * V - T * cv.Rpri * im;
+                    icapPrev = gcap * (V - vcapPrev) - icapPrev; vcapPrev = V;
+                    Vpp = V;
+                    double v2 = V * invN;
+                    double sum = v2 + v2Prev;
+                    double x0 = mx[0] * xs[0] + mx[1] * xs[1] + mx[2] * xs[2] + nx[0] * sum;
+                    double x1 = mx[3] * xs[0] + mx[4] * xs[1] + mx[5] * xs[2] + nx[1] * sum;
+                    double x2 = mx[6] * xs[0] + mx[7] * xs[1] + mx[8] * xs[2] + nx[2] * sum;
+                    xs[0] = x0; xs[1] = x1; xs[2] = x2;
+                    v2Prev = v2;
+                    vSpk = v2 - cv.RwSec * x0 - cv.LeakSec * (x0 - isPrev) / T;
+                    isPrev = x0;
+                    // what the supply has to give
+                    iLoad = (ia + ib) * 1.12 + 0.006 + ((igp1 + igp2) > 0 ? igp1 + igp2 : 0) * 0;
+                    // ---- the feedback to the phase inverter, one sample later
+                    fbLpP += aP * (vSpk - fbLpP);
+                    fbLpR += aR * (vSpk - fbLpR);
+                    double fbRaw = vSpk - presK * (vSpk - fbLpP) - resK * fbLpR;
+                    fbComp += aC * (fbBeta * fbRaw - fbComp);
+                    fbComp2 += aC * (fbComp - fbComp2);
+                    fbSignal = fbComp2;
+                    buf[i] = tapB.Process(tapA.Process((float)(vSpk * invOut * pcomp[i / f])));
+                }
+                os.Down(output, c0, m);
+                Flush();
+                if (!(Math.Abs(vSpk) < 1e6)) Reset();
+            }
+            double lv = levelLin;
+            for (int i = 0; i < n; i++) output[i] = (float)(output[i] * lv);
+        }
+
+        void Flush()
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                st[k].Ick = DspMath.Flush(st[k].Ick);
+                st[k].Ic = DspMath.Flush(st[k].Ic);
+            }
+            hpState = DspMath.Flush(hpState);
+            piMil = DspMath.Flush(piMil); piMil1 = DspMath.Flush(piMil1); piMil2 = DspMath.Flush(piMil2);
+            toneLp1 = DspMath.Flush(toneLp1); toneLp2 = DspMath.Flush(toneLp2); toneLp3 = DspMath.Flush(toneLp3);
+            fbLpP = DspMath.Flush(fbLpP); fbLpR = DspMath.Flush(fbLpR); fbComp = DspMath.Flush(fbComp); fbComp2 = DspMath.Flush(fbComp2); fbSignal = DspMath.Flush(fbSignal);
+            for (int i = 0; i < 3; i++) xs[i] = DspMath.Flush(xs[i]);
+            isPrev = DspMath.Flush(isPrev);
+            v2Prev = DspMath.Flush(v2Prev);
+            lamH = DspMath.Flush(lamH);
+            tone.Flush();
+            tapA.Flush(); tapB.Flush();
+        }
+
+        void UpdateTone()
+        {
+            if (!toneDirty && Math.Abs(sBass - lastBass) < 1e-5 && Math.Abs(sMid - lastMid) < 1e-5 && Math.Abs(sTreble - lastTreble) < 1e-5) return;
+            lastBass = sBass; lastMid = sMid; lastTreble = sTreble;
+            toneDirty = false;
+            ToneFilter.Polynomials(sBass, sMid, sTreble, v.CapScale, num, den);
+            tone.Set(osRate, num, den);
+            double acc = 0;
+            for (int i = 0; i < MakeupFreqs.Length; i++)
+            {
+                double mag = tone.Magnitude(MakeupFreqs[i], osRate);
+                acc += mag * mag;
+            }
+            double rms = Math.Sqrt(acc / MakeupFreqs.Length);
+            toneComp = Math.Min(100.0, 1.0 / Math.Max(rms, 1e-9));
+        }
+
+        static readonly double[] MakeupFreqs = { 120, 240, 480, 960, 1920, 3840 };
+    }
+}

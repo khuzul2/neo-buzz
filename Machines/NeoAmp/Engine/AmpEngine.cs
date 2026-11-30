@@ -127,6 +127,10 @@ namespace NeoBuzz.Amp
 
         // ---- the amp cores
         readonly AmpCore[] cores = { new AmpCore(), new AmpCore() };
+        // AMP2b: each slot is a Classic core or a Circuit core (the engine switch); both are made once, none on the audio thread.
+        readonly CircuitCore[] circ = { new CircuitCore(), new CircuitCore() };
+        readonly int[] kind = new int[2];
+        IAmpCore Core(int slot) => kind[slot] == 1 ? circ[slot] : cores[slot];
         readonly DelayLineF[] pads = { new DelayLineF(FastOversampler.MaxLatency + 2), new DelayLineF(FastOversampler.MaxLatency + 2) };
         readonly float[] coreOut = new float[MaxBlock], coreOld = new float[MaxBlock];
         readonly float[] gainArr = new float[MaxBlock], powerArr = new float[MaxBlock];
@@ -169,6 +173,7 @@ namespace NeoBuzz.Amp
             this.values = values;
             this.waves = waves;
             AmpBuilder.Register(this);
+            TubeTables.Ensure();
             fx = new FxStage(values, P.Amount, P.Mix, AmountRules, maxLatency: Latency, maxBlock: MaxBlock);
             eff = fx.Effective;
             SetSampleRate(48000);
@@ -494,7 +499,7 @@ namespace NeoBuzz.Amp
         }
 
         /// <summary>The machine did not run for a while (the input was silent for longer than the tail): the states are cleared at the next block.</summary>
-        public void Skipped() { cabStale = true; for (int i = 0; i < 2; i++) cores[i].Reset(); }
+        public void Skipped() { cabStale = true; for (int i = 0; i < 2; i++) Core(i).Reset(); }
 
         // ---- the audio
 
@@ -599,20 +604,27 @@ namespace NeoBuzz.Amp
         {
             int wantVoicing = eff.Choice(P.Voicing);
             int wantFactor = 2 << eff.Choice(P.Quality);   // 2, 4, 8
+            // AMP2b: the Engine picks the core; the Circuit's output stage drives the speaker of the cabinet that plays (Off and Wave: the closed 4x12's).
+            int wantKind = eff.Choice(P.EngineKind) == 1 ? 1 : 0;
+            int cabChoice = eff.Choice(P.Cabinet);
+            int wantSpeaker = wantKind == 0 ? 0 : cabChoice >= AmpCabs.FirstBuiltIn && cabChoice <= AmpCabs.LastBuiltIn ? cabChoice : AmpCabs.Fallback;
             if (!coresConfigured)
             {
-                cores[active].Configure(wantVoicing, wantFactor, rate);
+                kind[active] = wantKind;
+                Core(active).Configure(wantVoicing, wantFactor, rate, wantSpeaker);
                 powerStarted[0] = powerStarted[1] = false;
-                cores[1 - active].Reset();
+                Core(1 - active).Reset();
                 fade = 0;
                 pads[0].Reset(); pads[1].Reset();
                 coresConfigured = true;
             }
-            else if (fade == 0 && (cores[active].VoicingIndex != wantVoicing || cores[active].Factor != wantFactor))
+            else if (fade == 0 && (Core(active).VoicingIndex != wantVoicing || Core(active).Factor != wantFactor || kind[active] != wantKind
+                || (wantKind == 1 && circ[active].Speaker != wantSpeaker)))
             {
-                // Start the other core from rest on the new voicing; the playing one fades out under it.
+                // Start the other core from rest on the new voicing (or engine, or speaker); the playing one fades out under it.
                 int spare = 1 - active;
-                cores[spare].Configure(wantVoicing, wantFactor, rate);
+                kind[spare] = wantKind;
+                Core(spare).Configure(wantVoicing, wantFactor, rate, wantSpeaker);
                 powerStarted[spare] = false;
                 pads[spare].Reset();
                 active = spare;
@@ -633,19 +645,19 @@ namespace NeoBuzz.Amp
             // The power drive depends on the voicing; the old core's own range is used for its output (set per core below).
             var s = new AmpSettings
             {
-                Bass = eff.F(P.Bass), Mid = eff.F(P.Mid), Treble = eff.F(P.Treble), Sag = eff.F(P.Sag), Presence = eff.F(P.Presence), Resonance = eff.F(P.Resonance),
+                Bass = eff.F(P.Bass), Mid = eff.F(P.Mid), Treble = eff.F(P.Treble), Sag = eff.F(P.Sag), Presence = eff.F(P.Presence), Resonance = eff.F(P.Resonance), Speaker = wantSpeaker,
             };
             double gainNorm = Math.Clamp(gainDb / 40.0, 0, 1);
 
-            FillPower(active, powerArr, n, cores[active].Definition, master);
-            cores[active].Process(gated, coreOut, n, s, gainArr, powerArr, gainNorm);
+            FillPower(active, powerArr, n, Core(active).Definition, master);
+            Core(active).Process(gated, coreOut, n, s, gainArr, powerArr, gainNorm);
             Pad(active, coreOut, n);
             if (fade > 0)
             {
                 int old = 1 - active;
                 // The outgoing core, on the same input, with its own power range.
-                FillPower(old, powerArr, n, cores[old].Definition, master);
-                cores[old].Process(gated, coreOld, n, s, gainArr, powerArr, gainNorm);
+                FillPower(old, powerArr, n, Core(old).Definition, master);
+                Core(old).Process(gated, coreOld, n, s, gainArr, powerArr, gainNorm);
                 Pad(old, coreOld, n);
                 for (int i = 0; i < n; i++)
                 {
@@ -660,7 +672,7 @@ namespace NeoBuzz.Amp
 
         void Pad(int core, float[] x, int n)
         {
-            int pad = Latency - cores[core].Latency;
+            int pad = Latency - Core(core).Latency;
             if (pad <= 0) return;
             var pl = pads[core];
             for (int i = 0; i < n; i++)

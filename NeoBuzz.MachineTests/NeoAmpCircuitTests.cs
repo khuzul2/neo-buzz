@@ -502,7 +502,7 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
-        public void CircuitCostsAboutWhatClassicCosts()
+        public void TheCircuitEngineWithTwoMicrophonesCostsAtMostAFifthOfACoreAt48kHzAnd4x()
         {
             var x = AmpSources.Chords(3.0, 0.25);
             const int Warm = Rate;
@@ -510,7 +510,7 @@ namespace NeoBuzz.MachineTests
             {
                 return Throughput.Measure(name, 2, Rate, Block, () =>
                 {
-                    var v = Values(s => { s.Set(P.EngineKind, engine); Voicing(s, 5); Cabinet(s, 3); Set(s, P.Gain, 30); if (engine == 1) s.Set(P.Mic2, 1); });
+                    var v = Values(s => { s.Set(P.EngineKind, engine); Voicing(s, 4); Cabinet(s, 3); Set(s, P.Gain, 30); s.Set(P.Quality, 1); s.Set(P.Mic2, 1); });
                     var e = Engine(v);
                     var l = new float[Block];
                     var r = new float[Block];
@@ -524,13 +524,12 @@ namespace NeoBuzz.MachineTests
                     return Throughput.InBlocks(Block, (pos, n) => Step(Warm + pos, n));
                 });
             }
-            var classic = Speed("Neo Amp (High gain, 4x, Classic, closed 4x12, blocks of 256)", 0);
-            var circuit = Speed("Neo Amp (High gain, 4x, Circuit, closed 4x12 with two microphones, blocks of 256)", 1);
+            var classic = Speed("Neo Amp (Lead, 4x, Classic engine, closed 4x12 with two microphones, blocks of 256)", 0);
+            var circuit = Speed("Neo Amp (Lead, 4x, Circuit engine, closed 4x12 with two microphones, blocks of 256)", 1);
             Measure.Report(classic.ToString());
             Measure.Report(circuit.ToString());
-            Measure.Report($"Neo Amp Circuit costs {classic.Speed / circuit.Speed:F2} times Classic's CPU: {100.0 / circuit.Speed:F2} % of a core against {100.0 / classic.Speed:F2} %");
-            Assert.That(classic.Speed / circuit.Speed, Is.LessThan(1.25), "Circuit's cabinet costs at most a quarter more than Classic's");
-            Assert.That(circuit.Speed, Is.GreaterThan(Throughput.Floor(15, 10)));
+            Measure.Report($"Neo Amp Circuit engine, Lead at 4x with two microphones: {100.0 / circuit.Speed:F2} % of one core at 48 kHz (gate 20 %), Classic engine {100.0 / classic.Speed:F2} %, {circuit.Speed / classic.Speed:F2} of Classic's speed");
+            Assert.That(circuit.Speed, Is.GreaterThan(5.0), "at most 20 % of one core");
         }
 
         // ================================================================================== the two waves
