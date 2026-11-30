@@ -378,7 +378,7 @@ namespace NeoBuzz.Amp
         // ---- a grid node: the stage before, a coupling capacitor, the grid leak and the grid current
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static double GridNode(double vs, double hc, double rt, double rg, double vref, double vk, in GridCurrent gc, out double ig, double gci = 0, double hci = 0)
+        static double GridNode(double vs, double hc, double rt, double rg, double vref, double vk, in GridCurrent gc, out double ig, double gci = 0, double hci = 0, double vguess = double.NaN)
         {
             // the grid node: the source through its series resistance (and the coupling capacitor's companion source hc), the grid leak to vref, the grid current,
             // and the grid's input capacitance (trapezoid companion: conductance gci, history hci)
@@ -386,6 +386,7 @@ namespace NeoBuzz.Amp
             double vg = ((vs - hc) * g1 + vref * g2 + hci) / (g1 + g2 + gci);
             ig = 0;
             if (vg - vk < -0.8) return vg;
+            if (vguess == vguess && vguess - vk > -0.8) vg = vguess;      // conducting: start from the last sample's grid voltage
             for (int it = 0; it < 5; it++)
             {
                 double i = gc.Current(vg - vk, out double di);
@@ -395,7 +396,7 @@ namespace NeoBuzz.Amp
                 if (dv > 2.0) dv = 2.0; else if (dv < -2.0) dv = -2.0;
                 vg -= dv;
                 ig = i;
-                if (dv < 2e-5 && dv > -2e-5) break;
+                if (dv < 2e-4 && dv > -2e-4) break;
             }
             return vg;
         }
@@ -495,7 +496,7 @@ namespace NeoBuzz.Amp
                         else rt = q.Rstop;
                         double ig;
                         double hci = q.Gci * q.VgPrev + q.IcgPrev;
-                        double vg = GridNode(src, hc, rt, q.Rg, 0.0, q.Vk, preGrid, out ig, q.Gci, hci);
+                        double vg = GridNode(src, hc, rt, q.Rg, 0.0, q.Vk, preGrid, out ig, q.Gci, hci, q.Vg);
                         double icg = q.Gci * vg - hci;
                         q.VgPrev = vg; q.IcgPrev = icg;
                         if (q.Coupled)
@@ -522,7 +523,7 @@ namespace NeoBuzz.Amp
                             ip -= dip;
                             if (ip < 0) ip = 0;
                             else if (ip * rpe > vbe) ip = vbe / rpe;
-                            if (dip < 1e-10 && dip > -1e-10) break;
+                            if (dip < 1e-7 && dip > -1e-7) break;
                         }
                         double vkn = (ip + ig + hk) / q.G;
                         q.Ick = q.Ak * vkn - hk;
