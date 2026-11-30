@@ -7,7 +7,7 @@ namespace NeoBuzz.MachineTests
 {
     /// <summary>Neo Grain (docs/specs/neo-grain.md): the acceptance gates, measured.</summary>
     [TestFixture]
-    public class GrainTests
+    public partial class GrainTests
     {
         const int Rate = 48000;
         const int SourceSong = 3;
@@ -83,7 +83,7 @@ namespace NeoBuzz.MachineTests
             return t;
         }
 
-        static float[] Mono(Take t) => t.L.Zip(t.R, (a, b) => 0.5f * (a + b)).ToArray();
+        internal static float[] Mono(Take t) => t.L.Zip(t.R, (a, b) => 0.5f * (a + b)).ToArray();
 
         /// <summary>A Blackman-Harris windowed, zero-padded amplitude spectrum (a sine of amplitude 1 reads about 1).</summary>
         static double[] Spectrum(float[] x, int offset, int n, int pad = 2)
@@ -557,7 +557,13 @@ namespace NeoBuzz.MachineTests
             Assert.That((int)w.Value(P.Wave), Is.EqualTo(7));
         }
 
-        internal static IEnumerable<(string Name, Dictionary<int, int> Values)> FactoryPresets()
+        /// <summary>The factory presets of the wave source (the instrument as it was before AI1b); the live input's are <see cref="LivePresets"/>.</summary>
+        internal static IEnumerable<(string Name, Dictionary<int, int> Values)> FactoryPresets() => AllFactoryPresets().Where(p => !p.Values.TryGetValue(P.Origin, out int o) || o == 0);
+
+        /// <summary>The factory presets of the live input.</summary>
+        internal static IEnumerable<(string Name, Dictionary<int, int> Values)> LivePresets() => AllFactoryPresets().Where(p => p.Values.TryGetValue(P.Origin, out int o) && o == 1);
+
+        internal static IEnumerable<(string Name, Dictionary<int, int> Values)> AllFactoryPresets()
         {
             var d = new DirectoryInfo(AppContext.BaseDirectory);
             while (d != null && !File.Exists(Path.Combine(d.FullName, "ReBuzz.sln"))) d = d.Parent;

@@ -7,7 +7,7 @@ namespace NeoBuzz.MachineTests
 {
     /// <summary>Neo Mallet (docs/specs/neo-mallet.md): the acceptance gates, measured.</summary>
     [TestFixture]
-    public class MalletTests
+    public partial class MalletTests
     {
         const int Rate = 48000;
         static readonly string[] ModelNames = { "Soft bar", "Hard bar", "Metal bar", "Bright bar", "Tube", "Bell", "Tine", "Pluck", "Glass", "Plate", "Custom" };
@@ -516,7 +516,7 @@ namespace NeoBuzz.MachineTests
             for (int i = 0; i < table.Length; i++) a.Set(i, table[i].Min + rng.Next(table[i].Max - table[i].Min + 1));
             var saved = Enumerable.Range(0, table.Length).Select(i => a[i]).ToArray();
             var chain = new StateMigrations(table);
-            Assert.That(chain.Current, Is.EqualTo(0), "version 0");
+            Assert.That(chain.Current, Is.EqualTo(0), "a bare chain is version 0");
             Assert.That(chain.MigrateGlobals(0, saved), Is.EqualTo(saved), "a v0 song loads unchanged");
             var b = new ParamValues(table);
             for (int i = 0; i < table.Length; i++) b.Set(i, saved[i]);
@@ -532,7 +532,13 @@ namespace NeoBuzz.MachineTests
             foreach (var p in table) { Assert.That(p.Default, Is.InRange(p.Min, p.Max), p.Id); Assert.That(p.Id, Is.Not.Empty); }
         }
 
-        internal static IEnumerable<(string Name, Dictionary<int, int> Values)> FactoryPresets()
+        /// <summary>The factory presets of the mallet source (the instrument as it was before AI1b); the resonator's are <see cref="ResonatorPresets"/>.</summary>
+        internal static IEnumerable<(string Name, Dictionary<int, int> Values)> FactoryPresets() => AllFactoryPresets().Where(p => !p.Values.TryGetValue(P.Source, out int s) || s == 0);
+
+        /// <summary>The factory presets of the resonator source.</summary>
+        internal static IEnumerable<(string Name, Dictionary<int, int> Values)> ResonatorPresets() => AllFactoryPresets().Where(p => p.Values.TryGetValue(P.Source, out int s) && s == 1);
+
+        internal static IEnumerable<(string Name, Dictionary<int, int> Values)> AllFactoryPresets()
         {
             var d = new DirectoryInfo(AppContext.BaseDirectory);
             while (d != null && !File.Exists(Path.Combine(d.FullName, "ReBuzz.sln"))) d = d.Parent;
@@ -663,19 +669,22 @@ namespace NeoBuzz.MachineTests
             return Path.Combine(new[] { d!.FullName }.Concat(parts).ToArray());
         }
 
-        /// <summary>Neo Mallet is an instrument: a generator with no audio input, no Mix and no Amount, in the manifest, both projects and the machine's declaration.</summary>
+        /// <summary>Neo Mallet is an instrument: a generator that declares one audio input (the resonator's, AI1b), in the manifest, both projects and the machine's declaration.</summary>
         [Test]
-        public void TheMachineIsAGeneratorWithNoAudioInputMixOrAmount()
+        public void TheMachineIsAGeneratorThatDeclaresOneAudioInput()
         {
             var manifest = File.ReadAllText(RepoFile("Machines", "NeoMallet", "Neo Mallet.machine.json"));
             Assert.That(System.Text.Json.JsonDocument.Parse(manifest).RootElement.GetProperty("kind").GetString(), Is.EqualTo("generator"), "manifest kind");
             foreach (var proj in new[] { RepoFile("Machines", "Portable", "NeoMallet", "NeoMallet.Portable.csproj"), RepoFile("Machines", "Studio", "NeoMallet", "NeoMallet.Studio.csproj") })
                 Assert.That(File.ReadAllText(proj), Does.Contain("<NeoKind>Generators</NeoKind>"), proj);
-            Assert.That(File.ReadAllText(RepoFile("Machines", "NeoMallet", "NeoMallet.cs")), Does.Contain("InputCount = 0, OutputCount = 1"), "no audio input");
-            Assert.That(File.ReadAllText(RepoFile("Machines", "NeoMallet", "NeoMallet.cs")), Does.Not.Contain("Sample[] input"), "Work takes no input");
-            foreach (var id in new[] { "Source", "InDrive", "Mix", "Amount" })
-                Assert.That(Params.Table.Any(t => t.Id == id), Is.False, $"no {id} parameter");
-            Assert.That(Params.Table.Length, Is.EqualTo(18));
+            Assert.That(File.ReadAllText(RepoFile("Machines", "NeoMallet", "NeoMallet.cs")), Does.Contain("InputCount = 1, OutputCount = 1, Generator = true"), "one audio input");
+            Assert.That(File.ReadAllText(RepoFile("Machines", "NeoMallet", "NeoMallet.cs")), Does.Contain("IList<Sample[]> input"), "Work takes the input");
+            Assert.That(Params.Table.Any(t => t.Id == "InDrive"), Is.False, "no Input drive");
+            Assert.That(Params.Table.Take(18).Select(t => t.Id), Is.EqualTo(MalletMigrations.Version1), "the first 18 are version 1's, in order");
+            Assert.That(Params.Table.Skip(18).Select(t => t.Id), Is.EqualTo(new[] { "Source", "Mix", "Amount" }), "Source, Mix and Amount are appended");
+            Assert.That(Params.Table.Length, Is.EqualTo(21));
+            Assert.That(MalletMigrations.Chain.Current, Is.EqualTo(2), "state version 2");
+            Assert.That(MalletMigrations.Chain.Validate(), Is.Empty);
         }
 
         [Test]
