@@ -116,6 +116,8 @@ namespace NeoBuzz.MachineTests
             ["Neo Prism"] = (NeoBuzz.Prism.Params.Table, (v, x) => PrismRig.PresetRender(v, x)),
             ["Neo Shift"] = (NeoBuzz.Shift.Params.Table, (v, x) => ShiftRig.PresetRender(v, x)),
             ["Neo Space"] = (NeoBuzz.Space.Params.Table, (v, x) => SpaceRig.PresetRender(v, x)),
+            // neo-split.md: one input, four outputs that add up to it: the preset's outputs summed (delayed by its lookahead in Transient and Body).
+            ["Neo Split"] = (NeoBuzz.Split.Params.Table, (v, x) => SplitRig.PresetRender(v, x)),
             // neo-vocoder.md: the synth carrier plays a chord (the Sidechain preset is fed a saw pad), the noise is the modulator.
             ["Neo Vocoder"] = (NeoBuzz.Vocoder.Params.Table, (v, x) => VocoderRig.PresetRender(v, x)),
             // neo-amp.md: the amp, the cabinet and the tuner (the cabinet is made before the first block, as the machine's Busy does).
