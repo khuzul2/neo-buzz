@@ -415,11 +415,22 @@ namespace NeoBuzz.Patch
             panelContentBottom = y + panelScroll;
             if (panelScroll > 0 && panelContentBottom < limit - barH) panelScroll = Math.Max(0, panelScroll - (limit - barH - panelContentBottom));
             double viewH = limit - barH - P.Y, contentH = panelContentBottom - P.Y + 6;
-            if (cv != null && contentH > viewH + 1)
+            panelThumb = default;
+            if (contentH > viewH + 1)
             {
+                // UX12 (B-002): a scroll bar that shows: a track and a thumb 6 px wide in the secondary text colour (the 3 px border-grey one did not),
+                // and a fade over the foot of the list while more is below, so a row at the edge reads as continuing, not as cut.
                 double th = Math.Max(24, viewH * viewH / contentH);
                 double ty = P.Y + (viewH - th) * (panelScroll / Math.Max(1, contentH - viewH));
-                cv.Rect(new NeoRect(P.Right - 5, ty, 3, th), Tokens.SurfaceBorder, NeoStroke.None, 1.5);
+                panelThumb = new NeoRect(P.Right - 9, ty, 6, th);
+                if (cv != null)
+                {
+                    cv.Rect(new NeoRect(P.Right - 9, P.Y, 6, viewH), Tokens.SurfaceControl, NeoStroke.None, 3);
+                    cv.Rect(panelThumb, Tokens.TextSecondary, NeoStroke.None, 3);
+                    if (panelScroll < contentH - viewH - 1)
+                        for (int k = 0; k < 6; k++)
+                            cv.Rect(new NeoRect(P.X + 1, P.Y + viewH - 12 + k * 2, P.Width - 12, 2), Palette.Panel.WithAlpha((byte)(40 * (k + 1))), NeoStroke.None);
+                }
             }
             // What is scrolled out of the visible part can't be clicked either.
             panelItems.RemoveAll(i => i.Rect.Y + i.Rect.Height / 2 > limit - barH || i.Rect.Y + i.Rect.Height / 2 < P.Y);
@@ -434,6 +445,10 @@ namespace NeoBuzz.Patch
         }
 
         double panelContentBottom;
+        NeoRect panelThumb;
+
+        /// <summary>The side panel's scroll bar thumb while its list is longer than the view (empty otherwise), for tests.</summary>
+        internal NeoRect PanelThumb => panelThumb;
 
         sealed class NullMeasure : INeoTextMeasure
         {
