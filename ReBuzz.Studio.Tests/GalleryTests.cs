@@ -67,7 +67,7 @@ namespace ReBuzz.Studio.Tests
         internal const double Width = 1440, Height = 900, Scale = 2;
         const int MaxBytes = 1_500_000;
 
-        sealed record Row(string File, string What, string How, string Size, string Song, string Notes);
+        sealed record Row(string File, string What, string How, string Size, string Song, string Notes, string Checks);
 
         static readonly List<Row> rows = new();
         static readonly List<string> failures = new();
@@ -165,10 +165,10 @@ namespace ReBuzz.Studio.Tests
             return $"Selector '{t.NameText}' / chip '{t.FollowersText}' / notice '{t.FreeText}', {t.Bounds.Width:0} wide at {t.Bounds.X:0}, visible {t.IsVisible}: {string.Join("; ", parts)}.";
         }
 
-        static void Record(string file, string what, string how, string size, string song, string notes)
+        static void Record(string file, string what, string how, string size, string song, string notes, string checks)
         {
             rows.RemoveAll(r => r.File == file);
-            rows.Add(new Row(file, what, how, size, song, notes));
+            rows.Add(new Row(file, what, how, size, song, notes, checks));
             WriteIndex();
         }
 
@@ -176,17 +176,24 @@ namespace ReBuzz.Studio.Tests
         {
             static string Cell(string s) => (s ?? "").Replace("|", "\\|").Replace("\n", " ");
             var sb = new StringBuilder();
-            sb.AppendLine("| App | File | What it shows | How a user reaches it | Window size and scale | Song | Notes |");
-            sb.AppendLine("|---|---|---|---|---|---|---|");
+            sb.AppendLine("| App | File | What it shows | How a user reaches it | Window size and scale | Song | Notes | Checks |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|");
             foreach (var r in rows.OrderBy(r => r.File, System.StringComparer.Ordinal))
-                sb.AppendLine($"| {PlatformName} ({Product.Name}, headless) | {Cell(r.File)} | {Cell(r.What)} | {Cell(r.How)} | {Cell(r.Size)} | {Cell(r.Song)} | {Cell(r.Notes)} |");
+                sb.AppendLine($"| {PlatformName} ({Product.Name}, headless) | {Cell(r.File)} | {Cell(r.What)} | {Cell(r.How)} | {Cell(r.Size)} | {Cell(r.Song)} | {Cell(r.Notes)} | {Cell(r.Checks)} |");
             if (failures.Count > 0)
             {
                 sb.AppendLine();
                 sb.AppendLine("Not captured:");
                 foreach (var f in failures) sb.AppendLine("- " + f);
             }
+            if (ratchetNew.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("Not in the baselines (ReBuzz.Studio.Tests/Ux/Baselines/gallery-*.txt):");
+                foreach (var f in ratchetNew) sb.AppendLine("- " + f);
+            }
             File.WriteAllText(Path.Combine(Folder, $"index-{Prefix}.md"), sb.ToString());
+            WriteBaselines();
         }
 
         const string Headless = "Headless (Avalonia.Headless, Skia): the window's content only, no macOS title bar; text in the headless fallback font, greyscale-antialiased.";
@@ -196,7 +203,7 @@ namespace ReBuzz.Studio.Tests
             string file = $"{Prefix}-{id}.png";
             var frame = Frame(top);
             Save(frame, file);
-            Record(file, what, how, SizeText(top, frame), song, notes ?? "");
+            Record(file, what, how, SizeText(top, frame), song, notes ?? "", Check(id, (top, frame)));
         }
 
         /// <summary>A dialog (a window of its own) drawn over the main window, centred, with a shadow, as macOS shows it.</summary>
@@ -205,6 +212,7 @@ namespace ReBuzz.Studio.Tests
             string file = $"{Prefix}-{id}.png";
             var back = Frame(main);
             var front = Frame(dialog);
+            string checks = Check(id, (main, back), (dialog, front));
             var size = back.PixelSize;
             using var target = new RenderTargetBitmap(size, new Vector(96, 96));
             using (var dc = target.CreateDrawingContext())
@@ -220,7 +228,7 @@ namespace ReBuzz.Studio.Tests
             }
             Save(target, file);
             Record(file, what, how, $"{SizeText(main, back)}; dialog {SizeText(dialog, front)}", song,
-                (notes == null ? "" : notes + " ") + "The dialog is its own window: drawn here over the main window, centred, with a shadow (the harness's composite; macOS adds its title bar).");
+                (notes == null ? "" : notes + " ") + "The dialog is its own window: drawn here over the main window, centred, with a shadow (the harness's composite; macOS adds its title bar).", checks);
         }
 
         static void Try(string id, System.Action shot)
@@ -363,7 +371,11 @@ namespace ReBuzz.Studio.Tests
         static int failuresBefore;
 
         /// <summary>At a test's start: its failures are the ones listed after this.</summary>
-        static void BeforeAll() => failuresBefore = failures.Count;
+        static void BeforeAll()
+        {
+            failuresBefore = failures.Count;
+            ratchetBefore = ratchetNew.Count;
+        }
 
         static void AfterAll()
         {
@@ -371,6 +383,8 @@ namespace ReBuzz.Studio.Tests
             TestContext.Out.WriteLine($"[gallery] {rows.Count} shots in {Folder}");
             var mine = failures.Skip(failuresBefore).ToList();
             if (mine.Count > 0) Assert.Fail($"{mine.Count} shot(s) not captured:\n" + string.Join("\n", mine));
+            var fresh = ratchetNew.Skip(ratchetBefore).ToList();
+            if (fresh.Count > 0) Assert.Fail($"{fresh.Count} gallery check violation(s) not in the baselines (ReBuzz.Studio.Tests/Ux/Baselines/gallery-*.txt):\n" + string.Join("\n", fresh));
         }
 
         // ------------------------------------------------------------------ the main window and the song
