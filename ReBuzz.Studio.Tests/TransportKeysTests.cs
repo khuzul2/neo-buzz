@@ -16,6 +16,7 @@ using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Design;
 using ReBuzz.Studio.Views;
 using ReBuzz.Studio.Views.Machines;
 using ReBuzz.Studio.Views.Notes;
@@ -163,7 +164,7 @@ namespace ReBuzz.Studio.Tests
                 Space(window, RawInputModifiers.Shift);
                 Assert.That(Core.PlayRequested, Is.True, "Shift+Space in a box: not the transport's either");
 
-                // The transport's BPM box (a NumericUpDown's text box).
+                // The transport's BPM box (a text box).
                 var bpmBox = window.Transport.Tempo.Box;
                 Focus(bpmBox);
                 Space(window);
@@ -312,7 +313,7 @@ namespace ReBuzz.Studio.Tests
         {
             var box = new TextBox();
             var readOnly = new TextBox { IsReadOnly = true };
-            var number = new NumericUpDown();
+            var number = new StudioNumberField();
             var editable = new ComboBox { IsEditable = true, ItemsSource = new[] { "a", "b" } };
             var combo = new ComboBox { ItemsSource = new[] { "a", "b" }, SelectedIndex = 0 };
             var complete = new AutoCompleteBox();

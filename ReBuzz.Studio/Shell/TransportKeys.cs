@@ -5,7 +5,7 @@
 //
 // The window takes Space before the focused control does (a tunnel handler), so a focused button or
 // check box doesn't also click, except where Space is typed or chooses: a text box (the Song Notes
-// editor, the transport's BPM box, the clip editor's number boxes, the Session View's clip boxes,
+// editor, the transport's BPM box, the studio's number fields, the clip editor's number boxes, the Session View's clip boxes,
 // an editable drop-down) and an open drop-down or menu. Space isn't a key equivalent in the macOS
 // menu bar: there it would reach the menu before any text box.
 
@@ -82,7 +82,7 @@ namespace ReBuzz.Studio.Shell
                 switch (e)
                 {
                     case TextBox box: return !box.IsReadOnly;
-                    case NumericUpDown:
+                    case Design.StudioNumberField:
                     case AutoCompleteBox:
                     case MenuItem:
                         return true;
