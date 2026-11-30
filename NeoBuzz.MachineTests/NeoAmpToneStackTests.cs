@@ -134,7 +134,7 @@ namespace NeoBuzz.MachineTests
         [Test]
         public void TheBrightCapacitorLiftsTheHighsAtLowVolumeAndFadesAsTheVolumeRises()
         {
-            // Bright clean (100 pF across a 500 kohm pot): the highs against the lows, at Gain 10, 30 and 40 dB, a small signal in the linear range.
+            // Bright clean (68 pF across a 500 kohm pot): the highs against the lows, at Gain 10, 30 and 40 dB, a small signal in the linear range.
             double[] lift = new double[3];
             int j = 0;
             foreach (double gain in new[] { 10.0, 30.0, 40.0 })
@@ -156,7 +156,7 @@ namespace NeoBuzz.MachineTests
                 }
                 lift[j++] = (Level(6000, true) - Level(300, true)) - (Level(6000, false) - Level(300, false));
             }
-            Measure.Report($"Neo Amp bright capacitor (Bright clean, 100 pF): the highs (6 kHz) against the lows (300 Hz) are lifted by {lift[0]:0.0} dB at Gain 10 dB, {lift[1]:0.0} dB at 30 dB and {lift[2]:0.0} dB at 40 dB");
+            Measure.Report($"Neo Amp bright capacitor (Bright clean, 68 pF): the highs (6 kHz) against the lows (300 Hz) are lifted by {lift[0]:0.0} dB at Gain 10 dB, {lift[1]:0.0} dB at 30 dB and {lift[2]:0.0} dB at 40 dB");
             Assert.That(lift[0], Is.GreaterThan(3), "the capacitor lifts the highs at low volume");
             Assert.That(lift[0], Is.GreaterThan(lift[1]), "less at a higher volume");
             Assert.That(lift[1], Is.GreaterThan(lift[2] + 1), "and still less at the top");
