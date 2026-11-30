@@ -193,11 +193,12 @@ namespace ReBuzz.Gallery
             string[] scenes = { "Intro", "Verse", "Drop", "Break", "Fill" };
             for (int i = 0; i < scenes.Length; i++) layout.RenameScene(i, scenes[i]);
             layout.SetSceneTempo(2, 128);
-            layout.SetSceneColor(2, 10);
-            if (s.Fill != null) layout.SetClipColor(s.Fill, 10);        // orange
-            if (s.LineB != null) layout.SetClipColor(s.LineB, 14);     // sky blue
-            if (s.Hook != null) layout.SetClipColor(s.Hook, 13);
-            if (Track(s.Drums) >= 0) layout.SetTrackColor(Track(s.Drums), 9);
+            // Palette entries that are not Red (9) or Orange (10): those two are the colours the spec keeps for record and override state (ux-overhaul.md §3.1).
+            layout.SetSceneColor(2, 7);                                  // slate blue
+            if (s.Fill != null) layout.SetClipColor(s.Fill, 8);          // lilac
+            if (s.LineB != null) layout.SetClipColor(s.LineB, 14);       // sky blue
+            if (s.Hook != null) layout.SetClipColor(s.Hook, 13);         // kelly green
+            if (Track(s.Drums) >= 0) layout.SetTrackColor(Track(s.Drums), 15);   // steel blue
             if (s.Verb != null) layout.AddReturn(s.Verb);
 
             core.SongNotes?.Write(
