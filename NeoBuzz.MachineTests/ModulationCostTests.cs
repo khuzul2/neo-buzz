@@ -115,6 +115,7 @@ namespace NeoBuzz.MachineTests
             ["Neo Shift"] = (NeoBuzz.Shift.Params.Table, v => ShiftRig.CostCall(v)),
             ["Neo Space"] = (NeoBuzz.Space.Params.Table, v => SpaceRig.CostCall(v)),
             ["Neo Harmony"] = (NeoBuzz.Harmony.Params.Table, v => { var e = new NeoBuzz.Harmony.HarmonyEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
+            ["Neo Split"] = (NeoBuzz.Split.Params.Table, v => { var e = new NeoBuzz.Split.SplitEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
             ["Neo Vocoder"] = (NeoBuzz.Vocoder.Params.Table, v => VocoderRig.CostCall(v)),
             ["Neo Amp"] = (NeoBuzz.Amp.Params.Table, v => AmpRig.CostCall(v)),
             ["Neo Tune"] = (NeoBuzz.Tune.Params.Table, v => { var e = new NeoBuzz.Tune.TuneEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),

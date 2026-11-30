@@ -80,6 +80,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Prism", "NeoPrismEditor", "neo-prism-editor", 754, 658),   // PRI1: the spectrum, the section lights, the section page and Output (the size is read from the first CI run)
             ("Neo Shift", "NeoShiftEditor", "neo-shift-editor", 558, 652),   // SHF1: the spectrum with the shift, the mode tabs and page, Notes and Output (read from the first CI run)
             ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 964, 251),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
+            ("Neo Split", "NeoSplitEditor", "neo-split-editor", 920, 422),   // SPL1: the mode tabs, the crossover strip, the controls and four meters (read from the first run)
             ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1207, 331),   // VOC1: Carrier, the live bands, Voice and Output
             ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1190, 496),   // AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output; AMP2a: a second row of Microphone, Microphone 2 and Waves (1189 x 331 before; read from the local run, to be read from the Mac gallery shot)
             ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1364, 381),   // FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
