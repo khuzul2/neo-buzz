@@ -225,6 +225,9 @@ namespace ReBuzz.Studio.Tests.Ux
                         var text = new FormattedText(field.Box.Text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(field.Box.FontFamily), field.Box.FontSize, Brushes.Black);
                         double room = field.Box.Bounds.Width - field.Box.Padding.Left - field.Box.Padding.Right;
                         Assert.That(text.Width, Is.LessThanOrEqualTo(room), $"{field.Box.Text} in {r.Min}..{r.Max} is not clipped");
+                        var inside = field.Box.TranslatePoint(new Point(0, 0), field)!.Value;
+                        Assert.That(inside.X, Is.GreaterThanOrEqualTo(0), "the text box starts inside the field, not past its left edge");
+                        Assert.That(inside.X + field.Box.Bounds.Width, Is.LessThanOrEqualTo(field.Bounds.Width - (r.Steppers ? StudioNumberField.StepperWidth : 0)), "and ends inside it");
                         Assert.That(field.Bounds.Height, Is.EqualTo(StudioNumberField.FieldHeight));
                         Assert.That(field.Bounds.Right, Is.LessThanOrEqualTo(window.Bounds.Width), "and it is on screen");
                     }

@@ -45,6 +45,7 @@ namespace ReBuzz.Studio.Shell.Design
         {
             FontFamily = new FontFamily("monospace"),
             FontSize = StudioTokens.FontBody,
+            MinWidth = 0,           // the theme's 64 pt minimum would push a short number's box past the field's edges
             MinHeight = 0,
             Height = FieldHeight - 2,
             Padding = new Thickness(6, 0),

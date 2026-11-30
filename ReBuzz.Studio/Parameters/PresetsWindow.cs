@@ -12,6 +12,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
+using ReBuzz.Studio.Shell.Design;
 using BuzzGUI.Common.InterfaceExtensions;
 using BuzzGUI.Common.Presets;
 using BuzzGUI.Interfaces;
@@ -23,43 +24,63 @@ namespace ReBuzz.Studio.Parameters
     internal sealed class PresetsWindow : Window
     {
         readonly IMachine machine;
-        readonly ListBox list = new ListBox { Margin = new Thickness(8, 8, 4, 4) };
-        readonly TextBox comment = new TextBox { Margin = new Thickness(0, 8, 8, 4), AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
-        readonly TextBox nameBox = new TextBox { Margin = new Thickness(8, 0, 4, 8) };
-        readonly Button add = new Button { IsDefault = true };
-        readonly Button delete = new Button { Content = "Delete", Margin = new Thickness(8, 0, 0, 0) };
-        readonly Button import = new Button { Content = "Import…", Margin = new Thickness(8, 0, 0, 0) };
+        readonly ListBox list = new ListBox();
+        readonly TextBox comment = new TextBox { AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        // 24 pt like every other field (it was about 44 pt beside 24 pt buttons).
+        readonly TextBox nameBox = new TextBox { MinHeight = 0, Height = 24, Padding = new Thickness(8, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        readonly Button add = StudioDialog.Primary("Add");
+        readonly Button delete = StudioDialog.Secondary("Delete", cancel: false);
+        readonly Button import = StudioDialog.Secondary("Import…", cancel: false);
+        readonly Button close = StudioDialog.Secondary("Close");
 
         public PresetsWindow(IMachine machine)
         {
             this.machine = machine;
-            Title = "Presets";
-            Width = 560;
-            Height = 320;
-            foreach (var b in new[] { add, delete, import }) b.Classes.Add("dialog");
-            add.Classes.Add("accent");
+            string title = "Presets: " + machine.Name;
+            Title = title;
+            Width = 680;
+            Height = 420;
+            MinWidth = 520;
+            MinHeight = 320;
             ShowInTaskbar = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Avalonia.Automation.AutomationProperties.SetName(nameBox, "Preset name");
+            Avalonia.Automation.AutomationProperties.SetName(comment, "Comment");
+            Avalonia.Automation.AutomationProperties.SetName(list, "Presets");
+            close.Click += (s, e) => Close();
 
-            var grid = new Grid { RowDefinitions = new RowDefinitions("*,44"), ColumnDefinitions = new ColumnDefinitions("2*,3*") };
+            // The list is the wider column (names were cut at its edge); the name and Add sit under it, the comment beside it.
+            var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), ColumnDefinitions = new ColumnDefinitions("3*,2*"), ColumnSpacing = 12, RowSpacing = 6 };
             void Place(Control c, int row, int col)
             {
                 Grid.SetRow(c, row);
                 Grid.SetColumn(c, col);
                 grid.Children.Add(c);
             }
-            Place(list, 0, 0);
-            Place(comment, 0, 1);
-            Place(nameBox, 1, 0);
-            Place(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 8, 8), Children = { add, delete, import } }, 1, 1);
-            Content = grid;
+            Place(Caption("Presets"), 0, 0);
+            Place(Caption("Comment"), 0, 1);
+            Place(list, 1, 0);
+            Place(comment, 1, 1);
+            // Under them: the name to save as at the left, the buttons at the right (Add on Return, Close on Escape).
+            var buttons = StudioDialog.Buttons(add, delete, import, close);
+            buttons.Margin = new Thickness(12, 0, 0, 0);
+            DockPanel.SetDock(buttons, Dock.Right);
+            var bottom = new DockPanel { LastChildFill = true, Children = { buttons, nameBox } };
+            Content = StudioDialog.ComposeFill(title, grid, bottom);
 
+            // A long name is cut with an ellipsis, and its tooltip has all of it; "User" stays at the right.
             list.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((name, _) =>
             {
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                row.Children.Add(new TextBlock { Text = name });
+                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 };
+                var text = new TextBlock { Text = name, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+                ToolTip.SetTip(text, name);
+                row.Children.Add(text);
                 if (name != null && machine.IsUserPreset(name))
-                    row.Children.Add(new TextBlock { Text = "User", Opacity = 0.6, FontSize = 11, VerticalAlignment = VerticalAlignment.Center });
+                {
+                    var user = new TextBlock { Text = "User", Opacity = 0.6, FontSize = StudioTokens.FontCaption, VerticalAlignment = VerticalAlignment.Center };
+                    Grid.SetColumn(user, 1);
+                    row.Children.Add(user);
+                }
                 return row;
             });
             list.SelectionChanged += (s, e) => Select(list.SelectedItem as string);
@@ -70,6 +91,8 @@ namespace ReBuzz.Studio.Parameters
             Opened += (s, e) => nameBox.Focus();
             Fill();
         }
+
+        static TextBlock Caption(string text) => new TextBlock { Text = text, FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush };
 
         /// <summary>Tests choose here instead of a file picker: the files to import.</summary>
         public static System.Func<IReadOnlyList<string>> ImportPicker { get; set; }

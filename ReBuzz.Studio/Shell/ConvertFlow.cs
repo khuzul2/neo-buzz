@@ -133,7 +133,7 @@ namespace ReBuzz.Studio.Shell
             readonly ComboBox sensitivity = Choice("Normal", "More notes", "Fewer notes");
             readonly CheckBox bends = new CheckBox { Content = "Pitch bends (a slide or vibrato stays one note)" };
             readonly ComboBox quantize = Choice("Off", "1/4", "1/8", "1/16", "1/32");
-            readonly ComboBox strength = Choice("100%", "75%", "50%", "25%");
+            readonly ComboBox strength = Choice("100 %", "75 %", "50 %", "25 %");
             readonly TextBlock status = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 420, Foreground = StudioTokens.TextSecondaryBrush };
             readonly Button go = StudioDialog.Primary("Convert");
             readonly Button cancel = StudioDialog.Secondary();
@@ -169,7 +169,8 @@ namespace ReBuzz.Studio.Shell
                     ConvertMode.Harmony => "the notes (chords, piano, guitar: several at once)",
                     _ => "the drum hits (kick, snare, hats, toms, cymbals)",
                 };
-                Title = "Convert to MIDI: " + mode;
+                string title = $"Convert \u201C{source.Name}\u201D to MIDI: {mode}";
+                Title = title;
                 SizeToContent = SizeToContent.WidthAndHeight;
                 CanResize = false;
                 ShowInTaskbar = false;
@@ -190,8 +191,7 @@ namespace ReBuzz.Studio.Shell
                 bar.IsVisible = false;
                 rows.Add(status);
                 rows.Add(bar);
-                rows.Add(StudioDialog.Buttons(go, cancel));
-                Content = StudioDialog.Body(rows.ToArray());
+                Content = StudioDialog.Compose(title, rows, go, cancel);
                 go.Click += (_, _) => _ = Start();
                 cancel.Click += (_, _) =>
                 {

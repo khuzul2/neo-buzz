@@ -167,11 +167,12 @@ namespace ReBuzz.Studio.Shell
             {
                 this.clips = clips;
                 this.range = range;
-                Title = "Auto-warp";
+                string what = clips.Count == 1 ? clips[0].Name : $"{clips[0].Name} + {clips.Count - 1} more";
+                string title = (range != null ? "Auto-warp selection of " : "Auto-warp ") + (clips.Count == 1 ? $"\u201C{what}\u201D" : what);
+                Title = title;
                 SizeToContent = SizeToContent.WidthAndHeight;
                 CanResize = false;
                 ShowInTaskbar = false;
-                string what = clips.Count == 1 ? clips[0].Name : $"{clips[0].Name} + {clips.Count - 1} more";
                 go = StudioDialog.Primary(range != null ? "Auto-warp selection" : clips.Count == 1 ? "Auto-warp" : $"Auto-warp {clips.Count} clips");
                 var modeRow = new UniformGrid { Columns = 2, Children = { follow, toGrid } };
                 var gridRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -179,7 +180,6 @@ namespace ReBuzz.Studio.Shell
                 gridRow.Children.Add(triplets);
                 var rows = new List<Control>
                 {
-                    new TextBlock { Text = (range != null ? "Auto-warp selection · " : "") + what, FontWeight = Avalonia.Media.FontWeight.SemiBold },
                     Labelled("Mode", modeRow),
                     Labelled("Grid", gridRow),
                     Slide("Strength", strength, strengthText, "How far each attack moves toward its grid line."),
@@ -187,9 +187,8 @@ namespace ReBuzz.Studio.Shell
                     Slide("Reach", reach, reachText, "Attacks farther than this from every line are left where they are."),
                     sustained,
                     new TextBlock { Text = "Saved with each clip · one undo step", FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush },
-                    StudioDialog.Buttons(go, cancel),
                 };
-                Content = StudioDialog.Body(rows.ToArray());
+                Content = StudioDialog.Compose(title, rows, go, cancel);
                 Set(start);
                 follow.Click += (_, _) => { follow.IsChecked = true; toGrid.IsChecked = false; Sync(); };
                 toGrid.Click += (_, _) => { toGrid.IsChecked = true; follow.IsChecked = false; Sync(); };
