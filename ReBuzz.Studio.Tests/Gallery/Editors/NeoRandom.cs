@@ -42,7 +42,7 @@ namespace ReBuzz.Studio.Tests
     {
         static void NeoRandomShots()
         {
-            Try("651-neo-random-editor", () =>
+            Try("864-neo-random-editor", () =>
             {
                 var poly = Add("Neo Poly", "Rnd Poly");
                 var rnd = Add("Neo Random", "Random");
@@ -64,7 +64,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "651-neo-random-editor", "Neo Random: Source (Mode Chaos, Sync, Feel, Rate, Probability, Chaos), Shape (Range, Smooth, Depth, Bias, Quantise) and Behaviour (Retrigger, Seed, Write glide) beside the live Output scope and Retrigger picker, above the Targets table with Neo Poly's F1 cutoff assigned.", "Add Neo Random, load Lorenz swirl, assign a target, open its editor");
+                Shot(editor!, "864-neo-random-editor", "Neo Random: Source (Mode Chaos, Sync, Feel, Rate, Probability, Chaos), Shape (Range, Smooth, Depth, Bias, Quantise) and Behaviour (Retrigger, Seed, Write glide) beside the live Output scope and Retrigger picker, above the Targets table with Neo Poly's F1 cutoff assigned.", "Add Neo Random, load Lorenz swirl, assign a target, open its editor");
                 Core.UiHost.CloseWindows(rnd);
             });
         }

@@ -72,10 +72,10 @@ namespace ReBuzz.Studio.Tests
                     Core.UiHost.CloseWindows(m);
                 });
             }
-            DelayTapsShot("740-neo-delay-taps-none", "Gallery Delay Taps 0", 0, 1, "Neo Delay's Taps page with no track: no row yet, Add tap to start.");
-            DelayTapsShot("741-neo-delay-taps-3", "Gallery Delay Taps 3", 3, 1, "Neo Delay's Taps page with 3 tracks: a row for each tap (on, sync, feel, time, level, pan, feedback, tone).");
-            DelayTapsShot("742-neo-delay-taps-8", "Gallery Delay Taps 8", 8, 1, "Neo Delay's Taps page with all 8 taps.");
-            DelayTapsShot("743-neo-delay-main", "Gallery Delay Taps Main", 3, 0, "Neo Delay's Main page with the Main | Taps tabs, at its usual window size.");
+            DelayTapsShot("819-neo-delay-taps-none", "Gallery Delay Taps 0", 0, 1, "Neo Delay's Taps page with no track: no row yet, Add tap to start.");
+            DelayTapsShot("820-neo-delay-taps-3", "Gallery Delay Taps 3", 3, 1, "Neo Delay's Taps page with 3 tracks: a row for each tap (on, sync, feel, time, level, pan, feedback, tone).");
+            DelayTapsShot("821-neo-delay-taps-8", "Gallery Delay Taps 8", 8, 1, "Neo Delay's Taps page with all 8 taps.");
+            DelayTapsShot("822-neo-delay-main", "Gallery Delay Taps Main", 3, 0, "Neo Delay's Main page with the Main | Taps tabs, at its usual window size.");
         }
     }
 }

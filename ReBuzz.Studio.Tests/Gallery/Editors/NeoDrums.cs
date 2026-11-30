@@ -42,7 +42,7 @@ namespace ReBuzz.Studio.Tests
     {
         static void NeoDrumsShots()
         {
-            P5aShot("492-editor-neo-drums-snare", "Neo Drums", (w, m) =>
+            P5aShot("824-editor-neo-drums-snare", "Neo Drums", (w, m) =>
             {
                 var pads = w.GetVisualDescendants().OfType<Control>().First(c => c.GetType().Name == "InteractiveGraph" && System.Math.Abs(c.Bounds.Width - 480) < 1);
                 ClickIn(w, pads, 6 + 1 * (((480 - 12 - 5 * 6) / 6.0) + 6) + 10, 20);

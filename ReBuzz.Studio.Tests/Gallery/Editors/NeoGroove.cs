@@ -43,7 +43,7 @@ namespace ReBuzz.Studio.Tests
         static void NeoGrooveShots()
         {
             // GRV1: Neo Groove with the built-in Heavy shuffle on 1/16 (the template drawn as a bar of steps: the offbeat sixteenths nudged late and quieter) and the lookahead at 20 ms.
-            Try("664-neo-groove-editor", () =>
+            Try("835-neo-groove-editor", () =>
             {
                 var m = Add("Neo Groove", "Groove");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
@@ -53,7 +53,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "664-neo-groove-editor", "Neo Groove with the built-in Heavy shuffle on sixteenths over one bar: the template as a bar of steps (each step's nudge from its grid line, offbeats late, and its accent as a height), the source and grid on top, then Timing, Velocity, Length and the 20 ms lookahead with its note that live MIDI through it is that late.", "Add Neo Groove, pick the Heavy shuffle groove on 1/16, open its editor");
+                Shot(editor!, "835-neo-groove-editor", "Neo Groove with the built-in Heavy shuffle on sixteenths over one bar: the template as a bar of steps (each step's nudge from its grid line, offbeats late, and its accent as a height), the source and grid on top, then Timing, Velocity, Length and the 20 ms lookahead with its note that live MIDI through it is that late.", "Add Neo Groove, pick the Heavy shuffle groove on 1/16, open its editor");
                 Core.UiHost.CloseWindows(m);
             });
         }

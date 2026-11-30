@@ -60,16 +60,16 @@ namespace ReBuzz.Studio.Tests
                     Core.UiHost.CloseWindows(m);
                 });
             }
-            FxShot("650-editor-neo-comp-amount-mix", "Neo Comp", "FX Comp", new[] { ("Amount", 1500), ("Mix", 700) },
+            FxShot("818-editor-neo-comp-amount-mix", "Neo Comp", "FX Comp", new[] { ("Amount", 1500), ("Mix", 700) },
                 "Neo Comp's editor with Amount at 150 % and Mix at 70 %: the Output section has Amount and Mix side by side (Amount first) above Makeup and Character; the static curve shows the steeper ratio the Amount makes.");
-            FxShot("651-editor-neo-eq-amount-mix", "Neo EQ", "FX EQ", new[] { ("B2 gain", 360), ("Amount", 500), ("Mix", 1000) },
+            FxShot("826-editor-neo-eq-amount-mix", "Neo EQ", "FX EQ", new[] { ("B2 gain", 360), ("Amount", 500), ("Mix", 1000) },
                 "Neo EQ's editor with band 2 at +12 dB and Amount at 50 %: the curve shows the +6 dB the Amount makes; Amount and Mix in the Output section.");
-            FxShot("652-editor-neo-verb-amount-mix", "Neo Verb", "FX Verb", new[] { ("Amount", 1500), ("Mix", 300) },
+            FxShot("881-editor-neo-verb-amount-mix", "Neo Verb", "FX Verb", new[] { ("Amount", 1500), ("Mix", 300) },
                 "Neo Verb's editor with Amount at 150 % and its own Mix at 30 %: Amount and Mix in the Output section (Width moved beside Shimmer); the decay picture follows the Amount.");
-            FxShot("653-editor-neo-utility-amount-mix", "Neo Utility", "FX Utility", new[] { ("Amount", 1000), ("Mix", 500) },
+            FxShot("879-editor-neo-utility-amount-mix", "Neo Utility", "FX Utility", new[] { ("Amount", 1000), ("Mix", 500) },
                 "Neo Utility's editor with Mix at 50 %: Amount and Mix after the channel controls, the same size and order as every Neo effect's.");
             // EXT3: Neo Drive's Mode list with its ten characters, the last one (Transformer) chosen, so the whole list shows in the window.
-            FxShot("655-editor-neo-drive-ten-modes", "Neo Drive", "FX Drive", new[] { ("Mode", 9), ("Drive", 600) },
+            FxShot("823-editor-neo-drive-ten-modes", "Neo Drive", "FX Drive", new[] { ("Mode", 9), ("Drive", 600) },
                 "Neo Drive's editor with Mode at Transformer: all ten characters in the Mode list (Tape to Fold, then Overdrive, Fuzz, Hard clip, Rectify and Transformer), with Drive at 21.6 dB.");
         }
     }

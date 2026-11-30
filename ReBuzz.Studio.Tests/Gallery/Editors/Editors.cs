@@ -65,7 +65,7 @@ namespace ReBuzz.Studio.Tests
             int i = 0;
             foreach (var gear in neo)
             {
-                string id = $"{400 + i++:000}-editor-{gear.ToLowerInvariant().Replace(' ', '-')}";
+                string id = $"{900 + i++:000}-editor-{gear.ToLowerInvariant().Replace(' ', '-')}";
                 // A machine with no editor window of its own (Neo Audio: its settings are the Audio page and the Device panel) has no shot here; its number stays free.
                 if (!HasEditorWindow(gear)) continue;
                 Try(id, () =>

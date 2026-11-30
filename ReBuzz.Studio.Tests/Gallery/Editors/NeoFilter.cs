@@ -43,7 +43,7 @@ namespace ReBuzz.Studio.Tests
         static void NeoFilterShots()
         {
             // P5b (ux-overhaul.md): drag-to-modulate and the Samples view.
-            Try("493-modulation-ring-and-drop-targets", () =>
+            Try("827-modulation-ring-and-drop-targets", () =>
             {
                 var lfo = Add("Neo LFO", "LFO");
                 var filter = Add("Neo Filter", "Filter");
@@ -54,12 +54,12 @@ namespace ReBuzz.Studio.Tests
                 ModulationBoard.BeginDrag(mod);          // a drag in progress: every knob that takes a modulator is outlined
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor, "493-modulation-ring-and-drop-targets", "Neo Filter's editor while a modulator is dragged (P5b): every knob is outlined as a drop target, and Cutoff carries the ring of the modulation already on it (the arc is where it reaches, the tick the value you set).", "Press a modulator's output handle (in its editor, its device view or on its box on the canvas) and drag it over a knob.");
+                Shot(editor, "827-modulation-ring-and-drop-targets", "Neo Filter's editor while a modulator is dragged (P5b): every knob is outlined as a drop target, and Cutoff carries the ring of the modulation already on it (the arc is where it reaches, the tick the value you set).", "Press a modulator's output handle (in its editor, its device view or on its box on the canvas) and drag it over a knob.");
                 ModulationBoard.EndDrag(null);
                 Core.UiHost.CloseWindows(filter);
             });
             // EXT1 (#190): Neo Filter's Vowel type in the editor, and the same editor in another type with the vowel controls dimmed.
-            Try("493b-editor-neo-filter-vowel", () =>
+            Try("828-editor-neo-filter-vowel", () =>
             {
                 var m = Add("Neo Filter", "Vowel Filter");
                 m.GetPreset("Vowel — Choir Ah").Apply(m, true);
@@ -68,10 +68,10 @@ namespace ReBuzz.Studio.Tests
                 var editor = StudioMachineUiHost.GuiWindowOf(m);
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Wait(300);
-                Shot(editor!, "493b-editor-neo-filter-vowel", "Neo Filter's editor in the Vowel type (EXT1) with the Choir Ah preset: the Vowel section (Voice, the vowel and its formant curve, Vowel, Vowel mod) is live and Slope, which the Vowel type does not use, is dimmed.", "Neo Filter: Type = Vowel (or the preset Vowel — Choir Ah), then its editor.");
+                Shot(editor!, "828-editor-neo-filter-vowel", "Neo Filter's editor in the Vowel type (EXT1) with the Choir Ah preset: the Vowel section (Voice, the vowel and its formant curve, Vowel, Vowel mod) is live and Slope, which the Vowel type does not use, is dimmed.", "Neo Filter: Type = Vowel (or the preset Vowel — Choir Ah), then its editor.");
                 Core.UiHost.CloseWindows(m);
             });
-            Try("493c-editor-neo-filter-vowel-dimmed", () =>
+            Try("829-editor-neo-filter-vowel-dimmed", () =>
             {
                 var m = Add("Neo Filter", "Ladder Filter");
                 m.GetPreset("Sweep — Ladder Low-Pass (1 Bar)").Apply(m, true);
@@ -80,7 +80,7 @@ namespace ReBuzz.Studio.Tests
                 var editor = StudioMachineUiHost.GuiWindowOf(m);
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Wait(300);
-                Shot(editor!, "493c-editor-neo-filter-vowel-dimmed", "Neo Filter's editor in a ladder type (EXT1): the Vowel section is dimmed and does not take the pointer until Type is Vowel.", "Neo Filter: any Type but Vowel, then its editor.");
+                Shot(editor!, "829-editor-neo-filter-vowel-dimmed", "Neo Filter's editor in a ladder type (EXT1): the Vowel section is dimmed and does not take the pointer until Type is Vowel.", "Neo Filter: any Type but Vowel, then its editor.");
                 Core.UiHost.CloseWindows(m);
             });
         }

@@ -64,11 +64,11 @@ namespace ReBuzz.Studio.Tests
             }
             if (Core.MachineDLLs.ContainsKey("Neo Keys"))
             {
-                SyncShot("590-neo-keys-sync", "Neo Keys", new[] { ("Tremolo depth", 700), ("Tremolo sync", 7), ("Tremolo feel", 1) }, "Neo Keys with the tremolo in Sync on a dotted eighth: the knob reads the division, the Feel picker is live.");
-                SyncShot("591-neo-mallet-sync", "Neo Mallet", new[] { ("Tremolo depth", 700), ("Tremolo sync", 7), ("Tremolo feel", 1) }, "Neo Mallet with the tremolo in Sync on a dotted eighth.");
-                SyncShot("592-neo-fm6-sync", "Neo FM6", new[] { ("LFO time", 7), ("LFO feel", 1) }, "Neo FM6 with the LFO in Sync on a dotted eighth (its LFO sync switch is the key restart, a separate control).");
-                SyncShot("593-neo-verb-sync", "Neo Verb", new[] { ("Pre-delay sync", 8), ("Pre-delay feel", 1) }, "Neo Verb with the pre-delay in Sync on a dotted sixteenth.");
-                SyncShot("594-neo-space-sync", "Neo Space", new[] { ("Pre-delay sync", 8), ("Pre-delay feel", 1) }, "Neo Space with the pre-delay in Sync on a dotted sixteenth.");
+                SyncShot("837-neo-keys-sync", "Neo Keys", new[] { ("Tremolo depth", 700), ("Tremolo sync", 7), ("Tremolo feel", 1) }, "Neo Keys with the tremolo in Sync on a dotted eighth: the knob reads the division, the Feel picker is live.");
+                SyncShot("842-neo-mallet-sync", "Neo Mallet", new[] { ("Tremolo depth", 700), ("Tremolo sync", 7), ("Tremolo feel", 1) }, "Neo Mallet with the tremolo in Sync on a dotted eighth.");
+                SyncShot("831-neo-fm6-sync", "Neo FM6", new[] { ("LFO time", 7), ("LFO feel", 1) }, "Neo FM6 with the LFO in Sync on a dotted eighth (its LFO sync switch is the key restart, a separate control).");
+                SyncShot("880-neo-verb-sync", "Neo Verb", new[] { ("Pre-delay sync", 8), ("Pre-delay feel", 1) }, "Neo Verb with the pre-delay in Sync on a dotted sixteenth.");
+                SyncShot("868-neo-space-sync", "Neo Space", new[] { ("Pre-delay sync", 8), ("Pre-delay feel", 1) }, "Neo Space with the pre-delay in Sync on a dotted sixteenth.");
             }
         }
 

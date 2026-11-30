@@ -70,7 +70,7 @@ namespace ReBuzz.Studio.Tests
                         lock (ReBuzzCore.AudioLock) work.Invoke(instance, new object[] { output, input, 256, Buzz.MachineInterface.WorkModes.WM_READWRITE });
                     }
                 }
-                Try("580-neo-tune-live", () =>
+                Try("877-neo-tune-live", () =>
                 {
                     var m = Add("Neo Tune", "Tune");
                     Core.UiHost.OpenGui(m, null);
@@ -79,10 +79,10 @@ namespace ReBuzz.Studio.Tests
                     Sing(m, 5.5, 0.3);
                     Dispatcher.UIThread.RunJobs();
                     Wait(200);
-                    Shot(editor!, "580-neo-tune-live", "Neo Tune with a slightly flat voice sung through it (C major, Retune speed 25 ms): the live display shows the voice (grey) and the corrected voice (amber) over the last seconds on a piano roll with the scale's notes lit, the target note and the correction in cents at the top right, and the scale keyboard under it (the root marked).", "Double-click the machine; play a voice through it.");
+                    Shot(editor!, "877-neo-tune-live", "Neo Tune with a slightly flat voice sung through it (C major, Retune speed 25 ms): the live display shows the voice (grey) and the corrected voice (amber) over the last seconds on a piano roll with the scale's notes lit, the target note and the correction in cents at the top right, and the scale keyboard under it (the root marked).", "Double-click the machine; play a voice through it.");
                     Core.UiHost.CloseWindows(m);
                 });
-                Try("581-neo-tune-custom-scale", () =>
+                Try("878-neo-tune-custom-scale", () =>
                 {
                     var m = Core.SongCore.MachinesList.First(x => x.Name == "Tune");
                     // The parameters (the editor shows them) and the machine's own properties (the engine takes them at once: no tick runs here).
@@ -101,7 +101,7 @@ namespace ReBuzz.Studio.Tests
                     Sing(m, 5.5, 0.0);
                     Dispatcher.UIThread.RunJobs();
                     Wait(200);
-                    Shot(editor!, "581-neo-tune-custom-scale", "Neo Tune on a Custom scale (the notes clicked on the keyboard) with Retune speed 0 and Keep vibrato 0 (hard): the voice is held to the lit notes only, the stepped corrected line against the sung one.", "Click the keys of the scale keyboard to enable or mute notes; set Retune speed and Keep vibrato to 0.");
+                    Shot(editor!, "878-neo-tune-custom-scale", "Neo Tune on a Custom scale (the notes clicked on the keyboard) with Retune speed 0 and Keep vibrato 0 (hard): the voice is held to the lit notes only, the stepped corrected line against the sung one.", "Click the keys of the scale keyboard to enable or mute notes; set Retune speed and Keep vibrato to 0.");
                     Core.UiHost.CloseWindows(m);
                 });
             }

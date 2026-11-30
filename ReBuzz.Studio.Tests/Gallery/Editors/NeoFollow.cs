@@ -42,7 +42,7 @@ namespace ReBuzz.Studio.Tests
     {
         static void NeoFollowShots()
         {
-            Try("663-neo-follow-editor", () =>
+            Try("832-neo-follow-editor", () =>
             {
                 // A Neo Poly playing a clip of short notes goes through Neo Follow to the master: the follower listens to what it passes on, so the meter and the output
                 // scope show a followed level, and Neo Poly's own F1 cutoff is the target.
@@ -75,7 +75,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "663-neo-follow-editor", "Neo Follow in Envelope mode (Listen to Input, Peak, a 1.5 ms attack, a 160 ms release, floor -42 dB, curve -20 %) with a Neo Poly clip of short notes played through it: the mode tabs on top, the Envelope controls, Shape and Behaviour, the live meter and the output scope, and Neo Poly's F1 cutoff in the targets list.", "Add Neo Follow, play audio through it, add a target, open its editor");
+                Shot(editor!, "832-neo-follow-editor", "Neo Follow in Envelope mode (Listen to Input, Peak, a 1.5 ms attack, a 160 ms release, floor -42 dB, curve -20 %) with a Neo Poly clip of short notes played through it: the mode tabs on top, the Envelope controls, Shape and Behaviour, the live meter and the output scope, and Neo Poly's F1 cutoff in the targets list.", "Add Neo Follow, play audio through it, add a target, open its editor");
                 Core.Playing = false;
                 Core.UiHost.CloseWindows(fol);
             });

@@ -44,7 +44,7 @@ namespace ReBuzz.Studio.Tests
         {
             // LOO1: Neo Looper's editor with a four-bar loop in it, playing: the waveform with its bar lines and play head, the state banner,
             // the pads, then Timing, Loop, Memory and Output.
-            Try("663-neo-looper-editor", () =>
+            Try("841-neo-looper-editor", () =>
             {
                 var m = Add("Neo Looper", "Looper");
                 var inst = m.ManagedMachine!;
@@ -72,7 +72,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "663-neo-looper-editor", "Neo Looper holding a two-bar loop (a kick on every beat, a hat on the off-beats and a bass line that changes at the half): the waveform with its bar lines, the state banner, the Record, Play, Stop, Undo, Redo, Multiply and Clear pads, then Timing, Loop, Memory and Output with Amount and Mix.", "Add Neo Looper, load a loop into it, open its editor");
+                Shot(editor!, "841-neo-looper-editor", "Neo Looper holding a two-bar loop (a kick on every beat, a hat on the off-beats and a bass line that changes at the half): the waveform with its bar lines, the state banner, the Record, Play, Stop, Undo, Redo, Multiply and Clear pads, then Timing, Loop, Memory and Output with Amount and Mix.", "Add Neo Looper, load a loop into it, open its editor");
                 Core.UiHost.CloseWindows(m);
             });
         }

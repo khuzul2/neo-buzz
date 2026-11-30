@@ -59,7 +59,7 @@ namespace ReBuzz.Studio.Tests
                     Core.UiHost.CloseWindows(m);
                 });
             }
-            ChipShot("645-neo-chip-editor", "Gallery Neo Chip",
+            ChipShot("808-neo-chip-editor", "Gallery Neo Chip",
                 new[]
                 {
                     ("P1 duty", 0), ("P2 duty", 0), ("P3 duty", 1),
@@ -68,7 +68,7 @@ namespace ReBuzz.Studio.Tests
                     ("Stereo spread", 850), ("Volume", 870),
                 },
                 "Neo Chip with preset \"Arp — Major sparkle\" loaded: Channels (Pulse 1–3 and Noise strips), Envelope (live 16-step ADSR picture), Arpeggio & Motion, and Output.");
-            ChipShot("646-neo-chip-hardware", "Gallery Neo Chip 2",
+            ChipShot("809-neo-chip-hardware", "Gallery Neo Chip 2",
                 new[]
                 {
                     ("Voice mode", 2), ("Detune", 520), ("Raw", 1), ("Lo-res DAC", 1),
@@ -81,7 +81,7 @@ namespace ReBuzz.Studio.Tests
 
         static void NeoChipSyncShots()
         {
-            SyncPageShot("676-neo-chip-sync", "Neo Chip", "Chip 3", new[] { ("Env mode", 1), ("Env sync", 5), ("Env feel", 1), ("Arp mode", 1), ("Arp sync", 5), ("Arp feel", 2), ("P1 PWM sync", 6), ("P1 PWM feel", 2), ("Vib sync", 5), ("Vib feel", 3) }, null,
+            SyncPageShot("810-neo-chip-sync", "Neo Chip", "Chip 3", new[] { ("Env mode", 1), ("Env sync", 5), ("Env feel", 1), ("Arp mode", 1), ("Arp sync", 5), ("Arp feel", 2), ("P1 PWM sync", 6), ("P1 PWM feel", 2), ("Vib sync", 5), ("Vib feel", 3) }, null,
                 "Neo Chip with every timing in Sync: the envelope period (a dotted sixteenth), the arpeggio (a triplet sixteenth), the pulse 1 PWM LFO and the vibrato.");
         }
     }

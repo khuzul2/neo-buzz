@@ -80,11 +80,11 @@ namespace ReBuzz.Studio.Tests
                     Core.UiHost.CloseWindows(m);
                 });
             }
-            AmpShot("665-neo-amp-editor", "Amp", new[] { 2, 500, 167, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 3, 0, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
+            AmpShot("804-neo-amp-editor", "Amp", new[] { 2, 500, 167, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 3, 0, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
                 "Neo Amp with the preset \"Crunch — Classic Rock\" loaded: the Input section (channel, Trim, Gate and its release, the level meter), the Amp section (voicing, Quality, Gain and the tone stack knobs, Sag, Presence, Resonance and Master), the Cabinet section (the closed 4x12's response with the mic position and cuts drawn on it, Wave, Mic position and the two cuts), the Tuner section (off: the display says so) and Output with Amount and Mix side by side.");
-            AmpShot("666-neo-amp-tuner", "Amp 2", new[] { 2, 500, 417, 458, 5, 825, 550, 250, 680, 100, 600, 550, 550, 1, 3, 0, 200, 502, 1000, 1, 25, 500, 1000, 1000 }, 110.0,
+            AmpShot("805-neo-amp-tuner", "Amp 2", new[] { 2, 500, 417, 458, 5, 825, 550, 250, 680, 100, 600, 550, 550, 1, 3, 0, 200, 502, 1000, 1, 25, 500, 1000, 1000 }, 110.0,
                 "Neo Amp with the preset \"High Gain — Tight Rhythm\" and the Tuner on, listening to a steady 110 Hz tone: the display shows A2 with its cents and a needle on the scale, the cabinet picture has the low cut drawn on it, and the output is muted.");
-            AmpShot("667-neo-amp-missing-wave", "Amp 3", new[] { 2, 500, 0, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 7, 4, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
+            AmpShot("806-neo-amp-missing-wave", "Amp 3", new[] { 2, 500, 0, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 7, 4, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
                 "Neo Amp with Cabinet set to Wave and slot 5 empty: the picture shows the closed 4x12 that plays instead, in its colour, and the line in the amber warning colour says that Wave 5 is not in the song.");
         }
     }

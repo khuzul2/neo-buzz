@@ -56,11 +56,11 @@ namespace ReBuzz.Studio.Tests
                         Core.UiHost.CloseWindows(m);
                     });
                 }
-                PatchShot("480-neo-patch-empty", "empty", "Neo Patch's editor on an empty patch: what to do next in three steps, and a button that makes a basic voice.", "Double-click a Neo Patch machine; Select all and Delete (or open a new patch).");
-                PatchShot("481-neo-patch-twenty-nodes", "big20", "Neo Patch's editor on the 20-node patch: typed ports, coloured wires, per-voice nodes with a stacked edge, the macro strip below.", "Double-click a Neo Patch machine and load a patch; Fit shows all of it.");
-                PatchShot("482-neo-patch-selected-node", "selected", "A selected node: its controls in real units in the side panel, with Explain How and Sound under them.", "Click a node.");
-                PatchShot("483-neo-patch-node-menu", "menu", "The node menu: right-click the canvas, type to search.", "Right-click an empty part of the canvas.");
-                PatchShot("484-neo-patch-refused-loop", "cycle", "A wire that would make a loop is refused: the banner names the loop and says to use a Feedback node; the loop is outlined in red.", "Drag a wire from an output back to an input upstream of it.");
+                PatchShot("848-neo-patch-empty", "empty", "Neo Patch's editor on an empty patch: what to do next in three steps, and a button that makes a basic voice.", "Double-click a Neo Patch machine; Select all and Delete (or open a new patch).");
+                PatchShot("849-neo-patch-twenty-nodes", "big20", "Neo Patch's editor on the 20-node patch: typed ports, coloured wires, per-voice nodes with a stacked edge, the macro strip below.", "Double-click a Neo Patch machine and load a patch; Fit shows all of it.");
+                PatchShot("850-neo-patch-selected-node", "selected", "A selected node: its controls in real units in the side panel, with Explain How and Sound under them.", "Click a node.");
+                PatchShot("851-neo-patch-node-menu", "menu", "The node menu: right-click the canvas, type to search.", "Right-click an empty part of the canvas.");
+                PatchShot("852-neo-patch-refused-loop", "cycle", "A wire that would make a loop is refused: the banner names the loop and says to use a Feedback node; the loop is outlined in red.", "Drag a wire from an output back to an input upstream of it.");
             }
         }
 
@@ -68,7 +68,7 @@ namespace ReBuzz.Studio.Tests
         {
             if (Core.MachineDLLs.ContainsKey("Neo Patch"))
             {
-                foreach (var (id, kind, what) in new[] { ("595-neo-patch-sync-delay", "sync-delay", "Neo Patch: a Delay node in Sync (a dotted eighth): the Time slider rests, the division shows with its readout, the Feel chips are live."), ("596-neo-patch-sync-lfo", "sync-lfo", "Neo Patch: an LFO node in Sync (a quarter note): the Rate slider rests and the readout says the Hz at the song's tempo.") })
+                foreach (var (id, kind, what) in new[] { ("853-neo-patch-sync-delay", "sync-delay", "Neo Patch: a Delay node in Sync (a dotted eighth): the Time slider rests, the division shows with its readout, the Feel chips are live."), ("854-neo-patch-sync-lfo", "sync-lfo", "Neo Patch: an LFO node in Sync (a quarter note): the Rate slider rests and the readout says the Hz at the song's tempo.") })
                     Try(id, () =>
                     {
                         var m = Add("Neo Patch", "Patch " + kind);

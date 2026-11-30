@@ -43,7 +43,7 @@ namespace ReBuzz.Studio.Tests
         static void NeoKeysShots()
         {
             // KEY1: Neo Keys with the Bark Drive preset's values set before the editor opens: the pickup's curve and its harmonics, the hammer, the damper, the preamp.
-            Try("662-neo-keys-editor", () =>
+            Try("838-neo-keys-editor", () =>
             {
                 var m = Add("Neo Keys", "Keys");
                 string[] names = { "Model", "Hardness", "Touch", "Velocity curve", "Pickup", "Bar and body", "Pickup select", "Decay", "Release", "Mute", "Key noise", "Drive", "Tone", "Tremolo rate", "Tremolo depth", "Auto-pan", "Volume" };
@@ -55,7 +55,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "662-neo-keys-editor", "Neo Keys with the Bark Drive preset: the Model and pickup section with the pickup's flux curve and the harmonics it makes of a hard note, then Hammer, Decay and damper, Preamp, Tremolo and Output.", "Add Neo Keys, load Bark Drive, open its editor");
+                Shot(editor!, "838-neo-keys-editor", "Neo Keys with the Bark Drive preset: the Model and pickup section with the pickup's flux curve and the harmonics it makes of a hard note, then Hammer, Decay and damper, Preamp, Tremolo and Output.", "Add Neo Keys, load Bark Drive, open its editor");
                 Core.UiHost.CloseWindows(m);
             });
         }

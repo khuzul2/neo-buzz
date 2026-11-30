@@ -43,7 +43,7 @@ namespace ReBuzz.Studio.Tests
         static void NeoEnvelopeShots()
         {
             // CU6a: Neo Envelope's editor with the new Velocity depth in its Output section (Note mode, a snappy pluck shape, Velocity at 70 %).
-            Try("661-neo-envelope-editor", () =>
+            Try("825-neo-envelope-editor", () =>
             {
                 var m = Add("Neo Envelope", "Env");
                 var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
@@ -54,7 +54,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "661-neo-envelope-editor", "Neo Envelope in Note mode with a pluck shape (short Attack, Decay to a low Sustain, a bent Curve) and Velocity at 70 %: the Velocity knob is the last in the Output section, after Threshold, Curve and Glide; at 0 % every note opens the envelope fully, at 100 % a soft note opens it only a little.", "Add Neo Envelope; open its editor.");
+                Shot(editor!, "825-neo-envelope-editor", "Neo Envelope in Note mode with a pluck shape (short Attack, Decay to a low Sustain, a bent Curve) and Velocity at 70 %: the Velocity knob is the last in the Output section, after Threshold, Curve and Glide; at 0 % every note opens the envelope fully, at 100 % a soft note opens it only a little.", "Add Neo Envelope; open its editor.");
                 Core.UiHost.CloseWindows(m);
             });
         }

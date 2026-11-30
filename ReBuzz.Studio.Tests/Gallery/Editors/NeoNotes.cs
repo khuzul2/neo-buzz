@@ -42,7 +42,7 @@ namespace ReBuzz.Studio.Tests
     {
         static void NeoNotesShots()
         {
-            Try("662-neo-notes-editor", () =>
+            Try("846-neo-notes-editor", () =>
             {
                 var m = Add("Neo Notes", "Notes");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
@@ -64,7 +64,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "662-neo-notes-editor", "Neo Notes with every section on (the notes E, G and B held): the keyboard strip with the notes held above and the notes sent below (moved into C minor, spread over octaves), then Transpose, Scale, Spread, Velocity, Length, Echo and Humanize, each with its On switch.", "Add Neo Notes, switch its sections on, play notes into it, open its editor");
+                Shot(editor!, "846-neo-notes-editor", "Neo Notes with every section on (the notes E, G and B held): the keyboard strip with the notes held above and the notes sent below (moved into C minor, spread over octaves), then Transpose, Scale, Spread, Velocity, Length, Echo and Humanize, each with its On switch.", "Add Neo Notes, switch its sections on, play notes into it, open its editor");
                 Core.UiHost.CloseWindows(m);
             });
         }

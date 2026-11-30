@@ -42,13 +42,13 @@ namespace ReBuzz.Studio.Tests
     {
         static void DyeEssenceSyncShots()
         {
-            SyncPageShot("680-dye-lfo-sync", "Dye Essence", "Dye 1", new[] { ("LFO1 sync", 5), ("LFO1 feel", 1) }, "Modulation",
+            SyncPageShot("800-dye-lfo-sync", "Dye Essence", "Dye 1", new[] { ("LFO1 sync", 5), ("LFO1 feel", 1) }, "Modulation",
                 "Dye Essence, the Modulation page, LFO 1 in Sync: a dotted eighth.");
-            SyncPageShot("681-dye-lfo-free", "Dye Essence", "Dye 2", new[] { ("LFO1 sync", 0) }, "Modulation",
+            SyncPageShot("801-dye-lfo-free", "Dye Essence", "Dye 2", new[] { ("LFO1 sync", 0) }, "Modulation",
                 "Dye Essence, the Modulation page, LFO 1 in Free: the rate in Hz.");
-            SyncPageShot("682-dye-arp-sync", "Dye Essence", "Dye 3", new[] { ("Arp mode", 1), ("Arp rate", 1), ("Arp feel", 2), ("Seq mode", 2), ("Seq rate", 2), ("Seq feel", 3) }, "Arp & Seq",
+            SyncPageShot("802-dye-arp-sync", "Dye Essence", "Dye 3", new[] { ("Arp mode", 1), ("Arp rate", 1), ("Arp feel", 2), ("Seq mode", 2), ("Seq rate", 2), ("Seq feel", 3) }, "Arp & Seq",
                 "Dye Essence, the Arp & Seq page in Sync: a triplet sixteenth arpeggio and a quintuplet eighth sequence.");
-            SyncPageShot("683-dye-arp-free", "Dye Essence", "Dye 4", new[] { ("Arp mode", 1), ("Arp rate", 10), ("Arp free time", 422), ("Seq mode", 2), ("Seq rate", 10) }, "Arp & Seq",
+            SyncPageShot("803-dye-arp-free", "Dye Essence", "Dye 4", new[] { ("Arp mode", 1), ("Arp rate", 10), ("Arp free time", 422), ("Seq mode", 2), ("Seq rate", 10) }, "Arp & Seq",
                 "Dye Essence, the Arp & Seq page in Free: the steps last a set time in ms whatever the tempo.");
         }
     }

@@ -43,7 +43,7 @@ namespace ReBuzz.Studio.Tests
         static void NeoGrainShots()
         {
             // GRN1: Neo Grain with the Glitter Cloud preset's values set before the editor opens: the bells' waveform with the Position and Spray range on it, Grain, Pitch, Envelope and Output.
-            Try("662-neo-grain-editor", () =>
+            Try("833-neo-grain-editor", () =>
             {
                 var m = Add("Neo Grain", "Grain");
                 string[] names = { "Source", "Wave", "Grain size", "Density", "Position", "Spray", "Scan speed", "Window", "Align", "Pitch", "Pitch spray", "Reverse chance", "Pan spread", "Attack", "Decay", "Sustain", "Release", "Drone", "Seed", "Volume" };
@@ -55,7 +55,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "662-neo-grain-editor", "Neo Grain with the Glitter Cloud preset: the built-in bells' waveform with the Position line and the Spray range on it, then Grain (size, density, position, spray, scan, align, seed, window), Pitch, the ADSR and Output.", "Add Neo Grain, load Glitter Cloud, open its editor");
+                Shot(editor!, "833-neo-grain-editor", "Neo Grain with the Glitter Cloud preset: the built-in bells' waveform with the Position line and the Spray range on it, then Grain (size, density, position, spray, scan, align, seed, window), Pitch, the ADSR and Output.", "Add Neo Grain, load Glitter Cloud, open its editor");
                 Core.UiHost.CloseWindows(m);
             });
         }
@@ -63,7 +63,7 @@ namespace ReBuzz.Studio.Tests
         static void NeoGrainLiveShots()
         {
             // AI1b: Neo Grain with Grains from = Live and Freeze on: the live buffer drawing, the Live input section (Freeze, Mix, Amount) lit, the wave source and Scan and Align dimmed.
-            Try("669-neo-grain-live-editor", () =>
+            Try("834-neo-grain-live-editor", () =>
             {
                 var m = Add("Neo Grain", "Grain");
                 string[] names = { "Grains from", "Freeze", "Mix", "Amount", "Grain size", "Density", "Position", "Spray" };
@@ -75,7 +75,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "669-neo-grain-live-editor", "Neo Grain with Grains from set to Live and Freeze on: the display shows the rolling four-second buffer (empty here, nothing is wired in) with Position counted back from now, the Live input section (Freeze, Mix, Amount) is lit and the wave source, Scan and Align are dimmed because they do not apply.", "Add Neo Grain, set Grains from to Live, switch Freeze on, open its editor");
+                Shot(editor!, "834-neo-grain-live-editor", "Neo Grain with Grains from set to Live and Freeze on: the display shows the rolling four-second buffer (empty here, nothing is wired in) with Position counted back from now, the Live input section (Freeze, Mix, Amount) is lit and the wave source, Scan and Align are dimmed because they do not apply.", "Add Neo Grain, set Grains from to Live, switch Freeze on, open its editor");
                 Core.UiHost.CloseWindows(m);
             });
         }

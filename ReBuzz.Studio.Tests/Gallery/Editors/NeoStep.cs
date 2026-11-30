@@ -42,9 +42,9 @@ namespace ReBuzz.Studio.Tests
     {
         static void NeoStepShots()
         {
-            SyncPageShot("670-neo-step-sync", "Neo Step", "Step", new[] { ("Steps", 8), ("Rate", 3), ("Feel", 2), ("Glide", 300), ("Step 1", 1000), ("Step 3", 600), ("Step 5", 800), ("Step 7", 400) }, null,
+            SyncPageShot("875-neo-step-sync", "Neo Step", "Step", new[] { ("Steps", 8), ("Rate", 3), ("Feel", 2), ("Glide", 300), ("Step 1", 1000), ("Step 3", 600), ("Step 5", 800), ("Step 7", 400) }, null,
                 "Neo Step in Sync: Rate 1/16 with the Feel Triplet (the shared tempo-time control: the knob steps through the divisions and reads the note, a Free | Sync switch under it, the Feel picker beside it).");
-            SyncPageShot("671-neo-step-free", "Neo Step", "Step 2", new[] { ("Steps", 8), ("Rate", 14), ("Free time", 422), ("Step 1", 1000), ("Step 3", 600), ("Step 5", 800), ("Step 7", 400) }, null,
+            SyncPageShot("876-neo-step-free", "Neo Step", "Step 2", new[] { ("Steps", 8), ("Rate", 14), ("Free time", 422), ("Step 1", 1000), ("Step 3", 600), ("Step 5", 800), ("Step 7", 400) }, null,
                 "Neo Step in Free: Rate Free, the knob reads the step time in ms and the Feel is greyed.");
         }
     }

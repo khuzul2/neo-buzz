@@ -42,7 +42,7 @@ namespace ReBuzz.Studio.Tests
     {
         static void NeoPulseShots()
         {
-            Try("655-neo-pulse-editor", () =>
+            Try("863-neo-pulse-editor", () =>
             {
                 var m = Add("Neo Pulse", "Pulse");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
@@ -62,7 +62,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "655-neo-pulse-editor", "Neo Pulse: Clock & Probability (Rate, Feel, Swing, Fill, Humanize, Seed) above the eight-lane Euclidean step strips (hits, accents, live playing step, inline Steps, Pulses, Rotation, Chance, Note and Divider) and the synced Lane 1..8 detail panel.", "Add Neo Pulse, load Four on the floor — Euclidean hats, play and open its editor");
+                Shot(editor!, "863-neo-pulse-editor", "Neo Pulse: Clock & Probability (Rate, Feel, Swing, Fill, Humanize, Seed) above the eight-lane Euclidean step strips (hits, accents, live playing step, inline Steps, Pulses, Rotation, Chance, Note and Divider) and the synced Lane 1..8 detail panel.", "Add Neo Pulse, load Four on the floor — Euclidean hats, play and open its editor");
                 Core.Playing = false;
                 Core.UiHost.CloseWindows(m);
             });

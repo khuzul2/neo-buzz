@@ -42,7 +42,7 @@ namespace ReBuzz.Studio.Tests
     {
         static void NeoFm6Shots()
         {
-            P5aShot("491-editor-neo-fm6-operator-4", "Neo FM6", (w, m) =>
+            P5aShot("830-editor-neo-fm6-operator-4", "Neo FM6", (w, m) =>
             {
                 var tiles = EditorPart(w, "InteractiveGraph", "Operator overview");
                 ClickIn(w, tiles, 3 * 196 + 98, 32);
