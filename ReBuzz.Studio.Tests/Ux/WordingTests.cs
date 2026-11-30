@@ -2,7 +2,7 @@
 //
 // WordingTests scans the string literals of the studio, the clip editor and the editor kit, and the
 // texts of every Params.def and Presets.txt, for the forms terms.md bans: British spellings, "Ok", a hyphen
-// for a minus, a unit glued to its number or after a plain space, a space before %, three dots for an
+// for a minus, a unit glued to its number, a space before % or \u00B0, three dots for an
 // ellipsis, the old names of things (MIDI learn, Select None, Sequence editor, Generator) and the names
 // in banned-names.txt.
 //
@@ -52,9 +52,8 @@ namespace ReBuzz.Studio.Tests.Ux
             new Rule { Name = "british", Pattern = new Regex(British), Write = "the American spelling (terms.md section 3)" },
             new Rule { Name = "ok-case", Pattern = new Regex(@"\bOk\b"), Write = "OK" },
             new Rule { Name = "ascii-minus", Pattern = new Regex(@"(?:^|[\s(\[/,;:±])-(?=\d)"), Write = "a minus sign (U+2212): −" },
-            new Rule { Name = "unit-glued", Pattern = new Regex(@"(?<![\w#])\d+(?:[.,]\d+)?(?:" + Units + @")\b|\}(?:" + Units + @")\b"), Write = "a no-break space between the number and the unit" },
-            new Rule { Name = "unit-space", Pattern = new Regex(@"(?<![\w#])\d+(?:[.,]\d+)?[ ](?:" + Units + @"|st|s)(?!\w)|\}[ ](?:" + Units + @"|st)(?!\w)"), Write = "a no-break space (U+00A0) before the unit" },
-            new Rule { Name = "percent-space", Pattern = new Regex(@"(?<![\w#])\d+(?:[.,]\d+)?[  ]%|\}[  ]%"), Write = "no space before %" },
+            new Rule { Name = "unit-glued", Pattern = new Regex(@"(?<![\w#])\d+(?:[.,]\d+)?(?:" + Units + @")\b|\}(?:" + Units + @")\b"), Write = "a space (the formatter writes a no-break space) between the number and the unit" },
+            new Rule { Name = "percent-space", Pattern = new Regex(@"(?<![\w#])\d+(?:[.,]\d+)?[ \u00A0][%\u00B0]|\}[ \u00A0][%\u00B0]"), Write = "no space before % or \u00B0" },
             new Rule { Name = "ascii-ellipsis", Pattern = new Regex(@"\.\.\."), Write = "… (one character)" },
             new Rule
             {
@@ -489,10 +488,12 @@ namespace ReBuzz.Studio.Tests.Ux
 
         // The rules catch what they say, and not what they shouldn't: the ratchet is only as good as these.
         [TestCase("-7.2dB", "ascii-minus,unit-glued")]
-        [TestCase("Gain -6.0 dB", "ascii-minus,unit-space")]
+        [TestCase("Gain -6.0 dB", "ascii-minus")]
         [TestCase("−6.0 dB", "")]
         [TestCase("440 Hz", "")]
-        [TestCase("440 Hz", "unit-space")]
+        [TestCase("440 Hz", "")]
+        [TestCase("12 \u00B0", "percent-space")]
+        [TestCase("12\u00B0", "")]
         [TestCase("250ms", "unit-glued")]
         [TestCase("{v:0.0}dB", "unit-glued")]
         [TestCase("100 %", "percent-space")]

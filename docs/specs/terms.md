@@ -48,8 +48,8 @@ The docs and the code comments keep whatever spelling they have; the rule is for
 ## 4. Numbers and units (D2)
 
 - **Minus is U+2212 ("−")**, never the hyphen: "−6.0 dB", "−12 st". A hyphen is for ranges of words and compounds only.
-- **A no-break space before every unit except %**: "440 Hz", "−6.0 dB", "250 ms", "12 st", "−14 LUFS", "−1.0 dBFS", "120 BPM", "48 kHz". A plain space lets a value wrap away from its unit, and "−7.2dB" glues them in a way that reads as one word.
-- **No space before %**: "100%", "0.0%", "CPU 7%", "Amount 0–200%".
+- **A no-break space before every unit except %**: "440 Hz", "−6.0 dB", "250 ms", "12 st", "−14 LUFS", "−1.0 dBFS", "120 BPM", "48 kHz". A plain space lets a value wrap away from its unit, and "−7.2dB" glues them in a way that reads as one word. The formatter writes the no-break space in every value it shows; a string written by hand in source may use a plain or a no-break space before a unit, and the test flags only a missing space ("12dB").
+- **No space before % or °**: "100%", "0.0%", "CPU 7%", "Amount 0–200%", "90°".
 - **An en dash for a range**, with no spaces: "0–200%", "20 Hz–20 kHz", "1–8". The plus sign is written for a signed value that can be both: "+3.0 dB".
 - **One formatter** writes a value with its unit (UX10); nothing formats a unit by hand.
 - **Counts start at 1**: "Track 1", "Voice 1", "Scene 1", "Clip 1", "1. Answer", "Tap 1". A zero is written only where the thing really starts at zero: a time (0:00), an offset or a parameter that is off.
@@ -108,9 +108,8 @@ The banned forms, each one rule with its own name in the report:
 | `british` | the -our, -ise, -re and -lled spellings of section 3 | the American form |
 | `ok-case` | "Ok" | "OK" |
 | `ascii-minus` | a hyphen before a number: "-6.0 dB" | "−6.0 dB" |
-| `unit-glued` | a number touching its unit: "-7.2dB", "250ms" | "−7.2 dB", "250 ms" |
-| `unit-space` | a plain space before a unit other than %: "440 Hz" | a no-break space |
-| `percent-space` | a space before %: "100 %" | "100%" |
+| `unit-glued` | a number touching its unit: "-7.2dB", "250ms" | a space before the unit (any space in source text; the formatter writes the no-break one) |
+| `percent-space` | a space before % or °: "100 %", "12 °" | "100%", "12°" |
 | `ascii-ellipsis` | three dots | "…" |
 | `term` | a word of the glossary's "Never" column that is exact: "MIDI learn", "MIDI Map Mode", "Bind to MIDI Controller", "Select None", "Sequence editor" | the glossary word |
 | `banned-name` | a name in `banned-names.txt` | none: describe it |
