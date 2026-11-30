@@ -392,6 +392,7 @@ namespace NeoBuzz.Patch
                 measuringPanel = true;
                 try { PanelPass(null); }
                 finally { measuringPanel = false; }
+                panelItems.Clear();
                 foreach (var it in panelLaidOut)
                     if (it.Rect.Y < clipBottom - 1 && it.Rect.Bottom > clipBottom + 0.5 && it.Rect.Y > P.Y + 40) clipBottom = Math.Min(clipBottom, it.Rect.Y - 4);
             }
@@ -445,7 +446,7 @@ namespace NeoBuzz.Patch
             }
             panelLaidOut = panelItems.ToList();
             // What is scrolled out of the visible part can't be clicked either.
-            panelItems.RemoveAll(i => i.Rect.Y + i.Rect.Height / 2 > limit - barH || i.Rect.Bottom > Math.Min(limit - barH, panelCutY) + 0.5 && cv == null || i.Rect.Y + i.Rect.Height / 2 < P.Y);
+            panelItems.RemoveAll(i => i.Rect.Y + i.Rect.Height / 2 > limit - barH || i.Rect.Bottom > Math.Min(limit - barH, panelCutY) + 0.5 || i.Rect.Y + i.Rect.Height / 2 < P.Y);
             if (bar)
             {
                 y = limit - 30;
