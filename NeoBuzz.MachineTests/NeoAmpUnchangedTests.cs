@@ -78,7 +78,7 @@ namespace NeoBuzz.MachineTests
 
         /// <summary>The 24 values (position=raw) of each of main's eight factory presets as origin/main shipped them. AMP2c re-voiced the factory presets on the Circuit
         /// engine, so the presets as Classic played them are kept here: they, not Presets.txt, are what must still render the bits of origin/main.</summary>
-        static readonly Dictionary<string, string> MainPresets = new()
+        internal static readonly Dictionary<string, string> MainPresets = new()
         {
             ["Clean — Glassy"] = "0=2;1=500;2=0;3=589;4=1;5=225;6=380;7=520;8=720;9=150;10=600;11=200;12=350;13=1;14=1;15=0;16=150;17=463;18=1000;19=0;20=25;21=592;22=1000;23=1000",
             ["Clean — Warm Jazz"] = "0=2;1=500;2=0;3=589;4=0;5=250;6=680;7=550;8=280;9=300;10=50;11=450;12=450;13=1;14=2;15=0;16=600;17=0;18=439;19=0;20=25;21=802;22=1000;23=1000",

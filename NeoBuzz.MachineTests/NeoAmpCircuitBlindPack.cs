@@ -73,13 +73,42 @@ namespace NeoBuzz.MachineTests
             return 10 * Math.Log10(band / tot);
         }
 
+        /// <summary>Classic plays the preset exactly as origin/main ships it (the literal table of NeoAmpUnchangedTests, which must render main's bits); Circuit plays the re-voiced factory preset.</summary>
         static ParamValues PresetValues(string preset, int engine)
         {
-            var p = PresetTests.AllPresets().First(q => q.Machine == "Neo Amp" && q.Preset == preset);
             var v = new ParamValues(Params.Table);
+            if (engine == 0)
+            {
+                foreach (var pair in NeoAmpUnchangedTests.MainPresets[preset].Split(';')) { var a = pair.Split('='); v.Set(int.Parse(a[0]), int.Parse(a[1])); }
+                Assert.That(v[P.EngineKind], Is.EqualTo(0));
+                return v;
+            }
+            var p = PresetTests.AllPresets().First(q => q.Machine == "Neo Amp" && q.Preset == preset);
             foreach (var kv in p.Values) if (kv.Key >= 0) v.Set(kv.Key, kv.Value);
             v.Set(P.EngineKind, engine);
             return v;
+        }
+
+        static string Show(ParamValues v, int i)
+        {
+            var d = Params.Table[i];
+            double x = v.Value(i);
+            if (d.Names != null && d.Names.Length > 0) return d.Names[Math.Clamp((int)Math.Round(x), 0, d.Names.Length - 1)].Replace('_', ' ');
+            return x.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + (string.IsNullOrEmpty(d.Unit) ? "" : " " + d.Unit);
+        }
+
+        /// <summary>The knobs that differ between the two presets, "Name: Classic value / Circuit value" (Engine is the switch itself and not listed).</summary>
+        static string Differences(string preset)
+        {
+            var c = PresetValues(preset, 0);
+            var n = PresetValues(preset, 1);
+            var parts = new List<string>();
+            for (int i = 0; i < Params.Table.Length; i++)
+            {
+                if (i == P.EngineKind || c[i] == n[i]) continue;
+                parts.Add($"{Params.Table[i].Name}: {Show(c, i)} / {Show(n, i)}");
+            }
+            return parts.Count == 0 ? "no knob differs, only the engine" : string.Join("; ", parts);
         }
 
         static float[] Scaled(float[] y, double db)
@@ -132,11 +161,11 @@ namespace NeoBuzz.MachineTests
             key.AppendLine("  \"items\": [");
             readme.AppendLine("# Neo Amp, Classic against Circuit: blind A/B pack (AMP2c, issue 231)");
             readme.AppendLine();
-            readme.AppendLine("Local only, not committed. Eight items, two files each (`NN-a.wav`, `NN-b.wav`): one is the Classic engine, the other the Circuit engine, at the same settings. Which is which is in `key.json`, which you should not open until you have chosen. For each item say which you prefer (or that you hear no difference), and what is wrong with the other.");
+            readme.AppendLine("Local only, not committed. Eight items, two files each (`NN-a.wav`, `NN-b.wav`): one is the Classic engine, the other the Circuit engine, each at the factory preset's own settings (see Settings). Which is which is in `key.json`, which you should not open until you have chosen. For each item say which you prefer (or that you hear no difference), and what is wrong with the other.");
             readme.AppendLine();
             readme.AppendLine("Files: mono, 48 kHz, 24-bit PCM WAV, 12 to 14 s.");
             readme.AppendLine();
-            readme.AppendLine("**Settings.** Each item is a factory preset of the Neo Amp (its voicing, knobs, cabinet and microphone as in the preset), played on Classic and on Circuit; only the Engine switch differs. Quality is the preset's own (4x), Mix 100 %, Amount 100 %. The Output of the preset is as it is (it is the Circuit's level).");
+            readme.AppendLine("**Settings.** Each item is a factory preset of the Neo Amp, by name. One file plays the preset **as the main branch ships it, on the Classic engine** (exactly the values of the shipped preset; it renders bit for bit what main renders). The other plays the **re-voiced preset of this branch on the Circuit engine**. The two presets of an item have the same name and purpose but not all the same knob values (the re-voiced one was tuned on the circuit): the knobs that differ are listed under the table as `Name: Classic preset value / Circuit preset value` (that column order is fixed and does not tell you which file is which); `key.json` has the same lists. Quality is 4x in both, Mix 100 %, Amount 100 %.");
             readme.AppendLine();
             readme.AppendLine("**Loudness matching.** The loudest 400 ms of each file (RMS, dBFS) is measured; the Circuit render is turned by the difference so that both have the same loudest 400 ms, then one gain is applied to both files of the pair (after the amp, not inside it) so that the higher peak of the two is at -3 dBFS. The gains are in `key.json`; the other file's peak is a little under -3 dBFS if its crest factor is lower.");
             readme.AppendLine();
@@ -172,13 +201,18 @@ namespace NeoBuzz.MachineTests
                 int ca = Clicks(a), cb = Clicks(b);
                 clicksTotal += ca + cb;
                 string id = (i + 1).ToString("00");
+                string diffText = Differences(it.Preset).Replace((char)34, (char)39);
                 WriteWav24(Path.Combine(dir, id + "-a.wav"), a);
                 WriteWav24(Path.Combine(dir, id + "-b.wav"), b);
                 readme.AppendLine($"| {id} | {(it.Source == "bass" ? "bass line (own)" : it.Source)} | {it.Preset} | {it.Voicing} | {it.What} | {a.Length / (double)Rate:0.0} s | {PeakDb(a):0.0} dBFS | {PeakDb(b):0.0} dBFS | {AmpSources.Loudest400Db(a):0.0} dBFS | {AmpSources.Loudest400Db(b):0.0} dBFS | {ca} | {cb} |");
-                key.AppendLine($"    {{ \"item\": \"{id}\", \"a\": \"{(nIsA ? "Circuit" : "Classic")}\", \"b\": \"{(nIsA ? "Classic" : "Circuit")}\", \"preset\": \"{it.Preset}\", \"circuitMatchGainDb\": {matchDb:0.00}, \"commonGainDb\": {commonDb:0.00}, \"wholeFileRmsDbClassic\": {wholeC:0.0}, \"wholeFileRmsDbCircuit\": {wholeN:0.0}, \"share5to10kHzDbClassic\": {fizzC:0.0}, \"share5to10kHzDbCircuit\": {fizzN:0.0} }}{(i < Items.Length - 1 ? "," : "")}");
+                key.AppendLine($"    {{ \"item\": \"{id}\", \"a\": \"{(nIsA ? "Circuit" : "Classic")}\", \"b\": \"{(nIsA ? "Classic" : "Circuit")}\", \"preset\": \"{it.Preset}\", \"knobsThatDiffer_ClassicPresetOfMain_slash_CircuitPresetOfThisBranch\": \"{diffText}\", \"circuitMatchGainDb\": {matchDb:0.00}, \"commonGainDb\": {commonDb:0.00}, \"wholeFileRmsDbClassic\": {wholeC:0.0}, \"wholeFileRmsDbCircuit\": {wholeN:0.0}, \"share5to10kHzDbClassic\": {fizzC:0.0}, \"share5to10kHzDbCircuit\": {fizzN:0.0} }}{(i < Items.Length - 1 ? "," : "")}");
             }
             key.AppendLine("  ]");
             key.AppendLine("}");
+            readme.AppendLine();
+            readme.AppendLine("**The knobs that differ between the two presets of each item** (Classic preset as main ships it / Circuit preset of this branch; a fraction such as 0.45 is 45 %):");
+            readme.AppendLine();
+            foreach (var it in Items) readme.AppendLine($"- {it.Preset}: {Differences(it.Preset)}");
             readme.AppendLine();
             readme.AppendLine($"Click detector, all 16 files: {clicksTotal} new clicks.");
             File.WriteAllText(Path.Combine(dir, "README.md"), readme.ToString());
