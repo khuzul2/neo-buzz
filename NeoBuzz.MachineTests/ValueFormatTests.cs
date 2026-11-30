@@ -201,7 +201,8 @@ namespace NeoBuzz.MachineTests
                 for (int raw = d.Min; raw <= d.Max; raw += step) raws.Add(raw);
                 foreach (int raw in raws)
                 {
-                    string text = d.Describe(raw);
+                    // A machine's own describer (Fm6's envelope steps…) is checked as a knob shows it: through the kit's ValueText.
+                    string text = d.Describer == null ? d.Describe(raw) : ParamMapping.ValueText(d, raw);
                     texts++;
                     if (Hyphen.IsMatch(text) || text.Contains("inf") || SpaceBeforeTight.IsMatch(text) || PlainSpaceBeforeUnit.IsMatch(text) || text.Contains(" %"))
                         problems.Add($"{machine}.{d.Id} raw {raw}: \"{text}\"");
