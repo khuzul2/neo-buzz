@@ -115,7 +115,7 @@ One per category of the machine browser (P3d); `Tokens.Identity(category)`. Each
 | Selection fill | #1F5FA8 | #2B6CC4 | 5.2:1 with white |
 | Play / record / override / warning | #34C759 / #FF453A / #E8823A / #FFB340 | #008A20 / #CE0018 / #A84700 / #7F6000 | play 4.1:1 on view (a UI part, 3:1), record 5.3:1, override 5.4:1, warning 5.4:1; the text on a fill is TextOn (play: black 4.7:1; the others white 5.8:1 or more) |
 | Meter normal / hot | #7BE495 / #FFC43D | #0A8F77 / #AB7C00 | 3.7:1 and 3.4:1 on the view (the meter well); ΔE 44 from play (dark 23) |
-| Grid line, control track | #2A2A30, #6E6E7A | #DCDCE3, #8A8A97 | track 3.1:1 on view |
+| Grid line, control track | #2A2A30, #6E6E7A | #DCDCE3, #7F7F8C | track 3.6:1 on view |
 | Link, error text | #6CB4FF, #FF7A70 | #0A58B8, #B3261E | 6.2:1 and 6.0:1 on view; error text on the problem bar's ground 5.1:1 |
 | Problem bar severe / notice, banner | #4A1F22 / #3D3320 / #233A55 | #FBE3E1 / #FFF1CC / #DCE9FB | primary text 14:1 or more on each |
 | Identity (ten categories) | §3.1.1 | Synth #CD004D, Drums #895F00, Sampler #78589F, Dynamics #007461, EQ and filter #006CA7, Delay and reverb #5D54D6, Modulation #AE2BA1, Distortion #9F4F43, Utility #626773, Control #596F15 | each 5.2:1 on view (4.5:1 on every surface); 31.7 or more (ΔE) from each other (dark 37.2); 26.4 or more from the accent and the three state colours (24) |
