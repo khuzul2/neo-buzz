@@ -3,8 +3,8 @@
 // from the WPF kit's Pages.cs with the same API: tabs (Core/PageStrip.cs) over the page shown; the page shown
 // last comes back when the editor opens again. Each tab is named for screen readers ("Page: …").
 // UX9 (BP-13): the strip is under the title and as wide as the page under it, its rule running the whole width;
-// pages are top-aligned; with a height the pages are all that tall (the window keeps its size from page to
-// page, for an editor with a keyboard under them), without one (0) the window sizes to the page shown. A tab
+// pages are top-aligned; with a height the pages are at least that tall (the window keeps its size from page to
+// page where they fit, for an editor with a keyboard under them), without one (0) the window sizes to the page shown. A tab
 // can carry the on/off dot of a parameter (Add with a context and the parameter): the dot switches the page
 // on and off, the name opens it, and a tab that is off is dimmed (Neo Chop's modes, Neo Prism's sections).
 
@@ -50,7 +50,7 @@ namespace NeoBuzz.Editor
                 VerticalAlignment = VerticalAlignment.Top,
                 ClipToBounds = true,
             };
-            if (height > 0) host.Height = height;
+            if (height > 0) host.MinHeight = height;   // a minimum: a page taller than that (a tempo-time knob in it) is shown whole, not cut
             Children.Add(host);
             AutomationProperties.SetName(this, "Pages");
         }
@@ -58,7 +58,7 @@ namespace NeoBuzz.Editor
         public IReadOnlyList<string> Names => names;
 
         /// <summary>The pages' size.</summary>
-        public Size PageSize => new Size(host.Width, host.Height);
+        public Size PageSize => new Size(host.Width, double.IsNaN(host.Height) ? Math.Max(host.MinHeight, host.Bounds.Height) : host.Height);
 
         public Control Page(int i) => pages[i];
 
