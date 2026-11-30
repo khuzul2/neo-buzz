@@ -1,0 +1,163 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<PresetDictionary>
+  <Item Key="Drums — Four on the Floor with Ghost Hats">
+    <Preset Machine="Neo Script">
+      <Parameters>
+        <Parameter Name="Run" Group="1" Index="0" Track="0" Value="1" />
+        <Parameter Name="Swap at" Group="1" Index="1" Track="0" Value="0" />
+        <Parameter Name="Reset on start" Group="1" Index="2" Track="0" Value="1" />
+        <Parameter Name="A" Group="1" Index="3" Track="0" Value="600" />
+        <Parameter Name="B" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="C" Group="1" Index="5" Track="0" Value="500" />
+        <Parameter Name="D" Group="1" Index="6" Track="0" Value="500" />
+        <Parameter Name="E" Group="1" Index="7" Track="0" Value="500" />
+        <Parameter Name="F" Group="1" Index="8" Track="0" Value="500" />
+        <Parameter Name="G" Group="1" Index="9" Track="0" Value="500" />
+        <Parameter Name="H" Group="1" Index="10" Track="0" Value="500" />
+      </Parameters>
+      <Attributes />
+      <Comment>A kick on every beat, a snare on 2 and 4, an off-beat hi-hat and quiet ghost hats in between whose number knob A sets. Play it into Neo Drums.</Comment>
+      <Data>AhgDAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJ1dGYtOCI/Pgo8TmVvU2NyaXB0U3RhdGU+PFNjcmlwdD4jIEZvdXIgb24gdGhlIGZsb29yLCBhIGJhY2tiZWF0IGFuZCBhIGdob3N0LW5vdGUgaGktaGF0OiB0aGUga2luZCBvZiBkcnVtIGdyb292ZSB5b3UgY2FuIHJlYWQuXG4jIEtub2IgQSBpcyBob3cgYnVzeSB0aGUgZ2hvc3QgaGF0cyBhcmUuIFBsYXkgaXQgaW50byBhIGRydW0gbWFjaGluZSAoa2ljayBDMSwgc25hcmUgRDEsIGhhdHMgRiMxIGFuZCBBIzEpLlxubmFtZTogRm91ciBvbiB0aGUgRmxvb3Igd2l0aCBHaG9zdCBIYXRzXG5ncmlkOiAxLzE2XG5zZWVkOiA3XG5vbl9zdGVwOlxuICAtIGV2ZXJ5OiA0XG4gICAgZG86XG4gICAgICAtIG5vdGU6IHtwaXRjaDogQzEsIHZlbDogMTE4LCBsZW46IDAuNX1cbiAgLSBpZjogc3RlcCAlIDggPT0gNFxuICAgIHRoZW46XG4gICAgICAtIG5vdGU6IHtwaXRjaDogRDEsIHZlbDogMTA4LCBsZW46IDAuNX1cbiAgLSBpZjogc3RlcCAlIDQgPT0gMlxuICAgIHRoZW46XG4gICAgICAtIG5vdGU6IHtwaXRjaDogRiMxLCB2ZWw6IDk4LCBsZW46IDAuNH1cbiAgICBlbHNlOlxuICAgICAgLSBjaGFuY2U6IGEgKiAwLjhcbiAgICAgICAgZG86XG4gICAgICAgICAgLSBub3RlOiB7cGl0Y2g6IEYjMSwgdmVsOiBpcmFuZCgzMCwgNTUpLCBsZW46IDAuM31cbiAgLSBldmVyeTogMTZcbiAgICBvZmZzZXQ6IDE0XG4gICAgZG86XG4gICAgICAtIG5vdGU6IHtwaXRjaDogQSMxLCB2ZWw6IDkwLCBsZW46IDF9PC9TY3JpcHQ+PC9OZW9TY3JpcHRTdGF0ZT4=</Data>
+    </Preset>
+  </Item>
+  <Item Key="Drums — Euclidean Percussion">
+    <Preset Machine="Neo Script">
+      <Parameters>
+        <Parameter Name="Run" Group="1" Index="0" Track="0" Value="1" />
+        <Parameter Name="Swap at" Group="1" Index="1" Track="0" Value="0" />
+        <Parameter Name="Reset on start" Group="1" Index="2" Track="0" Value="1" />
+        <Parameter Name="A" Group="1" Index="3" Track="0" Value="500" />
+        <Parameter Name="B" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="C" Group="1" Index="5" Track="0" Value="500" />
+        <Parameter Name="D" Group="1" Index="6" Track="0" Value="500" />
+        <Parameter Name="E" Group="1" Index="7" Track="0" Value="500" />
+        <Parameter Name="F" Group="1" Index="8" Track="0" Value="500" />
+        <Parameter Name="G" Group="1" Index="9" Track="0" Value="500" />
+        <Parameter Name="H" Group="1" Index="10" Track="0" Value="500" />
+      </Parameters>
+      <Attributes />
+      <Comment>Five interlocking Euclidean rhythms (5 in 16, 3 in 8, 11 in 16, 4 in 11 and 2 in 16) on kick, clap, hat, rim and open hat: a shifting, polyrhythmic groove. Play it into Neo Drums.</Comment>
+      <Data>Au0CAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJ1dGYtOCI/Pgo8TmVvU2NyaXB0U3RhdGU+PFNjcmlwdD4jIEV1Y2xpZGVhbiBwZXJjdXNzaW9uOiBlYWNoIHZvaWNlIGlzIGEgaGl0cy1pbi1zdGVwcyByaHl0aG0uIFRoZSBudW1iZXJzIGFyZSBoaXRzLCBzdGVwcyBhbmQgYSByb3RhdGlvbi5cbm5hbWU6IEV1Y2xpZGVhbiBQZXJjdXNzaW9uXG5ncmlkOiAxLzE2XG5vbl9zdGVwOlxuICAtIGlmOiBldWNsaWQoNSwgMTYsIDApXG4gICAgdGhlbjpcbiAgICAgIC0gbm90ZToge3BpdGNoOiBDMSwgdmVsOiAxMTUsIGxlbjogMC41fVxuICAtIGlmOiBldWNsaWQoMywgOCwgMilcbiAgICB0aGVuOlxuICAgICAgLSBub3RlOiB7cGl0Y2g6IEQjMSwgdmVsOiAxMDAsIGxlbjogMC41fVxuICAtIGlmOiBldWNsaWQoMTEsIDE2LCAwKVxuICAgIHRoZW46XG4gICAgICAtIG5vdGU6IHtwaXRjaDogRiMxLCB2ZWw6IDc4LCBsZW46IDAuM31cbiAgLSBpZjogZXVjbGlkKDQsIDExLCAzKVxuICAgIHRoZW46XG4gICAgICAtIG5vdGU6IHtwaXRjaDogQyMxLCB2ZWw6IDkyLCBsZW46IDAuM31cbiAgLSBpZjogZXVjbGlkKDIsIDE2LCA5KVxuICAgIHRoZW46XG4gICAgICAtIG5vdGU6IHtwaXRjaDogQSMxLCB2ZWw6IDg4LCBsZW46IDF9XG4gIC0gZXZlcnk6IDMyXG4gICAgb2Zmc2V0OiAzMVxuICAgIGRvOlxuICAgICAgLSBub3RlOiB7cGl0Y2g6IEMjMiwgdmVsOiAxMTAsIGxlbjogNH08L1NjcmlwdD48L05lb1NjcmlwdFN0YXRlPg==</Data>
+    </Preset>
+  </Item>
+  <Item Key="Melody — Generative Minor Melody">
+    <Preset Machine="Neo Script">
+      <Parameters>
+        <Parameter Name="Run" Group="1" Index="0" Track="0" Value="1" />
+        <Parameter Name="Swap at" Group="1" Index="1" Track="0" Value="0" />
+        <Parameter Name="Reset on start" Group="1" Index="2" Track="0" Value="1" />
+        <Parameter Name="A" Group="1" Index="3" Track="0" Value="500" />
+        <Parameter Name="B" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="C" Group="1" Index="5" Track="0" Value="500" />
+        <Parameter Name="D" Group="1" Index="6" Track="0" Value="500" />
+        <Parameter Name="E" Group="1" Index="7" Track="0" Value="500" />
+        <Parameter Name="F" Group="1" Index="8" Track="0" Value="500" />
+        <Parameter Name="G" Group="1" Index="9" Track="0" Value="500" />
+        <Parameter Name="H" Group="1" Index="10" Track="0" Value="500" />
+      </Parameters>
+      <Attributes />
+      <Comment>A random walk over the C minor scale in eighth notes with varying note lengths and a low drone on every bar line, the same melody every time from its seed. Play it into Neo Keys.</Comment>
+      <Data>AoICAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJ1dGYtOCI/Pgo8TmVvU2NyaXB0U3RhdGU+PFNjcmlwdD4jIEEgZ2VuZXJhdGl2ZSBtZWxvZHkgaW4gQyBtaW5vcjogYSByYW5kb20gd2FsayBvdmVyIHRoZSBzY2FsZSBkZWdyZWVzLCB3aXRoIGEgbm90ZSBtb3N0IHN0ZXBzLFxuIyBhIHB1bGwgYmFjayB0byB0aGUgdG9uaWMgZXZlcnkgdHdvIGJhcnMgYW5kIGEgbG93IGRyb25lIG9uIGVhY2ggYmFyIGxpbmUuXG5uYW1lOiBHZW5lcmF0aXZlIE1pbm9yIE1lbG9keVxuZ3JpZDogMS84XG5zZWVkOiAyMVxudmFyczpcbiAgZGVnOiAwXG5vbl9zdGVwOlxuICAtIGNoYW5jZTogMC43NVxuICAgIGRvOlxuICAgICAgLSBsZXQ6IHtkZWc6IGNsYW1wKGRlZyArIGlyYW5kKC0yLCAyKSwgLTQsIDkpfVxuICAgICAgLSBub3RlOiB7cGl0Y2g6IHNjYWxlKEMzLCBtaW5vciwgZGVnKSwgdmVsOiByYW5kKDcyLCAxMDgpLCBsZW46IGNob29zZShbMSwgMS41LCAyXSl9XG4gIC0gZXZlcnk6IDE2XG4gICAgZG86XG4gICAgICAtIGxldDoge2RlZzogY2hvb3NlKFswLCAyLCA0XSl9XG5vbl9iYXI6XG4gIC0gbm90ZToge3BpdGNoOiBzY2FsZShDMiwgbWlub3IsIDApLCB2ZWw6IDY0LCBsZW46IDd9PC9TY3JpcHQ+PC9OZW9TY3JpcHRTdGF0ZT4=</Data>
+    </Preset>
+  </Item>
+  <Item Key="Bass — Acid Line">
+    <Preset Machine="Neo Script">
+      <Parameters>
+        <Parameter Name="Run" Group="1" Index="0" Track="0" Value="1" />
+        <Parameter Name="Swap at" Group="1" Index="1" Track="0" Value="0" />
+        <Parameter Name="Reset on start" Group="1" Index="2" Track="0" Value="1" />
+        <Parameter Name="A" Group="1" Index="3" Track="0" Value="500" />
+        <Parameter Name="B" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="C" Group="1" Index="5" Track="0" Value="500" />
+        <Parameter Name="D" Group="1" Index="6" Track="0" Value="500" />
+        <Parameter Name="E" Group="1" Index="7" Track="0" Value="500" />
+        <Parameter Name="F" Group="1" Index="8" Track="0" Value="500" />
+        <Parameter Name="G" Group="1" Index="9" Track="0" Value="500" />
+        <Parameter Name="H" Group="1" Index="10" Track="0" Value="500" />
+      </Parameters>
+      <Attributes />
+      <Comment>A sixteen-step acid bass line with accents that are louder and longer, and a cutoff target that opens on each accent. Bind the cutoff target to Neo Poly's filter. Play it into Neo Poly.</Comment>
+      <Data>AugCAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJ1dGYtOCI/Pgo8TmVvU2NyaXB0U3RhdGU+PFNjcmlwdD4jIEFuIGFjaWQgbGluZTogc2l4dGVlbiBzdGVwcyBvZiBzZW1pdG9uZSBvZmZzZXRzLCBhIGdhdGUgYW5kIGFuIGFjY2VudCBmb3IgZWFjaCwgYW5kIGEgdGFyZ2V0IHRoYXRcbiMgb3BlbnMgdGhlIGZpbHRlciBvbiB0aGUgYWNjZW50cy4gQmluZCAiY3V0b2ZmIiB0byB0aGUgY3V0b2ZmIG9mIHRoZSBpbnN0cnVtZW50LlxubmFtZTogQWNpZCBMaW5lXG5ncmlkOiAxLzE2XG5zZWVkOiAzXG52YXJzOlxuICBsaW5lOiBbMCwgMCwgMTIsIDAsIDMsIDAsIDcsIDEyLCAwLCAxMCwgMCwgMTIsIDUsIDAsIDMsIDddXG4gIGdhdGU6IFsxLCAxLCAxLCAwLCAxLCAxLCAwLCAxLCAxLCAxLCAxLCAwLCAxLCAwLCAxLCAxXVxuICBhY2M6ICBbMSwgMCwgMCwgMCwgMSwgMCwgMCwgMSwgMCwgMCwgMSwgMCwgMCwgMCwgMSwgMF1cbnRhcmdldHM6XG4gIGN1dG9mZjoge3Ntb290aDogMzB9XG5vbl9zdGVwOlxuICAtIGlmOiBnYXRlW3N0ZXBdXG4gICAgdGhlbjpcbiAgICAgIC0gbm90ZToge3BpdGNoOiBDMiArIGxpbmVbc3RlcF0sIHZlbDogODIgKyA0MCAqIGFjY1tzdGVwXSwgbGVuOiAwLjggKyAwLjkgKiBhY2Nbc3RlcF19XG4gIC0gc2V0OiB7Y3V0b2ZmOiAwLjI1ICsgMC40NSAqIGFjY1tzdGVwXSArIDAuMiAqICgwLjUgKyAwLjUgKiBzaW4oc3RlcCAvIDY0KSl9PC9TY3JpcHQ+PC9OZW9TY3JpcHRTdGF0ZT4=</Data>
+    </Preset>
+  </Item>
+  <Item Key="Chords — Offbeat Chord Stabs">
+    <Preset Machine="Neo Script">
+      <Parameters>
+        <Parameter Name="Run" Group="1" Index="0" Track="0" Value="1" />
+        <Parameter Name="Swap at" Group="1" Index="1" Track="0" Value="0" />
+        <Parameter Name="Reset on start" Group="1" Index="2" Track="0" Value="1" />
+        <Parameter Name="A" Group="1" Index="3" Track="0" Value="500" />
+        <Parameter Name="B" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="C" Group="1" Index="5" Track="0" Value="500" />
+        <Parameter Name="D" Group="1" Index="6" Track="0" Value="500" />
+        <Parameter Name="E" Group="1" Index="7" Track="0" Value="500" />
+        <Parameter Name="F" Group="1" Index="8" Track="0" Value="500" />
+        <Parameter Name="G" Group="1" Index="9" Track="0" Value="500" />
+        <Parameter Name="H" Group="1" Index="10" Track="0" Value="500" />
+      </Parameters>
+      <Attributes />
+      <Comment>Seventh chords struck on the off-beat through a four-bar progression, with a quiet echo stab late in each bar. Play it into Neo Keys.</Comment>
+      <Data>AmcCAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJ1dGYtOCI/Pgo8TmVvU2NyaXB0U3RhdGU+PFNjcmlwdD4jIENob3JkIHN0YWJzIG9uIHRoZSBvZmYtYmVhdCwgZm91ciBjaG9yZHMgb2YgYSBwcm9ncmVzc2lvbiAoQ203LCBBYm1hajcsIEJiNywgRWJtYWo3KS5cbiMgVGhlIHNoYXBlIG51bWJlcnMgY291bnQgdGhyb3VnaCB0aGUgc2hhcGVzOiA2IGlzIG1hajcsIDcgaXMgbWluNywgOCBpcyBkb203LlxubmFtZTogT2ZmYmVhdCBDaG9yZCBTdGFic1xuZ3JpZDogMS84XG52YXJzOlxuICByb290czogWzAsIC00LCAtMiwgM11cbiAgc2hhcGVzOiBbNywgNiwgOCwgNl1cbm9uX3N0ZXA6XG4gIC0gaWY6IHN0ZXAgJSAyID09IDFcbiAgICB0aGVuOlxuICAgICAgLSBjaG9yZDoge3Jvb3Q6IEMzICsgcm9vdHNbYmFyICUgNF0sIHNoYXBlOiBzaGFwZXNbYmFyICUgNF0sIHZlbDogMTAwLCBsZW46IDAuNn1cbiAgLSBpZjogc3RlcCAlIDggPT0gNlxuICAgIHRoZW46XG4gICAgICAtIGNob3JkOiB7cm9vdDogQzMgKyByb290c1tiYXIgJSA0XSwgc2hhcGU6IHNoYXBlc1tiYXIgJSA0XSwgdmVsOiA3MCwgbGVuOiAwLjMsIGRlbGF5OiAwLjV9PC9TY3JpcHQ+PC9OZW9TY3JpcHRTdGF0ZT4=</Data>
+    </Preset>
+  </Item>
+  <Item Key="Arp — Arpeggio from Played Notes">
+    <Preset Machine="Neo Script">
+      <Parameters>
+        <Parameter Name="Run" Group="1" Index="0" Track="0" Value="1" />
+        <Parameter Name="Swap at" Group="1" Index="1" Track="0" Value="0" />
+        <Parameter Name="Reset on start" Group="1" Index="2" Track="0" Value="1" />
+        <Parameter Name="A" Group="1" Index="3" Track="0" Value="500" />
+        <Parameter Name="B" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="C" Group="1" Index="5" Track="0" Value="500" />
+        <Parameter Name="D" Group="1" Index="6" Track="0" Value="500" />
+        <Parameter Name="E" Group="1" Index="7" Track="0" Value="500" />
+        <Parameter Name="F" Group="1" Index="8" Track="0" Value="500" />
+        <Parameter Name="G" Group="1" Index="9" Track="0" Value="500" />
+        <Parameter Name="H" Group="1" Index="10" Track="0" Value="500" />
+      </Parameters>
+      <Attributes />
+      <Comment>Play up to four notes: on_note keeps them and the script arpeggiates them in sixteenth notes, climbing an octave on every other pass. Play it into Neo Keys.</Comment>
+      <Data>AocCAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJ1dGYtOCI/Pgo8TmVvU2NyaXB0U3RhdGU+PFNjcmlwdD4jIEFycGVnZ2lvIGZyb20gdGhlIGxhc3QgZm91ciBub3RlcyB5b3UgcGxheTogb25fbm90ZSBrZWVwcyB0aGVtLCBvbl9zdGVwIHBsYXlzIHRoZW0gaW4gdHVybiBhbmRcbiMgY2xpbWJzIGFuIG9jdGF2ZSBvbiBldmVyeSBvdGhlciBwYXNzLiBUaGUgbm90ZXMgeW91IHBsYXkgYXJlIG5vdCBwYXNzZWQgb24uXG5uYW1lOiBBcnBlZ2dpbyBmcm9tIFBsYXllZCBOb3Rlc1xuZ3JpZDogMS8xNlxudmFyczpcbiAgaGVsZDogWzAsIDAsIDAsIDBdXG4gIGNvdW50OiAwXG4gIGF0OiAwXG4gIG46IDFcbm9uX25vdGU6XG4gIC0gbGV0OlxuICAgICAgaGVsZFtjb3VudCAlIDRdOiBpbi5waXRjaFxuICAgICAgY291bnQ6IGNvdW50ICsgMVxub25fc3RlcDpcbiAgLSBpZjogY291bnQgJmd0OyAwXG4gICAgdGhlbjpcbiAgICAgIC0gbGV0OiB7bjogbWluKGNvdW50LCA0KX1cbiAgICAgIC0gbm90ZToge3BpdGNoOiBoZWxkW2F0ICUgbl0gKyAxMiAqIChmbG9vcihhdCAvIG4pICUgMiksIHZlbDogOTYgLSAyMCAqIChhdCAlIDIpLCBsZW46IDAuN31cbiAgICAgIC0gbGV0OiB7YXQ6IGF0ICsgMX08L1NjcmlwdD48L05lb1NjcmlwdFN0YXRlPg==</Data>
+    </Preset>
+  </Item>
+  <Item Key="Sweep — Filter Sweep Every Four Bars">
+    <Preset Machine="Neo Script">
+      <Parameters>
+        <Parameter Name="Run" Group="1" Index="0" Track="0" Value="1" />
+        <Parameter Name="Swap at" Group="1" Index="1" Track="0" Value="0" />
+        <Parameter Name="Reset on start" Group="1" Index="2" Track="0" Value="1" />
+        <Parameter Name="A" Group="1" Index="3" Track="0" Value="700" />
+        <Parameter Name="B" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="C" Group="1" Index="5" Track="0" Value="500" />
+        <Parameter Name="D" Group="1" Index="6" Track="0" Value="500" />
+        <Parameter Name="E" Group="1" Index="7" Track="0" Value="500" />
+        <Parameter Name="F" Group="1" Index="8" Track="0" Value="500" />
+        <Parameter Name="G" Group="1" Index="9" Track="0" Value="500" />
+        <Parameter Name="H" Group="1" Index="10" Track="0" Value="500" />
+      </Parameters>
+      <Attributes />
+      <Comment>A pulsing minor bass note under a filter sweep that opens and closes over four bars; knob A sets how far it goes. Bind the cutoff and res targets to Neo Poly's filter.</Comment>
+      <Data>AmACAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJ1dGYtOCI/Pgo8TmVvU2NyaXB0U3RhdGU+PFNjcmlwdD4jIEEgZmlsdGVyIHN3ZWVwIHRoYXQgdGFrZXMgZm91ciBiYXJzIHVwIGFuZCBkb3duLCB1bmRlciBhIHB1bHNpbmcgYmFzcyBub3RlLiBLbm9iIEEgaXMgaG93IGRlZXAgaXQgZ29lcy5cbiMgQmluZCAiY3V0b2ZmIiBhbmQgInJlcyIgdG8gdGhlIGZpbHRlciBvZiB0aGUgaW5zdHJ1bWVudC5cbm5hbWU6IEZpbHRlciBTd2VlcCBFdmVyeSBGb3VyIEJhcnNcbmdyaWQ6IDEvMTZcbnRhcmdldHM6XG4gIGN1dG9mZjoge3Ntb290aDogNjB9XG4gIHJlczoge3Ntb290aDogMjAwfVxub25fc3RlcDpcbiAgLSBldmVyeTogMlxuICAgIGRvOlxuICAgICAgLSBub3RlOiB7cGl0Y2g6IHNjYWxlKEMyLCBtaW5vciwgY2hvb3NlKFswLCAwLCAwLCAyLCA0XSkpLCB2ZWw6IDEwMCAtIDMwICogKHN0ZXAgJSA0ID09IDIpLCBsZW46IDAuOX1cbiAgLSBzZXQ6XG4gICAgICBjdXRvZmY6IDAuNSArICgwLjE1ICsgMC4zNSAqIGEpICogdHJpKHN0ZXAgLyA2NClcbiAgICAgIHJlczogMC4zNSArIDAuMjUgKiBzaW4oc3RlcCAvIDEyOCk8L1NjcmlwdD48L05lb1NjcmlwdFN0YXRlPg==</Data>
+    </Preset>
+  </Item>
+  <Item Key="Bass — Random Walk Bass">
+    <Preset Machine="Neo Script">
+      <Parameters>
+        <Parameter Name="Run" Group="1" Index="0" Track="0" Value="1" />
+        <Parameter Name="Swap at" Group="1" Index="1" Track="0" Value="0" />
+        <Parameter Name="Reset on start" Group="1" Index="2" Track="0" Value="1" />
+        <Parameter Name="A" Group="1" Index="3" Track="0" Value="500" />
+        <Parameter Name="B" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="C" Group="1" Index="5" Track="0" Value="500" />
+        <Parameter Name="D" Group="1" Index="6" Track="0" Value="500" />
+        <Parameter Name="E" Group="1" Index="7" Track="0" Value="500" />
+        <Parameter Name="F" Group="1" Index="8" Track="0" Value="500" />
+        <Parameter Name="G" Group="1" Index="9" Track="0" Value="500" />
+        <Parameter Name="H" Group="1" Index="10" Track="0" Value="500" />
+      </Parameters>
+      <Attributes />
+      <Comment>A bass line that takes a random step up or down the minor pentatonic scale each eighth note, rests now and then and goes home every three bars. Play it into Neo Poly.</Comment>
+      <Data>AjkCAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJ1dGYtOCI/Pgo8TmVvU2NyaXB0U3RhdGU+PFNjcmlwdD4jIEEgYmFzcyBsaW5lIHRoYXQgd2Fsa3M6IGVhY2ggc3RlcCBpdCBtYXkgbW92ZSBhIHBsYWNlIHVwIG9yIGRvd24gdGhlIG1pbm9yIHBlbnRhdG9uaWMsXG4jIHJlc3QsIG9yIGhvbGQgb24sIGFuZCBpdCByZXR1cm5zIHRvIHRoZSByb290IG5vdyBhbmQgdGhlbi5cbm5hbWU6IFJhbmRvbSBXYWxrIEJhc3NcbmdyaWQ6IDEvOFxuc2VlZDogOTlcbnZhcnM6XG4gIHBvczogMFxub25fc3RlcDpcbiAgLSBjaGFuY2U6IDAuODJcbiAgICBkbzpcbiAgICAgIC0gbGV0OiB7cG9zOiBjbGFtcChwb3MgKyBjaG9vc2UoWy0yLCAtMSwgLTEsIDAsIDEsIDEsIDJdKSwgLTUsIDcpfVxuICAgICAgLSBub3RlOiB7cGl0Y2g6IHNjYWxlKEMyLCBtaW5vcl9wZW50YXRvbmljLCBwb3MpLCB2ZWw6IDg4ICsgaXJhbmQoMCwgMjgpLCBsZW46IGNob29zZShbMC41LCAxLCAxLCAyXSl9XG4gIC0gZXZlcnk6IDI0XG4gICAgZG86XG4gICAgICAtIGxldDoge3BvczogMH08L1NjcmlwdD48L05lb1NjcmlwdFN0YXRlPg==</Data>
+    </Preset>
+  </Item>
+</PresetDictionary>

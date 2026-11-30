@@ -1,0 +1,38 @@
+# Neo Script factory presets: each is an example script, kept here as its text (state Script, one line, with \n for a line break). The script is the preset: read it in the editor.
+# A preset does not bind targets (a target is a parameter of a machine in your song): bind them after loading. Rebuild: python3 tools/gen-machine-presets.py Machines/NeoScript
+machine "Neo Script"
+state NeoScriptState
+
+preset "Drums — Four on the Floor with Ghost Hats"
+comment "A kick on every beat, a snare on 2 and 4, an off-beat hi-hat and quiet ghost hats in between whose number knob A sets. Play it into Neo Drums."
+state Script = # Four on the floor, a backbeat and a ghost-note hi-hat: the kind of drum groove you can read.\n# Knob A is how busy the ghost hats are. Play it into a drum machine (kick C1, snare D1, hats F#1 and A#1).\nname: Four on the Floor with Ghost Hats\ngrid: 1/16\nseed: 7\non_step:\n  - every: 4\n    do:\n      - note: {pitch: C1, vel: 118, len: 0.5}\n  - if: step % 8 == 4\n    then:\n      - note: {pitch: D1, vel: 108, len: 0.5}\n  - if: step % 4 == 2\n    then:\n      - note: {pitch: F#1, vel: 98, len: 0.4}\n    else:\n      - chance: a * 0.8\n        do:\n          - note: {pitch: F#1, vel: irand(30, 55), len: 0.3}\n  - every: 16\n    offset: 14\n    do:\n      - note: {pitch: A#1, vel: 90, len: 1}
+A = 60
+
+preset "Drums — Euclidean Percussion"
+comment "Five interlocking Euclidean rhythms (5 in 16, 3 in 8, 11 in 16, 4 in 11 and 2 in 16) on kick, clap, hat, rim and open hat: a shifting, polyrhythmic groove. Play it into Neo Drums."
+state Script = # Euclidean percussion: each voice is a hits-in-steps rhythm. The numbers are hits, steps and a rotation.\nname: Euclidean Percussion\ngrid: 1/16\non_step:\n  - if: euclid(5, 16, 0)\n    then:\n      - note: {pitch: C1, vel: 115, len: 0.5}\n  - if: euclid(3, 8, 2)\n    then:\n      - note: {pitch: D#1, vel: 100, len: 0.5}\n  - if: euclid(11, 16, 0)\n    then:\n      - note: {pitch: F#1, vel: 78, len: 0.3}\n  - if: euclid(4, 11, 3)\n    then:\n      - note: {pitch: C#1, vel: 92, len: 0.3}\n  - if: euclid(2, 16, 9)\n    then:\n      - note: {pitch: A#1, vel: 88, len: 1}\n  - every: 32\n    offset: 31\n    do:\n      - note: {pitch: C#2, vel: 110, len: 4}
+
+preset "Melody — Generative Minor Melody"
+comment "A random walk over the C minor scale in eighth notes with varying note lengths and a low drone on every bar line, the same melody every time from its seed. Play it into Neo Keys."
+state Script = # A generative melody in C minor: a random walk over the scale degrees, with a note most steps,\n# a pull back to the tonic every two bars and a low drone on each bar line.\nname: Generative Minor Melody\ngrid: 1/8\nseed: 21\nvars:\n  deg: 0\non_step:\n  - chance: 0.75\n    do:\n      - let: {deg: clamp(deg + irand(-2, 2), -4, 9)}\n      - note: {pitch: scale(C3, minor, deg), vel: rand(72, 108), len: choose([1, 1.5, 2])}\n  - every: 16\n    do:\n      - let: {deg: choose([0, 2, 4])}\non_bar:\n  - note: {pitch: scale(C2, minor, 0), vel: 64, len: 7}
+
+preset "Bass — Acid Line"
+comment "A sixteen-step acid bass line with accents that are louder and longer, and a cutoff target that opens on each accent. Bind the cutoff target to Neo Poly's filter. Play it into Neo Poly."
+state Script = # An acid line: sixteen steps of semitone offsets, a gate and an accent for each, and a target that\n# opens the filter on the accents. Bind "cutoff" to the cutoff of the instrument.\nname: Acid Line\ngrid: 1/16\nseed: 3\nvars:\n  line: [0, 0, 12, 0, 3, 0, 7, 12, 0, 10, 0, 12, 5, 0, 3, 7]\n  gate: [1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1]\n  acc:  [1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0]\ntargets:\n  cutoff: {smooth: 30}\non_step:\n  - if: gate[step]\n    then:\n      - note: {pitch: C2 + line[step], vel: 82 + 40 * acc[step], len: 0.8 + 0.9 * acc[step]}\n  - set: {cutoff: 0.25 + 0.45 * acc[step] + 0.2 * (0.5 + 0.5 * sin(step / 64))}
+
+preset "Chords — Offbeat Chord Stabs"
+comment "Seventh chords struck on the off-beat through a four-bar progression, with a quiet echo stab late in each bar. Play it into Neo Keys."
+state Script = # Chord stabs on the off-beat, four chords of a progression (Cm7, Abmaj7, Bb7, Ebmaj7).\n# The shape numbers count through the shapes: 6 is maj7, 7 is min7, 8 is dom7.\nname: Offbeat Chord Stabs\ngrid: 1/8\nvars:\n  roots: [0, -4, -2, 3]\n  shapes: [7, 6, 8, 6]\non_step:\n  - if: step % 2 == 1\n    then:\n      - chord: {root: C3 + roots[bar % 4], shape: shapes[bar % 4], vel: 100, len: 0.6}\n  - if: step % 8 == 6\n    then:\n      - chord: {root: C3 + roots[bar % 4], shape: shapes[bar % 4], vel: 70, len: 0.3, delay: 0.5}
+
+preset "Arp — Arpeggio from Played Notes"
+comment "Play up to four notes: on_note keeps them and the script arpeggiates them in sixteenth notes, climbing an octave on every other pass. Play it into Neo Keys."
+state Script = # Arpeggio from the last four notes you play: on_note keeps them, on_step plays them in turn and\n# climbs an octave on every other pass. The notes you play are not passed on.\nname: Arpeggio from Played Notes\ngrid: 1/16\nvars:\n  held: [0, 0, 0, 0]\n  count: 0\n  at: 0\n  n: 1\non_note:\n  - let:\n      held[count % 4]: in.pitch\n      count: count + 1\non_step:\n  - if: count > 0\n    then:\n      - let: {n: min(count, 4)}\n      - note: {pitch: held[at % n] + 12 * (floor(at / n) % 2), vel: 96 - 20 * (at % 2), len: 0.7}\n      - let: {at: at + 1}
+
+preset "Sweep — Filter Sweep Every Four Bars"
+comment "A pulsing minor bass note under a filter sweep that opens and closes over four bars; knob A sets how far it goes. Bind the cutoff and res targets to Neo Poly's filter."
+state Script = # A filter sweep that takes four bars up and down, under a pulsing bass note. Knob A is how deep it goes.\n# Bind "cutoff" and "res" to the filter of the instrument.\nname: Filter Sweep Every Four Bars\ngrid: 1/16\ntargets:\n  cutoff: {smooth: 60}\n  res: {smooth: 200}\non_step:\n  - every: 2\n    do:\n      - note: {pitch: scale(C2, minor, choose([0, 0, 0, 2, 4])), vel: 100 - 30 * (step % 4 == 2), len: 0.9}\n  - set:\n      cutoff: 0.5 + (0.15 + 0.35 * a) * tri(step / 64)\n      res: 0.35 + 0.25 * sin(step / 128)
+A = 70
+
+preset "Bass — Random Walk Bass"
+comment "A bass line that takes a random step up or down the minor pentatonic scale each eighth note, rests now and then and goes home every three bars. Play it into Neo Poly."
+state Script = # A bass line that walks: each step it may move a place up or down the minor pentatonic,\n# rest, or hold on, and it returns to the root now and then.\nname: Random Walk Bass\ngrid: 1/8\nseed: 99\nvars:\n  pos: 0\non_step:\n  - chance: 0.82\n    do:\n      - let: {pos: clamp(pos + choose([-2, -1, -1, 0, 1, 1, 2]), -5, 7)}\n      - note: {pitch: scale(C2, minor_pentatonic, pos), vel: 88 + irand(0, 28), len: choose([0.5, 1, 1, 2])}\n  - every: 24\n    do:\n      - let: {pos: 0}
