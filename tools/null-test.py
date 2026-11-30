@@ -444,6 +444,11 @@ CASES = [
     # Neo Vocoder (docs/specs/neo-vocoder.md): the band filters, the followers, the formant shift and the noise carrier (no notes in these cases, so the noise carrier is the one that sounds); portable maths only.
     fx("vocoder-whisper", "Neo Vocoder", "Whisper — Noise Carrier"),
     fx("vocoder-bright-shift", "Neo Vocoder", "Bright — 40 Band Detail", [("Carrier", "Noise"), ("Formant", "5")]),
+    # Neo Harmony (docs/specs/neo-harmony.md): the pitch tracker, the pitch-synchronous grains and the note logic are portable maths (PortableMath, no libm), so both platforms get the same bits.
+    fx("harmony-duet", "Neo Harmony", "Duet — Third Above", beats=8),
+    fx("harmony-choir", "Neo Harmony", "Choir — Four-Part Choir", beats=8),
+    fx("harmony-octaves", "Neo Harmony", "Octaves — Octave Double", beats=8),
+
     # Neo Amp (docs/specs/neo-amp.md): the voicings, the tone stack, the cabinets and the oversampling are portable code (our own maths), so both platforms get the same bits.
     fx("amp-clean", "Neo Amp", "Clean — Glassy"),
     fx("amp-classic", "Neo Amp", "Crunch — Classic Rock"),

@@ -60,5 +60,29 @@ namespace NeoBuzz.Delay
 
         [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
+
+        [ParameterDecl(Name = "Tap sync", Description = "This tap's delay as a note value of the song's tempo (Tap feel makes it dotted or triplet); Free: Tap time in ms", MinValue = 0, MaxValue = 10, DefValue = 4)]
+        public void SetTapSync(int value, int track) => OnTapParameter(TapP.TapSync, track, value);
+
+        [ParameterDecl(Name = "Tap feel", Description = "With Tap sync: the note value straight, dotted (x 1.5), triplet (x 2/3) or quintuplet (x 4/5)", MinValue = 0, MaxValue = 3, DefValue = 1)]
+        public void SetTapFeel(int value, int track) => OnTapParameter(TapP.TapFeel, track, value);
+
+        [ParameterDecl(Name = "Tap time", Description = "This tap's delay when Tap sync is Free, 1 ms - 5 s", MinValue = 0, MaxValue = 10000, DefValue = 6959)]
+        public void SetTapTime(int value, int track) => OnTapParameter(TapP.TapTime, track, value);
+
+        [ParameterDecl(Name = "Tap level", Description = "This tap's level, -60 to 0 dB; at the bottom it is off", MinValue = 0, MaxValue = 120, DefValue = 108)]
+        public void SetTapLevel(int value, int track) => OnTapParameter(TapP.TapLevel, track, value);
+
+        [ParameterDecl(Name = "Tap pan", Description = "This tap's place in the stereo picture, -100 % (left) to +100 % (right)", MinValue = 0, MaxValue = 200, DefValue = 100)]
+        public void SetTapPan(int value, int track) => OnTapParameter(TapP.TapPan, track, value);
+
+        [ParameterDecl(Name = "Tap feedback", Description = "How much of this tap's echo returns into its own line, 0-95 % (it cannot run away)", MinValue = 0, MaxValue = 95, DefValue = 0)]
+        public void SetTapFeedback(int value, int track) => OnTapParameter(TapP.TapFeedback, track, value);
+
+        [ParameterDecl(Name = "Tap tone", Description = "Low-pass in this tap's loop, 200 Hz - 20 kHz; at the top it is open", MinValue = 0, MaxValue = 200, DefValue = 200)]
+        public void SetTapTone(int value, int track) => OnTapParameter(TapP.TapTone, track, value);
+
+        [ParameterDecl(Name = "Tap on", Description = "This tap on or off", MinValue = 0, MaxValue = 1, DefValue = 1)]
+        public void SetTapOn(int value, int track) => OnTapParameter(TapP.TapOn, track, value);
     }
 }

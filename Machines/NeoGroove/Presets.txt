@@ -1,0 +1,106 @@
+# Neo Groove factory presets. Rebuild: python3 tools/gen-machine-presets.py Machines/NeoGroove
+machine "Neo Groove"
+
+preset "Swing — Light Swing"
+comment "Every second sixteenth leans back by a sixth of a step (a 58 % swing) and is a little softer, the beats a little firmer: a gentle lilt on a straight hat line."
+Source = Built-in
+Groove = Light swing
+GridFrom = Loop
+Grid = 1/16
+Feel = Straight
+Bars = 1
+Timing = 100
+Velocity = 100
+LengthMode = As played
+Lookahead = 20
+
+preset "Swing — Heavy Shuffle"
+comment "The offbeat sixteenths fall two fifths of a step late and a few decibels softer, and each note's end follows the groove too: a dragging shuffle, the off notes nearly triplets."
+Source = Built-in
+Groove = Heavy shuffle
+GridFrom = Loop
+Grid = 1/16
+Feel = Straight
+Bars = 1
+Timing = 100
+Velocity = 100
+LengthMode = Follow groove
+Lookahead = 20
+
+preset "Feel — Laid Back"
+comment "Every note sits a fifth of a step behind the beat and the backbeats a little further, with the beats softer: the whole line leans back like a drummer behind the click."
+Source = Built-in
+Groove = Laid back
+GridFrom = Loop
+Grid = 1/16
+Feel = Straight
+Bars = 1
+Timing = 100
+Velocity = 100
+LengthMode = As played
+Lookahead = 20
+
+preset "Feel — Pushed"
+comment "The offbeat sixteenths run ahead of the grid and the first beat of each bar hits hardest: a driving, rushing line (the lookahead is 30 ms so the early notes have room)."
+Source = Built-in
+Groove = Pushed
+GridFrom = Loop
+Grid = 1/16
+Feel = Straight
+Bars = 1
+Timing = 100
+Velocity = 100
+LengthMode = As played
+Lookahead = 30
+
+preset "Triplet — Triplet Roll"
+comment "Straight sixteenths are pulled onto sixteenth triplets, the first of each three accented and the others softer: the line rolls in threes against the grid."
+Source = Built-in
+Groove = Triplet roll
+GridFrom = Loop
+Grid = 1/16
+Feel = Triplet
+Bars = 1
+Timing = 100
+Velocity = 100
+LengthMode = As played
+Lookahead = 20
+
+preset "Accent — Backbeat Accent"
+comment "No timing change: the second and fourth beat are hit hard, the first firmly, and the offbeat sixteenths softly: a velocity shape that makes a flat line breathe."
+Source = Built-in
+Groove = Backbeat accent
+GridFrom = Loop
+Grid = 1/16
+Feel = Straight
+Bars = 1
+Timing = 0
+Velocity = 120
+LengthMode = As played
+Lookahead = 0
+
+preset "Feel — Dragged Offbeats"
+comment "The offbeat sixteenths fall a quarter of a step late and 4 dB soft while the beats stay put: a lazy, dragging off note between firm beats."
+Source = Built-in
+Groove = Dragged offbeats
+GridFrom = Loop
+Grid = 1/16
+Feel = Straight
+Bars = 1
+Timing = 100
+Velocity = 100
+LengthMode = As played
+Lookahead = 20
+
+preset "Feel — Rushing Sixteenths"
+comment "Each sixteenth of a beat comes a little earlier than the one before it, so the four notes crowd toward the next beat: a nervous, rushing push (the lookahead is 30 ms)."
+Source = Built-in
+Groove = Rushing sixteenths
+GridFrom = Loop
+Grid = 1/16
+Feel = Straight
+Bars = 1
+Timing = 100
+Velocity = 100
+LengthMode = As played
+Lookahead = 30

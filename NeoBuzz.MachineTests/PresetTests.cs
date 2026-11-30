@@ -110,6 +110,8 @@ namespace NeoBuzz.MachineTests
             ["Neo Lo-Fi"] = (NeoBuzz.LoFi.Params.Table, (v, x) => RenderEffect(x, (l, r, n) => Fresh(v, () => { var e = new NeoBuzz.LoFi.LoFiEngine(v); e.SetSampleRate(Measure.Rate); return e; }).Process(l, r, n))),
             // neo-chop.md: the stutter, repeat, retrigger, tape stop, gate and pan, played with the song running from the second beat.
             ["Neo Chop"] = (NeoBuzz.Chop.Params.Table, (v, x) => ChopRig.PresetRender(v, x)),
+            // neo-looper.md: the performance of the listening pack (record, overdub, multiply, undo) played over the noise; the second after bar 5.
+            ["Neo Looper"] = (NeoBuzz.Looper.Params.Table, (v, x) => LooperRig.PresetRender(v, x)),
             // neo-prism.md: the spectral effect, its song running from beat 0 (the synced sections follow it).
             ["Neo Prism"] = (NeoBuzz.Prism.Params.Table, (v, x) => PrismRig.PresetRender(v, x)),
             ["Neo Shift"] = (NeoBuzz.Shift.Params.Table, (v, x) => ShiftRig.PresetRender(v, x)),
@@ -119,6 +121,7 @@ namespace NeoBuzz.MachineTests
             // neo-amp.md: the amp, the cabinet and the tuner (the cabinet is made before the first block, as the machine's Busy does).
             ["Neo Amp"] = (NeoBuzz.Amp.Params.Table, (v, x) => AmpRig.PresetRender(v, x)),
             // neo-tune.md: the pitch corrector.
+            ["Neo Harmony"] = (NeoBuzz.Harmony.Params.Table, (v, x) => HarmonyRig.PresetRender(v, x)),
             ["Neo Tune"] = (NeoBuzz.Tune.Params.Table, (v, x) => RenderEffect(x, (l, r, n) => Fresh(v, () => { var e = new NeoBuzz.Tune.TuneEngine(v); e.SetSampleRate(Measure.Rate); return e; }).Process(l, r, n))),
             ["Neo Strip"] = (NeoBuzz.Strip.Params.Table, (v, x) => RenderEffect(x, (l, r, n) => Fresh(v, () => { var e = new NeoBuzz.Strip.StripEngine(v); e.SetSampleRate(Measure.Rate); return e; }).Process(l, r, n))),
             // voice-to-midi.md: Neo Voice to MIDI passes its input through at the Monitor level (its presets set what it plays as MIDI).
@@ -147,6 +150,8 @@ namespace NeoBuzz.MachineTests
             }),
             // neo-notes.md: Neo Notes makes no audio (notes in, changed notes out); its presets only change which notes it sends.
             ["Neo Notes"] = (NeoBuzz.Notes.Params.Table, (v, x) => x),
+            // neo-groove.md: Neo Groove makes no audio (notes in, the same notes moved in time and velocity out); its presets only change when and how hard the notes are sent.
+            ["Neo Groove"] = (NeoBuzz.Groove.Params.Table, (v, x) => x),
         };
 
         /// <summary>A Neo Learn machine's factory preset: its host plays the chord (the built-in tables are built first).</summary>
@@ -439,7 +444,7 @@ namespace NeoBuzz.MachineTests
                 {
                     var preset = item.Element("Preset")!;
                     var values = new Dictionary<int, int>();
-                    foreach (var p in preset.Element("Parameters")!.Elements("Parameter"))
+                    foreach (var p in preset.Element("Parameters")!.Elements("Parameter").Where(q => (int?)q.Attribute("Group") != 2))   // a track group (a tap) has its own table
                     {
                         int index = (int)p.Attribute("Index")!;
                         values[index] = (int)p.Attribute("Value")!;
@@ -469,7 +474,7 @@ namespace NeoBuzz.MachineTests
                     // A preset's machine data (its state lines), when it has some, reads back to its machine's state.
                     var state = PresetState(file, (string)item.Attribute("Key")!);
                     if (state != null) Assert.That(state.Name.LocalName, Does.EndWith("State"), $"{item.Attribute("Key")}: its data is a machine state");
-                    foreach (var p in preset.Element("Parameters")!.Elements("Parameter"))
+                    foreach (var p in preset.Element("Parameters")!.Elements("Parameter").Where(q => (int?)q.Attribute("Group") != 2))   // a track group (a tap) has its own table
                     {
                         int index = (int)p.Attribute("Index")!;
                         int value = (int)p.Attribute("Value")!;

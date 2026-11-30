@@ -35,6 +35,8 @@ NeoBuzz.Fm6	1	174	07673e0374c6edee
 NeoBuzz.FollowMachine	0	23	7a38453e70ac63f0
 NeoBuzz.Gate	0	15	04189a5ccf665c32
 NeoBuzz.Grain	0	20	330320474c0bc614
+NeoBuzz.Groove	0	11	825816ea6623a47e
+NeoBuzz.Harmony	0	45	65999980125d94fa
 NeoBuzz.Imager	0	14	17e3f5ad19d4a511
 NeoBuzz.Keys	0	17	d72be52c27df6096
 NeoBuzz.Keys	1	19	0dffb0e50459ca58
@@ -99,3 +101,4 @@ NeoBuzz.Prism	0	27	58a0b9f7dfee3eda
 NeoBuzz.Prism	1	29	9b8a046bf24d640b
 NeoBuzz.Amp	0	24	8e04116658fae65e
 NeoBuzz.Shift	0	20	6bc2b97b22133d0b
+NeoBuzz.Looper	0	21	ea7172d108f62019

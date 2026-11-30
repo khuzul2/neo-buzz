@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Neo Groove, portable (docs/specs/mac-engine.md M2): see ../NeoPortable.targets. -->
+  <PropertyGroup>
+    <NeoFolder>NeoGroove</NeoFolder>
+    <NeoName>Neo Groove</NeoName>
+    <NeoKind>Generators</NeoKind>
+  </PropertyGroup>
+  <Import Project="../NeoPortable.targets" />
+  <ItemGroup>
+    <!-- The beat model of auto-warp, shared as source as tools/AutoWarpEval does (docs/specs/neo-groove.md section 5). -->
+    <Compile Include="$(M)..\ReBuzz\Core\Clips\BeatTracker.cs;$(M)..\ReBuzz\Core\Clips\Fft.cs;$(M)..\ReBuzz\Core\Clips\BeatFront.cs;$(M)..\ReBuzz\Core\Clips\BeatModelNet.cs;$(M)..\ReBuzz\Core\Clips\BeatModelTracker.cs;$(M)..\ReBuzz\Core\Clips\BeatModelData.cs" Link="Shared\Beats\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

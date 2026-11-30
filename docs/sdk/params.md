@@ -101,6 +101,18 @@ track Accent "Accent" switch | An accented note
 
 A track parameter is stateless: a value plays, and an empty cell does nothing. The machine receives it in `OnTrackParameter(TP.Glide, track, value)`. A track parameter's maximum over 254 makes a word parameter, as for a global one. Track parameters are not part of the global table, so they have no map kind and no Amount.
 
+**Stateful track parameters (taps).** A machine whose tracks are not notes (Neo Delay's taps) says `tracks 8 nonotes`: no Note and Velocity, and a new machine starts with no track (`MachineDecl.MinTracks = 0`). Its track parameters are `tap` lines, written like a global parameter, with units, a default and a preset column:
+
+```def
+tracks 8 nonotes
+tap TapLevel "Tap level" 0 120 default 108 | A tap's level
+    db -60 0 inf
+tap TapPan   "Tap pan"   0 200 default 100 | A tap's place in the stereo field
+    bip
+```
+
+The generator writes `Params.Taps` and `TapP` (Engine/Params.g.cs) and `SetTap*` methods that call `OnTapParameter(TapP.X, track, value)`; the values are saved per track. A tap's name must differ from every global's (the host maps saved values by name across the groups). `Presets.txt` writes them in a `tap N` block (tap 1 is track 0), and the preset gets a `Tracks` attribute so applying it sets the track count. Parameters append, as for a global one.
+
 ## Appending and versions
 
 A song stores each global parameter's **raw value by its position**. So the table has these rules:

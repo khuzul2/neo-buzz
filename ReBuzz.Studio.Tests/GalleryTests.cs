@@ -2099,7 +2099,7 @@ namespace ReBuzz.Studio.Tests
                 }
 
                 // Every Neo machine's editor, as a double click opens it.
-                var neo = Core.MachineDLLs.Values.Where(d => d?.Info != null && d.Name.StartsWith("Neo ") && !d.Name.StartsWith("Neo Learn ") && !d.Name.StartsWith("Neo Plug") && d.Name != "Neo Patch" && d.Name != "Neo Tune" && d.Info.Type != MachineType.Master)
+                var neo = Core.MachineDLLs.Values.Where(d => d?.Info != null && d.Name.StartsWith("Neo ") && !d.Name.StartsWith("Neo Learn ") && !d.Name.StartsWith("Neo Plug") && d.Name != "Neo Patch" && d.Name != "Neo Tune" && d.Name != "Neo Harmony" && d.Info.Type != MachineType.Master)
                     .Select(d => d.Name).OrderBy(x => x, System.StringComparer.Ordinal).ToList();
                 // Dye Essence, a Neo-family machine with its own name (docs/specs/dye-essence.md), after them (the others keep their numbers).
                 if (Core.MachineDLLs.ContainsKey("Dye Essence")) neo.Add("Dye Essence");
@@ -2108,6 +2108,8 @@ namespace ReBuzz.Studio.Tests
                     if (Core.MachineDLLs.ContainsKey(learn)) neo.Add(learn);
                 // Neo Tune (docs/specs/neo-tune.md), after them for the same reason (Neo Utility, Neo Verb and Neo Wave keep their numbers).
                 if (Core.MachineDLLs.ContainsKey("Neo Tune")) neo.Add("Neo Tune");
+                // Neo Harmony (docs/specs/neo-harmony.md), after Neo Tune for the same reason.
+                if (Core.MachineDLLs.ContainsKey("Neo Harmony")) neo.Add("Neo Harmony");
                 int i = 0;
                 foreach (var gear in neo)
                 {
@@ -2636,6 +2638,20 @@ namespace ReBuzz.Studio.Tests
                     Core.Playing = false;
                     Core.UiHost.CloseWindows(m);
                 });
+                // HAR1: Neo Harmony with three voices on (a third and a fifth above, a third below): the keyboard, the sections and the voice columns.
+                Try("657-neo-harmony-editor", () =>
+                {
+                    var m = Add("Neo Harmony", "Harmony");
+                    void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
+                    Set("V2 on", 1); Set("V3 on", 1);
+                    Core.UiHost.OpenGui(m, null);
+                    var editor = StudioMachineUiHost.GuiWindowOf(m);
+                    Assert.That(editor, Is.Not.Null, "its GUI opened");
+                    Dispatcher.UIThread.RunJobs();
+                    Wait(200);
+                    Shot(editor!, "657-neo-harmony-editor", "Neo Harmony: Harmonies (Mode, Key, Scale, No chord, Note channel), Tracker (Range, Lowest, Highest) and Output (Glide, Expression, Dry level, Amount, Mix) over a four-octave keyboard that shows the sung note and each voice's note, and the four voice columns (On, Interval, Octave, Level, Pan, Detune, Delay, Formant).", "Double-click the machine in the Machine View.");
+                    Core.UiHost.CloseWindows(m);
+                });
                 // MAL1: Neo Mallet with the Church Bell preset's values set before the editor opens: the Bell model's mode drawing, the exciter, decay and damping.
                 Try("660-neo-mallet-editor", () =>
                 {
@@ -2757,6 +2773,40 @@ namespace ReBuzz.Studio.Tests
                         ("Stereo spread", 800), ("Volume", 859),
                     },
                     "Neo Chip with preset \"Raw — Lo-res grit\" loaded: repeating Saw down hardware envelope staircase picture, Unison mode, Raw and Lo-res DAC lit.");
+                void DelayTapsShot(string id, string name, int tracks, int page, string text)
+                {
+                    Try(id, () =>
+                    {
+                        var m = Add("Neo Delay", name);
+                        m.TrackCount = tracks;
+                        var levels = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Track).Parameters.First(p => p.Name == "Tap level");
+                        var pans = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Track).Parameters.First(p => p.Name == "Tap pan");
+                        var syncs = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Track).Parameters.First(p => p.Name == "Tap sync");
+                        for (int t = 0; t < tracks; t++)
+                        {
+                            levels.SetValue(t, 108 + 2 * (t % 4) - 6 * (t / 4));
+                            pans.SetValue(t, t % 2 == 0 ? 40 + 5 * t : 160 - 5 * t);
+                            syncs.SetValue(t, 3 + t % 4);
+                        }
+                        Core.UiHost.OpenGui(m, null);
+                        var editor = StudioMachineUiHost.GuiWindowOf(m);
+                        Assert.That(editor, Is.Not.Null, "its GUI opened");
+                        var neo = editor!.GetVisualDescendants().OfType<Control>().Single(c => c.GetType().Name == "NeoDelayEditor");
+                        var pages = neo.GetType().GetProperty("Pages", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(neo)!;
+                        var tabs = pages.GetType().GetProperty("Tabs")!.GetValue(pages)!;
+                        tabs.GetType().GetProperty("Selected")!.SetValue(tabs, page);
+                        var taps = pages.GetType().GetProperty("Taps")!.GetValue(pages)!;
+                        taps.GetType().GetMethod("Poll", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!.Invoke(taps, null);
+                        Dispatcher.UIThread.RunJobs();
+                        Wait(200);
+                        Shot(editor, id, text, "Add Neo Delay; add tracks (each is a tap); open its editor and pick the Taps tab.");
+                        Core.UiHost.CloseWindows(m);
+                    });
+                }
+                DelayTapsShot("740-neo-delay-taps-none", "Gallery Delay Taps 0", 0, 1, "Neo Delay's Taps page with no track: no row yet, Add tap to start.");
+                DelayTapsShot("741-neo-delay-taps-3", "Gallery Delay Taps 3", 3, 1, "Neo Delay's Taps page with 3 tracks: a row for each tap (on, sync, feel, time, level, pan, feedback, tone).");
+                DelayTapsShot("742-neo-delay-taps-8", "Gallery Delay Taps 8", 8, 1, "Neo Delay's Taps page with all 8 taps.");
+                DelayTapsShot("743-neo-delay-main", "Gallery Delay Taps Main", 3, 0, "Neo Delay's Main page with the Main | Taps tabs, at its usual window size.");
                 Try("660-neo-chord-editor", () =>
                 {
                     var m = Add("Neo Chord", "Chord");
@@ -2805,6 +2855,53 @@ namespace ReBuzz.Studio.Tests
                     Dispatcher.UIThread.RunJobs();
                     Wait(200);
                     Shot(editor!, "662-neo-notes-editor", "Neo Notes with every section on (the notes E, G and B held): the keyboard strip with the notes held above and the notes sent below (moved into C minor, spread over octaves), then Transpose, Scale, Spread, Velocity, Length, Echo and Humanize, each with its On switch.", "Add Neo Notes, switch its sections on, play notes into it, open its editor");
+                    Core.UiHost.CloseWindows(m);
+                });
+                // LOO1: Neo Looper's editor with a four-bar loop in it, playing: the waveform with its bar lines and play head, the state banner,
+                // the pads, then Timing, Loop, Memory and Output.
+                Try("663-neo-looper-editor", () =>
+                {
+                    var m = Add("Neo Looper", "Looper");
+                    var inst = m.ManagedMachine!;
+                    var engine = inst.GetType().GetProperty("Engine", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!.GetValue(inst)!;
+                    engine.GetType().GetMethod("ApplyLimitsNow")!.Invoke(engine, null);
+                    int frames = 4 * 96000 / 2;
+                    var l = new float[frames]; var r = new float[frames];
+                    var rng = new System.Random(5);
+                    for (int i = 0; i < frames; i++)
+                    {
+                        double beat = i / 24000.0, inBeat = beat - System.Math.Floor(beat);
+                        double kick = System.Math.Exp(-inBeat * 14) * System.Math.Sin(2 * System.Math.PI * (55 + 90 * System.Math.Exp(-inBeat * 30)) * inBeat);
+                        double hat = (i / 12000) % 2 == 1 ? (rng.NextDouble() - 0.5) * System.Math.Exp(-(inBeat * 2 % 1) * 30) * 0.35 : 0;
+                        double bass = 0.25 * System.Math.Sin(2 * System.Math.PI * (i < frames / 2 ? 73.4 : 98.0) * i / 48000.0);
+                        l[i] = (float)(0.6 * kick + hat + bass);
+                        r[i] = (float)(0.6 * kick - hat * 0.8 + bass);
+                    }
+                    engine.GetType().GetMethod("Load")!.Invoke(engine, new object[] { l, r, frames, 8.0 });
+                    var work = inst.GetType().GetMethod("Work")!;
+                    var output = new Buzz.MachineInterface.Sample[256];
+                    var input = new Buzz.MachineInterface.Sample[256];
+                    for (int b = 0; b < 120; b++) work.Invoke(inst, new object[] { output, input, 256, Buzz.MachineInterface.WorkModes.WM_READWRITE });
+                    Core.UiHost.OpenGui(m, null);
+                    var editor = StudioMachineUiHost.GuiWindowOf(m);
+                    Assert.That(editor, Is.Not.Null, "its GUI opened");
+                    Dispatcher.UIThread.RunJobs();
+                    Wait(200);
+                    Shot(editor!, "663-neo-looper-editor", "Neo Looper holding a two-bar loop (a kick on every beat, a hat on the off-beats and a bass line that changes at the half): the waveform with its bar lines, the state banner, the Record, Play, Stop, Undo, Redo, Multiply and Clear pads, then Timing, Loop, Memory and Output with Amount and Mix.", "Add Neo Looper, load a loop into it, open its editor");
+                    Core.UiHost.CloseWindows(m);
+                });
+                // GRV1: Neo Groove with the built-in Heavy shuffle on 1/16 (the template drawn as a bar of steps: the offbeat sixteenths nudged late and quieter) and the lookahead at 20 ms.
+                Try("664-neo-groove-editor", () =>
+                {
+                    var m = Add("Neo Groove", "Groove");
+                    void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
+                    Set("Groove", 3); Set("Grid", 1); Set("Bars", 0); Set("Timing", 100); Set("Velocity", 100); Set("Lookahead", 20);
+                    Core.UiHost.OpenGui(m, null);
+                    var editor = StudioMachineUiHost.GuiWindowOf(m);
+                    Assert.That(editor, Is.Not.Null, "its GUI opened");
+                    Dispatcher.UIThread.RunJobs();
+                    Wait(200);
+                    Shot(editor!, "664-neo-groove-editor", "Neo Groove with the built-in Heavy shuffle on sixteenths over one bar: the template as a bar of steps (each step's nudge from its grid line, offbeats late, and its accent as a height), the source and grid on top, then Timing, Velocity, Length and the 20 ms lookahead with its note that live MIDI through it is that late.", "Add Neo Groove, pick the Heavy shuffle groove on 1/16, open its editor");
                     Core.UiHost.CloseWindows(m);
                 });
                 // CHP1: Neo Chop's editor with a preset loaded (the values are set before the editor opens): the mode row with the stutter lit,

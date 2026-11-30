@@ -77,7 +77,7 @@ def num(x):
 
 
 def parse(path):
-    spec = {'namespace': None, 'class': None, 'tracks': 0, 'summary': '', 'imports': [], 'params': [], 'track_params': [], 'note_map': [], 'timings': []}
+    spec = {'namespace': None, 'class': None, 'tracks': 0, 'summary': '', 'imports': [], 'params': [], 'track_params': [], 'tap_params': [], 'nonotes': False, 'note_map': [], 'timings': []}
     group = ''
     with open(path, encoding='utf-8') as f:
         for lineno, line in enumerate(f, 1):
@@ -85,13 +85,14 @@ def parse(path):
             if not line.strip() or line.lstrip().startswith('#'):
                 continue
             if line[0] in ' \t' and line.split(None, 1)[0] in ('id', 'how', 'sound', 'was'):
-                if not spec['params']:
+                if not spec['params'] and not spec['tap_params']:
                     sys.exit(f'{path}:{lineno}: {line.split(None, 1)[0]} needs a parameter before it')
+                last = spec['last']
                 key, _, rest = line.strip().partition(' ')
                 if key == 'was':
-                    spec['params'][-1].setdefault('was', []).extend(shlex.split(rest))
+                    last.setdefault('was', []).extend(shlex.split(rest))
                     continue
-                spec['params'][-1]['pubid' if key == 'id' else key] = rest.strip()
+                last['pubid' if key == 'id' else key] = rest.strip()
                 continue
             if line.lstrip().startswith('summary '):
                 spec['summary'] = line.strip()[len('summary '):].strip()
@@ -140,6 +141,7 @@ def parse(path):
                 continue
             if head == 'tracks':
                 spec['tracks'] = int(toks[1])
+                spec['nonotes'] = 'nonotes' in toks[2:]
                 continue
             if head == 'track':
                 if len(toks) == 4 and toks[3] == 'switch':
@@ -158,8 +160,11 @@ def parse(path):
             if head == 'reading':
                 spec.setdefault('readings', []).append({'key': toks[1], 'unit': toks[2] if len(toks) > 2 else '', 'description': desc})
                 continue
+            is_tap = head == 'tap'
+            if is_tap:
+                toks = toks[1:]
             if len(toks) < 6:
-                sys.exit(f'{path}:{lineno}: expected Id "Name" min max def kind args...')
+                sys.exit(f'{path}:{lineno}: expected {"tap " if is_tap else ""}Id "Name" min max def kind args...')
             pid, name, lo, hi, de, kind = toks[:6]
             args = toks[6:]
             lo, hi, de = int(lo), int(hi), int(de)
@@ -169,29 +174,32 @@ def parse(path):
                 sys.exit(f'{path}:{lineno}: need 0 <= min <= def <= max <= 65534')
             p = {'id': pid, 'name': name, 'min': lo, 'max': hi, 'def': de, 'kind': kind, 'args': args,
                  'group': group, 'desc': desc or name, 'line': lineno}
-            spec['params'].append(p)
+            spec['tap_params' if is_tap else 'params'].append(p)
+            spec['last'] = p
     if not spec['namespace'] or not spec['class']:
         sys.exit(f'{path}: namespace and class are required')
-    if spec['track_params'] and spec['tracks'] <= 0:
+    if (spec['track_params'] or spec['tap_params'] or spec['nonotes']) and spec['tracks'] <= 0:
         sys.exit(f'{path}: track parameters need tracks')
-    for p in spec['params']:
+    if spec['nonotes'] and spec['track_params']:
+        sys.exit(f'{path}: tracks nonotes has stateful tap parameters only, not stateless track lines')
+    for p in spec['params'] + spec['tap_params']:
         if p.get('how') and p['desc'] == p['name']:
             p['desc'] = p['how']
-    by_id = {p['id']: p['name'] for p in spec['params']}
+    by_id = {p['id']: p['name'] for p in spec['params'] + spec['tap_params']}
     for t in spec['timings']:
         for key in ('division', 'feel', 'mode', 'rate'):
             if key in t and t[key] not in by_id:
                 sys.exit(f"{path}:{t['line']}: timing {key} {t[key]} is not a parameter of this machine")
-    ids = [p.get('pubid', p['id']) for p in spec['params']]
-    names = [p['name'] for p in spec['params']]
-    for seq, what in ((ids, 'id'), (names, 'name')):
+    ids = [p.get('pubid', p['id']) for p in spec['params'] + spec['tap_params']]
+    names = [p['name'] for p in spec['params'] + spec['tap_params']]
+    for seq, what in ((ids, 'id'), (names, 'name')):   # a tap's name is a track parameter's: ReBuzz maps saved parameters by name across both groups
         dup = {x for x in seq if seq.count(x) > 1}
         if dup:
             sys.exit(f'{path}: duplicate {what}: {sorted(dup)}')
     return spec
 
 
-def table_entry(p):
+def table_entry(p, prefix='P'):
     kind = p['kind']
     a = p['args']
     named = []
@@ -265,7 +273,7 @@ def table_entry(p):
         named.append(f"sound: {cs_string(p['sound'])}")
     if p.get('was'):
         named.append('formerNames: new[] { ' + ', '.join(cs_string(n) for n in p['was']) + ' }')
-    args = [f"P.{p['id']}", cs_string(p.get('pubid', p['id'])), cs_string(p['name']), str(p['min']), str(p['max']), str(p['def']),
+    args = [f"{prefix}.{p['id']}", cs_string(p.get('pubid', p['id'])), cs_string(p['name']), str(p['min']), str(p['max']), str(p['def']),
             f"MapKind.{KINDS[kind]}"]
     if pos:
         args += [f'a: {pos[0]}', f'b: {pos[1]}']
@@ -399,14 +407,15 @@ def write_manifest(folder, spec, rel):
         'source': f'generated by tools/gen-machine-params.py from {rel}',
         'summary': spec['summary'],
         'tracks': spec['tracks'],
-        'track_parameters': ['Note', 'Velocity'] + [t['name'] for t in spec['track_params']] if spec['tracks'] > 0 else [],
+        'track_parameters': (([] if spec['nonotes'] else ['Note', 'Velocity']) + [t['name'] for t in spec['track_params']]
+                             + [manifest_param(i, t) for i, t in enumerate(spec['tap_params'])]) if spec['tracks'] > 0 else [],
         'parameters': [manifest_param(i, p) for i, p in enumerate(spec['params'])],
         **({'readings': spec['readings']} if spec.get('readings') else {}),
     }
     if spec['imports']:
         doc['imports'] = spec['imports']
     if spec['timings']:
-        by_id = {p['id']: p['name'] for p in spec['params']}
+        by_id = {p['id']: p['name'] for p in spec['params'] + spec['tap_params']}
         doc['timings'] = [{'division': by_id[t['division']],
                            **({'feel': by_id[t['feel']]} if 'feel' in t else {}),
                            **({'mode': by_id[t['mode']]} if 'mode' in t else {}),
@@ -439,7 +448,20 @@ def generate(folder):
                '        public static readonly ParamDef[] Table =', '        {']
     for p in params:
         engine.append('            ' + table_entry(p) + ',')
-    engine += ['        };', '    }']
+    engine += ['        };']
+    if spec['tap_params']:
+        engine += ['', '        /// <summary>The stateful track parameters, one set per track (a tap): the table of each track\'s values, in declaration order.</summary>',
+                   '        public static readonly ParamDef[] Taps =', '        {']
+        for p in spec['tap_params']:
+            engine.append('            ' + table_entry(p, 'TapP') + ',')
+        engine += ['        };']
+    engine += ['    }']
+    if spec['tap_params']:
+        engine += ['', '    /// <summary>Indices into <see cref="Params.Taps"/> (the order ReBuzz shows and saves a track\'s parameters in).</summary>',
+                   '    internal static class TapP', '    {']
+        for i, p in enumerate(spec['tap_params']):
+            engine.append(f"        public const int {p['id']} = {i};")
+        engine += [f"        public const int Count = {len(spec['tap_params'])};", '    }']
     if spec['track_params']:
         engine += ['', '    /// <summary>Track parameters after Note and Velocity, in declaration order (OnTrackParameter).</summary>',
                    '    internal static class TP', '    {']
@@ -455,7 +477,7 @@ def generate(folder):
                        f"MinValue = {p['min']}, MaxValue = {p['max']}, DefValue = {p['def']})]")
         machine.append(f"        public int {p['id']} {{ get => Values[P.{p['id']}]; set => Values.Set(P.{p['id']}, value); }}")
         machine.append('')
-    if spec['tracks'] > 0:
+    if spec['tracks'] > 0 and not spec['nonotes']:
         machine += [
             '        [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track\'s note)")]',
             '        public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);',
@@ -472,6 +494,10 @@ def generate(folder):
                 machine += [f"        [ParameterDecl(Name = {cs_string(t['name'])}, IsStateless = true, MinValue = {t['min']}, MaxValue = {t['max']}, "
                             f"Description = {cs_string(t['desc'])})]",
                             f"        public void Set{t['id']}(int value, int track) => OnTrackParameter(TP.{t['id']}, track, value);", '']
+    for t in spec['tap_params']:
+        machine += [f"        [ParameterDecl(Name = {cs_string(t['name'])}, Description = {cs_string(t['desc'])}, "
+                    f"MinValue = {t['min']}, MaxValue = {t['max']}, DefValue = {t['def']})]",
+                    f"        public void Set{t['id']}(int value, int track) => OnTapParameter(TapP.{t['id']}, track, value);", '']
     if machine[-1] == '':
         machine.pop()
     machine += ['    }', '}', '']

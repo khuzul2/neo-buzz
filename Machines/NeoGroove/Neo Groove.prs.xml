@@ -1,0 +1,155 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<PresetDictionary>
+  <Item Key="Swing — Light Swing">
+    <Preset Machine="Neo Groove">
+      <Parameters>
+        <Parameter Name="Source" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Groove" Group="1" Index="1" Track="0" Value="1" />
+        <Parameter Name="Wave" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Grid from" Group="1" Index="3" Track="0" Value="0" />
+        <Parameter Name="Grid" Group="1" Index="4" Track="0" Value="1" />
+        <Parameter Name="Feel" Group="1" Index="5" Track="0" Value="0" />
+        <Parameter Name="Bars" Group="1" Index="6" Track="0" Value="0" />
+        <Parameter Name="Timing" Group="1" Index="7" Track="0" Value="100" />
+        <Parameter Name="Velocity" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Length" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Lookahead" Group="1" Index="10" Track="0" Value="20" />
+      </Parameters>
+      <Attributes />
+      <Comment>Every second sixteenth leans back by a sixth of a step (a 58 % swing) and is a little softer, the beats a little firmer: a gentle lilt on a straight hat line.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Swing — Heavy Shuffle">
+    <Preset Machine="Neo Groove">
+      <Parameters>
+        <Parameter Name="Source" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Groove" Group="1" Index="1" Track="0" Value="3" />
+        <Parameter Name="Wave" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Grid from" Group="1" Index="3" Track="0" Value="0" />
+        <Parameter Name="Grid" Group="1" Index="4" Track="0" Value="1" />
+        <Parameter Name="Feel" Group="1" Index="5" Track="0" Value="0" />
+        <Parameter Name="Bars" Group="1" Index="6" Track="0" Value="0" />
+        <Parameter Name="Timing" Group="1" Index="7" Track="0" Value="100" />
+        <Parameter Name="Velocity" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Length" Group="1" Index="9" Track="0" Value="1" />
+        <Parameter Name="Lookahead" Group="1" Index="10" Track="0" Value="20" />
+      </Parameters>
+      <Attributes />
+      <Comment>The offbeat sixteenths fall two fifths of a step late and a few decibels softer, and each note's end follows the groove too: a dragging shuffle, the off notes nearly triplets.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Feel — Laid Back">
+    <Preset Machine="Neo Groove">
+      <Parameters>
+        <Parameter Name="Source" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Groove" Group="1" Index="1" Track="0" Value="4" />
+        <Parameter Name="Wave" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Grid from" Group="1" Index="3" Track="0" Value="0" />
+        <Parameter Name="Grid" Group="1" Index="4" Track="0" Value="1" />
+        <Parameter Name="Feel" Group="1" Index="5" Track="0" Value="0" />
+        <Parameter Name="Bars" Group="1" Index="6" Track="0" Value="0" />
+        <Parameter Name="Timing" Group="1" Index="7" Track="0" Value="100" />
+        <Parameter Name="Velocity" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Length" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Lookahead" Group="1" Index="10" Track="0" Value="20" />
+      </Parameters>
+      <Attributes />
+      <Comment>Every note sits a fifth of a step behind the beat and the backbeats a little further, with the beats softer: the whole line leans back like a drummer behind the click.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Feel — Pushed">
+    <Preset Machine="Neo Groove">
+      <Parameters>
+        <Parameter Name="Source" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Groove" Group="1" Index="1" Track="0" Value="5" />
+        <Parameter Name="Wave" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Grid from" Group="1" Index="3" Track="0" Value="0" />
+        <Parameter Name="Grid" Group="1" Index="4" Track="0" Value="1" />
+        <Parameter Name="Feel" Group="1" Index="5" Track="0" Value="0" />
+        <Parameter Name="Bars" Group="1" Index="6" Track="0" Value="0" />
+        <Parameter Name="Timing" Group="1" Index="7" Track="0" Value="100" />
+        <Parameter Name="Velocity" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Length" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Lookahead" Group="1" Index="10" Track="0" Value="30" />
+      </Parameters>
+      <Attributes />
+      <Comment>The offbeat sixteenths run ahead of the grid and the first beat of each bar hits hardest: a driving, rushing line (the lookahead is 30 ms so the early notes have room).</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Triplet — Triplet Roll">
+    <Preset Machine="Neo Groove">
+      <Parameters>
+        <Parameter Name="Source" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Groove" Group="1" Index="1" Track="0" Value="6" />
+        <Parameter Name="Wave" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Grid from" Group="1" Index="3" Track="0" Value="0" />
+        <Parameter Name="Grid" Group="1" Index="4" Track="0" Value="1" />
+        <Parameter Name="Feel" Group="1" Index="5" Track="0" Value="1" />
+        <Parameter Name="Bars" Group="1" Index="6" Track="0" Value="0" />
+        <Parameter Name="Timing" Group="1" Index="7" Track="0" Value="100" />
+        <Parameter Name="Velocity" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Length" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Lookahead" Group="1" Index="10" Track="0" Value="20" />
+      </Parameters>
+      <Attributes />
+      <Comment>Straight sixteenths are pulled onto sixteenth triplets, the first of each three accented and the others softer: the line rolls in threes against the grid.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Accent — Backbeat Accent">
+    <Preset Machine="Neo Groove">
+      <Parameters>
+        <Parameter Name="Source" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Groove" Group="1" Index="1" Track="0" Value="7" />
+        <Parameter Name="Wave" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Grid from" Group="1" Index="3" Track="0" Value="0" />
+        <Parameter Name="Grid" Group="1" Index="4" Track="0" Value="1" />
+        <Parameter Name="Feel" Group="1" Index="5" Track="0" Value="0" />
+        <Parameter Name="Bars" Group="1" Index="6" Track="0" Value="0" />
+        <Parameter Name="Timing" Group="1" Index="7" Track="0" Value="0" />
+        <Parameter Name="Velocity" Group="1" Index="8" Track="0" Value="120" />
+        <Parameter Name="Length" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Lookahead" Group="1" Index="10" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>No timing change: the second and fourth beat are hit hard, the first firmly, and the offbeat sixteenths softly: a velocity shape that makes a flat line breathe.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Feel — Dragged Offbeats">
+    <Preset Machine="Neo Groove">
+      <Parameters>
+        <Parameter Name="Source" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Groove" Group="1" Index="1" Track="0" Value="8" />
+        <Parameter Name="Wave" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Grid from" Group="1" Index="3" Track="0" Value="0" />
+        <Parameter Name="Grid" Group="1" Index="4" Track="0" Value="1" />
+        <Parameter Name="Feel" Group="1" Index="5" Track="0" Value="0" />
+        <Parameter Name="Bars" Group="1" Index="6" Track="0" Value="0" />
+        <Parameter Name="Timing" Group="1" Index="7" Track="0" Value="100" />
+        <Parameter Name="Velocity" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Length" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Lookahead" Group="1" Index="10" Track="0" Value="20" />
+      </Parameters>
+      <Attributes />
+      <Comment>The offbeat sixteenths fall a quarter of a step late and 4 dB soft while the beats stay put: a lazy, dragging off note between firm beats.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Feel — Rushing Sixteenths">
+    <Preset Machine="Neo Groove">
+      <Parameters>
+        <Parameter Name="Source" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Groove" Group="1" Index="1" Track="0" Value="9" />
+        <Parameter Name="Wave" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Grid from" Group="1" Index="3" Track="0" Value="0" />
+        <Parameter Name="Grid" Group="1" Index="4" Track="0" Value="1" />
+        <Parameter Name="Feel" Group="1" Index="5" Track="0" Value="0" />
+        <Parameter Name="Bars" Group="1" Index="6" Track="0" Value="0" />
+        <Parameter Name="Timing" Group="1" Index="7" Track="0" Value="100" />
+        <Parameter Name="Velocity" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Length" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Lookahead" Group="1" Index="10" Track="0" Value="30" />
+      </Parameters>
+      <Attributes />
+      <Comment>Each sixteenth of a beat comes a little earlier than the one before it, so the four notes crowd toward the next beat: a nervous, rushing push (the lookahead is 30 ms).</Comment>
+    </Preset>
+  </Item>
+</PresetDictionary>

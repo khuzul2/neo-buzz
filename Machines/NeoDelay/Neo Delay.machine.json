@@ -12,8 +12,150 @@
   "stereo-width"
  ],
  "use_for": "Tempo-synced or free stereo delay: ping-pong, dub and tape-style echoes.",
- "tracks": 0,
- "track_parameters": [],
+ "tracks": 8,
+ "track_parameters": [
+  {
+   "index": 0,
+   "id": "TapSync",
+   "name": "Tap sync",
+   "group": "Taps",
+   "min": 0,
+   "max": 10,
+   "default": 4,
+   "kind": "enum",
+   "choices": [
+    "Free",
+    "1/64",
+    "1/32",
+    "1/16",
+    "1/8",
+    "1/4",
+    "1/2",
+    "1 bar",
+    "2 bars",
+    "4 bars",
+    "8 bars"
+   ],
+   "description": "This tap's delay as a note value of the song's tempo (Tap feel makes it dotted or triplet); Free: Tap time in ms",
+   "how": "Locks this tap's delay to a note length of the song tempo, or leaves it free in milliseconds.",
+   "sound": "Synced taps fall on the grid of the song; free ones drift against it."
+  },
+  {
+   "index": 1,
+   "id": "TapFeel",
+   "name": "Tap feel",
+   "group": "Taps",
+   "min": 0,
+   "max": 3,
+   "default": 1,
+   "kind": "enum",
+   "choices": [
+    "Straight",
+    "Dotted",
+    "Triplet",
+    "Quintuplet"
+   ],
+   "description": "With Tap sync: the note value straight, dotted (x 1.5), triplet (x 2/3) or quintuplet (x 4/5)",
+   "how": "Makes this tap's synced note straight, dotted, triplet or quintuplet.",
+   "sound": "Dotted and triplet taps give skipping and rolling patterns of repeats."
+  },
+  {
+   "index": 2,
+   "id": "TapTime",
+   "name": "Tap time",
+   "group": "Taps",
+   "min": 0,
+   "max": 10000,
+   "default": 6959,
+   "kind": "time",
+   "a": 0.001,
+   "b": 5.0,
+   "unit": "s",
+   "description": "This tap's delay when Tap sync is Free, 1 ms - 5 s",
+   "how": "Sets this tap's delay from 1 ms to 5 s when Tap sync is Free.",
+   "sound": "Short times double or slap the sound, longer ones give separate echoes."
+  },
+  {
+   "index": 3,
+   "id": "TapLevel",
+   "name": "Tap level",
+   "group": "Taps",
+   "min": 0,
+   "max": 120,
+   "default": 108,
+   "kind": "db",
+   "a": -60.0,
+   "b": 0.0,
+   "flag": true,
+   "unit": "dB",
+   "description": "This tap's level, -60 to 0 dB; at the bottom it is off",
+   "how": "Sets how loud this tap's echoes are, from off up to 0 dB.",
+   "sound": "Quieter taps sit behind the main delay; louder ones lead."
+  },
+  {
+   "index": 4,
+   "id": "TapPan",
+   "name": "Tap pan",
+   "group": "Taps",
+   "min": 0,
+   "max": 200,
+   "default": 100,
+   "kind": "bipolar",
+   "unit": "%",
+   "description": "This tap's place in the stereo picture, -100 % (left) to +100 % (right)",
+   "how": "Places this tap's echoes from left to right.",
+   "sound": "Taps panned apart spread the repeats across the picture."
+  },
+  {
+   "index": 5,
+   "id": "TapFeedback",
+   "name": "Tap feedback",
+   "group": "Taps",
+   "min": 0,
+   "max": 95,
+   "default": 0,
+   "kind": "linear",
+   "a": 0.0,
+   "b": 95.0,
+   "unit": "%",
+   "description": "How much of this tap's echo returns into its own line, 0-95 % (it cannot run away)",
+   "how": "Sets how much of this tap's echo feeds back into the same tap, up to 95 percent.",
+   "sound": "Higher values give this tap a longer tail of repeats."
+  },
+  {
+   "index": 6,
+   "id": "TapTone",
+   "name": "Tap tone",
+   "group": "Taps",
+   "min": 0,
+   "max": 200,
+   "default": 200,
+   "kind": "freq",
+   "a": 200.0,
+   "b": 20000.0,
+   "unit": "Hz",
+   "description": "Low-pass in this tap's loop, 200 Hz - 20 kHz; at the top it is open",
+   "how": "Rolls off high frequencies of this tap's echoes in its loop.",
+   "sound": "Lowering it makes each repeat of this tap darker than the last."
+  },
+  {
+   "index": 7,
+   "id": "TapOn",
+   "name": "Tap on",
+   "group": "Taps",
+   "min": 0,
+   "max": 1,
+   "default": 1,
+   "kind": "switch",
+   "choices": [
+    "Off",
+    "On"
+   ],
+   "description": "This tap on or off",
+   "how": "Switches this tap on or off, with a short fade.",
+   "sound": "Off silences this tap and its tail."
+  }
+ ],
  "parameters": [
   {
    "index": 0,
@@ -322,6 +464,12 @@
    "division": "Sync",
    "feel": "Feel",
    "rate": "Time",
+   "unit": "time"
+  },
+  {
+   "division": "Tap sync",
+   "feel": "Tap feel",
+   "rate": "Tap time",
    "unit": "time"
   }
  ]

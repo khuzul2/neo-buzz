@@ -108,6 +108,14 @@ namespace BuzzGUI.Common.Presets
 
         public string Comment { get; set; }
 
+        /// <summary>
+        /// Fork (Neo Delay's taps): how many tracks the machine had when this preset was saved, for a machine whose track count the preset
+        /// is part of (a Neo machine with MinTracks &lt; MaxTracks: its tracks are taps, not notes). Apply sets the machine's track count
+        /// to it. -1 (not written): a preset of any other machine, or one saved before, leaves the track count alone.
+        /// </summary>
+        [XmlAttribute, System.ComponentModel.DefaultValue(-1)]
+        public int Tracks = -1;
+
         public byte[] Data { get; set; }
 
         public Preset() { }
@@ -115,6 +123,7 @@ namespace BuzzGUI.Common.Presets
         public Preset(IMachine machine, bool defvalue, bool includedata)
         {
             Machine = machine.DLL.Name;
+            if (HasTrackCountInPreset(machine)) Tracks = machine.TrackCount;
 
             Parameters = new List<Parameter>();
             var keys = KeysOf(machine);
@@ -320,8 +329,20 @@ namespace BuzzGUI.Common.Presets
 
         bool AreParameterNamesUnique { get { return Parameters.Select(p => p.Name).Distinct().Count() == Parameters.Count(); } }
 
+        /// <summary>Fork: a versioned (Neo) machine whose track count can change (Neo Delay's taps) keeps its track count in its presets.</summary>
+        static bool HasTrackCountInPreset(IMachine machine)
+        {
+            try { return machine.ManagedMachine is IVersionedMachine && machine.DLL.Info.MinTracks < machine.DLL.Info.MaxTracks; }
+            catch (Exception) { return false; }
+        }
+
         public void Apply(IMachine machine, bool setdata)
         {
+            if (Tracks >= 0 && HasTrackCountInPreset(machine))
+            {
+                int want = Math.Clamp(Tracks, machine.DLL.Info.MinTracks, machine.DLL.Info.MaxTracks);
+                if (machine.TrackCount != want) machine.TrackCount = want;
+            }
             if (AreParameterNamesUnique && machine.AreParameterNamesUnique())
             {
                 foreach (var p in machine.AllNonInputStateParametersAndTracks())

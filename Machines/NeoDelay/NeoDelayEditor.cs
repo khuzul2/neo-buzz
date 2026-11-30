@@ -67,13 +67,72 @@ namespace NeoBuzz.Delay
                 Layout.Gap(4),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 214));
 
-            return Layout.Row(
+            var main = Layout.Row(
                 new Section("Time", AccentColor, time),
                 new Section("Echoes", AccentColor, echoes),
                 new Section("Loop", AccentColor, loop),
                 new Section("Duck", AccentColor, duck),
                 new Section("Output", AccentColor, output));
+#if AVALONIA
+            return WithTaps(ctx, main);
+#else
+            return main;
+#endif
         }
+
+#if AVALONIA
+        /// <summary>The page last shown (0 Main, 1 Taps), kept while the studio runs.</summary>
+        static int lastPage;
+
+        // EXT2: a Main | Taps switch in the header (after the title: the header keeps its height) and the Taps page over the same area as the
+        // Main page, so the window keeps today's size whichever page shows. Without tracks to show (a plug-in host), only the Main page.
+        UIElement WithTaps(EditorContext ctx, UIElement main)
+        {
+            var machine = ctx.Machine;
+            if (machine == null || Presets?.Parent is not Avalonia.Controls.DockPanel header) return main;
+            var groups = machine.ParameterGroups;
+            if (groups.Count < 3 || groups[2].Parameters.Count < TapP.Count) return main;
+
+            var taps = new TapsPage(machine, ctx, AccentColor, RightColor, 1040) { IsVisible = false, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
+            var host = new Avalonia.Controls.Grid
+            {
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+                ClipToBounds = true,
+            };
+            host.Children.Add(main);
+            host.Children.Add(taps);
+            var tabs = new TapTabs(AccentColor, 0) { Margin = new Avalonia.Thickness(20, 0, 0, 0) };
+            Avalonia.Controls.DockPanel.SetDock(tabs, Avalonia.Controls.Dock.Left);
+            header.Children.Insert(1, tabs);
+            void Show(int page)
+            {
+                lastPage = page;
+                main.IsVisible = page == 0;
+                taps.IsVisible = page == 1;
+                if (page == 1) taps.Poll();
+            }
+            tabs.SelectedChanged += Show;
+            // The host takes the Main page's size once it has one, so hiding it does not shrink the window; then the page last shown comes back.
+            EventHandler fix = null;
+            fix = (s, e) =>
+            {
+                if (main.Bounds.Width <= 0 || main.Bounds.Height <= 0) return;
+                main.LayoutUpdated -= fix;
+                host.Width = main.Bounds.Width;
+                host.Height = main.Bounds.Height;
+                if (lastPage == 1) tabs.Selected = 1;
+            };
+            main.LayoutUpdated += fix;
+            Pages = new EditorPages(tabs, taps, host);
+            return host;
+        }
+
+        /// <summary>The Main | Taps switch, the Taps page and what holds them (tests).</summary>
+        internal EditorPages Pages { get; private set; }
+
+        internal sealed record EditorPages(TapTabs Tabs, TapsPage Taps, Avalonia.Controls.Grid Host);
+#endif
 
         void DrawEchoes(INeoCanvas g, NeoRect r, EditorContext ctx, NeoDelayMachine machine)
         {

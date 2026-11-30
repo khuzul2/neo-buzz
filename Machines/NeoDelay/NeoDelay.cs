@@ -9,11 +9,12 @@ using System.Collections.Generic;
 using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Dsp;
 using NeoBuzz.Machine;
 
 namespace NeoBuzz.Delay
 {
-    [MachineDecl(Name = "Neo Delay", ShortName = "Delay", Author = "neo-buzz", MaxTracks = 0, InputCount = 1, OutputCount = 1)]
+    [MachineDecl(Name = "Neo Delay", ShortName = "Delay", Author = "neo-buzz", MinTracks = 0, MaxTracks = TapBank.MaxTaps, InputCount = 1, OutputCount = 1)]
     public partial class NeoDelayMachine : NeoMachineBase, IBuzzMachine
     {
         readonly float[] left = new float[DelayEngine.MaxBlock], right = new float[DelayEngine.MaxBlock];
@@ -28,6 +29,49 @@ namespace NeoBuzz.Delay
 
         internal DelayEngine Engine { get; }
 
+        internal override StateMigrations Migrations => DelayEngine.Migrations;
+
+        /// <summary>A tap's parameter set by ReBuzz's tick (the generated track parameters): the tap is the track.</summary>
+        void OnTapParameter(int index, int track, int value)
+        {
+            if ((uint)track < TapBank.MaxTaps) Engine.Taps.Values(track).Set(index, value);
+        }
+
+        IParameter[] tapParameters;
+
+        // Each block, every live track's tap values are read from the machine (8 tracks x 8 values: cheap), not taken from the host's
+        // per-parameter change list, which keeps only one track's change when several tracks change the same parameter in one tick.
+        void ReadTaps()
+        {
+            var machine = host?.Machine;
+            if (machine == null) return;   // not hosted (tests): the engine's own taps stand
+            int tracks = 0;
+            try
+            {
+                tracks = Math.Clamp(machine.TrackCount, 0, TapBank.MaxTaps);
+                if (tracks > 0)
+                {
+                    if (tapParameters == null)
+                    {
+                        var list = new List<IParameter>();
+                        foreach (var p in machine.ParameterGroups[2].Parameters) list.Add(p);
+                        tapParameters = list.ToArray();
+                    }
+                    for (int t = 0; t < tracks; t++)
+                    {
+                        var values = Engine.Taps.Values(t);
+                        for (int k = 0; k < tapParameters.Length && k < TapP.Count; k++)
+                            values.Set(k, tapParameters[k].GetValue(t));
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                tracks = Engine.Taps.Count;
+            }
+            Engine.Taps.SetCount(tracks);
+        }
+
         public bool Work(Sample[] output, Sample[] input, int n, WorkModes mode)
         {
             if (SampleRate != rate)
@@ -37,6 +81,7 @@ namespace NeoBuzz.Delay
             }
             n = Math.Min(n, DelayEngine.MaxBlock);
             Engine.Tempo = BeatsPerMinute;
+            ReadTaps();
             bool hasInput = (mode & WorkModes.WM_READ) != 0 && input != null && HasSignal(input, n);
             if (hasInput) Split(input, left, right, n);
             else
