@@ -36,10 +36,10 @@
 
 | # | Decision | Options | Recommended | Decided |
 |---|---|---|---|---|
-| D1 | What a clip is | **A** a placed pattern, shared (Buzz, FL Studio, Renoise aliases, today's session), with Make unique · **B** arrangement-owned note clips (Live, Bitwig) · **C** each placement gets its own pattern, made automatically | **A** | **A1** |
+| D1 | What a clip is | **A** a placed pattern, shared (Buzz, a pattern-based DAW, a tracker DAW aliases, today's session), with Make unique · **B** arrangement-owned note clips (Live, a second clip-launcher DAW) · **C** each placement gets its own pattern, made automatically | **A** | **A1** |
 | D2 | Where piano-roll notes live, and how the tracker sees them | **A** two stores, moved by hand (today) · **B** the MIDI column is the store, and the tracker shows it as computed note lanes · **C** the tracker's note lanes are the store, and the piano roll writes them on each edit | **B** | **B** |
 | D3 | Notes for machines that don't take MIDI (classic Buzz generators) | **A** the piano roll edits their Note columns with tracker rules (voices ≤ tracks) · **B** the engine plays MIDI-column notes onto their Note and velocity parameters (one store for every machine) · **C** no piano roll for them | **A**; B only if the song census shows heavy use | **A** |
-| D4 | Song-level automation | **A** per pattern only (Renoise) · **B** automation clips on an automation lane of the machine (FL Studio; Buzz's second sequence) · **C** a new song-level curve store (Live, Bitwig) | **B** | **B** |
+| D4 | Song-level automation | **A** per pattern only (a tracker DAW) · **B** automation clips on an automation lane of the machine (a pattern-based DAW; Buzz's second sequence) · **C** a new song-level curve store (Live, a second clip-launcher DAW) | **B** | **B** |
 | D5 | When, and on which UI | **A** AR0 now; views in the studio only: AR1–AR2 after P3's exit, beside plugin-host H1; AR3–AR5 before P4 · **B** everything after P4 · **C** also build the views on WPF | **A** | **A** |
 
 ## 2. What exists
@@ -103,11 +103,11 @@
 
 | DAW | Model | What we take |
 |---|---|---|
-| FL Studio | Patterns hold notes and automation; pattern clips in the playlist; a piano roll per channel per pattern; automation clips | The closest analogue: shared patterns placed as clips; automation clips |
-| Renoise | Pattern sequence and matrix; aliases are linked copies; automation is per pattern, as envelopes | Tracker first; per-pattern automation; aliases ≈ Buzz's shared patterns |
-| Ableton Live | Session and arrangement over one device chain per track; arrangement clips are independent; Back to Arrangement; take lanes and comping | Back to Arrangement (have it); take lanes |
-| Bitwig | Arranger and launcher on the same tracks, with "completely separate data"; one is active per track; clips copy between them | The per-track override (have it) |
-| Jeskola Buzz, ReBuzz | Patterns per machine; sequence tracks per machine (several allowed); pattern editor machines (PatternXP, Jeskola Pianoroll) | Several sequences per machine become lanes |
+| A pattern-based DAW | Patterns hold notes and automation; pattern clips in the playlist; a piano roll per channel per pattern; automation clips | The closest analogue: shared patterns placed as clips; automation clips |
+| A tracker DAW | Pattern sequence and matrix; aliases are linked copies; automation is per pattern, as envelopes | Tracker first; per-pattern automation; aliases ≈ Buzz's shared patterns |
+| A clip-launcher DAW | Session and arrangement over one device chain per track; arrangement clips are independent; Back to Arrangement; take lanes and comping | Back to Arrangement (have it); take lanes |
+| A second clip-launcher DAW | Arranger and launcher on the same tracks, with "completely separate data"; one is active per track; clips copy between them | The per-track override (have it) |
+| Classic Buzz, ReBuzz | Patterns per machine; sequence tracks per machine (several allowed); pattern editor machines (PatternXP, classic Pianoroll) | Several sequences per machine become lanes |
 
 ## 3. The model
 
@@ -125,7 +125,7 @@
 
 **Decided: A1** (2026-11-03). A, with the copy gesture most DAWs use:
 - A copy-drag (Ctrl on Windows and Linux, Cmd on macOS) makes an **independent copy**: a new pattern (*Make unique* at the drop), named after the original ("Bass 2").
-- An Alt/Option-drag makes a **linked copy**: another placement of the same pattern, as Buzz and FL Studio do.
+- An Alt/Option-drag makes a **linked copy**: another placement of the same pattern, as Buzz and a pattern-based DAW do.
 - The repeats of a looped clip are always the same pattern. Paste follows the copy-drag (independent); *Paste linked* is beside it.
 - Both are the same data: the default can become a preference later (A2 was the linked default).
 
@@ -187,9 +187,9 @@ Today automation lives in two places:
 
 | Option | How | Against |
 |---|---|---|
-| A Per pattern only (Renoise) | Lanes show the patterns' columns | A sweep longer than a looped clip can't be written |
-| **B Automation clips** (FL Studio; Buzz's second sequence) | Automation-only patterns on an *automation lane*: a sequence of the machine with an automation role | Two patterns can write one parameter |
-| C A song-level curve store (Live, Bitwig) | New data, saved in a subsection | Upstream drops it; a second playback path; the session can't launch it |
+| A Per pattern only (a tracker DAW) | Lanes show the patterns' columns | A sweep longer than a looped clip can't be written |
+| **B Automation clips** (a pattern-based DAW; Buzz's second sequence) | Automation-only patterns on an *automation lane*: a sequence of the machine with an automation role | Two patterns can write one parameter |
+| C A song-level curve store (Live, a second clip-launcher DAW) | New data, saved in a subsection | Upstream drops it; a second playback path; the session can't launch it |
 
 **Recommended: B, with A's view.**
 - Lanes draw state parameters (`ParameterFlags.State`) as curves, and triggers as markers.
@@ -275,8 +275,8 @@ Today automation lives in two places:
 
 | Option | For | Against |
 |---|---|---|
-| A panel in the arrangement | Edits in context, as in Live and Bitwig | – |
-| A toggle in the Pattern tab, beside the tracker | The same pattern, two editors, as in FL Studio | – |
+| A panel in the arrangement | Edits in context, as in Live and a second clip-launcher DAW | – |
+| A toggle in the Pattern tab, beside the tracker | The same pattern, two editors, as in a pattern-based DAW | – |
 | A pattern editor machine (Modern Pianoroll's way) | Buzz's mechanism | A machine has one pattern editor (`IMachine.PatternEditorDLL`), so choosing it takes the tracker away from that machine |
 
 **Recommended:** one control in three hosts: the Session View (as now), the arrangement's panel and the Pattern tab's toggle. Not a pattern editor machine. Modern Pianoroll stays a legacy item for P4 parity (cross-platform.md).
@@ -311,7 +311,7 @@ Today automation lives in two places:
   - Dragging a clip onto a slot gives the slot the pattern (shared).
 - **Slot → arrangement:** dragging a slot onto a lane makes a clip, with the pattern's clip settings as its region (as scene insert does).
 - **One clip in both modes:** the same pattern. A pattern has one play position (0.4.1), and the session clip keeps it, as today. Both views show the shared badge and offer *Make unique*.
-- **Per-track toggle** (Bitwig's): the existing override. The arrangement's track header shows it.
+- **Per-track toggle** (a second clip-launcher DAW's): the existing override. The arrangement's track header shows it.
 
 ## 7. Compatibility
 
@@ -701,7 +701,7 @@ Order (D5 A):
 - Agent: `ReBuzz/Agent/PatternTools.cs`, `ReBuzz.Agent/Model/Theory.cs`.
 
 **Web:**
-- FL Studio, playlist patterns: https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/playlist_patterns.htm
-- Renoise, Pattern Matrix (aliases, muting): https://tutorials.renoise.com/wiki/Pattern_Matrix
-- Bitwig, One DAW, Two Sequencers: https://bitwig.com/userguide/latest/one_daw_two_sequencers
-- Ableton Live 12, Comping (take lanes): https://www.ableton.com/en/live-manual/12/comping/
+- A pattern-based DAW, playlist patterns: https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/playlist_patterns.htm
+- A tracker DAW, Pattern Matrix (aliases, muting): https://tutorials.renoise.com/wiki/Pattern_Matrix
+- A second clip-launcher DAW, One DAW, Two Sequencers: https://bitwig.com/userguide/latest/one_daw_two_sequencers
+- A clip-launcher DAW, Comping (take lanes): https://www.ableton.com/en/live-manual/12/comping/

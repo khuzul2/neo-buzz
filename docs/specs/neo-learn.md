@@ -27,7 +27,7 @@ Controls and Explain text for all 13 machines: [Appendix A](neo-learn-controls.m
 | 5 | Explain sources are **Manual**, **Agent** and **Automation** (patterns, peer machines, MIDI controllers). | NeoBuzz has more writers than "MCP". The agent tools are built in, so there is no external server. |
 | 6 | The Sampler is slim. It plays one sample (Dye's five built-ins, or your WAV) with Start, Tone, Loop, Grit and Room. There are no multisampled instruments and no formant lock. | Those need content we don't have, plus licences, hundreds of MB and research-grade DSP. |
 | 7 | Spectral waited for Dye Essence P5 (built). Its sources are analysed offline, so a note starts within one hop and is not delayed by a 2048-point window. | A live 2048-point FFT adds about 46 ms at 44.1 kHz and smears attacks. |
-| 8 | No trademarked names anywhere: no CZ/DCW, Buchla, Serge, Vactrol, Prophet, and so on. Appendix A is already clean. | House rule. |
+| 8 | No trademarked names anywhere: no synth, effect or maker names of any kind (a maker's model, a circuit's brand). Appendix A is already clean. | House rule. |
 | 9 | The String machine's decay is a time (T60 in seconds) from 0.05 to 20 s, not a loop coefficient. | A coefficient makes decay depend on pitch. |
 | 10 | Every machine is grouped under one of four categories: **Classic, Sample, Shaping, Acoustic**. | It groups methods by how they work, which helps you learn them. |
 
