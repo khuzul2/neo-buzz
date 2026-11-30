@@ -18,7 +18,7 @@ namespace NeoBuzz.Grain
     {
         // Fork (ux-overhaul.md P2a): the Synth identity in the studio, its own colour in the classic app.
         static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.Synth, NeoColor.FromRgb(0x5F, 0xB8, 0x9A));
-        const double D = 44, SourceWidth = 520, SourceHeight = 138;
+        const double D = 44, SourceWidth = 546, SourceHeight = 138;
 
         protected override string Title => "Neo Grain";
         protected override NeoColor Accent => AccentColor;
