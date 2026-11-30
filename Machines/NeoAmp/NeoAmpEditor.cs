@@ -1,7 +1,8 @@
 #nullable disable
 // Neo Amp's editor (docs/specs/neo-amp.md §9): Input (channel, Trim, the gate, a level meter), Amp (voicing, Quality, the knobs of the amp),
-// Cabinet (the cabinet, its picture with the mic and the cuts drawn on it, mic position and cuts), Tuner (a switch, the reference and a
-// display: the note, its cents, a needle) and Output. One source for WPF and Avalonia (the Neo editor kit); the pictures draw on the kit's
+// Cabinet (the engine, the cabinet, its picture with the mic and the cuts drawn on it, the cuts), Tuner (a switch, the reference and a
+// display: the note, its cents, a needle) and Output; below them Mic (the first microphone), Mic 2 and Waves (AMP2a). The Circuit engine's
+// controls (distance, angle, type, the second microphone) are dimmed and out of reach on Classic, as the waves' are unless the cabinet is Wave. One source for WPF and Avalonia (the Neo editor kit); the pictures draw on the kit's
 // canvas (INeoCanvas).
 
 using System;
@@ -43,9 +44,58 @@ namespace NeoBuzz.Amp
 
             var picture = new CabinetPicture(ctx, machine);
             var cabinet = Layout.Column(
-                new ParamDropdown(ctx, P.Cabinet, width: 130),
+                Layout.Row(new ParamChoice(ctx, P.EngineKind, "Engine", 62), Layout.Gap(8), new ParamDropdown(ctx, P.Cabinet, width: 130)),
                 picture.View,
-                Layout.Row(new ParamKnob(ctx, P.CabWave), new ParamKnob(ctx, P.MicPos), new ParamKnob(ctx, P.LowCut), new ParamKnob(ctx, P.HighCut)));
+                Layout.Row(new ParamKnob(ctx, P.LowCut), new ParamKnob(ctx, P.HighCut)));
+
+            // The microphones (AMP2a). Position works on both engines (Classic: a tone shelf; Circuit: where the microphone is over the cone);
+            // the rest is the Circuit engine's and is dimmed on Classic, for the cabinet Off and for a wave (a recording has its microphone in it).
+            var micPos = new ParamKnob(ctx, P.MicPos);
+            var micType = new ParamDropdown(ctx, P.MicType, "Type", 130);
+            var micDist = new ParamKnob(ctx, P.MicDist);
+            var micAngle = new ParamKnob(ctx, P.MicAngle);
+            var mic = Layout.Column(micType, Layout.Row(micPos, micDist, micAngle));
+
+            var mic2On = new ParamChoice(ctx, P.Mic2, "Mic 2", 60);
+            var mic2Align = new ParamChoice(ctx, P.Mic2Align, "Align", 60);
+            var mic2Type = new ParamDropdown(ctx, P.Mic2Type, "Type", 130);
+            var mic2Pos = new ParamKnob(ctx, P.Mic2Pos, "Position");
+            var mic2Dist = new ParamKnob(ctx, P.Mic2Dist, "Distance");
+            var mic2Angle = new ParamKnob(ctx, P.Mic2Angle, "Angle");
+            var micBlend = new ParamKnob(ctx, P.MicBlend);
+            var mic2Rest = new UIElement[] { mic2Align, mic2Type, mic2Pos, mic2Dist, mic2Angle, micBlend };
+            var mic2 = Layout.Column(
+                Layout.Row(mic2On, Layout.Gap(8), mic2Align, Layout.Gap(8), mic2Type),
+                Layout.Row(mic2Pos, mic2Dist, mic2Angle, micBlend));
+
+            var wave1 = new ParamKnob(ctx, P.CabWave);
+            var wave2 = new ParamKnob(ctx, P.Wave2);
+            var waveBlend = new ParamKnob(ctx, P.WaveBlend);
+            var waves = Layout.Row(wave1, wave2, waveBlend);
+            var wavesSection = new Section("Waves", AccentColor, waves);
+
+            void Dim(UIElement e, bool on)
+            {
+                e.Opacity = on ? 1 : 0.38;
+                e.IsHitTestVisible = on;
+            }
+            void ShowMics()
+            {
+                bool circuit = ctx.Raw(P.EngineKind) == 1;
+                int cab = ctx.Raw(P.Cabinet);
+                bool builtIn = cab >= AmpCabs.FirstBuiltIn && cab <= AmpCabs.LastBuiltIn;
+                bool circuitMic = circuit && builtIn;
+                Dim(micPos, builtIn || (!circuit && cab == AmpCabs.WaveCab));   // the Classic shelf also shapes a wave
+                Dim(micType, circuitMic);
+                Dim(micDist, circuitMic);
+                Dim(micAngle, circuitMic);
+                Dim(mic2On, circuitMic);
+                bool two = circuitMic && ctx.Raw(P.Mic2) != 0;
+                foreach (var e in mic2Rest) Dim(e, two);
+                Dim(wavesSection, cab == AmpCabs.WaveCab);
+            }
+            ctx.Changed += ShowMics;
+            ShowMics();
 
             var tunerView = new GraphView(210, 150, (g, r) => DrawTuner(g, r, ctx, machine), animate: true);
             ctx.Changed += tunerView.InvalidateVisual;
@@ -62,12 +112,17 @@ namespace NeoBuzz.Amp
                 Layout.Gap(6),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 190));
 
-            return Layout.Row(
-                new Section("Input", AccentColor, input),
-                new Section("Amp", AccentColor, amp),
-                new Section("Cabinet", AccentColor, cabinet),
-                new Section("Tuner", AccentColor, tuner),
-                new Section("Output", AccentColor, output));
+            return Layout.Column(
+                Layout.Row(
+                    new Section("Input", AccentColor, input),
+                    new Section("Amp", AccentColor, amp),
+                    new Section("Cabinet", AccentColor, cabinet),
+                    new Section("Tuner", AccentColor, tuner),
+                    new Section("Output", AccentColor, output)),
+                Layout.Row(
+                    new Section("Microphone", AccentColor, mic),
+                    new Section("Microphone 2", AccentColor, mic2),
+                    wavesSection));
         }
 
         // ---- the tuner
@@ -173,7 +228,9 @@ namespace NeoBuzz.Amp
                 var grid = new NeoStroke(Palette.Grid, 1, false);
                 for (int d = 0; d >= -30; d -= 10) g.Line(plot.Left, Y(d), plot.Right, Y(d), grid);
                 foreach (double f in new[] { 100.0, 1000.0, 10000.0 }) g.Line(X(f), plot.Top, X(f), plot.Bottom, grid);
-                // Mic position and cuts, as the signal gets them (the same shapes the engine uses).
+                // Mic position and cuts, as the signal gets them (the same shapes the engine uses). On Circuit the microphones are in the
+                // response itself: only the cuts are drawn on top.
+                bool classic = built == null || built.Key.Engine == 0;
                 double pos = ctx.Value(P.MicPos) / 100.0;
                 bool lowOn = ctx.Raw(P.LowCut) > Params.Table[P.LowCut].Min, highOn = ctx.Raw(P.HighCut) < Params.Table[P.HighCut].Max;
                 double low = ctx.Value(P.LowCut), high = ctx.Value(P.HighCut);
@@ -183,7 +240,7 @@ namespace NeoBuzz.Amp
                 {
                     double hz = Hz(i);
                     double db = cabOn ? curve[i] : 0.0;
-                    if (cabOn)
+                    if (cabOn && classic)
                     {
                         double shelfDb = 2.5 - 11.0 * pos;
                         double s = 1.0 / (1.0 + Math.Pow(2800.0 / hz, 2.0 * 1.0));
@@ -197,16 +254,13 @@ namespace NeoBuzz.Amp
                 }
                 g.Path(path, NeoFill.None, new NeoStroke(AccentColor, 2));
                 string name = built?.Name ?? (ctx.Raw(P.Cabinet) == AmpCabs.Off ? "Off" : "…");
-                g.Text(name, r.X + 8, r.Y + 3, 11, AccentColor);
+                g.Text(name, r.X + 8, r.Y + 3, 11, AccentColor, maxWidth: r.Width - 90);
                 if (ctx.Raw(P.Cabinet) == AmpCabs.Off) g.Text("the amp direct", r.Right - 8, r.Y + 3, 10, Palette.DimText, align: NeoAlign.Right);
-                string note = status switch
-                {
-                    AmpCabStatus.WaveMissing => $"Wave {ctx.Raw(P.CabWave) + 1} is not in the song: the closed 4x12 plays",
-                    AmpCabStatus.WaveLoading => "Reading the wave…",
-                    AmpCabStatus.Preparing => "Preparing the cabinet…",
-                    _ => null,
-                };
-                if (note != null) g.Text(note, r.X + 8, r.Bottom - 15, 10, status == AmpCabStatus.WaveMissing ? WarnColor : Palette.DimText, maxWidth: r.Width - 12);
+                else g.Text(built == null ? "" : classic ? "Classic" : "Circuit", r.Right - 8, r.Y + 3, 10, Palette.DimText, align: NeoAlign.Right);
+                string note = AmpCabs.WaveNote(status, machine?.Engine.MissingWaves ?? 0, ctx.Raw(P.CabWave) + 1, ctx.Raw(P.Wave2));
+                if (note == null && !classic && ctx.Raw(P.Cabinet) == AmpCabs.WaveCab) note = "A wave is a recording: its microphone is in it";
+                bool warn = status == AmpCabStatus.WaveMissing;
+                if (note != null) g.Text(note, r.X + 8, r.Bottom - 15, 10, warn ? WarnColor : Palette.DimText, maxWidth: r.Width - 12);
                 else g.Text("40 Hz", plot.Left, r.Bottom - 15, 9, Palette.DimText);
                 if (note == null) g.Text("16 kHz", plot.Right, r.Bottom - 15, 9, Palette.DimText, align: NeoAlign.Right);
             }

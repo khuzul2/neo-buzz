@@ -14,7 +14,7 @@ namespace NeoBuzz.MachineTests
         {
             public readonly Dictionary<int, AmpClip> Clips = new();
             public readonly HashSet<int> Loading = new();
-            public int Wanted;
+            public int Wanted, WantedSecond;
             int versions;
 
             public AmpWaveState State(int slot) => Clips.ContainsKey(slot) ? AmpWaveState.Ready : Loading.Contains(slot) ? AmpWaveState.Loading : AmpWaveState.Missing;
@@ -23,12 +23,16 @@ namespace NeoBuzz.MachineTests
 
             public void Want(int slot) => Wanted = slot;
 
+            public void WantSecond(int slot) => WantedSecond = slot;
+
             public void Put(int slot, string name, float[] left, float[] right, int rate = Rate) => Clips[slot] = new AmpClip(name, left, right, rate, ++versions);
         }
 
+        /// <summary>Values at the defaults, but on the Classic engine (the tests of AMP1 are about it; a test of the Circuit engine says so).</summary>
         public static ParamValues Values(Action<ParamValues> setup = null)
         {
             var v = new ParamValues(Params.Table);
+            v.Set(P.EngineKind, 0);
             setup?.Invoke(v);
             return v;
         }

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Built (AMP1, issue #197): engine, editor, 8 presets, agent guide, gates in `NeoBuzz.MachineTests/NeoAmpTests.cs`, listening-pack generator `NeoAmpPack.cs`. The sound is for the user to approve. |
-| Branch | `machines/neo-amp-amp1` |
-| Code | `Machines/NeoAmp/` (`NeoAmp.cs`, `NeoAmpEditor.cs`, `AmpWaves.cs`, `Params.def`, `Presets.txt`, `Engine/AmpEngine.cs`, `Engine/AmpCore.cs`, `Engine/AmpVoicings.cs`, `Engine/AmpTone.cs`, `Engine/AmpCabs.cs`, `Engine/AmpTuner.cs`), the two flavours in `Machines/Portable/NeoAmp/` and `Machines/Studio/NeoAmp/`. |
+| Status | Built (AMP1, issue #197): engine, editor, 8 presets, agent guide, gates in `NeoBuzz.MachineTests/NeoAmpTests.cs`, listening-pack generator `NeoAmpPack.cs`. Reworked in three phases on one branch (issue #231): **AMP2a built** (the Engine switch, the physical cabinet and mic generator, a second mic, two waves: §17); phases b (per-sample stages, power stage) and c (tone stacks, re-voiced presets) are not started. The sound is for the user to approve. |
+| Branch | `machines/neo-amp-amp1`; the rework: `machines/neo-amp-amp2` |
+| Code | `Machines/NeoAmp/` (`NeoAmp.cs`, `NeoAmpEditor.cs`, `AmpWaves.cs`, `Params.def`, `Presets.txt`, `Engine/AmpEngine.cs`, `Engine/AmpCore.cs`, `Engine/AmpVoicings.cs`, `Engine/AmpTone.cs`, `Engine/AmpCabs.cs`, `Engine/AmpCircuit.cs`, `Engine/AmpMigrations.cs`, `Engine/AmpTuner.cs`), the two flavours in `Machines/Portable/NeoAmp/` and `Machines/Studio/NeoAmp/`. |
 | Builds on | `FastOversampler`, `StereoConvolver` (the shared zero-latency partitioned convolver), `PitchTracker`, `FxStage` (Mix and Amount), `Biquad`, `DcBlocker`, `SmoothRamp`, `Fft`, `PortableMath`, `LevelMeter`, the Neo machine framework (`docs/specs/machines.md`) |
 | Clean room | Everything is our own DSP from the published literature in §14. No impulse response, capture, parameter table or preset of another amp, cabinet or product is used, stored or downloaded; the cabinets are made by code, a wave is the user's own. The tone stack's network and values were found by our own numeric search and checked against our own solver of its equations. No code or source of any other amp model was opened. |
 
@@ -16,7 +16,7 @@ Signal path: **Input** (Left, Right or both summed) → **Trim** → *tuner read
 
 Controls (the order is the state's order; a new one is only ever appended): `Input`, `Trim` (-24 to +24 dB), `Gate` (-80 to -20 dB; the lowest is off), `Gate release` (10 to 500 ms), `Voicing`, `Gain` (0 to 40 dB), `Bass`, `Mid`, `Treble`, `Sag`, `Presence`, `Resonance`, `Master`, `Quality` (2x, 4x, 8x), `Cabinet`, `Wave` (slot 1 to 200), `Mic position`, `Low cut` (20 to 400 Hz; the lowest is off), `High cut` (2 to 20 kHz; the highest is off), `Tuner`, `Reference` (A4 = 415 to 466 Hz), `Output` (-24 to +24 dB), `Mix`, `Amount` (0 to 200 %).
 
-State: versioned, version 0 (`Layouts/state-layouts.txt`). `Wave` is a slot number: **the song saves the wave, the machine saves only its slot**.
+State: versioned, version 1 (`Layouts/state-layouts.txt`; version 0 had the 24 controls above, AMP2a appended 13, §17). `Wave` is a slot number: **the song saves the wave, the machine saves only its slot**.
 
 ## 2. The voicings
 
@@ -148,3 +148,72 @@ The tests need a string and no third-party audio: `AmpSources.Pluck` is a Karplu
 - The tuner follows one note: a chord shows what the tracker settles on, or nothing. Below 30 Hz and above 2 kHz it does not read.
 - The wet delay at 1 kHz is the reported latency only for the clean voicings; a heavy voicing's tone stack has group delay of its own (negative and positive around its mid dip).
 - A wave is used as it is (summed to mono, up to 250 ms): a long room recording is cut.
+
+## 17. AMP2a: the Engine switch, the physical cabinet and mic, two waves
+
+Issue #231. Everything here is appended: the 13 new controls sit after `Amount` (37 in all), and the state is **version 1** (`NeoBuzz.Amp 1 37`; the migration adds `Engine` = Classic to a version 0 song).
+
+### The Engine switch
+
+`Engine` is **Classic** or **Circuit**. Classic is the engine of §2 to §13 with its designed cabinets, mic shelf and cuts, untouched. A song, preset, clip or MIDI map saved before AMP2a loads as Classic and renders **bit for bit** what origin/main rendered (39 renders hashed in `NeoAmpUnchangedTests.cs`: every voicing, quality and cabinet, three mic positions, the cuts, three wave cases, Mix and Amount, the gate, odd blocks, the tuner, and the 8 factory presets; plus an old song through the migration). A new instance starts on **Circuit**. The factory presets stay on Classic until phase c. In this phase Circuit uses today's preamp, tone stack and power stage; only the cabinet and mic are new, and they replace the Classic mic shelf, which crossfades away with the cabinet. Changing `Engine` crossfades over 30 ms like a cabinet change. Growing a parameter's range would move the fractions stored of it, so none was grown: only appended.
+
+One consequence of `Preset.Apply` is that a user preset saved before AMP2a, which names no `Engine`, sets it to its default (Circuit), so it plays on the new cabinet. A factory preset names `Engine = Classic`.
+
+### The Circuit cabinets
+
+The same six names, each generated by `AmpCircuit.cs` from a physical description and not from designed curves. The impulse response is still the minimum phase one of the magnitude (real cepstrum, 8192 grid at 48 kHz), levelled by pink noise between 100 Hz and 5 kHz, built off the audio thread, at most 50 ms **plus the mic's time of flight** (`distance / c`, c = 343 m/s).
+
+- **Speaker in its box.** Driver radius `a`, free-air resonance `fs`, `Qts` and the box compliance ratio `alpha`. A closed box is a second-order high-pass with `fc = fs sqrt(1 + alpha)` and `Qtc = Qts sqrt(1 + alpha)` (Small). An open back adds the dipole's low-end cancellation, a first-order `x / sqrt(1 + x^2)` with `x` set by the baffle size. The voice coil's inductance is a one-pole low-pass and the cone's own roll-off a second-order low-pass.
+- **Breakup modes.** Each driver has three to four modes (frequency, Q, level in dB) after Frankort's vibration patterns of cones, as peaking sections; the first mode is also where the piston model ends (the off-axis gate holds up to it). The effective radiating radius falls above the first mode (the cone's centre decouples).
+- **Several drivers.** A 2x12, 4x12, 4x10 or 8x10 adds the neighbouring drivers' sums at their spacing, with a coherence `1 / (1 + (f / 450)^4)` so the lows add and the highs do not make deep notches.
+- **Mic geometry.** `Mic position` (0 to 100 %, centre to edge of the cone, as before) and `Mic angle` set a lateral offset `pos a + d sin(angle)` and a height `d cos(angle)` of the capsule from the cone centre; `Mic distance` is `d` (1 to 100 cm).
+- **Directivity.** The baffled piston's `|2 J1(x) / x|`, `x = k a sin(theta)`, J1 by Abramowitz and Stegun 9.4.4 and 9.4.6 (error under 5e-8), with a floor of -30 dB; Kinsler et al. and Beranek and Mellow.
+- **Near field.** On axis and close, the piston's response is `2 |sin(k delta / 2)|` over `k a^2 / 2R`, delta the path difference from the rim to the axis point: the near field's ripple, weighted by `1 / (1 + F^2)` (F the Fresnel number) toward the plain far field.
+- **Proximity effect.** A mic with a pressure-gradient part has `|1 + (1 - alpha) / (j k R)|`, alpha the omni fraction (0.5 for both cardioids, 0 for the ribbon), after Eargle. The omni part (alpha = 1) shows no rise.
+- **Mic type.** Dynamic cardioid (a presence rise near 5 kHz and a roll-off above 12 kHz), Condenser cardioid (flat, a slight air rise), Ribbon figure-8 (a soft top, the strongest proximity effect). These are our own numbers (a handful of shelves and peaks), not a measurement of any product.
+
+### The second mic
+
+`Mic 2` (Off or On) has its own `Mic 2 position`, `Mic 2 distance`, `Mic 2 angle` and `Mic 2 type`; `Mic blend` (0 to 100 %) weights the two (1 - b : b). **`Mic 2 align` Off**: the mics keep their real arrival times, so the difference of the distances `delta d` makes a comb, the first notch at `c / (2 delta d)`. The nearer mic has no delay and the farther one is delayed by `delta d / c`. **On**: the same magnitudes with the time difference removed (the minimum phase of the summed magnitudes), so there is no comb.
+
+### The two waves
+
+When `Cabinet` is Wave, in **both engines**, `Wave 2` (a slot, 0 = none) and `Wave blend` (0 to 100 %) blend a second wave with the first. Each wave is trimmed and levelled as in §7; the blend is the weighted sum of the two responses, levelled again on pink noise, made off the audio thread. At blend 0 % the result is wave 1 alone, at 100 % wave 2 alone (bit for bit the same cabinet as that wave on its own). Both slots are saved as slots and follow the song. A missing wave falls back as in §7: the closed 4x12 plays in its place (alone if there is no other wave, otherwise in the blend), and the editor names which wave is missing. A wave is a recording, so Mic position and the mic controls do not apply to it.
+
+### The editor
+
+A second row in the house style: **Microphone** (type, position, distance, angle), **Microphone 2** (On, Align, type, position, distance, angle, blend) and **Waves** (Wave, Wave 2, Wave blend). The Cabinet section gains the `Engine` choice. In Classic the Circuit-only controls dim (Opacity 0.38, not clickable), with Cabinet Off or Wave the microphone controls dim, with Mic 2 off its controls dim, and the Waves section is dimmed unless the cabinet is Wave. The picture does not draw the Classic mic shelf while a Circuit cabinet plays.
+
+### The gates (`NeoAmpUnchangedTests.cs`, `NeoAmpCircuitTests.cs`)
+
+| Gate | Measured |
+|---|---|
+| Classic untouched | 39 of 39 renders and an old song through the migration, bit for bit |
+| Off axis, 30 and 60 degrees, 200 Hz up to the first mode | 0.02 dB and 0.09 dB from the piston directivity (gate 1 dB) |
+| Proximity, 2 cm against 30 cm, 100 Hz | the rise against 400 Hz 9.5 dB, the analytic term 9.5 dB; worst error 0.02 dB over 70 to 300 Hz (gate 1 dB); omni: none |
+| Breakup | all 24 modes of the six cabinets show as a peak or dip within 1.8 % (gate 3 %) |
+| Second mic, 5 and 20 cm, unaligned | first notch at 1138 Hz against `c / 2 delta d` = 1143 Hz (0.4 %, gate 2 %), 10.9 dB deep; aligned: the deepest notch below 5 kHz 0.00 dB (gate 1 dB) |
+| Two waves | blend 0 and 100 % equal each wave alone in both engines; round trip; a missing one falls back and `WaveNote` and the editor say which |
+| Switching, 19 changes of engine, cabinet, mics and waves under a strum | 0 clicks; 22 switches over the measured blocks, 0 bytes on the audio thread |
+| Audio thread | 0 bytes per block over 2000 blocks with the mic knobs moving; 0 denormals and 0 non-finite samples in a 30 s tail of two mics, aligned and not; PortableMath only |
+| CPU, High gain, 4x, closed 4x12 | Circuit with two mics 0.99 times Classic (3.89 % of a core against 3.92 %) |
+| Cabinets | six, each at most 50 ms plus the time of flight, minimum phase, levelled, different |
+
+### Literature (AMP2a)
+
+Author, title, venue and year checked against the publisher's or the library's listing for Frankort and for Beranek and Mellow; the others are cited from the standard references and should be re-checked before release.
+
+- R. H. Small, "Closed-Box Loudspeaker Systems, Part I: Analysis", J. Audio Eng. Soc. 20(10), 1972, and "Part II: Synthesis", J. Audio Eng. Soc. 21(1), 1973.
+- J. Frankort, "Vibration patterns and radiation behavior of loudspeaker cones", J. Audio Eng. Soc. 26(9), 609 to 622, 1978.
+- L. E. Kinsler, A. R. Frey, A. B. Coppens and J. V. Sanders, Fundamentals of Acoustics, 4th ed., Wiley, 2000 (the baffled piston: directivity and near field).
+- L. L. Beranek and T. J. Mellow, Acoustics: Sound Fields and Transducers, Academic Press (Elsevier), 2012.
+- J. Eargle, The Microphone Book, 2nd ed., Focal Press, 2005 (the proximity effect and pressure-gradient microphones).
+- M. Abramowitz and I. A. Stegun, Handbook of Mathematical Functions, National Bureau of Standards, 1964 (the Bessel function J1, 9.4.4 and 9.4.6).
+
+### Limits (AMP2a)
+
+- The mic types and the driver data are our own numbers, tuned by ear and by curve to be plausible, not measurements of any product; the cabinets are generated, not recorded.
+- The piston model holds up to the first breakup mode; above it the directivity uses a reduced effective radius, an approximation.
+- No room, no cabinet cavity resonances, no driver interaction beyond the coherence term.
+- Circuit at 5 cm is bassier and darker than Classic (the proximity effect and the near field): this is by design, and the phases b and c are to re-voice the amp around it.
+- The mic controls have no effect on a wave and none in Classic.

@@ -3120,13 +3120,18 @@ namespace ReBuzz.Studio.Tests
                 // AMP1: Neo Amp's editor with a preset loaded: the amp's knobs, the cabinet's picture with the mic and the cuts drawn on it, the tuner
                 // and the output. The cabinet is made in the background: the shot waits for it (Busy), then plays blocks of a steady tone (the tuner needs a
                 // tenth of a second of it).
-                void AmpShot(string id, string machineName, int[] raws, double hz, string text)
+                void AmpShot(string id, string machineName, int[] raws, double hz, string text, int[] more = null)
                 {
                     Try(id, () =>
                     {
                         var m = Add("Neo Amp", machineName);
                         string[] names = { "Input", "Trim", "Gate", "Gate release", "Voicing", "Gain", "Bass", "Mid", "Treble", "Sag", "Presence", "Resonance", "Master", "Quality", "Cabinet", "Wave", "Mic position", "Low cut", "High cut", "Tuner", "Reference", "Output", "Mix", "Amount" };
                         string[] props = { "InputCh", "Trim", "GateThresh", "GateRelease", "Voicing", "Gain", "Bass", "Mid", "Treble", "Sag", "Presence", "Resonance", "Master", "Quality", "Cabinet", "CabWave", "MicPos", "LowCut", "HighCut", "Tuner", "Reference", "Output", "Mix", "Amount" };
+                        // AMP2a: the 13 appended controls (Engine, Mic distance, Mic angle, Mic type, Mic 2, its position, distance, angle and type, Mic blend, Mic 2 align, Wave 2, Wave blend); the older shots show Classic
+                        string[] moreNames = { "Engine", "Mic distance", "Mic angle", "Mic type", "Mic 2", "Mic 2 position", "Mic 2 distance", "Mic 2 angle", "Mic 2 type", "Mic blend", "Mic 2 align", "Wave 2", "Wave blend" };
+                        string[] moreProps = { "EngineKind", "MicDist", "MicAngle", "MicType", "Mic2", "Mic2Pos", "Mic2Dist", "Mic2Angle", "Mic2Type", "MicBlend", "Mic2Align", "Wave2", "WaveBlend" };
+                        more ??= new[] { 0, 500, 0, 0, 0, 700, 750, 0, 1, 500, 0, 0, 500 };
+                        names = names.Concat(moreNames).ToArray(); props = props.Concat(moreProps).ToArray(); raws = raws.Concat(more).ToArray();
                         var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                         for (int k = 0; k < names.Length; k++) group.Parameters.First(p => p.Name == names[k]).SetValue(0, raws[k]);
                         var inst = m.ManagedMachine!;
@@ -3161,6 +3166,13 @@ namespace ReBuzz.Studio.Tests
                     "Neo Amp with the preset \"High Gain — Tight Rhythm\" and the Tuner on, listening to a steady 110 Hz tone: the display shows A2 with its cents and a needle on the scale, the cabinet picture has the low cut drawn on it, and the output is muted.");
                 AmpShot("667-neo-amp-missing-wave", "Amp 3", new[] { 2, 500, 0, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 7, 4, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
                     "Neo Amp with Cabinet set to Wave and slot 5 empty: the picture shows the closed 4x12 that plays instead, in its colour, and the line in the amber warning colour says that Wave 5 is not in the song.");
+                // AMP2a: Circuit on the closed 4x12 with two microphones (the second unaligned, 25 cm off, 40 degrees), and two waves with the second missing.
+                AmpShot("668-neo-amp-circuit-mics", "Amp 4", new[] { 2, 500, 167, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 3, 0, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
+                    "Neo Amp on the Circuit engine with the closed 4x12 and two microphones: the Cabinet section has the Engine choice, and the second row shows the Microphone section (type, position, distance, angle), the Microphone 2 section (on, unaligned, its own type, position, distance and angle, and the blend) and the Waves section dimmed because the cabinet is not a wave.",
+                    new[] { 1, 400, 250, 0, 1, 400, 800, 450, 2, 450, 0, 0, 500 });
+                AmpShot("669-neo-amp-two-waves", "Amp 5", new[] { 2, 500, 0, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 7, 4, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
+                    "Neo Amp with Cabinet set to Wave, slot 4 as Wave and slot 6 as Wave 2, neither in the song: the Waves section is active with the blend, the microphone controls are dimmed (a wave has its microphone in it) and the amber line says that Waves 4 and 6 are not in the song.",
+                    new[] { 1, 500, 0, 0, 0, 700, 750, 0, 1, 500, 0, 6, 500 });
                 Try("456-device-list-mode", () =>
                 {
                     var m = Core.SongCore.MachinesList.First(x => x.Name == "Gallery Neo Poly");

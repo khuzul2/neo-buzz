@@ -27,6 +27,19 @@
         <Parameter Name="Output" Group="1" Index="21" Track="0" Value="592" />
         <Parameter Name="Mix" Group="1" Index="22" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="23" Track="0" Value="1000" />
+        <Parameter Name="Engine" Group="1" Index="24" Track="0" Value="0" />
+        <Parameter Name="Mic distance" Group="1" Index="25" Track="0" Value="500" />
+        <Parameter Name="Mic angle" Group="1" Index="26" Track="0" Value="0" />
+        <Parameter Name="Mic type" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Mic 2" Group="1" Index="28" Track="0" Value="0" />
+        <Parameter Name="Mic 2 position" Group="1" Index="29" Track="0" Value="700" />
+        <Parameter Name="Mic 2 distance" Group="1" Index="30" Track="0" Value="750" />
+        <Parameter Name="Mic 2 angle" Group="1" Index="31" Track="0" Value="0" />
+        <Parameter Name="Mic 2 type" Group="1" Index="32" Track="0" Value="1" />
+        <Parameter Name="Mic blend" Group="1" Index="33" Track="0" Value="500" />
+        <Parameter Name="Mic 2 align" Group="1" Index="34" Track="0" Value="0" />
+        <Parameter Name="Wave 2" Group="1" Index="35" Track="0" Value="0" />
+        <Parameter Name="Wave blend" Group="1" Index="36" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A bright, open clean amp: chiming highs, tight lows and a lively spring in the attack, with no distortion until you dig in hard; made for arpeggios and chords with a lot of ring.</Comment>
@@ -59,6 +72,19 @@
         <Parameter Name="Output" Group="1" Index="21" Track="0" Value="802" />
         <Parameter Name="Mix" Group="1" Index="22" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="23" Track="0" Value="1000" />
+        <Parameter Name="Engine" Group="1" Index="24" Track="0" Value="0" />
+        <Parameter Name="Mic distance" Group="1" Index="25" Track="0" Value="500" />
+        <Parameter Name="Mic angle" Group="1" Index="26" Track="0" Value="0" />
+        <Parameter Name="Mic type" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Mic 2" Group="1" Index="28" Track="0" Value="0" />
+        <Parameter Name="Mic 2 position" Group="1" Index="29" Track="0" Value="700" />
+        <Parameter Name="Mic 2 distance" Group="1" Index="30" Track="0" Value="750" />
+        <Parameter Name="Mic 2 angle" Group="1" Index="31" Track="0" Value="0" />
+        <Parameter Name="Mic 2 type" Group="1" Index="32" Track="0" Value="1" />
+        <Parameter Name="Mic blend" Group="1" Index="33" Track="0" Value="500" />
+        <Parameter Name="Mic 2 align" Group="1" Index="34" Track="0" Value="0" />
+        <Parameter Name="Wave 2" Group="1" Index="35" Track="0" Value="0" />
+        <Parameter Name="Wave blend" Group="1" Index="36" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A dark, round clean tone: the highs rolled well back, the lows full and the mids soft, like a big closed cabinet turned low; chords sit smooth and warm.</Comment>
@@ -91,6 +117,19 @@
         <Parameter Name="Output" Group="1" Index="21" Track="0" Value="515" />
         <Parameter Name="Mix" Group="1" Index="22" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="23" Track="0" Value="1000" />
+        <Parameter Name="Engine" Group="1" Index="24" Track="0" Value="0" />
+        <Parameter Name="Mic distance" Group="1" Index="25" Track="0" Value="500" />
+        <Parameter Name="Mic angle" Group="1" Index="26" Track="0" Value="0" />
+        <Parameter Name="Mic type" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Mic 2" Group="1" Index="28" Track="0" Value="0" />
+        <Parameter Name="Mic 2 position" Group="1" Index="29" Track="0" Value="700" />
+        <Parameter Name="Mic 2 distance" Group="1" Index="30" Track="0" Value="750" />
+        <Parameter Name="Mic 2 angle" Group="1" Index="31" Track="0" Value="0" />
+        <Parameter Name="Mic 2 type" Group="1" Index="32" Track="0" Value="1" />
+        <Parameter Name="Mic blend" Group="1" Index="33" Track="0" Value="500" />
+        <Parameter Name="Mic 2 align" Group="1" Index="34" Track="0" Value="0" />
+        <Parameter Name="Wave 2" Group="1" Index="35" Track="0" Value="0" />
+        <Parameter Name="Wave blend" Group="1" Index="36" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A clean amp that just starts to break up: soft chords stay open and picking hard gives a gritty bark; it reacts to how you play and cleans up when you ease off.</Comment>
@@ -123,6 +162,19 @@
         <Parameter Name="Output" Group="1" Index="21" Track="0" Value="452" />
         <Parameter Name="Mix" Group="1" Index="22" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="23" Track="0" Value="1000" />
+        <Parameter Name="Engine" Group="1" Index="24" Track="0" Value="0" />
+        <Parameter Name="Mic distance" Group="1" Index="25" Track="0" Value="500" />
+        <Parameter Name="Mic angle" Group="1" Index="26" Track="0" Value="0" />
+        <Parameter Name="Mic type" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Mic 2" Group="1" Index="28" Track="0" Value="0" />
+        <Parameter Name="Mic 2 position" Group="1" Index="29" Track="0" Value="700" />
+        <Parameter Name="Mic 2 distance" Group="1" Index="30" Track="0" Value="750" />
+        <Parameter Name="Mic 2 angle" Group="1" Index="31" Track="0" Value="0" />
+        <Parameter Name="Mic 2 type" Group="1" Index="32" Track="0" Value="1" />
+        <Parameter Name="Mic blend" Group="1" Index="33" Track="0" Value="500" />
+        <Parameter Name="Mic 2 align" Group="1" Index="34" Track="0" Value="0" />
+        <Parameter Name="Wave 2" Group="1" Index="35" Track="0" Value="0" />
+        <Parameter Name="Wave blend" Group="1" Index="36" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A full, rough, medium-gain rock amp: thick mids, a rounded top and plenty of sag so power chords breathe and bloom; it is the sound of a loud amp pushed past its comfort.</Comment>
@@ -155,6 +207,19 @@
         <Parameter Name="Output" Group="1" Index="21" Track="0" Value="444" />
         <Parameter Name="Mix" Group="1" Index="22" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="23" Track="0" Value="1000" />
+        <Parameter Name="Engine" Group="1" Index="24" Track="0" Value="0" />
+        <Parameter Name="Mic distance" Group="1" Index="25" Track="0" Value="500" />
+        <Parameter Name="Mic angle" Group="1" Index="26" Track="0" Value="0" />
+        <Parameter Name="Mic type" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Mic 2" Group="1" Index="28" Track="0" Value="0" />
+        <Parameter Name="Mic 2 position" Group="1" Index="29" Track="0" Value="700" />
+        <Parameter Name="Mic 2 distance" Group="1" Index="30" Track="0" Value="750" />
+        <Parameter Name="Mic 2 angle" Group="1" Index="31" Track="0" Value="0" />
+        <Parameter Name="Mic 2 type" Group="1" Index="32" Track="0" Value="1" />
+        <Parameter Name="Mic blend" Group="1" Index="33" Track="0" Value="500" />
+        <Parameter Name="Mic 2 align" Group="1" Index="34" Track="0" Value="0" />
+        <Parameter Name="Wave 2" Group="1" Index="35" Track="0" Value="0" />
+        <Parameter Name="Wave blend" Group="1" Index="36" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A smooth, compressed lead tone with long sustain: notes bloom and hold, the top is softened so it sings instead of buzzing, and the mids push forward to cut through a band.</Comment>
@@ -187,6 +252,19 @@
         <Parameter Name="Output" Group="1" Index="21" Track="0" Value="402" />
         <Parameter Name="Mix" Group="1" Index="22" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="23" Track="0" Value="1000" />
+        <Parameter Name="Engine" Group="1" Index="24" Track="0" Value="0" />
+        <Parameter Name="Mic distance" Group="1" Index="25" Track="0" Value="500" />
+        <Parameter Name="Mic angle" Group="1" Index="26" Track="0" Value="0" />
+        <Parameter Name="Mic type" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Mic 2" Group="1" Index="28" Track="0" Value="0" />
+        <Parameter Name="Mic 2 position" Group="1" Index="29" Track="0" Value="700" />
+        <Parameter Name="Mic 2 distance" Group="1" Index="30" Track="0" Value="750" />
+        <Parameter Name="Mic 2 angle" Group="1" Index="31" Track="0" Value="0" />
+        <Parameter Name="Mic 2 type" Group="1" Index="32" Track="0" Value="1" />
+        <Parameter Name="Mic blend" Group="1" Index="33" Track="0" Value="500" />
+        <Parameter Name="Mic 2 align" Group="1" Index="34" Track="0" Value="0" />
+        <Parameter Name="Wave 2" Group="1" Index="35" Track="0" Value="0" />
+        <Parameter Name="Wave blend" Group="1" Index="36" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A tight, heavy rhythm tone: scooped mids, a clipped low end that stays clear when you chug, a sharp top and a noise gate that shuts between notes.</Comment>
@@ -219,6 +297,19 @@
         <Parameter Name="Output" Group="1" Index="21" Track="0" Value="665" />
         <Parameter Name="Mix" Group="1" Index="22" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="23" Track="0" Value="1000" />
+        <Parameter Name="Engine" Group="1" Index="24" Track="0" Value="0" />
+        <Parameter Name="Mic distance" Group="1" Index="25" Track="0" Value="500" />
+        <Parameter Name="Mic angle" Group="1" Index="26" Track="0" Value="0" />
+        <Parameter Name="Mic type" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Mic 2" Group="1" Index="28" Track="0" Value="0" />
+        <Parameter Name="Mic 2 position" Group="1" Index="29" Track="0" Value="700" />
+        <Parameter Name="Mic 2 distance" Group="1" Index="30" Track="0" Value="750" />
+        <Parameter Name="Mic 2 angle" Group="1" Index="31" Track="0" Value="0" />
+        <Parameter Name="Mic 2 type" Group="1" Index="32" Track="0" Value="1" />
+        <Parameter Name="Mic blend" Group="1" Index="33" Track="0" Value="500" />
+        <Parameter Name="Mic 2 align" Group="1" Index="34" Track="0" Value="0" />
+        <Parameter Name="Wave 2" Group="1" Index="35" Track="0" Value="0" />
+        <Parameter Name="Wave blend" Group="1" Index="36" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>A deep, round, clean bass: full lows from a big single speaker, a soft top and a little compression from the power stage so every note sits at an even level.</Comment>
@@ -251,6 +342,19 @@
         <Parameter Name="Output" Group="1" Index="21" Track="0" Value="308" />
         <Parameter Name="Mix" Group="1" Index="22" Track="0" Value="1000" />
         <Parameter Name="Amount" Group="1" Index="23" Track="0" Value="1000" />
+        <Parameter Name="Engine" Group="1" Index="24" Track="0" Value="0" />
+        <Parameter Name="Mic distance" Group="1" Index="25" Track="0" Value="500" />
+        <Parameter Name="Mic angle" Group="1" Index="26" Track="0" Value="0" />
+        <Parameter Name="Mic type" Group="1" Index="27" Track="0" Value="0" />
+        <Parameter Name="Mic 2" Group="1" Index="28" Track="0" Value="0" />
+        <Parameter Name="Mic 2 position" Group="1" Index="29" Track="0" Value="700" />
+        <Parameter Name="Mic 2 distance" Group="1" Index="30" Track="0" Value="750" />
+        <Parameter Name="Mic 2 angle" Group="1" Index="31" Track="0" Value="0" />
+        <Parameter Name="Mic 2 type" Group="1" Index="32" Track="0" Value="1" />
+        <Parameter Name="Mic blend" Group="1" Index="33" Track="0" Value="500" />
+        <Parameter Name="Mic 2 align" Group="1" Index="34" Track="0" Value="0" />
+        <Parameter Name="Wave 2" Group="1" Index="35" Track="0" Value="0" />
+        <Parameter Name="Wave blend" Group="1" Index="36" Track="0" Value="500" />
       </Parameters>
       <Attributes />
       <Comment>An overdriven bass with a rough, vocal growl: the lows stay solid under a snarling upper midrange, from a stack of small speakers that make it bark.</Comment>

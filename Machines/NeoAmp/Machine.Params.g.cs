@@ -78,5 +78,44 @@ namespace NeoBuzz.Amp
 
         [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice the Gain in dB and twice the Master", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
+
+        [ParameterDecl(Name = "Engine", Description = "Classic: the amp and cabinets as before; Circuit: cabinets and microphones made from the speaker's and the microphone's physics (an old song loads on Classic)", MinValue = 0, MaxValue = 1, DefValue = 1)]
+        public int EngineKind { get => Values[P.EngineKind]; set => Values.Set(P.EngineKind, value); }
+
+        [ParameterDecl(Name = "Mic distance", Description = "Circuit: how far the microphone is from the speaker, 1 to 100 cm", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int MicDist { get => Values[P.MicDist]; set => Values.Set(P.MicDist, value); }
+
+        [ParameterDecl(Name = "Mic angle", Description = "Circuit: how far off the speaker's axis the microphone sits, 0 to 90 degrees", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        public int MicAngle { get => Values[P.MicAngle]; set => Values.Set(P.MicAngle, value); }
+
+        [ParameterDecl(Name = "Mic type", Description = "Circuit: the microphone: a dynamic or a condenser (both cardioid) or a ribbon (figure-of-eight)", MinValue = 0, MaxValue = 2, DefValue = 0)]
+        public int MicType { get => Values[P.MicType]; set => Values.Set(P.MicType, value); }
+
+        [ParameterDecl(Name = "Mic 2", Description = "Circuit: a second microphone, blended with the first", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int Mic2 { get => Values[P.Mic2]; set => Values.Set(P.Mic2, value); }
+
+        [ParameterDecl(Name = "Mic 2 position", Description = "Circuit: the second microphone from the centre of the cone (0) to its edge (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 700)]
+        public int Mic2Pos { get => Values[P.Mic2Pos]; set => Values.Set(P.Mic2Pos, value); }
+
+        [ParameterDecl(Name = "Mic 2 distance", Description = "Circuit: how far the second microphone is from the speaker, 1 to 100 cm", MinValue = 0, MaxValue = 1000, DefValue = 750)]
+        public int Mic2Dist { get => Values[P.Mic2Dist]; set => Values.Set(P.Mic2Dist, value); }
+
+        [ParameterDecl(Name = "Mic 2 angle", Description = "Circuit: how far off the speaker's axis the second microphone sits, 0 to 90 degrees", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        public int Mic2Angle { get => Values[P.Mic2Angle]; set => Values.Set(P.Mic2Angle, value); }
+
+        [ParameterDecl(Name = "Mic 2 type", Description = "Circuit: the second microphone's type", MinValue = 0, MaxValue = 2, DefValue = 1)]
+        public int Mic2Type { get => Values[P.Mic2Type]; set => Values.Set(P.Mic2Type, value); }
+
+        [ParameterDecl(Name = "Mic blend", Description = "Circuit: the mix of the two microphones, 0 = the first only, 100 % = the second only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int MicBlend { get => Values[P.MicBlend]; set => Values.Set(P.MicBlend, value); }
+
+        [ParameterDecl(Name = "Mic 2 align", Description = "Circuit: Off = the second microphone is later by the real time its sound takes, which makes a comb; On = the two are lined up in time", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int Mic2Align { get => Values[P.Mic2Align]; set => Values.Set(P.Mic2Align, value); }
+
+        [ParameterDecl(Name = "Wave 2", Description = "The second wave slot (1 to 200, 0 = none) blended with Wave when Cabinet is Wave", MinValue = 0, MaxValue = 200, DefValue = 0)]
+        public int Wave2 { get => Values[P.Wave2]; set => Values.Set(P.Wave2, value); }
+
+        [ParameterDecl(Name = "Wave blend", Description = "Wave and Wave 2 mixed into one cabinet, 0 = Wave only, 100 % = Wave 2 only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int WaveBlend { get => Values[P.WaveBlend]; set => Values.Set(P.WaveBlend, value); }
     }
 }

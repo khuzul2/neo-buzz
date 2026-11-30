@@ -1,6 +1,7 @@
 # Neo Amp factory presets. Rebuild: python3 tools/gen-machine-presets.py Machines/NeoAmp
 # A preset that does not name a parameter takes its default: Input Both, Trim 0 dB, gate off, Quality 4x, Tuner off, Reference 440 Hz, Output 0 dB,
-# Mix 100 % and Amount 100 %. Every preset names its voicing and its cabinet, so it plays the same whatever was loaded before it.
+# Mix 100 % and Amount 100 %. Every preset names its voicing and its cabinet, so it plays the same whatever was loaded before it. Every preset is on
+# the Classic engine until the circuit engine's voicings are done (AMP2c re-voices them); a preset that does not name Engine would take Circuit, the default.
 machine "Neo Amp"
 
 preset "Clean — Glassy"
@@ -15,6 +16,7 @@ Presence = 60
 Resonance = 20
 Master = 35
 Cabinet = Open 1x12
+Engine = Classic
 Mic position = 15
 Low cut = 80
 Output = 4.4
@@ -31,6 +33,7 @@ Presence = 5
 Resonance = 45
 Master = 45
 Cabinet = Closed 2x12
+Engine = Classic
 Mic position = 60
 High cut = 5500
 Output = 14.5
@@ -47,6 +50,7 @@ Presence = 45
 Resonance = 25
 Master = 55
 Cabinet = Closed 2x12
+Engine = Classic
 Mic position = 30
 Low cut = 70
 Output = 0.7
@@ -63,6 +67,7 @@ Presence = 40
 Resonance = 40
 Master = 70
 Cabinet = Closed 4x12
+Engine = Classic
 Mic position = 25
 Gate = -70
 Output = -2.3
@@ -79,6 +84,7 @@ Presence = 30
 Resonance = 35
 Master = 62
 Cabinet = Closed 4x12
+Engine = Classic
 Mic position = 40
 Gate = -65
 High cut = 7500
@@ -96,6 +102,7 @@ Presence = 60
 Resonance = 55
 Master = 55
 Cabinet = Closed 4x12
+Engine = Classic
 Mic position = 20
 Gate = -55
 Gate release = 60
@@ -114,6 +121,7 @@ Presence = 15
 Resonance = 60
 Master = 45
 Cabinet = Bass 1x15
+Engine = Classic
 Mic position = 40
 High cut = 6500
 Output = 7.9
@@ -130,5 +138,6 @@ Presence = 50
 Resonance = 45
 Master = 65
 Cabinet = Bass 4x10
+Engine = Classic
 Mic position = 20
 Output = -9.2
