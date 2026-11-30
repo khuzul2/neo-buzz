@@ -62,14 +62,13 @@ namespace ReBuzz.Studio.Views.Audio
         TextBlock noteText;
 
         /// <summary>The standing hint under the wave, for tests.</summary>
-        internal string NoteText => noteText?.IsVisible == true ? noteText.Text : "";
+        internal string NoteText => noteText?.Text ?? "";
 
         void UpdateNote()
         {
             if (noteText == null) return;
             string note = wave.StandingNote;
             noteText.Text = note;
-            noteText.IsVisible = note.Length > 0;
         }
         readonly Grid body;
         readonly ComboBox warp, preserve;
@@ -228,7 +227,7 @@ namespace ReBuzz.Studio.Views.Audio
             toolbar.Children.Add(tools);
             DockPanel.SetDock(toolbar, Dock.Top);
             // UX11 (A-010): the hint line under the wave: the standing note over the legend.
-            noteText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0), IsVisible = false };
+            noteText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0), Height = 16 };      // its line is always there, so the wave does not move when the note comes and goes
             var legend = new StackPanel { Children = { noteText, Legend() } };
             DockPanel.SetDock(legend, Dock.Bottom);
             wave.SelectionChanged += UpdateNote;
