@@ -25,7 +25,7 @@ namespace NeoBuzz.Eq
 {
     internal sealed class NeoEqEditor : NeoEditor
     {
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0x4F, 0xB3, 0xFF);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.EqFilter, NeoColor.FromRgb(0x4F, 0xB3, 0xFF));
 
         internal static readonly NeoColor[] BandColors =
         {

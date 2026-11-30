@@ -101,7 +101,7 @@ namespace NeoBuzz.Editor
             if (on) c.Ellipse(lamp, Lamp, Lamp, accent, NeoStroke.None);
             else c.Ellipse(lamp, Lamp, Lamp, NeoFill.None, new NeoStroke(Palette.DimText, 1));
             double textX = r.X + Padding + 2 * Lamp + Gap;
-            c.Text(Label, textX, r.Y + (r.Height - 15) / 2, TextSize, on ? accent : Palette.Text, on, NeoAlign.Left, maxWidth: Math.Max(1, r.Right - textX - 2));
+            c.Text(Label, textX, r.Y + (r.Height - 15) / 2, TextSize, Palette.Text, on, NeoAlign.Left, maxWidth: Math.Max(1, r.Right - textX - 2));
         }
     }
 
@@ -145,7 +145,7 @@ namespace NeoBuzz.Editor
         public const double ArrowW = 22, NameW = 170, SaveW = 44, H = 24;
         /// <summary>The mark after the name when the parameters differ from the preset.</summary>
         public const string EditedMark = "edited";
-        /// <summary>What the bar says when the sound is no preset it names (UX7, BP-11: one placeholder, not "Presets" here and "Init" there).</summary>
+        /// <summary>What the bar says when the sound is no preset it names (UX7, BP-11: only when the sound matches no preset; the defaults are "Init").</summary>
         public const string Placeholder = "Presets";
         const double MarkSize = 10, NameSize = 12, NamePad = 6;
         public const double Width = ArrowW * 2 + NameW + SaveW + 8;

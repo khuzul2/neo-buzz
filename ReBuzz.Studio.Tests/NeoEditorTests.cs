@@ -729,7 +729,7 @@ namespace ReBuzz.Studio.Tests
                 var frame = Frame(window, "neo-tune-editor-live");
                 var roll = Controls(window, "GraphView").Single(g => Math.Abs(g.Bounds.Width - 380) < 1 && Math.Abs(g.Bounds.Height - 150) < 1);
                 var area = BoundsIn(roll, window);
-                uint accent = 0xE8A33D, grey = 0x8A92A0;
+                uint accent = Rgb(MachineCategory.Modulation), grey = 0x8A92A0;
                 int corrected = Count(frame, area, accent, 60), heard = Count(frame, area, grey, 40);
                 TestContext.Out.WriteLine($"Neo Tune's roll: {corrected} accent pixels, {heard} grey");
                 Assert.That(corrected, Is.GreaterThan(150), "the corrected voice is drawn");
@@ -846,10 +846,10 @@ namespace ReBuzz.Studio.Tests
 
                     // Neo EQ: the response curve always; the output spectrum under it once audio runs.
                     var graph = BoundsIn(Controls(eqWindow, "InteractiveGraph").Single(), eqWindow);
-                    Assert.That(Count(eqQuiet, graph, 0x4FB3FF), Is.GreaterThan(300), "Neo EQ's response curve");
+                    Assert.That(Count(eqQuiet, graph, Rgb(MachineCategory.EqFilter)), Is.GreaterThan(300), "Neo EQ's response curve");
                     Assert.That(Changed(eqQuiet, eqLoud, graph), Is.GreaterThan(1500), "Neo EQ's spectrum shows the chord");
                     var eqOut = BoundsIn(Find(eqWindow, "Meter", "Output"), eqWindow);
-                    Assert.That(Count(eqLoud, eqOut, 0x4FB3FF) + Count(eqLoud, eqOut, Over), Is.GreaterThan(40), "Neo EQ's output meter");
+                    Assert.That(Count(eqLoud, eqOut, Rgb(MachineCategory.EqFilter)) + Count(eqLoud, eqOut, Over), Is.GreaterThan(40), "Neo EQ's output meter");
 
                     // Neo Analyzer: the spectrum (and loudness, stereo) from the engine's snapshots.
                     var spectrum = BoundsIn(Controls(analyzerWindow, "GraphView").First(g => g.Bounds.Width >= 590), analyzerWindow);

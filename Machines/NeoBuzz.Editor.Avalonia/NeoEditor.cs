@@ -203,8 +203,8 @@ namespace NeoBuzz.Editor
 
         const string Help = "Presets: click the name for the list, arrows to step, Save to store the current sound";
 
-        /// <summary>What the bar says: the preset's name, or the one placeholder when the sound is no preset it names (UX7, BP-11).</summary>
-        string Text => current == null || current == PresetState.Defaults ? PresetBarFace.Placeholder : current;
+        /// <summary>What the bar says: the preset's name ("Init" for the defaults), or the one placeholder when the sound matches no preset (UX7, BP-11).</summary>
+        string Text => current == null ? PresetBarFace.Placeholder : PresetState.Display(current);
 
         double nameW = PresetBarFace.NameW;
 

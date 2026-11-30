@@ -16,7 +16,7 @@ namespace NeoBuzz.Tune
     internal sealed class NeoTuneEditor : NeoEditor
     {
         // Warm amber: the corrected line, clear of the meters' red and the other effects' teal and blue.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xE8, 0xA3, 0x3D);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Modulation, NeoColor.FromRgb(0xE8, 0xA3, 0x3D));
         static readonly NeoColor InputColor = NeoColor.FromRgb(0x8A, 0x92, 0xA0);
 
         const double GraphW = 380, GraphH = 150, KeysH = 46;

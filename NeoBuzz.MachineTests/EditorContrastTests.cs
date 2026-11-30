@@ -15,10 +15,10 @@ namespace NeoBuzz.MachineTests
     [TestFixture]
     public class EditorContrastTests
     {
-        /// <summary>The 16 of the 18 editors that hard-coded their accent (Eq and Tune wait for NeoEditorTests, which counts their old #4FB3FF and #E8A33D pixels), and the three whose warning was hard-coded (machine folder → manifest category).</summary>
+        /// <summary>The 18 editors that hard-coded their accent, and the three whose warning was hard-coded (machine folder → manifest category).</summary>
         static readonly string[] AccentEditors =
         {
-            "AudioToMidi", "VoiceToMidi", "Utility", "Clipper", "DeEsser", "Dither", "Exciter",
+            "AudioToMidi", "VoiceToMidi", "Tune", "Eq", "Utility", "Clipper", "DeEsser", "Dither", "Exciter",
             "Gate", "Imager", "Limiter", "LowEnd", "Spectral", "Strip", "Tape", "Transient", "Wave",
         };
         static readonly string[] WarnEditors = { "Space", "Vocoder", "Groove" };
