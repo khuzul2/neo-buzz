@@ -16,30 +16,30 @@ namespace NeoBuzz.MachineTests
             Assert.That(freq.Value(1000), Is.EqualTo(20000).Within(1e-6));
             Assert.That(freq.Value(500), Is.EqualTo(Math.Sqrt(20 * 20000.0)).Within(1e-6));
             Assert.That(freq.Raw(1000.0), Is.EqualTo(freq.Raw(freq.Value(freq.Raw(1000.0)))));
-            Assert.That(freq.Describe(1000), Is.EqualTo("20.0 kHz"));
-            Assert.That(freq.Describe(0), Is.EqualTo("20.0 Hz"));
+            Assert.That(freq.Describe(1000), Is.EqualTo("20.00\u00A0kHz"));
+            Assert.That(freq.Describe(0), Is.EqualTo("20\u00A0Hz"));
 
             var db = new ParamDef(1, "Out", "Output", 0, 1000, 500, MapKind.Db, a: -24, b: 24);
-            Assert.That(db.Describe(500), Is.EqualTo("0.0"  + " dB"));
-            Assert.That(db.Describe(1000), Is.EqualTo("+24.0 dB"));
-            Assert.That(db.Describe(0), Is.EqualTo("−24.0 dB"));
+            Assert.That(db.Describe(500), Is.EqualTo("0.0\u00A0dB"));
+            Assert.That(db.Describe(1000), Is.EqualTo("+24.0\u00A0dB"));
+            Assert.That(db.Describe(0), Is.EqualTo("−24.0\u00A0dB"));
 
             var inf = new ParamDef(2, "Lvl", "Level", 0, 100, 100, MapKind.Db, a: -60, b: 0, flag: true);
             Assert.That(double.IsNegativeInfinity(inf.Value(0)), Is.True);
-            Assert.That(inf.Describe(0), Is.EqualTo("−∞ dB"));
+            Assert.That(inf.Describe(0), Is.EqualTo("−∞\u00A0dB"));
 
             var semis = new ParamDef(3, "Tr", "Transpose", 0, 48, 24, MapKind.Int, a: -24, unit: "st", flag: true);
             Assert.That(semis.Value(24), Is.EqualTo(0));
-            Assert.That(semis.Describe(31), Is.EqualTo("+7 st"));
-            Assert.That(semis.Describe(12), Is.EqualTo("−12 st"));
+            Assert.That(semis.Describe(31), Is.EqualTo("+7\u00A0st"));
+            Assert.That(semis.Describe(12), Is.EqualTo("−12\u00A0st"));
             Assert.That(semis.Raw(-5), Is.EqualTo(19));
 
             var mode = new ParamDef(4, "M", "Mode", 0, 2, 0, MapKind.Enum, names: new[] { "A", "B", "C" });
             Assert.That(mode.Describe(2), Is.EqualTo("C"));
 
             var time = new ParamDef(5, "T", "Time", 0, 1000, 0, MapKind.Time, a: 0.001, b: 10);
-            Assert.That(time.Describe(0), Is.EqualTo("1.00 ms"));
-            Assert.That(time.Describe(1000), Is.EqualTo("10.0 s"));
+            Assert.That(time.Describe(0), Is.EqualTo("1.0\u00A0ms"));
+            Assert.That(time.Describe(1000), Is.EqualTo("10.0\u00A0s"));
 
             var ratio = new ParamDef(6, "R", "Ratio", 0, 100, 0, MapKind.Ratio, a: 1, b: 20, flag: true);
             Assert.That(ratio.Describe(0), Is.EqualTo("1.0:1"));

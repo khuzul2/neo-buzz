@@ -167,7 +167,7 @@ namespace NeoBuzz.Dsp
         /// <summary>Optional: the machine's own text for a raw value (note names, ratios, …).</summary>
         public Func<int, string> Describer { get; set; }
 
-        /// <summary>The text shown for a raw value.</summary>
+        /// <summary>The text shown for a raw value (<see cref="ValueFormat"/>: U+2212, ∞, kHz and s from 1000, a no-break space before a unit).</summary>
         public string Describe(int raw)
         {
             raw = Math.Clamp(raw, Min, Max);
@@ -181,66 +181,36 @@ namespace NeoBuzz.Dsp
                 case MapKind.Switch:
                     return Names != null && Names.Length == 2 ? Names[(int)v] : v > 0 ? "On" : "Off";
                 case MapKind.Percent:
-                    return (v * 100).ToString(Digits >= 0 ? "F" + Digits : "F0", c) + "%";
+                    return ValueFormat.Percent(v * 100, Digits >= 0 ? Digits : 0);
                 case MapKind.Bipolar:
-                {
-                    double p = v * 100;
-                    string s = Math.Abs(p).ToString(Digits >= 0 ? "F" + Digits : "F0", c);
-                    return s == "0" || Math.Abs(p) < 1e-9 ? "0%" : (p > 0 ? "+" : "−") + s + "%";
-                }
+                    return ValueFormat.Percent(v * 100, Digits >= 0 ? Digits : 0, signed: true);
                 case MapKind.Db:
-                    if (double.IsNegativeInfinity(v)) return "−∞ dB";
-                    return Signed(v, Digits >= 0 ? Digits : 1, c) + " dB";
+                    return ValueFormat.Db(v, Digits >= 0 ? Digits : 1);
                 case MapKind.Time:
-                    return Time(v, c);
+                    return ValueFormat.Seconds(v, MsDigits(), SDigits());
                 case MapKind.Freq:
-                    return Freq(v, c);
+                    return ValueFormat.Hz(v, HzDigits());
                 case MapKind.Int:
-                    return (Flag && v > 0 ? "+" : "") + ((int)v).ToString(c).Replace("-", "−") + Suffix();
+                    if (Unit == "note") return NoteText.Name((int)v);
+                    return ValueFormat.Join(ValueFormat.Number((int)v, 0, Flag), Unit);
                 case MapKind.Ratio:
-                    return double.IsPositiveInfinity(v) ? "∞:1" : v.ToString(v < 10 ? "F1" : "F0", c) + ":1";
+                    return ValueFormat.Ratio(v);
                 default:
-                    return Number(v, c) + Suffix();
+                    if (Unit == "note") return NoteText.Name((int)Math.Round(v));
+                    return ValueFormat.Value(v, Unit, Digits, false, Value(Min), Value(Max));
             }
         }
 
-        string Suffix() => Unit.Length == 0 ? "" : Unit == "%" || Unit == "×" || Unit == "°" ? Unit : " " + Unit;
-
-        string Number(double v, CultureInfo c)
-        {
-            int d = Digits >= 0 ? Digits : Math.Abs(v) >= 100 ? 0 : Math.Abs(v) >= 10 ? 1 : 2;
-            return v.ToString("F" + d, c).Replace("-", "−");
-        }
-
-        static string Signed(double v, int digits, CultureInfo c)
-        {
-            string s = Math.Abs(v).ToString("F" + digits, c);
-            if (double.Parse(s, c) == 0) return s;
-            return (v > 0 ? "+" : "−") + s;
-        }
+        // One precision for the whole parameter (ValueFormat.AutoDigits), from the physical ends of its range.
+        int HzDigits() => Digits >= 0 ? Digits : ValueFormat.AutoDigits("Hz", Value(Min), Value(Max));
+        int MsDigits() => Digits >= 0 ? Digits : ValueFormat.AutoDigits("ms", Value(Min) * 1000, Value(Max) * 1000);
+        int SDigits() => Digits >= 0 ? Digits : Math.Max(Math.Abs(Value(Min)), Math.Abs(Value(Max))) >= 10 ? 1 : 2;
 
         /// <summary>"12.5 ms", "1.20 s".</summary>
-        public static string Time(double seconds, CultureInfo c = null)
-        {
-            c ??= CultureInfo.InvariantCulture;
-            if (seconds < 0.001) return (seconds * 1000).ToString("F2", c) + " ms";
-            if (seconds < 0.01) return (seconds * 1000).ToString("F2", c) + " ms";
-            if (seconds < 0.1) return (seconds * 1000).ToString("F1", c) + " ms";
-            if (seconds < 1) return (seconds * 1000).ToString("F0", c) + " ms";
-            if (seconds < 10) return seconds.ToString("F2", c) + " s";
-            return seconds.ToString("F1", c) + " s";
-        }
+        public static string Time(double seconds, CultureInfo c = null) => ValueFormat.Seconds(seconds, seconds < 0.01 ? 2 : seconds < 0.1 ? 1 : 0, seconds < 10 ? 2 : 1);
 
         /// <summary>"440 Hz", "1.25 kHz".</summary>
-        public static string Freq(double hz, CultureInfo c = null)
-        {
-            c ??= CultureInfo.InvariantCulture;
-            if (hz >= 10000) return (hz / 1000).ToString("F1", c) + " kHz";
-            if (hz >= 1000) return (hz / 1000).ToString("F2", c) + " kHz";
-            if (hz >= 100) return hz.ToString("F0", c) + " Hz";
-            if (hz >= 10) return hz.ToString("F1", c) + " Hz";
-            return hz.ToString("F2", c) + " Hz";
-        }
+        public static string Freq(double hz, CultureInfo c = null) => ValueFormat.Hz(hz, hz >= 100 ? 0 : hz >= 10 ? 1 : 2, hz >= 10000 ? 1 : 2);
 
         public override string ToString() => Name;
     }

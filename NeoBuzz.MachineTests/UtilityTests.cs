@@ -91,7 +91,7 @@ namespace NeoBuzz.MachineTests
             }
             var (m, mv) = Make();
             mv.Set(P.Gain, 0);
-            Assert.That(Params.Table[P.Gain].Describe(0), Is.EqualTo("−∞ dB"));
+            Assert.That(Params.Table[P.Gain].Describe(0), Is.EqualTo("−∞\u00A0dB"));
             var (sl, sr) = Run(m, Noise(4800, 5), Noise(4800, 6));
             Assert.That(sl.Skip(2400).All(x => x == 0) && sr.Skip(2400).All(x => x == 0), Is.True, "−∞ is silence");
             Measure.Report($"Neo Utility gain: worst error {worst:F5} dB (−60 … +24 dB); −∞ silent");
@@ -169,7 +169,7 @@ namespace NeoBuzz.MachineTests
         public void BassMonoRemovesTheLowSide()
         {
             const double fc = 120;
-            Assert.That(Params.Table[P.BassFreq].Describe(Params.Table[P.BassFreq].Raw(fc)), Is.EqualTo("120 Hz"));
+            Assert.That(Params.Table[P.BassFreq].Describe(Params.Table[P.BassFreq].Raw(fc)), Is.EqualTo("120\u00A0Hz"));
             double Side(double hz)
             {
                 var (e, _) = Make(p =>
