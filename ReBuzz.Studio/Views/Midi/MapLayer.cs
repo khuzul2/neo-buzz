@@ -226,12 +226,12 @@ namespace ReBuzz.Studio.Views.Midi
             if (s.Badge == null) return default;
             var t = Text(s.Badge, StudioTokens.FontCaption, StudioTokens.TextPrimaryBrush);
             var b = s.Bounds;
-            // UX11 (A-011, A-024): one line, as wide as its text (a narrow fader's badge is as wide as the fader allows, the text never wraps), and never on the
+            // UX11 (A-011, A-024): one line, as wide as its text (a narrow fader's badge reaches left of its own edge, the text never wraps or trims), and never on the
             // readout: a tall control (a fader) wears it at its top right, a bar (pan, a send) in its middle between caption and value, a small button at the corner.
             bool button = b.Height < 40 && b.Width < 64;
             bool bar = b.Height < 40 && !button;
             double h = Math.Min(button ? 12 : BadgeH, Math.Max(6, b.Height - 2));
-            double w = button ? Math.Min(t.Width + 6, Math.Max(8, b.Width - 2)) : Math.Min(t.Width + 8, Math.Max(t.Width + 2, b.Width - 2));
+            double w = button ? Math.Min(t.Width + 6, Math.Max(8, b.Width - 2)) : t.Width + 8;
             if (button) return new Rect(b.Right - w - 1, b.Bottom - h - 1, w, h);
             if (bar) return new Rect(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h);
             return new Rect(b.Right - w - 2, b.Y + 2, w, h);
