@@ -54,8 +54,8 @@ namespace ReBuzz.Studio.Tests
         /// <summary>The ratchet bites only where the baselines were drawn: the Mac's gallery (macOS fonts), in the default Mac naming.</summary>
         static bool RatchetOn => System.OperatingSystem.IsMacOS() && Prefix == "mac";
 
-        static string TextOf(TextBlock tb) =>
-            tb.Text ?? string.Concat(tb.Inlines?.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text) ?? Enumerable.Empty<string>());
+        /// <summary>The text of a text block. Only reads Text: asking for Inlines makes a text block that has none, which changes how it is drawn.</summary>
+        static string TextOf(TextBlock tb) => tb.Text ?? "";
 
         /// <summary>The Buttons and ComboBoxes of a window whose text does not fit: "Button 'Add Machine…'".</summary>
         internal static List<string> TrimmedTexts(TopLevel top)
