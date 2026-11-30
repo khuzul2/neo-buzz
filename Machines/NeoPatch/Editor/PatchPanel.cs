@@ -385,7 +385,18 @@ namespace NeoBuzz.Patch
             // A selected node or nodes: Duplicate and Delete stay on a bar above the Explain box, so a long list of controls scrolls above them and never under.
             bool bar = model.SelectedMacro < 0 && model.SelectedWire == null && model.Selection.Count >= 1;
             double barH = bar ? 34 : 0;
-            cv?.PushClip(new NeoRect(P.X, P.Y, P.Width, limit - barH - P.Y));
+            // UX12 (B-002): a row of controls the list's foot would cut in half is not drawn: the view ends above it (found by a layout pass without a canvas), so the list shows whole rows and the bar says there is more.
+            double clipBottom = limit - barH;
+            if (cv != null && !measuringPanel)
+            {
+                measuringPanel = true;
+                try { PanelPass(null); }
+                finally { measuringPanel = false; }
+                foreach (var it in panelLaidOut)
+                    if (it.Rect.Y < clipBottom - 1 && it.Rect.Bottom > clipBottom + 0.5 && it.Rect.Y > P.Y + 40) clipBottom = Math.Min(clipBottom, it.Rect.Y - 4);
+            }
+            if (cv != null) panelCutY = clipBottom;
+            cv?.PushClip(new NeoRect(P.X, P.Y, P.Width, clipBottom - P.Y));
 
             void Btn(string id, string label, double bx, double bw, bool danger = false)
             {
@@ -432,8 +443,9 @@ namespace NeoBuzz.Patch
                             cv.Rect(new NeoRect(P.X + 1, P.Y + viewH - 12 + k * 2, P.Width - 12, 2), Palette.Panel.WithAlpha((byte)(40 * (k + 1))), NeoStroke.None);
                 }
             }
+            panelLaidOut = panelItems.ToList();
             // What is scrolled out of the visible part can't be clicked either.
-            panelItems.RemoveAll(i => i.Rect.Y + i.Rect.Height / 2 > limit - barH || i.Rect.Y + i.Rect.Height / 2 < P.Y);
+            panelItems.RemoveAll(i => i.Rect.Y + i.Rect.Height / 2 > limit - barH || i.Rect.Bottom > Math.Min(limit - barH, panelCutY) + 0.5 && cv == null || i.Rect.Y + i.Rect.Height / 2 < P.Y);
             if (bar)
             {
                 y = limit - 30;
@@ -445,6 +457,9 @@ namespace NeoBuzz.Patch
         }
 
         double panelContentBottom;
+        bool measuringPanel;
+        double panelCutY = double.MaxValue;
+        List<PItem> panelLaidOut = new List<PItem>();
         NeoRect panelThumb;
 
         /// <summary>The side panel's scroll bar thumb while its list is longer than the view (empty otherwise), for tests.</summary>
