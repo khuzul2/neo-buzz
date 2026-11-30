@@ -227,4 +227,33 @@ namespace NeoBuzz.Editor
             return name + " = " + ParamDef.Time(seconds) + " at " + bpmText;
         }
     }
+
+    /// <summary>
+    /// Where the tempo-time control's pieces sit (UX8, BP-5): one layout for every timing. The knob (or the division drop-down of a timing
+    /// with no knob of its own) stands in the middle of the control's height, as a plain knob stands in its row, so a row's knobs keep one
+    /// centre line; the compact line (the Free | Sync switch and the Feel beside it) hangs under it and is the same height in Free and in
+    /// Sync, so it never moves the knob. The control reserves the line's room above the knob as well as under it, for that centre line.
+    /// </summary>
+    internal static class TempoTimeLayout
+    {
+        public const double LineHeight = 22, LineGap = 2, SwitchWidth = 72, FeelGap = 4, FeelWidth = 88, MinWidth = 88;
+
+        /// <summary>The line's width: the switch, and the Feel beside it when the timing has one (hidden in Free, its room stays).</summary>
+        public static double LineWidth(bool hasFeel) => hasFeel ? SwitchWidth + FeelGap + FeelWidth : SwitchWidth;
+
+        /// <summary>The control's width: its knob's, the line's, or the least.</summary>
+        public static double Width(double knobWidth, bool hasFeel) => Math.Max(Math.Max(MinWidth, knobWidth), LineWidth(hasFeel));
+
+        /// <summary>The control's height for a knob (or drop-down) <paramref name="knobHeight"/> tall.</summary>
+        public static double Height(double knobHeight) => knobHeight + 2 * (LineGap + LineHeight);
+
+        /// <summary>The knob's top in a control <paramref name="height"/> tall: centred, where a plain control of that height in the row would stand.</summary>
+        public static double KnobTop(double height, double knobHeight) => (height - knobHeight) / 2;
+
+        /// <summary>The line's top: under the knob.</summary>
+        public static double LineTop(double height, double knobHeight) => KnobTop(height, knobHeight) + knobHeight + LineGap;
+
+        /// <summary>The line's left edge in a control <paramref name="width"/> wide: centred.</summary>
+        public static double LineLeft(double width, bool hasFeel) => (width - LineWidth(hasFeel)) / 2;
+    }
 }

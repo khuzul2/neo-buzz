@@ -1,5 +1,5 @@
 // Fork (docs/sdk/tempo-sync.md, SYN1): the one tempo-time control every Neo editor shows for a musical timing. It is the rate or time knob,
-// a Free | Sync switch under it and one compact Feel picker (Straight, Dotted, Triplet, Quintuplet). In Free the knob reads Hz or ms as it
+// one compact line under it (a Free | Sync switch and, in Sync, the Feel picker: Straight, Dotted, Triplet, Quintuplet). In Free the knob reads Hz or ms as it
 // always did; in Sync the same knob steps through the divisions from long to short (8 bars to 1/64) and reads the division with its feel
 // ("1/8 dotted"). What it shows and writes is the toolkit-free TimingModel (Core/TimingModel.cs); this file draws it and routes the
 // input, as the kit's other controls do.
@@ -34,7 +34,7 @@ namespace NeoBuzz.Editor
         /// <summary>The label over the knob when it differs from the parameter's name.</summary>
         public string RateLabel;
         public double KnobDiameter = 54;
-        /// <summary>The Free | Sync switch and the Feel side by side under the knob (one line, 164 px wide) instead of one above the other (two lines, 88 px wide).</summary>
+        /// <summary>Kept for the editors that set it: there is one layout now (the Free | Sync switch and the Feel on one line under the knob), so it changes nothing.</summary>
         public bool Wide;
     }
 
@@ -309,7 +309,7 @@ namespace NeoBuzz.Editor
 
         public void Refresh()
         {
-            Opacity = active() ? 1 : 0.45;
+            Opacity = active() ? 1 : Tokens.DimmedOpacity;
             InvalidateVisual();
         }
 
@@ -346,53 +346,47 @@ namespace NeoBuzz.Editor
         }
     }
 
-    /// <summary>The control itself: build it with <see cref="Create"/> where an editor shows a timing.</summary>
-    internal sealed class ParamTempoTime : StackPanel
+    /// <summary>
+    /// The control itself: build it with <see cref="Create"/> where an editor shows a timing. One layout for every timing (UX8): the knob
+    /// stands in the middle of the control's height, as a plain knob stands in its row, and one compact line hangs under it: the Free | Sync
+    /// switch and, in Sync, the Feel beside it. The line has the same room in Free and in Sync (<see cref="TempoTimeLayout"/>), so the knob
+    /// never moves, and it sits on the row's grid with the other knobs.
+    /// </summary>
+    internal sealed class ParamTempoTime : Panel
     {
-        const double MinWidth = 88, WideWidth = 164, SwitchWidth = 72;
         readonly DispatcherTimer timer;
+        readonly Control slot;
+        readonly bool hasFeel;
         double shownTempo = double.NaN;
 
         public ParamTempoTime(EditorContext ctx, TempoTimeSpec spec)
         {
-            Orientation = Avalonia.Layout.Orientation.Vertical;
             Controller = new TempoTimeController(ctx, spec, _ => Refresh());
             var c = Controller;
-            bool wide = spec.Wide && spec.Feel >= 0;
-            double w;
+            hasFeel = spec.Feel >= 0;
+            double slotWidth;
             if (spec.Rate >= 0)
             {
                 Knob = new TimingKnob(ctx, c, spec.KnobDiameter, spec.RateLabel);
-                w = Math.Max(wide ? WideWidth : MinWidth, Knob.Width);
-                Knob.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
+                slot = Knob;
+                slotWidth = Knob.Width;
             }
             else
             {
                 // No value of its own (SYN1b): a division drop-down stands where the knob would be, dimmed in Free.
-                w = wide ? WideWidth : MinWidth;
-                Grid = new TimingDropdown(spec.RateLabel ?? "Division", w - 2, ctx.Accent, () => c.DivisionText, c.DivisionItems, () => !c.IsFree, "The note the times are rounded to, from 8 bars down to 1/64");
+                slotWidth = TempoTimeLayout.Width(0, hasFeel);
+                Grid = new TimingDropdown(spec.RateLabel ?? "Division", slotWidth - 2, ctx.Accent, () => c.DivisionText, c.DivisionItems, () => !c.IsFree, "The note the times are rounded to, from 8 bars down to 1/64");
+                slot = Grid;
             }
-            Switch = new TimingSwitch(c, ctx.Accent, wide ? SwitchWidth : w);
-            if (Knob != null) Children.Add(Knob); else Children.Add(Grid);
-            Children.Add(Layout.Gap(1, 2));
-            if (spec.Feel >= 0)
+            Switch = new TimingSwitch(c, ctx.Accent, TempoTimeLayout.SwitchWidth);
+            Children.Add(slot);
+            Children.Add(Switch);
+            if (hasFeel)
             {
-                Feel = new TimingDropdown("Feel", wide ? w - SwitchWidth - 6 : w - 2, ctx.Accent, () => c.FeelText, c.FeelItems, () => !c.IsFree, "Straight, dotted (x 3/2), triplet (x 2/3) or quintuplet (x 4/5); in Sync");
-                if (wide)
-                {
-                    var line = Layout.Row(Switch, Layout.Gap(4), Feel);
-                    line.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
-                    Children.Add(line);
-                }
-                else
-                {
-                    Children.Add(Switch);
-                    Children.Add(Layout.Gap(1, 3));
-                    Children.Add(Feel);
-                }
+                Feel = new TimingDropdown("Feel", TempoTimeLayout.FeelWidth, ctx.Accent, () => c.FeelText, c.FeelItems, () => !c.IsFree, "Straight, dotted (x 3/2), triplet (x 2/3) or quintuplet (x 4/5); in Sync");
+                Children.Add(Feel);
             }
-            else Children.Add(Switch);
-            Width = w;
+            Width = TempoTimeLayout.Width(slotWidth, hasFeel);
             timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             timer.Tick += (s, e) => { if (IsEffectivelyVisible && c.Tempo != shownTempo) Refresh(); };
             AttachedToVisualTree += (s, e) => timer.Start();
@@ -423,16 +417,43 @@ namespace NeoBuzz.Editor
         public TimingSwitch Switch { get; }
         public TimingDropdown Feel { get; }
 
+        /// <summary>The knob's (or drop-down's) middle, from the control's top, as laid out now (for tests).</summary>
+        public double KnobCentreY => slot.Bounds.Y + slot.Bounds.Height / 2;
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            foreach (var child in Children) child.Measure(Size.Infinity);
+            return new Size(Width, TempoTimeLayout.Height(slot.DesiredSize.Height));
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            double h = Math.Max(finalSize.Height, TempoTimeLayout.Height(slot.DesiredSize.Height));
+            double sh = slot.DesiredSize.Height;
+            double top = TempoTimeLayout.KnobTop(h, sh);
+            slot.Arrange(new Rect((finalSize.Width - slot.DesiredSize.Width) / 2, top, slot.DesiredSize.Width, sh));
+            double x = TempoTimeLayout.LineLeft(finalSize.Width, hasFeel), y = TempoTimeLayout.LineTop(h, sh);
+            Switch.Arrange(new Rect(x, y, TempoTimeLayout.SwitchWidth, TempoTimeLayout.LineHeight));
+            if (Feel != null)
+                Feel.Arrange(new Rect(x + TempoTimeLayout.SwitchWidth + TempoTimeLayout.FeelGap, y, TempoTimeLayout.FeelWidth, TempoTimeLayout.LineHeight));
+            return new Size(finalSize.Width, h);
+        }
+
         void Refresh()
         {
             shownTempo = Controller.Tempo;
             Knob?.Show();
             Grid?.Refresh();
             Switch.InvalidateVisual();
-            Feel?.Refresh();
+            if (Feel != null)
+            {
+                // The Feel only means something in Sync: in Free it is not shown, and its room stays, so nothing else moves.
+                Feel.IsVisible = !Controller.IsFree;
+                Feel.Refresh();
+            }
         }
 
-        /// <summary>The control for a timing: the knob, the Free | Sync switch under it and the Feel.</summary>
+        /// <summary>The control for a timing: the knob, the Free | Sync switch under it and, in Sync, the Feel beside the switch.</summary>
         public static ParamTempoTime Create(EditorContext ctx, TempoTimeSpec spec) => new ParamTempoTime(ctx, spec);
     }
 }
