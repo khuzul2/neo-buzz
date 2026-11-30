@@ -2302,7 +2302,7 @@ namespace ReBuzz.Studio.Tests
                     var editor = StudioMachineUiHost.GuiWindowOf(m);
                     Assert.That(editor, Is.Not.Null, "its GUI opened");
                     Wait(300);
-                    Shot(editor!, "493b-editor-neo-filter-vowel", "Neo Filter's editor in the Vowel type (EXT1) with the Choir Ah preset: the Vowel section (Voice, the vowel and its formant curve, Vowel, Vowel mod) is live.", "Neo Filter: Type = Vowel (or the preset Vowel — Choir Ah), then its editor.");
+                    Shot(editor!, "493b-editor-neo-filter-vowel", "Neo Filter's editor in the Vowel type (EXT1) with the Choir Ah preset: the Vowel section (Voice, the vowel and its formant curve, Vowel, Vowel mod) is live and Slope, which the Vowel type does not use, is dimmed.", "Neo Filter: Type = Vowel (or the preset Vowel — Choir Ah), then its editor.");
                     Core.UiHost.CloseWindows(m);
                 });
                 Try("493c-editor-neo-filter-vowel-dimmed", () =>

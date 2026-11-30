@@ -1542,6 +1542,34 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
+        public void NeoFiltersSlopeIsDimmedAndLeftAloneInTheVowelType()
+        {
+            // Slope does nothing in the Vowel type: it dims there (the way the Vowel section dims in the other types) and takes no pointer,
+            // and is lit again in any other type.
+            var filter = Add("Neo Filter", "Slope Filter", 0, 0);
+            try
+            {
+                var window = OpenEditor(filter);
+                var slope = Find(window, "ParamChoice", "Slope");
+                var type = Global(filter, "Type");
+                Assert.That(type.GetValue(0), Is.Not.EqualTo(7), "it starts in a type that has a slope");
+                Assert.That(slope.Opacity, Is.EqualTo(1).Within(1e-6), "lit in a type with a slope");
+                Assert.That(slope.IsHitTestVisible, Is.True);
+
+                type.SetValue(0, 7);   // Vowel
+                UiTick(window);
+                Assert.That(slope.Opacity, Is.LessThan(0.5), "dimmed in the Vowel type");
+                Assert.That(slope.IsHitTestVisible, Is.False, "and left alone");
+
+                type.SetValue(0, 0);
+                UiTick(window);
+                Assert.That(slope.Opacity, Is.EqualTo(1).Within(1e-6), "lit again");
+                Assert.That(slope.IsHitTestVisible, Is.True);
+            }
+            finally { Core.UiHost.CloseWindows(filter); Remove(filter); }
+        }
+
+        [AvaloniaTest]
         public void GraphsKeepToTheirPlotsAndLeaveTheirLabelsAndCaptionsClear()
         {
             // UI gallery review (mac-408, win-808, mac-410, win-811, mac-416): Neo Filter's and Neo Multiband's response curves

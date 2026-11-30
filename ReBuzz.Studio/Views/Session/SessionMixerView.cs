@@ -108,6 +108,11 @@ namespace ReBuzz.Studio.Views.Session
                 parts.Add(g == null ? "" : g.Name + ">" + g.MainOutputMachine?.Name);
             }
             parts.Add("|" + string.Join(",", layout.ReturnMachines().Select(m => m.Name)));
+            // The wired extra outputs of the columns' machines: a wire made or removed rebuilds the mixer (MODFU3).
+            var doc = layout.Document;
+            var aux = new HashSet<IMachine>(layout.ReturnMachines());
+            parts.Add("#" + string.Join(",", columns.Select(c => c.Machine).Where(m => m != null && m.OutputChannelCount > 1).Distinct()
+                .SelectMany(m => SessionMixer.ExtraOutputs(doc, m, aux).Select(w => m.Name + ":" + w.SourceChannel + ">" + w.Destination.Name))));
             return string.Join(";", parts);
         }
 
@@ -190,6 +195,7 @@ namespace ReBuzz.Studio.Views.Session
             }
 
             returnSet = new HashSet<IMachine>(returns);
+            bool anyExtras = false;
             for (int c = 0; c < columns.Count; c++)
             {
                 mixerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ColumnWidth + Gap) });
@@ -215,9 +221,30 @@ namespace ReBuzz.Studio.Views.Session
                 var spec = new StripSpec { Kind = kind, Id = (kind == StripKind.Group ? "group:" : kind == StripKind.Return ? "return:" : "track:") + name, Machine = col.Machine, Name = name, Subtitle = subtitle };
                 var strip = new MixerStripView(this, spec, MixerDensity.Compact);
                 strips.Add(strip);
-                Grid.SetColumn(strip, c);
-                mixerGrid.Children.Add(strip);
+                // Fork (docs/specs/multi-output.md; MODFU3): each wired extra output of the column's machine is a sub-strip under it ("machine · output"),
+                // built from the same model as the Compact and Full mixers' output strips and acting on the same wire. One output: the strip alone, as before.
+                var extras = col.Machine == null ? new List<StripSpec>() : MixerModel.OutputSpecs(doc, col.Machine, returnSet, 0, spec.Id);
+                if (extras.Count == 0)
+                {
+                    Grid.SetColumn(strip, c);
+                    mixerGrid.Children.Add(strip);
+                    continue;
+                }
+                var stack = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Top };
+                stack.Children.Add(strip);
+                foreach (var extra in extras)
+                {
+                    var sub = new MixerStripView(this, extra, MixerDensity.Sub);
+                    strips.Add(sub);
+                    stack.Children.Add(sub);
+                }
+                Grid.SetColumn(stack, c);
+                mixerGrid.Children.Add(stack);
+                anyExtras = true;
             }
+            // With sub-strips about, the other columns' strips keep their own height instead of stretching to the tallest column.
+            if (anyExtras)
+                foreach (var plain in mixerGrid.Children.OfType<MixerStripView>()) plain.VerticalAlignment = VerticalAlignment.Top;
             var masterSpec = new StripSpec { Kind = StripKind.Master, Id = "master:Master", Machine = buzz.SongCore.MachinesList.FirstOrDefault(m => m.DLL?.Info?.Type == MachineType.Master), Name = "Master", Subtitle = "master" };
             var master = new MixerStripView(this, masterSpec, MixerDensity.Compact);
             strips.Add(master);
