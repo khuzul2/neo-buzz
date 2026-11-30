@@ -101,6 +101,6 @@ NeoBuzz.Wave	1	85	4b9ff63f4793cff7
 NeoBuzz.Prism	0	27	58a0b9f7dfee3eda
 NeoBuzz.Prism	1	29	9b8a046bf24d640b
 NeoBuzz.Amp	0	24	8e04116658fae65e
-NeoBuzz.Amp	1	37	8d0e3a9cf1795a15
+NeoBuzz.Amp	1	37	549359a4816db407
 NeoBuzz.Shift	0	20	6bc2b97b22133d0b
 NeoBuzz.Looper	0	21	ea7172d108f62019

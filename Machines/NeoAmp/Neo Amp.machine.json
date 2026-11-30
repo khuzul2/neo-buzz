@@ -410,8 +410,8 @@
     "Classic",
     "Circuit"
    ],
-   "description": "Classic: the amp and cabinets as before; Circuit: the amp as a circuit, with cabinets and microphones made from their physics (old songs and presets load on Classic)",
-   "how": "Chooses how the whole amp is made: Classic keeps the earlier amp and its designed cabinets exactly, Circuit solves the amp's circuit (triode stages, push-pull power stage, output transformer, speaker load, supply) and builds each cabinet from a speaker model with one or two microphones.",
+   "description": "Classic is the amp and cabinets as before; Circuit models the amp as a circuit, with cabinets and microphones from their physics; old songs and presets load on Classic.",
+   "how": "Chooses how the whole amp is made: Classic keeps the earlier amp and its designed cabinets exactly, Circuit solves the amp's circuit from the tubes to the speaker and builds each cabinet from a speaker model with one or two microphones.",
    "sound": "Classic is the sound of earlier songs; Circuit reacts to how hard you play: the amp tightens and blocks on a hard hit, cleans up as the guitar's volume drops, sags and blooms, and the cabinet moves with the microphone."
   },
   {
