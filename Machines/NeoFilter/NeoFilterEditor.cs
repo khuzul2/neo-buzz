@@ -42,10 +42,11 @@ namespace NeoBuzz.Filter
             };
             ctx.Changed += view.InvalidateVisual;
 
+            var slope = new ParamChoice(ctx, P.Slope, cellWidth: 62);
             var filter = Layout.Column(
                 new ParamDropdown(ctx, P.Type, width: 124),
                 Layout.Gap(1, 4),
-                new ParamChoice(ctx, P.Slope, cellWidth: 62),
+                slope,
                 Layout.Gap(1, 4),
                 Layout.Row(new ParamKnob(ctx, P.Cutoff, diameter: 60), new ParamKnob(ctx, P.Resonance, diameter: 52)),
                 new ParamKnob(ctx, P.Drive));
@@ -87,6 +88,9 @@ namespace NeoBuzz.Filter
                 bool on = ctx.Raw(P.Type) == (int)FilterType.Vowel;
                 vowelSection.Opacity = on ? 1 : 0.38;
                 vowelSection.IsHitTestVisible = on;
+                // The Vowel type has no slope (its three formants are fixed): Slope is dimmed and left alone there, as the section above is in the other types.
+                slope.Opacity = on ? 0.38 : 1;
+                slope.IsHitTestVisible = !on;
             }
             ctx.Changed += ShowVowel;
             ShowVowel();

@@ -17,33 +17,6 @@ using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Machine
 {
-    /// <summary>One target as the song keeps it.</summary>
-    public class ModTargetState
-    {
-        public int Slot { get; set; }
-        public string Machine { get; set; } = "";
-        public string Param { get; set; } = "";
-        public int ParamIndex { get; set; } = -1;
-        public bool IsTrack { get; set; }
-        public int Track { get; set; }
-        public int Depth { get; set; } = 100;
-        public bool Bipolar { get; set; }
-        public int RangeMin { get; set; } = int.MinValue;
-        public int RangeMax { get; set; } = int.MinValue;
-        public int Curve { get; set; }
-        /// <summary>The value the person set and the one written last: a reload resumes the modulation from them.</summary>
-        public int Base { get; set; } = int.MinValue;
-        public int Applied { get; set; } = int.MinValue;
-    }
-
-    /// <summary>What a modulator keeps with the song besides its parameters.</summary>
-    public class ModulatorState
-    {
-        public string ListenMachine { get; set; } = "";
-        public int ListenTrack { get; set; } = -1;
-        public List<ModTargetState> Targets { get; set; } = new List<ModTargetState>();
-    }
-
     /// <summary>A host parameter as a bank port.</summary>
     internal sealed class ParamPort : IModPort
     {
@@ -263,7 +236,7 @@ namespace NeoBuzz.Machine
         {
             get
             {
-                var s = new ModulatorState { ListenMachine = listenMachine, ListenTrack = listenTrack };
+                var s = new ModulatorState { Format = ModulatorState.CurrentFormat, ListenMachine = listenMachine, ListenTrack = listenTrack };
                 lock (Bank.Gate)
                     for (int i = 0; i < ModBank.Max; i++)
                     {
@@ -273,6 +246,7 @@ namespace NeoBuzz.Machine
                         {
                             Slot = i, Machine = t.Machine, Param = t.Param, ParamIndex = t.ParamIndex, IsTrack = t.IsTrack, Track = t.Track,
                             Depth = t.Depth, Bipolar = t.Bipolar, RangeMin = t.RangeMin, RangeMax = t.RangeMax, Curve = t.Curve,
+                            ParamMin = t.ParamMin, ParamMax = t.ParamMax,
                             // Only a target that is being driven has a base worth keeping.
                             Base = t.Has ? t.Base : t.SavedBase, Applied = t.Has ? t.Applied : t.SavedApplied,
                         });
@@ -294,7 +268,7 @@ namespace NeoBuzz.Machine
                         {
                             Used = true, Machine = t.Machine ?? "", Param = t.Param ?? "", ParamIndex = t.ParamIndex, IsTrack = t.IsTrack, Track = t.Track,
                             Depth = Math.Clamp(t.Depth, -100, 100), Bipolar = t.Bipolar, RangeMin = t.RangeMin, RangeMax = t.RangeMax,
-                            Curve = Math.Clamp(t.Curve, -100, 100), SavedBase = t.Base, SavedApplied = t.Applied,
+                            Curve = Math.Clamp(t.Curve, -100, 100), ParamMin = t.ParamMin, ParamMax = t.ParamMax, SavedBase = t.Base, SavedApplied = t.Applied,
                             State = (int)ModulationState.MachineMissing,
                         };
                     }
@@ -409,7 +383,8 @@ namespace NeoBuzz.Machine
                 }
                 else
                 {
-                    if (!same) s.Port = port;
+                    if (!same) { s.Port = port; s.SetParamRange(port); }
+                    else s.PinParamRange(port);
                     s.State = (int)ModulationState.Active;
                 }
                 placed = slot;
@@ -532,6 +507,7 @@ namespace NeoBuzz.Machine
                 s.ParamIndex = found.IndexInGroup;
                 var port = ModResolver.Port(m, found, s.Track, out _);
                 s.Port = port;
+                s.PinParamRange(port);   // a song saved before song format 1: what it reaches today is kept from now on
                 s.State = (int)(port == null ? ModulationState.Refused : ModulationState.Active);
             }
             return before.State != s.State || before.Machine != s.Machine || !ReferenceEquals(before.Port, s.Port);

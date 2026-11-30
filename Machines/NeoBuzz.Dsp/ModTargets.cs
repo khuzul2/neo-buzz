@@ -101,6 +101,11 @@ namespace NeoBuzz.Dsp
         public int Depth = 100;
         public bool Bipolar;
         public int RangeMin = None, RangeMax = None;
+        /// <summary>
+        /// The parameter's own range when the target was made or saved (song format 1, MODFU3): a depth is a percentage of it, so a choice list
+        /// that grows later does not move what a saved depth reaches. None in a song saved before: then <see cref="LegacyChoiceSpans"/>, then the current range.
+        /// </summary>
+        public int ParamMin = None, ParamMax = None;
         public int Curve;
         /// <summary>What the song said the base and the last write were (a reload resumes from them).</summary>
         public int SavedBase = None, SavedApplied = None;
@@ -114,6 +119,22 @@ namespace NeoBuzz.Dsp
         public object Target;      // the machine, by identity (the host's IMachine)
 
         public bool HasRange => RangeMin != None && RangeMax != None;
+        public bool HasParamRange => ParamMin != None && ParamMax != None;
+
+        /// <summary>Keeps the port's range with the target when it has none yet (the pinned top of a list that grew, as the span used it), so the next save holds it.</summary>
+        public void PinParamRange(IModPort p)
+        {
+            if (HasParamRange || p == null) return;
+            ParamMin = p.Min;
+            ParamMax = Math.Min(p.Max, Math.Max(p.Min, p.SpanMax));
+        }
+
+        /// <summary>Keeps the port's full range with a target that was just made.</summary>
+        public void SetParamRange(IModPort p)
+        {
+            ParamMin = p?.Min ?? None;
+            ParamMax = p?.Max ?? None;
+        }
     }
 
     internal sealed class ModBank
@@ -160,6 +181,12 @@ namespace NeoBuzz.Dsp
         public static int Span(ModSlot s, IModPort p)
         {
             int lo = p.Min, hi = s.HasRange ? p.Max : Math.Min(p.Max, Math.Max(p.Min, p.SpanMax));
+            if (!s.HasRange && s.HasParamRange)
+            {
+                // The range the depth was made for, as stored: a list that has grown since does not move it.
+                lo = Math.Clamp(Math.Min(s.ParamMin, s.ParamMax), p.Min, p.Max);
+                hi = Math.Clamp(Math.Max(s.ParamMin, s.ParamMax), lo, p.Max);
+            }
             if (s.HasRange)
             {
                 lo = Math.Max(lo, Math.Min(s.RangeMin, s.RangeMax));
