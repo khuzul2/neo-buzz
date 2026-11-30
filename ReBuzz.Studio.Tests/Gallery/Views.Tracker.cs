@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void TrackerShots()
+        static void TrackerShots(MainWindow window, GallerySong.Song demo)
         {
             Core.BPM = 124;                 // the Drop scene's tempo, put back
             Core.SongCore.PlayPosition = 0;

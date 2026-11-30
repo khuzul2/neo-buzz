@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoTuneShots()
+        static void NeoTuneShots(List<MachineCore> made)
         {
             // Neo Tune with a voice sung through it (docs/specs/neo-tune.md §6): the live pitch display (the voice in grey, the corrected voice in
             // the accent colour, the scale's notes lit on the piano roll) and the scale keyboard after a click turned the scale into Custom.
@@ -72,7 +72,7 @@ namespace ReBuzz.Studio.Tests
                 }
                 Try("877-neo-tune-live", () =>
                 {
-                    var m = Add("Neo Tune", "Tune");
+                    var m = Add(made, "Neo Tune", "Tune");
                     Core.UiHost.OpenGui(m, null);
                     var editor = StudioMachineUiHost.GuiWindowOf(m);
                     Assert.That(editor, Is.Not.Null, "its GUI opened");

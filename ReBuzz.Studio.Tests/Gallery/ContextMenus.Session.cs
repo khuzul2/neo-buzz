@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void SessionMenuShots()
+        static void SessionMenuShots(MainWindow window)
         {
             // The Session View's menus.
             window.ShowView("Session");

@@ -40,12 +40,12 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoMalletShots()
+        static void NeoMalletShots(List<MachineCore> made)
         {
             // MAL1: Neo Mallet with the Church Bell preset's values set before the editor opens: the Bell model's mode drawing, the exciter, decay and damping.
             Try("843-neo-mallet-editor", () =>
             {
-                var m = Add("Neo Mallet", "Mallet");
+                var m = Add(made, "Neo Mallet", "Mallet");
                 string[] names = { "Model", "Hardness", "Position", "Velocity to hardness", "Mallet noise", "Decay", "Damping tilt", "Brightness", "Release damping", "Modes", "Stretch", "Inharmonicity", "Tremolo rate", "Tremolo depth", "Stereo spread", "Volume" };
                 int[] raws = { 5, 770, 700, 600, 150, 940, 150, 500, 952, 10, 500, 0, 691, 0, 300, 786 };
                 var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
@@ -60,12 +60,12 @@ namespace ReBuzz.Studio.Tests
             });
         }
 
-        static void NeoMalletResonatorShots()
+        static void NeoMalletResonatorShots(List<MachineCore> made)
         {
             // AI1b: Neo Mallet with Source = Resonator (the Tuned Drum Ring settings): the Resonator section is live (Source, Mix, Amount) and the exciter is dimmed.
             Try("844-neo-mallet-resonator-editor", () =>
             {
-                var m = Add("Neo Mallet", "Mallet");
+                var m = Add(made, "Neo Mallet", "Mallet");
                 string[] names = { "Model", "Decay", "Damping tilt", "Brightness", "Release damping", "Source", "Mix", "Amount" };
                 int[] raws = { 2, 560, 600, 575, 700, 1, 450, 500 };
                 var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);

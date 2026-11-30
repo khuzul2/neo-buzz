@@ -40,12 +40,12 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoGrainShots()
+        static void NeoGrainShots(List<MachineCore> made)
         {
             // GRN1: Neo Grain with the Glitter Cloud preset's values set before the editor opens: the bells' waveform with the Position and Spray range on it, Grain, Pitch, Envelope and Output.
             Try("833-neo-grain-editor", () =>
             {
-                var m = Add("Neo Grain", "Grain");
+                var m = Add(made, "Neo Grain", "Grain");
                 string[] names = { "Source", "Wave", "Grain size", "Density", "Position", "Spray", "Scan speed", "Window", "Align", "Pitch", "Pitch spray", "Reverse chance", "Pan spread", "Attack", "Decay", "Sustain", "Release", "Drone", "Seed", "Volume" };
                 int[] raws = { 1, 0, 349, 904, 500, 800, 550, 2, 0, 750, 0, 0, 900, 189, 593, 700, 593, 0, 0, 924 };
                 var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
@@ -60,12 +60,12 @@ namespace ReBuzz.Studio.Tests
             });
         }
 
-        static void NeoGrainLiveShots()
+        static void NeoGrainLiveShots(List<MachineCore> made)
         {
             // AI1b: Neo Grain with Grains from = Live and Freeze on: the live buffer drawing, the Live input section (Freeze, Mix, Amount) lit, the wave source and Scan and Align dimmed.
             Try("834-neo-grain-live-editor", () =>
             {
-                var m = Add("Neo Grain", "Grain");
+                var m = Add(made, "Neo Grain", "Grain");
                 string[] names = { "Grains from", "Freeze", "Mix", "Amount", "Grain size", "Density", "Position", "Spray" };
                 int[] raws = { 1, 1, 600, 500, 600, 600, 150, 400 };
                 var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);

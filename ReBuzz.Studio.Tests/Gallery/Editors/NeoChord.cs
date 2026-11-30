@@ -40,11 +40,11 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoChordShots()
+        static void NeoChordShots(List<MachineCore> made)
         {
             Try("817-neo-chord-editor", () =>
             {
-                var m = Add("Neo Chord", "Chord");
+                var m = Add(made, "Neo Chord", "Chord");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
                 // Diatonic seventh chords in C major, voiced Drop 2 over a root an octave down, a slow strum up; a held G (the V chord) is played through the machine's Work,
                 // as the host calls it, so that the keyboard shows the chord it sent.

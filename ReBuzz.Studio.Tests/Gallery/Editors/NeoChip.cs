@@ -40,13 +40,13 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoChipShots()
+        static void NeoChipShots(List<MachineCore> made)
         {
             void ChipShot(string id, string name, (string Param, int Raw)[] presetValues, string text)
             {
                 Try(id, () =>
                 {
-                    var m = Add("Neo Chip", name);
+                    var m = Add(made, "Neo Chip", name);
                     var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                     foreach (var (paramName, rawVal) in presetValues)
                         group.Parameters.First(p => p.Name == paramName).SetValue(0, rawVal);
@@ -79,9 +79,9 @@ namespace ReBuzz.Studio.Tests
                 "Neo Chip with preset \"Raw — Lo-res grit\" loaded: repeating Saw down hardware envelope staircase picture, Unison mode, Raw and Lo-res DAC lit.");
         }
 
-        static void NeoChipSyncShots()
+        static void NeoChipSyncShots(List<MachineCore> made)
         {
-            SyncPageShot("810-neo-chip-sync", "Neo Chip", "Chip 3", new[] { ("Env mode", 1), ("Env sync", 5), ("Env feel", 1), ("Arp mode", 1), ("Arp sync", 5), ("Arp feel", 2), ("P1 PWM sync", 6), ("P1 PWM feel", 2), ("Vib sync", 5), ("Vib feel", 3) }, null,
+            SyncPageShot(made, "810-neo-chip-sync", "Neo Chip", "Chip 3", new[] { ("Env mode", 1), ("Env sync", 5), ("Env feel", 1), ("Arp mode", 1), ("Arp sync", 5), ("Arp feel", 2), ("P1 PWM sync", 6), ("P1 PWM feel", 2), ("Vib sync", 5), ("Vib feel", 3) }, null,
                 "Neo Chip with every timing in Sync: the envelope period (a dotted sixteenth), the arpeggio (a triplet sixteenth), the pulse 1 PWM LFO and the vibrato.");
         }
     }

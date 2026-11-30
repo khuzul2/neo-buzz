@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoAmpShots()
+        static void NeoAmpShots(List<MachineCore> made)
         {
             // AMP1: Neo Amp's editor with a preset loaded: the amp's knobs, the cabinet's picture with the mic and the cuts drawn on it, the tuner
             // and the output. The cabinet is made in the background: the shot waits for it (Busy), then plays blocks of a steady tone (the tuner needs a
@@ -49,7 +49,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Try(id, () =>
                 {
-                    var m = Add("Neo Amp", machineName);
+                    var m = Add(made, "Neo Amp", machineName);
                     string[] names = { "Input", "Trim", "Gate", "Gate release", "Voicing", "Gain", "Bass", "Mid", "Treble", "Sag", "Presence", "Resonance", "Master", "Quality", "Cabinet", "Wave", "Mic position", "Low cut", "High cut", "Tuner", "Reference", "Output", "Mix", "Amount" };
                     string[] props = { "InputCh", "Trim", "GateThresh", "GateRelease", "Voicing", "Gain", "Bass", "Mid", "Treble", "Sag", "Presence", "Resonance", "Master", "Quality", "Cabinet", "CabWave", "MicPos", "LowCut", "HighCut", "Tuner", "Reference", "Output", "Mix", "Amount" };
                     var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);

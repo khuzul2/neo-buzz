@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void TrackerMenuShots()
+        static void TrackerMenuShots(MainWindow window)
         {
             Control Grid() => (Control)((dynamic)ClipView.Page.EditorControl).TrackerGrid.Body;
             ContextMenu GridMenu()

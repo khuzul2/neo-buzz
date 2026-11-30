@@ -54,14 +54,6 @@ namespace ReBuzz.Studio.Tests
     {
         static ReBuzzCore Core => Studio.Host.Core;
 
-        // What the shots share while a test method runs them (the tests run one after another, in their Order): the main window, the demo song, the
-        // Machine View and, in MachineWindows, the machines a shot made. Each test method sets them; the shots are in Gallery/*.cs.
-        static MainWindow window;
-        static GallerySong.Song demo;
-        static MachineView machines;
-        static List<MachineCore> made;
-        static SessionView session;
-
         // ------------------------------------------------------------------ the gallery
 
         internal const double Width = 1440, Height = 900, Scale = 2;
@@ -574,40 +566,42 @@ namespace ReBuzz.Studio.Tests
             BeforeAll();
             using var restore = Studio.AfterTest(() => { SessionCore.Timestamp = System.Diagnostics.Stopwatch.GetTimestamp; Core.ExecuteCommand(BuzzCommand.Stop); Core.Recording = false; });
             NewSong();
-            window = Open();
+            var window = Open();
             try
             {
-                StartShots();
+                StartShots(window);
             }
             finally
             {
                 Close(window);
             }
 
-            demo = LoadDemo();
+            var demo = LoadDemo();
             window = Open();
             SessionCore.Timestamp = () => 1_000_000;
             try
             {
-                machines = Tab<MachineView>(window, "Machines");
-                MachinesShots();
-                DeviceDockShots();
-                MachinesWiresShots();
-                MixerShots();
-                MidiShots();
-                ArrangementShots();
-                SessionShots();
-                ExportShots();
-                SessionColourShots();
-                ArrangementColourShots();
-                MachinesMeterShots();
-                TopBarMeterShots();
-                SessionClipShots();
-                TrackerShots();
-                TrackerMenuShots();
-                RollShots();
-                NotesShots();
-                TransportShots();
+                var machines = Tab<MachineView>(window, "Machines");
+                MachinesShots(window, demo, machines);
+                DeviceDockShots(window, demo);
+                MachinesWiresShots(window, demo, machines);
+                MixerShots(window);
+                MidiShots(window, demo);
+                ArrangementShots(window);
+                SessionShots(window);
+                var session = Tab<SessionView>(window, "Session");
+                SessionMoreShots(window, session);
+                ExportShots(window);
+                SessionColourShots(window);
+                ArrangementColourShots(window);
+                MachinesMeterShots(window, demo);
+                TopBarMeterShots(window);
+                SessionClipShots(window, demo, session);
+                TrackerShots(window, demo);
+                TrackerMenuShots(window);
+                RollShots(window, demo);
+                NotesShots(window);
+                TransportShots(window);
             }
             finally
             {
@@ -623,13 +617,13 @@ namespace ReBuzz.Studio.Tests
         public void ContextMenus()
         {
             BeforeAll();
-            demo = LoadDemo();
-            window = Open("Machines");
+            var demo = LoadDemo();
+            var window = Open("Machines");
             try
             {
-                MachineMenuShots();
-                ArrangementMenuShots();
-                SessionMenuShots();
+                MachineMenuShots(window, demo);
+                ArrangementMenuShots(window);
+                SessionMenuShots(window);
             }
             finally
             {
@@ -653,14 +647,14 @@ namespace ReBuzz.Studio.Tests
                 Dialogs.TextResponder = null;
                 ArrangementInsertDialog.Responder = null;
             });
-            demo = LoadDemo();
-            window = Open("Machines");
+            var demo = LoadDemo();
+            var window = Open("Machines");
             try
             {
                 PreferencesShots();
-                HelpDialogShots();
-                ToolShots();
-                SongDialogShots();
+                HelpDialogShots(window);
+                ToolShots(window);
+                SongDialogShots(window, demo);
             }
             finally
             {
@@ -675,68 +669,68 @@ namespace ReBuzz.Studio.Tests
         public void MachineWindows()
         {
             BeforeAll();
-            demo = LoadDemo();
-            window = Open("Machines");
-            made = new List<MachineCore>();
+            var demo = LoadDemo();
+            var window = Open("Machines");
+            var made = new List<MachineCore>();
             // The machine windows on the Mac the gallery draws (1440 × 900 pt, less its 25 pt menu bar): the headless
             // platform's screen is 1920 × 1280, and it cuts windows off at 1080. They keep inside the work area and scroll.
             var workArea = MachineWindowFit.WorkArea;
             MachineWindowFit.WorkArea = _ => new Size(Width, Height - 25);
             try
             {
-                AutoEditors();
-                NeoTuneShots();
-                NeoPatchShots();
-                SyncShots();
-                NeoPatchSyncShots();
-                NeoFilterShots();
+                AutoEditors(demo, made);
+                NeoTuneShots(made);
+                NeoPatchShots(made);
+                SyncShots(made);
+                NeoPatchSyncShots(made);
+                NeoFilterShots(made);
                 ModulationMatrixShots();
                 SamplesViewShots();
-                NeoPolyShots();
-                NeoFm6Shots();
-                NeoDrumsShots();
-                FxAmountMixShots();
-                ParameterWindowShots();
-                ParameterMenuShots();
-                DevicePanelShots();
-                NeoOrganShots();
-                NeoRandomShots();
-                NeoFollowShots();
-                NeoArpShots();
-                NeoPulseShots();
-                NeoMutateShots();
-                NeoHarmonyShots();
-                NeoMalletShots();
-                NeoKeysShots();
-                NeoEnvelopeShots();
-                NeoGrainShots();
-                NeoMalletResonatorShots();
-                NeoGrainLiveShots();
-                NeoLoFiShots();
-                NeoChipShots();
-                NeoDelayShots();
-                NeoChordShots();
-                NeoNotesShots();
-                NeoLooperShots();
-                NeoGrooveShots();
-                NeoChopShots();
-                NeoPrismShots();
-                NeoStepShots();
-                NeoChopSyncShots();
-                NeoChipSyncShots();
-                NeoPrismSyncShots();
-                DyeEssenceSyncShots();
-                NeoShiftShots();
-                NeoSpaceShots();
-                NeoVocoderShots();
-                NeoAmpShots();
-                NeoSplitShots();
+                NeoPolyShots(demo, made);
+                NeoFm6Shots(demo, made);
+                NeoDrumsShots(demo, made);
+                FxAmountMixShots(made);
+                ParameterWindowShots(demo);
+                ParameterMenuShots(demo);
+                DevicePanelShots(made);
+                NeoOrganShots(made);
+                NeoRandomShots(made);
+                NeoFollowShots(made);
+                NeoArpShots(made);
+                NeoPulseShots(made);
+                NeoMutateShots(made);
+                NeoHarmonyShots(made);
+                NeoMalletShots(made);
+                NeoKeysShots(made);
+                NeoEnvelopeShots(made);
+                NeoGrainShots(made);
+                NeoMalletResonatorShots(made);
+                NeoGrainLiveShots(made);
+                NeoLoFiShots(made);
+                NeoChipShots(made);
+                NeoDelayShots(made);
+                NeoChordShots(made);
+                NeoNotesShots(made);
+                NeoLooperShots(made);
+                NeoGrooveShots(made);
+                NeoChopShots(made);
+                NeoPrismShots(made);
+                NeoStepShots(made);
+                NeoChopSyncShots(made);
+                NeoChipSyncShots(made);
+                NeoPrismSyncShots(made);
+                DyeEssenceSyncShots(made);
+                NeoShiftShots(made);
+                NeoSpaceShots(made);
+                NeoVocoderShots(made);
+                NeoAmpShots(made);
+                NeoSplitShots(made);
                 DeviceListShots();
                 DeviceKnobMenuShots();
                 DeviceEditShots();
                 PresetsDialogShots();
                 InspectorShots();
-                NeoPolyKeyboardShots();
+                NeoPolyKeyboardShots(demo);
             }
             finally
             {

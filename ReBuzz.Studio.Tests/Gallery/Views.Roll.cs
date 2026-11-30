@@ -40,7 +40,73 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void RollShots()
+        /// <summary>Takes a shot, or lists why not and goes on.</summary>
+        /// <summary>A machine of the gear with a clip of notes, shown in the piano roll maximised, Fold: playable chosen (the note-map shots).</summary>
+        static object NoteMapShot(MainWindow window, string gear, string name, System.Action<MachineCore, System.Action<MachineCore, string, int>> setup, (int Tick, int Key)[] notes, int extra = -1)
+        {
+            Core.SongCore.CreateMachine(gear, null, name, null, null, null, -1, 0.3f, 0.3f);
+            var machine = Core.SongCore.MachinesList.First(m => m.Name == name);
+            setup(machine, (m, p, v) => m.ParameterGroups[1].Parameters.First(x => x.Name == p).SetValue(0, v));
+            machine.CreateClip(name + " beat", 16);
+            window.Detail.ShowPage(true, true);
+            ClipView.Edit(machine.ClipsList.First(p => p.Name == name + " beat"));
+            Wait(250);
+            var roll = ClipView.Page.Roll;
+            roll.Poll();
+            foreach (var (tick, key) in notes) roll.Roll.AddNote(tick * ClipEvent.TimeBase, key);
+            if (extra >= 0) roll.Roll.AddNote(12 * ClipEvent.TimeBase, extra);
+            Wait(150);
+            roll.FoldBox.SelectedIndex = 3;
+            Wait(250);
+            return machine;
+        }
+
+        /// <summary>TM1: a Neo Sampler in Tracker mode with nine named song waves and a break of notes, each on its sample; what: 0 roll, 1 picker, 2 mixed selection, 3 Sample lane, 4 zoomed out.</summary>
+        static void SampleRollShot(MainWindow window, string id, int what)
+        {
+            string dir = NeoBuzz.TestSupport.TestTemp.Path("gallery-samples-" + System.Environment.ProcessId);
+            System.IO.Directory.CreateDirectory(dir);
+            string[] names = { "Break · kick", "Break · snare", "Break · snare roll", "Break · hat", "Break · kick and hat", "Break · ride", "Break · crash tail", "Break · ghost snare", "Stab · A minor" };
+            int existing = Core.SongCore.Wavetable.Waves.Count(w => w != null);
+            if (existing == 0)
+                for (int i = 0; i < names.Length; i++)
+                    ReBuzz.Agent.WaveEdits.Load(Core, SamplerPickerTests.Wav(dir, "g" + i, 0.08 + 0.06 * (i % 5), i + 11), -1, names[i], false, out _);
+            string name = "Breaks" + what;
+            Core.SongCore.CreateMachine("Neo Sampler", null, name, null, null, null, -1, 0.3f, 0.3f);
+            var machine = Core.SongCore.MachinesList.First(m => m.Name == name);
+            machine.ParameterGroups[1].Parameters.First(x => x.Name == "Mode").SetValue(0, 2);
+            machine.CreateClip("Jungle", 16);
+            window.Detail.ShowPage(true, true);
+            ClipView.Edit(machine.ClipsList.First(p => p.Name == "Jungle"));
+            Wait(250);
+            var roll = ClipView.Page.Roll;
+            roll.Poll();
+            var busy = machine.ManagedMachine?.GetType().GetProperty("Busy");
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (busy?.GetValue(machine.ManagedMachine) is true && clock.ElapsedMilliseconds < 5000) Thread.Sleep(20);
+            const int TB = ClipEvent.TimeBase;
+            var line = new ClipNote[]
+            {
+                new(0, TB * 2, 48, 112, 0, 1), new(TB * 2, TB, 48, 100, 0, 4), new(TB * 3, TB, 48, 100, 0, 4), new(TB * 4, TB * 2, 50, 110, 0, 2),
+                new(TB * 6, TB, 48, 90, 0, 8), new(TB * 7, TB, 48, 100, 0, 3), new(TB * 8, TB * 2, 48, 112, 0, 5), new(TB * 10, TB, 53, 100, 0, 4),
+                new(TB * 11, TB, 53, 96, 0, 6), new(TB * 12, TB * 2, 55, 110, 0, 7), new(TB * 14, TB, 48, 100, 0, 9), new(TB * 15, TB, 48, 100, 0, 2),
+            };
+            ReBuzz.Core.Notes.SongNotes.For(Core, machine.ClipsList.First(p => p.Name == "Jungle")).Edit(null, line);
+            Wait(150);
+            roll.Poll();
+            roll.FoldBox.SelectedIndex = 1;
+            Wait(250);
+            string text = "Neo Sampler in Tracker mode, the Jungle clip: a chip on every note names its sample, and the colour follows the sample.";
+            if (what == 0) { }
+            else if (what == 1) { roll.Roll.SelectOnly(new[] { 1 }); roll.Roll.RequestPicker(); text += " The picker is open on the snare."; }
+            else if (what == 2) { roll.Roll.SelectOnly(new[] { 0, 1, 2, 3 }); roll.Roll.RequestPicker(); text += " The picker over a mixed selection: it applies to four notes with different samples."; }
+            else if (what == 3) { roll.LowerBox.SelectedIndex = roll.LowerBox.Items.Cast<object>().ToList().FindIndex(o => o.ToString() == "Sample"); text += " The Sample lane under the roll."; }
+            else { roll.Roll.TickWidth = 3; text += " Zoomed out: the notes are too short for a chip and keep their colour."; }
+            Wait(300);
+            Shot(window, id, text, "Open a Neo Sampler's clip in the Piano roll with the sampler's Mode set to Tracker; S opens the picker, the lane box picks the Sample lane.");
+        }
+
+        static void RollShots(MainWindow window, GallerySong.Song demo)
         {
             // The piano roll in the detail panel (ux-overhaul.md P3b): the same clip as the Tracker above, as a note grid.
             Try("058-piano-roll", () =>
@@ -107,72 +173,6 @@ namespace ReBuzz.Studio.Tests
                 SampleRollShot(window, "066-sample-roll-zoomed-out", 4);
                 window.Detail.SetPage(false);
             });
-        }
-
-        /// <summary>Takes a shot, or lists why not and goes on.</summary>
-        /// <summary>A machine of the gear with a clip of notes, shown in the piano roll maximised, Fold: playable chosen (the note-map shots).</summary>
-        static object NoteMapShot(MainWindow window, string gear, string name, System.Action<MachineCore, System.Action<MachineCore, string, int>> setup, (int Tick, int Key)[] notes, int extra = -1)
-        {
-            Core.SongCore.CreateMachine(gear, null, name, null, null, null, -1, 0.3f, 0.3f);
-            var machine = Core.SongCore.MachinesList.First(m => m.Name == name);
-            setup(machine, (m, p, v) => m.ParameterGroups[1].Parameters.First(x => x.Name == p).SetValue(0, v));
-            machine.CreateClip(name + " beat", 16);
-            window.Detail.ShowPage(true, true);
-            ClipView.Edit(machine.ClipsList.First(p => p.Name == name + " beat"));
-            Wait(250);
-            var roll = ClipView.Page.Roll;
-            roll.Poll();
-            foreach (var (tick, key) in notes) roll.Roll.AddNote(tick * ClipEvent.TimeBase, key);
-            if (extra >= 0) roll.Roll.AddNote(12 * ClipEvent.TimeBase, extra);
-            Wait(150);
-            roll.FoldBox.SelectedIndex = 3;
-            Wait(250);
-            return machine;
-        }
-
-        /// <summary>TM1: a Neo Sampler in Tracker mode with nine named song waves and a break of notes, each on its sample; what: 0 roll, 1 picker, 2 mixed selection, 3 Sample lane, 4 zoomed out.</summary>
-        static void SampleRollShot(MainWindow window, string id, int what)
-        {
-            string dir = NeoBuzz.TestSupport.TestTemp.Path("gallery-samples-" + System.Environment.ProcessId);
-            System.IO.Directory.CreateDirectory(dir);
-            string[] names = { "Break · kick", "Break · snare", "Break · snare roll", "Break · hat", "Break · kick and hat", "Break · ride", "Break · crash tail", "Break · ghost snare", "Stab · A minor" };
-            int existing = Core.SongCore.Wavetable.Waves.Count(w => w != null);
-            if (existing == 0)
-                for (int i = 0; i < names.Length; i++)
-                    ReBuzz.Agent.WaveEdits.Load(Core, SamplerPickerTests.Wav(dir, "g" + i, 0.08 + 0.06 * (i % 5), i + 11), -1, names[i], false, out _);
-            string name = "Breaks" + what;
-            Core.SongCore.CreateMachine("Neo Sampler", null, name, null, null, null, -1, 0.3f, 0.3f);
-            var machine = Core.SongCore.MachinesList.First(m => m.Name == name);
-            machine.ParameterGroups[1].Parameters.First(x => x.Name == "Mode").SetValue(0, 2);
-            machine.CreateClip("Jungle", 16);
-            window.Detail.ShowPage(true, true);
-            ClipView.Edit(machine.ClipsList.First(p => p.Name == "Jungle"));
-            Wait(250);
-            var roll = ClipView.Page.Roll;
-            roll.Poll();
-            var busy = machine.ManagedMachine?.GetType().GetProperty("Busy");
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            while (busy?.GetValue(machine.ManagedMachine) is true && clock.ElapsedMilliseconds < 5000) Thread.Sleep(20);
-            const int TB = ClipEvent.TimeBase;
-            var line = new ClipNote[]
-            {
-                new(0, TB * 2, 48, 112, 0, 1), new(TB * 2, TB, 48, 100, 0, 4), new(TB * 3, TB, 48, 100, 0, 4), new(TB * 4, TB * 2, 50, 110, 0, 2),
-                new(TB * 6, TB, 48, 90, 0, 8), new(TB * 7, TB, 48, 100, 0, 3), new(TB * 8, TB * 2, 48, 112, 0, 5), new(TB * 10, TB, 53, 100, 0, 4),
-                new(TB * 11, TB, 53, 96, 0, 6), new(TB * 12, TB * 2, 55, 110, 0, 7), new(TB * 14, TB, 48, 100, 0, 9), new(TB * 15, TB, 48, 100, 0, 2),
-            };
-            ReBuzz.Core.Notes.SongNotes.For(Core, machine.ClipsList.First(p => p.Name == "Jungle")).Edit(null, line);
-            Wait(150);
-            roll.Poll();
-            roll.FoldBox.SelectedIndex = 1;
-            Wait(250);
-            string text = "Neo Sampler in Tracker mode, the Jungle clip: a chip on every note names its sample, and the colour follows the sample.";
-            if (what == 0) { }
-            else if (what == 1) { roll.Roll.SelectOnly(new[] { 1 }); roll.Roll.RequestPicker(); text += " The picker is open on the snare."; }
-            else if (what == 2) { roll.Roll.SelectOnly(new[] { 0, 1, 2, 3 }); roll.Roll.RequestPicker(); text += " The picker over a mixed selection: it applies to four notes with different samples."; }
-            else if (what == 3) { roll.LowerBox.SelectedIndex = roll.LowerBox.Items.Cast<object>().ToList().FindIndex(o => o.ToString() == "Sample"); text += " The Sample lane under the roll."; }
-            else { roll.Roll.TickWidth = 3; text += " Zoomed out: the notes are too short for a chip and keep their colour."; }
-            Wait(300);
-            Shot(window, id, text, "Open a Neo Sampler's clip in the Piano roll with the sampler's Mode set to Tracker; S opens the picker, the lane box picks the Sample lane.");
         }
     }
 }

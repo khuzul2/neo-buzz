@@ -40,11 +40,11 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoNotesShots()
+        static void NeoNotesShots(List<MachineCore> made)
         {
             Try("846-neo-notes-editor", () =>
             {
-                var m = Add("Neo Notes", "Notes");
+                var m = Add(made, "Neo Notes", "Notes");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
                 // Every section on: Natural minor in C (the notes moved to the nearest scale note), Up-down octaves over two octaves, a hard curve, a Clamp length, a dotted eighth
                 // echo of four repeats and a little humanize. E, G and B are played through the machine's Work, as the host calls it, so that the strip shows what it sent.

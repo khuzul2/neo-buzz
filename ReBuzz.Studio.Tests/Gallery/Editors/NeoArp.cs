@@ -40,11 +40,11 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoArpShots()
+        static void NeoArpShots(List<MachineCore> made)
         {
             Try("807-neo-arp-editor", () =>
             {
-                var m = Add("Neo Arp", "Arp");
+                var m = Add(made, "Neo Arp", "Arp");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
                 // The Steps pattern with a row of ties and accents and some transposes, a 1/16 rate with a little swing, Accent velocity, Latch on.
                 Set("Pattern", 11);

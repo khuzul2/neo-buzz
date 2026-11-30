@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoFollowShots()
+        static void NeoFollowShots(List<MachineCore> made)
         {
             Try("832-neo-follow-editor", () =>
             {
@@ -52,7 +52,7 @@ namespace ReBuzz.Studio.Tests
                 const int tb = BuzzGUI.Interfaces.ClipEvent.TimeBase;
                 Core.SessionLayout.EditNotes(clip, null, Enumerable.Range(0, 16).Select(i => new ReBuzz.Core.Session.ClipNote(i * tb, tb / 4, 48 + (i * 5) % 12, 100)).ToArray());
                 AudioHygieneTests.Arrange(poly, clip);
-                var fol = Add("Neo Follow", "Follow");
+                var fol = Add(made, "Neo Follow", "Follow");
                 var song = Core.SongCore;
                 var master = song.MachinesList[0];
                 song.DisconnectMachines(poly.Outputs.First(c => c.Destination == master));

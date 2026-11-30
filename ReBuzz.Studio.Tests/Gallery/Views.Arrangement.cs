@@ -40,49 +40,6 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void ArrangementShots()
-        {
-            Try("030-sequence", () =>
-            {
-                window.ShowView("Sequence");
-                Shot(window, "030-sequence", "Sequence: the 16-bar arrangement of the demo song, one track a generator, coloured clip boxes, the clip list on the right.", "F4, or the Sequence tab.");
-            });
-            Try("031-sequence-cursor", () =>
-            {
-                var seq = Tab<SequenceView>(window, "Arrangement");
-                var geo = seq.Canvas.Geometry;
-                Click(window, seq.Canvas.TranslatePoint(new Point(geo.XOf(8 * 16) + 6, geo.YOf(2) + geo.TrackHeight * 0.6), window)!.Value);
-                Shot(window, "031-sequence-cursor", "Sequence with the cursor on Lead's Hook at bar 9 (selected clip, the clip list follows).", "Click a clip box.");
-            });
-            Try("032-sequence-arrangement", () =>
-            {
-                var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(true);
-                Shot(window, "032-sequence-arrangement", "Sequence in Arrangement mode (daw-modes.md AR1): the Master's tempo and markers on top, a track for each machine with its lanes (each track header holds the mixer's Header density, MX1: the fader, meter, pan and sends of the same strip), clips with their previews in the track's colour, loop repeats and shared badges, the meter grid.", "The Sequence tab, then Arrange.");
-                seq.SetArrangementMode(false);
-            });
-            Try("033-arrangement-piano-roll", () =>
-            {
-                var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(true);
-                var hook = Studio.Host.Core.Song.Machines.First(m => m.Name == "Lead").Clips.First(p => p.Name == "Hook");
-                seq.OpenPianoRoll(hook);
-                Shot(window, "033-arrangement-piano-roll", "A clip opened in the Arrangement mode (daw-modes.md AR2): its notes in the piano roll under the timeline, with the velocity lane (or a CC or pitch bend lane), key and scale, fold, step input and the ghosts of other clips.", "Double-click a clip, or P.");
-                seq.RollPanel.Close();
-                seq.SetArrangementMode(false);
-            });
-        }
-
-        static void ArrangementColourShots()
-        {
-            Try("346-sequence-machine-colours", () => WithMachineColours(() =>
-            {
-                window.ShowView("Sequence");
-                Shot(window, "346-sequence-machine-colours", "The Arrangement with no colour picked on any clip (P3h): the blocks and the track headers' left strips take the machine's identity colour.", "Right-click a block ▸ Color ▸ Default.");
-                window.ShowView("Session");
-            }));
-        }
-
         [AvaloniaTest, Order(10)]
         public void ClipEnvelopes()
         {
@@ -186,6 +143,49 @@ namespace ReBuzz.Studio.Tests
                 Close(window);
             }
             AfterAll();
+        }
+
+        static void ArrangementShots(MainWindow window)
+        {
+            Try("030-sequence", () =>
+            {
+                window.ShowView("Sequence");
+                Shot(window, "030-sequence", "Sequence: the 16-bar arrangement of the demo song, one track a generator, coloured clip boxes, the clip list on the right.", "F4, or the Sequence tab.");
+            });
+            Try("031-sequence-cursor", () =>
+            {
+                var seq = Tab<SequenceView>(window, "Arrangement");
+                var geo = seq.Canvas.Geometry;
+                Click(window, seq.Canvas.TranslatePoint(new Point(geo.XOf(8 * 16) + 6, geo.YOf(2) + geo.TrackHeight * 0.6), window)!.Value);
+                Shot(window, "031-sequence-cursor", "Sequence with the cursor on Lead's Hook at bar 9 (selected clip, the clip list follows).", "Click a clip box.");
+            });
+            Try("032-sequence-arrangement", () =>
+            {
+                var seq = Tab<SequenceView>(window, "Arrangement");
+                seq.SetArrangementMode(true);
+                Shot(window, "032-sequence-arrangement", "Sequence in Arrangement mode (daw-modes.md AR1): the Master's tempo and markers on top, a track for each machine with its lanes (each track header holds the mixer's Header density, MX1: the fader, meter, pan and sends of the same strip), clips with their previews in the track's colour, loop repeats and shared badges, the meter grid.", "The Sequence tab, then Arrange.");
+                seq.SetArrangementMode(false);
+            });
+            Try("033-arrangement-piano-roll", () =>
+            {
+                var seq = Tab<SequenceView>(window, "Arrangement");
+                seq.SetArrangementMode(true);
+                var hook = Studio.Host.Core.Song.Machines.First(m => m.Name == "Lead").Clips.First(p => p.Name == "Hook");
+                seq.OpenPianoRoll(hook);
+                Shot(window, "033-arrangement-piano-roll", "A clip opened in the Arrangement mode (daw-modes.md AR2): its notes in the piano roll under the timeline, with the velocity lane (or a CC or pitch bend lane), key and scale, fold, step input and the ghosts of other clips.", "Double-click a clip, or P.");
+                seq.RollPanel.Close();
+                seq.SetArrangementMode(false);
+            });
+        }
+
+        static void ArrangementColourShots(MainWindow window)
+        {
+            Try("346-sequence-machine-colours", () => WithMachineColours(() =>
+            {
+                window.ShowView("Sequence");
+                Shot(window, "346-sequence-machine-colours", "The Arrangement with no colour picked on any clip (P3h): the blocks and the track headers' left strips take the machine's identity colour.", "Right-click a block ▸ Color ▸ Default.");
+                window.ShowView("Session");
+            }));
         }
     }
 }

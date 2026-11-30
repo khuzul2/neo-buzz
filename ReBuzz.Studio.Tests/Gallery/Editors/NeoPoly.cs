@@ -40,9 +40,9 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoPolyShots()
+        static void NeoPolyShots(GallerySong.Song demo, List<MachineCore> made)
         {
-            P5aShot("855-editor-neo-poly-modulation", "Neo Poly", (w, m) =>
+            P5aShot(demo, made, "855-editor-neo-poly-modulation", "Neo Poly", (w, m) =>
             {
                 // The editor has two rows of tabs now (Full | Acid above, Synth | Modulation inside the Full view): the inner ones.
                 var tabs = w.GetVisualDescendants().OfType<Control>().Last(c => c.GetType().Name == "PageTabs" && Avalonia.Automation.AutomationProperties.GetName(c) == "Page tabs");
@@ -51,7 +51,7 @@ namespace ReBuzz.Studio.Tests
             // FU2: the Acid view shows an acid preset (a patch that uses the acid controls), and the Synth page of the same patch is a shot of its own.
             Try("856-editor-neo-poly-acid-view", () =>
             {
-                var m = Add("Neo Poly", "Acid Poly");
+                var m = Add(made, "Neo Poly", "Acid Poly");
                 m.GetPreset("Acid — Squelch").Apply(m, true);
                 Dispatcher.UIThread.RunJobs();
                 Core.UiHost.OpenGui(m, null);
@@ -72,7 +72,7 @@ namespace ReBuzz.Studio.Tests
             });
         }
 
-        static void NeoPolyKeyboardShots()
+        static void NeoPolyKeyboardShots(GallerySong.Song demo)
         {
             // The machine keyboard (docs/specs/studio-mvp.md §3.12): playing, and hidden.
             Try("470-keyboard-playing", () =>

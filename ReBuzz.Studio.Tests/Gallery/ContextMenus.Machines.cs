@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void MachineMenuShots()
+        static void MachineMenuShots(MainWindow window, GallerySong.Song demo)
         {
             var view = Tab<MachineView>(window, "Machines");
             void MachineMenu(string id, Point at, string what, string how, params string[] path)

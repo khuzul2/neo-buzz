@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoShiftShots()
+        static void NeoShiftShots(List<MachineCore> made)
         {
             // SHF1: Neo Shift's editor with a preset loaded (the values are set before the editor opens): the spectrum with the picture of the shift
             // (the input's line moved, or the carrier), the mode tabs with the mode's page, Follow notes and Root, and Output.
@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Try(id, () =>
                 {
-                    var m = Add("Neo Shift", machineName);
+                    var m = Add(made, "Neo Shift", machineName);
                     string[] names = { "Mode", "Pitch", "Fine", "Quality", "Window", "Stereo detune", "Shift", "Shift fine", "Feedback", "Spread", "Carrier", "Shape", "Depth", "Follow notes", "Root", "Low cut", "High cut", "Mix", "Amount", "Output" };
                     var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                     for (int k = 0; k < names.Length; k++) group.Parameters.First(p => p.Name == names[k]).SetValue(0, raws[k]);

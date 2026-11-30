@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void ExportShots()
+        static void ExportShots(MainWindow window)
         {
             Try("347-export-audio-sheet", () =>
             {
@@ -91,7 +91,7 @@ namespace ReBuzz.Studio.Tests
             });
         }
 
-        static void TopBarMeterShots()
+        static void TopBarMeterShots(MainWindow window)
         {
             Try("342-top-bar-master-meter", () =>
             {
@@ -114,7 +114,7 @@ namespace ReBuzz.Studio.Tests
             });
         }
 
-        static void NotesShots()
+        static void NotesShots(MainWindow window)
         {
             Try("060-song-notes", () =>
             {
@@ -124,7 +124,7 @@ namespace ReBuzz.Studio.Tests
             });
         }
 
-        static void TransportShots()
+        static void TransportShots(MainWindow window)
         {
             // The transport in its three states, in the Sequence View (its play cursor shows where the song is).
             Try("070-transport-stopped", () =>

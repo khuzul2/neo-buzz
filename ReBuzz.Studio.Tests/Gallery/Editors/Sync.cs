@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void SyncShots()
+        static void SyncShots(List<MachineCore> made)
         {
             // SYN1c (docs/sdk/tempo-sync.md): the tempo-time control of the six machines in Sync (the editor shots above show them Free), and Neo Patch's
             // node inspector with a synced Delay and a synced LFO selected.
@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Try(id, () =>
                 {
-                    var m = Add(gear, gear.Replace("Neo ", "") + " sync");
+                    var m = Add(made, gear, gear.Replace("Neo ", "") + " sync");
                     foreach (var (name, value) in sets)
                         m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, value);
                     Core.UiHost.OpenGui(m, null);
@@ -73,11 +73,11 @@ namespace ReBuzz.Studio.Tests
         }
 
         // SYN1b: the five machines' editors with a timing on show, Free and Sync (the page is picked by its tab's name before the shot).
-        static void SyncPageShot(string id, string gear, string machineName, (string Param, int Raw)[] values, string page, string text)
+        static void SyncPageShot(List<MachineCore> made, string id, string gear, string machineName, (string Param, int Raw)[] values, string page, string text)
         {
             Try(id, () =>
             {
-                var m = Add(gear, machineName);
+                var m = Add(made, gear, machineName);
                 var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                 foreach (var (paramName, rawVal) in values) group.Parameters.First(p => p.Name == paramName).SetValue(0, rawVal);
                 Core.UiHost.OpenGui(m, null);

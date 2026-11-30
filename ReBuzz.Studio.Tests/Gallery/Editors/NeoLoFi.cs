@@ -40,14 +40,14 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoLoFiShots()
+        static void NeoLoFiShots(List<MachineCore> made)
         {
             // LF2: the editor with a retuned preset loaded (the values are set before the editor opens), at its own Amount and at 150 %.
             void LoFiShot(string id, string machineName, int[] raws, string text)
             {
                 Try(id, () =>
                 {
-                    var m = Add("Neo Lo-Fi", machineName);
+                    var m = Add(made, "Neo Lo-Fi", machineName);
                     string[] names = { "Bits", "Dither", "Rate", "Anti-alias", "Jitter", "Hiss", "Hiss follow", "Crackle", "Crackle level", "Wow", "Wow rate", "Flutter", "Drift", "Tone", "Mix", "Output", "Amount" };
                     var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                     for (int k = 0; k < names.Length; k++) group.Parameters.First(p => p.Name == names[k]).SetValue(0, raws[k]);

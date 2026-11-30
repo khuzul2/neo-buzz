@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void MidiShots()
+        static void MidiShots(MainWindow window, GallerySong.Song demo)
         {
             Try("036-midi-mapping", () =>
             {

@@ -40,13 +40,13 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoDelayShots()
+        static void NeoDelayShots(List<MachineCore> made)
         {
             void DelayTapsShot(string id, string name, int tracks, int page, string text)
             {
                 Try(id, () =>
                 {
-                    var m = Add("Neo Delay", name);
+                    var m = Add(made, "Neo Delay", name);
                     m.TrackCount = tracks;
                     var levels = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Track).Parameters.First(p => p.Name == "Tap level");
                     var pans = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Track).Parameters.First(p => p.Name == "Tap pan");

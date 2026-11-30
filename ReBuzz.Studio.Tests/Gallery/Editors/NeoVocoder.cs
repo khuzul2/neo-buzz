@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoVocoderShots()
+        static void NeoVocoderShots(List<MachineCore> made)
         {
             // VOC1: Neo Vocoder's editor with a preset loaded (the values are set before the editor opens), a held chord and a modulator played through the
             // machine's Work as the host calls it, so that the picture of the bands shows levels. The Sidechain preset has nothing wired: the message shows.
@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Try(id, () =>
                 {
-                    var m = Add("Neo Vocoder", machineName);
+                    var m = Add(made, "Neo Vocoder", machineName);
                     string[] names = { "Carrier", "Wave", "Noise blend", "Detune", "Glide", "Synth attack", "Synth decay", "Synth sustain", "Synth release", "Bands", "Low", "High", "Width", "Attack", "Release", "Formant", "Sibilance", "Freeze", "Spread", "Mix", "Amount", "Output" };
                     var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                     for (int k = 0; k < names.Length; k++) group.Parameters.First(p => p.Name == names[k]).SetValue(0, raws[k]);

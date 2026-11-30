@@ -40,12 +40,12 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoHarmonyShots()
+        static void NeoHarmonyShots(List<MachineCore> made)
         {
             // HAR1: Neo Harmony with three voices on (a third and a fifth above, a third below): the keyboard, the sections and the voice columns.
             Try("836-neo-harmony-editor", () =>
             {
-                var m = Add("Neo Harmony", "Harmony");
+                var m = Add(made, "Neo Harmony", "Harmony");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
                 Set("V2 on", 1); Set("V3 on", 1);
                 Core.UiHost.OpenGui(m, null);

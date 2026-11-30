@@ -40,13 +40,13 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoFilterShots()
+        static void NeoFilterShots(List<MachineCore> made)
         {
             // P5b (ux-overhaul.md): drag-to-modulate and the Samples view.
             Try("827-modulation-ring-and-drop-targets", () =>
             {
-                var lfo = Add("Neo LFO", "LFO");
-                var filter = Add("Neo Filter", "Filter");
+                var lfo = Add(made, "Neo LFO", "LFO");
+                var filter = Add(made, "Neo Filter", "Filter");
                 var mod = ModulationBoard.Of(lfo)!;
                 Assert.That(ReBuzz.Agent.ModulationEdits.Add(Core, mod, filter, filter.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == "Cutoff"), 0, 60), Is.Null);
                 Core.UiHost.OpenGui(filter, null);
@@ -61,7 +61,7 @@ namespace ReBuzz.Studio.Tests
             // EXT1 (#190): Neo Filter's Vowel type in the editor, and the same editor in another type with the vowel controls dimmed.
             Try("828-editor-neo-filter-vowel", () =>
             {
-                var m = Add("Neo Filter", "Vowel Filter");
+                var m = Add(made, "Neo Filter", "Vowel Filter");
                 m.GetPreset("Vowel — Choir Ah").Apply(m, true);
                 Dispatcher.UIThread.RunJobs();
                 Core.UiHost.OpenGui(m, null);
@@ -73,7 +73,7 @@ namespace ReBuzz.Studio.Tests
             });
             Try("829-editor-neo-filter-vowel-dimmed", () =>
             {
-                var m = Add("Neo Filter", "Ladder Filter");
+                var m = Add(made, "Neo Filter", "Ladder Filter");
                 m.GetPreset("Sweep — Ladder Low-Pass (1 Bar)").Apply(m, true);
                 Dispatcher.UIThread.RunJobs();
                 Core.UiHost.OpenGui(m, null);

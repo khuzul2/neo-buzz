@@ -40,9 +40,9 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoDrumsShots()
+        static void NeoDrumsShots(GallerySong.Song demo, List<MachineCore> made)
         {
-            P5aShot("824-editor-neo-drums-snare", "Neo Drums", (w, m) =>
+            P5aShot(demo, made, "824-editor-neo-drums-snare", "Neo Drums", (w, m) =>
             {
                 var pads = w.GetVisualDescendants().OfType<Control>().First(c => c.GetType().Name == "InteractiveGraph" && System.Math.Abs(c.Bounds.Width - 480) < 1);
                 ClickIn(w, pads, 6 + 1 * (((480 - 12 - 5 * 6) / 6.0) + 6) + 10, 20);

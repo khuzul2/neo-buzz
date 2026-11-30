@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void FxAmountMixShots()
+        static void FxAmountMixShots(List<MachineCore> made)
         {
             // FX1 (machines.md, "Mix and Amount"): every Neo effect's editor has Amount and Mix, Amount first, in its Output (or last) section.
             // Set off their defaults (the values before the editor opens) so the knobs and the graphs show them.
@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Try(id, () =>
                 {
-                    var m = Add(gear, name);
+                    var m = Add(made, gear, name);
                     var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                     foreach (var (param, raw) in values) group.Parameters.First(p => p.Name == param).SetValue(0, raw);
                     Core.UiHost.OpenGui(m, null);

@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoPrismShots()
+        static void NeoPrismShots(List<MachineCore> made)
         {
             // PRI1: Neo Prism's editor with a preset loaded (the values are set before the editor opens): the spectrum with the delay's time curve,
             // the five section lights, the selected section's page and Output.
@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Try(id, () =>
                 {
-                    var m = Add("Neo Prism", machineName);
+                    var m = Add(made, "Neo Prism", machineName);
                     string[] names = { "Pitch", "Semitones", "Cents", "Formant keep", "Scramble", "Scramble amount", "Band width", "Scramble sync", "Scramble rate", "Scramble seed", "Freeze", "Freeze trigger", "Freeze every", "Freeze length", "Hold blend", "Blur", "Blur time", "Smear", "Delay", "Low time", "High time", "Delay sync", "Feedback", "Damping", "FFT size", "Mix", "Amount" };
                     var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                     for (int k = 0; k < names.Length; k++) group.Parameters.First(p => p.Name == names[k]).SetValue(0, raws[k]);
@@ -67,13 +67,13 @@ namespace ReBuzz.Studio.Tests
                 "Neo Prism with the preset \"Scramble — Bin Shuffle Glitch\" loaded: the Scramble light on and its page (synced to an eighth note).");
         }
 
-        static void NeoPrismSyncShots()
+        static void NeoPrismSyncShots(List<MachineCore> made)
         {
-            SyncPageShot("860-neo-prism-delay-sync", "Neo Prism", "Prism 3", new[] { ("Delay", 1), ("Delay sync", 2), ("Delay feel", 1) }, "Delay",
+            SyncPageShot(made, "860-neo-prism-delay-sync", "Neo Prism", "Prism 3", new[] { ("Delay", 1), ("Delay sync", 2), ("Delay feel", 1) }, "Delay",
                 "Neo Prism, the Delay page in Sync: the times rounded to a dotted eighth (the control has a division drop-down where the other machines have a knob).");
-            SyncPageShot("861-neo-prism-delay-free", "Neo Prism", "Prism 4", new[] { ("Delay", 1), ("Delay sync", 0) }, "Delay",
+            SyncPageShot(made, "861-neo-prism-delay-free", "Neo Prism", "Prism 4", new[] { ("Delay", 1), ("Delay sync", 0) }, "Delay",
                 "Neo Prism, the Delay page in Free: the times as set, the drop-down reads Free, the Feel greyed.");
-            SyncPageShot("862-neo-prism-scramble-sync", "Neo Prism", "Prism 5", new[] { ("Scramble", 1), ("Scramble sync", 3), ("Scramble feel", 2) }, "Scramble",
+            SyncPageShot(made, "862-neo-prism-scramble-sync", "Neo Prism", "Prism 5", new[] { ("Scramble", 1), ("Scramble sync", 3), ("Scramble feel", 2) }, "Scramble",
                 "Neo Prism, the Scramble page in Sync: a triplet quarter note.");
         }
     }

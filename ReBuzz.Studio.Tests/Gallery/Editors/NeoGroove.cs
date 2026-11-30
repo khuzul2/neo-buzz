@@ -40,12 +40,12 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoGrooveShots()
+        static void NeoGrooveShots(List<MachineCore> made)
         {
             // GRV1: Neo Groove with the built-in Heavy shuffle on 1/16 (the template drawn as a bar of steps: the offbeat sixteenths nudged late and quieter) and the lookahead at 20 ms.
             Try("835-neo-groove-editor", () =>
             {
-                var m = Add("Neo Groove", "Groove");
+                var m = Add(made, "Neo Groove", "Groove");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
                 Set("Groove", 3); Set("Grid", 1); Set("Bars", 0); Set("Timing", 100); Set("Velocity", 100); Set("Lookahead", 20);
                 Core.UiHost.OpenGui(m, null);

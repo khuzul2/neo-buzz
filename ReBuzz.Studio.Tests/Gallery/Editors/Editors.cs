@@ -40,7 +40,17 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static MachineCore Add(string gear, string name)
+        /// <summary>A sentence on the machine keyboard under a machine's window, where it has one (a machine that plays notes).</summary>
+        static string KeyboardUnder(MachineCore m)
+        {
+            var route = KeyboardRoute.For(m);
+            if (!route.Shows) return "";
+            return route.Input == KeyboardInput.Midi
+                ? " Under it, the machine keyboard: it plays the machine by MIDI, as a MIDI keyboard does."
+                : " Under it, the machine keyboard: it plays the machine's Note track parameter, a note per track.";
+        }
+
+        static MachineCore Add(List<MachineCore> made, string gear, string name)
         {
             Core.SongCore.CreateMachine(gear, null, name, null, null, null, -1, 0.5f, 0.8f);
             var m = Core.SongCore.MachinesList.Last(x => x.Name == name);
@@ -48,7 +58,7 @@ namespace ReBuzz.Studio.Tests
             return m;
         }
 
-        static void AutoEditors()
+        static void AutoEditors(GallerySong.Song demo, List<MachineCore> made)
         {
             // Every Neo machine's editor, as a double click opens it.
             var neo = Core.MachineDLLs.Values.Where(d => d?.Info != null && d.Name.StartsWith("Neo ") && !d.Name.StartsWith("Neo Learn ") && !d.Name.StartsWith("Neo Plug") && d.Name != "Neo Patch" && d.Name != "Neo Tune" && d.Name != "Neo Harmony" && d.Info.Type != MachineType.Master)
@@ -70,7 +80,7 @@ namespace ReBuzz.Studio.Tests
                 if (!HasEditorWindow(gear)) continue;
                 Try(id, () =>
                 {
-                    var m = demo.Generators.Concat(new[] { demo.Drive, demo.Comp, demo.Delay, demo.Verb, demo.Eq, demo.Limiter }).FirstOrDefault(x => x?.DLL.Name == gear) ?? Add(gear, gear.Replace("Neo ", ""));
+                    var m = demo.Generators.Concat(new[] { demo.Drive, demo.Comp, demo.Delay, demo.Verb, demo.Eq, demo.Limiter }).FirstOrDefault(x => x?.DLL.Name == gear) ?? Add(made, gear, gear.Replace("Neo ", ""));
                     Core.UiHost.OpenGui(m, null);
                     var editor = StudioMachineUiHost.GuiWindowOf(m);
                     Assert.That(editor, Is.Not.Null, "its GUI opened");
@@ -85,11 +95,11 @@ namespace ReBuzz.Studio.Tests
         }
 
         // P5a (ux-overhaul.md): the pages and the open panels of the three editors that gained them, in the states the default shots don't show.
-        static void P5aShot(string id, string gear, System.Action<Window, MachineCore> arrange, string what, string how)
+        static void P5aShot(GallerySong.Song demo, List<MachineCore> made, string id, string gear, System.Action<Window, MachineCore> arrange, string what, string how)
         {
             Try(id, () =>
             {
-                var m = demo.Generators.FirstOrDefault(x => x?.DLL.Name == gear) ?? Add(gear, gear.Replace("Neo ", ""));
+                var m = demo.Generators.FirstOrDefault(x => x?.DLL.Name == gear) ?? Add(made, gear, gear.Replace("Neo ", ""));
                 Core.UiHost.OpenGui(m, null);
                 var editor = StudioMachineUiHost.GuiWindowOf(m);
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
@@ -111,16 +121,6 @@ namespace ReBuzz.Studio.Tests
             var p = c.TranslatePoint(new Point(x, y), w)!.Value;
             w.MouseDown(p, MouseButton.Left);
             w.MouseUp(p, MouseButton.Left);
-        }
-
-        /// <summary>A sentence on the machine keyboard under a machine's window, where it has one (a machine that plays notes).</summary>
-        static string KeyboardUnder(MachineCore m)
-        {
-            var route = KeyboardRoute.For(m);
-            if (!route.Shows) return "";
-            return route.Input == KeyboardInput.Midi
-                ? " Under it, the machine keyboard: it plays the machine by MIDI, as a MIDI keyboard does."
-                : " Under it, the machine keyboard: it plays the machine's Note track parameter, a note per track.";
         }
     }
 }

@@ -40,11 +40,11 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoOrganShots()
+        static void NeoOrganShots(List<MachineCore> made)
         {
             Try("847-neo-organ-editor", () =>
             {
-                var m = Add("Neo Organ", "Organ");
+                var m = Add(made, "Neo Organ", "Organ");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
                 // A registration like the Church Full preset, set before the editor opens: the bars, percussion on, chorus, some drive, the speaker Fast.
                 int[] bars = { 6, 5, 8, 6, 4, 5, 3, 2, 3 };

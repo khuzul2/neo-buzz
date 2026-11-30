@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoPatchShots()
+        static void NeoPatchShots(List<MachineCore> made)
         {
             // Neo Patch's editor (docs/specs/neo-patch.md §4.5): the empty patch, the 20-node patch, a selected node with the side panel, the node menu, a refused loop.
             if (Core.MachineDLLs.ContainsKey("Neo Patch"))
@@ -49,7 +49,7 @@ namespace ReBuzz.Studio.Tests
                 {
                     Try(id, () =>
                     {
-                        var m = Add("Neo Patch", "Patch " + kind);
+                        var m = Add(made, "Neo Patch", "Patch " + kind);
                         var editor = NeoPatchStudioTests.GalleryShot(kind, m);
                         Wait(200);
                         Shot(editor, id, what, how);
@@ -64,14 +64,14 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
-        static void NeoPatchSyncShots()
+        static void NeoPatchSyncShots(List<MachineCore> made)
         {
             if (Core.MachineDLLs.ContainsKey("Neo Patch"))
             {
                 foreach (var (id, kind, what) in new[] { ("853-neo-patch-sync-delay", "sync-delay", "Neo Patch: a Delay node in Sync (a dotted eighth): the Time slider rests, the division shows with its readout, the Feel chips are live."), ("854-neo-patch-sync-lfo", "sync-lfo", "Neo Patch: an LFO node in Sync (a quarter note): the Rate slider rests and the readout says the Hz at the song's tempo.") })
                     Try(id, () =>
                     {
-                        var m = Add("Neo Patch", "Patch " + kind);
+                        var m = Add(made, "Neo Patch", "Patch " + kind);
                         var editor = NeoPatchStudioTests.GalleryShot(kind, m);
                         Wait(200);
                         Shot(editor, id, what, "Click the node; set Timing to Sync.");

@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoSpaceShots()
+        static void NeoSpaceShots(List<MachineCore> made)
         {
             // SPC1: Neo Space's editor with a preset loaded: the room, the picture of the response with the pre-delay and the trim drawn on it,
             // the tone and the output. The response is made in the background: the shot waits for it (Busy), then plays a few blocks.
@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Try(id, () =>
                 {
-                    var m = Add("Neo Space", machineName);
+                    var m = Add(made, "Neo Space", machineName);
                     string[] names = { "Room", "Wave", "Pre-delay", "Length", "Low cut", "High cut", "Width", "Reverse", "Mix", "Amount", "Output" };
                     var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                     for (int k = 0; k < names.Length; k++) group.Parameters.First(p => p.Name == names[k]).SetValue(0, raws[k]);

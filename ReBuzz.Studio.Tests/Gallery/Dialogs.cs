@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void HelpDialogShots()
+        static void HelpDialogShots(MainWindow window)
         {
             Try("330-about", () => DialogOnOpen(window, () => AboutWindow.Open(), "330-about", $"About {Product.Name}: the build and the credits.", $"{Product.Name} ▸ About {Product.Name}."));
             Try("331-keyboard-shortcuts", () => DialogOnOpen(window, () => ReBuzz.Studio.Shell.Commands.ShortcutsWindow.Open(window),
@@ -50,7 +50,7 @@ namespace ReBuzz.Studio.Tests
                 "339-keyboard-shortcuts-search", "Keyboard Shortcuts searched for \"delete\": every key that deletes, in every view.", "Type in the window's search box."));
         }
 
-        static void SongDialogShots()
+        static void SongDialogShots(MainWindow window, GallerySong.Song demo)
         {
             Try("332-save-changes", () =>
             {

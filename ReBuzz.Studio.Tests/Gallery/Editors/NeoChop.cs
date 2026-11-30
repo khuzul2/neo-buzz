@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoChopShots()
+        static void NeoChopShots(List<MachineCore> made)
         {
             // CHP1: Neo Chop's editor with a preset loaded (the values are set before the editor opens): the mode row with the stutter lit,
             // the stutter's page, the sixteen steps and Output.
@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Try(id, () =>
                 {
-                    var m = Add("Neo Chop", machineName);
+                    var m = Add(made, "Neo Chop", machineName);
                     string[] names = { "Stutter", "Stutter trigger", "Stutter every", "Slice", "Slice feel", "Repeats", "Pitch per repeat", "Decay per repeat", "Filter per repeat", "Repeat", "Repeat trigger", "Interval", "Chance", "Length", "Grid", "Grid feel", "Variation", "Retrigger", "Retrigger trigger", "Retrigger every", "Retrigger length", "Retrigger grid", "Retrigger feel", "Back to", "Tape", "Tape trigger", "Tape every", "Stop sync", "Stop time", "Stop curve", "Start sync", "Start time", "Gate", "Gate lock", "Gate rate", "Gate attack", "Gate release", "Gate depth", "Accent", "Step 1", "Step 2", "Step 3", "Step 4", "Step 5", "Step 6", "Step 7", "Step 8", "Step 9", "Step 10", "Step 11", "Step 12", "Step 13", "Step 14", "Step 15", "Step 16", "Pan", "Pan sync", "Pan rate", "Pan depth", "Pan shape", "Pan phase", "Smoothness", "Note picks slice", "Mix", "Amount" };
                     var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                     for (int k = 0; k < names.Length; k++) group.Parameters.First(p => p.Name == names[k]).SetValue(0, raws[k]);
@@ -67,15 +67,15 @@ namespace ReBuzz.Studio.Tests
                 "Neo Chop with the preset \"Gate — Pumping Step Gate\" loaded: the Gate lit in the mode row and the sixteen steps as the preset sets them (accents on the beats).");
         }
 
-        static void NeoChopSyncShots()
+        static void NeoChopSyncShots(List<MachineCore> made)
         {
-            SyncPageShot("813-neo-chop-tape-sync", "Neo Chop", "Chop 3", new[] { ("Stutter", 0), ("Tape", 1), ("Stop sync", 3), ("Stop feel", 1), ("Start sync", 2), ("Start feel", 2) }, "Tape",
+            SyncPageShot(made, "813-neo-chop-tape-sync", "Neo Chop", "Chop 3", new[] { ("Stutter", 0), ("Tape", 1), ("Stop sync", 3), ("Stop feel", 1), ("Start sync", 2), ("Start feel", 2) }, "Tape",
                 "Neo Chop, the Tape page in Sync: the stop time a dotted quarter and the start time a triplet eighth, as the tempo-time control reads them.");
-            SyncPageShot("814-neo-chop-gate-sync", "Neo Chop", "Chop 4", new[] { ("Stutter", 0), ("Gate", 1), ("Gate rate", 2), ("Gate feel", 2) }, "Gate",
+            SyncPageShot(made, "814-neo-chop-gate-sync", "Neo Chop", "Chop 4", new[] { ("Stutter", 0), ("Gate", 1), ("Gate rate", 2), ("Gate feel", 2) }, "Gate",
                 "Neo Chop, the Gate page in Sync: a triplet sixteenth step.");
-            SyncPageShot("815-neo-chop-gate-free", "Neo Chop", "Chop 5", new[] { ("Stutter", 0), ("Gate", 1), ("Gate rate", 10), ("Gate Hz", 705) }, "Gate",
+            SyncPageShot(made, "815-neo-chop-gate-free", "Neo Chop", "Chop 5", new[] { ("Stutter", 0), ("Gate", 1), ("Gate rate", 10), ("Gate Hz", 705) }, "Gate",
                 "Neo Chop, the Gate page in Free: the Gate Hz knob, the Feel greyed.");
-            SyncPageShot("816-neo-chop-pan-free", "Neo Chop", "Chop 6", new[] { ("Stutter", 0), ("Pan", 1), ("Pan sync", 0) }, "Pan",
+            SyncPageShot(made, "816-neo-chop-pan-free", "Neo Chop", "Chop 6", new[] { ("Stutter", 0), ("Pan", 1), ("Pan sync", 0) }, "Pan",
                 "Neo Chop, the Pan page in Free: the Pan rate in Hz.");
         }
     }

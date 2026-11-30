@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void ToolShots()
+        static void ToolShots(MainWindow window)
         {
             // P6b (ux-overhaul.md §9): ReBuzz.exe's tool windows, in the studio.
             Try("530-cpu-monitor", () => DialogOnOpen(window, () => ReBuzz.Studio.Shell.Tools.CpuMonitorWindow.Open(Studio.Host, window),

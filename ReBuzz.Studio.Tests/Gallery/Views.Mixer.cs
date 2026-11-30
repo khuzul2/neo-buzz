@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void MixerShots()
+        static void MixerShots(MainWindow window)
         {
             Try("036-mixer-compact", () =>
             {

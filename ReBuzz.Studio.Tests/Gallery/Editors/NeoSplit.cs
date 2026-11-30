@@ -40,14 +40,14 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoSplitShots()
+        static void NeoSplitShots(List<MachineCore> made)
         {
             // SPL1: Neo Split's editor in its three modes, with a few blocks of a chord run through it so that the meters show what each output carries.
             void SplitShot(string id, string machineName, int[] raws, string text)
             {
                 Try(id, () =>
                 {
-                    var m = Add("Neo Split", machineName);
+                    var m = Add(made, "Neo Split", machineName);
                     string[] names = { "Mode", "Bands", "Slope", "Crossover 1", "Crossover 2", "Crossover 3", "Sensitivity", "Transient length", "Body smoothing" };
                     string[] props = { "Mode", "Bands", "Slope", "Xo1", "Xo2", "Xo3", "Sensitivity", "Length", "Smoothing" };
                     var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);

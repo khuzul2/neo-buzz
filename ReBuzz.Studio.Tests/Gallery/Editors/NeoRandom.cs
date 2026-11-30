@@ -40,12 +40,12 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoRandomShots()
+        static void NeoRandomShots(List<MachineCore> made)
         {
             Try("864-neo-random-editor", () =>
             {
-                var poly = Add("Neo Poly", "Rnd Poly");
-                var rnd = Add("Neo Random", "Random");
+                var poly = Add(made, "Neo Poly", "Rnd Poly");
+                var rnd = Add(made, "Neo Random", "Random");
                 void Set(string name, int raw) => rnd.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
                 // Load Lorenz swirl settings and attach Neo Poly's F1 cutoff target before opening the editor.
                 Set("Mode", 3);          // Chaos

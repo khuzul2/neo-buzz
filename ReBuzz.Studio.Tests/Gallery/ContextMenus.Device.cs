@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void ParameterMenuShots()
+        static void ParameterMenuShots(GallerySong.Song demo)
         {
             Try("453-parameters-menu", () =>
             {

@@ -40,13 +40,13 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoLooperShots()
+        static void NeoLooperShots(List<MachineCore> made)
         {
             // LOO1: Neo Looper's editor with a four-bar loop in it, playing: the waveform with its bar lines and play head, the state banner,
             // the pads, then Timing, Loop, Memory and Output.
             Try("841-neo-looper-editor", () =>
             {
-                var m = Add("Neo Looper", "Looper");
+                var m = Add(made, "Neo Looper", "Looper");
                 var inst = m.ManagedMachine!;
                 var engine = inst.GetType().GetProperty("Engine", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!.GetValue(inst)!;
                 engine.GetType().GetMethod("ApplyLimitsNow")!.Invoke(engine, null);

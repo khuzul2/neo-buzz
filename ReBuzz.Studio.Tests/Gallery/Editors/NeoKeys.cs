@@ -40,12 +40,12 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoKeysShots()
+        static void NeoKeysShots(List<MachineCore> made)
         {
             // KEY1: Neo Keys with the Bark Drive preset's values set before the editor opens: the pickup's curve and its harmonics, the hammer, the damper, the preamp.
             Try("838-neo-keys-editor", () =>
             {
-                var m = Add("Neo Keys", "Keys");
+                var m = Add(made, "Neo Keys", "Keys");
                 string[] names = { "Model", "Hardness", "Touch", "Velocity curve", "Pickup", "Bar and body", "Pickup select", "Decay", "Release", "Mute", "Key noise", "Drive", "Tone", "Tremolo rate", "Tremolo depth", "Auto-pan", "Volume" };
                 int[] raws = { 0, 582, 800, 575, 880, 340, 2, 654, 501, 0, 380, 433, 460, 600, 0, 0, 683 };
                 var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);

@@ -40,11 +40,11 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoMutateShots()
+        static void NeoMutateShots(List<MachineCore> made)
         {
             Try("845-neo-mutate-editor", () =>
             {
-                var m = Add("Neo Mutate", "Mutate");
+                var m = Add(made, "Neo Mutate", "Mutate");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
                 // Lead: Wide Leaps (sixteen steps of minor pentatonic over three octaves, a little change) played for six beats so that the ring is lit and the roll holds the last notes.
                 Set("Loop", 16); Set("Change", 20); Set("Scale type", 11); Set("Range", 3); Set("Density", 80); Set("Accent", 70); Set("Seed", 42);

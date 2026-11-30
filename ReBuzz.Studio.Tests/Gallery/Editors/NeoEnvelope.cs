@@ -40,12 +40,12 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoEnvelopeShots()
+        static void NeoEnvelopeShots(List<MachineCore> made)
         {
             // CU6a: Neo Envelope's editor with the new Velocity depth in its Output section (Note mode, a snappy pluck shape, Velocity at 70 %).
             Try("825-neo-envelope-editor", () =>
             {
-                var m = Add("Neo Envelope", "Env");
+                var m = Add(made, "Neo Envelope", "Env");
                 var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
                 foreach (var (name, raw) in new[] { ("Attack", 120), ("Decay", 450), ("Sustain", 150), ("Release", 500), ("Curve", 650), ("Velocity", 700) })
                     group.Parameters.First(p => p.Name == name).SetValue(0, raw);

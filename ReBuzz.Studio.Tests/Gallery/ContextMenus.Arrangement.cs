@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void ArrangementMenuShots()
+        static void ArrangementMenuShots(MainWindow window)
         {
             // The Sequence View's menus.
             window.ShowView("Sequence");

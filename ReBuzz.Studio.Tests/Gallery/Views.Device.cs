@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void DeviceDockShots()
+        static void DeviceDockShots(MainWindow window, GallerySong.Song demo)
         {
             Try("027-device-docked", () =>
             {
@@ -83,7 +83,7 @@ namespace ReBuzz.Studio.Tests
             });
         }
 
-        static void ParameterWindowShots()
+        static void ParameterWindowShots(GallerySong.Song demo)
         {
             // The generic parameter window: a Neo machine.
             void Parameters(string id, MachineCore m, string what, string how)
@@ -101,7 +101,7 @@ namespace ReBuzz.Studio.Tests
             Parameters("450-parameters-neo-poly", demo.Bass, "The parameter window of Bass (Neo Poly): every parameter as a slider with its value, presets, track choice.", "Right-click a machine ▸ Parameters….");
         }
 
-        static void DevicePanelShots()
+        static void DevicePanelShots(List<MachineCore> made)
         {
             // The Device panel (ux-overhaul.md, the parameter panel): cards of knobs docked (one row, scrolling sideways) and floating
             // (wrapping), for four machines, and the Inspector with the macros and the pinned parameters.
@@ -109,7 +109,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Try("454-device-docked-" + slug, () =>
                 {
-                    var m = Add(gear, "Gallery " + gear);
+                    var m = Add(made, gear, "Gallery " + gear);
                     var page = new ReBuzz.Studio.Views.Device.DevicePage(m, floating: false);
                     page.SetEditor(false, remember: false);
                     var w = new Window { Width = 1100, Height = 330, Content = page };

@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void MachinesShots()
+        static void MachinesShots(MainWindow window, GallerySong.Song demo, MachineView machines)
         {
             Try("020-machines", () => Shot(window, "020-machines", "Machines: the demo song's machines and wires (Neo generators on the left, effects, Master on the right), at zoom 0.",
                 "F3, or the Machines tab.", notes: Headless));
@@ -79,7 +79,7 @@ namespace ReBuzz.Studio.Tests
             });
         }
 
-        static void MachinesWiresShots()
+        static void MachinesWiresShots(MainWindow window, GallerySong.Song demo, MachineView machines)
         {
             Try("023-machines-amp", () =>
             {
@@ -246,7 +246,7 @@ namespace ReBuzz.Studio.Tests
             });
         }
 
-        static void MachinesMeterShots()
+        static void MachinesMeterShots(MainWindow window, GallerySong.Song demo)
         {
             Try("341-machines-meters-playing", () =>
             {

@@ -40,7 +40,7 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void StartShots()
+        static void StartShots(MainWindow window)
         {
             Try("010-start-empty", () => Shot(window, "010-start-empty", "The main window on a new, empty song: transport bar, view tabs (Machines selected), the Master alone, status line.",
                 $"Start {Product.Name} (or File ▸ New, ⌘N).", song: "none (new song)", notes: Headless));

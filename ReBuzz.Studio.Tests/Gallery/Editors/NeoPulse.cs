@@ -40,11 +40,11 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void NeoPulseShots()
+        static void NeoPulseShots(List<MachineCore> made)
         {
             Try("863-neo-pulse-editor", () =>
             {
-                var m = Add("Neo Pulse", "Pulse");
+                var m = Add(made, "Neo Pulse", "Pulse");
                 void Set(string name, int raw) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name).SetValue(0, raw);
                 // Four on the floor — Euclidean hats (5 active lanes with accents and swing) plus a few ticks playing so live step indicators light up.
                 Set("Rate", 4);

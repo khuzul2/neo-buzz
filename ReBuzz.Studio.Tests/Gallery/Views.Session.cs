@@ -40,14 +40,17 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void SessionShots()
+        static void SessionShots(MainWindow window)
         {
             Try("040-session", () =>
             {
                 window.ShowView("Session");
                 Shot(window, "040-session", "Session (stopped): the launch grid of the demo song's scenes (Intro, Verse, Drop, Break, Fill), clip colours, the Verb return, clip panel and the shared mixer under the grid (MX1: the Compact density with sends, the crossfader, Cue and groups, track colours on every header).", "Ctrl+Tab, or the Session tab.", notes: Headless);
             });
-            session = Tab<SessionView>(window, "Session");
+        }
+
+        static void SessionMoreShots(MainWindow window, SessionView session)
+        {
             Try("041-session-queued", () =>
             {
                 Click(window, Centre(session.Scenes[2], window));
@@ -64,7 +67,7 @@ namespace ReBuzz.Studio.Tests
                 Shot(window, "340-session-no-transport", "Session (P3g): its toolbar has no transport of its own any more: Stop all, Overdub, Capture, Back to arrangement, Launch, Follow, the nudge and Scenes; the one transport is the top bar above (metronome, time signature, tempo, Tap, the clock).", "Ctrl+Tab, or the Session tab."));
         }
 
-        static void SessionColourShots()
+        static void SessionColourShots(MainWindow window)
         {
             Try("345-session-machine-colours", () => WithMachineColours(() =>
             {
@@ -73,7 +76,7 @@ namespace ReBuzz.Studio.Tests
             }));
         }
 
-        static void SessionClipShots()
+        static void SessionClipShots(MainWindow window, GallerySong.Song demo, SessionView session)
         {
             Try("043-session-clip-panel", () =>
             {

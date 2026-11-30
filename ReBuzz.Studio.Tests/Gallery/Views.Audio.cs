@@ -40,40 +40,6 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        static void SamplesViewShots()
-        {
-            Try("495-samples-view", () =>
-            {
-                string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "gallery-samples-" + System.Guid.NewGuid().ToString("N"));
-                System.IO.Directory.CreateDirectory(dir);
-                try
-                {
-                    string[] names = { "Kick", "Snare", "Pad A3" };
-                    for (int n = 0; n < names.Length; n++)
-                    {
-                        const int rate = 22050;
-                        int frames = rate * (n + 1) / 2;
-                        var data = new float[frames * 2];
-                        for (int i = 0; i < frames; i++) data[2 * i] = data[2 * i + 1] = (float)(0.7 * System.Math.Sin(i * 2 * System.Math.PI * (110 + 55 * n) / rate) * System.Math.Exp(-3.0 * i / frames));
-                        string path = System.IO.Path.Combine(dir, names[n] + ".wav");
-                        ReBuzz.Agent.Audio.Wav.WriteStereoFloat(path, data, frames, rate);
-                        Assert.That(ReBuzz.Agent.WaveEdits.Load(Core, path, n == 2 ? 9 : n, null, true, out _), Is.Null);
-                    }
-                    ReBuzz.Agent.WaveEdits.SetLoop(Core, 2, true, 2000, 9000);
-                    var w = ReBuzz.Studio.Views.Samples.SamplesWindow.Open();
-                    Settle();
-                    w.Selected = 2;
-                    Settle();
-                    w.Selected = 9;
-                    Settle();
-                    Shot(w, "495-samples-view", "The Samples view (P5b): the song's wavetable with slots in hex as Buzz shows them (01 … C8) and their names; the chosen wave's name, length, rate, root note, loop points, waveform with the loop shaded, and Replace, Clear, Play.", "View ▸ Samples; drag an audio file into the window to load it.");
-                    w.Close();
-                    for (int n = 0; n < 10; n++) if (Core.SongCore.Wavetable.Waves[n] != null) Core.SongCore.Wavetable.LoadWave(n, null, null, false);
-                }
-                finally { try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { } }
-            });
-        }
-
         /// <summary>Two seconds of a drum loop (a kick on every beat of 120 BPM, a hat between), as a float WAV the song's rate: something with a shape to draw.</summary>
         static string DrumLoop(string name, int rate = 44100)
         {
@@ -781,6 +747,40 @@ namespace ReBuzz.Studio.Tests
                 Close(window);
             }
             AfterAll();
+        }
+
+        static void SamplesViewShots()
+        {
+            Try("495-samples-view", () =>
+            {
+                string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "gallery-samples-" + System.Guid.NewGuid().ToString("N"));
+                System.IO.Directory.CreateDirectory(dir);
+                try
+                {
+                    string[] names = { "Kick", "Snare", "Pad A3" };
+                    for (int n = 0; n < names.Length; n++)
+                    {
+                        const int rate = 22050;
+                        int frames = rate * (n + 1) / 2;
+                        var data = new float[frames * 2];
+                        for (int i = 0; i < frames; i++) data[2 * i] = data[2 * i + 1] = (float)(0.7 * System.Math.Sin(i * 2 * System.Math.PI * (110 + 55 * n) / rate) * System.Math.Exp(-3.0 * i / frames));
+                        string path = System.IO.Path.Combine(dir, names[n] + ".wav");
+                        ReBuzz.Agent.Audio.Wav.WriteStereoFloat(path, data, frames, rate);
+                        Assert.That(ReBuzz.Agent.WaveEdits.Load(Core, path, n == 2 ? 9 : n, null, true, out _), Is.Null);
+                    }
+                    ReBuzz.Agent.WaveEdits.SetLoop(Core, 2, true, 2000, 9000);
+                    var w = ReBuzz.Studio.Views.Samples.SamplesWindow.Open();
+                    Settle();
+                    w.Selected = 2;
+                    Settle();
+                    w.Selected = 9;
+                    Settle();
+                    Shot(w, "495-samples-view", "The Samples view (P5b): the song's wavetable with slots in hex as Buzz shows them (01 … C8) and their names; the chosen wave's name, length, rate, root note, loop points, waveform with the loop shaded, and Replace, Clear, Play.", "View ▸ Samples; drag an audio file into the window to load it.");
+                    w.Close();
+                    for (int n = 0; n < 10; n++) if (Core.SongCore.Wavetable.Waves[n] != null) Core.SongCore.Wavetable.LoadWave(n, null, null, false);
+                }
+                finally { try { System.IO.Directory.Delete(dir, true); } catch (System.IO.IOException) { } }
+            });
         }
     }
 }
