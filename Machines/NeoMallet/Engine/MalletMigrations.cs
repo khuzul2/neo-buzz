@@ -1,6 +1,6 @@
 #nullable disable
 // Neo Mallet's versioned state (docs/specs/machines.md section 3.4), in the engine folder so the tests that load old songs can reach it.
-// Version 1 (SYN1c, tempo sync): the two parameters of the new tempo-time control were appended (TremSync and TremFeel). A song saved before them
+// Version 2 (AI1b): the resonator's Source, Mix and Amount were appended. Version 1 (SYN1c, tempo sync): the two parameters of the new tempo-time control were appended (TremSync and TremFeel). A song saved before them
 // loads with the values that sound as before (TremSync Free, TremFeel Straight), exactly the table's defaults.
 
 using NeoBuzz.Dsp;
@@ -16,7 +16,19 @@ namespace NeoBuzz.Mallet
             "TremRate", "TremDepth", "Spread", "Volume",
         };
 
+        /// <summary>The keys of version 1 (SYN1c): version 0's and the two of the tempo-time control.</summary>
+        public static readonly string[] Version1 =
+        {
+            "Model", "Hardness", "Position", "VelHard", "Noise", "Decay", "Tilt", "Bright", "Release", "Modes", "Stretch", "Inharm",
+            "TremRate", "TremDepth", "Spread", "Volume", "TremSync", "TremFeel",
+        };
+
+        /// <summary>
+        /// Version 2 (AI1b, #229): Source, Mix and Amount are appended (the resonator). Nothing a song saved moves, and a song saved before has
+        /// Source = Mallet, so it sounds bit for bit as it did.
+        /// </summary>
         public static readonly StateMigrations Chain = new StateMigrations(Params.Table)
-            .Step(Version0, s => s.Add("TremSync", 0).Add("TremFeel", 0));
+            .Step(Version0, s => s.Add("TremSync", 0).Add("TremFeel", 0))
+            .Step(Version1, s => s.Add("Source", 0).Add("Mix", 1000).Add("Amount", 500));
     }
 }

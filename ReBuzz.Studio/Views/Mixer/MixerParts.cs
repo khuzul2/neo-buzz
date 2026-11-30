@@ -18,7 +18,9 @@ namespace ReBuzz.Studio.Views.Mixer
     internal enum StripKind { Track, Group, Return, Master, Output }
 
     /// <summary>How much of a strip shows: Full (every part), Compact (name, fader, meter, pan, On, Solo, Arm) or Header (the parts laid out sideways, for a track header).</summary>
-    internal enum MixerDensity { Full, Compact, Header }
+    internal enum MixerDensity { Full, Compact, Header,
+        /// <summary>The Session View's sub-strip of an extra output (MODFU3): a short strip under its machine's column, with the wire's own fader, pan, mute and solo.</summary>
+        Sub }
 
     /// <summary>
     /// Slider drawn in one pass: horizontal (sends, pan; caption and value inside) or

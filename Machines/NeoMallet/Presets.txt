@@ -111,3 +111,48 @@ Release = 600
 Modes = 24
 Spread = 65
 Volume = -7.1
+
+preset "Resonator — Tuned Drum Ring"
+comment "Wire in a drum loop and hold a chord: every kick, snare and hat sets a ringing metal bar going at the notes you hold, half ring and half the loop itself, so the groove stays and takes on a pitch."
+Source = Resonator
+Model = Metal bar
+Position = 35
+Decay = 0.7
+Tilt = 60
+Bright = 15
+Release = 140
+Modes = 14
+Spread = 50
+Mix = 45
+Amount = 100
+Volume = 3
+
+preset "Resonator — Chord on Noise"
+comment "Wire in noise (or anything with a lot of hiss) and hold a chord: the noise is turned into a breathy tube-like chord that rings on while you hold the keys and dies within a second of letting go. Only the chord is heard."
+Source = Resonator
+Model = Tube
+Position = 22
+Decay = 5
+Tilt = 25
+Bright = 5
+Release = 900
+Modes = 12
+Spread = 70
+Mix = 100
+Amount = 100
+Volume = 6
+
+preset "Resonator — Soft Resonant Bed"
+comment "A slow, dark glass bed under whatever you wire in: beating, soft modes that swell on every hit of the input and linger for seconds after, with the input itself still on top."
+Source = Resonator
+Model = Glass
+Position = 12
+Decay = 9
+Tilt = 20
+Bright = -35
+Release = 2000
+Modes = 16
+Spread = 60
+Mix = 80
+Amount = 150
+Volume = 6

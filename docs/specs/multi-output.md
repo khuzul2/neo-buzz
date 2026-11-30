@@ -29,4 +29,4 @@ A machine can have more than one audio output, each wired to its own chain. Neo 
 
 ## Not done
 
-- The Session View's own mixer has no sub-strips (its columns follow the session grid); it shows a machine's output 1 as before.
+- (Done in MODFU3, #176: the Session View's mixer gives each wired extra output of a column's machine a short sub-strip under it, "machine · output", built by `MixerModel.OutputSpecs` like the Compact and Full mixers' strips and acting on the same wire (fader, pan, On, Solo; undoable). A machine with one output looks as before; `SessionMixerOutputsTests`.)
