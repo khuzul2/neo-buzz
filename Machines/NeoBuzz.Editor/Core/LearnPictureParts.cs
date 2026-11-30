@@ -234,7 +234,7 @@ namespace NeoBuzz.Editor
                 if (i == 0) fall.MoveTo(x, y); else fall.LineTo(x, y);
             }
             g.Path(fall, NeoFill.None, new NeoStroke(accent, 1.5));
-            g.Text("T60 " + NeoBuzz.Dsp.ValueFormat.Seconds(t60, 0, 1), box.Left + 4, box.Top + 1, 9, Palette.DimText);
+            g.Text("T60 " + NeoBuzz.Dsp.ValueFormat.Seconds(t60, 0), box.Left + 4, box.Top + 1, 9, Palette.DimText);
         }
 
         /// <summary>

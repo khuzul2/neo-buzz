@@ -160,7 +160,7 @@ namespace NeoBuzz.Editor
         }
 
         /// <summary>"120 Hz", "1.5 kHz".</summary>
-        public static string Label(double hz) => NeoBuzz.Dsp.ValueFormat.Hz(hz, 0, 2);
+        public static string Label(double hz) => NeoBuzz.Dsp.ValueFormat.Hz(hz, 0);
 
         /// <summary>Each crossover's line, with a grip at the top and its frequency; the one held or under the pointer brighter.</summary>
         public void Draw(INeoCanvas g, NeoColor accent)

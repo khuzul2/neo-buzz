@@ -16,7 +16,7 @@ namespace NeoBuzz.MachineTests
             Assert.That(freq.Value(1000), Is.EqualTo(20000).Within(1e-6));
             Assert.That(freq.Value(500), Is.EqualTo(Math.Sqrt(20 * 20000.0)).Within(1e-6));
             Assert.That(freq.Raw(1000.0), Is.EqualTo(freq.Raw(freq.Value(freq.Raw(1000.0)))));
-            Assert.That(freq.Describe(1000), Is.EqualTo("20.00\u00A0kHz"));
+            Assert.That(freq.Describe(1000), Is.EqualTo("20.0\u00A0kHz"));
             Assert.That(freq.Describe(0), Is.EqualTo("20\u00A0Hz"));
 
             var db = new ParamDef(1, "Out", "Output", 0, 1000, 500, MapKind.Db, a: -24, b: 24);

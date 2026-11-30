@@ -38,7 +38,12 @@ namespace NeoBuzz.MachineTests
                 (ValueFormat.Hz(999.7), "1.00" + N + "kHz"),         // rounds up into kHz, never "1000 Hz"
                 (ValueFormat.Hz(1250), "1.25" + N + "kHz"),
                 (ValueFormat.Hz(8006), "8.01" + N + "kHz"),
-                (ValueFormat.Hz(10000), "10.00" + N + "kHz"),
+                (ValueFormat.Hz(10000), "10.0" + N + "kHz"),         // three significant digits, per value
+                (ValueFormat.Hz(15200), "15.2" + N + "kHz"),
+                (ValueFormat.Hz(9990), "9.99" + N + "kHz"),
+                (ValueFormat.Hz(20000), "20.0" + N + "kHz"),
+                (ValueFormat.Seconds(12.34), "12.3" + N + "s"),
+                (ValueFormat.Seconds(9.876), "9.88" + N + "s"),
                 (ValueFormat.Seconds(0.25, 0), "250" + N + "ms"),
                 (ValueFormat.Seconds(0.0015, 1), "1.5" + N + "ms"),
                 (ValueFormat.Seconds(1.503, 0), "1.50" + N + "s"),    // 1503 ms reads as seconds
@@ -99,19 +104,19 @@ namespace NeoBuzz.MachineTests
         [Test]
         public void OnePrecisionForTheWholeParameter()
         {
-            // Hz 20 … 20000: whole Hz below 1 kHz, two decimals of kHz above; the same at every value.
+            // Hz 20 … 20000: whole Hz below 1 kHz, kHz above with two decimals below 10 and one from 10.
             var cutoff = new ParamDef(0, "cutoff", "Cutoff", 0, 1000, 500, MapKind.Freq, a: 20, b: 20000);
             for (int raw = 0; raw <= 1000; raw += 7)
             {
                 string t = cutoff.Describe(raw);
-                Assert.That(t, Does.Match(@"^\d+" + N + "Hz$").Or.Match(@"^\d+\.\d\d" + N + "kHz$"), t);
+                Assert.That(t, Does.Match(@"^\d+" + N + "Hz$").Or.Match(@"^\d+\.\d{1,2}" + N + "kHz$"), t);
             }
             // A time in ms (1 … 2000 ms) is one decimal below 1 s and two of seconds above; no value breaks it.
             var time = new ParamDef(1, "t", "Time", 0, 1000, 500, MapKind.Time, a: 0.001, b: 2.0);
             for (int raw = 0; raw <= 1000; raw += 7)
             {
                 string t = time.Describe(raw);
-                Assert.That(t, Does.Match(@"^\d+\.\d" + N + "ms$").Or.Match(@"^\d+\.\d\d" + N + "s$"), t);
+                Assert.That(t, Does.Match(@"^\d+\.\d" + N + "ms$").Or.Match(@"^\d+\.\d{1,2}" + N + "s$"), t);
             }
             // A linear value in ms that passes 1000 reads in seconds: "1503 ms" is "1.50 s".
             var rel = new ParamDef(2, "rel", "Release", 0, 1000, 0, MapKind.Linear, a: 0, b: 2000, unit: "ms", digits: 0);
@@ -230,9 +235,9 @@ namespace NeoBuzz.MachineTests
                     if (!decimals.TryGetValue(unit, out var set)) decimals[unit] = set = new HashSet<int>();
                     set.Add(m.Groups[1].Value.Length);
                 }
-                // A whole percentage drops its decimals (D2), so % is the one unit that may show two.
+                // kHz and s are decided per value (two decimals below 10, one from 10), and a whole percentage drops its decimals (D2).
                 foreach (var (unit, set) in decimals)
-                    if (set.Count > 1 && unit != "") problems.Add($"{machine}.{d.Id} ({unit}): decimals {string.Join("/", set.OrderBy(x => x))}");
+                    if (set.Count > 1 && unit != "" && unit != "kHz" && unit != "s" && unit != "%") problems.Add($"{machine}.{d.Id} ({unit}): decimals {string.Join("/", set.OrderBy(x => x))}");
             }
             Assert.That(problems.Take(20), Is.Empty, $"{problems.Count} parameters");
         }

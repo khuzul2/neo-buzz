@@ -107,13 +107,13 @@ namespace NeoBuzz.Dsp
         /// <summary>Seconds, as "250 ms" below one second and "1.50 s" from it. <paramref name="msDigits"/> and <paramref name="sDigits"/> are the parameter's precisions (-1: see <see cref="AutoDigits"/>).</summary>
         public static string Seconds(double seconds, int msDigits = -1, int sDigits = -1, bool signed = false)
         {
-            return Scaled(seconds * 1000, "ms", msDigits < 0 ? 1 : msDigits, sDigits < 0 ? 2 : sDigits, signed);
+            return Scaled(seconds * 1000, "ms", msDigits < 0 ? 1 : msDigits, sDigits, signed);
         }
 
         /// <summary>Hertz, as "440 Hz" below 1000 and "1.25 kHz" from it.</summary>
-        public static string Hz(double hz, int hzDigits = -1, int kHzDigits = 2, bool signed = false)
+        public static string Hz(double hz, int hzDigits = -1, int kHzDigits = -1, bool signed = false)
         {
-            return Scaled(hz, "Hz", hzDigits < 0 ? 0 : hzDigits, kHzDigits < 0 ? 2 : kHzDigits, signed);
+            return Scaled(hz, "Hz", hzDigits < 0 ? 0 : hzDigits, kHzDigits, signed);
         }
 
         /// <summary>
@@ -127,7 +127,12 @@ namespace NeoBuzz.Dsp
             if (up == null) return Join(Number(v, digits, signed), unit);
             if (double.IsInfinity(v) || double.IsNaN(v)) return Join(Number(v, digits, signed), unit);
             double a = Math.Abs(v);
-            if (a >= 1000 || Math.Round(a, Math.Min(digits, 9)) >= 1000) return Join(Number(v / 1000, upDigits, signed), up);
+            if (a >= 1000 || Math.Round(a, Math.Min(digits, 9)) >= 1000)
+            {
+                // Three significant digits at the top of a range, decided per value: two decimals below 10 (kHz, s), one from 10.
+                double scaled = v / 1000;
+                return Join(Number(scaled, upDigits >= 0 ? upDigits : Math.Abs(scaled) >= 10 ? 1 : 2, signed), up);
+            }
             return Join(Number(v, digits, signed), unit);
         }
 
@@ -143,8 +148,8 @@ namespace NeoBuzz.Dsp
             switch (u)
             {
                 case "%": return Percent(v, digits, signed);
-                case "Hz": return Scaled(v, "Hz", digits, 2, signed);
-                case "ms": return Scaled(v, "ms", digits, hi >= 10000 ? 1 : 2, signed);
+                case "Hz": return Scaled(v, "Hz", digits, -1, signed);
+                case "ms": return Scaled(v, "ms", digits, -1, signed);
                 default: return Join(Number(v, digits, signed), u);
             }
         }
@@ -153,7 +158,7 @@ namespace NeoBuzz.Dsp
         /// The parameter's precision, the same for every value of it: from its range <paramref name="lo"/> … <paramref name="hi"/>
         /// (physical values, the ends' magnitudes). Hz and ms read whole when the range's low end is 10 or more, one decimal
         /// from 1, else two; at most one decimal when the range goes to 100 or more. Other units: whole from a range to 100,
-        /// one decimal from 10, else two. kHz and s have their own (<see cref="Hz"/>, <see cref="Seconds"/>).
+        /// one decimal from 10, else two. kHz and s are decided per value: two decimals below 10, one from 10 (<see cref="Scaled"/>).
         /// </summary>
         public static int AutoDigits(string unit, double lo, double hi)
         {

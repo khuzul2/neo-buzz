@@ -187,7 +187,7 @@ namespace NeoBuzz.Dsp
                 case MapKind.Db:
                     return ValueFormat.Db(v, Digits >= 0 ? Digits : 1);
                 case MapKind.Time:
-                    return ValueFormat.Seconds(v, MsDigits(), SDigits());
+                    return ValueFormat.Seconds(v, MsDigits());
                 case MapKind.Freq:
                     return ValueFormat.Hz(v, HzDigits());
                 case MapKind.Int:
@@ -204,13 +204,12 @@ namespace NeoBuzz.Dsp
         // One precision for the whole parameter (ValueFormat.AutoDigits), from the physical ends of its range.
         int HzDigits() => Digits >= 0 ? Digits : ValueFormat.AutoDigits("Hz", Value(Min), Value(Max));
         int MsDigits() => Digits >= 0 ? Digits : ValueFormat.AutoDigits("ms", Value(Min) * 1000, Value(Max) * 1000);
-        int SDigits() => Digits >= 0 ? Digits : Math.Max(Math.Abs(Value(Min)), Math.Abs(Value(Max))) >= 10 ? 1 : 2;
 
         /// <summary>"12.5 ms", "1.20 s".</summary>
-        public static string Time(double seconds, CultureInfo c = null) => ValueFormat.Seconds(seconds, seconds < 0.01 ? 2 : seconds < 0.1 ? 1 : 0, seconds < 10 ? 2 : 1);
+        public static string Time(double seconds, CultureInfo c = null) => ValueFormat.Seconds(seconds, seconds < 0.01 ? 2 : seconds < 0.1 ? 1 : 0);
 
         /// <summary>"440 Hz", "1.25 kHz".</summary>
-        public static string Freq(double hz, CultureInfo c = null) => ValueFormat.Hz(hz, hz >= 100 ? 0 : hz >= 10 ? 1 : 2, hz >= 10000 ? 1 : 2);
+        public static string Freq(double hz, CultureInfo c = null) => ValueFormat.Hz(hz, hz >= 100 ? 0 : hz >= 10 ? 1 : 2);
 
         public override string ToString() => Name;
     }
