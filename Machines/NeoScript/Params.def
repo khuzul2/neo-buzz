@@ -1,0 +1,56 @@
+# Neo Script parameters (docs/specs/neo-script.md). The order changes only with a version (machines.md §3.2): songs and presets store values by position.
+# The script's text and the target bindings are the machine's state (NeoScriptState), not parameters.
+# Regenerate: python3 tools/gen-machine-params.py Machines/NeoScript
+namespace NeoBuzz.Script
+class NeoScriptMachine
+summary A live-coding note machine: you write a small script in YAML and it plays notes and moves up to 8 parameters of other machines, in time with the song. The script has a grid (1/1 to 1/64, with triplets), variables and lists, and handlers that run when the transport starts, on every step, on every bar and when a note arrives. It can play notes and chords, choose, roll dice from a seed (so a song renders the same every time), follow a Euclidean rhythm, walk a scale and sweep a parameter. It is sandboxed: no files, no network, bounded loops and a fixed budget per event, and a script that has an error leaves the last good one running. A new script takes over at the next step or bar and no note is left hanging. It makes no sound itself: put it before an instrument as a note insert, or on a note wire. Eight macro knobs A to H are readable from the script, so a live player can steer it. Use it for generative melodies and basslines, euclidean drum patterns, chord stabs, arpeggios from played notes and long filter sweeps.
+
+import script .yaml,.yml | A Neo Script YAML script (the text the machine's editor shows): it replaces the machine's script and takes over at the next step or bar; one that does not compile is refused with its line and column
+
+group Run
+Run          "Run"            0 1 1      switch                               | Runs the script. Off: the script stops, its notes end and the notes you play pass straight through
+    id run
+    how Starts and stops the script. While it is off the machine is transparent: notes that arrive go straight on and nothing is generated.
+    sound Off, the instrument plays what you play; on, the script plays too.
+SwapAt       "Swap at"        0 1 0      enum Step Bar                        | When a new script takes over: at the next step or at the next bar
+    id swap_at
+    how Chooses whether a script you have just changed starts at the next step or waits for the next bar line.
+    sound Bar keeps a live change musical: the old figure finishes its bar first.
+ResetOnStart "Reset on start" 0 1 1      switch                               | Puts the variables and the random seed back to their start values when the song starts
+    id reset_on_start
+    how Restores every variable to its start value and the random generator to its seed each time the transport starts.
+    sound On, the song plays the same every time; off, the script keeps evolving across stops.
+
+group Macros
+MacroA       "A"              0 1000 500 pct                                    | Macro knob A, read in the script as a (0 to 1)
+    id macro_a
+    how A knob the script reads as the number a, from 0 to 1, for playing it live.
+    sound Whatever the script does with a: more notes, a higher pitch, a brighter sweep.
+MacroB       "B"              0 1000 500 pct                                    | Macro knob B, read in the script as b (0 to 1)
+    id macro_b
+    how A knob the script reads as the number b, from 0 to 1, for playing it live.
+    sound Whatever the script does with b.
+MacroC       "C"              0 1000 500 pct                                    | Macro knob C, read in the script as c (0 to 1)
+    id macro_c
+    how A knob the script reads as the number c, from 0 to 1, for playing it live.
+    sound Whatever the script does with c.
+MacroD       "D"              0 1000 500 pct                                    | Macro knob D, read in the script as d (0 to 1)
+    id macro_d
+    how A knob the script reads as the number d, from 0 to 1, for playing it live.
+    sound Whatever the script does with d.
+MacroE       "E"              0 1000 500 pct                                    | Macro knob E, read in the script as e (0 to 1)
+    id macro_e
+    how A knob the script reads as the number e, from 0 to 1, for playing it live.
+    sound Whatever the script does with e.
+MacroF       "F"              0 1000 500 pct                                    | Macro knob F, read in the script as f (0 to 1)
+    id macro_f
+    how A knob the script reads as the number f, from 0 to 1, for playing it live.
+    sound Whatever the script does with f.
+MacroG       "G"              0 1000 500 pct                                    | Macro knob G, read in the script as g (0 to 1)
+    id macro_g
+    how A knob the script reads as the number g, from 0 to 1, for playing it live.
+    sound Whatever the script does with g.
+MacroH       "H"              0 1000 500 pct                                    | Macro knob H, read in the script as h (0 to 1)
+    id macro_h
+    how A knob the script reads as the number h, from 0 to 1, for playing it live.
+    sound Whatever the script does with h.

@@ -812,6 +812,20 @@
    "note_in": true,
    "note_out": true
   },
+  "Neo Script": {
+   "category": "Control",
+   "tags": [
+    "midi",
+    "notes",
+    "sequencer",
+    "rhythmic",
+    "tempo-sync",
+    "automation"
+   ],
+   "use_for": "Write a small YAML script that plays notes and chords and moves up to 8 parameters in time with the song: euclidean rhythms, generative melodies and basslines, chord stabs, arpeggios from played notes and filter sweeps, seeded so it renders the same every time.",
+   "note_in": true,
+   "note_out": true
+  },
   "Neo Prism": {
    "category": "Modulation",
    "tags": [
