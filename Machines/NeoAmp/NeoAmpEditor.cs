@@ -37,11 +37,14 @@ namespace NeoBuzz.Amp
                 Layout.Gap(4),
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 190));
 
+            // The Mid knob belongs to the three-band stack; the two-knob stacks of some Circuit voicings (AMP2c) have none, so it dims there.
+            var midKnob = new ParamKnob(ctx, P.Mid);
+
             // The Engine (AMP2b) switches the whole amp, so it sits first in the Amp section.
             var amp = Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.EngineKind, "Engine", 62)),
                 Layout.Row(new ParamDropdown(ctx, P.Voicing, width: 130), Layout.Gap(10), new ParamChoice(ctx, P.Quality, "Quality", 34)),
-                Layout.Row(new ParamKnob(ctx, P.Gain, diameter: 52), new ParamKnob(ctx, P.Bass), new ParamKnob(ctx, P.Mid), new ParamKnob(ctx, P.Treble)),
+                Layout.Row(new ParamKnob(ctx, P.Gain, diameter: 52), new ParamKnob(ctx, P.Bass), midKnob, new ParamKnob(ctx, P.Treble)),
                 Layout.Row(new ParamKnob(ctx, P.Sag), new ParamKnob(ctx, P.Presence), new ParamKnob(ctx, P.Resonance), new ParamKnob(ctx, P.Master)));
 
             var picture = new CabinetPicture(ctx, machine);
@@ -84,6 +87,7 @@ namespace NeoBuzz.Amp
             void ShowMics()
             {
                 bool circuit = ctx.Raw(P.EngineKind) == 1;
+                Dim(midKnob, !circuit || CircuitVoicing.All[Math.Clamp(ctx.Raw(P.Voicing), 0, CircuitVoicing.All.Length - 1)].Stack.HasMid);
                 int cab = ctx.Raw(P.Cabinet);
                 bool builtIn = cab >= AmpCabs.FirstBuiltIn && cab <= AmpCabs.LastBuiltIn;
                 bool circuitMic = circuit && builtIn;

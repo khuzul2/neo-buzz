@@ -53,8 +53,8 @@ namespace NeoBuzz.Amp
     internal sealed class CircuitCore : IAmpCore
     {
         public const int MaxBlock = 256;
-        /// <summary>The capacitance on a plate node: wiring, the next grid's Miller capacitance (Cgp x (1 + the next stage's gain)) and its stray. The two stages that clip hardest (the third and fourth) see more of it: the next one is a heavier load and its grid is driven further.</summary>
-        internal static double PlateCap = 330e-12, PlateCapLate = 680e-12, PlateHz = 16000, TapHz = 14000, PiHz = 14000, ToneHz = 12000;
+        /// <summary>The wiring capacitance on a plate node (the grid's input capacitance, Miller included, is on the grid: <see cref="CircuitVoicing.Cgk"/> and the voicing's grid stoppers).</summary>
+        internal const double PlateWire = 12e-12, TapHz = 14000, ToneHz = 12000;
         const int Chunk = 32;
         const double MainsHz = 50.0;
         internal const double Re = 6.5, Qmech = 5.0;
@@ -62,17 +62,22 @@ namespace NeoBuzz.Amp
         struct Pre
         {
             // constants of the stage
-            public double Rp, Rk, InvRk, Ak, G, Rstop, Rg, Ac, InvAc, SupFrac, SupA, LpA;
+            public double Rp, Rk, InvRk, Ak, G, Rstop, Rg, Ac, InvAc, SupFrac, SupA, LpA, Cin, Gci, MillerGain;
             public bool Coupled;
             // state
-            public double Gc, Hp, Vf, Vb, Vb1, Vb2, Vk, Ick, Ip, Vp, Vg, Ig, Vc, Ic, VpRef, Ro;
+            public double Gc, Hp, Vf, Vb, Vb1, Vb2, Vk, Ick, Ip, Vp, Vg, Ig, Vc, Ic, VpRef, Ro, VgPrev, IcgPrev;
         }
 
         readonly FastOversampler os = new FastOversampler(MaxBlock);
         readonly Pre[] st = new Pre[4];
         readonly double[] num = new double[5], den = new double[5];
         readonly double[] pcomp = new double[Chunk];
-        ToneFilter tone;
+        CircuitTone tone;
+        int toneAfter;
+        double toneRout;
+        // the bright capacitor across the volume control
+        double brightLp, brightC, volPot, brightA, brightX1;
+        int brightJ = -1;
         CircuitVoicing cv;
         Voicing v;
         Triode triode = Triode.T12AX7;
@@ -87,7 +92,7 @@ namespace NeoBuzz.Amp
         double toneComp = 1;
         bool toneDirty = true, primed;
         double smoothK;
-        double hpState, hpA;
+        double hpState, hpState2, hpA;
         double levelLin = 1;
         double powerRef = 1;
 
@@ -145,6 +150,10 @@ namespace NeoBuzz.Amp
         /// <summary>The plate voltage of stage <paramref name="k"/> at rest and now, volts.</summary>
         public double PlateRest(int k) => st[k].VpRef;
         public double PlateNow(int k) => st[k].Vp;
+        /// <summary>The input capacitance of stage <paramref name="k"/> (grid-cathode plus Miller plus wiring), farads, the gain it was made with, and the cathode voltage at rest.</summary>
+        public double InputCapacitance(int k) => st[k].Cin;
+        public double MillerGain(int k) => st[k].MillerGain;
+        public double CathodeVoltage(int k) => st[k].Vk;
         /// <summary>The plate current of stage <paramref name="k"/>, amps.</summary>
         public double PlateCurrent(int k) => st[k].Ip;
         /// <summary>The speaker terminals' voltage now, volts.</summary>
@@ -197,11 +206,16 @@ namespace NeoBuzz.Amp
             smoothK = 1.0 - PortableMath.Exp(-(double)Chunk / (0.03 * rate));
             levelLin = DspMath.DbToGain(cv.LevelDb);
             powerRef = DspMath.DbToGain(v.PowerMinDb + (v.PowerMaxDb - v.PowerMinDb) * 0.6);
-            tone.Reset(); tone.Gain = 1;
+            triode = new Triode(100, cv.Kp, 300, 1060, 1.4);
+            preGrid = new GridCurrent(3.0e-4, cv.GridCg);
+            tone.Configure(cv.Stack);
+            toneAfter = Math.Min(cv.Stack.After, cv.Stages - 1);
+            toneRout = cv.Stack.Rout;
+            brightC = cv.BrightCap; volPot = cv.VolumePot; brightLp = 0; brightX1 = 0; brightJ = -1;
             toneDirty = true; primed = false;
             lastBass = lastMid = lastTreble = double.NaN;
             hpA = 1.0 - PortableMath.Exp(-2 * Math.PI * 12.0 / osRate);
-            hpState = 0;
+            hpState = 0; hpState2 = 0;
             slowA = 1.0 - PortableMath.Exp(-2 * Math.PI * 5.0 / osRate);
             powA = 1.0 - PortableMath.Exp(-2 * Math.PI * 20.0 / osRate);
             tapA.Set(BiquadType.LowPass, TapHz, osRate, 0.5412); tapB.Set(BiquadType.LowPass, TapHz, osRate, 1.3066);
@@ -237,12 +251,12 @@ namespace NeoBuzz.Amp
                     s.Rp = cv.Rp[k]; s.Rk = cv.Rk[k]; s.InvRk = 1.0 / s.Rk;
                     s.Ak = cv.Ck[k] > 0 ? 2 * cv.Ck[k] / T : 0;
                     s.G = s.InvRk + s.Ak;
-                    s.Rstop = cv.Rstop; s.Rg = cv.Rg[k];
+                    s.Rstop = cv.Rstop[k]; s.Rg = cv.Rg[k];
                     s.Coupled = k > 0;
                     s.Ac = s.Coupled ? 2 * cv.Cc[k] / T : 0;
                     s.InvAc = s.Coupled ? 1.0 / s.Ac : 0;
                     s.SupFrac = cv.SupFrac[k];
-                    s.Gc = 2 * (k >= 2 ? PlateCapLate : PlateCap) / T;
+                    s.Gc = 2 * PlateWire / T;
                     s.SupA = 1.0 - PortableMath.Exp(-T / (0.5 * cv.SupTau[k]));
                     s.Vb = s.Vb1 = s.Vb2 = vm * s.SupFrac;
                     // DC: the grid at the leak's end (ground), no grid current
@@ -257,6 +271,16 @@ namespace NeoBuzz.Amp
                         if (ip < 0) ip = 0;
                     }
                     s.Ip = ip; s.Vk = ip * s.Rk; s.Ick = 0;
+                    {
+                        // the stage's input capacitance: the grid-cathode capacitance plus the grid-plate capacitance times (1 + the stage's gain at the operating point)
+                        triode.Current(-s.Vk, s.Vb - ip * (s.Rp + s.Rk), out double gm0, out double gp0);
+                        double rpl = gp0 > 1e-9 ? 1.0 / gp0 : 1e6;
+                        double rl = s.Rp * rpl / (s.Rp + rpl);
+                        double zk = cv.Ck[k] > 0 ? s.Rk / Math.Sqrt(1.0 + (2 * Math.PI * 1000.0 * s.Rk * cv.Ck[k]) * (2 * Math.PI * 1000.0 * s.Rk * cv.Ck[k])) : s.Rk;
+                        s.MillerGain = gm0 * rl / (1.0 + gm0 * zk);
+                        s.Cin = (cv.Cgk + cv.Cgp * (1.0 + s.MillerGain) + cv.CStray);
+                        s.Gci = 2 * s.Cin / T;
+                    }
                     s.Vp = s.VpRef = s.Vf = s.Hp = s.Vb - ip * s.Rp;
                     s.Vg = 0; s.Ig = 0; s.Ro = s.Rp * 0.45;
                     if (k > 0) s.Vc = st[k - 1].VpRef;
@@ -266,7 +290,7 @@ namespace NeoBuzz.Amp
             }
 
             // the phase inverter and the output stage at rest
-            piMil = piMil1 = piMil2 = 0; piMilA = 1.0 - PortableMath.Exp(-2 * Math.PI * PiHz / osRate);
+            piMil = piMil1 = piMil2 = 0; piMilA = 1.0 - PortableMath.Exp(-2 * Math.PI * cv.PiHz / osRate);
             toneLp1 = toneLp2 = toneLp3 = 0; toneLpA = 1.0 - PortableMath.Exp(-2 * Math.PI * ToneHz / osRate);
             acp = 2 * cv.PowerCc / T; invAcp = 1.0 / acp;
             vgp1 = vgp2 = -cv.Vbias; igp1 = igp2 = 0;
@@ -354,17 +378,19 @@ namespace NeoBuzz.Amp
         // ---- a grid node: the stage before, a coupling capacitor, the grid leak and the grid current
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static double GridNode(double vs, double hc, double rt, double rg, double vref, double vk, in GridCurrent gc, out double ig)
+        static double GridNode(double vs, double hc, double rt, double rg, double vref, double vk, in GridCurrent gc, out double ig, double gci = 0, double hci = 0)
         {
+            // the grid node: the source through its series resistance (and the coupling capacitor's companion source hc), the grid leak to vref, the grid current,
+            // and the grid's input capacitance (trapezoid companion: conductance gci, history hci)
             double g1 = 1.0 / rt, g2 = 1.0 / rg;
-            double vg = ((vs - hc) * g1 + vref * g2) / (g1 + g2);
+            double vg = ((vs - hc) * g1 + vref * g2 + hci) / (g1 + g2 + gci);
             ig = 0;
             if (vg - vk < -0.8) return vg;
             for (int it = 0; it < 5; it++)
             {
                 double i = gc.Current(vg - vk, out double di);
-                double f = (vs - vg - hc) * g1 - (vg - vref) * g2 - i;
-                double df = -(g1 + g2 + di);
+                double f = (vs - vg - hc) * g1 - (vg - vref) * g2 - i - gci * vg + hci;
+                double df = -(g1 + g2 + gci + di);
                 double dv = f / df;
                 if (dv > 2.0) dv = 2.0; else if (dv < -2.0) dv = -2.0;
                 vg -= dv;
@@ -435,6 +461,12 @@ namespace NeoBuzz.Amp
                     double ro = 0;
                     double vpPrevRef = 0;
                     double volume = gain[j] * 0.01;     // the Gain knob's 0 to 40 dB as the volume pot: 0.01 (-40 dB) to 1
+                    if (brightC > 0 && j != brightJ)
+                    {
+                        brightJ = j;
+                        double g = Math.Clamp(volume, 1e-4, 0.9999);
+                        brightA = T / (T + 2.0 * brightC * volPot * g * (1.0 - g));     // the bilinear one-pole: exact where the pole is far above the audio band too
+                    }
                     for (int k = 0; k < stages; k++)
                     {
                         ref Pre q = ref st[k];
@@ -445,13 +477,27 @@ namespace NeoBuzz.Amp
                         double hc = 0, rt;
                         if (q.Coupled)
                         {
-                            if (k == gs0) src = vpPrevRef + (vs - vpPrevRef) * volume;
+                            if (k == gs0)
+                            {
+                                double x = vs - vpPrevRef;
+                                src = vpPrevRef + x * volume;
+                                if (brightC > 0)
+                                {
+                                    // the bright capacitor across the pot's upper part: H = 1 + (g - 1) lowpass(tau), tau = C Rpot g (1 - g)
+                                    brightLp = brightA * (x + brightX1) + (1.0 - 2.0 * brightA) * brightLp;
+                                    brightX1 = x;
+                                    src = vpPrevRef + x + (volume - 1.0) * brightLp;
+                                }
+                            }
                             hc = q.Vc + q.Ic * q.InvAc;
                             rt = rsrc + q.Rstop + q.InvAc;
                         }
                         else rt = q.Rstop;
                         double ig;
-                        double vg = GridNode(src, hc, rt, q.Rg, 0.0, q.Vk, preGrid, out ig);
+                        double hci = q.Gci * q.VgPrev + q.IcgPrev;
+                        double vg = GridNode(src, hc, rt, q.Rg, 0.0, q.Vk, preGrid, out ig, q.Gci, hci);
+                        double icg = q.Gci * vg - hci;
+                        q.VgPrev = vg; q.IcgPrev = icg;
                         if (q.Coupled)
                         {
                             double ic = (src - vg - hc) / rt;
@@ -488,12 +534,29 @@ namespace NeoBuzz.Amp
                         vpPrevRef = q.VpRef;
                         vs = q.Vp;
                         ro = q.Ro;
+                        if (k == toneAfter && k < stages - 1)
+                        {
+                            // the tone stack between two stages: this plate's alternating part through the stack, into the next grid
+                            double acm = vs - q.VpRef;
+                            hpState += hpA * (acm - hpState);
+                            vs = q.VpRef + tone.Process(acm - hpState) * comp;
+                            ro = toneRout;
+                        }
                     }
                     // the last plate, coupled to the tone stack: its alternating part
-                    double ac = vs - st[stages - 1].VpRef;
-                    hpState += hpA * (ac - hpState);
-                    double sig = ac - hpState;
-                    double t0 = tone.Process(sig) * comp;
+                    double t0;
+                    if (toneAfter < stages - 1)
+                    {
+                        double ac = vs - st[stages - 1].VpRef;
+                        hpState2 += hpA * (ac - hpState2);
+                        t0 = ac - hpState2;
+                    }
+                    else
+                    {
+                        double ac = vs - st[stages - 1].VpRef;
+                        hpState += hpA * (ac - hpState);
+                        t0 = tone.Process(ac - hpState) * comp;
+                    }
                     toneLp1 += toneLpA * (t0 - toneLp1);
                     toneLp2 += toneLpA * (toneLp1 - toneLp2);
                     toneLp3 += toneLpA * (toneLp2 - toneLp3);
@@ -587,7 +650,7 @@ namespace NeoBuzz.Amp
                 st[k].Ick = DspMath.Flush(st[k].Ick);
                 st[k].Ic = DspMath.Flush(st[k].Ic);
             }
-            hpState = DspMath.Flush(hpState);
+            hpState = DspMath.Flush(hpState); hpState2 = DspMath.Flush(hpState2);
             piMil = DspMath.Flush(piMil); piMil1 = DspMath.Flush(piMil1); piMil2 = DspMath.Flush(piMil2);
             toneLp1 = DspMath.Flush(toneLp1); toneLp2 = DspMath.Flush(toneLp2); toneLp3 = DspMath.Flush(toneLp3);
             fbLpP = DspMath.Flush(fbLpP); fbLpR = DspMath.Flush(fbLpR); fbComp = DspMath.Flush(fbComp); fbComp2 = DspMath.Flush(fbComp2); fbSignal = DspMath.Flush(fbSignal);
@@ -604,8 +667,7 @@ namespace NeoBuzz.Amp
             if (!toneDirty && Math.Abs(sBass - lastBass) < 1e-5 && Math.Abs(sMid - lastMid) < 1e-5 && Math.Abs(sTreble - lastTreble) < 1e-5) return;
             lastBass = sBass; lastMid = sMid; lastTreble = sTreble;
             toneDirty = false;
-            ToneFilter.Polynomials(sBass, sMid, sTreble, v.CapScale, num, den);
-            tone.Set(osRate, num, den);
+            tone.Update(osRate, sBass, sMid, sTreble);
             double acc = 0;
             for (int i = 0; i < MakeupFreqs.Length; i++)
             {

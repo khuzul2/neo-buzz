@@ -2,7 +2,7 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoAmp
 namespace NeoBuzz.Amp
 class NeoAmpMachine
-summary Guitar and bass amp for a DI signal: a noise gate, one of eight voicings (clean, bright clean, crunch, classic rock, lead, high gain, bass clean, bass drive) built from one to four triode-like gain stages, a passive Bass-Mid-Treble tone stack worked out from its resistors and capacitors, a power stage with Sag, Presence and Resonance, oversampling with anti-aliasing, six cabinets made by our own code (open 1x12, closed 2x12 and 4x12, bass 1x15, 4x10 and 8x10) or any wave of the song as the cabinet, a mic position and cuts, and a tuner that mutes the output while you tune. Use it to turn a clean guitar or bass line into a played-through-an-amp sound.
+summary Guitar and bass amp for a DI signal: a noise gate, one of eight voicings (clean, bright clean, crunch, classic rock, lead, high gain, bass clean, bass drive) built from one to four triode-like gain stages, a tone stack worked out from its resistors and capacitors (Bass-Mid-Treble, or a two-knob Bass-Treble control on Circuit in three voicings), a power stage with Sag, Presence and Resonance, oversampling with anti-aliasing, six cabinets made by our own code (open 1x12, closed 2x12 and 4x12, bass 1x15, 4x10 and 8x10) or any wave of the song as the cabinet, a mic position and cuts, and a tuner that mutes the output while you tune. Use it to turn a clean guitar or bass line into a played-through-an-amp sound.
 
 group Input
 InputCh    "Input"        0 2 2      enum Left Right Both | Which side of the interface carries the instrument: Left, Right, or both summed
@@ -28,7 +28,7 @@ Bass       "Bass"         0 1000 500 pct                          | Tone stack: 
     how Turns the bass knob of the passive tone stack from 0 to 100 % of its rotation (a log-taper pot).
     sound Higher values make the sound fuller and heavier.
 Mid        "Mid"          0 1000 500 pct                          | Tone stack: mid knob
-    how Turns the mid knob of the tone stack from 0 to 100 %.
+    how Turns the mid knob of the tone stack from 0 to 100 %. On the Circuit engine, the Clean, Bright clean and Bass clean voicings have a two-knob stack and no mid.
     sound Low values scoop the middle out for a hollow, modern sound, high values bring the mids forward.
 Treble     "Treble"       0 1000 500 pct                          | Tone stack: treble knob
     how Turns the treble knob of the tone stack from 0 to 100 %.

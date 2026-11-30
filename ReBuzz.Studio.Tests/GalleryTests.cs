@@ -3205,6 +3205,13 @@ namespace ReBuzz.Studio.Tests
                 AmpShot("751-neo-amp-two-waves", "Amp 5", new[] { 2, 500, 0, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 7, 4, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
                     "Neo Amp with Cabinet set to Wave, slot 4 as Wave and slot 6 as Wave 2, neither in the song: the Waves section is active with the blend, the microphone controls are dimmed (a wave has its microphone in it) and the amber line says that Waves 4 and 6 are not in the song.",
                     new[] { 1, 500, 0, 0, 0, 700, 750, 0, 1, 500, 0, 6, 500 });
+                // AMP2c: the Circuit engine's two-knob tone stacks: the Mid knob is dimmed (Clean: the active control; Bright clean: the passive two-knob control).
+                AmpShot("752-neo-amp-circuit-clean-two-knob", "Amp 6", new[] { 2, 500, 0, 589, 0, 420, 680, 550, 280, 300, 50, 450, 450, 1, 2, 0, 600, 0, 550, 0, 25, 500, 1000, 1000 }, 196.0,
+                    "Neo Amp on the Circuit engine with the preset \"Clean \u2014 Warm Jazz\" voicing (Clean): its tone stack is the active bass-and-treble control, so the Mid knob is dimmed and Bass and Treble are active; the rest of the Amp section and the Cabinet section as in the other Neo Amp shots.",
+                    new[] { 1, 500, 500, 0, 0, 700, 750, 0, 1, 500, 0, 0, 500 });
+                AmpShot("753-neo-amp-circuit-bright-clean", "Amp 7", new[] { 2, 500, 0, 589, 1, 400, 500, 520, 420, 150, 400, 200, 350, 1, 1, 0, 150, 500, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
+                    "Neo Amp on the Circuit engine with the preset \"Clean \u2014 Glassy\" voicing (Bright clean) on the open 1x12: its tone stack is the passive two-knob control, so the Mid knob is dimmed.",
+                    new[] { 1, 500, 0, 0, 0, 700, 750, 0, 1, 500, 0, 0, 500 });
                 // SPL1: Neo Split's editor in its three modes, with a few blocks of a chord run through it so that the meters show what each output carries.
                 void SplitShot(string id, string machineName, int[] raws, string text)
                 {

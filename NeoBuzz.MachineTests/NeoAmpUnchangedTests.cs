@@ -6,7 +6,7 @@ using static NeoBuzz.MachineTests.AmpRig;
 namespace NeoBuzz.MachineTests
 {
     /// <summary>
-    /// AMP2a changes nothing for what existed (docs/specs/neo-amp.md, "The Engine switch"): with Engine on Classic every factory preset and a set of
+    /// AMP2a changes nothing for what existed (docs/specs/neo-amp.md, "The Engine switch"): with Engine on Classic every factory preset of main (kept as a table of its values, because AMP2c re-voiced the shipped ones on the Circuit engine) and a set of
     /// settings (every voicing, quality and cabinet, the mic position and the cuts, a wave as the cabinet, Mix, Amount, odd block sizes, the tuner)
     /// render the same bits as on origin/main. The hashes below (SHA-256, first 24 hex of the float32 render) were taken on origin/main (commit
     /// d8772b403) before the change; no audio is stored. An old song (version 0: 24 saved values, no Engine) goes through the migration to the
@@ -76,13 +76,27 @@ namespace NeoBuzz.MachineTests
             yield return ("defaults", v => { }, 256, false);
         }
 
+        /// <summary>The 24 values (position=raw) of each of main's eight factory presets as origin/main shipped them. AMP2c re-voiced the factory presets on the Circuit
+        /// engine, so the presets as Classic played them are kept here: they, not Presets.txt, are what must still render the bits of origin/main.</summary>
+        static readonly Dictionary<string, string> MainPresets = new()
+        {
+            ["Clean — Glassy"] = "0=2;1=500;2=0;3=589;4=1;5=225;6=380;7=520;8=720;9=150;10=600;11=200;12=350;13=1;14=1;15=0;16=150;17=463;18=1000;19=0;20=25;21=592;22=1000;23=1000",
+            ["Clean — Warm Jazz"] = "0=2;1=500;2=0;3=589;4=0;5=250;6=680;7=550;8=280;9=300;10=50;11=450;12=450;13=1;14=2;15=0;16=600;17=0;18=439;19=0;20=25;21=802;22=1000;23=1000",
+            ["Crunch — Edge of Breakup"] = "0=2;1=500;2=0;3=589;4=2;5=375;6=450;7=620;8=620;9=400;10=450;11=250;12=550;13=1;14=2;15=0;16=300;17=418;18=1000;19=0;20=25;21=515;22=1000;23=1000",
+            ["Crunch — Classic Rock"] = "0=2;1=500;2=167;3=589;4=3;5=600;6=550;7=680;8=520;9=550;10=400;11=400;12=700;13=1;14=3;15=0;16=250;17=0;18=1000;19=0;20=25;21=452;22=1000;23=1000",
+            ["Lead — Singing Sustain"] = "0=2;1=500;2=250;3=589;4=4;5=700;6=420;7=750;8=480;9=500;10=300;11=350;12=620;13=1;14=3;15=0;16=400;17=0;18=574;19=0;20=25;21=444;22=1000;23=1000",
+            ["High Gain — Tight Rhythm"] = "0=2;1=500;2=417;3=458;4=5;5=825;6=550;7=250;8=680;9=100;10=600;11=550;12=550;13=1;14=3;15=0;16=200;17=502;18=1000;19=0;20=25;21=402;22=1000;23=1000",
+            ["Bass — Round Clean"] = "0=2;1=500;2=0;3=589;4=6;5=225;6=620;7=480;8=380;9=300;10=150;11=600;12=450;13=1;14=4;15=0;16=400;17=0;18=512;19=0;20=25;21=665;22=1000;23=1000",
+            ["Bass — Growl"] = "0=2;1=500;2=0;3=589;4=7;5=550;6=500;7=700;8=580;9=400;10=500;11=450;12=650;13=1;14=5;15=0;16=200;17=0;18=1000;19=0;20=25;21=308;22=1000;23=1000",
+        };
+
         static IEnumerable<(string Name, ParamValues Values, float[] Source)> PresetCases()
         {
-            foreach (var p in PresetTests.AllPresets().Where(p => p.Machine == "Neo Amp"))
+            foreach (var kv in MainPresets)
             {
                 var v = Old();
-                foreach (var kv in p.Values) if (kv.Key >= 0) v.Set(kv.Key, kv.Value);
-                yield return ("preset " + p.Preset, v, AmpSources.ForPreset(p.Preset, Seconds));
+                foreach (var pair in kv.Value.Split(';')) { var a = pair.Split('='); v.Set(int.Parse(a[0]), int.Parse(a[1])); }
+                yield return ("preset " + kv.Key, v, AmpSources.ForPreset(kv.Key, Seconds));
             }
         }
 
@@ -192,13 +206,13 @@ namespace NeoBuzz.MachineTests
             var table = Params.Table;
             Assert.That(table[P.EngineKind].Default, Is.EqualTo(0), "Engine's default is Classic");
             int checkedPresets = 0;
-            foreach (var p in PresetTests.AllPresets().Where(p => p.Machine == "Neo Amp"))
+            foreach (var kv in MainPresets)
             {
                 var v = new ParamValues(table);   // every parameter at its default, as Preset.Apply leaves one the preset does not name
-                foreach (var kv in p.Values) if (kv.Key >= 0 && kv.Key < AmpMigrations.Version0.Length) v.Set(kv.Key, kv.Value);
-                Assert.That(v[P.EngineKind], Is.EqualTo(0), p.Preset);
-                var y = Run(Engine(v), AmpSources.ForPreset(p.Preset, Seconds));
-                Assert.That(Hash(y), Is.EqualTo(Golden["preset " + p.Preset]), p.Preset + " renders what origin/main rendered");
+                foreach (var pair in kv.Value.Split(';')) { var a = pair.Split('='); v.Set(int.Parse(a[0]), int.Parse(a[1])); }
+                Assert.That(v[P.EngineKind], Is.EqualTo(0), kv.Key);
+                var y = Run(Engine(v), AmpSources.ForPreset(kv.Key, Seconds));
+                Assert.That(Hash(y), Is.EqualTo(Golden["preset " + kv.Key]), kv.Key + " renders what origin/main rendered");
                 checkedPresets++;
             }
             Assert.That(checkedPresets, Is.EqualTo(8));
