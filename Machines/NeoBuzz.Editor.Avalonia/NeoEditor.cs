@@ -194,12 +194,29 @@ namespace NeoBuzz.Editor
             this.machine = machine;
             this.accent = accent;
             canvas = new AvaloniaCanvas(this);
-            Width = PresetBarFace.Width;
             Height = PresetBarFace.H;
             Cursor = Cursors.Hand;
-            ToolTip = "Presets: click the name for the list, arrows to step, Save to store the current sound";
+            ToolTip = Help;
             AutomationProperties.SetName(this, "Presets");
             Refresh();
+        }
+
+        const string Help = "Presets: click the name for the list, arrows to step, Save to store the current sound";
+
+        /// <summary>What the bar says: the preset's name, or the one placeholder when the sound is no preset it names (UX7, BP-11).</summary>
+        string Text => current == null || current == PresetState.Defaults ? PresetBarFace.Placeholder : current;
+
+        double nameW = PresetBarFace.NameW;
+
+        /// <summary>The name field's width now: the name's own, up to the header's free width (tests).</summary>
+        internal double NameWidth => nameW;
+
+        /// <summary>The bar grows to the name up to the free header width (UX7, BP-11).</summary>
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            double room = double.IsInfinity(availableSize.Width) ? 460 : availableSize.Width;
+            nameW = PresetBarFace.NameWidthFor(canvas, Text, edited, room);
+            return new Size(PresetBarFace.WidthFor(nameW), PresetBarFace.H);
         }
 
         /// <summary>The preset the bar names: the one loaded last or the one the sound matches ("Init": the defaults; "Presets": none).</summary>
@@ -215,6 +232,8 @@ namespace NeoBuzz.Editor
             if (name == current && e == edited) return;
             current = name;
             edited = e;
+            ToolTip = current == null ? Help : PresetState.Display(current) + (edited ? " (edited)" : "") + "\n" + Help;
+            InvalidateMeasure();
             InvalidateVisual();
         }
 
@@ -317,7 +336,7 @@ namespace NeoBuzz.Editor
 
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
-            switch (PresetBarFace.ZoneAt(e.GetPosition(this).X))
+            switch (PresetBarFace.ZoneAt(e.GetPosition(this).X, nameW))
             {
                 case PresetBarFace.Zone.Previous: Step(-1); break;
                 case PresetBarFace.Zone.List: ShowList(); break;
@@ -328,7 +347,7 @@ namespace NeoBuzz.Editor
         }
 
         protected override void OnRender(DrawingContext dc) =>
-            PresetBarFace.Draw(canvas.On(dc), PresetState.Display(current), accent, edited);
+            PresetBarFace.Draw(canvas.On(dc), Text, accent, edited, nameW);
     }
 
     /// <summary>A small dialog asking for a preset name.</summary>

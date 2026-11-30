@@ -16,7 +16,7 @@ namespace NeoBuzz.DeEsser
     internal sealed class NeoDeEsserEditor : NeoEditor
     {
         // Green: the sibilance band, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0x5E, 0xC9, 0x8F);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Dynamics, NeoColor.FromRgb(0x5E, 0xC9, 0x8F));
 
         protected override string Title => "Neo De-esser";
         protected override NeoColor Accent => AccentColor;

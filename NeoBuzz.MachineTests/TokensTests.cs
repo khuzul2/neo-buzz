@@ -45,6 +45,8 @@ namespace NeoBuzz.MachineTests
             Assert.That(Tokens.ContrastOf(Tokens.TextSecondary, Tokens.SurfaceControl), Is.GreaterThanOrEqualTo(4.5), $"{theme}: secondary text on a control");
             Assert.That(Tokens.ContrastOf(Tokens.Accent, Tokens.SurfaceControl), Is.GreaterThanOrEqualTo(3.0), $"{theme}: the accent on a control");
             Assert.That(Tokens.ContrastOf(Tokens.ControlTrack, Tokens.SurfaceView), Is.GreaterThanOrEqualTo(3.0), $"{theme}: a knob's track: 3:1, a control's part");
+            foreach (var s in Surfaces)
+                Assert.That(Tokens.ContrastOf(Tokens.Overlay, s), Is.GreaterThanOrEqualTo(4.5), $"{theme}: the overlay (a second curve's legend) on {s}");
             Assert.That(Tokens.IsReservedForState(Tokens.MeterNormal), Is.False, $"{theme}: a meter's green isn't play green");
             Assert.That(Tokens.IsReservedForState(Tokens.MeterHot), Is.False);
             Assert.That(Tokens.ContrastOf(NeoColor.FromRgb(255, 255, 255), Tokens.SelectionFill), Is.GreaterThanOrEqualTo(4.5), $"{theme}: white on the selection");

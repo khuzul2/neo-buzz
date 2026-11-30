@@ -17,7 +17,7 @@ namespace NeoBuzz.Groove
         // The Control identity in the studio, its own amber in the classic app (Neo Notes is green, Neo Chord periwinkle, Neo Arp orange).
         static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.Control, NeoColor.FromRgb(0xE0, 0xA8, 0x4C));
 
-        static readonly NeoColor WarnColor = NeoColor.FromRgb(0xE0, 0xA0, 0x40);
+        static NeoColor WarnColor => Tokens.Warning;
 
         const double D = 44;
         const double ViewWidth = 956, ViewHeight = 190, StatusHeight = 34;

@@ -14,7 +14,7 @@ namespace NeoBuzz.Utility
 {
     internal sealed class NeoUtilityEditor : NeoEditor
     {
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0x8F, 0xD1, 0x4F);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Utility, NeoColor.FromRgb(0x8F, 0xD1, 0x4F));
 
         protected override string Title => "Neo Utility";
         protected override NeoColor Accent => AccentColor;

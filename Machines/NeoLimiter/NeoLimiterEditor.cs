@@ -16,7 +16,7 @@ namespace NeoBuzz.Limiter
     internal sealed class NeoLimiterEditor : NeoEditor
     {
         // Violet: clear of the meters' red for "over 0 dB", which a limiter's output never is.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xBE, 0x7C, 0xFF);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Dynamics, NeoColor.FromRgb(0xBE, 0x7C, 0xFF));
         static readonly NeoColor InputColor = NeoColor.FromRgb(0x4A, 0x52, 0x60);
 
         protected override string Title => "Neo Limiter";
