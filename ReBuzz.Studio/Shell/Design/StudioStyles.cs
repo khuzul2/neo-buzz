@@ -14,6 +14,8 @@ using System;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -48,6 +50,62 @@ namespace ReBuzz.Studio.Shell.Design
         public const double IconFontSize = 15;
 
         static bool installed;
+
+        /// <summary>
+        /// Fork (UX2, PA-1): one accent. Fluent's own accent (#0078D7, the same in both themes) and its checked resources are
+        /// replaced by the studio's tokens: a lit toggle, a ticked box, a chosen radio and a switched-on switch are the selection
+        /// fill with white text; a slider's thumb and filled track are the accent. The brushes are the themed ones (they follow
+        /// the theme in place); the colour keys (<c>SystemAccentColor*</c>) are per theme variant.
+        /// </summary>
+        public static void OverrideFluent(Avalonia.Controls.IResourceDictionary resources)
+        {
+            foreach (var (variant, set) in new[] { (ThemeVariant.Dark, NeoBuzz.Editor.Tokens.Dark), (ThemeVariant.Light, NeoBuzz.Editor.Tokens.Light) })
+            {
+                Color C(NeoBuzz.Editor.NeoColor c) => Color.FromArgb(c.A, c.R, c.G, c.B);
+                var accent = C(set.Accent);
+                var fill = C(set.SelectionFill);
+                resources.ThemeDictionaries[variant] = new ResourceDictionary
+                {
+                    ["SystemAccentColor"] = fill,
+                    ["SystemAccentColorDark1"] = fill,
+                    ["SystemAccentColorDark2"] = fill,
+                    ["SystemAccentColorDark3"] = fill,
+                    ["SystemAccentColorLight1"] = accent,
+                    ["SystemAccentColorLight2"] = accent,
+                    ["SystemAccentColorLight3"] = accent,
+                    ["ScrollBarThumbBackgroundColor"] = C(set.ControlTrack),
+                };
+            }
+            var on = StudioTokens.SelectionFillBrush;
+            var onText = StudioTokens.White;
+            foreach (var state in new[] { "", "PointerOver", "Pressed" })
+            {
+                foreach (var key in new[]
+                {
+                    "ToggleButtonBackgroundChecked", "ToggleButtonBorderBrushChecked",
+                    "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundStrokeChecked",
+                    "RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedStroke",
+                    "ToggleSwitchFillOn", "ToggleSwitchStrokeOn",
+                    "AccentButtonBackground", "AccentButtonBorderBrush",
+                    "ComboBoxItemBackgroundSelected", "ComboBoxItemBorderBrushSelected",
+                    "TreeViewItemBackgroundSelected", "TreeViewItemBorderBrushSelected",
+                })
+                    resources[key + state] = on;
+                foreach (var key in new[]
+                {
+                    "ToggleButtonForegroundChecked", "CheckBoxCheckGlyphForegroundChecked", "RadioButtonCheckGlyphFill",
+                    "ToggleSwitchKnobFillOn", "AccentButtonForeground", "ComboBoxItemForegroundSelected", "TreeViewItemForegroundSelected",
+                })
+                    resources[key + state] = onText;
+                foreach (var key in new[] { "SliderThumbBackground", "SliderTrackValueFill" })
+                    resources[key + state] = StudioTokens.AccentBrush;
+            }
+            foreach (var key in new[] { "SystemControlHighlightAccentBrush", "SystemControlForegroundAccentBrush", "SystemControlBackgroundAccentBrush" })
+                resources[key] = on;
+            foreach (var key in new[] { "ScrollBarThumbFillPointerOver", "ScrollBarThumbFillPressed" })
+                resources[key] = StudioTokens.ControlTrackBrush;
+            resources["ScrollBarSize"] = 10.0;
+        }
 
         /// <summary>Adds the studio's styles after the theme's (once).</summary>
         public static void Install(Styles styles)
@@ -101,6 +159,43 @@ namespace ReBuzz.Studio.Shell.Design
                 (Layoutable.MinHeightProperty, ControlHeight),
                 (TemplatedControl.PaddingProperty, new Thickness(8, 2, 0, 3)),
                 (TemplatedControl.FontSizeProperty, StudioTokens.FontBody)));
+            // Fork (UX2, PA-1): one "on" for every toggle button: the selection fill, white text (Fluent's accent and the pale variant are gone).
+            styles.Add(new Style(x => x.OfType<ToggleButton>().Class(":checked").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+            {
+                Setters =
+                {
+                    new Setter(ContentPresenter.BackgroundProperty, StudioTokens.SelectionFillBrush),
+                    new Setter(ContentPresenter.BorderBrushProperty, StudioTokens.SelectionFillBrush),
+                    new Setter(TextElement.ForegroundProperty, StudioTokens.White),
+                },
+            });
+            styles.Add(new Style(x => x.OfType<ToggleButton>().Class(":checked"))
+            {
+                Setters = { new Setter(TemplatedControl.ForegroundProperty, StudioTokens.White) },
+            });
+            // A selected row is the selection fill with white text in both themes (A-103: pale blue in light).
+            styles.Add(new Style(x => x.OfType<ListBoxItem>().Class(":selected").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+            {
+                Setters =
+                {
+                    new Setter(ContentPresenter.BackgroundProperty, StudioTokens.SelectionFillBrush),
+                    new Setter(TextElement.ForegroundProperty, StudioTokens.White),
+                },
+            });
+            styles.Add(new Style(x => x.OfType<ListBoxItem>().Class(":selected"))
+            {
+                Setters = { new Setter(TemplatedControl.ForegroundProperty, StudioTokens.White) },
+            });
+            // One scroll bar (A-085, A-086): thin, hides itself when idle, no arrow buttons.
+            styles.Add(new Style(x => x.OfType<ScrollBar>())
+            {
+                Setters = { new Setter(ScrollBar.AllowAutoHideProperty, true) },
+            });
+            foreach (var part in new[] { "PART_LineUpButton", "PART_LineDownButton", "PART_LineLeftButton", "PART_LineRightButton" })
+                styles.Add(new Style(x => x.OfType<ScrollBar>().Template().OfType<RepeatButton>().Name(part))
+                {
+                    Setters = { new Setter(Visual.IsVisibleProperty, false) },
+                });
             styles.Add(Rule(x => x.OfType<CheckBox>(), s => s,
                 (Layoutable.MinHeightProperty, ControlHeight),
                 (TemplatedControl.FontSizeProperty, StudioTokens.FontBody)));

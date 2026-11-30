@@ -479,6 +479,9 @@ namespace ReBuzz.Studio.Views.Machines
                 vertical.ViewportSize = view.Height;
                 vertical.Value = Canvas.Offset.Y;
                 zoom.Value = Canvas.ZoomLevel;
+                // Fork (UX2, A-085): a bar with nothing to scroll (or a pixel's worth) draws nothing, not a hairline.
+                horizontal.IsVisible = horizontal.Maximum > 1;
+                vertical.IsVisible = vertical.Maximum > 1;
             }
             finally
             {
