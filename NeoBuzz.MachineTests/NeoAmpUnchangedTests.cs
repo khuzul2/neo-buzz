@@ -175,13 +175,33 @@ namespace NeoBuzz.MachineTests
             var v = new ParamValues(table);
             for (int i = 0; i < migrated.Length && i < table.Length; i++) v.Set(i, migrated[i]);
             Assert.That(v[P.EngineKind], Is.EqualTo(0), "an old song is Classic");
-            Assert.That(new ParamValues(table)[P.EngineKind], Is.EqualTo(1), "a new instance starts on Circuit");
+            Assert.That(new ParamValues(table)[P.EngineKind], Is.EqualTo(0), "the default is Classic: a song, preset or map that names no Engine plays as it did");
 
             var riff = AmpSources.Riff(Seconds);
             var viaSong = Hash(Run(Engine(v), riff));
             var direct = Old(s => { Voicing(s, 2); Cabinet(s, 3); Pct(s, P.Gain, 70); s.Set(P.MicPos, 650); s.Set(P.LowCut, 200); s.Set(P.Quality, 0); });
             Assert.That(viaSong, Is.EqualTo(Hash(Run(Engine(direct), riff))));
             for (int i = 0; i < old; i++) Assert.That(v[i], Is.EqualTo(saved[i]), table[i].Name);
+        }
+
+        [Test]
+        public void AUserPresetSavedOnMainNamesNoEngineAndPlaysOnClassicAsItDid()
+        {
+            // Preset.Apply gives a parameter the preset does not name its default (machines.md section 3.3): the 24 values main's presets name, nothing
+            // else, and the default for the rest. That must be Classic, and the render the bits origin/main made of the same values.
+            var table = Params.Table;
+            Assert.That(table[P.EngineKind].Default, Is.EqualTo(0), "Engine's default is Classic");
+            int checkedPresets = 0;
+            foreach (var p in PresetTests.AllPresets().Where(p => p.Machine == "Neo Amp"))
+            {
+                var v = new ParamValues(table);   // every parameter at its default, as Preset.Apply leaves one the preset does not name
+                foreach (var kv in p.Values) if (kv.Key >= 0 && kv.Key < AmpMigrations.Version0.Length) v.Set(kv.Key, kv.Value);
+                Assert.That(v[P.EngineKind], Is.EqualTo(0), p.Preset);
+                var y = Run(Engine(v), AmpSources.ForPreset(p.Preset, Seconds));
+                Assert.That(Hash(y), Is.EqualTo(Golden["preset " + p.Preset]), p.Preset + " renders what origin/main rendered");
+                checkedPresets++;
+            }
+            Assert.That(checkedPresets, Is.EqualTo(8));
         }
     }
 }

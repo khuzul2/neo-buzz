@@ -1,7 +1,7 @@
 # Neo Amp factory presets. Rebuild: python3 tools/gen-machine-presets.py Machines/NeoAmp
 # A preset that does not name a parameter takes its default: Input Both, Trim 0 dB, gate off, Quality 4x, Tuner off, Reference 440 Hz, Output 0 dB,
 # Mix 100 % and Amount 100 %. Every preset names its voicing and its cabinet, so it plays the same whatever was loaded before it. Every preset is on
-# the Classic engine until the circuit engine's voicings are done (AMP2c re-voices them); a preset that does not name Engine would take Circuit, the default.
+# the Classic engine until the circuit engine's voicings are done (AMP2c re-voices them); Engine's default is Classic, so a preset that does not name it (an old user preset) plays on Classic too.
 machine "Neo Amp"
 
 preset "Clean — Glassy"

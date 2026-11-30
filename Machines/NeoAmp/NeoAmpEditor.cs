@@ -1,6 +1,6 @@
 #nullable disable
-// Neo Amp's editor (docs/specs/neo-amp.md §9): Input (channel, Trim, the gate, a level meter), Amp (voicing, Quality, the knobs of the amp),
-// Cabinet (the engine, the cabinet, its picture with the mic and the cuts drawn on it, the cuts), Tuner (a switch, the reference and a
+// Neo Amp's editor (docs/specs/neo-amp.md §9): Input (channel, Trim, the gate, a level meter), Amp (the engine, voicing, Quality, the knobs of the amp),
+// Cabinet (the cabinet, its picture with the mic and the cuts drawn on it, the cuts), Tuner (a switch, the reference and a
 // display: the note, its cents, a needle) and Output; below them Mic (the first microphone), Mic 2 and Waves (AMP2a). The Circuit engine's
 // controls (distance, angle, type, the second microphone) are dimmed and out of reach on Classic, as the waves' are unless the cabinet is Wave. One source for WPF and Avalonia (the Neo editor kit); the pictures draw on the kit's
 // canvas (INeoCanvas).
@@ -37,14 +37,16 @@ namespace NeoBuzz.Amp
                 Layout.Gap(4),
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 190));
 
+            // The Engine (AMP2b) switches the whole amp, so it sits first in the Amp section.
             var amp = Layout.Column(
+                Layout.Row(new ParamChoice(ctx, P.EngineKind, "Engine", 62)),
                 Layout.Row(new ParamDropdown(ctx, P.Voicing, width: 130), Layout.Gap(10), new ParamChoice(ctx, P.Quality, "Quality", 34)),
                 Layout.Row(new ParamKnob(ctx, P.Gain, diameter: 52), new ParamKnob(ctx, P.Bass), new ParamKnob(ctx, P.Mid), new ParamKnob(ctx, P.Treble)),
                 Layout.Row(new ParamKnob(ctx, P.Sag), new ParamKnob(ctx, P.Presence), new ParamKnob(ctx, P.Resonance), new ParamKnob(ctx, P.Master)));
 
             var picture = new CabinetPicture(ctx, machine);
             var cabinet = Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.EngineKind, "Engine", 62), Layout.Gap(8), new ParamDropdown(ctx, P.Cabinet, width: 130)),
+                new ParamDropdown(ctx, P.Cabinet, width: 130),
                 picture.View,
                 Layout.Row(new ParamKnob(ctx, P.LowCut), new ParamKnob(ctx, P.HighCut)));
 
@@ -119,7 +121,8 @@ namespace NeoBuzz.Amp
                     new Section("Cabinet", AccentColor, cabinet),
                     new Section("Tuner", AccentColor, tuner),
                     new Section("Output", AccentColor, output)),
-                Layout.Row(
+                // The second row fills the first row's width: three equal columns (no empty corner).
+                Layout.Grid(3,
                     new Section("Microphone", AccentColor, mic),
                     new Section("Microphone 2", AccentColor, mic2),
                     wavesSection));

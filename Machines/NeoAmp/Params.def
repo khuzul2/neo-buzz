@@ -82,9 +82,9 @@ Amount     "Amount"       0 2000 1000 lin 0 200 % 1               | Effect stren
     how Scales how hard the amp is driven: Gain in dB and the power stage's drive go with Amount. 0 % is bypass (bit for bit the input), 100 % your settings, 200 % doubles the Gain in dB and the Master drive.
     sound Turn it down to ease the amp back to clean, up to push it into heavier distortion.
 group Engine
-EngineKind "Engine"       0 1 1      enum Classic Circuit        | Classic: the amp and cabinets as before; Circuit: cabinets and microphones made from the speaker's and the microphone's physics (an old song loads on Classic)
-    how Chooses how the cabinet and microphone are made: Classic keeps the designed cabinets and the older sound exactly, Circuit builds each cabinet from a speaker model and places one or two microphones in front of it.
-    sound Classic is the sound of earlier songs; Circuit is more detailed and moves with the microphone: closer is warmer and bassier, off to the side is darker, the cone's own resonances colour the middle.
+EngineKind "Engine"       0 1 0      enum Classic Circuit        | Classic: the amp and cabinets as before; Circuit: the amp as a circuit, with cabinets and microphones made from their physics (old songs and presets load on Classic)
+    how Chooses how the whole amp is made: Classic keeps the earlier amp and its designed cabinets exactly, Circuit solves the amp's circuit (triode stages, push-pull power stage, output transformer, speaker load, supply) and builds each cabinet from a speaker model with one or two microphones.
+    sound Classic is the sound of earlier songs; Circuit reacts to how hard you play: the amp tightens and blocks on a hard hit, cleans up as the guitar's volume drops, sags and blooms, and the cabinet moves with the microphone.
 group Cabinet
 MicDist    "Mic distance" 0 1000 500 exp 1 100 cm 1               | Circuit: how far the microphone is from the speaker, 1 to 100 cm
     how Sets the distance from the microphone to the speaker cone, from 1 to 100 cm. Works with Engine on Circuit and a built-in cabinet.

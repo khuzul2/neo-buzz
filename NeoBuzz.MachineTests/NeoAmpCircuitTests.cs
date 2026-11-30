@@ -317,10 +317,10 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
-        public void ANewInstanceStartsOnCircuitAndTheStateIsVersion1WithTheNewParametersAppendedAtTheEnd()
+        public void TheEngineDefaultsToClassicAndTheStateIsVersion1WithTheNewParametersAppendedAtTheEnd()
         {
             var table = Params.Table;
-            Assert.That(new ParamValues(table)[P.EngineKind], Is.EqualTo(1), "Circuit");
+            Assert.That(new ParamValues(table)[P.EngineKind], Is.EqualTo(0), "Classic: what a preset or song that names no Engine takes");
             Assert.That(table[P.EngineKind].Names, Is.EqualTo(new[] { "Classic", "Circuit" }));
             Assert.That(P.EngineKind, Is.EqualTo(24), "appended after Amount");
             Assert.That(table[P.Amount].Id, Is.EqualTo("Amount"));

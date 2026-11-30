@@ -355,7 +355,7 @@ namespace NeoBuzz.Amp
             return sr;
         }
 
-        // ---- the Bessel function J1 (Abramowitz and Stegun 9.4.4 and 9.4.6: the polynomial approximations, error under 4e-8)
+        // ---- the Bessel function J1 (Abramowitz and Stegun 9.4.4 to 9.4.6: the polynomial approximations, error under 5e-8)
 
         public static double BesselJ1(double x)
         {

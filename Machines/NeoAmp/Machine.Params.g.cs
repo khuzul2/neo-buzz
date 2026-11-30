@@ -79,7 +79,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice the Gain in dB and twice the Master", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
-        [ParameterDecl(Name = "Engine", Description = "Classic: the amp and cabinets as before; Circuit: cabinets and microphones made from the speaker's and the microphone's physics (an old song loads on Classic)", MinValue = 0, MaxValue = 1, DefValue = 1)]
+        [ParameterDecl(Name = "Engine", Description = "Classic: the amp and cabinets as before; Circuit: the amp as a circuit, with cabinets and microphones made from their physics (old songs and presets load on Classic)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int EngineKind { get => Values[P.EngineKind]; set => Values.Set(P.EngineKind, value); }
 
         [ParameterDecl(Name = "Mic distance", Description = "Circuit: how far the microphone is from the speaker, 1 to 100 cm", MinValue = 0, MaxValue = 1000, DefValue = 500)]

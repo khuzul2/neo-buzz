@@ -3167,10 +3167,10 @@ namespace ReBuzz.Studio.Tests
                 AmpShot("667-neo-amp-missing-wave", "Amp 3", new[] { 2, 500, 0, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 7, 4, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
                     "Neo Amp with Cabinet set to Wave and slot 5 empty: the picture shows the closed 4x12 that plays instead, in its colour, and the line in the amber warning colour says that Wave 5 is not in the song.");
                 // AMP2a: Circuit on the closed 4x12 with two microphones (the second unaligned, 25 cm off, 40 degrees), and two waves with the second missing.
-                AmpShot("668-neo-amp-circuit-mics", "Amp 4", new[] { 2, 500, 167, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 3, 0, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
+                AmpShot("750-neo-amp-circuit-mics", "Amp 4", new[] { 2, 500, 167, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 3, 0, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
                     "Neo Amp on the Circuit engine with the closed 4x12 and two microphones: the Cabinet section has the Engine choice, and the second row shows the Microphone section (type, position, distance, angle), the Microphone 2 section (on, unaligned, its own type, position, distance and angle, and the blend) and the Waves section dimmed because the cabinet is not a wave.",
                     new[] { 1, 400, 250, 0, 1, 400, 800, 450, 2, 450, 0, 0, 500 });
-                AmpShot("669-neo-amp-two-waves", "Amp 5", new[] { 2, 500, 0, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 7, 4, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
+                AmpShot("751-neo-amp-two-waves", "Amp 5", new[] { 2, 500, 0, 589, 3, 600, 550, 680, 520, 550, 400, 400, 700, 1, 7, 4, 250, 0, 1000, 0, 25, 500, 1000, 1000 }, 196.0,
                     "Neo Amp with Cabinet set to Wave, slot 4 as Wave and slot 6 as Wave 2, neither in the song: the Waves section is active with the blend, the microphone controls are dimmed (a wave has its microphone in it) and the amber line says that Waves 4 and 6 are not in the song.",
                     new[] { 1, 500, 0, 0, 0, 700, 750, 0, 1, 500, 0, 6, 500 });
                 Try("456-device-list-mode", () =>
