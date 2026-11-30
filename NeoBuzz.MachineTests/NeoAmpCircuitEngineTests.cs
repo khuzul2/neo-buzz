@@ -247,10 +247,10 @@ namespace NeoBuzz.MachineTests
 
         /// <summary>
         /// THE GATE IS NOT MET (brief: every aliased component at least 70 dB under the fundamental at 4x). A tube stage driven far past cut-off by a
-        /// 40 dB gain makes an edge faster than the oversampled rate can hold; the plate capacitance of every stage and the stray capacitance before the
-        /// output tubes already round the edges (and cost tone), and the measured floor is reported at 2x, 4x and 8x. The assertions below hold what was
-        /// measured (with a margin) so that a change that makes it worse fails; the decision on how to reach 70 dB (more internal oversampling of the
-        /// preamp, a softer knee) is the owner's, see the report on issue 231.
+        /// 40 dB gain switches faster than one sample at any of the rates (the plate falls 160 V in five samples at 8x), so what folds back does not fall
+        /// with the oversampling: the measured floor is reported at 2x, 4x and 8x (docs/specs/neo-amp.md section 18, Limits, has what was tried: the plate
+        /// capacitances, a first-order antiderivative antialiasing of the stage's plate current, 8x, a softer knee). The assertions below hold what was
+        /// measured (with a margin) so that a change that makes it worse fails; the gate itself is not loosened.
         /// </summary>
         [Test]
         public void TheAliasingOfHighGainOnTheCircuitEngineIsReportedAt2x4xAnd8xAndHoldsWhatWasMeasured()
@@ -269,8 +269,8 @@ namespace NeoBuzz.MachineTests
                     floor[(q, amp)] = db;
                     Measure.Report($"Neo Amp Circuit engine aliasing, High gain at Gain 40 dB, {hz:0} Hz sine at {Db(amp):0.0} dBFS, {2 << q}x: every non-harmonic component is {-db:0.0} dB under the fundamental (the gate asks 70 dB at 4x: NOT MET)");
                 }
-            Assert.That(floor[(1, 0.25)], Is.LessThan(-20), "4x, a DI at -12 dBFS");
-            Assert.That(floor[(1, 1.0)], Is.LessThan(-30), "4x, a full-scale DI");
+            Assert.That(floor[(1, 0.25)], Is.LessThan(-33), "4x, a DI at -12 dBFS");
+            Assert.That(floor[(1, 1.0)], Is.LessThan(-38), "4x, a full-scale DI");
             Assert.That(floor[(2, 0.25)], Is.LessThan(floor[(1, 0.25)] - 6), "8x is cleaner than 4x");
             Assert.That(floor[(1, 0.25)], Is.LessThan(floor[(0, 0.25)] - 2), "4x is cleaner than 2x");
         }

@@ -53,7 +53,8 @@ namespace NeoBuzz.Amp
     internal sealed class CircuitCore : IAmpCore
     {
         public const int MaxBlock = 256;
-        internal static double PlateCap = 220e-12, PlateHz = 16000, TapHz = 14000, PiHz = 14000, ToneHz = 12000;
+        /// <summary>The capacitance on a plate node: wiring, the next grid's Miller capacitance (Cgp x (1 + the next stage's gain)) and its stray. The two stages that clip hardest (the third and fourth) see more of it: the next one is a heavier load and its grid is driven further.</summary>
+        internal static double PlateCap = 330e-12, PlateCapLate = 680e-12, PlateHz = 16000, TapHz = 14000, PiHz = 14000, ToneHz = 12000;
         const int Chunk = 32;
         const double MainsHz = 50.0;
         internal const double Re = 6.5, Qmech = 5.0;
@@ -241,7 +242,7 @@ namespace NeoBuzz.Amp
                     s.Ac = s.Coupled ? 2 * cv.Cc[k] / T : 0;
                     s.InvAc = s.Coupled ? 1.0 / s.Ac : 0;
                     s.SupFrac = cv.SupFrac[k];
-                    s.Gc = 2 * PlateCap / T;
+                    s.Gc = 2 * (k >= 2 ? PlateCapLate : PlateCap) / T;
                     s.SupA = 1.0 - PortableMath.Exp(-T / (0.5 * cv.SupTau[k]));
                     s.Vb = s.Vb1 = s.Vb2 = vm * s.SupFrac;
                     // DC: the grid at the leak's end (ground), no grid current

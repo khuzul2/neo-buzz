@@ -74,6 +74,24 @@ namespace NeoBuzz.MachineTests
             return x;
         }
 
+        /// <summary>The share of the energy that lies between <paramref name="lo"/> and <paramref name="hi"/> Hz, dB (half-overlapping blocks of 8192, no window).</summary>
+        static double BandShare(float[] y, double lo, double hi)
+        {
+            const int N = 8192;
+            double tot = 0, band = 0;
+            for (int off = 0; off + N <= y.Length; off += N / 2)
+            {
+                var m = Measure.Spectrum(y, off, N);
+                for (int k = 1; k < m.Length; k++)
+                {
+                    double f = k * (double)Rate / N, e = m[k] * m[k];
+                    tot += e;
+                    if (f >= lo && f < hi) band += e;
+                }
+            }
+            return 10 * Math.Log10(band / tot);
+        }
+
         static float[] Levelled(float[] y, out double gainDb)
         {
             gainDb = -18 - AmpSources.Loudest400Db(y);
@@ -101,9 +119,10 @@ namespace NeoBuzz.MachineTests
             log.AppendLine();
             log.AppendLine("Click detector (`ClickDetector.Find`, second difference against its local mean) on every file: the dry source's own clicks are not counted.");
             log.AppendLine();
-            log.AppendLine("| File | Voicing | Engine | Source | Gain | Peak | RMS | Loudest 400 ms before the level gain | Level gain | Clicks |");
-            log.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
+            log.AppendLine("| File | Voicing | Engine | Source | Gain | Peak | RMS | Loudest 400 ms before the level gain | Level gain | Clicks | 5 to 10 kHz share of the energy | Against Classic |");
+            log.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
             int clicksTotal = 0;
+            var share = new Dictionary<string, double>();
             void Render(string file, int voicing, string voicingName, int engine, string sourceName, float[] x, double gainDb)
             {
                 var v = new ParamValues(Params.Table);
@@ -123,7 +142,10 @@ namespace NeoBuzz.MachineTests
                 double pk = 0, sq = 0;
                 foreach (float s in z) { pk = Math.Max(pk, Math.Abs(s)); sq += (double)s * s; }
                 WriteWav(Path.Combine(dir, file), z);
-                log.AppendLine($"| {file} | {voicingName} | {(engine == 0 ? "Classic" : "Circuit")} | {sourceName} | {gainDb:0} dB | {20 * Math.Log10(pk):0.0} dBFS | {10 * Math.Log10(sq / z.Length):0.0} dBFS | {before:0.0} dBFS | {lg:+0.0;-0.0} dB | {clicks.Count}{(clicks.Count > 0 ? " at " + string.Join(", ", clicks.Take(6).Select(c => $"{c / (double)Rate:0.000} s")) : "")} |");
+                double band = BandShare(z, 5000, 10000);
+                if (engine == 0) share[sourceName] = band;
+                string vs = engine == 0 || !share.ContainsKey(sourceName) ? "" : $"{band - share[sourceName]:+0.0;-0.0} dB";
+                log.AppendLine($"| {file} | {voicingName} | {(engine == 0 ? "Classic" : "Circuit")} | {sourceName} | {gainDb:0} dB | {20 * Math.Log10(pk):0.0} dBFS | {10 * Math.Log10(sq / z.Length):0.0} dBFS | {before:0.0} dBFS | {lg:+0.0;-0.0} dB | {clicks.Count}{(clicks.Count > 0 ? " at " + string.Join(", ", clicks.Take(6).Select(c => $"{c / (double)Rate:0.000} s")) : "")} | {band:0.0} dB | {vs} |");
             }
             var chords = ReadWav(Path.Combine(src, "01-rock-chords.wav"));
             var lead = ReadWav(Path.Combine(src, "02-rock-lead.wav"));
