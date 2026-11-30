@@ -57,13 +57,16 @@ namespace ReBuzz.Studio.Shell.Design
         /// fill with white text; a slider's thumb and filled track are the accent. The brushes are the themed ones (they follow
         /// the theme in place); the colour keys (<c>SystemAccentColor*</c>) are per theme variant.
         /// </summary>
-        public static void OverrideFluent(Avalonia.Controls.IResourceDictionary resources)
+        public static void OverrideFluent(Avalonia.Controls.IResourceDictionary resources, Avalonia.Themes.Fluent.FluentTheme fluent)
         {
             foreach (var (variant, set) in new[] { (ThemeVariant.Dark, NeoBuzz.Editor.Tokens.Dark), (ThemeVariant.Light, NeoBuzz.Editor.Tokens.Light) })
             {
                 Color C(NeoBuzz.Editor.NeoColor c) => Color.FromArgb(c.A, c.R, c.G, c.B);
                 var accent = C(set.Accent);
                 var fill = C(set.SelectionFill);
+                // The theme's own palette too: its focus borders and selection pipes read the accent inside its own dictionaries,
+                // which an application resource of the same key doesn't reach (light: #0078D7 stayed on a focused text box).
+                fluent.Palettes[variant] = new Avalonia.Themes.Fluent.ColorPaletteResources { Accent = fill };
                 resources.ThemeDictionaries[variant] = new ResourceDictionary
                 {
                     ["SystemAccentColor"] = fill,

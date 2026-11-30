@@ -77,12 +77,14 @@ namespace ReBuzz.Studio.Tests.Ux
             var radio = new RadioButton { Content = "Chosen", IsChecked = true };
             var slider = new Slider { Minimum = 0, Maximum = 10, Value = 6, Width = 160 };
             var list = new ListBox { Width = 160, Height = 80, ItemsSource = new[] { "One", "Two", "Three" }, SelectedIndex = 1 };
+            var field = new TextBox { Text = "Focused" };
             var window = new Window
             {
-                Width = 360, Height = 300,
-                Content = new StackPanel { Spacing = 6, Children = { toggle, box, radio, slider, list } },
+                Width = 360, Height = 340,
+                Content = new StackPanel { Spacing = 6, Children = { toggle, box, radio, slider, list, field } },
             };
             window.Show();
+            field.Focus();
             try
             {
                 foreach (var theme in Themes)
