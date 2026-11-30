@@ -67,7 +67,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>"250 ms" or "1.5 s" as seconds.</summary>
         static double Seconds(string text)
         {
-            var parts = text.Split(' ');
+            var parts = text.Split(' ', '\u00A0');
             double v = double.Parse(parts[0], CultureInfo.InvariantCulture);
             return parts.Length > 1 && parts[1] == "ms" ? v / 1000 : v;
         }

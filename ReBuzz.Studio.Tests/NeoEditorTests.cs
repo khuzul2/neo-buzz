@@ -2623,9 +2623,9 @@ namespace ReBuzz.Studio.Tests
                 {
                     Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "still the same size");
                     Assert.That(Rows(), Is.EqualTo(3), "a row for each track");
-                    Assert.That(Shown(1, "Level"), Is.EqualTo("−3.0 dB"));
+                    Assert.That(Shown(1, "Level"), Is.EqualTo("−3.0\u00A0dB"));
                     Assert.That(Shown(2, "Pan"), Does.Contain("60"));
-                    Assert.That(Shown(0, "Level"), Is.EqualTo("−6.0 dB"), "a new tap starts at -6 dB");
+                    Assert.That(Shown(0, "Level"), Is.EqualTo("−6.0\u00A0dB"), "a new tap starts at -6 dB");
                 });
                 m.TrackCount = 8;
                 Poll();
