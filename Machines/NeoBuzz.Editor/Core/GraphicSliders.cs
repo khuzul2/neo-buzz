@@ -201,6 +201,6 @@ namespace NeoBuzz.Editor
 
         /// <summary>"1 kHz +3.0 dB".</summary>
         public string Caption(int i) =>
-            sliders.Label(i) + " " + sliders.Db(i).ToString("+0.0;−0.0;0.0", CultureInfo.InvariantCulture) + " dB";
+            sliders.Label(i) + " " + NeoBuzz.Dsp.ValueFormat.Db(sliders.Db(i), 1, true);
     }
 }

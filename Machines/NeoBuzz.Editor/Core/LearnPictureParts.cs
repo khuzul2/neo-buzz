@@ -234,7 +234,7 @@ namespace NeoBuzz.Editor
                 if (i == 0) fall.MoveTo(x, y); else fall.LineTo(x, y);
             }
             g.Path(fall, NeoFill.None, new NeoStroke(accent, 1.5));
-            g.Text("T60 " + (t60 < 1 ? (t60 * 1000).ToString("F0") + " ms" : t60.ToString("F1") + " s"), box.Left + 4, box.Top + 1, 9, Palette.DimText);
+            g.Text("T60 " + NeoBuzz.Dsp.ValueFormat.Seconds(t60, 0, 1), box.Left + 4, box.Top + 1, 9, Palette.DimText);
         }
 
         /// <summary>
@@ -250,7 +250,7 @@ namespace NeoBuzz.Editor
                 if (f <= lowHz || f >= highHz) continue;
                 double x = plot.Left + plot.Width * Math.Log(f / lowHz) / lg;
                 g.Line(x, plot.Top, x, plot.Bottom, new NeoStroke(Palette.Grid, 1, false));
-                g.Text(f >= 1000 ? f / 1000 + " kHz" : f + " Hz", x + 3, plot.Bottom - 13, 9, Palette.DimText);
+                g.Text(NeoBuzz.Dsp.ValueFormat.Hz(f, 0, 0), x + 3, plot.Bottom - 13, 9, Palette.DimText);
             }
             double peak = 1e-9;
             for (int i = 0; i < points; i++) peak = Math.Max(peak, response[i]);

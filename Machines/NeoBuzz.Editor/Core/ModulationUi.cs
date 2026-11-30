@@ -323,7 +323,7 @@ namespace NeoBuzz.Editor
             }
             double ny = bottom - Math.Clamp(now, 0f, 1f) * (bottom - top);
             g.Ellipse(new NeoPoint(right, ny), 3.5, 3.5, accent, NeoStroke.None);
-            g.Text(Math.Round(now * 100) + " %", r.Right - 6, r.Y + 2, 10, Palette.Text, align: NeoAlign.Right);
+            g.Text(NeoBuzz.Dsp.ValueFormat.Percent(Math.Round(now * 100)), r.Right - 6, r.Y + 2, 10, Palette.Text, align: NeoAlign.Right);
         }
     }
 }
