@@ -59,6 +59,18 @@ namespace ReBuzz.Studio.Views.Audio
         readonly ClipEditor editor;
         readonly WarpEditor wave;
         readonly TextBlock title, info, status, empty, markerInfo, hintText;
+        TextBlock noteText;
+
+        /// <summary>The standing hint under the wave, for tests.</summary>
+        internal string NoteText => noteText?.IsVisible == true ? noteText.Text : "";
+
+        void UpdateNote()
+        {
+            if (noteText == null) return;
+            string note = wave.StandingNote;
+            noteText.Text = note;
+            noteText.IsVisible = note.Length > 0;
+        }
         readonly Grid body;
         readonly ComboBox warp, preserve;
         readonly Control preserveRow;
@@ -215,8 +227,11 @@ namespace ReBuzz.Studio.Views.Audio
             toolbar.Children.Add(hintBox);
             toolbar.Children.Add(tools);
             DockPanel.SetDock(toolbar, Dock.Top);
-            var legend = Legend();
+            // UX11 (A-010): the hint line under the wave: the standing note over the legend.
+            noteText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0), IsVisible = false };
+            var legend = new StackPanel { Children = { noteText, Legend() } };
             DockPanel.SetDock(legend, Dock.Bottom);
+            wave.SelectionChanged += UpdateNote;
             // Fork (daw-modes.md EV1): the clip's envelopes under the waveform, on its beats.
             axis = new WaveAxis(this);
             envelopes = new Views.Detail.EnvelopeStack(core, axis);
@@ -442,6 +457,7 @@ namespace ReBuzz.Studio.Views.Audio
                     title.Text = "Audio";
                     info.Text = "";
                     wave.Load(null, null, TicksPerBeat, BeatsPerBar, 1, default);
+                    UpdateNote();
                     envelopes.Show(null);
                     return;
                 }
@@ -493,6 +509,7 @@ namespace ReBuzz.Studio.Views.Audio
                 clear.IsEnabled = markers >= 2;
                 strength.Text = Layout.QuantizeStrength.ToString(CultureInfo.InvariantCulture);
                 wave.Load(view, Layout.TransientsOf(shown), TicksPerBeat, BeatsPerBar, length, (r.Start, r.LoopStart, r.LoopEnd, r.Loop));
+                UpdateNote();
                 wave.SetAttacks(markers >= 2 ? Layout.GridOnsetsOf(shown) : Array.Empty<double>(), audio.AutoGridBeats, audio.AutoReach / 100.0);
                 UpdateSegments();
                 envelopes.Show(shown);

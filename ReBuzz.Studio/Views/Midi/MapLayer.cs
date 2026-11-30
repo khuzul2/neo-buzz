@@ -226,10 +226,15 @@ namespace ReBuzz.Studio.Views.Midi
             if (s.Badge == null) return default;
             var t = Text(s.Badge, StudioTokens.FontCaption, StudioTokens.TextPrimaryBrush);
             var b = s.Bounds;
-            double w = Math.Min(t.Width + 8, Math.Max(8, b.Width - 2));
-            double h = Math.Min(BadgeH, Math.Max(6, b.Height - 2));
-            bool small = b.Height < 40 || b.Width < 64;
-            return small ? new Rect(b.Right - w - 1, b.Bottom - h - 1, w, h) : new Rect(b.Right - w - 2, b.Y + 2, w, h);
+            // UX11 (A-011, A-024): one line, as wide as its text (a narrow fader's badge is as wide as the fader allows, the text never wraps), and never on the
+            // readout: a tall control (a fader) wears it at its top right, a bar (pan, a send) in its middle between caption and value, a small button at the corner.
+            bool button = b.Height < 40 && b.Width < 64;
+            bool bar = b.Height < 40 && !button;
+            double h = Math.Min(button ? 12 : BadgeH, Math.Max(6, b.Height - 2));
+            double w = button ? Math.Min(t.Width + 6, Math.Max(8, b.Width - 2)) : Math.Min(t.Width + 8, Math.Max(t.Width + 2, b.Width - 2));
+            if (button) return new Rect(b.Right - w - 1, b.Bottom - h - 1, w, h);
+            if (bar) return new Rect(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h);
+            return new Rect(b.Right - w - 2, b.Y + 2, w, h);
         }
 
         /// <summary>The "Listening…" chip: inside the card (never over a header above it), at its top left; on a small control a dot-sized one.</summary>
@@ -498,6 +503,7 @@ namespace ReBuzz.Studio.Views.Midi
             ctx.DrawRectangle(fill, new Pen(strong ? StudioTokens.AccentBrush : StudioTokens.SurfaceBorderBrush, 1), rect, 7, 7);
             var t = Text(text, StudioTokens.FontCaption, ink);
             t.MaxTextWidth = Math.Max(1, rect.Width - 6);
+            t.MaxLineCount = 1;          // UX11 (A-011): a badge is one line
             t.Trimming = TextTrimming.CharacterEllipsis;
             ctx.DrawText(t, new Point(rect.X + Math.Max(3, (rect.Width - t.Width) / 2), rect.Y + (rect.Height - t.Height) / 2));
         }
