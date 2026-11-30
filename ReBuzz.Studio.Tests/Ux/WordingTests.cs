@@ -1,0 +1,572 @@
+// UX5 (#243): the wording of everything a person reads, as docs/specs/terms.md writes it down.
+//
+// WordingTests scans the string literals of the studio, the clip editor and the editor kit, and the
+// texts of every Params.def and Presets.txt, for the forms terms.md bans: British spellings, "Ok", a hyphen
+// for a minus, a unit glued to its number or after a plain space, a space before %, three dots for an
+// ellipsis, the old names of things (MIDI learn, Select None, Sequence editor, Generator) and the names
+// in banned-names.txt.
+//
+// It is a ratchet. Baselines/wording.txt holds the violations that exist (one count for each file and
+// rule). The test fails when a file has more violations of a rule than its baseline says, and lists them.
+// A task fixes the violations in its own files; the coordinator regenerates the baseline with
+// NEOBUZZ_WRITE_BASELINES=1; UX51 deletes the baseline and every rule is then a hard failure.
+// A line that really needs a banned form carries "wording-ok" in a comment (C#) or in the line (Params.def).
+//
+// DocsNameNoProducts is not a ratchet: docs/** and FORK.md name no product, brand or maker (outside code
+// spans), except the lines banned-names.txt allows.
+
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace ReBuzz.Studio.Tests.Ux
+{
+    [TestFixture]
+    public class WordingTests
+    {
+        // ------------------------------------------------------------------ the rules
+
+        const string Units = "dBFS|dBTP|dB|kHz|Hz|ms|LUFS|BPM";
+        const string Nbsp = " ";
+
+        // The stems of the British -ise spellings: each is matched with its endings only, so "organism" and
+        // "optimism" are not caught.
+        static readonly string[] IseStems =
+        {
+            "normalis", "maximis", "minimis", "quantis", "optimis", "synchronis", "initialis", "customis", "organis",
+            "equalis", "summaris", "recognis", "visualis", "specialis", "stabilis", "localis", "authoris", "realis",
+            "categoris", "prioritis", "utilis", "harmonis", "capitalis", "finalis", "digitis", "randomis",
+        };
+
+        static readonly string British =
+            @"(?i)\b(?:(?:" + string.Join("|", IseStems) + @")(?:e|ed|es|er|ers|ing|ation|ations)" +
+            @"|colour(?:s|ed|ing|ful)?|centre(?:s|d)?|behaviour(?:s|al)?|favourite(?:s)?|neighbour(?:s|ing)?|licence(?:s|d)?" +
+            @"|cancelled|labelled|modelling|grey(?:s|ed|er)?|catalogue(?:s)?|metre(?:s)?|analys(?:e|ed|es|ing)|whilst)\b";
+
+        sealed class Rule
+        {
+            public string Name; public Regex Pattern; public string Write;
+        }
+
+        static readonly Rule[] Rules =
+        {
+            new Rule { Name = "british", Pattern = new Regex(British), Write = "the American spelling (terms.md section 3)" },
+            new Rule { Name = "ok-case", Pattern = new Regex(@"\bOk\b"), Write = "OK" },
+            new Rule { Name = "ascii-minus", Pattern = new Regex(@"(?:^|[\s(\[/,;:±])-(?=\d)"), Write = "a minus sign (U+2212): −" },
+            new Rule { Name = "unit-glued", Pattern = new Regex(@"(?<![\w#])\d+(?:[.,]\d+)?(?:" + Units + @")\b|\}(?:" + Units + @")\b"), Write = "a no-break space between the number and the unit" },
+            new Rule { Name = "unit-space", Pattern = new Regex(@"(?<![\w#])\d+(?:[.,]\d+)?[ ](?:" + Units + @"|st|s)(?!\w)|\}[ ](?:" + Units + @"|st)(?!\w)"), Write = "a no-break space (U+00A0) before the unit" },
+            new Rule { Name = "percent-space", Pattern = new Regex(@"(?<![\w#])\d+(?:[.,]\d+)?[  ]%|\}[  ]%"), Write = "no space before %" },
+            new Rule { Name = "ascii-ellipsis", Pattern = new Regex(@"\.\.\."), Write = "… (one character)" },
+            new Rule
+            {
+                Name = "term",
+                Pattern = new Regex(@"(?i)\bMIDI learn\b|\bMIDI Map Mode\b|\bBind to MIDI Controller\b|\bSelect None\b|\bUnselect All\b|\bsequence (?:editor|tab|view)\b|(?-i)\bGenerators?\b"),
+                Write = "the glossary's word (terms.md section 6)",
+            },
+        };
+
+        // ------------------------------------------------------------------ the names
+
+        sealed class Banned
+        {
+            public List<string> Names = new List<string>();
+            public Regex Pattern;
+            // path -> names allowed there
+            public Dictionary<string, HashSet<string>> Allow = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        }
+
+        static Banned LoadBanned()
+        {
+            var b = new Banned();
+            foreach (var raw in File.ReadAllLines(Path.Combine(Here(), "banned-names.txt")))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line[0] == '#') continue;
+                if (line.StartsWith("allow ", StringComparison.Ordinal))
+                {
+                    var rest = line.Substring(6);
+                    int hash = rest.IndexOf('#');
+                    if (hash >= 0) rest = rest.Substring(0, hash);
+                    rest = rest.Trim();
+                    int sp = rest.IndexOf(' ');
+                    Assert.That(sp, Is.GreaterThan(0), "banned-names.txt: an allow line is 'allow <path> <name>': " + raw);
+                    var path = rest.Substring(0, sp);
+                    var name = rest.Substring(sp + 1).Trim();
+                    if (!b.Allow.TryGetValue(path, out var set)) b.Allow[path] = set = new HashSet<string>(StringComparer.Ordinal);
+                    set.Add(name);
+                    continue;
+                }
+                b.Names.Add(line);
+            }
+            Assert.That(b.Names, Is.Not.Empty, "banned-names.txt lists no names");
+            b.Pattern = new Regex(@"(?<!\w)(?:" + string.Join("|", b.Names.OrderByDescending(n => n.Length).Select(Regex.Escape)) + @")(?!\w)");
+            return b;
+        }
+
+        static string Here()
+        {
+            return Path.Combine(RepoRoot(), "ReBuzz.Studio.Tests", "Ux");
+        }
+
+        static string RepoRoot()
+        {
+            for (var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); dir != null; dir = dir.Parent)
+                if (File.Exists(Path.Combine(dir.FullName, "ReBuzz.sln"))) return dir.FullName;
+            Assert.Inconclusive("the repository isn't beside the tests");
+            return null;
+        }
+
+        // ------------------------------------------------------------------ the violations
+
+        sealed class Violation
+        {
+            public string File; public int Line; public string Rule; public string Text;
+            public override string ToString() => $"{File}:{Line} [{Rule}] {Shorten(Text)}";
+        }
+
+        static string Shorten(string s)
+        {
+            s = s.Replace(" ", "<nbsp>").Replace("\n", "\\n");
+            return s.Length <= 90 ? "\"" + s + "\"" : "\"" + s.Substring(0, 87) + "...\"";
+        }
+
+        static void Check(string file, int line, string text, Banned banned, List<Violation> into)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            foreach (var rule in Rules)
+                if (rule.Pattern.IsMatch(text))
+                    into.Add(new Violation { File = file, Line = line, Rule = rule.Name, Text = text });
+            foreach (Match m in banned.Pattern.Matches(text))
+            {
+                if (banned.Allow.TryGetValue(file, out var ok) && ok.Contains(m.Value)) continue;
+                into.Add(new Violation { File = file, Line = line, Rule = "banned-name", Text = text });
+                break;
+            }
+        }
+
+        // ------------------------------------------------------------------ C# string literals
+
+        /// <summary>The text of every string literal of a C# source, with the line it starts on, leaving out comments
+        /// and the literals on a line whose comment says "wording-ok". An interpolation hole reads as "{}".</summary>
+        internal static List<(int Line, string Text)> Literals(string src)
+        {
+            var found = new List<(int, string)>();
+            var okLines = new HashSet<int>();
+            int i = 0, line = 1, n = src.Length;
+            while (i < n)
+            {
+                char c = src[i];
+                if (c == '\n') { line++; i++; continue; }
+                if (c == '/' && i + 1 < n && src[i + 1] == '/')
+                {
+                    int e = src.IndexOf('\n', i);
+                    if (e < 0) e = n;
+                    if (src.IndexOf("wording-ok", i, e - i, StringComparison.Ordinal) >= 0) okLines.Add(line);
+                    i = e;
+                    continue;
+                }
+                if (c == '/' && i + 1 < n && src[i + 1] == '*')
+                {
+                    int e = src.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                    if (e < 0) e = n - 2;
+                    for (int k = i; k < e; k++) if (src[k] == '\n') line++;
+                    if (src.IndexOf("wording-ok", i, Math.Max(0, e - i), StringComparison.Ordinal) >= 0) okLines.Add(line);
+                    i = e + 2;
+                    continue;
+                }
+                if (c == '\'')
+                {
+                    i++;
+                    if (i < n && src[i] == '\\') i += 2; else i++;
+                    while (i < n && src[i] != '\'' && src[i] != '\n') i++;
+                    i++;
+                    continue;
+                }
+                if (c == '"' || ((c == '$' || c == '@') && StartsString(src, i)))
+                {
+                    int startLine = line;
+                    var text = ReadString(src, ref i, ref line);
+                    found.Add((startLine, text));
+                    continue;
+                }
+                i++;
+            }
+            return found.Where(f => !okLines.Contains(f.Item1)).ToList();
+        }
+
+        static bool StartsString(string s, int i)
+        {
+            int k = i;
+            while (k < s.Length && (s[k] == '$' || s[k] == '@')) k++;
+            return k < s.Length && s[k] == '"' && k - i <= 3;
+        }
+
+        static string ReadString(string s, ref int i, ref int line)
+        {
+            int n = s.Length;
+            int dollars = 0; bool verbatim = false;
+            while (i < n && (s[i] == '$' || s[i] == '@')) { if (s[i] == '$') dollars++; else verbatim = true; i++; }
+            int quotes = 0;
+            while (i < n && s[i] == '"') { quotes++; i++; }
+            var sb = new StringBuilder();
+            if (quotes == 2) return "";                       // ""
+            if (quotes >= 3)                                  // a raw string: up to the same run of quotes
+            {
+                var close = new string('"', quotes);
+                int e = s.IndexOf(close, i, StringComparison.Ordinal);
+                if (e < 0) e = n;
+                for (int k = i; k < e; k++) if (s[k] == '\n') line++;
+                var raw = s.Substring(i, e - i);
+                i = Math.Min(n, e + quotes);
+                return raw;
+            }
+            while (i < n)
+            {
+                char c = s[i];
+                if (c == '\n') { line++; sb.Append(c); i++; continue; }
+                if (c == '"')
+                {
+                    if (verbatim && i + 1 < n && s[i + 1] == '"') { sb.Append('"'); i += 2; continue; }
+                    i++;
+                    break;
+                }
+                if (dollars > 0 && c == '{')
+                {
+                    if (i + 1 < n && s[i + 1] == '{') { sb.Append('{'); i += 2; continue; }
+                    int depth = 1; i++;
+                    while (i < n && depth > 0)
+                    {
+                        char h = s[i];
+                        if (h == '\n') line++;
+                        if (h == '"')
+                        {
+                            i++;
+                            while (i < n && s[i] != '"') { if (s[i] == '\\') i++; if (i < n && s[i] == '\n') line++; i++; }
+                        }
+                        else if (h == '{') depth++;
+                        else if (h == '}') depth--;
+                        i++;
+                    }
+                    sb.Append("{}");
+                    continue;
+                }
+                if (dollars > 0 && c == '}' && i + 1 < n && s[i + 1] == '}') { sb.Append('}'); i += 2; continue; }
+                if (!verbatim && c == '\\' && i + 1 < n)
+                {
+                    char e = s[i + 1];
+                    i += 2;
+                    switch (e)
+                    {
+                        case 'n': sb.Append('\n'); break;
+                        case 't': sb.Append('\t'); break;
+                        case 'r': break;
+                        case '0': sb.Append('\0'); break;
+                        case 'u':
+                            if (i + 4 <= n && int.TryParse(s.AsSpan(i, 4), System.Globalization.NumberStyles.HexNumber, null, out int u)) { sb.Append((char)u); i += 4; }
+                            break;
+                        case 'x':
+                            { int len = 0; while (len < 4 && i + len < n && Uri.IsHexDigit(s[i + len])) len++;
+                              if (len > 0 && int.TryParse(s.AsSpan(i, len), System.Globalization.NumberStyles.HexNumber, null, out int x)) { sb.Append((char)x); i += len; } }
+                            break;
+                        default: sb.Append(e); break;
+                    }
+                    continue;
+                }
+                sb.Append(c);
+                i++;
+            }
+            return sb.ToString();
+        }
+
+        // ------------------------------------------------------------------ Params.def and Presets.txt
+
+        /// <summary>The texts of a Params.def a person reads: the quoted names, the group names, the choices of an
+        /// enum, the description after "|" and the summary, how and sound lines.</summary>
+        internal static List<(int Line, string Text)> ParamsDefTexts(string[] lines)
+        {
+            var found = new List<(int, string)>();
+            for (int k = 0; k < lines.Length; k++)
+            {
+                var raw = lines[k];
+                var t = raw.Trim();
+                if (t.Length == 0 || t[0] == '#' || raw.Contains("wording-ok")) continue;
+                int no = k + 1;
+                bool indented = raw.Length > 0 && (raw[0] == ' ' || raw[0] == '\t');
+                if (indented)
+                {
+                    foreach (var key in new[] { "how ", "sound " })
+                        if (t.StartsWith(key, StringComparison.Ordinal)) found.Add((no, t.Substring(key.Length)));
+                    continue;
+                }
+                if (t.StartsWith("summary ", StringComparison.Ordinal)) { found.Add((no, t.Substring(8))); continue; }
+                if (t.StartsWith("group ", StringComparison.Ordinal)) { found.Add((no, t.Substring(6).Trim().Trim('"'))); continue; }
+                string rest = t;
+                int pipe = FindPipe(t);
+                if (pipe >= 0) { found.Add((no, t.Substring(pipe + 1).Trim())); rest = t.Substring(0, pipe); }
+                foreach (Match m in Regex.Matches(rest, "\"([^\"]*)\"")) found.Add((no, m.Groups[1].Value));
+                int en = rest.IndexOf(" enum ", StringComparison.Ordinal);
+                if (en >= 0)
+                    foreach (var choice in rest.Substring(en + 6).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                        found.Add((no, choice.Replace('_', ' ')));
+            }
+            return found;
+        }
+
+        static int FindPipe(string t)
+        {
+            bool quoted = false;
+            for (int i = 0; i < t.Length; i++)
+            {
+                if (t[i] == '"') quoted = !quoted;
+                else if (t[i] == '|' && !quoted) return i;
+            }
+            return -1;
+        }
+
+        internal static List<(int Line, string Text)> PresetTexts(string[] lines)
+        {
+            var found = new List<(int, string)>();
+            for (int k = 0; k < lines.Length; k++)
+            {
+                var t = lines[k].Trim();
+                if (t.Length == 0 || t[0] == '#' || t.Contains("wording-ok")) continue;
+                if (t.StartsWith("preset ", StringComparison.Ordinal) || t.StartsWith("machine ", StringComparison.Ordinal))
+                    foreach (Match m in Regex.Matches(t, "\"([^\"]*)\"")) found.Add((k + 1, m.Groups[1].Value));
+            }
+            return found;
+        }
+
+        // ------------------------------------------------------------------ the scan
+
+        static readonly string[] SourceRoots =
+        {
+            "ReBuzz.Studio",
+            "ModernPatternEditor/Avalonia",
+            "Machines/NeoBuzz.Editor",
+            "Machines/NeoBuzz.Editor.Avalonia",
+        };
+
+        static IEnumerable<string> CsFiles(string root)
+        {
+            foreach (var rel in SourceRoots)
+            {
+                var dir = Path.Combine(root, rel);
+                if (!Directory.Exists(dir)) continue;
+                foreach (var f in Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories))
+                {
+                    var r = Path.GetRelativePath(root, f).Replace('\\', '/');
+                    if (r.Contains("/bin/") || r.Contains("/obj/")) continue;
+                    yield return f;
+                }
+            }
+        }
+
+        static List<Violation> ScanAll(string root, Banned banned)
+        {
+            var all = new List<Violation>();
+            foreach (var f in CsFiles(root).OrderBy(f => f, StringComparer.Ordinal))
+            {
+                var rel = Path.GetRelativePath(root, f).Replace('\\', '/');
+                foreach (var (line, text) in Literals(File.ReadAllText(f)))
+                    Check(rel, line, text, banned, all);
+            }
+            var machines = Path.Combine(root, "Machines");
+            if (Directory.Exists(machines))
+                foreach (var dir in Directory.GetDirectories(machines).OrderBy(d => d, StringComparer.Ordinal))
+                {
+                    var def = Path.Combine(dir, "Params.def");
+                    if (File.Exists(def))
+                    {
+                        var rel = Path.GetRelativePath(root, def).Replace('\\', '/');
+                        foreach (var (line, text) in ParamsDefTexts(File.ReadAllLines(def))) Check(rel, line, text, banned, all);
+                    }
+                    var prs = Path.Combine(dir, "Presets.txt");
+                    if (File.Exists(prs))
+                    {
+                        var rel = Path.GetRelativePath(root, prs).Replace('\\', '/');
+                        foreach (var (line, text) in PresetTexts(File.ReadAllLines(prs))) Check(rel, line, text, banned, all);
+                    }
+                }
+            return all;
+        }
+
+        // ------------------------------------------------------------------ the baseline
+
+        static string BaselinePath(string root) => Path.Combine(root, "ReBuzz.Studio.Tests", "Ux", "Baselines", "wording.txt");
+
+        static Dictionary<(string File, string Rule), int> LoadBaseline(string path)
+        {
+            var d = new Dictionary<(string, string), int>();
+            if (!File.Exists(path)) return d;
+            foreach (var raw in File.ReadAllLines(path))
+            {
+                if (raw.Length == 0 || raw[0] == '#') continue;
+                var p = raw.Split('\t');
+                Assert.That(p.Length, Is.EqualTo(3), "Baselines/wording.txt: a line is 'file<TAB>rule<TAB>count': " + raw);
+                d[(p[0], p[1])] = int.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return d;
+        }
+
+        static void WriteBaseline(string path, List<Violation> all)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var sb = new StringBuilder();
+            sb.Append("# The wording violations that exist (WordingTests, UX5): file, rule, how many. A file may have fewer, never more.\n");
+            sb.Append("# The coordinator regenerates it: NEOBUZZ_WRITE_BASELINES=1 dotnet test --filter WordingTests. UX51 deletes it.\n");
+            foreach (var g in all.GroupBy(v => (v.File, v.Rule)).OrderBy(g => g.Key.File, StringComparer.Ordinal).ThenBy(g => g.Key.Rule, StringComparer.Ordinal))
+                sb.Append(g.Key.File).Append('\t').Append(g.Key.Rule).Append('\t').Append(g.Count()).Append('\n');
+            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+        }
+
+        // ------------------------------------------------------------------ the tests
+
+        [Test]
+        public void NoNewWordingViolationsInTheStudioTheEditorsAndTheMachineTexts()
+        {
+            var root = RepoRoot();
+            var banned = LoadBanned();
+            var all = ScanAll(root, banned);
+            var path = BaselinePath(root);
+
+            if (Environment.GetEnvironmentVariable("NEOBUZZ_WRITE_BASELINES") == "1")
+            {
+                WriteBaseline(path, all);
+                TestContext.Out.WriteLine($"wrote {path}: {all.Count} violations");
+                foreach (var g in all.GroupBy(v => v.Rule))
+                    foreach (var v in g.Take(6)) TestContext.Out.WriteLine("  e.g. " + v);
+                return;
+            }
+
+            var baseline = LoadBaseline(path);
+            var report = new List<string>();
+            foreach (var g in all.GroupBy(v => (v.File, v.Rule)).OrderBy(g => g.Key.File, StringComparer.Ordinal).ThenBy(g => g.Key.Rule, StringComparer.Ordinal))
+            {
+                baseline.TryGetValue(g.Key, out int allowed);
+                if (g.Count() <= allowed) continue;
+                var rule = Rules.FirstOrDefault(r => r.Name == g.Key.Rule);
+                report.Add($"{g.Key.File}: {g.Count()} {g.Key.Rule} (baseline {allowed}) - write {(rule != null ? rule.Write : "none: describe it")}");
+                foreach (var v in g.Take(12)) report.Add("    " + v);
+                if (g.Count() > 12) report.Add($"    ... and {g.Count() - 12} more");
+            }
+            Assert.That(report, Is.Empty,
+                "Wording violations beyond the baseline (docs/specs/terms.md). Fix them, or put 'wording-ok' in a comment on a line that really needs the form:\n" + string.Join("\n", report));
+
+            TestContext.Out.WriteLine($"{all.Count} violations, all in the baseline ({baseline.Values.Sum()} allowed in {baseline.Count} file and rule pairs)");
+        }
+
+        [Test]
+        public void DocsNameNoProducts()
+        {
+            var root = RepoRoot();
+            var banned = LoadBanned();
+            var files = new List<string>();
+            var docs = Path.Combine(root, "docs");
+            if (Directory.Exists(docs)) files.AddRange(Directory.EnumerateFiles(docs, "*.md", SearchOption.AllDirectories));
+            var fork = Path.Combine(root, "FORK.md");
+            if (File.Exists(fork)) files.Add(fork);
+            var report = new List<string>();
+            foreach (var f in files.OrderBy(f => f, StringComparer.Ordinal))
+            {
+                var rel = Path.GetRelativePath(root, f).Replace('\\', '/');
+                bool fence = false;
+                int no = 0;
+                foreach (var raw in File.ReadLines(f))
+                {
+                    no++;
+                    if (raw.TrimStart().StartsWith("```", StringComparison.Ordinal)) { fence = !fence; continue; }
+                    if (fence) continue;
+                    var text = Regex.Replace(raw, "`[^`]*`", "");
+                    foreach (Match m in banned.Pattern.Matches(text))
+                    {
+                        if (banned.Allow.TryGetValue(rel, out var ok) && ok.Contains(m.Value)) continue;
+                        report.Add($"{rel}:{no}: {m.Value}");
+                    }
+                }
+            }
+            Assert.That(report, Is.Empty,
+                "Docs name a product, brand or maker (banned-names.txt, terms.md section 7). Describe it by what it is:\n" + string.Join("\n", report.Take(60)) + (report.Count > 60 ? $"\n... and {report.Count - 60} more" : ""));
+        }
+
+        // The rules catch what they say, and not what they shouldn't: the ratchet is only as good as these.
+        [TestCase("-7.2dB", "ascii-minus,unit-glued")]
+        [TestCase("Gain -6.0 dB", "ascii-minus,unit-space")]
+        [TestCase("−6.0 dB", "")]
+        [TestCase("440 Hz", "")]
+        [TestCase("440 Hz", "unit-space")]
+        [TestCase("250ms", "unit-glued")]
+        [TestCase("{v:0.0}dB", "unit-glued")]
+        [TestCase("100 %", "percent-space")]
+        [TestCase("100%", "")]
+        [TestCase("0–200%", "")]
+        [TestCase("Colour", "british")]
+        [TestCase("Normalise the level", "british")]
+        [TestCase("Quantize and Normalize", "")]
+        [TestCase("An organism, optimism and the 1st", "")]
+        [TestCase("Ok", "ok-case")]
+        [TestCase("OK", "")]
+        [TestCase("Save As...", "ascii-ellipsis")]
+        [TestCase("Save As…", "")]
+        [TestCase("MIDI learn", "term")]
+        [TestCase("MIDI Map", "")]
+        [TestCase("Select None", "term")]
+        [TestCase("Deselect All", "")]
+        [TestCase("Sequence editor", "term")]
+        [TestCase("Arrangement", "")]
+        [TestCase("Track 1, 12 bars, 1/4, -", "")]
+        public void TheRulesCatchTheirForms(string text, string expected)
+        {
+            var found = Rules.Where(r => r.Pattern.IsMatch(text)).Select(r => r.Name).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            var want = expected.Length == 0 ? new string[0] : expected.Split(',').OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            Assert.That(found, Is.EqualTo(want), $"rules that matched \"{text}\"");
+        }
+
+        [Test]
+        public void TheScannerReadsLiteralsAndSkipsComments()
+        {
+            var src = "var a = \"one\"; // \"two\"\n" +
+                      "var b = $\"x {y:0.0}dB {{z}}\"; /* \"three\" */\n" +
+                      "var c = @\"say \"\"hi\"\"\nnext\";\n" +
+                      "var d = \"-5 dB\"; // wording-ok\n" +
+                      "var e = '\"'; var f = \"\\u2212 1\\u00A0Hz\";\n" +
+                      "var g = \"\"\"raw \"quoted\" \"\"\";\n";
+            var lits = Literals(src);
+            Assert.That(lits.Select(l => l.Text).ToArray(),
+                Is.EqualTo(new[] { "one", "x {}dB {z}", "say \"hi\"\nnext", "− 1 Hz", "raw \"quoted\" " }));
+            Assert.That(lits.Select(l => l.Line).ToArray(), Is.EqualTo(new[] { 1, 2, 3, 6, 7 }));
+        }
+
+        [Test]
+        public void ParamsDefAndPresetTextsAreFound()
+        {
+            var def = new[]
+            {
+                "# a comment \"quoted\"",
+                "summary Tempo-synced delay, feedback to ±99 %",
+                "group Time",
+                "Mode      \"Mode\"           0 2     0     enum Stereo Ping-pong Cross_over     | Stereo: each channel on its side",
+                "    how Chooses how the echoes travel.",
+                "    id 7",
+                "    sound Stereo keeps a wide source wide.",
+            };
+            var texts = ParamsDefTexts(def).Select(t => t.Text).ToArray();
+            Assert.That(texts, Is.EqualTo(new[]
+            {
+                "Tempo-synced delay, feedback to ±99 %", "Time", "Stereo: each channel on its side", "Mode",
+                "Stereo", "Ping-pong", "Cross over", "Chooses how the echoes travel.", "Stereo keeps a wide source wide.",
+            }));
+            var prs = PresetTexts(new[] { "machine \"Neo Delay\"", "", "preset \"Mix — Dotted Eighth Throw\"", "Mode = Stereo" });
+            Assert.That(prs.Select(t => t.Text).ToArray(), Is.EqualTo(new[] { "Neo Delay", "Mix — Dotted Eighth Throw" }));
+        }
+
+        [Test]
+        public void BannedNamesMatchWholeWordsOnly()
+        {
+            var banned = LoadBanned();
+            Assert.That(banned.Pattern.IsMatch("an Ableton set"), Is.True);
+            Assert.That(banned.Pattern.IsMatch("Ableton"), Is.True);
+            Assert.That(banned.Pattern.IsMatch("FSM_Infector_Demo.bmx"), Is.False, "an identifier is not a name");
+            Assert.That(banned.Pattern.IsMatch("a finite state machine"), Is.False);
+            Assert.That(banned.Pattern.IsMatch("Neo Delay"), Is.False);
+        }
+    }
+}
