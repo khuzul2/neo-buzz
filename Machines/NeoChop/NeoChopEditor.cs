@@ -1,7 +1,8 @@
 #nullable disable
-// Neo Chop's editor (docs/specs/neo-chop.md): a mode row with an on/off light for each of the six modes, the section of the mode
-// selected below it (tabs), the sixteen steps of the gate in a row of their own, and Output last (Amount, Mix, Smoothness, the
-// meters). One source for WPF and Avalonia (the Neo editor kit); the tabs are the studio's.
+// Neo Chop's editor (docs/specs/neo-chop.md): one strip of six tabs, one for each mode, each with its own on/off dot (the dot switches
+// the mode, the name opens its page, a mode that is off is dimmed; the first page shown is the first mode that is on), the sixteen
+// steps of the gate in a row of their own, and Output last (Amount, Mix, Smoothness, the meters). One source for WPF and Avalonia
+// (the Neo editor kit); the tabs are the studio's, the classic app keeps its mode row.
 
 using System;
 #if !AVALONIA   // the studio's flavour takes these names from its kit (NeoBuzz.Editor.Avalonia/WpfNames.cs)
@@ -28,7 +29,8 @@ namespace NeoBuzz.Chop
             var machine = ctx.Machine?.ManagedMachine as NeoChopMachine;
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
 
-            // The mode row: one light-up toggle per mode, in the order the spec gives (the same as the tabs below).
+#if !AVALONIA
+            // The classic app's mode row: one light-up toggle per mode, in the order the spec gives. The studio's tabs carry these lights.
             var modes = Layout.Row(
                 new ParamChoice(ctx, P.StutterOn, "Stutter", 70), Layout.Gap(4),
                 new ParamChoice(ctx, P.RepeatOn, "Repeat", 70), Layout.Gap(4),
@@ -36,6 +38,7 @@ namespace NeoBuzz.Chop
                 new ParamChoice(ctx, P.TapeOn, "Tape", 70), Layout.Gap(4),
                 new ParamChoice(ctx, P.GateOn, "Gate", 70), Layout.Gap(4),
                 new ParamChoice(ctx, P.PanOn, "Pan", 70));
+#endif
 
             var stutter = Layout.Row(
                 Layout.Column(
@@ -77,10 +80,10 @@ namespace NeoBuzz.Chop
                 new ParamChoice(ctx, P.RetrigBack, "Back to", 50));
 
             var tape = Layout.Row(
-                Layout.Column(
+                Top(Layout.Column(
                     new ParamChoice(ctx, P.TapeTrig, "Trigger", 56),
                     Layout.Gap(1, 4),
-                    new ParamDropdown(ctx, P.TapeEvery, "Every", 92)),
+                    new ParamDropdown(ctx, P.TapeEvery, "Every", 92))),
                 Layout.Gap(8),
                 Layout.Row(
                     ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.StopSync, Feel = P.StopFeel, Rate = P.StopTime, RateLabel = "Stop time" }),
@@ -88,7 +91,7 @@ namespace NeoBuzz.Chop
                     ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.StartSync, Feel = P.StartFeel, Rate = P.StartTime, RateLabel = "Start time" })));
 
             var gate = Layout.Row(
-                new ParamChoice(ctx, P.GateLock, "Lock", 50),
+                Top(new ParamChoice(ctx, P.GateLock, "Lock", 50)),
                 Layout.Gap(8),
                 ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.GateRate, Feel = P.GateFeel, Rate = P.GateHz, Hz = true, RateLabel = "Rate" }),
                 Layout.Gap(8),
@@ -97,7 +100,7 @@ namespace NeoBuzz.Chop
             var pan = Layout.Row(
                 ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.PanSync, Feel = P.PanFeel, Rate = P.PanRate, Hz = true, RateLabel = "Rate" }),
                 Layout.Gap(8),
-                new ParamChoice(ctx, P.PanShape, "Shape", 56),
+                Top(new ParamChoice(ctx, P.PanShape, "Shape", 56)),
                 Layout.Gap(8),
                 Layout.Row(new ParamKnob(ctx, P.PanDepth), new ParamKnob(ctx, P.PanPhase)));
 
@@ -128,16 +131,17 @@ namespace NeoBuzz.Chop
                 meters);
 
 #if AVALONIA
-            var pages = new Pages(AccentColor, PageWidth(stutter, repeat, retrig, tape, gate, pan), PageHeight(stutter, repeat, retrig, tape, gate, pan), "Neo Chop");
-            pages.Add("Stutter", stutter);
-            pages.Add("Repeat", repeat);
-            pages.Add("Retrigger", retrig);
-            pages.Add("Tape", tape);
-            pages.Add("Gate", gate);
-            pages.Add("Pan", pan);
+            // The pages are as wide as the widest, and each as tall as it is: the window sizes to the mode shown.
+            var pages = new Pages(AccentColor, PageWidth(stutter, repeat, retrig, tape, gate, pan), 0, "Neo Chop");
+            pages.Add("Stutter", stutter, ctx, P.StutterOn);
+            pages.Add("Repeat", repeat, ctx, P.RepeatOn);
+            pages.Add("Retrigger", retrig, ctx, P.RetrigOn);
+            pages.Add("Tape", tape, ctx, P.TapeOn);
+            pages.Add("Gate", gate, ctx, P.GateOn);
+            pages.Add("Pan", pan, ctx, P.PanOn);
+            pages.ShowFirstOn();
             return Layout.Column(
-                S("Modes", modes),
-                S("Mode", pages),
+                S("Modes", pages),
                 S("Gate steps", steps),
                 S("Output", output));
 #else
@@ -152,7 +156,7 @@ namespace NeoBuzz.Chop
         }
 
 #if AVALONIA
-        // A page is as wide and as high as the largest of the six, so that the tabs do not move the sections below.
+        // A page is as wide as the widest of the six, so that the tabs do not move from page to page.
         static double PageWidth(params UIElement[] pages)
         {
             double w = 0;
@@ -160,12 +164,14 @@ namespace NeoBuzz.Chop
             return Math.Ceiling(w);
         }
 
-        static double PageHeight(params UIElement[] pages)
+        // A control that is not a knob stands at the top of its page, as the Stutter page's do (B-066), not in the middle of a row the tempo-time knob makes tall.
+        static T Top<T>(T control) where T : Avalonia.Controls.Control
         {
-            double h = 0;
-            foreach (var p in pages) { p.Measure(Avalonia.Size.Infinity); h = Math.Max(h, p.DesiredSize.Height); }
-            return Math.Ceiling(h);
+            control.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+            return control;
         }
+#else
+        static T Top<T>(T control) => control;
 #endif
     }
 }

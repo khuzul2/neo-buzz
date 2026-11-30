@@ -1,7 +1,8 @@
 #nullable disable
 // Neo Prism's editor (docs/specs/neo-prism.md): the live spectrum (what comes in, what goes out) over 30 Hz – 20 kHz with the spectral
-// delay's time curve drawn over it; a row of the five sections with their on/off lights, in the order they run; the page of the section
-// selected below it (tabs in the studio); and Output last (FFT size, Amount, Mix, the meters). One source for WPF and Avalonia (the Neo
+// delay's time curve drawn over it; one strip of five tabs, one for each section in the order they run, each with its own on/off dot
+// (the dot switches the section, the name opens its page, a section that is off is dimmed; the first page shown is the first section that
+// is on; the classic app keeps its row of lights); and Output last (FFT size, Amount, Mix, the meters). One source for WPF and Avalonia (the Neo
 // editor kit); the picture draws on the kit's canvas (INeoCanvas) from a lock-free snapshot, with no allocation per frame.
 
 using System;
@@ -35,13 +36,15 @@ namespace NeoBuzz.Prism
             var machine = ctx.Machine?.ManagedMachine as NeoPrismMachine;
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
 
-            // The sections in the order they run, each with its light.
+#if !AVALONIA
+            // The classic app's sections in the order they run, each with its light. The studio's tabs carry these lights.
             var sections = Layout.Row(
                 new ParamChoice(ctx, P.PitchOn, "Pitch", 70), Layout.Gap(4),
                 new ParamChoice(ctx, P.ScrOn, "Scramble", 70), Layout.Gap(4),
                 new ParamChoice(ctx, P.FreezeOn, "Freeze", 70), Layout.Gap(4),
                 new ParamChoice(ctx, P.BlurOn, "Blur", 70), Layout.Gap(4),
                 new ParamChoice(ctx, P.DelayOn, "Delay", 70));
+#endif
 
             var view = new PrismView();
             var inPath = new NeoPath();
@@ -90,16 +93,17 @@ namespace NeoBuzz.Prism
                 meters);
 
 #if AVALONIA
-            var pages = new Pages(AccentColor, PageWidth(pitch, scramble, freeze, blur, delay), PageHeight(pitch, scramble, freeze, blur, delay), "Neo Prism");
-            pages.Add("Pitch", pitch);
-            pages.Add("Scramble", scramble);
-            pages.Add("Freeze", freeze);
-            pages.Add("Blur", blur);
-            pages.Add("Delay", delay);
+            // The pages are as wide as the widest, and each as tall as it is: the window sizes to the section shown.
+            var pages = new Pages(AccentColor, PageWidth(pitch, scramble, freeze, blur, delay), 0, "Neo Prism");
+            pages.Add("Pitch", pitch, ctx, P.PitchOn);
+            pages.Add("Scramble", scramble, ctx, P.ScrOn);
+            pages.Add("Freeze", freeze, ctx, P.FreezeOn);
+            pages.Add("Blur", blur, ctx, P.BlurOn);
+            pages.Add("Delay", delay, ctx, P.DelayOn);
+            pages.ShowFirstOn();
             return Layout.Column(
                 S("Spectrum", graph),
-                S("Sections", sections),
-                S("Section", pages),
+                S("Sections", pages),
                 S("Output", output));
 #else
             return Layout.Column(
@@ -184,19 +188,12 @@ namespace NeoBuzz.Prism
         }
 
 #if AVALONIA
-        // A page is as wide and as high as the largest of the five, so that the tabs do not move the sections below.
+        // A page is as wide as the widest of the five, so that the tabs do not move from page to page.
         static double PageWidth(params UIElement[] pages)
         {
             double w = 0;
             foreach (var p in pages) { p.Measure(Avalonia.Size.Infinity); w = Math.Max(w, p.DesiredSize.Width); }
             return Math.Ceiling(w);
-        }
-
-        static double PageHeight(params UIElement[] pages)
-        {
-            double h = 0;
-            foreach (var p in pages) { p.Measure(Avalonia.Size.Infinity); h = Math.Max(h, p.DesiredSize.Height); }
-            return Math.Ceiling(h);
         }
 #endif
     }
