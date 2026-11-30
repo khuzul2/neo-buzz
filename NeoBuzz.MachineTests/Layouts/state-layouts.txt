@@ -83,6 +83,7 @@ NeoBuzz.Scope	0	11	518994d8cbae37f0
 NeoBuzz.Space	0	11	6f810c41bf800d26
 NeoBuzz.Space	1	13	4cf6b2437f6a5165
 NeoBuzz.Spectral	0	14	58894f78c44e8620
+NeoBuzz.Split	0	9	48fa0c950ad8f226
 NeoBuzz.StepMachine	0	38	bf0ec39eea1e2034
 NeoBuzz.StepMachine	1	40	7f96d1a734b69fb8
 NeoBuzz.Strip	0	38	bd2c4b3527061794
