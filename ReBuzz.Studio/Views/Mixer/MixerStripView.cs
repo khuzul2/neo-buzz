@@ -175,6 +175,11 @@ namespace ReBuzz.Studio.Views.Mixer
                 BuildHeader();
                 return;
             }
+            if (density == MixerDensity.Sub)
+            {
+                BuildSub();
+                return;
+            }
 
             Background = SessionPalette.MixerBack;
             BorderBrush = StudioTokens.SurfaceBorderBrush;
@@ -374,6 +379,58 @@ namespace ReBuzz.Studio.Views.Mixer
             }
             Row(buttons);
             Child = grid;
+            Refresh();
+        }
+
+        // ------------------------------------------------------------------ the Session View's sub-strip of an extra output
+
+        /// <summary>
+        /// Fork (docs/specs/multi-output.md; MODFU3): a short strip, about a third of a full one, for a wired extra output under its machine's column: the
+        /// name, a sideways fader with its meter, the pan, and On and Solo. They read and write the wire (<see cref="StripSpec.Wire"/>), as the strip of
+        /// the Compact mixer does.
+        /// </summary>
+        void BuildSub()
+        {
+            var opts = host.Options;
+            var spec = Spec;
+            Background = SessionPalette.MixerBack;
+            BorderBrush = StudioTokens.SurfaceBorderBrush;
+            BorderThickness = new Thickness(1);
+            CornerRadius = new CornerRadius(3);
+            Margin = new Thickness(0, 0, 2, 0);
+            Width = opts.Width > 0 ? opts.Width : CompactWidth;
+
+            colourMark = new Border { Background = ColourBrush(), Height = 9, Width = 9, CornerRadius = new CornerRadius(5), VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(colourMark, "Track colour");
+            nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, MaxWidth = Width - 30 };
+            kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis };
+            ToolTip.SetTip(this, spec.Name + "\n" + spec.Subtitle);
+            PointerPressed += OnStripPressed;
+
+            fader = new MixerBar(false, false, SessionPalette.Fader) { Height = 16, DefaultValue = SessionMixer.UnityFader, Mark = SessionMixer.UnityFader };
+            ToolTip.SetTip(fader, "Volume: the amp of this output's wire, the same as in the Machine View\ndrag or wheel · Shift for fine · double-click: 0 dB");
+            AutomationProperties.SetName(fader, $"Volume of {spec.Name}");
+            meter = new MeterBar(sideways: true) { Width = 22, Height = 14, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            WireFader();
+            pan = new MixerBar(false, true, SessionPalette.Pan) { Height = 16, Caption = "Pan", DefaultValue = 0.5 };
+            ToolTip.SetTip(pan, "Pan: the pan of this output's wire\ndrag or wheel · Shift for fine · double-click: centre");
+            AutomationProperties.SetName(pan, $"Pan of {spec.Name}");
+            WirePan();
+            (onButton, onText) = Chip("On", "On: this output plays. Off mutes its wire", ToggleOn);
+            (soloButton, soloText) = Chip("S", "Solo this output's wire", ToggleSolo);
+            AutomationProperties.SetName(onButton, $"On {spec.Name}");
+            AutomationProperties.SetName(soloButton, $"Solo {spec.Name}");
+
+            var faderRow = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(meter, Dock.Right);
+            faderRow.Children.Add(meter);
+            faderRow.Children.Add(fader);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { onButton, soloButton } };
+            Child = new StackPanel
+            {
+                Margin = new Thickness(6, 5, 6, 5), Spacing = 3,
+                Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { colourMark, nameText } }, faderRow, pan, buttons },
+            };
             Refresh();
         }
 
@@ -672,7 +729,7 @@ namespace ReBuzz.Studio.Views.Mixer
 
         void UpdateDbText()
         {
-            if (density == MixerDensity.Header)
+            if (density == MixerDensity.Header || density == MixerDensity.Sub)
             {
                 int a = AmpNow();
                 fader.ValueText = a < 0 ? "" : SessionMixer.FormatAmp(a);

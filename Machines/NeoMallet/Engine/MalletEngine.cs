@@ -1,8 +1,10 @@
 #nullable disable
 // Neo Mallet (docs/specs/neo-mallet.md): a modal synth. Each voice is a bank of up to 32 modes, each a decaying complex oscillator
 //     z[n+1] = z[n] * r e^{j w} + g x[n],   output = Re z less half the input (the mode's velocity),
-// which is a 2-pole resonator with its own frequency, gain and T60 (Adrien 1991; Cook, Real Sound Synthesis). x is a
-// raised-cosine force pulse (area 1) whose contact time follows Hardness and velocity, plus a little noise. Coefficients follow the settings with a short slew; a released
+// which is a 2-pole resonator with its own frequency, gain and T60 (Adrien 1991; Cook, Real Sound Synthesis). Mallet source: x is a
+// raised-cosine force pulse (area 1) whose contact time follows Hardness and velocity, plus a little noise; Resonator source (AI1b): x is
+// the audio wired into the machine, and a voice is a bank tuned to a held note (Mix and Amount through the shared helper act in this mode only; in
+// Mallet mode the input is ignored and the engine reads the raw settings, bit for bit as before). Coefficients follow the settings with a short slew; a released
 // voice is damped by Release damping, a stolen or killed one fades out in 5 ms (a raised cosine, so the fade has no corner). 16 voices. Pure; no allocation after construction.
 
 using System;
@@ -20,6 +22,9 @@ namespace NeoBuzz.Mallet
         public const double TopFraction = 0.45;
         /// <summary>The length of a steal's or a kill's fade, seconds (at least 3 ms).</summary>
         public const double FadeSeconds = 0.005;
+        /// <summary>A resonator's gate rises over this long (seconds).</summary>
+        const double ResonatorRise = 0.005;
+        const float ResonatorGain = 0.5f;
         const float StrikeGain = 0.65f;
         const double Ln10x3 = -3.0 * 2.302585092994046;      // r = 10^(-3 / (T60 fs)) = exp(this / (T60 fs))
         const float LimitKnee = 0.7f, LimitCeiling = 0.89f;
@@ -30,7 +35,11 @@ namespace NeoBuzz.Mallet
         const int HannSize = 512;
         const int MidiKeyBase = 1000;
 
-        readonly ParamValues values;
+        /// <summary>The settings the engine reads: the machine's own in Mallet mode, those with Amount applied in Resonator mode.</summary>
+        ParamValues values;
+        readonly ParamValues raw;
+        readonly FxStage fx;
+        bool resonatorMode;
         double fs = 48000;
         // Tempo sync of the tremolo (SYN1c, docs/sdk/tempo-sync.md): the cycle in beats of each entry of the Sync list; the song tempo from the machine.
         static readonly double[] TremBeats = TempoSync.BeatsTable(Params.Table[P.TremSync].Names);
@@ -55,6 +64,7 @@ namespace NeoBuzz.Mallet
         readonly long[] age = new long[Voices];
         readonly float[] damper = new float[Voices];
         readonly float[] fadeFrom = new float[Voices], fadeAt = new float[Voices];
+        readonly bool[] resonator = new bool[Voices];
         readonly bool[] sustained = new bool[Voices];
         readonly bool[] retarget = new bool[Voices];
         readonly bool[] slewing = new bool[Voices];
@@ -62,7 +72,7 @@ namespace NeoBuzz.Mallet
         readonly int[] pulseLen = new int[Voices], pulsePos = new int[Voices];
         readonly float[] pulseAmp = new float[Voices], pulseNoise = new float[Voices];
         readonly Rng[] noise = new Rng[Voices];
-        readonly bool[] hasPending = new bool[Voices];
+        readonly bool[] hasPending = new bool[Voices], pendRes = new bool[Voices];
         readonly int[] pendKey = new int[Voices];
         readonly float[] pendNote = new float[Voices], pendVel = new float[Voices];
         readonly float[] panL = new float[Voices], panR = new float[Voices];
@@ -81,6 +91,7 @@ namespace NeoBuzz.Mallet
         int tableModel = -1, tableModes = -1; double tableStretch = double.NaN, tableInharm = double.NaN;
 
         // Block buffers.
+        readonly float[] xin = new float[MaxBlock];
         readonly float[] outL = new float[MaxBlock], outR = new float[MaxBlock];
         readonly float[] drive = new float[Tick], acc = new float[Tick], damp = new float[Tick];
         readonly float[] hann = new float[HannSize + 2];
@@ -94,13 +105,34 @@ namespace NeoBuzz.Mallet
 
         public MalletEngine(ParamValues values)
         {
+            raw = values;
             this.values = values;
+            fx = new FxStage(values, P.Amount, P.Mix, AmountRules, maxLatency: 16, maxBlock: MaxBlock);
             for (int i = 0; i <= HannSize + 1; i++) hann[i] = (float)(0.5 - 0.5 * PortableMath.Cos(2.0 * Math.PI * Math.Min(i, HannSize) / HannSize));
             for (int v = 0; v < Voices; v++) noise[v] = new Rng(0x9E3779B1u + (uint)v * 7919u);
             SetSampleRate(48000);
         }
 
+        /// <summary>What Amount scales (Resonator mode): the decay, in octaves of time, so the tuning never moves.</summary>
+        public static readonly AmountRule[] AmountRules =
+        {
+            AmountRule.Log(P.Decay, 0.05),
+        };
+
         public float SampleRate => (float)fs;
+
+        /// <summary>The source is Resonator: the audio wired in rings the bodies.</summary>
+        public bool IsResonator => resonatorMode;
+
+        /// <summary>Whether this block's source is Resonator (and so reads the input), settled before the block is rendered.</summary>
+        public bool WantsInput()
+        {
+            Select();
+            return resonatorMode;
+        }
+
+        /// <summary>Latency of the effect path: none (the dry is the input, not delayed).</summary>
+        public int Latency => 0;
         public bool IsActive
         {
             get
@@ -124,6 +156,9 @@ namespace NeoBuzz.Mallet
             fs = rate;
             volume.Setup(0.02, rate); tremDepth.Setup(0.03, rate); tremRate.Setup(0.05, rate); spread.Setup(0.05, rate / Tick);
             OutMeter.SetSampleRate(rate);
+            fx.SetSampleRate(rate);
+            resonatorMode = raw.Choice(P.Source) == 1;
+            values = resonatorMode ? fx.Effective : raw;
             AllNotesOff(true);
             KillAll();
             Update(true);
@@ -148,9 +183,36 @@ namespace NeoBuzz.Mallet
 
         // ── settings ────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// The source for this block: Mallet reads the machine's settings as they are, Resonator the settings with Amount applied. A change of source
+        /// fades every sounding voice out over 5 ms (a bank is not a mallet strike) and reads the settings again.
+        /// </summary>
+        void Select()
+        {
+            bool r = raw.Choice(P.Source) == 1;
+            if (r) fx.Sync();
+            if (r == resonatorMode) return;
+            resonatorMode = r;
+            values = r ? fx.Effective : raw;
+            AllNotesOff(true);
+            Update(true);
+        }
+
+        bool OnlyTheInputSettingsChanged()
+        {
+            for (int i = 0; i < Params.Table.Length; i++)
+                if (values.IsDirty(i) && i != P.Source && i != P.Mix && i != P.Amount) return false;
+            return true;
+        }
+
         void Update(bool force)
         {
-            if (!force && !values.AnyDirty) return;
+            if (!force)
+            {
+                if (!values.AnyDirty) return;
+                // In Mallet mode Source, Mix and Amount change nothing a note sounds like: moving them must not re-aim every voice.
+                if (!resonatorMode && OnlyTheInputSettingsChanged()) { values.Clean(); return; }
+            }
             var model = (MalletModel)values.Choice(P.Model);
             int nModes = (int)values.Value(P.Modes); double stretch = values.Value(P.Stretch), inharm = values.Value(P.Inharm);
             if ((int)model != tableModel || nModes != tableModes || stretch != tableStretch || inharm != tableInharm)
@@ -175,12 +237,19 @@ namespace NeoBuzz.Mallet
 
         public void NoteOn(int k, int n, float vel)
         {
+            Select();
             Update(false);
+            bool res = resonatorMode;
+            if (res)
+            {
+                for (int v = 0; v < Voices; v++)
+                    if (state[v] == Held && resonator[v] && key[v] == k) { sustained[v] = false; return; }   // a held bank stays one bank
+            }
             int slot = -1;
             for (int v = 0; v < Voices; v++) if (state[v] == Free) { slot = v; break; }
             if (slot >= 0)
             {
-                Begin(slot, k, n, vel);
+                Begin(slot, k, n, vel, res);
                 return;
             }
             // Steal: the quietest released voice, else the oldest held one; one already fading is taken last (its pending note is replaced).
@@ -193,6 +262,7 @@ namespace NeoBuzz.Mallet
             if (state[best] != Fading) StartFade(best);
             hasPending[best] = true;
             pendKey[best] = k; pendNote[best] = n; pendVel[best] = vel;
+            pendRes[best] = res;
         }
 
         public void NoteOff(int k)
@@ -244,13 +314,14 @@ namespace NeoBuzz.Mallet
 
         // ── a voice ─────────────────────────────────────────────────────────
 
-        void Begin(int v, int k, float n, float vel)
+        void Begin(int v, int k, float n, float vel, bool res)
         {
             int b = v * Modes;
             Array.Clear(zr, b, Modes); Array.Clear(zi, b, Modes);
             state[v] = Held;
             key[v] = k; note[v] = n; velocity[v] = vel;
             age[v] = ++clock;
+            resonator[v] = res;
             sustained[v] = false;
             hasPending[v] = false;
             modeCount[v] = set.Count;
@@ -263,17 +334,25 @@ namespace NeoBuzz.Mallet
                 cf[i] = (float)cd[i]; sf[i] = (float)sd[i]; gf[i] = (float)gd[i]; gp[i] = gf[i];
             }
             slewing[v] = false;
-            damper[v] = 1f;
-            double contact = values.Value(P.Hardness);
-            double vh = values.Value(P.VelHard);
-            contact *= PortableMath.Pow(8.0, -(2.0 * vel - 1.0) * vh);
-            if (set.Plucked) contact *= 0.3;
-            contact = Math.Clamp(contact, 0.08, 30.0);
-            int len = Math.Max(2, (int)Math.Round(contact * 0.001 * fs));
-            pulseLen[v] = len; pulsePos[v] = 0;
-            pulseAmp[v] = StrikeGain * vel;
-            pulseNoise[v] = (float)(values.Value(P.Noise) * NoiseGain * (set.Plucked ? 0.5 : 1.0));
-            noise[v] = new Rng(0x9E3779B1u + (uint)(age[v] * 2654435761u));
+            if (res)
+            {
+                damper[v] = 0f;
+                pulseLen[v] = 0; pulsePos[v] = 0;
+            }
+            else
+            {
+                damper[v] = 1f;
+                double contact = values.Value(P.Hardness);
+                double vh = values.Value(P.VelHard);
+                contact *= PortableMath.Pow(8.0, -(2.0 * vel - 1.0) * vh);
+                if (set.Plucked) contact *= 0.3;
+                contact = Math.Clamp(contact, 0.08, 30.0);
+                int len = Math.Max(2, (int)Math.Round(contact * 0.001 * fs));
+                pulseLen[v] = len; pulsePos[v] = 0;
+                pulseAmp[v] = StrikeGain * vel;
+                pulseNoise[v] = (float)(values.Value(P.Noise) * NoiseGain * (set.Plucked ? 0.5 : 1.0));
+                noise[v] = new Rng(0x9E3779B1u + (uint)(age[v] * 2654435761u));
+            }
             panL[v] = panR[v] = -1f;                   // set at the first chunk
         }
 
@@ -287,6 +366,7 @@ namespace NeoBuzz.Mallet
             double bright = values.Value(P.Bright);
             double pos = values.Value(P.Position);
             double top = TopFraction * fs;
+            bool res = resonator[v];
             double refRatio = set.Ratio[set.Ref];
             double sum2 = 0;
             for (int m = 0; m < set.Count; m++)
@@ -309,17 +389,35 @@ namespace NeoBuzz.Mallet
                 gainScratch[m] = g;
                 sum2 += g * g;
                 tg[i] = g * set.Level;
+                if (res) tg[i] = 2.0 * Math.Sqrt(1.0 - r);     // the drive of the input: every mode adds the same power to white noise
+            }
+            if (res)
+            {
+                double norm = sum2 > 0 ? 1.0 / Math.Sqrt(sum2) : 0;
+                for (int m = 0; m < set.Count; m++) tg[b + m] *= gainScratch[m] * norm * ResonatorGain;
             }
             for (int m = set.Count; m < Modes; m++) tg[b + m] = 0;
         }
 
         // ── a block ─────────────────────────────────────────────────────────
 
-        /// <summary>One stereo block: the sound replaces whatever is in the buffers.</summary>
+        /// <summary>
+        /// One stereo block in place. Mallet: the sound replaces whatever is in the buffers (the input is ignored). Resonator: the buffers hold the
+        /// input on entry (what rings the bodies, and the dry for Mix) and the sound on return; the result says whether the sound is not silent
+        /// (a caller with an input wired keeps the block whatever it returns, as the dry passes).
+        /// </summary>
         public bool Process(float[] left, float[] right, int n)
         {
             if (n > MaxBlock) throw new ArgumentOutOfRangeException(nameof(n));
-            bool sounding = Core(left, right, n);
+            Select();
+            bool sounding;
+            if (resonatorMode)
+            {
+                fx.Begin(left, right, n);
+                sounding = Core(left, right, n);
+                fx.End(left, right, n, 0);
+            }
+            else sounding = Core(left, right, n);
             OutMeter.Feed(left, right, n);
             return sounding;
         }
@@ -327,6 +425,7 @@ namespace NeoBuzz.Mallet
         bool Core(float[] left, float[] right, int n)
         {
             Update(false);
+            if (resonatorMode) for (int i = 0; i < n; i++) xin[i] = 0.5f * (left[i] + right[i]);
             if (values.Choice(P.TremSync) > 0) tremRate.SetTarget(TremHz());   // a synced tremolo follows the tempo
             bool any = false;
             for (int v = 0; v < Voices; v++) if (state[v] != Free) { any = true; break; }
@@ -392,13 +491,14 @@ namespace NeoBuzz.Mallet
                 int st = state[v];
                 if (st == Free) continue;
                 int b = v * Modes;
-                // The damper: 1 while held, the release's decay, the fade's ramp.
+                bool res = resonator[v];
+                // The damper: 1 while held (a resonator's gate rises first), the release's decay, the fade's ramp.
                 float d = damper[v];
                 float fadeT = fadeAt[v];
                 float fadeD = (float)(1.0 / (FadeSeconds * fs));
                 for (int i = 0; i < m; i++)
                 {
-                    if (st == Held) { }
+                    if (st == Held) { if (res && d < 1f) { d += (float)(1.0 / (ResonatorRise * fs)); if (d > 1f) d = 1f; } }
                     else if (st == Released) d *= releaseCoef;
                     else { fadeT += fadeD; d = fadeT >= 1f ? 0f : fadeFrom[v] * (0.5f + 0.5f * PortableMathF.Cos((float)(Math.PI * fadeT))); }
                     damp[i] = d;
@@ -406,7 +506,12 @@ namespace NeoBuzz.Mallet
                 damper[v] = d;
                 fadeAt[v] = fadeT;
 
-                // The drive: the mallet's force pulse.
+                // The drive: the mallet's force pulse, or the audio gated by the damper.
+                if (res)
+                {
+                    for (int i = 0; i < m; i++) drive[i] = xin[pos + i] * damp[i];
+                }
+                else
                 {
                     int pp = pulsePos[v], pl = pulseLen[v];
                     for (int i = 0; i < m; i++)
@@ -471,9 +576,9 @@ namespace NeoBuzz.Mallet
                 {
                     if (hasPending[v])
                     {
-                        int pk = pendKey[v]; float pn = pendNote[v], pv = pendVel[v];
+                        int pk = pendKey[v]; float pn = pendNote[v], pv = pendVel[v]; bool pr = pendRes[v];
                         Clear(v);
-                        Begin(v, pk, pn, pv);
+                        Begin(v, pk, pn, pv, pr);
                     }
                     else Clear(v);
                     continue;
@@ -515,7 +620,7 @@ namespace NeoBuzz.Mallet
             }
             int st = state[v];
             if (st == Released && damper[v] < 1e-5f) { Clear(v); return; }
-            if (pulsePos[v] >= pulseLen[v] && level < 1e-7) Clear(v);
+            if (!resonator[v] && pulsePos[v] >= pulseLen[v] && level < 1e-7) Clear(v);
         }
 
         /// <summary>Transparent below 0.7 (-3.1 dBFS); above it a smooth knee (slope 1 at the knee) to a ceiling of 0.89 (-1 dBFS), which it never reaches.</summary>
@@ -548,6 +653,14 @@ namespace NeoBuzz.Mallet
                 return count;
             }
             return 0;
+        }
+
+        /// <summary>The gate (the damper, 0 to 1) of the voice playing <paramref name="k"/>, or -1 when none does (for the tests: a resonator's gate rises over 5 ms and falls with Release damping).</summary>
+        public float Gate(int k)
+        {
+            for (int v = 0; v < Voices; v++)
+                if (state[v] != Free && key[v] == k) return damper[v];
+            return -1f;
         }
 
         /// <summary>The mode table the engine rings now (a copy for the editor is made by <see cref="MalletModels.Fill"/>).</summary>

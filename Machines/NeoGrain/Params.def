@@ -3,7 +3,7 @@
 namespace NeoBuzz.Grain
 class NeoGrainMachine
 tracks 16
-summary A granular synth that plays clouds of tiny grains cut from a wave of the song or from a built-in source (a chord, bells, noise), played by notes: each note is a cloud of up to 128 grains in all, 5 to 500 ms long, 1 to 200 a second, read from a position in the source that can be frozen or scanned, with a random spread of position, pitch and pan, a chance of reversed grains and a window shape; a note transposes the cloud, an ADSR shapes it, and a Drone switch plays one cloud with no notes while the song runs. 16 voices. Use it for frozen pads, glittering clouds, slow textures, stutters and drones made from any sound. Live input and the audio of an audio clip as a source come later.
+summary A granular synth that plays clouds of tiny grains cut from a wave of the song or from a built-in source (a chord, bells, noise), played by notes: each note is a cloud of up to 128 grains in all, 5 to 500 ms long, 1 to 200 a second, read from a position in the source that can be frozen or scanned, with a random spread of position, pitch and pan, a chance of reversed grains and a window shape; a note transposes the cloud, an ADSR shapes it, and a Drone switch plays one cloud with no notes while the song runs. 16 voices. Use it for frozen pads, glittering clouds, slow textures, stutters and drones made from any sound. With Grains from set to Live the audio wired into the machine is recorded into a rolling four-second buffer and the grains are cut from it, trailing behind the input, with a Freeze switch, Mix and Amount. The audio of an audio clip as a source comes later.
 
 group Source
 Source      "Source"        0 3    0     enum Chord Bells Noise Song_wave | The sound the grains are cut from: one of three built-in sources made by code (a chord, inharmonic bells, filtered noise), or a wave of the song's wavetable
@@ -19,9 +19,9 @@ Size        "Grain size"    0 1000 650   exp 5 500 ms 1            | Length of e
 Density     "Density"       0 1000 565   exp 1 200 /s 1            | Grains started each second by each note, 1 to 200
     how Sets how many grains each note starts every second, from 1 to 200.
     sound Few grains are sparse and rhythmic; many make a dense, continuous cloud. The level is kept steady as the cloud thickens.
-Position    "Position"      0 1000 500   pct                       | Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note)
-    how Sets the place in the source the grains are cut from, from the start (0 %) to the end (100 %).
-    sound Moving it walks through the source; with Scan at 0 it holds one moment of it, frozen.
+Position    "Position"      0 1000 500   pct                       | Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note); with Grains from set to Live, how far back from now, 0 % (the input as it arrives) to 100 % (4 s ago)
+    how Sets the place in the source the grains are cut from, from the start (0 %) to the end (100 %). With Grains from set to Live it sets how far behind the input the grains read, from right now (0 %) to four seconds back (100 %).
+    sound Moving it walks through the source; with Scan at 0 it holds one moment of it, frozen. In Live mode, at 0 % the cloud follows the input closely, further up it trails behind as an echo of what was played.
 Spray       "Spray"         0 1000 80    lin 0 500 ms 0            | Random spread of each grain's start around the position, plus or minus this many milliseconds of the source
     how Sets how far each grain's start position is scattered around Position, from 0 to 500 ms.
     sound Zero repeats one slice; a little blurs it into a pad; a lot gives a wide, shimmering cloud of the whole neighbourhood.
@@ -70,3 +70,22 @@ Seed        "Seed"          0 99   0     int 1                     | The random 
 Volume      "Volume"        0 1000 847   db -60 12 inf             | Output level
     how Sets the final level in dB, from off to +12.
     sound It makes the cloud louder or quieter without changing its character.
+group Live input
+Origin      "Grains from"   0 1     0     enum Wave Live                  | What the grains are cut from: the source above (Wave: a built-in source or a wave of the song) or the audio wired into the machine, recorded into a rolling four-second buffer (Live)
+    how Wave: the cloud reads the source chosen above, and the audio input is ignored. In Live mode the audio wired into the machine is recorded as it arrives and the grains are cut from the last four seconds of it.
+    sound Wave plays clouds of a fixed sound; Live turns whatever you play or wire in into a cloud that trails behind it, and is silent when nothing is wired in.
+Freeze      "Freeze"        0 1     0     switch                          | Live only: stops recording, so the last four seconds are held and the input after the switch is not heard; Position then counts back from the moment of the freeze
+    how Holds the live buffer where it is while it is on; with it off the buffer records again.
+    sound Freeze a moment of the input and the cloud keeps playing it as a pad or a shimmer while the input goes on without it.
+Mix         "Mix"           0 1000  1000  pct                             | Live only: dry/wet, the audio coming in against the cloud (the dry signal is not delayed: there is no latency)
+    how Blends the audio wired into the machine with the cloud made of it; it does nothing in Wave mode.
+    sound At 100 % you hear only the cloud; lower values keep the input in the sound with the cloud trailing behind it.
+Amount      "Amount"        0 1000  500   lin 0 200 % 0                   | Live only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (twice the spray, pitch, detune and reversed share)
+    how Scales Spray, Pitch, Pitch spray and Reverse chance together, so the cloud moves away from a plain echo of the input as it goes up; at 0 % the machine is out of the signal path and the input passes bit for bit. It does nothing in Wave mode.
+    sound Turn it down and the cloud settles towards the input; turn it up and it scatters, shifts and reverses more.
+LiveStereo  "Live stereo"   0 2     0     enum Off Keep Wide              | Live only: how the cloud treats the input's two channels: Off cuts the grains from the mono sum (placed by Pan spread), Keep reads the left and right of the input so a stereo input keeps its width, Wide does that and also gives a mono input a stereo image of its own
+    how Chooses how the cloud treats the input's two channels: Off uses the mono sum and Pan spread, Keep reads left and right so a stereo input stays as wide, Wide also gives a centred input a stereo image of its own.
+    sound Off is the plain cloud, as before. Keep leaves a stereo pad as wide as it came in. Wide opens up a centred sound such as a piano into a wide halo without the random panning thinning the stereo image.
+Bloom       "Bloom"         0 1000  0     pct                             | Live only: lifts the fading end of a decaying note in the cloud, up to 12 dB, so a struck or plucked note blooms instead of dying away (0 % is off; a steady note is not changed)
+    how Raises the cloud while the input falls away from a louder moment just before, by the share set here (up to 12 dB), so a struck note's tail blooms; it does nothing to a steady sound or at 0 %.
+    sound Turn it up and a piano note swells and hangs on in the halo instead of decaying; a pad is left as it is. There is no echo of the note before: the lift follows the note being played.

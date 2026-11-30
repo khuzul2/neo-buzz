@@ -137,3 +137,64 @@ PanSpread = 100
 Attack = 80
 Release = 500
 Volume = 9.4
+
+preset "Live — Soft Halo"
+comment "Wire in any sound and it is heard at once, with no note held: a wide halo of long, soft, slightly detuned grains that follow the input as it plays and open a centred sound such as a piano into a stereo image, while a stereo pad keeps its width. The tail of each note blooms instead of dying away. Each note starts once and the one before is gone as the next begins. Playing a note transposes the cloud."
+Origin = Live
+Bloom = 100
+LiveStereo = Wide
+Align = 100
+Drone = On
+Size = 300
+Density = 100
+Position = 0
+Spray = 0
+Window = Hann
+PitchSpray = 7
+Reverse = 0
+PanSpread = 0
+Attack = 40
+Release = 600
+Mix = 100
+Amount = 100
+Volume = -11
+
+preset "Live — Octave Shimmer"
+comment "A smooth, bright shimmer an octave above the input, no grain reversed, that follows the input as it plays and keeps its level steady; it plays by itself with no note held. Switch Freeze on while the input holds a note you like and the cloud keeps shimmering on it while the input moves on under it."
+Origin = Live
+Align = 10
+Drone = On
+Size = 150
+Density = 200
+Position = 0
+Spray = 0
+Window = Hann
+Pitch = 12
+PitchSpray = 0
+Reverse = 0
+PanSpread = 90
+Attack = 200
+Release = 1200
+Mix = 55
+Amount = 100
+Volume = 12.0
+
+preset "Live — Low Octave Bed"
+comment "A soft bed an octave below the input: long, smooth grains that follow what you play and add a warm low layer under it, with no note held. About a third of the sound is the input itself."
+Origin = Live
+Align = 0
+Drone = On
+Size = 140
+Density = 200
+Position = 0
+Spray = 0
+Window = Hann
+Pitch = -12
+PitchSpray = 0
+Reverse = 0
+PanSpread = 60
+Attack = 100
+Release = 800
+Mix = 25
+Amount = 100
+Volume = 12.0

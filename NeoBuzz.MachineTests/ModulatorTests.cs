@@ -1,4 +1,5 @@
 using NeoBuzz.Dsp;
+using NeoBuzz.Machine;
 
 namespace NeoBuzz.MachineTests
 {
@@ -69,6 +70,99 @@ namespace NeoBuzz.MachineTests
             var wide = Bank(q, depth: 100, rangeMin: 0, rangeMax: 7, glide: 0);
             wide.Update(1.0, Dt);
             Assert.That(q.Value, Is.EqualTo(7));
+        }
+
+        /// <summary>A choice parameter whose table a test can grow: the same port at two list lengths.</summary>
+        static Port Choices(int last, int spanMax) => new Port { Min = 0, Max = last, SafeMin = 0, SafeMax = last, SpanMax = spanMax, Value = 0 };
+
+        static ModSlot Reloaded(ModTargetState saved, Port port)
+        {
+            // What the machine does on a load (MachineState setter) and when it finds the parameter again (ResolveSlot).
+            var s = new ModSlot
+            {
+                Used = true, Depth = saved.Depth, Bipolar = saved.Bipolar, RangeMin = saved.RangeMin, RangeMax = saved.RangeMax,
+                ParamMin = saved.ParamMin, ParamMax = saved.ParamMax, Curve = saved.Curve, Port = port,
+            };
+            s.PinParamRange(port);
+            return s;
+        }
+
+        static ModTargetState Saved(ModSlot s) => new ModTargetState
+        {
+            Depth = s.Depth, Bipolar = s.Bipolar, RangeMin = s.RangeMin, RangeMax = s.RangeMax, Curve = s.Curve, ParamMin = s.ParamMin, ParamMax = s.ParamMax,
+        };
+
+        static ModulatorState RoundTrip(ModulatorState state)
+        {
+            var xs = new System.Xml.Serialization.XmlSerializer(typeof(ModulatorState));
+            using var ms = new System.IO.MemoryStream();
+            xs.Serialize(ms, state);
+            ms.Position = 0;
+            return (ModulatorState)xs.Deserialize(ms);
+        }
+
+        [Test]
+        public void ATargetOnAChoiceListKeepsItsPlaceWhenTheListGrows()
+        {
+            // Made on a list of 0 … 4 (no pin: a machine with no legacy table), saved with its range, then the list grows to 0 … 9.
+            var before = Choices(4, 4);
+            var made = new ModSlot { Used = true, Port = before, Depth = 50 };
+            made.SetParamRange(before);
+            var saved = RoundTrip(new ModulatorState { Format = ModulatorState.CurrentFormat, Targets = { Saved(made) } }).Targets[0];
+            Assert.That((saved.ParamMin, saved.ParamMax), Is.EqualTo((0, 4)));
+
+            var grown = Choices(9, 9);   // the port now says 0 … 9 and no pin
+            var bank = new ModBank { GlideSeconds = 0 };
+            bank.Slots[0] = Reloaded(saved, grown);
+            bank.Update(1.0, Dt);
+            Assert.That(grown.Value, Is.EqualTo(2), "50 % of the span it was made for (4), not of 9");
+
+            // The same song without the stored range would move (what the pins were for).
+            var moved = new ModBank { GlideSeconds = 0 };
+            var bare = Choices(9, 9);
+            moved.Slots[0] = new ModSlot { Used = true, Port = bare, Depth = 50 };
+            moved.Update(1.0, Dt);
+            Assert.That(bare.Value, Is.EqualTo(4), "unpinned, 50 % of 9 lands elsewhere");
+        }
+
+        [Test]
+        public void ASongSavedBeforeTheRangeWasStoredLoadsAsOnMain()
+        {
+            const string old = "<?xml version=\"1.0\"?><ModulatorState><ListenMachine /><ListenTrack>-1</ListenTrack><Targets><ModTargetState>" +
+                               "<Slot>0</Slot><Machine>Neo Drive</Machine><Param>Mode</Param><ParamIndex>0</ParamIndex><Depth>50</Depth></ModTargetState></Targets></ModulatorState>";
+            var xs = new System.Xml.Serialization.XmlSerializer(typeof(ModulatorState));
+            var state = (ModulatorState)xs.Deserialize(new System.IO.StringReader(old));
+            Assert.That(state.Format, Is.EqualTo(0));
+            Assert.That(state.Targets[0].ParamMin, Is.EqualTo(int.MinValue));
+            Assert.That(state.Targets[0].ParamMax, Is.EqualTo(int.MinValue));
+
+            // Neo Drive's Mode: pinned to its old last choice 4 by the table, exactly as before the range was stored.
+            var p = Choices(9, NeoBuzz.Dsp.LegacyChoiceSpans.OldMax("Neo Drive", "Mode").Value);
+            var bank = new ModBank { GlideSeconds = 0 };
+            bank.Slots[0] = new ModSlot { Used = true, Port = p, Depth = state.Targets[0].Depth, ParamMin = state.Targets[0].ParamMin, ParamMax = state.Targets[0].ParamMax };
+            bank.Update(1.0, Dt);
+            Assert.That(p.Value, Is.EqualTo(2), "50 % of the pinned span 4, as on main");
+            Assert.That(bank.Slots[0].HasParamRange, Is.False, "nothing is stored until the target is found again");
+
+            // Found again, it keeps what it reaches today from then on: a later growth no longer moves it either.
+            var q = Choices(9, 4);
+            var slot = Reloaded(state.Targets[0], q);
+            Assert.That((slot.ParamMin, slot.ParamMax), Is.EqualTo((0, 4)));
+            var later = Choices(12, 12);
+            var bank2 = new ModBank { GlideSeconds = 0 };
+            bank2.Slots[0] = Reloaded(Saved(slot), later);
+            bank2.Update(1.0, Dt);
+            Assert.That(later.Value, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void AnExplicitRangeStillWinsOverTheStoredOne()
+        {
+            var p = Choices(9, 9);
+            var bank = new ModBank { GlideSeconds = 0 };
+            bank.Slots[0] = new ModSlot { Used = true, Port = p, Depth = 100, RangeMin = 0, RangeMax = 9, ParamMin = 0, ParamMax = 4 };
+            bank.Update(1.0, Dt);
+            Assert.That(p.Value, Is.EqualTo(9));
         }
 
         [Test]

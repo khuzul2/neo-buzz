@@ -61,6 +61,15 @@ namespace NeoBuzz.Mallet
         [ParameterDecl(Name = "Tremolo feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with Tremolo sync", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int TremFeel { get => Values[P.TremFeel]; set => Values.Set(P.TremFeel, value); }
 
+        [ParameterDecl(Name = "Source", Description = "Where the energy comes from: a note strikes (or plucks) a body (Mallet), or the audio wired into the machine rings one body for each held note (Resonator)", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int Source { get => Values[P.Source]; set => Values.Set(P.Source, value); }
+
+        [ParameterDecl(Name = "Mix", Description = "Resonator only: dry/wet, the audio coming in against the sound of the bodies (the dry signal is not delayed: there is no latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
+
+        [ParameterDecl(Name = "Amount", Description = "Resonator only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (a longer decay)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
+
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]
         public void SetNote(Note value, int track) => Notes.SetNote(track, value.Value);
 
