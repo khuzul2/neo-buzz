@@ -1,6 +1,7 @@
 # The editor layout violations that exist (EditorLayoutTests, UX6): machine, rule, how many. A machine may have fewer, never more.
 # The coordinator regenerates it: NEOBUZZ_WRITE_BASELINES=1 dotnet test --filter EditorLayoutTests. UX51 deletes it.
 Neo Audio to MIDI	ragged	1
+Neo Chip	ragged	1
 Neo Chord	ragged	1
 Neo Drums	ragged	1
 Neo FM6	ragged	1

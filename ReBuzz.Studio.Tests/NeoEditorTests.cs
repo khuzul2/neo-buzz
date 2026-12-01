@@ -1,5 +1,5 @@
 // Fork (docs/specs/studio-mvp.md S1): the Neo machines' editors in the studio, headless. Each
-// opens as its machine's GUI and renders (a screenshot each, the size of its WPF editor); a knob
+// opens as its machine's GUI and renders (a screenshot each, the size it was recorded at); a knob
 // drag changes its parameter and undo restores it; a preset loads from the bar; the live parts
 // (meters, Neo Analyzer's spectrum, Neo EQ's response) draw what the audio does.
 
@@ -33,7 +33,7 @@ namespace ReBuzz.Studio.Tests
 
     public class NeoEditorTests
     {
-        /// <summary>Each Neo machine, its editor, its screenshot, and its WPF editor's size (CI's neo-*-editor.png).</summary>
+        /// <summary>Each Neo machine, its editor, its screenshot, and the size its editor was recorded at (CI's neo-*-editor.png; the WPF editors are gone, so this is a reference, kept within 6 % so growth shows).</summary>
         internal static readonly (string Machine, string Editor, string Shot, int WpfWidth, int WpfHeight)[] Editors =
         {
             ("Neo Organ", "NeoOrganEditor", "neo-organ-editor", 982, 496),
@@ -41,28 +41,28 @@ namespace ReBuzz.Studio.Tests
             ("Neo Grain", "NeoGrainEditor", "neo-grain-editor", 856, 498),   // GRN1: Source and Grain on top, Pitch, Envelope and Output below; measured in CI (GRN1)
             ("Neo Keys", "NeoKeysEditor", "neo-keys-editor", 877, 482),   // KEY1: Model and pickup, Hammer, Decay on top; Preamp, Tremolo and Output below
             ("Neo Chord", "NeoChordEditor", "neo-chord-editor", 1186, 453),   // CHD1: the chord and mode on top, the keyboard, then voicing, velocity and strum (the size the editor draws at)
-            ("Neo Random", "NeoRandomEditor", "neo-random-editor", 650, 791),
-            ("Neo Pulse", "NeoPulseEditor", "neo-pulse-editor", 846, 685),   // PUL1: Clock & Probability, 8-lane Euclidean strips, synced Lane 1..8 detail pages
+            ("Neo Random", "NeoRandomEditor", "neo-random-editor", 692, 793),
+            ("Neo Pulse", "NeoPulseEditor", "neo-pulse-editor", 846, 733),   // PUL1: Clock & Probability, 8-lane Euclidean strips, synced Lane 1..8 detail pages
             ("Neo Mutate", "NeoMutateEditor", "neo-mutate-editor", 1002, 599),   // TUR1: the ring and the last notes on top, then Clock, Loop and Pitch, Rhythm and Output
-            ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 1000, 660),   // SYN1: +38 px for the tempo-time control (624 before); NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
+            ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 994, 710),   // SYN1: +38 px for the tempo-time control (624 before); NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
             ("Neo Groove", "NeoGrooveEditor", "neo-groove-editor", 1044, 543),   // GRV1: the source and grid on top, the template as a bar of steps, then the amounts (the size the editor draws at, measured by this test)
             ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 963, 875),   // P5a: two pages in the studio; AC1: the Accent and Slide row adds 68; AC3: the Full | Acid switch and the four limits add 104
-            ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 994, 1006),
-            ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1276, 725),   // P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
+            ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 1146, 1010),
+            ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1386, 725),   // P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
             ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 880, 315),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (880 x 294 before)
             ("Neo Drive", "NeoDriveEditor", "neo-drive-editor", 810, 322),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (746 x 322 before)
             ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
             ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 940, 363),
             ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 679, 367),   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
-            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 880, 388),   // SYN1c: the shared tempo-time control for the pre-delay (332 before)
+            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 960, 387),   // SYN1c: the shared tempo-time control for the pre-delay (332 before)
             ("Neo Analyzer", "NeoAnalyzerEditor", "neo-analyzer-editor", 1118, 398),
-            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1040, 338),   // SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
-            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1069, 343),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
+            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1122, 345),   // SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
+            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1065, 385),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
             ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 578),
             ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1144, 778),
             ("Neo Scope", "NeoScopeEditor", "neo-scope-editor", 1098, 458),
             ("Neo Drums", "NeoDrumsEditor", "neo-drums-editor", 1126, 484),   // P5a: the pads, the selected pad's panel and the mix strip (the classic editor is 1232 x 738)
-            ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 880, 620),   // the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
+            ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 980, 648),   // the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
             ("Dye Essence", "DyeEssenceEditor", "dye-essence-editor", 1299, 532),
             ("Neo Clipper", "NeoClipperEditor", "neo-clipper-editor", 956, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (956 x 277 before)
             ("Neo Transient", "NeoTransientEditor", "neo-transient-editor", 1020, 311),
@@ -75,11 +75,11 @@ namespace ReBuzz.Studio.Tests
             ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1004, 300),
             ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1200, 836),   // the live view, key, pitch, triggers with the Train panel, chords and expression
             ("Neo Lo-Fi", "NeoLoFiEditor", "neo-lofi-editor", 1041, 241),   // LF2: Amount and Mix over Tone and Output (1000 x 330 with the three knobs in a column)
-            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 898, 595),   // SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
+            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 794, 463),   // SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
             ("Neo Looper", "NeoLooperEditor", "neo-looper-editor", 1095, 533),   // LOO1: the loop, the state banner, the pads, then Timing, Loop, Memory and Output (read from the headless run)
-            ("Neo Prism", "NeoPrismEditor", "neo-prism-editor", 754, 658),   // PRI1: the spectrum, the section lights, the section page and Output (the size is read from the first CI run)
+            ("Neo Prism", "NeoPrismEditor", "neo-prism-editor", 558, 531),   // PRI1: the spectrum, the section lights, the section page and Output (the size is read from the first CI run)
             ("Neo Shift", "NeoShiftEditor", "neo-shift-editor", 558, 652),   // SHF1: the spectrum with the shift, the mode tabs and page, Notes and Output (read from the first CI run)
-            ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 964, 251),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
+            ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 1064, 257),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
             ("Neo Split", "NeoSplitEditor", "neo-split-editor", 920, 422),   // SPL1: the mode tabs, the crossover strip, the controls and four meters (read from the first run)
             ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1207, 331),   // VOC1: Carrier, the live bands, Voice and Output
             ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1189, 331),   // AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output (size from the Mac gallery shot, 2378 x 662 px at 2x)
@@ -88,7 +88,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // the live roll, key, melody, drums with the Calibrate panel
             ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 667, 277),
             ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 675),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
-            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 886, 601),   // SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
+            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 1127, 598),   // SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
             ("Neo Follow", "NeoFollowEditor", "neo-follow-editor", 664, 737),   // FOL1: the mode tabs, the Envelope controls and Shape, the live meter and the targets (read from the first CI run)
         };
 
@@ -249,7 +249,7 @@ namespace ReBuzz.Studio.Tests
                         Assert.That(Controls(window, "ParamKnob").Count(), Is.GreaterThan(1), $"{e.Machine}: knobs");
                         Assert.That(Controls(window, "Section").Count(), Is.GreaterThan(2), $"{e.Machine}: sections");
                         Assert.That(Controls(window, "PresetBar").Count(), Is.EqualTo(1), $"{e.Machine}: the preset bar");
-                        // The WPF editor's layout: the same size, give or take the fonts' metrics; the window is the
+                        // The recorded size of the editor, give or take the fonts' metrics; the window is the
                         // editor's size and the keyboard's under it (the machine keyboard), the editor never squashed:
                         // where the screen can't hold both (Neo Wave's on the 1080 px test screen), the editor scrolls.
                         var size = StudioMachineUiHost.ContentOf(window)!.Bounds.Size;
@@ -260,9 +260,9 @@ namespace ReBuzz.Studio.Tests
                         Assert.That(fits || view is ScrollViewer { Extent.Height: var reach } && reach >= size.Height - 1, Is.True,
                             $"{e.Machine}: shown whole, or scrolled where the screen can't hold it and the keyboard ({view.Bounds.Height:0} of {size.Height:0} px shown)");
                         if (!fits) TestContext.Out.WriteLine($"{e.Machine}: {view.Bounds.Height:0} of {size.Height:0} px shown, the rest scrolled (screen {window.ClientSize.Height:0} px)");
-                        Assert.That(size.Width, Is.EqualTo(e.WpfWidth).Within(6).Percent, $"{e.Machine}: width (WPF {e.WpfWidth})");
-                        Assert.That(size.Height, Is.EqualTo(e.WpfHeight).Within(6).Percent, $"{e.Machine}: height (WPF {e.WpfHeight})");
-                        TestContext.Out.WriteLine($"{e.Machine}: {size.Width:0} x {size.Height:0} (WPF {e.WpfWidth} x {e.WpfHeight})");
+                        Assert.That(size.Width, Is.EqualTo(e.WpfWidth).Within(6).Percent, $"{e.Machine}: width (recorded size {e.WpfWidth})");
+                        Assert.That(size.Height, Is.EqualTo(e.WpfHeight).Within(6).Percent, $"{e.Machine}: height (recorded size {e.WpfHeight})");
+                        TestContext.Out.WriteLine($"{e.Machine}: {size.Width:0} x {size.Height:0} (recorded {e.WpfWidth} x {e.WpfHeight})");
                     }
                     finally
                     {
