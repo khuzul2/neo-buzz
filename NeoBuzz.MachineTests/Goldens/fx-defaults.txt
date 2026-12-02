@@ -136,7 +136,7 @@ Neo Ensemble	Flanger — Metallic	f13324afe7c95980	25584b6fdb2e6cfb
 Neo Ensemble	Phaser — 4-Stage Classic	4f68d47e68cd39e0	be554212acfa295a
 Neo Ensemble	Phaser — 8-Stage Deep	b6e3d69bdde70592	382150451ca834e0
 Neo Ensemble	Phaser — Slow Sweep (4 Bars)	bf31e6b8faee9f5f	42a4209216ddcea3
-Neo Ensemble	Rotary — Leslie-like Fast	edda4e2eeb85b8ed	bc267c630a2a77d1
+Neo Ensemble	Rotary — Fast	edda4e2eeb85b8ed	bc267c630a2a77d1
 Neo Ensemble	Vibrato — Pitch Wobble	68834dbe199992f0	88928c9c26143a14
 Neo Exciter	(defaults)	6c79623bb00fbb14	66ead493a72eb0fa
 Neo Exciter	Mastering — Air	1ccf0c4160fbaaa5	3ee41e4d5d09575d

@@ -16,7 +16,7 @@ namespace NeoBuzz.Vocoder
     {
         // Fork (ux-overhaul.md P2a): the Modulation identity in the studio, its own colour in the classic app.
         static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.Modulation, NeoColor.FromRgb(0xC8, 0x6A, 0xE0));
-        static readonly NeoColor WarnColor = NeoColor.FromRgb(0xE0, 0xA0, 0x40);
+        static NeoColor WarnColor => Tokens.Warning;
 
         protected override string Title => "Neo Vocoder";
         protected override NeoColor Accent => AccentColor;

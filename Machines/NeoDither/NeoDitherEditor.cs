@@ -15,7 +15,7 @@ namespace NeoBuzz.Dither
     internal sealed class NeoDitherEditor : NeoEditor
     {
         // Teal: quiet, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0x4F, 0xC1, 0xB0);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Utility, NeoColor.FromRgb(0x4F, 0xC1, 0xB0));
 
         protected override string Title => "Neo Dither";
         protected override NeoColor Accent => AccentColor;

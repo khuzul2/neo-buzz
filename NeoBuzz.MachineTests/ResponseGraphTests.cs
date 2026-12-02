@@ -218,7 +218,7 @@ namespace NeoBuzz.MachineTests
             input.Down(input.X(10), g.Y(-10), 2, false);
             Assert.That(s.Values[10], Is.EqualTo(0));
             Assert.That(input.Capturing, Is.False);
-            Assert.That(input.Caption(10), Does.EndWith("0.0 dB"));
+            Assert.That(input.Caption(10), Does.EndWith("0.0\u00A0dB"));
         }
 
         // ------------------------------------------------------------------ the plot's clip and the labels' room

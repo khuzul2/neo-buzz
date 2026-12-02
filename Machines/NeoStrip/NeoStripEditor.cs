@@ -16,7 +16,7 @@ namespace NeoBuzz.Strip
     internal sealed class NeoStripEditor : NeoEditor
     {
         // Warm grey-green: neutral across five stages, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0x9C, 0xC9, 0x6B);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Dynamics, NeoColor.FromRgb(0x9C, 0xC9, 0x6B));
 
         protected override string Title => "Neo Strip";
         protected override NeoColor Accent => AccentColor;

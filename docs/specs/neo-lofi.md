@@ -10,7 +10,7 @@
 
 ## 1. What it is
 
-A stereo effect with zero latency that makes a sound lo-fi: it reduces the word length and the sample rate, adds noise, vinyl crackle and light pitch motion, and tilts the tone. It replaces the lo-fi role of Joachims Saturn and Pedal Drum Matrix (the user chose a clean break on 2026-11-23: the old machines are removed later, CB1) and is a sound-design staple the Neo family lacked.
+A stereo effect with zero latency that makes a sound lo-fi: it reduces the word length and the sample rate, adds noise, vinyl crackle and light pitch motion, and tilts the tone. It replaces the lo-fi role of classic Saturn and Pedal Drum Matrix (the user chose a clean break on 2026-11-23: the old machines are removed later, CB1) and is a sound-design staple the Neo family lacked.
 
 ## 2. Signal flow
 

@@ -17,7 +17,7 @@ namespace NeoBuzz.LowEnd
     internal sealed class NeoLowEndEditor : NeoEditor
     {
         // Indigo: the low end's depth, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0x6C, 0x8C, 0xF5);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Utility, NeoColor.FromRgb(0x6C, 0x8C, 0xF5));
 
         protected override string Title => "Neo Low End";
         protected override NeoColor Accent => AccentColor;

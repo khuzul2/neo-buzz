@@ -144,6 +144,9 @@ namespace ReBuzz.Studio.Views.Audio
         /// <summary>Whether the view follows the playing position.</summary>
         public bool Follow { get; set; }
         public string Hint => hint;
+        /// <summary>The note that stands while nothing is under the pointer: warp is off, or the clip runs straight; the page shows it on the hint line under the wave (empty when there is none).</summary>
+        public string StandingNote => warpOff ? "Warp is off: the audio plays at its own speed, so warp markers don't apply."
+            : markers.Count < 2 && selection.Count == 0 ? "Straight at the clip's tempo · double-click, or drag a transient, to add a warp marker" : "";
         /// <summary>The state the hint is about: "Over the audio", "Over an attack", "Over a marker", "Dragging" or "Range selected" (the toolbar's live hint, AW5).</summary>
         public string HintLabel => hintLabel;
         /// <summary>The clip's grid the drag hint names ("1/16").</summary>
@@ -607,8 +610,7 @@ namespace ReBuzz.Studio.Views.Audio
                 double x = X(playhead);
                 ctx.DrawLine(new Pen(StudioTokens.PlayBrush, 1.5), new Point(x, 0), new Point(x, waveBottom));
             }
-            if (warpOff) DrawText(ctx, "Warp is off: the audio plays at its own speed, so warp markers don't apply.", 8, waveTop + 4, 11, SessionPalette.DimText);
-            else if (markers.Count < 2 && selection.Count == 0) DrawText(ctx, "Straight at the clip's tempo · double-click, or drag a transient, to add a warp marker", 8, waveTop + 4, 11, SessionPalette.DimText);
+            // UX11 (A-010): the standing note (Warp is off, straight at the tempo) is the hint line's under the wave (StandingNote), never drawn over the audio.
             if (reverse) DrawText(ctx, "reversed", Math.Max(8, w - 62), waveTop + 4, 11, SessionPalette.DimText);
         }
 

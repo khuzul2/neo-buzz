@@ -16,7 +16,7 @@ namespace NeoBuzz.Gate
     internal sealed class NeoGateEditor : NeoEditor
     {
         // Teal: a gate's open window, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0x4A, 0xB8, 0xC9);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Dynamics, NeoColor.FromRgb(0x4A, 0xB8, 0xC9));
 
         protected override string Title => "Neo Gate";
         protected override NeoColor Accent => AccentColor;

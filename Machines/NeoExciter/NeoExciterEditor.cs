@@ -15,7 +15,7 @@ namespace NeoBuzz.Exciter
     internal sealed class NeoExciterEditor : NeoEditor
     {
         // Amber: warmth, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xF0, 0xB0, 0x4A);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Distortion, NeoColor.FromRgb(0xF0, 0xB0, 0x4A));
 
         protected override string Title => "Neo Exciter";
         protected override NeoColor Accent => AccentColor;

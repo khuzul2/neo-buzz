@@ -58,7 +58,9 @@ namespace NeoBuzz.Editor
                 bool on = i == selected;
                 c.Rect(r, on ? accentFill : i == hover ? Palette.Track : Palette.Panel,
                     new NeoStroke(on ? accent : Palette.PanelEdge, 1), 3);
-                c.Text(names[i], r.X + r.Width / 2, r.Y + (r.Height - 15) / 2, TextSize, on ? accent : Palette.Text, on, NeoAlign.Center);
+                // UX7 (BP-12): the selected segment is the theme's text colour on the accent's tint, with the accent border (accent text
+                // on its own tint was 3.5-3.9:1 for some identities); bold names it too.
+                c.Text(names[i], r.X + r.Width / 2, r.Y + (r.Height - 15) / 2, TextSize, Palette.Text, on, NeoAlign.Center);
             }
         }
     }
@@ -99,7 +101,7 @@ namespace NeoBuzz.Editor
             if (on) c.Ellipse(lamp, Lamp, Lamp, accent, NeoStroke.None);
             else c.Ellipse(lamp, Lamp, Lamp, NeoFill.None, new NeoStroke(Palette.DimText, 1));
             double textX = r.X + Padding + 2 * Lamp + Gap;
-            c.Text(Label, textX, r.Y + (r.Height - 15) / 2, TextSize, on ? accent : Palette.Text, on, NeoAlign.Left, maxWidth: Math.Max(1, r.Right - textX - 2));
+            c.Text(Label, textX, r.Y + (r.Height - 15) / 2, TextSize, Palette.Text, on, NeoAlign.Left, maxWidth: Math.Max(1, r.Right - textX - 2));
         }
     }
 
@@ -143,39 +145,57 @@ namespace NeoBuzz.Editor
         public const double ArrowW = 22, NameW = 170, SaveW = 44, H = 24;
         /// <summary>The mark after the name when the parameters differ from the preset.</summary>
         public const string EditedMark = "edited";
-        const double MarkSize = 10;
+        /// <summary>What the bar says when the sound is no preset it names (UX7, BP-11: only when the sound matches no preset; the defaults are "Init").</summary>
+        public const string Placeholder = "Presets";
+        const double MarkSize = 10, NameSize = 12, NamePad = 6;
         public const double Width = ArrowW * 2 + NameW + SaveW + 8;
-        const double SaveX = ArrowW * 2 + NameW + 8;
 
         public enum Zone { None, Previous, List, Next, Save }
 
-        public static Zone ZoneAt(double x)
+        /// <summary>The bar's width when its name field is <paramref name="nameW"/> wide.</summary>
+        public static double WidthFor(double nameW) => ArrowW * 2 + nameW + SaveW + 8;
+
+        /// <summary>
+        /// The name field's width (UX7, BP-11): the name's own width (and the "edited" mark's) when it needs more than the usual
+        /// <see cref="NameW"/>, up to what the header has free (<paramref name="maxBar"/>, the bar's whole width at most).
+        /// </summary>
+        public static double NameWidthFor(INeoTextMeasure measure, string label, bool edited, double maxBar)
         {
+            double need = NamePad + measure.MeasureText(label ?? "", NameSize) + NamePad + 2;
+            if (edited) need += measure.MeasureText(EditedMark, MarkSize) + 6;
+            double room = Math.Max(NameW, maxBar - (ArrowW * 2 + SaveW + 8));
+            return Math.Min(Math.Max(NameW, Math.Ceiling(need)), room);
+        }
+
+        public static Zone ZoneAt(double x, double nameW = NameW)
+        {
+            double saveX = ArrowW * 2 + nameW + 8;
             if (x < ArrowW) return Zone.Previous;
-            if (x < ArrowW + NameW) return Zone.List;
-            if (x < ArrowW * 2 + NameW) return Zone.Next;
-            if (x > SaveX) return Zone.Save;
+            if (x < ArrowW + nameW) return Zone.List;
+            if (x < ArrowW * 2 + nameW) return Zone.Next;
+            if (x > saveX) return Zone.Save;
             return Zone.None;
         }
 
-        public static void Draw(INeoCanvas c, string label, NeoColor accent, bool edited = false)
+        public static void Draw(INeoCanvas c, string label, NeoColor accent, bool edited = false, double nameW = NameW)
         {
+            double saveX = ArrowW * 2 + nameW + 8;
             var edge = new NeoStroke(Palette.PanelEdge, 1);
-            c.Rect(new NeoRect(0, 0, ArrowW * 2 + NameW, H), Palette.Panel, edge, 4);
+            c.Rect(new NeoRect(0, 0, ArrowW * 2 + nameW, H), Palette.Panel, edge, 4);
             c.Text("◀", ArrowW / 2, 4, 11, Palette.DimText, align: NeoAlign.Center);
-            c.Text("▶", ArrowW * 1.5 + NameW, 4, 11, Palette.DimText, align: NeoAlign.Center);
+            c.Text("▶", ArrowW * 1.5 + nameW, 4, 11, Palette.DimText, align: NeoAlign.Center);
             c.Line(new NeoPoint(ArrowW, 3), new NeoPoint(ArrowW, H - 3), edge);
-            c.Line(new NeoPoint(ArrowW + NameW, 3), new NeoPoint(ArrowW + NameW, H - 3), edge);
-            double nameRoom = NameW - 12;
+            c.Line(new NeoPoint(ArrowW + nameW, 3), new NeoPoint(ArrowW + nameW, H - 3), edge);
+            double nameRoom = nameW - 12;
             if (edited)
             {
                 // "edited" at the right of the name's field, in the accent; the name gives way to it.
                 double mark = c.MeasureText(EditedMark, MarkSize);
-                c.Text(EditedMark, ArrowW + NameW - 6, 6, MarkSize, accent, align: NeoAlign.Right);
+                c.Text(EditedMark, ArrowW + nameW - 6, 6, MarkSize, accent, align: NeoAlign.Right);
                 nameRoom -= mark + 6;
             }
-            c.Text(label, ArrowW + 6, 4, 12, Palette.Text, maxWidth: nameRoom);
-            double sx = SaveX;
+            c.Text(label, ArrowW + NamePad, 4, NameSize, Palette.Text, maxWidth: nameRoom);
+            double sx = saveX;
             c.Rect(new NeoRect(sx, 0, SaveW, H), Palette.Panel, new NeoStroke(accent, 1), 4);
             c.Text("Save", sx + SaveW / 2, 4, 11, accent, align: NeoAlign.Center);
         }

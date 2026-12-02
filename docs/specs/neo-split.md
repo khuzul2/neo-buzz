@@ -93,7 +93,7 @@ Mode tabs; for Bands a frequency strip (20 Hz to 20 kHz, log) drawn with the fou
 - S. H. Linkwitz, "Active crossover networks for noncoincident drivers", J. Audio Eng. Soc. 24 (1), 1976 (the crossover Linkwitz and Riley described: the squared Butterworth pair, -6 dB at the crossover, in phase). Checked against the AES E-Library entry (author, title, year).
 - S. Butterworth, "On the theory of filter amplifiers", Wireless Engineer 7 (1930).
 - S. P. Lipshitz and J. Vanderkooy, "A family of linear-phase crossover networks of high slope derived by time delay", J. Audio Eng. Soc. 31 (1/2), 1983 (the sums of high-slope crossover pairs and their allpass sums).
-- V. Zavalishin, The Art of VA Filter Design (Native Instruments, 2012), for the topology-preserving state-variable section.
+- V. Zavalishin, The Art of VA Filter Design (publisher, 2012), for the topology-preserving state-variable section.
 - A. D. Blumlein, British Patent 394,325 (1931, granted 1933), "Improvements in and relating to sound-transmission, sound-recording and sound-reproducing systems" (the sum-and-difference, mid and side, pair).
 
 ## 10. Limits

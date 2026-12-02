@@ -1196,11 +1196,21 @@ namespace ReBuzz.Studio.Views.Machines
             bool diverged = IsDiverged(m);
             // Fork (ux-overhaul.md P1): plain words: a machine that is not installed says so, one
             // the guard muted "muted: blew up" ("missing" and "diverged" were the engine's words, gallery mac-500, mac-520).
-            string error = m.DLL.IsMissing ? Shell.PlainWords.Missing : m.DLL.IsCrashed ? "stopped working" : diverged ? "muted: blew up" : null;
+            string error = m.DLL.IsMissing ? Shell.PlainWords.Missing : m.DLL.IsCrashed ? "stopped working" : diverged ? MutedCaption : null;
             if (error != null)
             {
-                var ft = new FormattedText(error, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, diverged ? 11 : 15, diverged ? look.DivergedText : look.Error);
-                ctx.DrawText(ft, new Point(box.X + (box.Width - ft.Width) / 2, box.Bottom - ft.Height));
+                var ft = new FormattedText(error, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, diverged ? 10 : 15, diverged ? look.DivergedText : look.Error);
+                // UX11 (A-018): a muted machine's caption sits inside the box, above the level strip along its foot (6 pt), and right of the arm dot.
+                if (diverged)
+                {
+                    double left = box.X + (Armable(m) ? 18 : 4);
+                    double room = box.Right - 4 - left;
+                    double fit = Math.Min(1, room / Math.Max(1, ft.Width));
+                    var at = new Point(left + Math.Max(0, (room - ft.Width * fit) / 2), box.Bottom - 6 - ft.Height * fit);
+                    using (ctx.PushTransform(Matrix.CreateTranslation(-at.X, -at.Y) * Matrix.CreateScale(fit, fit) * Matrix.CreateTranslation(at.X, at.Y)))
+                        ctx.DrawText(ft, at);
+                }
+                else ctx.DrawText(ft, new Point(box.X + (box.Width - ft.Width) / 2, box.Bottom - ft.Height));
             }
 
             // Fork (machine-safety.md §3.3): the Master's clip indicator, as the transport's: red with the latched over.
@@ -1212,9 +1222,10 @@ namespace ReBuzz.Studio.Views.Machines
             }
 
             // The name, bold Arial 13, shrunk to fit (a Viewbox, DownOnly, 4 px margins).
-            var name = new FormattedText(NameText(m, solo), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, 13, text);
+            // UX11 (A-018): on the muted red the name is white (the light theme's ink was 2.3:1 there), and a little higher, clear of the caption.
+            var name = new FormattedText(NameText(m, solo), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, 13, NameBrush(diverged, text));
             double scale = Math.Min(1, Math.Min((box.Width - 8) / Math.Max(1, name.Width), box.Height / Math.Max(1, name.Height)));
-            var centre = box.Center;
+            var centre = diverged ? box.Center - new Vector(0, 5) : box.Center;
             using (ctx.PushTransform(Matrix.CreateTranslation(-centre.X, -centre.Y) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(centre.X, centre.Y)))
                 ctx.DrawText(name, new Point(centre.X - name.Width / 2, centre.Y - name.Height / 2));
 
@@ -1245,6 +1256,12 @@ namespace ReBuzz.Studio.Views.Machines
                 }
             }
         }
+
+        /// <summary>The caption on a machine the guard muted (the problem bar's words).</summary>
+        internal const string MutedCaption = "Muted: too loud";
+
+        /// <summary>The machine's name brush: white on the muted machine's alarm fill, the theme's text elsewhere.</summary>
+        internal static IBrush NameBrush(bool diverged, IBrush normal) => diverged ? Shell.Design.StudioTheme.Machines.DivergedText : normal;
 
         /// <summary>Fork (machine-safety.md §3.2): the machine's guard tripped.</summary>
         static bool IsDiverged(IMachine m) => (m as MachineCore)?.IsDiverged == true;

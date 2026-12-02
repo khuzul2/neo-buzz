@@ -30,7 +30,7 @@ namespace ReBuzz.Studio.Shell.Preferences
             public CheckBox Use;
             public TextBlock State, Last;
             public ComboBox Role, Profile, Output, Takeover;
-            public NumericUpDown Knobs;
+            public Design.StudioNumberField Knobs;
         }
 
         const string AutoOutput = "Output of the same name";
@@ -148,7 +148,7 @@ namespace ReBuzz.Studio.Shell.Preferences
                     mapping.SetControllerOutput(card.Device, i == 0 ? "" : outputs[i - 1]);
                     Dispatcher.UIThread.Post(Refresh);
                 };
-                card.Knobs = new NumericUpDown { Minimum = 0, Maximum = 64, Increment = 1, FormatString = "0", Width = 110, VerticalAlignment = VerticalAlignment.Center };
+                card.Knobs = new Design.StudioNumberField { Minimum = 0, Maximum = 64, Increment = 1, ShowSteppers = true, VerticalAlignment = VerticalAlignment.Center };
                 AutomationProperties.SetName(card.Knobs, device + ": knobs in its group (0 is all)");
                 card.Knobs.ValueChanged += (s, e) =>
                 {

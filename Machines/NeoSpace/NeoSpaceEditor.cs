@@ -16,7 +16,7 @@ namespace NeoBuzz.Space
     {
         // Fork (ux-overhaul.md P2a): the DelayReverb identity in the studio, its own colour in the classic app.
         static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.DelayReverb, NeoColor.FromRgb(0x5C, 0xC8, 0xB0));
-        static readonly NeoColor WarnColor = NeoColor.FromRgb(0xE0, 0xA0, 0x40);
+        static NeoColor WarnColor => Tokens.Warning;
 
         protected override string Title => "Neo Space";
         protected override NeoColor Accent => AccentColor;

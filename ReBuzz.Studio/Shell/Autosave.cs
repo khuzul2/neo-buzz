@@ -4,6 +4,7 @@
 // (SongAutosave, the engine's: it writes beside the settings, in Autosave/).
 
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,6 +16,13 @@ namespace ReBuzz.Studio.Shell
     internal static class Autosave
     {
         static DispatcherTimer timer;
+
+        /// <summary>A moment as the system's region writes a short date and time (not always the US order), for the recovery question.</summary>
+        internal static string When(DateTime moment, CultureInfo culture = null)
+        {
+            culture ??= CultureInfo.CurrentCulture;
+            return moment.ToString(culture.DateTimeFormat.ShortDatePattern + " " + culture.DateTimeFormat.ShortTimePattern, culture);
+        }
 
         /// <summary>
         /// Offers the newest leftover autosave: Restore opens it (unsaved, under its song's name),
@@ -30,7 +38,7 @@ namespace ReBuzz.Studio.Shell
                 var newest = leftovers[0];
                 string song = string.IsNullOrEmpty(newest.Song) ? "an untitled song" : "'" + Path.GetFileName(newest.Song) + "'";
                 var answer = await Dialogs.Ask(
-                    $"{Product.Name} didn't close normally last time. There are unsaved changes to {song}, autosaved at {newest.Saved:g}.\n\n" +
+                    $"{Product.Name} didn't close normally last time. There are unsaved changes to {song}, autosaved at {When(newest.Saved)}.\n\n" +
                     "Restore opens them (then save to keep them); Decide Later keeps them for next time.",
                     "Recover unsaved changes", UserButtons.YesNoCancel, DialogChoices.Recover);
                 if (answer == UserAnswer.Yes)

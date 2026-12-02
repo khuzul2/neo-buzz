@@ -28,7 +28,8 @@ namespace ReBuzz.Studio
 
         public override void Initialize()
         {
-            Styles.Add(new FluentTheme());
+            var fluent = new FluentTheme();
+            Styles.Add(fluent);
             RequestedThemeVariant = ThemeVariant.Dark;
             // Fork (ux-overhaul.md §3.1): placeholders at the placeholder token, drawn whole: Fluent draws them at half opacity
             // over its own grey, 2.54:1 in Song Notes (gallery mac-014); the token is 4.6:1 or more on the views and panels.
@@ -44,6 +45,7 @@ namespace ReBuzz.Studio
             {
                 Setters = { new Avalonia.Styling.Setter(Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty, Shell.Design.StudioTokens.SurfaceBaseBrush) },
             });
+            Shell.Design.StudioStyles.OverrideFluent(Resources, fluent);     // fork (UX2): one accent, the tokens'
             Shell.Design.StudioStyles.Install(Styles);      // fork (ux-overhaul.md P4a): one button, one menu, one dialog
             Name = Product.Name;     // the macOS app menu: About, Hide and Quit NeoBuzz Live
             // Fork (ui-gallery.md): the app menu here, before Avalonia's exporter starts (it starts after Initialize and

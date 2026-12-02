@@ -16,7 +16,7 @@ namespace NeoBuzz.VoiceToMidi
     internal sealed class NeoVoiceToMidiEditor : NeoEditor
     {
         // Coral: a voice, clear of the meters' red and the gate's teal.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xE8, 0x7A, 0x6A);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Control, NeoColor.FromRgb(0xE8, 0x7A, 0x6A));
         static readonly NeoColor ChordColor = NeoColor.FromRgb(0xE8, 0xC1, 0x5A);
         const int HistoryLength = 600;   // 3 s at 5 ms
         static readonly bool[] BlackKey = { false, true, false, true, false, false, true, false, true, false, true, false };

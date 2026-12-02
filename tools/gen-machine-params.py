@@ -37,7 +37,7 @@ Params.def lines:
                                      preset doesn't know the current name); the id, the index and saved state never change with a rename
 
 Kinds and their arguments:
-  lin A B [unit] [digits]          A + t(B-A)
+  lin A B [unit] [digits]          A + t(B-A); unit "note": a MIDI note shown by its name (NoteText.Name, C3 = 60 by default)
   exp A B [unit] [digits] [detent=N]  A (B/A)^t; detent=N: the value rests on multiples of N (within 1.5%)
   pow A B EXP [unit] [digits]      A + t^EXP (B-A)
   db A B [inf]                     dB, linear in dB; "inf": the bottom is -inf
@@ -63,6 +63,41 @@ KINDS = {
     'lin': 'Linear', 'exp': 'Exp', 'pow': 'Power', 'db': 'Db', 'time': 'Time', 'freq': 'Freq',
     'pct': 'Percent', 'bip': 'Bipolar', 'int': 'Int', 'enum': 'Enum', 'switch': 'Switch', 'ratio': 'Ratio',
 }
+
+
+# One spelling for each unit (UX10, ValueFormat.Unit): the readouts show the canonical one whatever Params.def says; the lint
+# below warns about the others so the files get fixed one day. A warning only, for now.
+CANONICAL_UNITS = {
+    'ct': 'cents', 'Ct': 'cents', 'cent': 'cents', 'Cents': 'cents',
+    'deg': '°', 'degree': '°', 'degrees': '°',
+    'x': '×', 'X': '×',
+    'semitone': 'st', 'semitones': 'st', 'semi': 'st', 'semis': 'st', 'ST': 'st', 'St': 'st',
+    'db': 'dB', 'DB': 'dB', 'Db': 'dB',
+    'hz': 'Hz', 'HZ': 'Hz', 'khz': 'kHz', 'KHz': 'kHz', 'KHZ': 'kHz',
+    'MS': 'ms', 'Ms': 'ms', 'msec': 'ms', 'sec': 's', 'secs': 's', 'S': 's',
+    'percent': '%', 'pct': '%',
+}
+
+
+def lint_units(path, spec):
+    """Warns (stderr, never fails) about a unit that is not spelled the one way: st, cents, deg as °, x as ×, dB."""
+    seen = {}
+    for p in spec['params'] + spec['tap_params']:
+        args = p['args']
+        if p['kind'] in ('lin', 'exp'):
+            rest = args[2:]
+        elif p['kind'] == 'pow':
+            rest = args[3:]
+        elif p['kind'] == 'int':
+            rest = args[1:]
+        else:
+            continue
+        for t in rest:
+            if t in CANONICAL_UNITS:
+                first, n = seen.get(t, (p, 0))
+                seen[t] = (first, n + 1)
+    for t, (first, n) in seen.items():   # one line per unit and machine
+        print(f"warning: {path}:{first['line']}: unit \"{t}\" should be spelled \"{CANONICAL_UNITS[t]}\" ({n} parameter(s), first {first['id']}) (UX10)", file=sys.stderr)
 
 
 def cs_string(s):
@@ -431,6 +466,7 @@ def write_manifest(folder, spec, rel):
 def generate(folder):
     path = os.path.join(folder, 'Params.def')
     spec = parse(path)
+    lint_units(os.path.relpath(path, os.path.join(os.path.dirname(__file__), '..')).replace('\\', '/'), spec)
     ns, cls = spec['namespace'], spec['class']
     params = spec['params']
     rel = os.path.relpath(path, os.path.join(os.path.dirname(__file__), '..')).replace('\\', '/')

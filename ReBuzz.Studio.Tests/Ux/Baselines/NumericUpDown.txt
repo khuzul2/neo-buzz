@@ -1,0 +1,2 @@
+# Files that still use Avalonia's NumericUpDown (UX3, #246). The tracker keeps its stock spinners until UX20. One repo-relative path per line.
+ModernPatternEditor/Avalonia/ClipEditorView.cs
