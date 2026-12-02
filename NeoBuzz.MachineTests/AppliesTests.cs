@@ -98,6 +98,16 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void TheRulesSayWhenInWordsForTheTooltip()
+        {
+            Assert.That(ParamRules.When(P.Slope), Is.EqualTo("Applies when Type is SVF LP, SVF BP, SVF HP or SVF Notch"));
+            Assert.That(ParamRules.When(P.Voice), Is.EqualTo("Applies when Type is Vowel"));
+            Assert.That(ParamRules.When(P.LfoRate), Is.EqualTo("Applies when LFO sync is Free"));
+            Assert.That(ParamRules.When(P.LfoFeel), Is.EqualTo("Applies when LFO sync is not Free"));
+            Assert.That(ParamRules.When(P.Cutoff), Is.Null, "a parameter with no rule says nothing");
+        }
+
+        [Test]
         public void LabelsAreForTheEditorOnlyTheNamesStay()
         {
             var labels = new Dictionary<int, string>

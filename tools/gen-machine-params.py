@@ -282,6 +282,7 @@ def resolve_rules(path, spec):
                 else:
                     sys.exit(f"{path}:{c['line']}: when {c['param']} in {v}: not a value of {c['param']}"
                              + (f" ({', '.join(names)})" if names else f" (raw {ref['min']} to {ref['max']})"))
+            said_raws = sorted(raws)
             if c['not']:
                 raws = set(range(ref['min'], ref['max'] + 1)) - raws
                 if not raws:
@@ -293,6 +294,12 @@ def resolve_rules(path, spec):
                 else:
                     ranges.append([r, r])
             p['applies'].append((ref['id'], [tuple(x) for x in ranges]))
+            shown = [(names[r - ref['min']] if names is not None else str(r)) for r in said_raws]
+            if c['not']:
+                said = 'is not ' + (shown[0] if len(shown) == 1 else ', '.join(shown[:-1]) + ' or ' + shown[-1])
+            else:
+                said = 'is ' + (shown[0] if len(shown) == 1 else ', '.join(shown[:-1]) + ' or ' + shown[-1])
+            p.setdefault('applies_text', []).append(f"{ref['name']} {said}")
 
 
 def rules_class(spec):
@@ -316,6 +323,12 @@ def rules_class(spec):
             exprs.append(alts[0] if len(alts) == 1 else '(' + ' || '.join(alts) + ')')
         out += [f"                    return {' && '.join(exprs)};", '                }']
     out += ['                default:', '                    return true;', '            }', '        }', '',
+            '        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>',
+            '        public static string When(int param)', '        {', '            switch (param)', '            {']
+    for p in params:
+        if p.get('applies_text'):
+            out.append(f"                case P.{p['id']}: return {cs_string('Applies when ' + ' and '.join(p['applies_text']))};")
+    out += ['                default: return null;', '            }', '        }', '',
             '        /// <summary>The label an editor puts on a parameter\'s control (null: the parameter\'s name).</summary>',
             '        public static string Label(int param)', '        {', '            switch (param)', '            {']
     for p in params:

@@ -1543,24 +1543,34 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void NeoFiltersSlopeIsDimmedAndLeftAloneWhereTheTypeHasNone()
+        public void NeoFiltersSlopeIsDimmedButEditableWhereTheTypeHasNone()
         {
             // UX13: Params.def's `when` line says Slope applies in the state-variable low-pass, band-pass, high-pass and notch. In the ladder,
-            // the peak and the Vowel type it is dimmed (Tokens.DimmedOpacity) and takes no pointer, and it is lit again in the others.
+            // the peak and the Vowel type it is dimmed (Tokens.DimmedOpacity) but stays editable: it keeps its pointer, a value set there is
+            // kept across Type changes, and its tooltip says when it applies.
             var filter = Add("Neo Filter", "Slope Filter", 0, 0);
             try
             {
                 var window = OpenEditor(filter);
                 var slope = Find(window, "ParamChoice", "Slope");
                 var type = Global(filter, "Type");
+                var slopeParam = Global(filter, "Slope");
+                Assert.That(Avalonia.Controls.ToolTip.GetTip(slope) as string, Does.Contain("Applies when Type is SVF LP, SVF BP, SVF HP or SVF Notch"), "its tooltip says when it applies");
                 // Type: Ladder 24, Ladder 12, SVF LP, SVF BP, SVF HP, SVF Notch, SVF Peak, Vowel.
                 foreach (var (raw, has) in new[] { (0, false), (2, true), (6, false), (3, true), (7, false), (1, false), (5, true), (4, true) })
                 {
                     type.SetValue(0, raw);
                     UiTick(window);
                     Assert.That(slope.Opacity, Is.EqualTo(has ? 1 : NeoBuzz.Editor.Tokens.DimmedOpacity).Within(1e-6), $"type {raw}: Slope is " + (has ? "lit" : "dimmed"));
-                    Assert.That(slope.IsHitTestVisible, Is.EqualTo(has), $"type {raw}: Slope " + (has ? "takes the pointer" : "is left alone"));
+                    Assert.That(slope.IsHitTestVisible, Is.True, $"type {raw}: Slope keeps its pointer");
                 }
+                // Set in a type that has none, then switch: the value is still there.
+                type.SetValue(0, 0);
+                UiTick(window);
+                slopeParam.SetValue(0, 1);
+                type.SetValue(0, 2);
+                UiTick(window);
+                Assert.That(slopeParam.GetValue(0), Is.EqualTo(1), "a Slope set while dimmed is kept");
             }
             finally { Core.UiHost.CloseWindows(filter); Remove(filter); }
         }

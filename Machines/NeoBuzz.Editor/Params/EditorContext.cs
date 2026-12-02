@@ -121,15 +121,17 @@ namespace NeoBuzz.Editor
         // ---- Params.def's `when` and `label` lines (UX13): what the machine's generated ParamRules says.
         Func<int, Func<int, int>, bool> appliesRule;
         Func<int, string> labelRule;
+        Func<int, string> whenRule;
 
         /// <summary>
-        /// Gives the context the machine's rules (<c>ctx.UseRules(ParamRules.Applies, ParamRules.Label)</c>): when a parameter applies
+        /// Gives the context the machine's rules (<c>ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When)</c>): when a parameter applies
         /// and the label its control wears. Controls built after this ask <see cref="Applies"/> and <see cref="LabelOf"/>.
         /// </summary>
-        public void UseRules(Func<int, Func<int, int>, bool> applies, Func<int, string> label = null)
+        public void UseRules(Func<int, Func<int, int>, bool> applies, Func<int, string> label = null, Func<int, string> when = null)
         {
             appliesRule = applies;
             labelRule = label;
+            whenRule = when;
         }
 
         /// <summary>True when the machine has "applies when" rules (controls dim only then).</summary>
@@ -137,6 +139,9 @@ namespace NeoBuzz.Editor
 
         /// <summary>Whether a parameter does anything with the others as they are now (true without rules).</summary>
         public bool Applies(int index) => appliesRule == null || appliesRule(index, Raw);
+
+        /// <summary>When a parameter applies, in words ("Applies when Type is SVF LP"); null when always. The control's tooltip says it.</summary>
+        public string WhenOf(int index) => whenRule?.Invoke(index);
 
         /// <summary>The label a control for a parameter wears: Params.def's `label` line, else the parameter's name.</summary>
         public string LabelOf(int index) => labelRule?.Invoke(index) ?? Table[index].Name;

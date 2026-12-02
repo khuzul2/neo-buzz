@@ -75,7 +75,7 @@ namespace ReBuzz.Studio.Tests
                 m.GetPreset("Sweep — Ladder Low-Pass (1 Bar)").Apply(m, true);
                 var editor = OpenFilter(m);
                 CheckLit(editor, slope: false, vowel: false);
-                Shot(editor, "829-editor-neo-filter-vowel-dimmed", "Neo Filter's editor in a ladder type (EXT1, UX13): Slope, which the ladder does not have, and the Vowel controls are dimmed and do not take the pointer; the response, the filter's knobs on one row, the envelope, the LFO and Output are live.", "Neo Filter: Type = Ladder 24 or Ladder 12, then its editor.");
+                Shot(editor, "829-editor-neo-filter-vowel-dimmed", "Neo Filter's editor in a ladder type (EXT1, UX13): Slope, which the ladder does not have, and the Vowel controls are dimmed (and still editable); the response, the filter's knobs on one row, the envelope, the LFO and Output are live.", "Neo Filter: Type = Ladder 24 or Ladder 12, then its editor.");
                 Core.UiHost.CloseWindows(m);
             });
             Try("830-editor-neo-filter-state-variable", () =>
@@ -111,7 +111,7 @@ namespace ReBuzz.Studio.Tests
             return editor!;
         }
 
-        /// <summary>The dimmed face is drawn (UX13): Slope and the Vowel controls are lit or dimmed (Tokens.DimmedOpacity) as the type's `when` lines say.</summary>
+        /// <summary>The dimmed face is drawn (UX13): Slope and the Vowel controls are lit or dimmed (Tokens.DimmedOpacity) as the type's `when` lines say, and stay editable.</summary>
         static void CheckLit(Window editor, bool slope, bool vowel)
         {
             Control Find(string kind, string name) => editor.GetVisualDescendants().OfType<Control>()
@@ -119,7 +119,7 @@ namespace ReBuzz.Studio.Tests
             void Expect(Control c, bool lit, string what)
             {
                 Assert.That(c.Opacity, Is.EqualTo(lit ? 1.0 : 0.7).Within(1e-6), what + (lit ? " is lit" : " is dimmed"));
-                Assert.That(c.IsHitTestVisible, Is.EqualTo(lit), what + (lit ? " takes the pointer" : " is left alone"));
+                Assert.That(c.IsHitTestVisible, Is.True, what + " keeps its pointer, lit or dimmed");
             }
             Expect(Find("ParamChoice", "Slope"), slope, "Slope");
             Expect(Find("ParamChoice", "Voice"), vowel, "Voice");

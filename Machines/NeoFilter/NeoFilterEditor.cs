@@ -4,7 +4,7 @@
 // runs (FilterDesign, the same function): the curve at the knobs' setting, and over it the curve where
 // the envelope and the LFO have moved the cutoff now, each channel's, with a handle on the cutoff to
 // drag (across: cutoff, up: resonance; the wheel: resonance). The Vowel type (EXT1) draws the three formants' response the same way, and
-// its controls (Vowel, Voice, Vowel mod and a picture of where the vowel stands) are dimmed and left alone in the other types, as is Slope where the type has none: Params.def says when each applies (`when`, machines.md §3). The editor lays out in Layout.Rows; the graphs draw
+// its controls (Vowel, Voice, Vowel mod and a picture of where the vowel stands) are dimmed (still editable, the tooltip says when they apply) in the other types, as is Slope where the type has none: Params.def says when each applies (`when`, machines.md §3). The editor lays out in Layout.Rows; the graphs draw
 // on the kit's canvas (INeoCanvas), so the studio's Avalonia flavour draws the same.
 
 using System;
@@ -33,7 +33,7 @@ namespace NeoBuzz.Filter
         internal override UIElement BuildBody(EditorContext ctx)
         {
             // Params.def's `when` and `label` lines (UX13): Slope and the Vowel controls dim where they do nothing, and the labels lose their prefixes.
-            ctx.UseRules(ParamRules.Applies, ParamRules.Label);
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoFilterMachine;
             var graph = new ResponseGraph(-42, 24, 6);
             var handle = new BandHandleInput(graph, new CutoffHandle(ctx));
@@ -77,7 +77,7 @@ namespace NeoBuzz.Filter
                 ToolTip = "The vowel: A, E, I, O, U along the line, and where each channel's vowel is now (left, and right in blue)",
             };
             ctx.Changed += vowelPicture.InvalidateVisual;
-            // Only the Vowel type uses these: each control (and the picture) follows its `when` line, dimmed and left alone in the other types.
+            // Only the Vowel type uses these: each control (and the picture) follows its `when` line, dimmed, still editable, in the other types.
             AppliesDim.Follow(vowelPicture, ctx, P.Vowel);
             var vowel = Layout.Column(
                 new ParamChoice(ctx, P.Voice, cellWidth: 58),

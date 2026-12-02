@@ -113,6 +113,21 @@ namespace NeoBuzz.Filter
             }
         }
 
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Slope: return "Applies when Type is SVF LP, SVF BP, SVF HP or SVF Notch";
+                case P.LfoRate: return "Applies when LFO sync is Free";
+                case P.Vowel: return "Applies when Type is Vowel";
+                case P.Voice: return "Applies when Type is Vowel";
+                case P.VowelMod: return "Applies when Type is Vowel";
+                case P.LfoFeel: return "Applies when LFO sync is not Free";
+                default: return null;
+            }
+        }
+
         /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
         public static string Label(int param)
         {

@@ -139,8 +139,8 @@ namespace NeoBuzz.Editor
     }
     /// <summary>
     /// "Applies when" (UX13, Params.def's `when` lines): a control for a parameter that does nothing with the others as they are
-    /// draws its dimmed face (<see cref="Tokens.DimmedOpacity"/>) and takes no pointer, as the Vowel section always did; it is lit
-    /// again when the parameter applies. A machine without rules (<see cref="EditorContext.HasRules"/>) is left alone.
+    /// draws its dimmed face (<see cref="Tokens.DimmedOpacity"/>) and stays editable (it keeps its pointer and tooltip: a value set now is stored either way), and its
+    /// tooltip says when it applies; it is lit again when the parameter applies. A machine without rules (<see cref="EditorContext.HasRules"/>) is left alone.
     /// </summary>
     internal static class AppliesDim
     {
@@ -148,6 +148,11 @@ namespace NeoBuzz.Editor
         public static void Follow(Control control, EditorContext ctx, int index)
         {
             if (!ctx.HasRules) return;
+            if (ctx.WhenOf(index) is { } when)
+            {
+                var tip = Avalonia.Controls.ToolTip.GetTip(control) as string;
+                Avalonia.Controls.ToolTip.SetTip(control, string.IsNullOrEmpty(tip) ? when : tip + "\n" + when);
+            }
             bool? shown = null;
             void Show()
             {
@@ -160,11 +165,10 @@ namespace NeoBuzz.Editor
             Show();
         }
 
-        /// <summary>Draws a control lit (it applies) or dimmed and left alone.</summary>
+        /// <summary>Draws a control lit (it applies) or dimmed; the pointer is never taken away.</summary>
         public static void Apply(Control control, bool applies)
         {
             control.Opacity = applies ? 1 : Tokens.DimmedOpacity;
-            control.IsHitTestVisible = applies;
         }
     }
 }
