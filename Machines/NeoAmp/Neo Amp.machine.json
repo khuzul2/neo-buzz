@@ -892,7 +892,7 @@
    "a": 3.0,
    "b": 40.0,
    "unit": "kHz",
-   "description": "Tube preamp: the band limit of the first stage from its grid stopper and Miller capacitance, as the -3 dB corner at the core rate, 3 to 40 kHz",
+   "description": "Tube preamp: the band limit of the first stage from its grid stopper and Miller capacitance, as the −3 dB corner at the core rate, 3 to 40 kHz",
    "how": "Sets the corner of the first stage's input low-pass (the grid stopper against the grid's capacitance, Miller effect included); later stages keep the voicing's own ratios.",
    "sound": "Low values are smooth, high values are open and fizzy when the stages clip."
   },
