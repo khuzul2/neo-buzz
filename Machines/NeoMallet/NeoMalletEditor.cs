@@ -66,11 +66,11 @@ namespace NeoBuzz.Mallet
             void ShowResonator()
             {
                 bool on = ctx.Raw(P.Source) == 1;
-                resonatorKnobs.Opacity = on ? 1 : 0.38;
+                resonatorKnobs.Opacity = on ? 1 : Tokens.DimmedOpacity;
                 resonatorKnobs.IsHitTestVisible = on;
                 foreach (var knob in new UIElement[] { strikeTop.Children[0], strikeBottom.Children[0], strikeBottom.Children[1] })
                 {
-                    knob.Opacity = on ? 0.38 : 1;
+                    knob.Opacity = on ? Tokens.DimmedOpacity : 1;
                     knob.IsHitTestVisible = !on;
                 }
             }
