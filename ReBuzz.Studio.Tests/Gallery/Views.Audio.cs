@@ -775,7 +775,7 @@ namespace ReBuzz.Studio.Tests
                     Settle();
                     w.Selected = 9;
                     Settle();
-                    Shot(w, "495-samples-view", "The Samples view (P5b): the song's wavetable with slots in hex as Buzz shows them (01 … C8) and their names; the chosen wave's name, length, rate, root note, loop points, waveform with the loop shaded, and Replace, Clear, Play.", "View ▸ Samples; drag an audio file into the window to load it.");
+                    Shot(w, "495-samples-view", "The Samples view (P5b): the song's wavetable with slots numbered in decimal (1 … 200; a Hex box switches to 01 … C8) and their names; the chosen wave's name, length, rate, root note, loop points, waveform with the loop shaded, and Replace, Clear, Play.", "View ▸ Samples; drag an audio file into the window to load it.");
                     w.Close();
                     for (int n = 0; n < 10; n++) if (Core.SongCore.Wavetable.Waves[n] != null) Core.SongCore.Wavetable.LoadWave(n, null, null, false);
                 }

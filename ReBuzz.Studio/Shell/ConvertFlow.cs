@@ -133,7 +133,7 @@ namespace ReBuzz.Studio.Shell
             readonly ComboBox sensitivity = Choice("Normal", "More notes", "Fewer notes");
             readonly CheckBox bends = new CheckBox { Content = "Pitch bends (a slide or vibrato stays one note)" };
             readonly ComboBox quantize = Choice("Off", "1/4", "1/8", "1/16", "1/32");
-            readonly ComboBox strength = Choice("100 %", "75 %", "50 %", "25 %");
+            readonly ComboBox strength = Choice("100%", "75%", "50%", "25%");
             readonly TextBlock status = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 420, Foreground = StudioTokens.TextSecondaryBrush };
             readonly Button go = StudioDialog.Primary("Convert");
             readonly Button cancel = StudioDialog.Secondary();
