@@ -304,6 +304,7 @@ namespace ReBuzz.Studio.Views.Machines
             armTimer.Tick += OnArmTick;
             armTimer.Start();
             Watch(core.SongCore);
+            if (!userView) FitToView();
             core.PropertyChanged += OnCoreChanged;
             StudioSelection.For(core).Changed += FollowSelection;
             FollowSelection(null);                  // shown again: on the selection the other views made meanwhile
@@ -372,6 +373,7 @@ namespace ReBuzz.Studio.Views.Machines
         void OnMachineAdded(IMachine m)
         {
             WatchMachine(m);
+            RefitAfterChange();
             Redraw();
             MachinesChanged?.Invoke();
         }
@@ -384,6 +386,7 @@ namespace ReBuzz.Studio.Views.Machines
             dragPositions.Remove(m);
             if (hover == m) hover = null;
             if (connectFrom == m || connectTo == m) EndDrag(commit: false);
+            RefitAfterChange();
             Redraw();
             MachinesChanged?.Invoke();
         }
@@ -611,20 +614,107 @@ namespace ReBuzz.Studio.Views.Machines
         #region Layout: canvas, zoom and scroll
 
         /// <summary>
-        /// The view's size changed: the canvas is twice the view and scrolls to its middle, as
-        /// MachineView.UpdateCanvasSize does.
+        /// The view's size changed: the canvas is twice the view (at least <see cref="CanvasMap.MinViewWidth"/> by <see cref="CanvasMap.MinViewHeight"/>),
+        /// and the view shows the whole song again (<see cref="FitToView"/>) unless the person zoomed or scrolled, then it keeps what was in the middle.
         /// </summary>
         protected override void OnSizeChanged(SizeChangedEventArgs e)
         {
             base.OnSizeChanged(e);
             var size = e.NewSize;
             if (size.Width <= 0 || size.Height <= 0) return;
-            map = new CanvasMap(size.Width * CanvasMap.CanvasSize, size.Height * CanvasMap.CanvasSize);
-            ScrollTo(new Vector(Extent.Width / 2 - size.Width / 2, Extent.Height / 2 - size.Height / 2));
+            var middle = map.PositionAt(ToLogical(new Point(e.PreviousSize.Width / 2, e.PreviousSize.Height / 2)));
+            map = CanvasMap.ForView(size);
+            if (!userView) FitToView();
+            else
+            {
+                var at = map.PointAt(middle.X, middle.Y);
+                ScrollToKeepingView(new Vector(at.X * Zoom - size.Width / 2, at.Y * Zoom - size.Height / 2));
+            }
+        }
+
+        // ---- fit to view (UX22, A-016) -----------------------------------------------------------------------------------------------
+
+        /// <summary>The space kept clear round the machines when the view fits them, in view pixels.</summary>
+        public const double FitMargin = 24;
+
+        bool userView;          // the person zoomed or scrolled: a resize keeps their view
+        bool fitting;           // FitToView is moving the view itself
+
+        /// <summary>Every box on the canvas (machines, folded groups, open groups' hulls), in canvas pixels (unzoomed), or null for none.</summary>
+        public Rect? ContentBounds()
+        {
+            Rect? all = null;
+            void Add(Rect r) => all = all == null ? r : all.Value.Union(r);
+            foreach (var m in Machines)
+                if (!IsFolded(m)) Add(BoxOf(m));
+            var groups = song?.MachineGroups;
+            if (groups != null)
+                foreach (var g in groups.ToList())
+                {
+                    if (g.IsGrouped) Add(FoldedBoxOf(g));
+                    else if (FrameOf(g) is Rect frame) Add(frame);
+                }
+            return all;
+        }
+
+        /// <summary>
+        /// Shows the whole song: the zoom (never more than 1) at which the content and a <see cref="FitMargin"/> all round fit the view, and the
+        /// scroll that puts it there. Where the content fits with the canvas as it is centred (position 0 in the middle), that stays the scroll.
+        /// Done on open and on resize; a zoom or scroll by the person ends it until they ask again (a middle double click).
+        /// </summary>
+        public void FitToView()
+        {
+            userView = false;
+            var view = Bounds.Size;
+            if (view.Width <= 0 || view.Height <= 0) return;
+            fitting = true;
+            try
+            {
+                var content = ContentBounds() ?? new Rect(map.Width / 2 - CanvasMap.BoxWidth / 2, map.Height / 2 - CanvasMap.BoxHeight / 2, CanvasMap.BoxWidth, CanvasMap.BoxHeight);
+                double room = view.Width - 2 * FitMargin, roomY = view.Height - 2 * FitMargin;
+                int level = 0;
+                while (level > -ZoomLevels && (content.Width * Math.Pow(2.0, level / (double)ZoomLevels) > room || content.Height * Math.Pow(2.0, level / (double)ZoomLevels) > roomY))
+                    level--;
+                zoomLevel = level;
+                double z = Zoom;
+                var centred = new Vector(Extent.Width / 2 - view.Width / 2, Extent.Height / 2 - view.Height / 2);
+                var shown = new Rect(content.X * z - centred.X, content.Y * z - centred.Y, content.Width * z, content.Height * z);
+                bool inside = shown.X >= FitMargin - 1 && shown.Y >= FitMargin - 1 && shown.Right <= view.Width - FitMargin + 1 && shown.Bottom <= view.Height - FitMargin + 1;
+                ScrollToKeepingView(inside ? centred : new Vector(content.Center.X * z - view.Width / 2, content.Center.Y * z - view.Height / 2));
+            }
+            finally
+            {
+                fitting = false;
+            }
+        }
+
+        /// <summary>Whether the content is all in the view now, a margin clear of its edges.</summary>
+        bool ContentFits()
+        {
+            if (ContentBounds() is not Rect c) return true;
+            var v = Bounds.Size;
+            var shown = new Rect(ToView(c.TopLeft), ToView(c.BottomRight));
+            return shown.X >= FitMargin - 1 && shown.Y >= FitMargin - 1 && shown.Right <= v.Width - FitMargin + 1 && shown.Bottom <= v.Height - FitMargin + 1;
+        }
+
+        /// <summary>A machine came or went: until the person zooms or scrolls, the view follows (a song opening, a new song, a machine put far out).</summary>
+        void RefitAfterChange()
+        {
+            if (!userView && Bounds.Width > 0 && (zoomLevel < 0 || !ContentFits())) FitToView();
+        }
+
+        /// <summary>The scroll offset, without that counting as the person's own (FitToView and a resize use it).</summary>
+        void ScrollToKeepingView(Vector to)
+        {
+            bool was = fitting;
+            fitting = true;
+            try { ScrollTo(to); }
+            finally { fitting = was; }
         }
 
         public void ScrollTo(Vector to)
         {
+            if (!fitting) userView = true;
             double maxX = Math.Max(0, Extent.Width - Bounds.Width), maxY = Math.Max(0, Extent.Height - Bounds.Height);
             offset = new Vector(Math.Clamp(Math.Round(to.X), 0, maxX), Math.Clamp(Math.Round(to.Y), 0, maxY));
             InvalidateVisual();
@@ -1415,7 +1505,7 @@ namespace ReBuzz.Studio.Views.Machines
             {
                 if (machine != null) BeginConnect(machine, p, e);
                 else if (wire != null) MachineEdits.Disconnect(core, wire);       // middle click on an arrow
-                else if (e.ClickCount == 2) SetZoom(0);                             // Zoomer: middle double click resets
+                else if (e.ClickCount == 2) FitToView();                           // Zoomer: middle double click resets (fork: to the whole song, UX22)
                 else BeginPan(view, e);
                 return;
             }

@@ -379,6 +379,113 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
+        /// <summary>The main window of this size on the demo song, the machine view showing.</summary>
+        static (MainWindow Window, MachineView View) OpenDemo(double width, double height)
+        {
+            Dialogs.Responder = (m, c, b) => UserAnswer.No;
+            SongFiles.New().Wait();
+            ReBuzz.Gallery.GallerySong.Build(Core);
+            var window = new MainWindow(Studio.Host) { Width = width, Height = height };
+            window.Show();
+            window.ShowView("Machines");
+            Settle();
+            window.UpdateLayout();
+            Settle();
+            return (window, window.Tabs.Items.Cast<TabItem>().Select(t => t.Content).OfType<MachineView>().First());
+        }
+
+        /// <summary>UX22 (A-016): every box of the demo song is whole in the view, a margin clear of its edges, and none is on another.</summary>
+        static void AssertAllBoxesShown(MachineView view, string what)
+        {
+            var canvas = view.Canvas;
+            var size = canvas.Bounds.Size;
+            Assert.That(size.Width, Is.GreaterThan(300), what + ": the canvas has a size");
+            var machines = Core.SongCore.Machines.ToList();
+            Assert.That(machines.Count, Is.GreaterThanOrEqualTo(11), what + ": the demo song's machines");
+            var inside = new Rect(0, 0, size.Width, size.Height).Deflate(MachineCanvas.FitMargin - 1);
+            foreach (var m in machines)
+            {
+                var box = canvas.BoxOf(m);
+                var shown = new Rect(canvas.ToView(box.TopLeft), canvas.ToView(box.BottomRight));
+                Assert.That(inside.Contains(shown.TopLeft) && inside.Contains(shown.BottomRight), Is.True,
+                    $"{what}: {m.Name} at {shown} is inside the {size.Width}×{size.Height} view");
+            }
+            foreach (var a in machines)
+                foreach (var b in machines)
+                    if (a != b && string.CompareOrdinal(a.Name, b.Name) < 0)
+                        Assert.That(canvas.BoxOf(a).Intersects(canvas.BoxOf(b)), Is.False, $"{what}: {a.Name} and {b.Name} don't overlap");
+        }
+
+        [AvaloniaTest]
+        public void TheDemoSongFitsTheViewAt1440x900AndAt1024x768WithNoBoxOnAnother()
+        {
+            foreach (var (w, h) in new[] { (1440.0, 900.0), (1024.0, 768.0) })
+            {
+                var (window, view) = OpenDemo(w, h);
+                try
+                {
+                    AssertAllBoxesShown(view, $"{w}×{h}");
+                    Assert.That(view.Canvas.ZoomLevel, Is.LessThanOrEqualTo(0), "fitting never zooms in");
+                    Studio.Screenshot(window, $"machines-ux22-fit-{w}x{h}");
+
+                    // A resize shows the whole song again (until the person zooms or scrolls).
+                    window.Width = w + 160;
+                    window.Height = h - 60;
+                    Settle();
+                    window.UpdateLayout();
+                    Settle();
+                    AssertAllBoxesShown(view, $"{w}×{h} resized");
+                }
+                finally
+                {
+                    Close(window);
+                }
+            }
+        }
+
+        [AvaloniaTest]
+        public void NoBoxIsPastTheEdgeOfTheCanvasAndAZoomedViewIsKeptOnAResize()
+        {
+            var (window, view) = OpenEmpty();
+            try
+            {
+                var canvas = view.Canvas;
+                // A position at the far end of the song's area: the box is whole and inside the extent.
+                Core.SongCore.CreateMachine("Neo Poly", null, "Far", null, null, null, -1, 2f, 2f);
+                Core.SongCore.CreateMachine("Neo Verb", null, "Near", null, null, null, -1, -2f, -2f);
+                Settle();
+                foreach (var m in Core.SongCore.Machines)
+                {
+                    var box = canvas.BoxOf(m);
+                    Assert.That(box.X >= 0 && box.Y >= 0 && box.Right <= canvas.Map.Width && box.Bottom <= canvas.Map.Height, Is.True, $"{m.Name} {box} is on the canvas {canvas.Map.Width}×{canvas.Map.Height}");
+                }
+
+                // The person's own zoom is kept when the window changes size; a middle double click shows the song again.
+                canvas.SetZoom(3);
+                window.Width = 1100;
+                Settle();
+                window.UpdateLayout();
+                Settle();
+                Assert.That(canvas.ZoomLevel, Is.EqualTo(3), "a resize keeps the person's zoom");
+                // Boxes far out (two corners of the song's area) can't all be shown in a view: the fit zooms out as far as it goes.
+                canvas.FitToView();
+                Assert.That(canvas.ZoomLevel, Is.EqualTo(-MachineCanvas.ZoomLevels), "the fit zooms out at most to the slider's end");
+                MachineEdits.Delete(Core, new[] { Machine("Far"), Machine("Near") });
+                Settle();
+                Assert.That(canvas.ZoomLevel, Is.EqualTo(0), "with them gone the view shows the song at zoom 0 again");
+                var inside = new Rect(canvas.Bounds.Size).Deflate(MachineCanvas.FitMargin - 1);
+                foreach (var m in Core.SongCore.Machines)
+                {
+                    var box = canvas.BoxOf(m);
+                    Assert.That(inside.Contains(canvas.ToView(box.TopLeft)) && inside.Contains(canvas.ToView(box.BottomRight)), Is.True, $"{m.Name} is shown after the fit");
+                }
+            }
+            finally
+            {
+                Close(window);
+            }
+        }
+
         [AvaloniaTest]
         public void ADoubleClickOpensTheGuiAndTheMenuOpensTheParameters()
         {
@@ -437,15 +544,16 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 Assert.That(Graph(), Is.EqualTo("Drive; FM6; Master; Poly; Verb; Drive→Master; FM6→Verb; Poly→Drive; Verb→Master"));
 
-                // At zoom 0, scrolled to the middle, a position -1..1 spans the view (MachineCanvas): the
-                // box's centre is at half the view plus the position times half the view.
-                var size = view.Canvas.Bounds.Size;
+                // The view shows the whole song (UX22), laid out as MachineCanvas does: the canvas is twice the view (at least
+                // MinViewWidth by MinViewHeight), a position -1..1 spans that view, and the box's centre is where the map puts it.
+                var map = view.Canvas.Map;
                 foreach (var m in Core.SongCore.Machines)
                 {
                     var (x, y) = byGear.TryGetValue(m.DLL.Name, out var s) ? (s.X, s.Y) : (0f, 0f);
                     Assert.That(m.Position, Is.EqualTo(System.Tuple.Create(x, y)), $"{m.Name} kept its position");
-                    var expected = new Point(size.Width / 2 + x * size.Width / 2, size.Height / 2 + y * size.Height / 2);
+                    var expected = view.Canvas.ToView(map.PointAt(x, y));
                     Near(view.Canvas.ToView(view.Canvas.BoxOf(m).Center), expected, m.Name);
+                    Assert.That(new Rect(view.Canvas.Bounds.Size).Contains(expected), Is.True, $"{m.Name} is in the view at {expected}");
                     // And it is there to click.
                     Click(window, view.Canvas.TranslatePoint(expected, window)!.Value);
                     Assert.That(view.Canvas.Selection, Is.EquivalentTo(new[] { m }), $"a click at {m.Name}'s stored position selects it");
@@ -497,7 +605,10 @@ namespace ReBuzz.Studio.Tests
                 window.MouseWheel(at, new Vector(0, -1));
                 Settle();
                 Assert.That(canvas.Offset, Is.EqualTo(o + new Vector(0, 50)));
-                var empty = view.Canvas.TranslatePoint(new Point(40, 40), window)!.Value;
+                // A spot with no machine under it (the canvas is laid out at least 1200×700, so the corner may hold one).
+                var emptyAt = new[] { new Point(60, 60), new Point(canvas.Bounds.Width - 90, 60), new Point(60, canvas.Bounds.Height - 90), new Point(canvas.Bounds.Width - 90, canvas.Bounds.Height - 90) }
+                    .First(v => new[] { v, v + new Vector(30, 20), v + new Vector(-30, -20) }.All(q => canvas.MachineAt(canvas.ToLogical(q)) == null && canvas.WireAt(canvas.ToLogical(q)) == null));
+                var empty = view.Canvas.TranslatePoint(emptyAt, window)!.Value;
                 o = canvas.Offset;
                 Drag(window, empty, empty + new Vector(30, 20), MouseButton.Middle);
                 Assert.That(canvas.Offset, Is.EqualTo(o - new Vector(30, 20)));
@@ -543,7 +654,7 @@ namespace ReBuzz.Studio.Tests
 
                 // A rubber band selects what it touches; dragging one selected machine moves them all, in one undo step.
                 var master = Machine("Master");
-                var corner = view.PointOf(-0.9, -0.9, window);
+                var corner = view.PointOf(-0.7, -0.7, window);
                 Drag(window, corner, view.PointOf(0.1, 0.1, window), screenshotOnTheWay: "machines-16-rubber-band");
                 Assert.That(view.Canvas.Selection, Is.EquivalentTo(new[] { poly, verb, master }));
                 var polyAt = poly.Position;
