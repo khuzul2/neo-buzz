@@ -55,7 +55,7 @@ O1Oct       "O1 octave"     0 6    3    int -3 oct signed               | Octave
 O1Semi      "O1 semi"       0 24   12   int -12 st signed               | Semitones
     how Transposes oscillator 1 by up to 12 semitones either way.
     sound Use it to stack intervals such as a fifth for a bigger, chordal tone.
-O1Fine      "O1 fine"       0 1000 500  lin -50 50 ct 0                 | Fine tune
+O1Fine      "O1 fine"       0 1000 500  lin -50 50 cents 0                 | Fine tune
     how Detunes oscillator 1 by up to 50 cents either way.
     sound A few cents of detune against the other oscillators gives a slow, warm beating.
 O1Level     "O1 level"      0 1000 1000 pct                             | Level into the filter
@@ -75,7 +75,7 @@ O2Oct       "O2 octave"     0 6    3    int -3 oct signed               | Octave
 O2Semi      "O2 semi"       0 24   12   int -12 st signed               | Semitones
     how Transposes oscillator 2 by up to 12 semitones either way.
     sound Use it to stack intervals such as a fifth for a bigger, chordal tone.
-O2Fine      "O2 fine"       0 1000 540  lin -50 50 ct 0                 | Fine tune
+O2Fine      "O2 fine"       0 1000 540  lin -50 50 cents 0                 | Fine tune
     how Detunes oscillator 2 by up to 50 cents either way.
     sound A few cents of detune against the other oscillators gives a slow, warm beating.
 O2Level     "O2 level"      0 1000 0    pct                             | Level into the filter
@@ -98,7 +98,7 @@ O3Oct       "O3 octave"     0 6    2    int -3 oct signed               | Octave
 O3Semi      "O3 semi"       0 24   12   int -12 st signed               | Semitones
     how Transposes oscillator 3 by up to 12 semitones either way.
     sound Use it to stack intervals such as a fifth for a bigger, chordal tone.
-O3Fine      "O3 fine"       0 1000 500  lin -50 50 ct 0                 | Fine tune
+O3Fine      "O3 fine"       0 1000 500  lin -50 50 cents 0                 | Fine tune
     how Detunes oscillator 3 by up to 50 cents either way.
     sound A few cents of detune against the other oscillators gives a slow, warm beating.
 O3Level     "O3 level"      0 1000 0    pct                             | Level into the filter

@@ -71,8 +71,8 @@ KINDS = {
 }
 
 
-# One spelling for each unit (UX10, ValueFormat.Unit): the readouts show the canonical one whatever Params.def says; the lint
-# below warns about the others so the files get fixed one day. A warning only, for now.
+# One spelling for each unit (UX10, ValueFormat.Unit): the readouts show the canonical one whatever Params.def says, and the lint
+# below fails the generator (and --check, so CI) for any other, so the files, the tables and the manifests agree (UX13).
 CANONICAL_UNITS = {
     'ct': 'cents', 'Ct': 'cents', 'cent': 'cents', 'Cents': 'cents',
     'deg': '°', 'degree': '°', 'degrees': '°',
@@ -86,7 +86,7 @@ CANONICAL_UNITS = {
 
 
 def lint_units(path, spec):
-    """Warns (stderr, never fails) about a unit that is not spelled the one way: st, cents, deg as °, x as ×, dB."""
+    """Reports (stderr) a unit that is not spelled the one way (st, cents, deg as °, x as ×, dB) and makes the run fail."""
     seen = {}
     for p in spec['params'] + spec['tap_params']:
         args = p['args']
@@ -103,7 +103,8 @@ def lint_units(path, spec):
                 first, n = seen.get(t, (p, 0))
                 seen[t] = (first, n + 1)
     for t, (first, n) in seen.items():   # one line per unit and machine
-        print(f"warning: {path}:{first['line']}: unit \"{t}\" should be spelled \"{CANONICAL_UNITS[t]}\" ({n} parameter(s), first {first['id']}) (UX10)", file=sys.stderr)
+        print(f"error: {path}:{first['line']}: unit \"{t}\" must be spelled \"{CANONICAL_UNITS[t]}\" ({n} parameter(s), first {first['id']}) (UX10)", file=sys.stderr)
+        UNIT_ERRORS.append(path)
 
 
 def cs_string(s):
@@ -505,6 +506,7 @@ def gear_of(folder):
 
 CHECK = False          # --check: compare instead of writing
 STALE = []             # files --check found out of date
+UNIT_ERRORS = []       # Params.def files with a unit that is not spelled the one way
 
 
 def emit(out, text, what=''):
@@ -648,6 +650,8 @@ def main(argv):
                    if os.path.exists(os.path.join(mroot, d, 'Params.def'))]
     for folder in folders:
         generate(folder)
+    if UNIT_ERRORS:
+        sys.exit(f'{len(UNIT_ERRORS)} Params.def file(s) spell a unit another way than the canonical one (see above): fix the spelling and regenerate')
     if CHECK:
         if STALE:
             print('out of date (run python3 tools/gen-machine-params.py on its folder and commit the result):')

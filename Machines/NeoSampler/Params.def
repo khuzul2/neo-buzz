@@ -102,7 +102,7 @@ Z1Root    "Z1 root"      0 128 128  int 0 note             | Zone 1: the key tha
 Z1Tune    "Z1 tune"      0 96  48   int -48 st signed      | Zone 1: transposition
     how Transposes zone 1 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z1Fine    "Z1 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 1: fine tune, in 0.1 cent steps
+Z1Fine    "Z1 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 1: fine tune, in 0.1 cent steps
     how Detunes zone 1 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z1Level   "Z1 level"     0 600 480  db -48 12 inf          | Zone 1: level
@@ -161,7 +161,7 @@ Z2Root    "Z2 root"      0 128 128  int 0 note             | Zone 2: the key tha
 Z2Tune    "Z2 tune"      0 96  48   int -48 st signed      | Zone 2: transposition
     how Transposes zone 2 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z2Fine    "Z2 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 2: fine tune, in 0.1 cent steps
+Z2Fine    "Z2 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 2: fine tune, in 0.1 cent steps
     how Detunes zone 2 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z2Level   "Z2 level"     0 600 480  db -48 12 inf          | Zone 2: level
@@ -220,7 +220,7 @@ Z3Root    "Z3 root"      0 128 128  int 0 note             | Zone 3: the key tha
 Z3Tune    "Z3 tune"      0 96  48   int -48 st signed      | Zone 3: transposition
     how Transposes zone 3 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z3Fine    "Z3 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 3: fine tune, in 0.1 cent steps
+Z3Fine    "Z3 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 3: fine tune, in 0.1 cent steps
     how Detunes zone 3 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z3Level   "Z3 level"     0 600 480  db -48 12 inf          | Zone 3: level
@@ -279,7 +279,7 @@ Z4Root    "Z4 root"      0 128 128  int 0 note             | Zone 4: the key tha
 Z4Tune    "Z4 tune"      0 96  48   int -48 st signed      | Zone 4: transposition
     how Transposes zone 4 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z4Fine    "Z4 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 4: fine tune, in 0.1 cent steps
+Z4Fine    "Z4 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 4: fine tune, in 0.1 cent steps
     how Detunes zone 4 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z4Level   "Z4 level"     0 600 480  db -48 12 inf          | Zone 4: level
@@ -338,7 +338,7 @@ Z5Root    "Z5 root"      0 128 128  int 0 note             | Zone 5: the key tha
 Z5Tune    "Z5 tune"      0 96  48   int -48 st signed      | Zone 5: transposition
     how Transposes zone 5 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z5Fine    "Z5 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 5: fine tune, in 0.1 cent steps
+Z5Fine    "Z5 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 5: fine tune, in 0.1 cent steps
     how Detunes zone 5 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z5Level   "Z5 level"     0 600 480  db -48 12 inf          | Zone 5: level
@@ -397,7 +397,7 @@ Z6Root    "Z6 root"      0 128 128  int 0 note             | Zone 6: the key tha
 Z6Tune    "Z6 tune"      0 96  48   int -48 st signed      | Zone 6: transposition
     how Transposes zone 6 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z6Fine    "Z6 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 6: fine tune, in 0.1 cent steps
+Z6Fine    "Z6 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 6: fine tune, in 0.1 cent steps
     how Detunes zone 6 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z6Level   "Z6 level"     0 600 480  db -48 12 inf          | Zone 6: level
@@ -456,7 +456,7 @@ Z7Root    "Z7 root"      0 128 128  int 0 note             | Zone 7: the key tha
 Z7Tune    "Z7 tune"      0 96  48   int -48 st signed      | Zone 7: transposition
     how Transposes zone 7 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z7Fine    "Z7 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 7: fine tune, in 0.1 cent steps
+Z7Fine    "Z7 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 7: fine tune, in 0.1 cent steps
     how Detunes zone 7 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z7Level   "Z7 level"     0 600 480  db -48 12 inf          | Zone 7: level
@@ -515,7 +515,7 @@ Z8Root    "Z8 root"      0 128 128  int 0 note             | Zone 8: the key tha
 Z8Tune    "Z8 tune"      0 96  48   int -48 st signed      | Zone 8: transposition
     how Transposes zone 8 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z8Fine    "Z8 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 8: fine tune, in 0.1 cent steps
+Z8Fine    "Z8 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 8: fine tune, in 0.1 cent steps
     how Detunes zone 8 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z8Level   "Z8 level"     0 600 480  db -48 12 inf          | Zone 8: level
@@ -574,7 +574,7 @@ Z9Root    "Z9 root"      0 128 128  int 0 note             | Zone 9: the key tha
 Z9Tune    "Z9 tune"      0 96  48   int -48 st signed      | Zone 9: transposition
     how Transposes zone 9 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z9Fine    "Z9 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 9: fine tune, in 0.1 cent steps
+Z9Fine    "Z9 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 9: fine tune, in 0.1 cent steps
     how Detunes zone 9 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z9Level   "Z9 level"     0 600 480  db -48 12 inf          | Zone 9: level
@@ -633,7 +633,7 @@ Z10Root    "Z10 root"      0 128 128  int 0 note             | Zone 10: the key 
 Z10Tune    "Z10 tune"      0 96  48   int -48 st signed      | Zone 10: transposition
     how Transposes zone 10 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z10Fine    "Z10 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 10: fine tune, in 0.1 cent steps
+Z10Fine    "Z10 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 10: fine tune, in 0.1 cent steps
     how Detunes zone 10 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z10Level   "Z10 level"     0 600 480  db -48 12 inf          | Zone 10: level
@@ -692,7 +692,7 @@ Z11Root    "Z11 root"      0 128 128  int 0 note             | Zone 11: the key 
 Z11Tune    "Z11 tune"      0 96  48   int -48 st signed      | Zone 11: transposition
     how Transposes zone 11 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z11Fine    "Z11 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 11: fine tune, in 0.1 cent steps
+Z11Fine    "Z11 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 11: fine tune, in 0.1 cent steps
     how Detunes zone 11 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z11Level   "Z11 level"     0 600 480  db -48 12 inf          | Zone 11: level
@@ -751,7 +751,7 @@ Z12Root    "Z12 root"      0 128 128  int 0 note             | Zone 12: the key 
 Z12Tune    "Z12 tune"      0 96  48   int -48 st signed      | Zone 12: transposition
     how Transposes zone 12 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z12Fine    "Z12 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 12: fine tune, in 0.1 cent steps
+Z12Fine    "Z12 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 12: fine tune, in 0.1 cent steps
     how Detunes zone 12 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z12Level   "Z12 level"     0 600 480  db -48 12 inf          | Zone 12: level
@@ -810,7 +810,7 @@ Z13Root    "Z13 root"      0 128 128  int 0 note             | Zone 13: the key 
 Z13Tune    "Z13 tune"      0 96  48   int -48 st signed      | Zone 13: transposition
     how Transposes zone 13 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z13Fine    "Z13 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 13: fine tune, in 0.1 cent steps
+Z13Fine    "Z13 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 13: fine tune, in 0.1 cent steps
     how Detunes zone 13 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z13Level   "Z13 level"     0 600 480  db -48 12 inf          | Zone 13: level
@@ -869,7 +869,7 @@ Z14Root    "Z14 root"      0 128 128  int 0 note             | Zone 14: the key 
 Z14Tune    "Z14 tune"      0 96  48   int -48 st signed      | Zone 14: transposition
     how Transposes zone 14 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z14Fine    "Z14 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 14: fine tune, in 0.1 cent steps
+Z14Fine    "Z14 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 14: fine tune, in 0.1 cent steps
     how Detunes zone 14 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z14Level   "Z14 level"     0 600 480  db -48 12 inf          | Zone 14: level
@@ -928,7 +928,7 @@ Z15Root    "Z15 root"      0 128 128  int 0 note             | Zone 15: the key 
 Z15Tune    "Z15 tune"      0 96  48   int -48 st signed      | Zone 15: transposition
     how Transposes zone 15 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z15Fine    "Z15 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 15: fine tune, in 0.1 cent steps
+Z15Fine    "Z15 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 15: fine tune, in 0.1 cent steps
     how Detunes zone 15 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z15Level   "Z15 level"     0 600 480  db -48 12 inf          | Zone 15: level
@@ -987,7 +987,7 @@ Z16Root    "Z16 root"      0 128 128  int 0 note             | Zone 16: the key 
 Z16Tune    "Z16 tune"      0 96  48   int -48 st signed      | Zone 16: transposition
     how Transposes zone 16 by up to 48 semitones either way.
     sound Use it to move a sample up or down, or to layer an octave or a fifth.
-Z16Fine    "Z16 fine"      0 2000 1000 lin -100 100 ct 1    | Zone 16: fine tune, in 0.1 cent steps
+Z16Fine    "Z16 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 16: fine tune, in 0.1 cent steps
     how Detunes zone 16 by up to 100 cents in steps of 0.1 cent.
     sound A few cents between layered zones give a slow, warm beating.
 Z16Level   "Z16 level"     0 600 480  db -48 12 inf          | Zone 16: level

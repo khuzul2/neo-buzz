@@ -460,7 +460,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 1: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 1 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -761,7 +761,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 2: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 2 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -1062,7 +1062,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 3: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 3 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -1363,7 +1363,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 4: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 4 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -1664,7 +1664,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 5: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 5 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -1965,7 +1965,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 6: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 6 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -2266,7 +2266,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 7: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 7 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -2567,7 +2567,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 8: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 8 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -2868,7 +2868,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 9: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 9 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -3169,7 +3169,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 10: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 10 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -3470,7 +3470,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 11: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 11 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -3771,7 +3771,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 12: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 12 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -4072,7 +4072,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 13: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 13 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -4373,7 +4373,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 14: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 14 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -4674,7 +4674,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 15: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 15 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."
@@ -4975,7 +4975,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Zone 16: fine tune, in 0.1 cent steps",
    "how": "Detunes zone 16 by up to 100 cents in steps of 0.1 cent.",
    "sound": "A few cents between layered zones give a slow, warm beating."

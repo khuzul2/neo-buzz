@@ -40,7 +40,7 @@ group Modes
 Modes       "Modes"         0 28    12    int 4                     | How many modes each note rings, 4 to 32 (modes above 0.45 of the sample rate are dropped)
     how Sets the number of modes in each note's body, from 4 to 32.
     sound Few modes sound plain and cheap to play; many modes sound rich and complex.
-Stretch     "Stretch"       0 1000  500   lin -50 50 ct 1                 | Custom model: each mode is this many cents higher than a harmonic series would put it, per mode number step (0 is a harmonic series, positive bends it bell-like)
+Stretch     "Stretch"       0 1000  500   lin -50 50 cents 1                 | Custom model: each mode is this many cents higher than a harmonic series would put it, per mode number step (0 is a harmonic series, positive bends it bell-like)
     how Bends the Custom series: how many cents each mode is pushed per step of its number.
     sound Zero sounds like an organ pipe or a plucked string; more turns it into a bell, less into something hollow.
 Inharm      "Inharmonicity" 0 1000  0     pct                             | Stiff-string and Custom models: the inharmonicity B of a stiff string, mode n sits at n times the fundamental times the square root of one plus B times n squared, with B = 0.02 times the setting squared, so B = 0.02 at 100 %
