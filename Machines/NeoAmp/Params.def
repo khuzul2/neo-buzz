@@ -174,7 +174,7 @@ CathodeBypass "Cathode bypass" 0 2 2 enum Off Partial Full       | Tube preamp: 
 Coupling   "Coupling"     0 1000 330 exp 5 700 Hz 0              | Tube preamp: the low cut of the first coupling network between stages, 5 to 700 Hz
     how Sets the corner of the capacitor between the first two stages and the next grid's leak; later stages keep the voicing's own ratios. It also sets how long a stage blocks after a hard hit.
     sound Low values keep the bottom open and loose, high values tighten it and make the stage block and recover faster.
-StageCut   "Stage high cut" 0 1000 1000 exp 3 20 kHz 1             | Tube preamp: the band limit of the first stage from its grid stopper and Miller capacitance, 3 to 20 kHz
+StageCut   "Stage high cut" 0 1000 857 exp 3 40 kHz 1              | Tube preamp: the band limit of the first stage from its grid stopper and Miller capacitance, as the -3 dB corner at the core rate, 3 to 40 kHz
     how Sets the corner of the first stage's input low-pass (the grid stopper against the grid's capacitance, Miller effect included); later stages keep the voicing's own ratios.
     sound Low values are smooth, high values are open and fizzy when the stages clip.
 TubeBright "Bright"       0 1 0      switch                       | Tube preamp: the bright capacitor across the volume control

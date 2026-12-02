@@ -49,6 +49,32 @@ namespace NeoBuzz.MachineTests
             return 2 * Math.Sqrt(re * re + im * im) / y.Length;
         }
 
+        /// <summary>
+        /// The plate's amplitude (volts) at <paramref name="fHz"/> of a small sine of <paramref name="amp"/> through the first stage, measured over <paramref name="n"/> samples that hold a whole number of its cycles
+        /// (the frequency is rounded to a multiple of rate / n); returns the frequency actually used.
+        /// </summary>
+        public static (double Hz, double Amp) PlateAt(CircuitCore c, TubeSetting t, double fHz, int rate, double amp, double gainDb, int n = 19200, int settle = 9600)
+        {
+            int cycles = Math.Max(1, (int)Math.Round(fHz * n / rate));
+            var gain = new float[1]; var power = new float[1];
+            gain[0] = (float)DspMath.DbToGain(gainDb); power[0] = 1f;
+            var s = new AmpSettings { Bass = 0.5, Mid = 0.5, Treble = 0.5, Sag = 0, Presence = 0.4, Resonance = 0.3, Speaker = c.Speaker };
+            s.TubeBias = t.Bias; s.TubeSupply = t.Supply; s.TubeCoupling = t.Coupling; s.TubeCut = t.Cut;
+            var inb = new float[1]; var outb = new float[1];
+            double re = 0, im = 0;
+            for (int i = 0; i < settle + n; i++)
+            {
+                inb[0] = (float)(amp * Math.Sin(2 * Math.PI * cycles * i / n));
+                c.Process(inb, outb, 1, s, gain, power, Math.Clamp(gainDb / 40, 0, 1));
+                if (i >= settle)
+                {
+                    double v = c.PlateNow(0), a = 2 * Math.PI * cycles * (i - settle) / n;
+                    re += v * Math.Cos(a); im += v * Math.Sin(a);
+                }
+            }
+            return ((double)cycles * rate / n, 2 * Math.Sqrt(re * re + im * im) / n);
+        }
+
         public static double Dc(double[] y) => y.Average();
         public static double Db(double x) => 20 * Math.Log10(x + 1e-30);
         public static double Thd(double[] y, int period) { double f = Harm(y, period, 1), s = 0; for (int h = 2; h <= 9; h++) { double a = Harm(y, period, h); s += a * a; } return Math.Sqrt(s) / f; }

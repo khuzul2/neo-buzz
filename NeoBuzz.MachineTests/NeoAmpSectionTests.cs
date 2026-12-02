@@ -86,7 +86,7 @@ namespace NeoBuzz.MachineTests
             Assert.That(table[P.TubeBias].Value(0), Is.EqualTo(-3).Within(1e-9)); Assert.That(table[P.TubeBias].Value(1000), Is.EqualTo(-0.6).Within(1e-9));
             Assert.That(table[P.TubeSupply].Value(0), Is.EqualTo(150).Within(1e-9)); Assert.That(table[P.TubeSupply].Value(1000), Is.EqualTo(400).Within(1e-9));
             Assert.That(table[P.Coupling].Value(0), Is.EqualTo(5).Within(1e-9)); Assert.That(table[P.Coupling].Value(1000), Is.EqualTo(700).Within(1e-6));
-            Assert.That(table[P.StageCut].Value(0), Is.EqualTo(3).Within(1e-9)); Assert.That(table[P.StageCut].Value(1000), Is.EqualTo(20).Within(1e-6));
+            Assert.That(table[P.StageCut].Value(0), Is.EqualTo(3).Within(1e-9)); Assert.That(table[P.StageCut].Value(1000), Is.EqualTo(40).Within(1e-6));
             Assert.That(table[P.TubeStages].Names, Is.EqualTo(new[] { "1", "2", "3", "4" }));
             Assert.That(table[P.Triode].Names.Select(q => q.Replace('_', ' ')).ToArray(), Is.EqualTo(new[] { "High gain", "Medium", "Low" }));
             Assert.That(table[P.CathodeBypass].Names, Is.EqualTo(new[] { "Off", "Partial", "Full" }));
@@ -210,43 +210,57 @@ namespace NeoBuzz.MachineTests
                     if ((a & (1 << s)) == 0) yield return (a, a | (1 << s), what[s]);
         }
 
-        static string LoudnessGate(string label, Func<string, float[]> source, double limit)
+        static double Median(IEnumerable<double> v) { var a = v.OrderBy(q => q).ToArray(); return a.Length % 2 == 1 ? a[a.Length / 2] : 0.5 * (a[a.Length / 2 - 1] + a[a.Length / 2]); }
+
+        /// <summary>
+        /// For each factory preset and each of the 12 single-section swaps: |change in integrated loudness| on every source of the preset; the median over the sources and the worst.
+        /// With limits (medianLimit, worstLimit) it asserts them; without, it only reports.
+        /// </summary>
+        static string LoudnessGate(string label, Func<string, (string Name, float[] X)[]> sources, double? medianLimit, double? worstLimit)
         {
             var presets = PresetTests.AllPresets().Where(q => q.Machine == "Neo Amp").Select(q => q.Preset).ToList();
             Assert.That(presets.Count, Is.EqualTo(8));
-            double worst = 0, gap = 0;
-            string worstName = "", gapName = "";
+            double worstMedian = 0, worst = 0, gap = 0;
+            string worstMedianName = "", worstName = "";
             var lines = new List<string>();
             foreach (var preset in presets)
             {
-                var L = MixLoudness(preset, source(preset));
+                var srcs = sources(preset);
+                var L = srcs.Select(q => MixLoudness(preset, q.X)).ToArray();
+                double pMedian = 0, pWorst = 0;
                 foreach (var (a, b, what) in Swaps())
                 {
-                    double d = Math.Abs(L[a] - L[b]);
-                    if (d > worst) { worst = d; worstName = $"{preset}, {what}, {MixNames[a]} to {MixNames[b]}"; }
-                    Assert.That(d, Is.LessThanOrEqualTo(limit), $"{label}, {preset}: {what}, {MixNames[a]} to {MixNames[b]}");
+                    var d = L.Select(l => Math.Abs(l[a] - l[b])).ToArray();
+                    double med = Median(d), mx = d.Max();
+                    string at = $"{preset}, {what}, {MixNames[a]} to {MixNames[b]}";
+                    pMedian = Math.Max(pMedian, med); pWorst = Math.Max(pWorst, mx);
+                    if (med > worstMedian) { worstMedian = med; worstMedianName = at; }
+                    if (mx > worst) { worst = mx; worstName = at; }
+                    if (medianLimit.HasValue) Assert.That(med, Is.LessThanOrEqualTo(medianLimit.Value), $"{label}, median over {srcs.Length} sources: {at}");
+                    if (worstLimit.HasValue) Assert.That(mx, Is.LessThanOrEqualTo(worstLimit.Value), $"{label}, worst of {srcs.Length} sources: {at}");
                 }
-                if (Math.Abs(L[7] - L[0]) > gap) { gap = Math.Abs(L[7] - L[0]); gapName = preset; }
-                lines.Add($"{preset} [{string.Join(", ", L.Select(q => q.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)))}] LUFS");
+                gap = Math.Max(gap, L.Max(l => Math.Abs(l[7] - l[0])));
+                lines.Add($"{preset} median {pMedian:0.00} / worst {pWorst:0.00} LU over {srcs.Length} sources");
             }
-            return $"{label}: worst single-section swap {worst:0.00} LU ({worstName}); all-Classic to all-Circuit gap at most {gap:0.00} LU ({gapName}); {string.Join("; ", lines)}";
+            return $"{label}: worst median {worstMedian:0.00} LU ({worstMedianName}); worst {worst:0.00} LU ({worstName}); all-Classic to all-Circuit at most {gap:0.00} LU; {string.Join("; ", lines)}";
         }
 
         [Test]
-        public void SwappingOneSectionChangesTheLoudnessByAtMost1LUOnTheSourcesOfThePackBeforeAnyMatching()
+        public void SwappingOneSectionChangesTheLoudnessByAtMost1LUMedianAndAtMost3LUWorstOverOurOwnMaterial()
         {
-            if (!NeoAmpPackSources.Available) Assert.Inconclusive("set NEO_AMP_SOURCES: the guitar excerpts of the pack are read from there (CC BY 4.0, never committed)");
-            Measure.Report("Neo Amp sections, integrated loudness (BS.1770-4) of the 8 mixes per factory preset on its pack source, mixes in the order preamp + 2 power + 4 cabinet, unmatched: " +
-                LoudnessGate("pack sources", NeoAmpPackSources.For, 1.0));
+            // The levels are calibrated on our own generated material (chords, riff, lead, funk rhythm and bass line at several levels), pooled; this is the gate on that same material in CI.
+            // A section changes how much the amp compresses, and how much that is loud depends on the playing, so no single trim per mix holds on every source: the median is gated at 1 LU
+            // and the worst source at 3 LU. The numbers reached are in the report.
+            Measure.Report("Neo Amp sections, integrated loudness (BS.1770-4) of the 8 mixes per factory preset on our own material, mixes in the order preamp + 2 power + 4 cabinet, unmatched: " +
+                LoudnessGate("own material", NeoAmpOwnMaterial.For, 1.0, 3.0));
         }
 
-        [Test]
-        public void SwappingOneSectionOnOtherSourcesMovesTheLoudnessByAtMost6LUAndThatIsReported()
+        [Test, Explicit("report only: the same swaps on the guitar excerpts of the pack (CC BY 4.0, never committed); set NEO_AMP_SOURCES")]
+        public void TheLoudnessOfTheSwapsOnTheGuitarSetExcerptsIsReportedAndNotAsserted()
         {
-            // The levels are calibrated on the pack's sources (one real excerpt for each preset), so on other material the swap is not within 1 LU: a section changes how much
-            // the amp compresses, and how much that is loud depends on the playing. This is the bound on our own chords, riff and bass line, not the 1 LU gate.
-            Measure.Report("Neo Amp sections, integrated loudness (BS.1770-4) of the 8 mixes per factory preset on our own chords, riff and bass line (not the sources the levels were calibrated on), unmatched: " +
-                LoudnessGate("own sources", p => AmpSources.ForPreset(p, 8.0), 6.0));
+            if (!NeoAmpPackSources.Available) Assert.Inconclusive("set NEO_AMP_SOURCES");
+            Measure.Report("Neo Amp sections, integrated loudness of the 8 mixes per preset on the pack's GuitarSet excerpts (not calibrated on, not asserted): " +
+                LoudnessGate("GuitarSet excerpts", p => new[] { (NeoAmpPackSources.FileFor(p), NeoAmpPackSources.For(p)) }, null, null));
         }
 
         // ================================================================================== a swap is audible
@@ -615,7 +629,7 @@ namespace NeoBuzz.MachineTests
                 double corner = Corner(per => TubeProbe.Db(Ratio(per)), Math.Max(4, (int)(Rate / set / 6)), (int)(Rate / set * 6));
                 double err = corner / set - 1;
                 if (set >= 60) worst = Math.Max(worst, Math.Abs(err)); else { low = Math.Max(low, Math.Abs(err)); lowHz = Math.Max(lowHz, set); }
-                rows.Add($"{set:0} Hz set, {corner:0.0} Hz measured ({100 * err:+0.0;-0.0} %)");
+                rows.Add($"{set:0} Hz set, {corner:0.0} Hz measured ({Math.Round(100 * err, 1) + 0.0:+0.0;-0.0;0.0} %)");
             }
             // Below about 60 Hz the corner sits 2 to 3 Hz above the set value (a constant offset, not a ratio: +11 % at 20 Hz, +7.5 % at 30 Hz, +5.2 % at 45 Hz); the cause was not isolated.
             Measure.Report("Neo Amp Tube preamp coupling, the -3 dB point of the first coupling network over the whole range (Clean, two stages): " + string.Join("; ", rows) +
@@ -625,34 +639,36 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
-        public void StageHighCutMovesTheFirstStagesBandLimitToTheSetFrequencyOverItsWholeRange3To20kHz()
+        public void StageHighCutMovesTheFirstStagesBandLimitToTheShownFrequencyWithin5PercentOverItsWholeRange3To40kHz()
         {
-            // The core runs at the rate it has inside the amp (4 x 48 kHz = 192 kHz), fed at that rate so that a sine up to 20 kHz can be put in (the amp's own input
-            // stops at 24 kHz and its oversampling filter is not part of the stage).
+            // The core runs at the rate it has inside the amp (4 x 48 kHz = 192 kHz), fed at that rate so that a sine up to 40 kHz can be put in (the amp's own input stops at 24 kHz
+            // and its oversampling filter is not part of the stage). The shown value is the -3 dB corner of the stage's plate as the core makes it, whatever the setting.
             const int Fs = 192000;
             var rows = new List<string>();
-            double worstBelow = 0, top = 0;
-            foreach (double want in new[] { 3000.0, 3800, 4800, 6000, 7500, 9500, 12000, 15000, 16500, 18000, 19000, 20000 })
+            double worst = 0, worstHz = 0;
+            foreach (double want in new[] { 3000.0, 3800, 5000, 7000, 10000, 14000, 19000, 25000, 31000, 36000, 40000 })
             {
-                int raw = RawOfHz(want, 3000, 20000);
+                int raw = RawOfHz(want, 3000, 40000);
                 var t = Tube(0, stages: 0, cut: raw, bypass: 2);
                 double set = TubeMap.CutKHz(raw) * 1000;
-                double Amp(int per)
+                double Amp(double hz) => TubeProbe.PlateAt(TubeProbe.Core(0, t, 1, Fs), t, hz, Fs, 0.004, 40).Amp;
+                double flat = Amp(200);
+                double lo = set / 2, hi = Math.Min(set * 2, 0.47 * Fs);
+                double target = -3.0103, rl = 0, rh = 0, fl = lo, fh = hi;
+                for (int i = 0; i < 24 && fh - fl > 15; i++)
                 {
-                    var y = TubeProbe.Plate(TubeProbe.Core(0, t, 1, Fs), t, per, 0.004, 40, 0, cycles: 60, settle: 0.1, rate: Fs);
-                    return TubeProbe.Harm(y, per, 1);
+                    double mid = 0.5 * (fl + fh);
+                    var (hz, a) = TubeProbe.PlateAt(TubeProbe.Core(0, t, 1, Fs), t, mid, Fs, 0.004, 40);
+                    double r = TubeProbe.Db(a / flat);
+                    if (r > target) { fl = hz; rl = r; } else { fh = hz; rh = r; }
                 }
-                double flat = Amp(960);
-                double corner = Corner(per => TubeProbe.Db(Amp(per) / flat), Math.Max(3, (int)(Fs / set / 3)), (int)(Fs / set * 3), Fs);
+                double corner = rl != 0 && rh != 0 ? Math.Exp(Math.Log(fl) + (target - rl) / (rh - rl) * (Math.Log(fh) - Math.Log(fl))) : 0.5 * (fl + fh);
                 double err = corner / set - 1;
-                if (raw == 1000) top = corner; else worstBelow = Math.Max(worstBelow, Math.Abs(err));
-                rows.Add($"{set / 1000:0.00} kHz set, {corner / 1000:0.00} kHz measured ({100 * err:+0.0;-0.0} %)");
+                if (Math.Abs(err) > worst) { worst = Math.Abs(err); worstHz = set; }
+                rows.Add($"{set / 1000:0.00} kHz shown, {corner / 1000:0.00} kHz measured ({Math.Round(100 * err, 1) + 0.0:+0.0;-0.0;0.0} %)");
             }
-            // The top of the control (20 kHz) is the Clean voicing's own band limit, which is above 20 kHz: the stage's circuit alone, no added cut, so it reads 25.9 kHz there and not 20.
-            Measure.Report("Neo Amp Tube preamp stage high cut, the -3 dB point of the first stage's plate over the whole range (Clean, 192 kHz as inside the amp): " + string.Join("; ", rows) +
-                $"; worst below the top step {100 * worstBelow:0.0} % (gate 5 %); the top step (20 kHz) reaches {top / 1000:0.00} kHz, the stage's own band limit: the control adds no cut there and a voicing whose own limit is higher stays higher");
-            Assert.That(worstBelow, Is.LessThan(0.05), string.Join("; ", rows));
-            Assert.That(top, Is.InRange(20000.0, 30000.0), "the top step is the stage's own band limit");
+            Measure.Report("Neo Amp Tube preamp stage high cut, the -3 dB point of the first stage's plate over the whole range (Clean, 192 kHz as inside the amp): " + string.Join("; ", rows) + $"; worst {100 * worst:0.0} % at {worstHz / 1000:0.0} kHz (gate 5 %)");
+            Assert.That(worst, Is.LessThan(0.05), string.Join("; ", rows));
         }
 
         [Test]

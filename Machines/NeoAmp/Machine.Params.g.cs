@@ -166,7 +166,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Coupling", Description = "Tube preamp: the low cut of the first coupling network between stages, 5 to 700 Hz", MinValue = 0, MaxValue = 1000, DefValue = 330)]
         public int Coupling { get => Values[P.Coupling]; set => Values.Set(P.Coupling, value); }
 
-        [ParameterDecl(Name = "Stage high cut", Description = "Tube preamp: the band limit of the first stage from its grid stopper and Miller capacitance, 3 to 20 kHz", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Stage high cut", Description = "Tube preamp: the band limit of the first stage from its grid stopper and Miller capacitance, as the -3 dB corner at the core rate, 3 to 40 kHz", MinValue = 0, MaxValue = 1000, DefValue = 857)]
         public int StageCut { get => Values[P.StageCut]; set => Values.Set(P.StageCut, value); }
 
         [ParameterDecl(Name = "Bright", Description = "Tube preamp: the bright capacitor across the volume control", MinValue = 0, MaxValue = 1, DefValue = 0)]

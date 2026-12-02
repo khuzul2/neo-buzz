@@ -55,10 +55,32 @@ namespace NeoBuzz.MachineTests
         static readonly int[] SectionParam = { P.Preamp, P.PowerAmp, P.CabModel };
         static readonly string[][] Choices = { new[] { "Shaped", "Tube" }, new[] { "Simple", "Push-pull" }, new[] { "Designed", "Physical" } };
 
-        /// <summary>The factory preset (main's preset plus the own values of its voicing and cabinet): Classic has all three sections at 0, Circuit all three at 1, the knobs the same.</summary>
+        /// <summary>
+        /// The knobs of the three presets as AMP2c's phase c voiced them on the Circuit engine (the commit 8e552697c, the state of version 1: 37 values), which is what the project owner
+        /// heard and preferred on Circuit. They are used here, in the pack, and nowhere else: the factory presets ship as main has them.
+        /// </summary>
+        static readonly Dictionary<string, string> PhaseC = new()
+        {
+            ["Clean — Glassy"] = "0=2;1=500;2=0;3=589;4=1;5=400;6=500;7=520;8=420;9=150;10=400;11=200;12=350;13=1;14=1;15=0;16=150;17=463;18=1000;19=0;20=25;21=488;22=1000;23=1000;24=1;25=500;26=0;27=0;28=0;29=700;30=750;31=0;32=1;33=500;34=0;35=0;36=500",
+            ["Lead — Singing Sustain"] = "0=2;1=500;2=250;3=589;4=4;5=700;6=420;7=750;8=480;9=500;10=300;11=350;12=620;13=1;14=3;15=0;16=400;17=0;18=574;19=0;20=25;21=444;22=1000;23=1000;24=1;25=500;26=0;27=0;28=0;29=700;30=750;31=0;32=1;33=500;34=0;35=0;36=500",
+            ["Bass — Growl"] = "0=2;1=500;2=0;3=589;4=7;5=550;6=500;7=700;8=350;9=400;10=400;11=450;12=650;13=1;14=5;15=0;16=200;17=0;18=1000;19=0;20=25;21=442;22=1000;23=1000;24=1;25=500;26=0;27=0;28=0;29=700;30=750;31=0;32=1;33=500;34=0;35=0;36=500",
+        };
+
+        /// <summary>A state of version 1 (Engine on Circuit, 37 values) migrated to the current table as a song saved then is: all three sections on Circuit, the knobs as phase c had them.</summary>
+        static ParamValues PhaseCCircuit(string preset)
+        {
+            var saved = new int[37];
+            foreach (var pair in PhaseC[preset].Split(';')) { var kv = pair.Split('='); saved[int.Parse(kv[0])] = int.Parse(kv[1]); }
+            var migrated = AmpMigrations.Chain.MigrateGlobals(1, saved);
+            var r = new ParamValues(Params.Table);
+            for (int i = 0; i < migrated.Length && i < Params.Table.Length; i++) r.Set(i, migrated[i]);
+            return r;
+        }
+
+        /// <summary>Items 01 to 04: the factory preset with all three sections on Classic. Items 05 to 08: the preset as phase c voiced it, all three sections on Circuit.</summary>
         static ParamValues Base(string preset, bool circuit)
         {
-            return NeoAmpLabD.PresetValues(preset, circuit ? 7 : 0);
+            return circuit ? PhaseCCircuit(preset) : NeoAmpLabD.PresetValues(preset, 0);
         }
 
         record Item(string Source, string Preset, bool Circuit, int Section, string What);
@@ -99,9 +121,9 @@ namespace NeoBuzz.MachineTests
             readme.AppendLine();
             readme.AppendLine("Files: mono, 48 kHz, 24-bit PCM WAV, 12 to 15 s.");
             readme.AppendLine();
-            readme.AppendLine("**Settings.** Every item is a factory preset with its knobs as main ships it; only the three sections differ. Items 01 to 04 start with all three sections on Classic (Shaped, Simple, Designed, which renders exactly what main renders) and swap one section to the other choice. Items 05 to 08 start with all three on Circuit (Tube, Push-pull, Physical) and swap one section back to the Classic choice. The tube and speaker knobs sit at the own values of the preset's voicing and cabinet. Each section's level is calibrated per voicing (`MixLevels`), so the swap is not a level change.");
+            readme.AppendLine("**Settings.** Every item is a factory preset with its knobs as main ships it; only the three sections differ. Items 01 to 04 start with all three sections on Classic (Shaped, Simple, Designed, which renders exactly what main renders) and swap one section to the other choice. Items 05 to 08 start with all three on Circuit (Tube, Push-pull, Physical), with the knobs of the three presets as the Circuit engine voiced them in phase c (the voicing the project owner preferred on Circuit; used in this pack only, they do not ship), and swap one section back to the Classic choice. The tube and speaker knobs sit at the own values of the preset's voicing and cabinet. Each section's level is calibrated per voicing on our own material (`MixLevels`), so the swap is not a level change.");
             readme.AppendLine();
-            readme.AppendLine("**Loudness matching.** Integrated loudness after ITU-R BS.1770-4 (K-weighting, gated), measured on each file. The column Matched by is the correction the pack still had to apply to the swapped render (0.00 dB: the calibrated levels already match on these sources); then one gain brings the louder peak to -3 dBFS. Both files of a pair are within 0.1 LU.");
+            readme.AppendLine("**Loudness matching.** Integrated loudness after ITU-R BS.1770-4 (K-weighting, gated), measured on each file. The column Matched by is the correction the pack applied to the swapped render so that both files are equally loud (it is small on items 01 to 04, whose levels are calibrated; on items 05 to 08 it is larger, because the phase c knobs are not the knobs the levels were calibrated on); then one gain brings the louder peak to -3 dBFS. Both files of a pair are within 0.1 LU.");
             readme.AppendLine();
             readme.AppendLine("**Sources.** Real guitar playing: GuitarSet (Q. Xi, R. M. Bittner, J. Pauwels, X. Ye and J. P. Bello, \"GuitarSet: A Dataset for Guitar Transcription\", ISMIR 2018; Zenodo record 3371780; licence CC BY 4.0), a magnetic pickup, excerpts read from where they are and never copied into the repository. Item 07 is the bass line of our own plucked-string model.");
             readme.AppendLine();

@@ -359,7 +359,7 @@ Phase d replaces the Engine switch by three switches, one per section, so that o
 - **Power amp: Simple | Push-pull.** Simple is the curve with the sag follower, Presence and Resonance. Push-pull is the phase inverter, class AB pentodes, output transformer, feedback and the speaker's reactive load on a shared supply.
 - **Cabinet model: Designed | Physical.** Designed is the six cabinets made by our own code. Physical generates them from the speaker: **Speaker size** (8 to 15 in), **Speakers** (1 to 8), **Speaker back** (closed, open), **Box resonance** (Hz) and **Box damping** (Q), **Breakup** (%) and **Breakup tone** (octaves); the microphones (one or two, four types, the new one an omnidirectional condenser) keep their distance and angle. Mic 2 is now **Mics** (1 | 2).
 
-Any mix of the three is valid (eight mixes). Changing a section crossfades over 30 ms between two cores, 0 bytes per block. A level trim per voicing and mix (`MixLevels`, calibrated by `NeoAmpLabD.CalibrateOnThePackSources`) makes every mix as loud as the all-Classic mix on the source the preset is heard on (BS.1770-4 integrated loudness), so that swapping a section is not a level change.
+Any mix of the three is valid (eight mixes). Changing a section crossfades over 30 ms between two cores, 0 bytes per block. A level trim per voicing and mix (`MixLevels`, calibrated by `NeoAmpLabD.CalibrateOnOwnMaterial`) makes every mix about as loud as the all-Classic mix (BS.1770-4 integrated loudness), so that swapping a section is not a level change. The levels are tuned on our own generated material only (`NeoAmpOwnMaterial`: chords, a riff, a sustained lead, a chopped funk rhythm and bass lines at several levels, pooled by the mean of the per-source differences); no product value is tuned to audio that is not committed. All-Classic is 0 dB and renders what main renders, bit for bit.
 
 ### Own values and bit-identity
 
@@ -377,7 +377,7 @@ The old **Engine** parameter stays in the state for loading only. Version 1 to 2
 | Own values give the original circuit or driver | holds, every voicing and cabinet |
 | 8 mixes: clicks, switching while playing, bytes | 0 clicks, 0 bytes in 22 changes |
 | CPU, Lead, 4x, 4 stages, 2 mics, one core | worst 15.6 % (Tube + Push-pull + Designed); gate 20 % |
-| Loudness (BS.1770-4), real presets on the pack sources, unmatched, any single-section swap | at most 0.01 LU (gate 1 LU); all-Classic to all-Circuit gap 0.00 LU. Needs the excerpts (NEO_AMP_SOURCES): not run on CI. On our own sources the swaps reach 5.8 LU (bound 6) |
+| Loudness (BS.1770-4), real presets on our own material (CI), unmatched, any single-section swap | median over the sources at most 0.85 LU (gate 1 LU); worst source 2.31 LU (Clean, Warm Jazz, Shaped to Tube; gate 3 LU); all-Classic to all-Circuit at most 1.25 LU. The GuitarSet excerpts of the pack are reported in an Explicit test and not asserted: the swaps reach 5.99 LU there (Classic Rock, cabinet model) and the all-Classic to all-Circuit gap 5.96 LU |
 | Every single-section swap on every factory preset, from both ends | changes the output by more than -40 dB against the signal; smallest -12.7 dB |
 | Box resonance | peak within 0.9 %, height within 0.03 dB of the second-order high-pass |
 | Breakup | 100 % gives 5.9 dB, 200 % 11.8 dB; 0 % within 0.01 dB of the smooth model; tone within 0.3 % |
@@ -385,15 +385,15 @@ The old **Engine** parameter stays in the state for loading only. Version 1 to 2
 | Speaker size | piston directivity within 0.10 dB; 8 speakers 16.8 dB at 100 Hz against 18.1 dB coherent (1.5 dB tolerance) |
 | Bias | colder stage gives more second harmonic against the third |
 | Supply | 1 % THD level moves +7.4 dB from 150 to 400 V (predicted +6.7), worst error 0.7 dB |
-| Coupling, 20 to 700 Hz | within 3.6 % from 70 Hz up (gate 5 %); 20, 30 and 45 Hz miss it by +11.0, +7.5 and +5.2 % (a corner 2 to 3 Hz above the set one; cause not isolated; asserted below 12 %) |
-| Stage high cut, 3 to 20 kHz, measured at the core's own 192 kHz | -0.9 to -2.4 % from 3 to 19 kHz (gate 5 %); the top step (20 kHz) is the Clean voicing's own band limit, 25.9 kHz, with no added cut (asserted 20 to 30 kHz) |
+| Coupling, 20 to 700 Hz | within 3.6 % from 70 Hz up (gate 5 %); 20, 30 and 45 Hz miss it by +11.0, +7.5 and +5.2 %, a corner 2 to 3 Hz above the set one (accepted; cause not isolated; asserted below 12 %) |
+| Stage high cut, 3 to 40 kHz, the shown value is the digital -3 dB corner at the core's own 192 kHz | within 0.9 % over the whole range, at 11 settings (gate 5 %); each voicing's own band limit (11.5 to 39.0 kHz at that rate) is a real setting of the knob, with no special top step |
 | Stages and triode | each stage adds its own gain within 0.01 dB |
 
 CPU per mix (% of one core): Shaped + Simple + Designed 3.9; Tube + Simple + Designed 11.6; Shaped + Push-pull + Designed 7.6; Tube + Push-pull + Designed 15.6; with Physical 3.9, 11.6, 7.8 and 15.6. The test checks that the cabinet that plays is the one the mix names. Designed and Physical cost the same per block because both are a convolver of the same kind (2400 and 2431 samples); the Physical cabinet is made once off the audio thread when a parameter moves.
 
 ### Limits (AMP2d)
 
-- The mix levels are calibrated on one real excerpt for each preset (the pack's). On other material a swap is not within 1 LU: a section changes how much the amp compresses, and how loud that is depends on the playing; on our own chords, riff and bass line the worst swap is 5.8 LU (Classic Rock, cabinet). Across the five guitar excerpts the all-Classic to all-Circuit gap of a preset spreads by up to about 5 LU.
+- The mix levels are calibrated on our own material, pooled, so no one trim holds on every source: a section changes how much the amp compresses, and how loud that is depends on the playing. On our own material the median swap is at most 0.85 LU and the worst source 2.31 LU (gates 1 and 3 LU). On the GuitarSet excerpts, which were not calibrated on, a single swap reaches 5.99 LU and the all-Classic to all-Circuit gap 5.96 LU (reported, not asserted).
 - Shaped keeps its passive tone stack and bright filter; the Tube parameters act only on the Tube preamp.
 - The own coupling raw of a voicing is one step off its first round value, so the default and presets carry it exactly.
 

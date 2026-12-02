@@ -90,29 +90,49 @@ namespace NeoBuzz.MachineTests
             TestContext.Out.WriteLine(report.ToString());
         }
 
+        static double Median(IEnumerable<double> v) { var a = v.OrderBy(q => q).ToArray(); return a.Length % 2 == 1 ? a[a.Length / 2] : 0.5 * (a[a.Length / 2 - 1] + a[a.Length / 2]); }
+
         /// <summary>
-        /// The mix levels as the pack hears them: for each preset, its pack source (NeoAmpPackSources), the BS.1770-4 integrated loudness of the 8 mixes with the level table
-        /// zeroed; every mix is then trimmed to the loudness of the all-Classic mix (which stays at 0 dB: it renders what main renders).
+        /// The mix levels from our own material (NeoAmpOwnMaterial): for each preset, the BS.1770-4 integrated loudness of the 8 mixes on each source with the level table zeroed; the trim of
+        /// each mix is then chosen so that the mix is as loud as the all-Classic mix (0 dB, which renders what main renders) on the material as a whole. Three ways are tried (the midrange,
+        /// the median and the mean of the per-source differences) and the numbers of each reported.
         /// </summary>
-        [Test, Explicit("lab: the mix levels on the pack's sources; set NEO_AMP_SOURCES")]
-        public void CalibrateOnThePackSources()
+        [Test, Explicit("lab: the mix levels from our own material")]
+        public void CalibrateOnOwnMaterial()
         {
-            if (!NeoAmpPackSources.Available) Assert.Inconclusive("set NEO_AMP_SOURCES");
-            var table = new double[64];
+            var tables = new Dictionary<string, double[]> { ["midrange"] = new double[64], ["median"] = new double[64], ["mean"] = new double[64] };
             var report = new System.Text.StringBuilder();
             for (int i = 0; i < Presets.Length; i++)
             {
                 string preset = Presets[i];
                 int vo = VoicingOf[i];
-                var x = NeoAmpPackSources.For(preset);
+                var srcs = NeoAmpOwnMaterial.For(preset);
                 for (int m = 0; m < 8; m++) MixLevels.Table[vo * 8 + m] = 0;
-                var L = new double[8];
-                for (int m = 0; m < 8; m++) L[m] = LoudnessOf(preset, m, x);
-                for (int m = 0; m < 8; m++) table[vo * 8 + m] = m == 0 ? 0 : Math.Round(L[0] - L[m], 2);
-                report.AppendLine($"{preset} on {NeoAmpPackSources.FileFor(preset)}: LUFS per mix [{string.Join(", ", L.Select(q => q.ToString("0.0", CultureInfo.InvariantCulture)))}]");
+                var L = srcs.Select(q => Enumerable.Range(0, 8).Select(m => LoudnessOf(preset, m, q.X)).ToArray()).ToArray();
+                foreach (var (name, table) in tables)
+                {
+                    var t = new double[8];
+                    for (int m = 1; m < 8; m++)
+                    {
+                        var d = L.Select(l => l[0] - l[m]).ToArray();
+                        t[m] = Math.Round(name == "midrange" ? 0.5 * (d.Min() + d.Max()) : name == "median" ? Median(d) : d.Average(), 2);
+                        table[vo * 8 + m] = t[m];
+                    }
+                    // the gate's numbers: for each of the 12 swaps, |change| on each source; the median and the worst over the sources
+                    double worstMedian = 0, worstMax = 0;
+                    for (int a = 0; a < 8; a++)
+                        for (int sct = 0; sct < 3; sct++)
+                        {
+                            if ((a & (1 << sct)) != 0) continue;
+                            int b2 = a | (1 << sct);
+                            var ch = L.Select(l => Math.Abs((l[a] + t[a]) - (l[b2] + t[b2]))).ToArray();
+                            worstMedian = Math.Max(worstMedian, Median(ch)); worstMax = Math.Max(worstMax, ch.Max());
+                        }
+                    report.AppendLine($"{preset} [{name}]: worst median {worstMedian:0.00} LU, worst {worstMax:0.00} LU over {srcs.Length} sources");
+                }
             }
-            report.AppendLine("Table = { " + string.Join(", ", table.Select(q => q.ToString("0.00", CultureInfo.InvariantCulture))) + " };");
-            File.WriteAllText("/tmp/claude-0/-home-claude/b18d67b6-dcfb-5893-8c6e-23e254f49871/scratchpad/amp2d-lab-pack-levels.txt", report.ToString());
+            foreach (var (name, table) in tables) report.AppendLine($"Table {name} = {{ " + string.Join(", ", table.Select(q => q.ToString("0.00", CultureInfo.InvariantCulture))) + " };");
+            File.WriteAllText("/tmp/claude-0/-home-claude/b18d67b6-dcfb-5893-8c6e-23e254f49871/scratchpad/amp2d-lab-own-levels.txt", report.ToString());
             TestContext.Out.WriteLine(report.ToString());
         }
 
@@ -141,6 +161,19 @@ namespace NeoBuzz.MachineTests
             }
             File.WriteAllText("/tmp/claude-0/-home-claude/b18d67b6-dcfb-5893-8c6e-23e254f49871/scratchpad/amp2d-lab-spread.txt", report.ToString());
             TestContext.Out.WriteLine(report.ToString());
+        }
+
+        [Test, Explicit("lab: each voicing's own stage cut")]
+        public void OwnStageCuts()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int v = 0; v < 8; v++)
+            {
+                double a = TubeOwn.Exact(v).Cut;
+                double d = 192.0 / Math.PI * Math.Atan(Math.PI * a / 192.0);
+                sb.AppendLine($"voicing {v}: own cut analog {a:0.00} kHz, digital at 192 kHz {d:0.00} kHz, own raw {TubeOwn.Setting(v).Cut}");
+            }
+            File.WriteAllText("/tmp/claude-0/-home-claude/b18d67b6-dcfb-5893-8c6e-23e254f49871/scratchpad/amp2d-owncuts.txt", sb.ToString());
         }
     }
 }

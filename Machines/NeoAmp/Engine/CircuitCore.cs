@@ -410,7 +410,8 @@ namespace NeoBuzz.Amp
             // the later couplings keep the voicing's own ratios to it
             double ccRatio = 1.0;
             if (!ownCoupling && nStages > 1) ccRatio = TubeMap.CouplingCap(TubeMap.CouplingHz(couplingRaw), bRo[0] + bRstop[1], st[1].Rg, bCin[1]) / bCc[1];
-            double cutRatio = ownExact.Cut / TubeMap.CutKHz(cutRaw);
+            // the shown cut is the digital corner at the core rate: the analog one that gives it (the trapezoid rule warps a corner near the Nyquist rate) is what the capacitance scales to
+            double cutRatio = ownExact.Cut / TubeMap.AnalogOfDigital(TubeMap.CutKHz(cutRaw), osRate / 1000.0);
             for (int k = 0; k < nStages; k++)
             {
                 ref Pre q = ref st[k];

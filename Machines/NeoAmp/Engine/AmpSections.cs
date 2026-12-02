@@ -77,12 +77,22 @@ namespace NeoBuzz.Amp
         public static double BiasV(double raw) => -3.0 + 2.4 * raw / 1000.0;
         public static double SupplyV(double raw) => 150.0 + 250.0 * raw / 1000.0;
         public static double CouplingHz(double raw) => 5.0 * PortableMath.Pow(140.0, raw / 1000.0);
-        public static double CutKHz(double raw) => 3.0 * PortableMath.Pow(20.0 / 3.0, raw / 1000.0);
+        /// <summary>The stage high cut in kHz: the -3 dB corner of the first stage at the core's rate of 4 x 48 kHz (what is shown is what the stage does), 3 to 40 kHz.</summary>
+        public static double CutKHz(double raw) => 3.0 * PortableMath.Pow(40.0 / 3.0, raw / 1000.0);
+
+        /// <summary>The rate the shown corners refer to (kHz): 4 x 48 kHz.</summary>
+        public const double CoreKHz = 192.0;
+
+        /// <summary>The analog corner (kHz) whose trapezoid-rule digital corner at the core rate <paramref name="coreKHz"/> is <paramref name="digitalKHz"/> (the bilinear warp).</summary>
+        public static double AnalogOfDigital(double digitalKHz, double coreKHz) => coreKHz / Math.PI * PortableMath.Tan(Math.PI * digitalKHz / coreKHz);
+
+        /// <summary>The digital corner (kHz) a first-order analog corner <paramref name="analogKHz"/> has at the core rate (the inverse).</summary>
+        public static double DigitalOfAnalog(double analogKHz, double coreKHz) => coreKHz / Math.PI * PortableMath.Atan(Math.PI * analogKHz / coreKHz);
 
         public static int RawBias(double v) => Math.Clamp((int)Math.Round((v + 3.0) / 2.4 * 1000.0), 0, 1000);
         public static int RawSupply(double v) => Math.Clamp((int)Math.Round((v - 150.0) / 250.0 * 1000.0), 0, 1000);
         public static int RawCoupling(double hz) => Math.Clamp((int)Math.Round(1000.0 * PortableMath.Log(hz / 5.0) / PortableMath.Log(140.0)), 0, 1000);
-        public static int RawCut(double khz) => Math.Clamp((int)Math.Round(1000.0 * PortableMath.Log(khz / 3.0) / PortableMath.Log(20.0 / 3.0)), 0, 1000);
+        public static int RawCut(double khz) => Math.Clamp((int)Math.Round(1000.0 * PortableMath.Log(khz / 3.0) / PortableMath.Log(40.0 / 3.0)), 0, 1000);
 
         /// <summary>
         /// The coupling capacitor <paramref name="hz"/> asks for: the first coupling network is the capacitor in series with the source resistance <paramref name="rs"/> (the plate's
@@ -150,7 +160,7 @@ namespace NeoBuzz.Amp
                 else coupling = 1.0 / (2 * Math.PI * (cv.Rg[0] + 60000.0) * 22e-9);
                 double rs = cv.Rstop[0] * cv.Rg[0] / (cv.Rstop[0] + cv.Rg[0]);
                 double cut = 1.0 / (2 * Math.PI * rs * a.Cin) / 1000.0;
-                r[i] = new TubeSetting(cv.Stages - 1, 0, TubeMap.OwnBypass(cv), cv.BrightCap > 0 ? 1 : 0, TubeMap.RawBias(bias), TubeMap.RawSupply(supply), TubeMap.RawCoupling(coupling), TubeMap.RawCut(cut));
+                r[i] = new TubeSetting(cv.Stages - 1, 0, TubeMap.OwnBypass(cv), cv.BrightCap > 0 ? 1 : 0, TubeMap.RawBias(bias), TubeMap.RawSupply(supply), TubeMap.RawCoupling(coupling), TubeMap.RawCut(TubeMap.DigitalOfAnalog(cut, TubeMap.CoreKHz)));
                 exact[i] = new TubeExact(-bias, supply, coupling, cut);
             }
             return r;
@@ -159,7 +169,7 @@ namespace NeoBuzz.Amp
         /// <summary>The Tube preamp's own setting of a voicing.</summary>
         public static TubeSetting Setting(int voicing) => own[Math.Clamp(voicing, 0, own.Length - 1)];
 
-        /// <summary>The voicing's own values before the raw values round and clamp them (a voicing's own stage cut may lie above the knob's 20 kHz): a setting that is not the own one scales from these.</summary>
+        /// <summary>The voicing's own values before the raw values round and clamp them (a voicing's own stage cut is an analog corner, the knob shows its digital one at the core rate): a setting that is not the own one scales from these.</summary>
         public static TubeExact Exact(int voicing) => exact[Math.Clamp(voicing, 0, exact.Length - 1)];
 
         /// <summary>The values as a parameter-index to raw-value list (the editor and the state migration set them together).</summary>
@@ -430,18 +440,19 @@ namespace NeoBuzz.Amp
         /// <summary>The same the other way: the Tube preamp's volts divided by this are the Simple power stage's input (the Classic amp's units); per voicing.</summary>
         public static readonly double[] SimpleVolts = { 19.6946, 6.9076, 41.5962, 62.0003, 85.1791, 82.7019, 49.4108, 71.3056 };
 
-        // 8 voicings x 8 mixes, dB (NeoAmpLabD.CalibrateOnThePackSources): every mix of a voicing is as loud as its all-Classic mix (Shaped, Simple, Designed, 0 dB, which renders
-        // what the main branch renders), by BS.1770-4 integrated loudness of the factory preset on its pack source (a real guitar excerpt, or the bass line).
+        // 8 voicings x 8 mixes, dB (NeoAmpLabD.CalibrateOnOwnMaterial): the mean over our own material (NeoAmpOwnMaterial: generated chords, riff, bass line, a lead and a funk rhythm, at several
+        // levels; nothing third-party) of the loudness difference (BS.1770-4 integrated) between the all-Classic mix and each mix, so that every mix is about as loud as all-Classic (Shaped,
+        // Simple, Designed: 0 dB, which renders what the main branch renders).
         public static readonly double[] Table =
         {
-            0.00, 3.87, -1.34, 2.83, -3.32, 1.11, -4.93, -0.13,
-            0.00, -4.35, 3.25, 2.96, 0.02, -4.09, 3.21, 3.00,
-            0.00, -0.53, 4.57, 3.75, -2.89, -3.45, 1.35, 0.51,
-            0.00, 0.77, 1.17, 2.98, -2.66, -1.87, -0.55, 0.40,
-            0.00, 0.05, -2.13, -0.11, -0.03, -0.25, -0.74, 0.52,
-            0.00, -2.03, -1.60, -2.11, 1.79, -0.46, 0.82, 0.71,
-            0.00, 0.03, 0.17, 0.24, -0.26, 0.69, -0.53, 0.23,
-            0.00, 0.12, 4.38, 4.45, 3.30, 2.69, 7.86, 7.59,
+            0.00, -0.68, -6.47, -6.68, 0.01, 0.43, -6.47, -6.09,
+            0.00, -0.12, 1.95, 1.80, -1.19, -0.90, 1.44, 1.40,
+            0.00, 0.10, 0.78, 0.89, 1.83, 1.66, 2.54, 2.37,
+            0.00, 0.04, -1.54, -1.13, 2.86, 3.29, 1.67, 2.28,
+            0.00, -0.40, -3.10, -3.35, 2.78, 2.60, -0.00, -0.18,
+            0.00, 0.01, -0.39, -0.70, 3.87, 3.77, 3.54, 3.21,
+            0.00, 0.03, 0.20, 0.22, -0.19, 0.70, -0.53, 0.23,
+            0.00, 0.06, 4.55, 4.63, 3.26, 2.61, 8.02, 7.74,
         };
     }
 }
