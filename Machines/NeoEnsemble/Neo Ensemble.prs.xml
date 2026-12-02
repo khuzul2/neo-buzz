@@ -288,7 +288,7 @@
       <Comment></Comment>
     </Preset>
   </Item>
-  <Item Key="Rotary — Leslie-like Fast">
+  <Item Key="Rotary — Fast">
     <Preset Machine="Neo Ensemble">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />

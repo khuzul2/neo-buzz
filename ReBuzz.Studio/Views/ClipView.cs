@@ -495,7 +495,9 @@ namespace ReBuzz.Studio.Views
             }
             else if (machine.Clips.Count == 0)
                 empty.Update(none, "noclip:" + machine.Name, $"{machine.Name} has no clips",
-                    $"A clip holds the notes {machine.Name} plays. Make one and the {what} opens on it.",
+                    machine.DLL.Info.Type == MachineType.Effect
+                        ? $"An effect plays no notes: a clip on {machine.Name} holds automation, the changes of its settings over time. Make one and the {what} opens on it."
+                        : $"A clip holds the notes {machine.Name} plays. Make one and the {what} opens on it.",
                     new (string, Action)[] { ("New clip", NewClip) }, false);
             else
                 empty.Update(none, "choose:" + machine.Name, "Choose a clip",

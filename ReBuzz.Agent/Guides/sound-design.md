@@ -185,7 +185,7 @@ Jet sweep on drums or a riser, once per two bars:
 | Mix | 50% | |
 
 - Phaser on keys and pads: "Phaser — 4-Stage Classic" (two notches, gentle) or "Phaser — 8-Stage Deep" (four, with feedback).
-- Organ and electric piano movement: "Rotary — Leslie-like Fast" (6.7 Hz, the channels opposite); slow it to 0.8 Hz for the slow rotor.
+- Organ and electric piano movement: "Rotary — Fast" (6.7 Hz, the channels opposite); slow it to 0.8 Hz for the slow rotor.
 - Doubling a lead or vocal without obvious movement: "Chorus — Subtle Doubling".
 
 ### Neo Delay

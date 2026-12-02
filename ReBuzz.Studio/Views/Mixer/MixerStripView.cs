@@ -200,6 +200,7 @@ namespace ReBuzz.Studio.Views.Mixer
             // Colour and name.
             colourMark = new Border { Background = ColourBrush(), Height = full ? 6 : 9, Width = full ? double.NaN : 9, CornerRadius = new CornerRadius(full ? 0 : 5), HorizontalAlignment = full ? HorizontalAlignment.Stretch : HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(colourMark, "Track colour");
+            EdgeMasterMark();
             nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis };
             if (full)
@@ -402,6 +403,7 @@ namespace ReBuzz.Studio.Views.Mixer
 
             colourMark = new Border { Background = ColourBrush(), Height = 9, Width = 9, CornerRadius = new CornerRadius(5), VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(colourMark, "Track colour");
+            EdgeMasterMark();
             nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, MaxWidth = Width - 30 };
             kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis };
             ToolTip.SetTip(this, spec.Name + "\n" + spec.Subtitle);
@@ -477,8 +479,16 @@ namespace ReBuzz.Studio.Views.Mixer
 
         static Control WithTop(Control c) => new Border { BorderBrush = StudioTokens.SurfaceBorderBrush, BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(0, 2, 0, 0), Child = c };
 
+        /// <summary>UX11 (A-002): the Master's colour mark has a 1 pt edge, as its fill is the strip's own grey in light.</summary>
+        void EdgeMasterMark()
+        {
+            if (Spec.Kind != StripKind.Master) return;
+            colourMark.BorderBrush = StudioTokens.TextPrimaryBrush;
+            colourMark.BorderThickness = new Thickness(1);
+        }
+
         IBrush ColourBrush() =>
-            Spec.Kind == StripKind.Master ? SessionPalette.Thumb : TrackColour.BrushOf(Spec.Machine) ?? SessionPalette.Clip;
+            Spec.Kind == StripKind.Master ? StudioTokens.TextSecondaryBrush : TrackColour.BrushOf(Spec.Machine) ?? SessionPalette.Clip;
 
         Button InsertButton(IMachine machine)
         {

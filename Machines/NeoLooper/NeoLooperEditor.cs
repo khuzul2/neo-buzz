@@ -69,7 +69,7 @@ namespace NeoBuzz.Looper
             var redo = new Pad(ctx, P.Redo, () => ("REDO", AccentColor), 96, 76);
             var mul = new Pad(ctx, P.Multiply, () => ($"x{2 + ctx.Raw(P.MultiplyBy)}", AccentColor), 96, 76);
             var clear = new Pad(ctx, P.Clear, () => ("CLEAR", Tokens.Record), 96, 76);
-            var play = new Pad(ctx, P.Play, () => ("PLAY", Tokens.Play), 96, 76);
+            var play = new Pad(ctx, P.Play, () => (PlayWord, Tokens.Play), 96, 76);
 
             var pads = Layout.Row(rec, Layout.Gap(8), play, Layout.Gap(8), stop, Layout.Gap(8), undo, Layout.Gap(8), redo, Layout.Gap(8), mul, Layout.Gap(8), clear);
 
@@ -108,15 +108,30 @@ namespace NeoBuzz.Looper
 
         // ------------------------------------------------------------------------------------------------ what it shows
 
+        /// <summary>The Play pad's word: it always plays (UX12, B-003: the state pad never says the same).</summary>
+        internal const string PlayWord = "PLAY";
+
+        /// <summary>What the state pad's next press does, in a word that is never the Play pad's.</summary>
+        internal static string RecordWord(LooperState s) => s switch
+        {
+            LooperState.Recording => "CLOSE",
+            LooperState.Playing => "OVERDUB",
+            LooperState.Overdubbing => "END DUB",
+            LooperState.Stopped => "PLAY LOOP",
+            _ => "REC",
+        };
+
         static (string, NeoColor) RecordFace(LooperEngine e)
         {
-            switch (e?.State ?? LooperState.Empty)
+            var state = e?.State ?? LooperState.Empty;
+            string word = RecordWord(state);
+            switch (state)
             {
-                case LooperState.Recording: return ("CLOSE", Tokens.Play);
-                case LooperState.Playing: return ("OVERDUB", Tokens.Override);
-                case LooperState.Overdubbing: return ("PLAY", Tokens.Play);
-                case LooperState.Stopped: return ("PLAY", Tokens.Play);
-                default: return ("REC", Tokens.Record);
+                case LooperState.Recording: return (word, Tokens.Play);
+                case LooperState.Playing: return (word, Tokens.Override);
+                case LooperState.Overdubbing: return (word, Tokens.Play);
+                case LooperState.Stopped: return (word, Tokens.Play);
+                default: return (word, Tokens.Record);
             }
         }
 

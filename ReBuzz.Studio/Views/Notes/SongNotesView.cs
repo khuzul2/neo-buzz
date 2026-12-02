@@ -15,6 +15,7 @@ using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -67,7 +68,8 @@ namespace ReBuzz.Studio.Views.Notes
 
         readonly ReBuzzCore core;
         readonly SongNotesStore store;
-        readonly StackPanel bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(6, 3) };
+        // UX11 (A-051): the toolbar wraps onto a second row in the inspector's width, no button is cut at its edge.
+        readonly WrapPanel bar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 3) };
         readonly Border banner = new Border { Background = BannerBrush, Padding = new Thickness(10, 6), IsVisible = false };
         readonly TextBlock bannerText = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = TextBrush, VerticalAlignment = VerticalAlignment.Center };
         readonly Button dismiss = new Button { Content = "Dismiss", Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -124,9 +126,18 @@ namespace ReBuzz.Studio.Views.Notes
                 Text = "Saved with the song · Markdown",
                 Foreground = Shell.Design.StudioTokens.TextSecondaryBrush,      // 5.7:1 on the bar (was 4.1:1)
                 FontSize = 11,
-                Margin = new Thickness(14, 0, 0, 0),
+                Margin = new Thickness(14, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             });
+            // UX11 (A-051): what is shown: the source, the notes as they read, or both (the default).
+            foreach (var (label, mode) in new[] { ("Edit", NotesMode.Edit), ("Preview", NotesMode.Preview), ("Both", NotesMode.Both) })
+            {
+                var seg = StudioButtons.KeepFocus(new ToggleButton { Content = label, Tag = mode, MinWidth = StudioStyles.ControlHeight, Margin = new Thickness(0, 0, 2, 2), IsChecked = mode == NotesMode.Both });
+                ToolTip.SetTip(seg, mode switch { NotesMode.Edit => "Show the Markdown source only", NotesMode.Preview => "Show the notes as they read only", _ => "Show the source and the notes as they read" });
+                seg.Click += (s, e) => Mode = mode;
+                modeButtons.Add(seg);
+                bar.Children.Add(seg);
+            }
             var top = new Border { Background = BarBrush, Child = bar };
             SetDock(top, Dock.Top);
             Children.Add(top);
@@ -143,17 +154,19 @@ namespace ReBuzz.Studio.Views.Notes
             // The editor and the notes as they read, side by side.
             pageScroll.Content = page;
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,5,*") };
-            var splitter = new GridSplitter { Background = BarBrush, ResizeDirection = GridResizeDirection.Columns };
+            var splitter = new GridSplitter { Background = StudioTokens.SurfaceBorderBrush, ResizeDirection = GridResizeDirection.Columns };
             grid.Children.Add(Editor);
             grid.Children.Add(splitter);
             grid.Children.Add(pageScroll);
             Children.Add(grid);
+            splitGrid = grid;
+            splitBar = splitter;
             // Fork (ux-overhaul.md decision 38): in the inspector's width the two columns are 90 pt each, so below
             // StackBelow pt the editor sits over the notes as they read, with a horizontal splitter between.
             void Layout(bool stacked)
             {
-                grid.ColumnDefinitions = new ColumnDefinitions(stacked ? "*" : "*,5,*");
-                grid.RowDefinitions = new RowDefinitions(stacked ? "*,5,*" : "*");
+                Stacked = stacked;
+                ApplyMode();
                 splitter.ResizeDirection = stacked ? GridResizeDirection.Rows : GridResizeDirection.Columns;
                 splitter.Width = stacked ? double.NaN : 5;
                 splitter.Height = stacked ? 5 : double.NaN;
@@ -165,8 +178,8 @@ namespace ReBuzz.Studio.Views.Notes
                 Grid.SetColumn(splitter, stacked ? 0 : 1);
                 Grid.SetRow(pageScroll, stacked ? 2 : 0);
                 Grid.SetColumn(pageScroll, stacked ? 0 : 2);
-                Stacked = stacked;
             }
+            applyMode = () => Layout(Stacked);
             Layout(false);
             grid.SizeChanged += (s, e) =>
             {
@@ -187,6 +200,52 @@ namespace ReBuzz.Studio.Views.Notes
             AttachedToVisualTree += (s, e) => Attach();
             DetachedFromVisualTree += (s, e) => Detach();
             Sync();
+        }
+
+        /// <summary>What the view shows: the Markdown source, the notes as they read, or both.</summary>
+        internal enum NotesMode { Both, Edit, Preview }
+
+        readonly List<ToggleButton> modeButtons = new();
+        Action applyMode;
+        Grid splitGrid;
+        GridSplitter splitBar;
+        NotesMode mode = NotesMode.Both;
+
+        /// <summary>The Edit / Preview / Both switch (UX11, A-051).</summary>
+        internal NotesMode Mode
+        {
+            get => mode;
+            set
+            {
+                mode = value;
+                foreach (var b in modeButtons) b.IsChecked = (NotesMode)b.Tag == value;
+                applyMode?.Invoke();
+            }
+        }
+
+        internal ToggleButton ModeButton(NotesMode m) => modeButtons.First(b => (NotesMode)b.Tag == m);
+
+        /// <summary>The toolbar, for tests.</summary>
+        internal WrapPanel Toolbar => bar;
+
+        /// <summary>The sizes of the grid's columns and rows for the layout and the mode: a part that is not shown takes no room.</summary>
+        void ApplyMode()
+        {
+            bool edit = mode != NotesMode.Preview, preview = mode != NotesMode.Edit;
+            Editor.IsVisible = edit;
+            pageScroll.IsVisible = preview;
+            splitBar.IsVisible = edit && preview;
+            string a = edit ? "*" : "0", c = preview ? "*" : "0", b = edit && preview ? "5" : "0";
+            if (Stacked)
+            {
+                splitGrid.ColumnDefinitions = new ColumnDefinitions("*");
+                splitGrid.RowDefinitions = new RowDefinitions($"{a},{b},{c}");
+            }
+            else
+            {
+                splitGrid.RowDefinitions = new RowDefinitions("*");
+                splitGrid.ColumnDefinitions = new ColumnDefinitions($"{a},{b},{c}");
+            }
         }
 
         /// <summary>The width under which the editor and the notes as they read are stacked, not side by side.</summary>
@@ -313,7 +372,7 @@ namespace ReBuzz.Studio.Views.Notes
                     var t = Text(b);
                     t.FontSize = b.Level switch { 1 => StudioTokens.FontHeading, 2 => StudioTokens.FontTitle, _ => StudioTokens.FontBody };
                     t.FontWeight = FontWeight.Bold;
-                    t.Foreground = StudioTokens.White;
+                    t.Foreground = TextBrush;       // UX11 (A-001): the primary text token (white was 1.1:1 on the light page)
                     return t;
                 }
                 case BlockKind.Bullet:
