@@ -119,6 +119,7 @@ namespace ReBuzz.Studio.Views.Sequence
             clipList.Foreground = look.ListText;
             clipList.BorderBrush = look.ListBorder;
             status.Foreground = look.HeaderText;
+            corner.Background = look.Header;      // tracks scrolled up under the toolbar don't show through it (gallery 592)
             foreach (var t in new[] { viewCaption, recordCaption, clipsCaption }) t.Foreground = look.HeaderText;
             foreach (var c in new TemplatedControl[] { zoomOut, zoomIn, addTrack, steps, follow, trackerMode, arrangementMode, verticalMode, record, loopRecord, overdub, backToArrangement, envelopes })
             {
