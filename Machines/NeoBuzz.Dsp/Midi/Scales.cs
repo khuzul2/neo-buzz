@@ -63,7 +63,7 @@ namespace NeoBuzz.Dsp
             return best;
         }
 
-        public static string Name(int midi) => NoteNames[((midi % 12) + 12) % 12] + (midi / 12 - 1);
+        public static string Name(int midi) => NoteText.Name(midi);
 
         /// <summary>"A minor", "F#m", "Bb major", "D dorian", "C": the root and the scale index (Scales.Names), or false.</summary>
         public static bool TryParseKey(string text, out int root, out int scale)
