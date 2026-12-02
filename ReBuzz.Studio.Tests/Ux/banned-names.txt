@@ -1,0 +1,74 @@
+# Names of products, brands, makers and vendors that no string a person reads may carry (terms.md section 7,
+# AGENTS.md section 3, owner's decision D4). One name per line, matched as a whole word and case-sensitively;
+# a name with a space is a phrase. Lines starting with # are comments.
+#
+# WordingTests scans UI string literals and Params.def and Presets.txt text for these (a ratchet) and
+# docs/**/*.md and FORK.md outside code spans (a hard test). Published papers are cited by author and title,
+# which this list does not touch.
+#
+# An exception is a line "allow <repo-relative path> <name>  # why", for a credit or a licence text only.
+
+# The classic Buzz machines' makers and hosts (the machines are called "classic" in docs)
+Jeskola
+FSM
+Joachims
+Oomek
+Matilde
+Polac
+
+# Programs and services
+Ableton
+Bitwig
+Renoise
+REAPER
+Reaper
+FL Studio
+Pro Tools
+Studio One
+Surge
+Spotify
+YouTube
+TIDAL
+Amazon
+Dolby
+Avid
+Steinberg
+
+# Plug-in and hardware makers, models
+Native Instruments
+FabFilter
+iZotope
+Ozone
+Roland
+Moog
+Akai
+Novation
+Launchpad
+APC40
+Push 2
+Prophet
+DX7
+Serum
+Dexed
+Buchla
+Vactrol
+Pultec
+Leslie
+
+# Streaming services (a platform's loudness rule is described, the service is "service A")
+Apple Music
+Deezer
+
+# Mastering and plug-in products
+Neutron
+soothe
+Pro-Q
+Plogue
+Audio Damage
+u-he
+Sonnox
+
+# Credits and citations (a licence notice, a paper's author, a publisher): one line each, with the reason.
+allow docs/specs/neo-shift.md Moog  # paper author (H. Bode and R. Moog), a citation
+allow FORK.md Moog  # the same citation
+allow docs/specs/pitch.md Spotify  # the copyright line of Basic Pitch's licence notice

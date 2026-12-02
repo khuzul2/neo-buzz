@@ -4,7 +4,7 @@ Status: phases PX1 (branch `plugins/export-px1`) and PX2 (branch `plugins/export
 
 ## 1. What it is
 
-Every exportable Neo machine becomes a plug-in for other DAWs (Ableton Live first): CLAP, VST3 (Windows, macOS, Linux) and AU (macOS). The plug-in runs the machine's own engine (`Machines/<Name>/Engine`, the code the studio runs) and shows the machine's own Neo editor (the INeoCanvas / Avalonia kit, the same editor classes as the machine windows in the studio). One descriptor of about 15 lines per machine; everything else comes from the engine and its `Params` table.
+Every exportable Neo machine becomes a plug-in for other DAWs (a clip-launcher DAW first): CLAP, VST3 (Windows, macOS, Linux) and AU (macOS). The plug-in runs the machine's own engine (`Machines/<Name>/Engine`, the code the studio runs) and shows the machine's own Neo editor (the INeoCanvas / Avalonia kit, the same editor classes as the machine windows in the studio). One descriptor of about 15 lines per machine; everything else comes from the engine and its `Params` table.
 
 Exported now (22): Neo Filter, Neo EQ, Neo Comp, Neo Delay, Neo Verb, Neo Poly, Neo FM6, Neo Drums, Dye Essence and the 13 Neo Learn synths (Additive, FM, Formant, Granular, Phase Distortion, Physical, Sampler, Spectral, String, Subtractive, Vector, Wavefolder, Wavetable). Plug-in names are the machines' own ("Neo ...", and "Dye Essence", which is the machine's name in ReBuzz too: PX1 called it "Neo Dye Essence"; the plug-in id `org.neobuzz.dye-essence` did not change) and carry no vendor trademarks. Out of scope by design: machines that need the host's song (canvas modulators, Neo Plug itself) and Neo Patch.
 
@@ -87,11 +87,11 @@ Null results (Linux CI, run on the final head): Neo Filter, Neo EQ, Neo Comp, Ne
 **Bundle size.** Linker flags (`IlcOptimizationPreference=Size`, identical-body folding, no stack traces, event source or debugger support) took `neo_editor` from 24.2 to 23.5 MB (Windows), 23.5 to 22.5 (Linux) and 22.2 to 21.3 (macOS): about 4 %. The rest is Skia (11 to 15 MB), HarfBuzz (2 to 3 MB) and Avalonia. `neo_dsp` is 3.0 to 3.4 MB. Each bundle still carries its own copies (self-contained); a shared install location would cut a 22-plug-in install by about 90 %.
 
 - Not exported: Neo Patch (by decision).
-- Windows and macOS editor views run in CI (studio check, headless smoke); real embedding (HiDPI at 125 to 200 %, focus, host keyboard) needs a hand test in Ableton.
+- Windows and macOS editor views run in CI (studio check, headless smoke); real embedding (HiDPI at 125 to 200 %, focus, host keyboard) needs a hand test in the reference clip-launcher DAW.
 - No host keyboard input in the editor, no live meters, macOS arm64 only.
 - Ad-hoc signing only: Gatekeeper needs quarantine removal until a Developer ID is available.
 
-## 9. Hand-test list (Ableton Live)
+## 9. Hand-test list (a clip-launcher DAW)
 
 Windows: load the VST3 (and CLAP) for Neo Filter, Neo Poly, Dye Essence, Neo FM6, Neo Drums and one Neo Learn synth; the editor opens and sizes correctly at 100 / 150 / 200 % scale and resizes; knobs move and record automation ("touch" mode); playback automation moves the knobs; Dye Essence and the Learn synths are silent for about a second on the first instance only if the tables are not ready (check no hang); save and reopen the set (state); several different Neo plug-ins open at once (each has its own view class); the plug-in's name and parameters in the browser.
 macOS: the same for VST3 and AU (rescan: AU registrar), the editor in a Live window on a Retina display (sharp, 2x), Gatekeeper behaviour of the unsigned bundles.
