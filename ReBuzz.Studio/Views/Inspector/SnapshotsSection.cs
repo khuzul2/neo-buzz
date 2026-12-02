@@ -108,7 +108,7 @@ namespace ReBuzz.Studio.Views.Inspector
 
         Button Small(string text, string tip, Action click)
         {
-            var b = new Button { Content = text, FontSize = 11, MinHeight = 22, Padding = new Thickness(8, 1) };
+            var b = new Button { Content = text };
             ToolTip.SetTip(b, tip);
             AutomationProperties.SetName(b, text);
             b.Click += (s, e) => click();
@@ -274,7 +274,6 @@ namespace ReBuzz.Studio.Views.Inspector
             AutomationProperties.SetName(restore, "Restore " + m.Name);
             restoreButtons[m.Id] = restore;
             var more = Small("⋯", "More: compare with the song, set as A or B, rename, delete", () => { });
-            more.Padding = new Thickness(6, 1);
             more.MinWidth = 32;
             AutomationProperties.SetName(more, "More actions for " + m.Name);
             more.Click += (s, e) => OpenMenu(m, more);

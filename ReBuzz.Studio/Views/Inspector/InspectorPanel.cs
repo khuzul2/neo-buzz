@@ -734,8 +734,6 @@ namespace ReBuzz.Studio.Views.Inspector
             header = StudioButtons.KeepFocus(new Button
             {
                 Content = line,
-                Padding = new Thickness(0, 4),
-                MinHeight = 24,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
             });
