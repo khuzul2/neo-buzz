@@ -27,7 +27,7 @@ namespace NeoBuzz.MachineTests
             float p = (float)DspMath.DbToGain(v.PowerMinDb + (v.PowerMaxDb - v.PowerMinDb) * master);
             Array.Fill(gain, g);
             Array.Fill(power, p);
-            var s = new AmpSettings { Bass = 0.5, Mid = 0.5, Treble = 0.5, Sag = sag, Presence = pres, Resonance = res, Speaker = c.Speaker };
+            var s = new AmpSettings { Bass = 0.5, Mid = 0.5, Treble = 0.5, Sag = sag, Presence = pres, Resonance = res, Speaker = c.Speaker }; c.TakeOwnTube(ref s);
             var inb = new float[block];
             var outb = new float[block];
             for (int pos = 0; pos < x.Length; pos += block)

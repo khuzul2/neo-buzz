@@ -347,3 +347,55 @@ The eight presets keep their names and purposes; all name `Engine = Circuit` (an
 - D. T. Yeh and J. O. Smith, on the discretisation of a passive tone stack, Proc. DAFx-06, Montreal, 2006; D. T. Yeh, "Digital implementation of musical distortion circuits by analysis and simulation", PhD thesis, Stanford University, 2009: the analysis of the treble-middle-bass network (the method; the component values are ours). Titles of the cited works that name a product are not repeated here (no product names in the repository).
 - E. J. James, "Simple bass and treble controls", Wireless World, 1949.
 - P. J. Baxandall, "Negative-feedback tone control", Wireless World, 1952.
+
+
+## 20. AMP2d: one engine, a switch per section
+
+Phase d replaces the Engine switch by three switches, one per section, so that one part of the amp can be changed at a time and compared.
+
+### The sections
+
+- **Preamp: Shaped | Tube.** Shaped is the designed gain stages of the Classic engine (static asymmetric curves, first-order antiderivative anti-aliasing, the passive tone stack and the bright filter). Tube solves each triode stage as a circuit (Koren model, per-sample solve, blocking and recovery), with the parameters **Stages** (1 to 4), **Triode**, **Bias** (-3 to -0.6 V), **Supply** (150 to 400 V), **Cathode bypass**, **Coupling** (5 to 700 Hz), **Stage high cut** and **Bright**.
+- **Power amp: Simple | Push-pull.** Simple is the curve with the sag follower, Presence and Resonance. Push-pull is the phase inverter, class AB pentodes, output transformer, feedback and the speaker's reactive load on a shared supply.
+- **Cabinet model: Designed | Physical.** Designed is the six cabinets made by our own code. Physical generates them from the speaker: **Speaker size** (8 to 15 in), **Speakers** (1 to 8), **Speaker back** (closed, open), **Box resonance** (Hz) and **Box damping** (Q), **Breakup** (%) and **Breakup tone** (octaves); the microphones (one or two, four types, the new one an omnidirectional condenser) keep their distance and angle. Mic 2 is now **Mics** (1 | 2).
+
+Any mix of the three is valid (eight mixes). Changing a section crossfades over 30 ms between two cores, 0 bytes per block. A level trim per voicing and mix (`MixLevels`, from the lab `NeoAmpLabD.Calibrate`) keeps the loudness of the mixes together.
+
+### Own values and bit-identity
+
+Every voicing has its own tube settings and every cabinet its own speaker settings. A parameter at that raw value gives the original circuit or driver exactly (exact, unclamped ratios are kept in `TubeExact`); moving it changes only that quantity. So **Shaped + Simple + Designed** renders bit for bit as main (golden SHA-256 hashes, `NeoAmpUnchangedTests`) and **Tube + Push-pull + Physical** at the own values renders bit for bit as phase c (head 8e552697c; `NeoAmpCircuitUnchangedTests`). A new instance and the eight factory presets are all Classic (Shaped, Simple, Designed) with the own values written in the presets as `raw:`.
+
+### State version 2
+
+The old **Engine** parameter stays in the state for loading only. Version 1 to 2 (`AmpMigrations`): Classic becomes Shaped + Simple + Designed, Circuit becomes Tube + Push-pull + Physical, and the new parameters take the own values of the saved voicing and cabinet. The 18 new parameters are appended (55 in all), so saved songs, presets, MIDI maps and automation load and sound the same.
+
+### The gates (`NeoAmpSectionTests.cs`, 14 tests)
+
+| Gate | Result |
+|---|---|
+| New instance all Classic, own values, 55 parameters | holds |
+| Own values give the original circuit or driver | holds, every voicing and cabinet |
+| 8 mixes: clicks, switching while playing, bytes | 0 clicks, 0 bytes in 22 changes |
+| CPU, Lead, 4x, 4 stages, 2 mics, one core | worst 15.6 % (Tube + Push-pull + Designed); gate 20 % |
+| Loudness (BS.1770-4), one section swapped | at most 0.00 LU on the factory sources |
+| Box resonance | peak within 0.9 %, height within 0.03 dB of the second-order high-pass |
+| Breakup | 100 % gives 5.9 dB, 200 % 11.8 dB; 0 % within 0.01 dB of the smooth model; tone within 0.3 % |
+| Omni microphone | -0.00 dB rise against none; cardioid +9.3 dB |
+| Speaker size | piston directivity within 0.10 dB; 8 speakers 16.8 dB at 100 Hz against 18.1 dB coherent (1.5 dB tolerance) |
+| Bias | colder stage gives more second harmonic against the third |
+| Supply | 1 % THD level moves +7.4 dB from 150 to 400 V (predicted +6.7), worst error 0.7 dB |
+| Coupling | -3 dB point within 2.8 % of the set value over 97 to 700 Hz |
+| Stage high cut | within -2.6 to -4.9 % over 3 to 11.3 kHz (gate 5 %) |
+| Stages and triode | each stage adds its own gain within 0.01 dB |
+
+CPU per mix (% of one core): Shaped + Simple + Designed 3.9; Tube + Simple + Designed 11.6; Shaped + Push-pull + Designed 7.8; Tube + Push-pull + Designed 15.6; with Physical 3.9, 11.6, 7.8 and 15.5.
+
+### Limits (AMP2d)
+
+- The loudness gap between the all-Classic and all-Circuit ends is inherent (Warm Jazz 5.7 LU, Growl 7.6 LU); a swap of one section from either end is within 0.00 LU.
+- Shaped keeps its passive tone stack and bright filter; the Tube parameters act only on the Tube preamp.
+- The own coupling raw of a voicing is one step off its first round value, so the default and presets carry it exactly.
+
+### Literature (AMP2d)
+
+As AMP2a to AMP2c: Koren (triode model), Yeh and Smith (DK method), Small (closed-box loudspeaker), Eargle (microphone near field and proximity), Frankort (cone breakup modes).

@@ -82,7 +82,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 964, 251),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
             ("Neo Split", "NeoSplitEditor", "neo-split-editor", 920, 422),   // SPL1: the mode tabs, the crossover strip, the controls and four meters (read from the first run)
             ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1207, 331),   // VOC1: Carrier, the live bands, Voice and Output
-            ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1190, 496),   // AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output; AMP2a: a second row of Microphone, Microphone 2 and Waves (1189 x 331 before; read from the local run, to be read from the Mac gallery shot)
+            ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1216, 739),   // AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output; AMP2a: the microphones and waves (1190 x 496 before); AMP2d: the Preamp, Power amp and Cabinet model choices, the Tube preamp and Speaker sections in a second row with the Waves, and the Microphones in a third (read from the local headless run)
             ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1364, 381),   // FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
             ("Neo Harmony", "NeoHarmonyEditor", "neo-harmony-editor", 1252, 527),   // HAR1: the sections and the keyboard over the four voices (read from the local run)
             ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // the live roll, key, melody, drums with the Calibrate panel

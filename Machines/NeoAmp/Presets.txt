@@ -1,43 +1,76 @@
 # Neo Amp factory presets. Rebuild: python3 tools/gen-machine-presets.py Machines/NeoAmp
 # A preset that does not name a parameter takes its default: Input Both, Trim 0 dB, gate off, Quality 4x, Tuner off, Reference 440 Hz, Output 0 dB,
-# Mix 100 % and Amount 100 %. Every preset names its voicing, its cabinet and its engine, so it plays the same whatever was loaded before it. The eight
-# presets are voiced on the Circuit engine (AMP2c: the circuit's own stages, tone stacks and bright capacitors); Engine's default is Classic, so a preset
-# that does not name it (an old user preset) plays on Classic, as it did.
+# Mix 100 % and Amount 100 %. Every preset names its voicing and its cabinet, so it plays the same whatever was loaded before it.
+# AMP2d: every preset is all Classic (Preamp Shaped, Power amp Simple, Cabinet model Designed), as before; each also names its voicing's and cabinet's own Tube preamp and speaker values, so switching a section to Tube, Push-pull or Physical starts from that voicing and cabinet exactly.
 machine "Neo Amp"
 
 preset "Clean — Glassy"
 comment "A bright, open clean amp: chiming highs, tight lows and a lively spring in the attack, with no distortion until you dig in hard; made for arpeggios and chords with a lot of ring."
 Voicing = Bright clean
-Gain = 16
-Bass = 50
+Gain = 9
+Bass = 38
 Mid = 52
-Treble = 42
+Treble = 72
 Sag = 15
-Presence = 40
+Presence = 60
 Resonance = 20
 Master = 35
 Cabinet = Open 1x12
-Engine = Circuit
+Preamp = Shaped
+Power amp = Simple
+Cabinet model = Designed
+Speaker size = raw:2
+Speakers = raw:0
+Speaker back = raw:1
+Box resonance = raw:505
+Box damping = raw:375
+Breakup = raw:1000
+Breakup tone = raw:500
+Stages = raw:1
+Triode = raw:0
+Cathode bypass = raw:1
+Bright = raw:1
+Bias = raw:702
+Supply = raw:456
+Coupling = raw:238
+Stage high cut = raw:714
 Mic position = 15
 Low cut = 80
-Output = -0.6
+Output = 4.4
 
 preset "Clean — Warm Jazz"
 comment "A dark, round clean tone: the highs rolled well back, the lows full and the mids soft, like a big closed cabinet turned low; chords sit smooth and warm."
 Voicing = Clean
-Gain = 42
+Gain = 10
 Bass = 68
 Mid = 55
 Treble = 28
 Sag = 30
 Presence = 5
 Resonance = 45
-Master = 75
+Master = 45
 Cabinet = Closed 2x12
-Engine = Circuit
+Preamp = Shaped
+Power amp = Simple
+Cabinet model = Designed
+Speaker size = raw:2
+Speakers = raw:1
+Speaker back = raw:0
+Box resonance = raw:604
+Box damping = raw:604
+Breakup = raw:1000
+Breakup tone = raw:500
+Stages = raw:1
+Triode = raw:0
+Cathode bypass = raw:2
+Bright = raw:1
+Bias = raw:702
+Supply = raw:456
+Coupling = raw:188
+Stage high cut = raw:1000
 Mic position = 60
 High cut = 5500
-Output = -16.9
+Output = 14.5
 
 preset "Crunch — Edge of Breakup"
 comment "A clean amp that just starts to break up: soft chords stay open and picking hard gives a gritty bark; it reacts to how you play and cleans up when you ease off."
@@ -51,10 +84,27 @@ Presence = 45
 Resonance = 25
 Master = 55
 Cabinet = Closed 2x12
-Engine = Circuit
+Preamp = Shaped
+Power amp = Simple
+Cabinet model = Designed
+Speaker size = raw:2
+Speakers = raw:1
+Speaker back = raw:0
+Box resonance = raw:604
+Box damping = raw:604
+Breakup = raw:1000
+Breakup tone = raw:500
+Stages = raw:2
+Triode = raw:0
+Cathode bypass = raw:2
+Bright = raw:1
+Bias = raw:693
+Supply = raw:432
+Coupling = raw:177
+Stage high cut = raw:1000
 Mic position = 30
 Low cut = 70
-Output = 3.0
+Output = 0.7
 
 preset "Crunch — Classic Rock"
 comment "A full, rough, medium-gain rock amp: thick mids, a rounded top and plenty of sag so power chords breathe and bloom; it is the sound of a loud amp pushed past its comfort."
@@ -68,10 +118,27 @@ Presence = 40
 Resonance = 40
 Master = 70
 Cabinet = Closed 4x12
-Engine = Circuit
+Preamp = Shaped
+Power amp = Simple
+Cabinet model = Designed
+Speaker size = raw:2
+Speakers = raw:2
+Speaker back = raw:0
+Box resonance = raw:530
+Box damping = raw:600
+Breakup = raw:1000
+Breakup tone = raw:500
+Stages = raw:2
+Triode = raw:0
+Cathode bypass = raw:2
+Bright = raw:0
+Bias = raw:693
+Supply = raw:432
+Coupling = raw:330
+Stage high cut = raw:1000
 Mic position = 25
 Gate = -70
-Output = -0.1
+Output = -2.3
 
 preset "Lead — Singing Sustain"
 comment "A smooth, compressed lead tone with long sustain: notes bloom and hold, the top is softened so it sings instead of buzzing, and the mids push forward to cut through a band."
@@ -85,7 +152,24 @@ Presence = 30
 Resonance = 35
 Master = 62
 Cabinet = Closed 4x12
-Engine = Circuit
+Preamp = Shaped
+Power amp = Simple
+Cabinet model = Designed
+Speaker size = raw:2
+Speakers = raw:2
+Speaker back = raw:0
+Box resonance = raw:530
+Box damping = raw:600
+Breakup = raw:1000
+Breakup tone = raw:500
+Stages = raw:3
+Triode = raw:0
+Cathode bypass = raw:2
+Bright = raw:0
+Bias = raw:641
+Supply = raw:432
+Coupling = raw:409
+Stage high cut = raw:1000
 Mic position = 40
 Gate = -65
 High cut = 7500
@@ -103,12 +187,29 @@ Presence = 60
 Resonance = 55
 Master = 55
 Cabinet = Closed 4x12
-Engine = Circuit
+Preamp = Shaped
+Power amp = Simple
+Cabinet model = Designed
+Speaker size = raw:2
+Speakers = raw:2
+Speaker back = raw:0
+Box resonance = raw:530
+Box damping = raw:600
+Breakup = raw:1000
+Breakup tone = raw:500
+Stages = raw:3
+Triode = raw:0
+Cathode bypass = raw:1
+Bright = raw:0
+Bias = raw:470
+Supply = raw:480
+Coupling = raw:399
+Stage high cut = raw:1000
 Mic position = 20
 Gate = -55
 Gate release = 60
 Low cut = 90
-Output = -1.8
+Output = -4.7
 
 preset "Bass — Round Clean"
 comment "A deep, round, clean bass: full lows from a big single speaker, a soft top and a little compression from the power stage so every note sits at an even level."
@@ -122,7 +223,24 @@ Presence = 15
 Resonance = 60
 Master = 45
 Cabinet = Bass 1x15
-Engine = Circuit
+Preamp = Shaped
+Power amp = Simple
+Cabinet model = Designed
+Speaker size = raw:3
+Speakers = raw:0
+Speaker back = raw:0
+Box resonance = raw:249
+Box damping = raw:319
+Breakup = raw:1000
+Breakup tone = raw:500
+Stages = raw:1
+Triode = raw:0
+Cathode bypass = raw:2
+Bright = raw:0
+Bias = raw:689
+Supply = raw:480
+Coupling = raw:34
+Stage high cut = raw:1000
 Mic position = 40
 High cut = 6500
 Output = 7.9
@@ -133,12 +251,29 @@ Voicing = Bass drive
 Gain = 22
 Bass = 50
 Mid = 70
-Treble = 35
+Treble = 58
 Sag = 40
-Presence = 40
+Presence = 50
 Resonance = 45
 Master = 65
 Cabinet = Bass 4x10
-Engine = Circuit
+Preamp = Shaped
+Power amp = Simple
+Cabinet model = Designed
+Speaker size = raw:1
+Speakers = raw:2
+Speaker back = raw:0
+Box resonance = raw:385
+Box damping = raw:299
+Breakup = raw:1000
+Breakup tone = raw:500
+Stages = raw:2
+Triode = raw:0
+Cathode bypass = raw:2
+Bright = raw:0
+Bias = raw:665
+Supply = raw:480
+Coupling = raw:7
+Stage high cut = raw:863
 Mic position = 20
-Output = -2.8
+Output = -9.2

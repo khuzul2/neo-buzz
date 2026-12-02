@@ -184,7 +184,7 @@ namespace NeoBuzz.MachineTests
             var source = new ParamValues(table);
             Voicing(source, 2); Cabinet(source, 3); Pct(source, P.Gain, 70); source.Set(P.MicPos, 650); source.Set(P.LowCut, 200); source.Set(P.Quality, 0);
             for (int i = 0; i < old; i++) saved[i] = source[i];
-            Assert.That(AmpMigrations.Chain.Current, Is.EqualTo(1));
+            Assert.That(AmpMigrations.Chain.Current, Is.EqualTo(2));
             var migrated = AmpMigrations.Chain.MigrateGlobals(0, saved);
             var v = new ParamValues(table);
             for (int i = 0; i < migrated.Length && i < table.Length; i++) v.Set(i, migrated[i]);

@@ -43,15 +43,41 @@ namespace NeoBuzz.MachineTests
         /// <summary>A knob in per cent of its rotation.</summary>
         public static void Pct(ParamValues v, int p, double percent) => v.Set(p, (int)Math.Round(percent * 10));
 
-        public static void Voicing(ParamValues v, int voicing) => v.Set(P.Voicing, voicing);
+        /// <summary>Picks a voicing as the editor does: the Tube preamp's parameters take the voicing's own values.</summary>
+        public static void Voicing(ParamValues v, int voicing) { v.Set(P.Voicing, voicing); SetTube(v, TubeOwn.Setting(voicing)); }
 
-        public static void Cabinet(ParamValues v, int cab) => v.Set(P.Cabinet, cab);
+        static void SetTube(ParamValues v, TubeSetting t)
+        {
+            v.Set(P.TubeStages, t.Stages); v.Set(P.Triode, t.Triode); v.Set(P.CathodeBypass, t.Bypass); v.Set(P.TubeBright, t.Bright);
+            v.Set(P.TubeBias, t.Bias); v.Set(P.TubeSupply, t.Supply); v.Set(P.Coupling, t.Coupling); v.Set(P.StageCut, t.Cut);
+        }
+
+        static void SetSpeaker(ParamValues v, AmpCircuit.SpeakerSetting s)
+        {
+            v.Set(P.SpkSize, s.Size); v.Set(P.SpkCount, s.Count); v.Set(P.SpkBack, s.Back); v.Set(P.BoxFreq, s.BoxFreq); v.Set(P.BoxQ, s.BoxQ); v.Set(P.BrkAmount, s.Breakup); v.Set(P.BrkTone, s.Tone);
+        }
+
+        /// <summary>Picks a cabinet as the editor does: the speaker's parameters take the cabinet's own values.</summary>
+        public static void Cabinet(ParamValues v, int cab) { v.Set(P.Cabinet, cab); SetSpeaker(v, SpeakerOwn.Setting(cab)); }
 
         /// <summary>The song's wave slot 1 … 200.</summary>
         public static void WaveSlot(ParamValues v, int slot) => v.Set(P.CabWave, slot - 1);
 
+        /// <summary>
+        /// The Engine switch of AMP2a to AMP2c as a test shorthand (the product keeps it for loading only): Circuit is Tube + Push-pull + Physical, with the speaker at the
+        /// cabinet's own values and the Tube preamp at the voicing's own, as a state saved then loads (AmpMigrations.FromEngine); Classic is Shaped + Simple + Designed.
+        /// </summary>
+        public static void EngineSwitch(ParamValues v, int engine)
+        {
+            int one = engine == 1 ? 1 : 0;
+            v.Set(P.Preamp, one); v.Set(P.PowerAmp, one); v.Set(P.CabModel, one);
+            SetSpeaker(v, SpeakerOwn.Setting(v[P.Cabinet]));
+            SetTube(v, TubeOwn.Setting(v[P.Voicing]));
+        }
+
         public static AmpEngine Engine(ParamValues v, IAmpWaves waves = null, int rate = Rate)
         {
+            if (v[P.EngineKind] == 1) { EngineSwitch(v, 1); v.Set(P.EngineKind, 0); }
             var e = new AmpEngine(v, waves);
             e.SetSampleRate(rate);
             e.BuildNow();

@@ -324,8 +324,8 @@ namespace NeoBuzz.MachineTests
             Assert.That(table[P.EngineKind].Names, Is.EqualTo(new[] { "Classic", "Circuit" }));
             Assert.That(P.EngineKind, Is.EqualTo(24), "appended after Amount");
             Assert.That(table[P.Amount].Id, Is.EqualTo("Amount"));
-            Assert.That(table.Length, Is.EqualTo(37));
-            Assert.That(AmpMigrations.Chain.Current, Is.EqualTo(1));
+            Assert.That(table.Length, Is.EqualTo(55));
+            Assert.That(AmpMigrations.Chain.Current, Is.EqualTo(2));
             Assert.That(AmpMigrations.Version0.Length, Is.EqualTo(24));
             for (int i = 0; i < 24; i++) Assert.That(table[i].Id, Is.EqualTo(AmpMigrations.Version0[i]), "the first 24 are as they were");
             var v = new ParamValues(table);
@@ -384,10 +384,10 @@ namespace NeoBuzz.MachineTests
             var e = CircuitEngine(s => { Voicing(s, 2); Cabinet(s, 1); }, waves, out var v);
             var steps = new Action<ParamValues>[]
             {
-                s => s.Set(P.EngineKind, 0), s => s.Set(P.EngineKind, 1), s => s.Set(P.MicDist, 800), s => s.Set(P.MicAngle, 600), s => s.Set(P.MicType, 2),
+                s => EngineSwitch(s, 0), s => EngineSwitch(s, 1), s => s.Set(P.MicDist, 800), s => s.Set(P.MicAngle, 600), s => s.Set(P.MicType, 2),
                 s => s.Set(P.Mic2, 1), s => s.Set(P.Mic2Align, 1), s => s.Set(P.MicBlend, 800), s => s.Set(P.Mic2Align, 0), s => Cabinet(s, 3),
-                s => { Cabinet(s, AmpCabs.WaveCab); WaveSlot(s, 1); }, s => s.Set(P.Wave2, 2), s => s.Set(P.WaveBlend, 300), s => s.Set(P.EngineKind, 0), s => s.Set(P.Wave2, 0),
-                s => Cabinet(s, 2), s => s.Set(P.EngineKind, 1), s => Cabinet(s, 0), s => Cabinet(s, 5),
+                s => { Cabinet(s, AmpCabs.WaveCab); WaveSlot(s, 1); }, s => s.Set(P.Wave2, 2), s => s.Set(P.WaveBlend, 300), s => EngineSwitch(s, 0), s => s.Set(P.Wave2, 0),
+                s => Cabinet(s, 2), s => EngineSwitch(s, 1), s => Cabinet(s, 0), s => Cabinet(s, 5),
             };
             int per = Rate * 8 / steps.Length / Block;
             int swaps = 0;
@@ -423,9 +423,9 @@ namespace NeoBuzz.MachineTests
             var r = new float[Block];
             var steps = new Action<ParamValues>[]
             {
-                s => s.Set(P.EngineKind, 0), s => s.Set(P.EngineKind, 1), s => s.Set(P.MicDist, 800), s => s.Set(P.MicAngle, 600), s => { s.Set(P.Mic2, 1); s.Set(P.Mic2Align, 1); },
-                s => s.Set(P.Mic2Align, 0), s => { Cabinet(s, AmpCabs.WaveCab); WaveSlot(s, 1); s.Set(P.Wave2, 2); }, s => s.Set(P.WaveBlend, 700), s => s.Set(P.EngineKind, 0),
-                s => { Cabinet(s, 3); s.Set(P.MicType, 0); }, s => s.Set(P.EngineKind, 1), s => Cabinet(s, 6),
+                s => EngineSwitch(s, 0), s => EngineSwitch(s, 1), s => s.Set(P.MicDist, 800), s => s.Set(P.MicAngle, 600), s => { s.Set(P.Mic2, 1); s.Set(P.Mic2Align, 1); },
+                s => s.Set(P.Mic2Align, 0), s => { Cabinet(s, AmpCabs.WaveCab); WaveSlot(s, 1); s.Set(P.Wave2, 2); }, s => s.Set(P.WaveBlend, 700), s => EngineSwitch(s, 0),
+                s => { Cabinet(s, 3); s.Set(P.MicType, 0); }, s => EngineSwitch(s, 1), s => Cabinet(s, 6),
             };
             var plan = new int[steps.Length][];
             var scratch = Values();

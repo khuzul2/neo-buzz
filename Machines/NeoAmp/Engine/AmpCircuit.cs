@@ -48,7 +48,7 @@ namespace NeoBuzz.Amp
         public readonly double DistM;
         /// <summary>Degrees off the speaker's axis, 0 to 90.</summary>
         public readonly double AngleDeg;
-        /// <summary>0 Dynamic cardioid, 1 Condenser cardioid, 2 Ribbon figure-of-eight.</summary>
+        /// <summary>0 Dynamic cardioid, 1 Condenser cardioid, 2 Ribbon figure-of-eight, 3 Condenser omnidirectional.</summary>
         public readonly int Type;
 
         public MicSetting(double pos, double distM, double angleDeg, int type)
@@ -62,9 +62,9 @@ namespace NeoBuzz.Amp
         public const double SoundSpeed = 343.0;
 
         /// <summary>The microphone types: the pressure fraction (1 = omnidirectional, 0.5 cardioid, 0 figure-of-eight) and the capsule's own response.</summary>
-        public static readonly string[] MicNames = { "Dynamic cardioid", "Condenser cardioid", "Ribbon figure-8" };
+        public static readonly string[] MicNames = { "Dynamic cardioid", "Condenser cardioid", "Ribbon figure-8", "Condenser omni" };
 
-        public static double PressureFraction(int type) => type == 2 ? 0.0 : 0.5;
+        public static double PressureFraction(int type) => type == 2 ? 0.0 : type == 3 ? 1.0 : 0.5;
 
         /// <summary>A built-in cabinet's driver and its box.</summary>
         internal sealed class Driver
@@ -77,6 +77,8 @@ namespace NeoBuzz.Amp
             public double CoilHz, CutHz, CutQ;    // the voice coil's low-pass, the cone's
             public double[] Neighbours;           // distances of the other drivers of the cabinet from this one, m
             public double[] Modes;                // (Hz, Q, dB) per breakup mode, in rising order
+            /// <summary>The box resonance's frequency and Q (closed: the driver's raised by sqrt(1 + alpha); open back: the driver's own), the speaker's electrical resonance too.</summary>
+            public double BoxFc, BoxQ;
             public double FirstMode => Modes[0];
         }
 
@@ -103,7 +105,124 @@ namespace NeoBuzz.Amp
                 Modes = new[] { 1000.0, 4.5, 2.5,   1700, 5.5, 3.0,   2700, 6.0, 3.5,   5200, 5.0, -4.0 } },
         };
 
+        static AmpCircuit()
+        {
+            foreach (var d in Drivers)
+            {
+                if (d == null) continue;
+                double s = d.OpenBack ? 1.0 : Math.Sqrt(1 + d.Alpha);
+                d.BoxFc = d.Fs * s;
+                d.BoxQ = d.Qts * s;
+            }
+        }
+
         public static Driver DriverOf(int cab) => Drivers[cab];
+
+        // ---- AMP2d: the speaker as parameters. A cabinet is a starting point: Size, Speakers, Back, Box resonance, Box damping, Breakup and Breakup tone
+        // start at the cabinet's own values and the user bends them. A parameter that sits at its cabinet's own raw value gives the cabinet's exact own number
+        // (the knob's resolution never changes a saved Circuit sound); any other value is used as it is.
+
+        /// <summary>The cone radius of each Speaker size (8, 10, 12 and 15 inches), metres.</summary>
+        public static readonly double[] SizeRadius = { 0.085, 0.105, 0.13, 0.17 };
+        public static readonly int[] CountOf = { 1, 2, 4, 8 };
+
+        /// <summary>The raw values of the speaker parameters.</summary>
+        internal readonly struct SpeakerSetting : IEquatable<SpeakerSetting>
+        {
+            public readonly int Size, Count, Back, BoxFreq, BoxQ, Breakup, Tone;
+
+            public SpeakerSetting(int size, int count, int back, int boxFreq, int boxQ, int breakup, int tone)
+            {
+                Size = size; Count = count; Back = back; BoxFreq = boxFreq; BoxQ = boxQ; Breakup = breakup; Tone = tone;
+            }
+
+            public bool Equals(SpeakerSetting o) => Size == o.Size && Count == o.Count && Back == o.Back && BoxFreq == o.BoxFreq && BoxQ == o.BoxQ && Breakup == o.Breakup && Tone == o.Tone;
+
+            public long Pack() => Size | ((long)Count << 2) | ((long)Back << 4) | ((long)BoxFreq << 5) | ((long)BoxQ << 15) | ((long)Breakup << 25) | ((long)Tone << 36);
+
+            public static SpeakerSetting Unpack(long p) => new SpeakerSetting((int)(p & 3), (int)((p >> 2) & 3), (int)((p >> 4) & 1), (int)((p >> 5) & 1023), (int)((p >> 15) & 1023),
+                (int)((p >> 25) & 2047), (int)((p >> 36) & 1023));
+        }
+
+        /// <summary>The raw values of the speaker parameters that make cabinet <paramref name="cab"/> (1 to 6) exactly as it was before they existed.</summary>
+        public static SpeakerSetting Own(int cab)
+        {
+            var d = Drivers[Math.Clamp(cab, 1, 6)];
+            int size = d.Radius > 0.15 ? 3 : d.Radius > 0.12 ? 2 : d.Radius > 0.095 ? 1 : 0;
+            int count = d.Neighbours.Length >= 7 ? 3 : d.Neighbours.Length >= 3 ? 2 : d.Neighbours.Length >= 1 ? 1 : 0;
+            return new SpeakerSetting(size, count, d.OpenBack ? 1 : 0, Params.Table[P.BoxFreq].Raw(d.BoxFc), Params.Table[P.BoxQ].Raw(d.BoxQ), 1000, 500);
+        }
+
+        /// <summary>The neighbours of one driver in a grid of <paramref name="count"/> drivers of radius <paramref name="radius"/>: the distances to the others, metres.</summary>
+        static double[] GridNeighbours(int count, double radius)
+        {
+            double s = 2.62 * radius;
+            switch (count)
+            {
+                case 1: return new double[0];
+                case 2: return new[] { s };
+                case 4: return new[] { s, s, 1.4142 * s };
+                default: return new[] { s, s, 1.4142 * s, 2 * s, 2 * s, 2.236 * s, 2.236 * s };
+            }
+        }
+
+        /// <summary>The speaker's electrical load (resonance, Q of the box, voice-coil inductance) of cabinet <paramref name="cab"/> with the speaker parameters applied; no allocation.</summary>
+        public static void LoadOf(int cab, in SpeakerSetting s, out double fres, out double qtc, out double le)
+        {
+            var b = Drivers[cab];
+            var o = Own(cab);
+            fres = s.BoxFreq != o.BoxFreq ? Params.Table[P.BoxFreq].Value(s.BoxFreq) : b.BoxFc;
+            double q = s.BoxQ != o.BoxQ ? Params.Table[P.BoxQ].Value(s.BoxQ) : b.BoxQ;
+            double radius = s.Size != o.Size ? SizeRadius[s.Size] : b.Radius;
+            qtc = q;
+            le = 0.9e-3 * radius / 0.13;
+        }
+
+        /// <summary>The driver of cabinet <paramref name="cab"/> with the speaker parameters applied.</summary>
+        public static Driver Effective(int cab, in SpeakerSetting s)
+        {
+            var b = Drivers[cab];
+            var o = Own(cab);
+            if (s.Equals(o)) return b;
+            var d = new Driver
+            {
+                Radius = b.Radius, Fs = b.Fs, Qts = b.Qts, Alpha = b.Alpha, OpenBack = b.OpenBack, BaffleM = b.BaffleM, CoilHz = b.CoilHz, CutHz = b.CutHz, CutQ = b.CutQ,
+                Neighbours = b.Neighbours, Modes = b.Modes, BoxFc = b.BoxFc, BoxQ = b.BoxQ,
+            };
+            double scale = 1.0;
+            int count = CountOf[s.Count];
+            if (s.Size != o.Size)
+            {
+                d.Radius = SizeRadius[s.Size];
+                scale = b.Radius / d.Radius;   // a bigger cone breaks up and rolls off lower
+                d.CutHz = b.CutHz * scale;
+                d.CoilHz = b.CoilHz * scale;
+            }
+            if (s.Size != o.Size || s.Count != o.Count) d.Neighbours = GridNeighbours(count, d.Radius);
+            if (s.Back != o.Back)
+            {
+                d.OpenBack = s.Back == 1;
+                d.BaffleM = d.OpenBack ? 0.9 * (d.Radius / 0.13) * Math.Sqrt(count) : 0;
+            }
+            else if (d.OpenBack && (s.Size != o.Size || s.Count != o.Count)) d.BaffleM = 0.9 * (d.Radius / 0.13) * Math.Sqrt(count);
+            if (s.BoxFreq != o.BoxFreq) d.BoxFc = Params.Table[P.BoxFreq].Value(s.BoxFreq);
+            if (s.BoxQ != o.BoxQ) d.BoxQ = Params.Table[P.BoxQ].Value(s.BoxQ);
+            if (s.Breakup != o.Breakup || s.Tone != o.Tone || scale != 1.0)
+            {
+                double amount = s.Breakup / 1000.0;
+                double shift = (s.Tone - 500) / 500.0;
+                double f = PortableMath.Exp(0.6931471805599453 * shift) * scale;
+                var m = new double[b.Modes.Length];
+                for (int i = 0; i < m.Length; i += 3)
+                {
+                    m[i] = b.Modes[i] * f;
+                    m[i + 1] = b.Modes[i + 1];
+                    m[i + 2] = b.Modes[i + 2] * amount;
+                }
+                d.Modes = m;
+            }
+            return d;
+        }
 
         // ---- the capsule: (Hz, dB, Q) peaks and the corners of the high-pass and the low-pass, per type
 
@@ -111,6 +230,8 @@ namespace NeoBuzz.Amp
         {
             switch (type)
             {
+                case 3:   // condenser omni: flat, a little air, a pressure microphone (no proximity effect, set by PressureFraction)
+                    return AmpCabs.HighPass2(hz, 20, 0.7) * AmpCabs.Peak(hz, 12000, 2.0, 0.7) * AmpCabs.LowPass2(hz, 20000, 0.7);
                 case 1:   // condenser: flat, a little air
                     return AmpCabs.HighPass2(hz, 30, 0.7) * AmpCabs.Peak(hz, 11000, 2.5, 0.7) * AmpCabs.LowPass2(hz, 20000, 0.7);
                 case 2:   // ribbon: dark and smooth, a soft dip in the upper mids
@@ -137,13 +258,9 @@ namespace NeoBuzz.Amp
             if (d.OpenBack)
             {
                 double x = 2 * Math.PI * hz / SoundSpeed * d.BaffleM * 0.5;
-                g = AmpCabs.HighPass2(hz, d.Fs, d.Qts) * x / Math.Sqrt(1 + x * x);
+                g = AmpCabs.HighPass2(hz, d.BoxFc, d.BoxQ) * x / Math.Sqrt(1 + x * x);
             }
-            else
-            {
-                double s = Math.Sqrt(1 + d.Alpha);
-                g = AmpCabs.HighPass2(hz, d.Fs * s, d.Qts * s);
-            }
+            else g = AmpCabs.HighPass2(hz, d.BoxFc, d.BoxQ);
             g *= AmpCabs.LowPass1(hz, d.CoilHz) * AmpCabs.LowPass2(hz, d.CutHz, d.CutQ);
             g *= Modes(d, hz);
             return g;
@@ -241,9 +358,10 @@ namespace NeoBuzz.Amp
         }
 
         /// <summary>The whole response of one microphone in front of the cabinet (linear, not levelled) at <paramref name="hz"/>.</summary>
-        public static double Magnitude(int cab, MicSetting m, double hz)
+        public static double Magnitude(int cab, MicSetting m, double hz) => Magnitude(Drivers[cab], m, hz);
+
+        public static double Magnitude(Driver d, MicSetting m, double hz)
         {
-            var d = Drivers[cab];
             Place(d, m, out double r, out double theta);
             double aeff = EffectiveRadius(d, hz);
             double g = Speaker(d, hz) * Array(d, hz, r) * NearFieldOfCone(d, hz, r) * Directivity(hz, aeff, theta, r);
@@ -255,15 +373,21 @@ namespace NeoBuzz.Amp
         // ---- the impulse response
 
         /// <summary>A built-in cabinet with one or two microphones, at <paramref name="rate"/>: minimum phase, levelled, at most 50 ms plus the microphones' time of flight.</summary>
-        public static float[] Build(int cab, MicSetting m1, bool two, MicSetting m2, double blend, bool align, double rate)
+        public static float[] Build(int cab, MicSetting m1, bool two, MicSetting m2, double blend, bool align, double rate) =>
+            Build(Drivers[cab], m1, two, m2, blend, align, rate);
+
+        /// <summary>The cabinet of cabinet <paramref name="cab"/> with the speaker parameters applied.</summary>
+        public static float[] Build(int cab, in SpeakerSetting speaker, MicSetting m1, bool two, MicSetting m2, double blend, bool align, double rate) =>
+            Build(Effective(cab, speaker), m1, two, m2, blend, align, rate);
+
+        public static float[] Build(Driver d, MicSetting m1, bool two, MicSetting m2, double blend, bool align, double rate)
         {
-            var d = Drivers[cab];
             int n = AmpCabs.GridSize(rate);
-            var mag1 = MagnitudeGrid(cab, m1, n, rate);
+            var mag1 = MagnitudeGrid(d, m1, n, rate);
             Level(mag1, n, rate);
             if (!two) return AmpCabs.Finish(MinimumPhase(mag1, n), rate, AmpCabs.MaxSeconds);
 
-            var mag2 = MagnitudeGrid(cab, m2, n, rate);
+            var mag2 = MagnitudeGrid(d, m2, n, rate);
             Level(mag2, n, rate);
             double w1 = 1 - blend, w2 = blend;
             // The common phase is the minimum phase of the two microphones' summed magnitudes (the speaker is one source): aligned, that is the whole
@@ -292,13 +416,13 @@ namespace NeoBuzz.Amp
             return AmpCabs.Finish(re, rate, AmpCabs.MaxSeconds + Math.Max(t1, t2) / rate);
         }
 
-        static double[] MagnitudeGrid(int cab, MicSetting m, int n, double rate)
+        static double[] MagnitudeGrid(Driver d, MicSetting m, int n, double rate)
         {
             var mag = new double[n / 2 + 1];
             for (int k = 0; k <= n / 2; k++)
             {
                 double hz = Math.Max(1.0, k * rate / n);
-                mag[k] = Math.Max(1e-6, Magnitude(cab, m, hz));
+                mag[k] = Math.Max(1e-6, Magnitude(d, m, hz));
             }
             return mag;
         }

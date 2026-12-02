@@ -79,37 +79,37 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice the Gain in dB and twice the Master", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
-        [ParameterDecl(Name = "Engine", Description = "Classic is the amp and cabinets as before; Circuit models the amp as a circuit, with cabinets and microphones from their physics; old songs and presets load on Classic.", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "Engine", Description = "Kept for loading songs and presets of earlier versions: Classic loads as Shaped + Simple + Designed, Circuit as Tube + Push-pull + Physical; the sections below are what plays", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int EngineKind { get => Values[P.EngineKind]; set => Values.Set(P.EngineKind, value); }
 
-        [ParameterDecl(Name = "Mic distance", Description = "Circuit: how far the microphone is from the speaker, 1 to 100 cm", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Mic distance", Description = "Physical cabinet: how far the microphone is from the speaker, 1 to 100 cm", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int MicDist { get => Values[P.MicDist]; set => Values.Set(P.MicDist, value); }
 
-        [ParameterDecl(Name = "Mic angle", Description = "Circuit: how far off the speaker's axis the microphone sits, 0 to 90 degrees", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Mic angle", Description = "Physical cabinet: how far off the speaker's axis the microphone sits, 0 to 90 degrees", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int MicAngle { get => Values[P.MicAngle]; set => Values.Set(P.MicAngle, value); }
 
-        [ParameterDecl(Name = "Mic type", Description = "Circuit: the microphone: a dynamic or a condenser (both cardioid) or a ribbon (figure-of-eight)", MinValue = 0, MaxValue = 2, DefValue = 0)]
+        [ParameterDecl(Name = "Mic type", Description = "Physical cabinet: the microphone: a dynamic or a condenser (both cardioid), a ribbon (figure-of-eight) or an omnidirectional condenser", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int MicType { get => Values[P.MicType]; set => Values.Set(P.MicType, value); }
 
-        [ParameterDecl(Name = "Mic 2", Description = "Circuit: a second microphone, blended with the first", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "Mics", Description = "Physical cabinet: one microphone, or two blended", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Mic2 { get => Values[P.Mic2]; set => Values.Set(P.Mic2, value); }
 
-        [ParameterDecl(Name = "Mic 2 position", Description = "Circuit: the second microphone from the centre of the cone (0) to its edge (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 700)]
+        [ParameterDecl(Name = "Mic 2 position", Description = "Physical cabinet: the second microphone from the centre of the cone (0) to its edge (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 700)]
         public int Mic2Pos { get => Values[P.Mic2Pos]; set => Values.Set(P.Mic2Pos, value); }
 
-        [ParameterDecl(Name = "Mic 2 distance", Description = "Circuit: how far the second microphone is from the speaker, 1 to 100 cm", MinValue = 0, MaxValue = 1000, DefValue = 750)]
+        [ParameterDecl(Name = "Mic 2 distance", Description = "Physical cabinet: how far the second microphone is from the speaker, 1 to 100 cm", MinValue = 0, MaxValue = 1000, DefValue = 750)]
         public int Mic2Dist { get => Values[P.Mic2Dist]; set => Values.Set(P.Mic2Dist, value); }
 
-        [ParameterDecl(Name = "Mic 2 angle", Description = "Circuit: how far off the speaker's axis the second microphone sits, 0 to 90 degrees", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Mic 2 angle", Description = "Physical cabinet: how far off the speaker's axis the second microphone sits, 0 to 90 degrees", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Mic2Angle { get => Values[P.Mic2Angle]; set => Values.Set(P.Mic2Angle, value); }
 
-        [ParameterDecl(Name = "Mic 2 type", Description = "Circuit: the second microphone's type", MinValue = 0, MaxValue = 2, DefValue = 1)]
+        [ParameterDecl(Name = "Mic 2 type", Description = "Physical cabinet: the second microphone's type", MinValue = 0, MaxValue = 3, DefValue = 1)]
         public int Mic2Type { get => Values[P.Mic2Type]; set => Values.Set(P.Mic2Type, value); }
 
-        [ParameterDecl(Name = "Mic blend", Description = "Circuit: the mix of the two microphones, 0 = the first only, 100 % = the second only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Mic blend", Description = "Physical cabinet: the mix of the two microphones, 0 = the first only, 100 % = the second only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int MicBlend { get => Values[P.MicBlend]; set => Values.Set(P.MicBlend, value); }
 
-        [ParameterDecl(Name = "Mic 2 align", Description = "Circuit: Off = the second microphone is later by the real time its sound takes, which makes a comb; On = the two are lined up in time", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "Mic 2 align", Description = "Physical cabinet: Off = the second microphone is later by the real time its sound takes, which makes a comb; On = the two are lined up in time", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Mic2Align { get => Values[P.Mic2Align]; set => Values.Set(P.Mic2Align, value); }
 
         [ParameterDecl(Name = "Wave 2", Description = "The second wave slot (1 to 200, 0 = none) blended with Wave when Cabinet is Wave", MinValue = 0, MaxValue = 200, DefValue = 0)]
@@ -117,5 +117,59 @@ namespace NeoBuzz.Amp
 
         [ParameterDecl(Name = "Wave blend", Description = "Wave and Wave 2 mixed into one cabinet, 0 = Wave only, 100 % = Wave 2 only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int WaveBlend { get => Values[P.WaveBlend]; set => Values.Set(P.WaveBlend, value); }
+
+        [ParameterDecl(Name = "Preamp", Description = "Shaped: the designed gain stages; Tube: the circuit's triode stages with grid stoppers, Miller capacitance and bias shift", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int Preamp { get => Values[P.Preamp]; set => Values.Set(P.Preamp, value); }
+
+        [ParameterDecl(Name = "Power amp", Description = "Simple: the designed power stage with Presence and Resonance shelves; Push-pull: phase inverter, transformer, feedback inside which Presence and Resonance act, and the speaker's own load", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int PowerAmp { get => Values[P.PowerAmp]; set => Values.Set(P.PowerAmp, value); }
+
+        [ParameterDecl(Name = "Cabinet model", Description = "Designed: the six designed cabinet curves and the mic shelf; Physical: a speaker and one or two microphones made from their physics", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int CabModel { get => Values[P.CabModel]; set => Values.Set(P.CabModel, value); }
+
+        [ParameterDecl(Name = "Speaker size", Description = "Physical cabinet: the diameter of each speaker, 8, 10, 12 or 15 inches", MinValue = 0, MaxValue = 3, DefValue = 2)]
+        public int SpkSize { get => Values[P.SpkSize]; set => Values.Set(P.SpkSize, value); }
+
+        [ParameterDecl(Name = "Speakers", Description = "Physical cabinet: how many speakers the cabinet has: 1, 2, 4 or 8", MinValue = 0, MaxValue = 3, DefValue = 2)]
+        public int SpkCount { get => Values[P.SpkCount]; set => Values.Set(P.SpkCount, value); }
+
+        [ParameterDecl(Name = "Speaker back", Description = "Physical cabinet: a closed box, or an open back that lets the cone's back wave round the baffle", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int SpkBack { get => Values[P.SpkBack]; set => Values.Set(P.SpkBack, value); }
+
+        [ParameterDecl(Name = "Box resonance", Description = "Physical cabinet: the resonance of the speaker in its box, 25 to 250 Hz", MinValue = 0, MaxValue = 1000, DefValue = 530)]
+        public int BoxFreq { get => Values[P.BoxFreq]; set => Values.Set(P.BoxFreq, value); }
+
+        [ParameterDecl(Name = "Box damping", Description = "Physical cabinet: the damping of the box resonance as a Q, 0.4 to 1.6", MinValue = 0, MaxValue = 1000, DefValue = 600)]
+        public int BoxQ { get => Values[P.BoxQ]; set => Values.Set(P.BoxQ, value); }
+
+        [ParameterDecl(Name = "Breakup", Description = "Physical cabinet: the level of the cone's breakup peaks, 0 to 200 %; 100 % is the cabinet as modelled", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        public int BrkAmount { get => Values[P.BrkAmount]; set => Values.Set(P.BrkAmount, value); }
+
+        [ParameterDecl(Name = "Breakup tone", Description = "Physical cabinet: shifts the frequencies of the breakup peaks up or down by up to an octave", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        public int BrkTone { get => Values[P.BrkTone]; set => Values.Set(P.BrkTone, value); }
+
+        [ParameterDecl(Name = "Stages", Description = "Tube preamp: how many clipping stages, 1 to 4", MinValue = 0, MaxValue = 3, DefValue = 2)]
+        public int TubeStages { get => Values[P.TubeStages]; set => Values.Set(P.TubeStages, value); }
+
+        [ParameterDecl(Name = "Triode", Description = "Tube preamp: the kind of triode, high gain (mu about 100), medium (about 60) or low (about 20)", MinValue = 0, MaxValue = 2, DefValue = 0)]
+        public int Triode { get => Values[P.Triode]; set => Values.Set(P.Triode, value); }
+
+        [ParameterDecl(Name = "Bias", Description = "Tube preamp: the grid bias of the first stage in volts, -3.0 to -0.6; later stages keep the voicing's own ratios", MinValue = 0, MaxValue = 1000, DefValue = 693)]
+        public int TubeBias { get => Values[P.TubeBias]; set => Values.Set(P.TubeBias, value); }
+
+        [ParameterDecl(Name = "Supply", Description = "Tube preamp: the plate supply of the first stage in volts, 150 to 400", MinValue = 0, MaxValue = 1000, DefValue = 432)]
+        public int TubeSupply { get => Values[P.TubeSupply]; set => Values.Set(P.TubeSupply, value); }
+
+        [ParameterDecl(Name = "Cathode bypass", Description = "Tube preamp: how much of each stage's cathode resistor is bypassed", MinValue = 0, MaxValue = 2, DefValue = 2)]
+        public int CathodeBypass { get => Values[P.CathodeBypass]; set => Values.Set(P.CathodeBypass, value); }
+
+        [ParameterDecl(Name = "Coupling", Description = "Tube preamp: the low cut of the first coupling network between stages, 5 to 700 Hz", MinValue = 0, MaxValue = 1000, DefValue = 330)]
+        public int Coupling { get => Values[P.Coupling]; set => Values.Set(P.Coupling, value); }
+
+        [ParameterDecl(Name = "Stage high cut", Description = "Tube preamp: the band limit of the first stage from its grid stopper and Miller capacitance, 3 to 20 kHz", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        public int StageCut { get => Values[P.StageCut]; set => Values.Set(P.StageCut, value); }
+
+        [ParameterDecl(Name = "Bright", Description = "Tube preamp: the bright capacitor across the volume control", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        public int TubeBright { get => Values[P.TubeBright]; set => Values.Set(P.TubeBright, value); }
     }
 }

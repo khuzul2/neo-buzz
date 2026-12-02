@@ -46,6 +46,7 @@ namespace NeoBuzz.Amp
         Voicing Definition { get; }
         int Latency { get; }
         void Configure(int voicing, int oversampling, double sampleRate, int speaker = 3);
+        void Configure(int voicing, int oversampling, double sampleRate, int speaker, in CoreSetup setup);
         void Reset();
         void Process(float[] input, float[] output, int n, in AmpSettings s, float[] gain, float[] power, double gainNorm);
     }
@@ -84,6 +85,22 @@ namespace NeoBuzz.Amp
         GridCurrent preGrid = new GridCurrent(3.0e-4, 12.0);
         GridCurrent powGrid = new GridCurrent(1.0e-3, 10.0);
         int voicingIndex = -1, factor = 4, speakerIndex = 3;
+        // AMP2d: the sections. A Circuit core runs the Tube preamp or the Shaped one, the Push-pull power stage or the Simple one (never both Shaped and Simple: that is AmpCore).
+        bool shapedPre, simplePower;
+        readonly ShapedPre sp = new ShapedPre();
+        readonly SimplePower pw = new SimplePower();
+        CoreSetup setup;
+        TubeSetting tube, ownTube;
+        TubeExact ownExact;
+        int nStages;
+        double jointVolts = 1, simpleVolts = 1;
+        // the Tube preamp's per-stage component values before the live parameters (Bias, Supply, Coupling, Stage high cut) act, and the operating point
+        readonly double[] bRk = new double[4], bCc = new double[4], bRstop = new double[4], bSup = new double[4], vkOwn = new double[4], bCin = new double[4], bCk = new double[4], bRo = new double[4];
+        double tBias, tSupply, tCoupling, tCut;           // smoothed raw values (0 ... 1000)
+        double aBias = double.NaN, aSupply, aCoupling, aCut;   // what the stages were last made with
+        double sagAmtNow;
+        // the speaker's electrical values (live, smoothed) and where they are going
+        double lfres, lqtc, lle, tfres, tqtc, tle;
         double rate = 48000, osRate = 192000, T = 1.0 / 192000;
 
         // the tone stack and the knobs
@@ -163,19 +180,21 @@ namespace NeoBuzz.Amp
 
         // ---- the speaker's electrical parameters, from the cabinet's driver (Thiele-Small, Small 1972)
 
-        internal static void SpeakerParts(int speaker, out double fres, out double qtc, out double le)
+        internal static void SpeakerParts(int speaker, out double fres, out double qtc, out double le) => SpeakerParts(AmpCircuit.DriverOf(Math.Clamp(speaker, 1, 6)), out fres, out qtc, out le);
+
+        internal static void SpeakerParts(AmpCircuit.Driver d, out double fres, out double qtc, out double le)
         {
-            var d = AmpCircuit.DriverOf(Math.Clamp(speaker, 1, 6));
-            double s = d.OpenBack ? 1.0 : Math.Sqrt(1 + d.Alpha);
-            fres = d.Fs * s;
-            qtc = Math.Min(d.Qts * s, 0.8 * Qmech);
+            fres = d.BoxFc;
+            qtc = Math.Min(d.BoxQ, 0.8 * Qmech);
             le = 0.9e-3 * d.Radius / 0.13;
         }
 
         /// <summary>The impedance of the voice coil, the resonance and the winding at the secondary terminals, ohms (complex).</summary>
-        internal static System.Numerics.Complex SpeakerZ(int speaker, double hz, CircuitVoicing c)
+        internal static System.Numerics.Complex SpeakerZ(int speaker, double hz, CircuitVoicing c) => SpeakerZ(AmpCircuit.DriverOf(Math.Clamp(speaker, 1, 6)), hz, c);
+
+        internal static System.Numerics.Complex SpeakerZ(AmpCircuit.Driver d, double hz, CircuitVoicing c)
         {
-            SpeakerParts(speaker, out double fres, out double qtc, out double le);
+            SpeakerParts(d, out double fres, out double qtc, out double le);
             double qec = qtc * Qmech / (Qmech - qtc);
             double w = 2 * Math.PI * hz, w0 = 2 * Math.PI * fres;
             double res = Re * Qmech / qec, cm = qec / (w0 * Re), lc = Re / (w0 * qec);
@@ -188,15 +207,39 @@ namespace NeoBuzz.Amp
         /// <summary>|Z| of the voice coil, the resonance and the winding at the secondary terminals, ohms.</summary>
         internal static double Impedance(int speaker, double hz, CircuitVoicing c) => SpeakerZ(speaker, hz, c).Magnitude;
 
+        /// <summary>|Z| of the speaker this core drives at <paramref name="hz"/> (the live values: the speaker parameters act here).</summary>
+        public double LoadImpedance(double hz)
+        {
+            double w = 2 * Math.PI * hz, w0 = 2 * Math.PI * lfres;
+            double qec = lqtc * Qmech / (Qmech - lqtc);
+            double res = Re * Qmech / qec, cm = qec / (w0 * Re), lc = Re / (w0 * qec);
+            double yr = 1.0 / res, yi = w * cm - 1.0 / (w * lc);
+            double zr = yr / (yr * yr + yi * yi), zi = -yi / (yr * yr + yi * yi);
+            return new System.Numerics.Complex(cv.RwSec + Re + zr, w * (cv.LeakSec + lle) + zi).Magnitude;
+        }
+
         // ------------------------------------------------------------------------------------------------------------------------
 
-        public void Configure(int voicing, int oversampling, double sampleRate, int speaker = 3)
+        public void Configure(int voicing, int oversampling, double sampleRate, int speaker = 3) =>
+            Configure(voicing, oversampling, sampleRate, speaker, CoreSetup.Pure(Math.Clamp(voicing, 0, Voicing.All.Length - 1)));
+
+        /// <summary>Sets the Tube preamp's live parameters of <paramref name="s"/> to the voicing's own raw values (a caller that has no parameters, as the core's own tests).</summary>
+        public void TakeOwnTube(ref AmpSettings s) { var o = ownTube; s.TubeBias = o.Bias; s.TubeSupply = o.Supply; s.TubeCoupling = o.Coupling; s.TubeCut = o.Cut; }
+
+        public void Configure(int voicing, int oversampling, double sampleRate, int speaker, in CoreSetup setup)
         {
             TubeTables.Ensure();
+            this.setup = setup;
             voicingIndex = Math.Clamp(voicing, 0, Voicing.All.Length - 1);
             v = Voicing.All[voicingIndex];
             cv = CircuitVoicing.All[voicingIndex];
+            shapedPre = setup.ShapedPre; simplePower = setup.SimplePower;
+            tube = setup.Tube; ownTube = TubeOwn.Setting(voicingIndex); ownExact = TubeOwn.Exact(voicingIndex);
+            jointVolts = MixLevels.JointVolts[voicingIndex]; simpleVolts = MixLevels.SimpleVolts[voicingIndex];
+            nStages = Math.Clamp(tube.Stages + 1, 1, 4);
             speakerIndex = Math.Clamp(speaker, 1, 6);
+            if (setup.Fc > 0) { lfres = setup.Fc; lqtc = setup.Q; lle = setup.Le; } else SpeakerParts(speakerIndex, out lfres, out lqtc, out lle);
+            tfres = lfres; tqtc = lqtc; tle = lle;
             factor = oversampling >= 8 ? 8 : oversampling >= 4 ? 4 : 2;
             rate = sampleRate;
             osRate = sampleRate * factor;
@@ -204,14 +247,14 @@ namespace NeoBuzz.Amp
             os.SetFactor(factor);
             os.Reset();
             smoothK = 1.0 - PortableMath.Exp(-(double)Chunk / (0.03 * rate));
-            levelLin = DspMath.DbToGain(cv.LevelDb);
+            levelLin = DspMath.DbToGain(simplePower ? v.LevelDb : cv.LevelDb);
             powerRef = DspMath.DbToGain(v.PowerMinDb + (v.PowerMaxDb - v.PowerMinDb) * 0.6);
-            triode = new Triode(100, cv.Kp, 300, 1060, 1.4);
+            triode = tube.Triode == 0 ? new Triode(100, cv.Kp, 300, 1060, 1.4) : TubeMap.Profile(tube.Triode, cv.Kp);
             preGrid = new GridCurrent(3.0e-4, cv.GridCg);
             tone.Configure(cv.Stack);
-            toneAfter = Math.Min(cv.Stack.After, cv.Stages - 1);
+            toneAfter = Math.Min(cv.Stack.After, nStages - 1);
             toneRout = cv.Stack.Rout;
-            brightC = cv.BrightCap; volPot = cv.VolumePot; brightLp = 0; brightX1 = 0; brightJ = -1;
+            brightC = tube.Bright == ownTube.Bright ? cv.BrightCap : tube.Bright == 1 ? 47e-12 : 0; volPot = cv.VolumePot; brightLp = 0; brightX1 = 0; brightJ = -1;
             toneDirty = true; primed = false;
             lastBass = lastMid = lastTreble = double.NaN;
             hpA = 1.0 - PortableMath.Exp(-2 * Math.PI * 12.0 / osRate);
@@ -243,51 +286,46 @@ namespace NeoBuzz.Amp
 
             // the preamp stages at their operating points
             vmSlow1 = vmSlow2 = vm; vmP1 = vmP2 = vmP = vm;
+            tBias = tube.Bias; tSupply = tube.Supply; tCoupling = tube.Coupling; tCut = tube.Cut;
             for (int k = 0; k < 4; k++)
             {
                 var s = default(Pre);
-                if (k < cv.Stages)
+                if (k < nStages)
                 {
-                    s.Rp = cv.Rp[k]; s.Rk = cv.Rk[k]; s.InvRk = 1.0 / s.Rk;
-                    s.Ak = cv.Ck[k] > 0 ? 2 * cv.Ck[k] / T : 0;
+                    int sk = Math.Min(k, cv.Stages - 1);      // a stage the voicing does not have is made like its last one
+                    double ck = cv.Ck[sk];
+                    if (ck > 0 && tube.Bypass != ownTube.Bypass) ck = tube.Bypass == 0 ? 0 : tube.Bypass == 1 ? Math.Min(ck, 1.5e-6) : Math.Max(ck, 25e-6);
+                    bCk[k] = ck;
+                    bRk[k] = cv.Rk[sk]; bCc[k] = k > 0 ? cv.Cc[Math.Max(sk, 1)] : 0; bRstop[k] = cv.Rstop[sk]; bSup[k] = cv.SupFrac[k];
+                    s.Rp = cv.Rp[sk]; s.Rk = bRk[k]; s.InvRk = 1.0 / s.Rk;
+                    s.Ak = ck > 0 ? 2 * ck / T : 0;
                     s.G = s.InvRk + s.Ak;
-                    s.Rstop = cv.Rstop[k]; s.Rg = cv.Rg[k];
+                    s.Rstop = bRstop[k]; s.Rg = cv.Rg[sk];
                     s.Coupled = k > 0;
-                    s.Ac = s.Coupled ? 2 * cv.Cc[k] / T : 0;
+                    s.Ac = s.Coupled ? 2 * bCc[k] / T : 0;
                     s.InvAc = s.Coupled ? 1.0 / s.Ac : 0;
-                    s.SupFrac = cv.SupFrac[k];
+                    s.SupFrac = bSup[k];
                     s.Gc = 2 * PlateWire / T;
                     s.SupA = 1.0 - PortableMath.Exp(-T / (0.5 * cv.SupTau[k]));
                     s.Vb = s.Vb1 = s.Vb2 = vm * s.SupFrac;
-                    // DC: the grid at the leak's end (ground), no grid current
-                    double ip = 0.0005;
-                    for (int it = 0; it < 60; it++)
-                    {
-                        double vk = ip * s.Rk;
-                        double i0 = triode.Current(-vk, s.Vb - ip * (s.Rp + s.Rk), out double gm, out double gp);
-                        double f = ip - i0;
-                        double df = 1 + gm * s.Rk + gp * (s.Rp + s.Rk);
-                        ip -= f / df;
-                        if (ip < 0) ip = 0;
-                    }
-                    s.Ip = ip; s.Vk = ip * s.Rk; s.Ick = 0;
-                    {
-                        // the stage's input capacitance: the grid-cathode capacitance plus the grid-plate capacitance times (1 + the stage's gain at the operating point)
-                        triode.Current(-s.Vk, s.Vb - ip * (s.Rp + s.Rk), out double gm0, out double gp0);
-                        double rpl = gp0 > 1e-9 ? 1.0 / gp0 : 1e6;
-                        double rl = s.Rp * rpl / (s.Rp + rpl);
-                        double zk = cv.Ck[k] > 0 ? s.Rk / Math.Sqrt(1.0 + (2 * Math.PI * 1000.0 * s.Rk * cv.Ck[k]) * (2 * Math.PI * 1000.0 * s.Rk * cv.Ck[k])) : s.Rk;
-                        s.MillerGain = gm0 * rl / (1.0 + gm0 * zk);
-                        s.Cin = (cv.Cgk + cv.Cgp * (1.0 + s.MillerGain) + cv.CStray);
-                        s.Gci = 2 * s.Cin / T;
-                    }
-                    s.Vp = s.VpRef = s.Vf = s.Hp = s.Vb - ip * s.Rp;
+                    var op = StageOperatingPoint(cv, sk, triode, s.Vb, s.Rk, ck);
+                    // the voicing's own cathode voltage (High gain triode, its own cathode resistor, its own supply): the Bias parameter scales it
+                    vkOwn[k] = StageOperatingPoint(cv, sk, TubeMap.Profile(0, cv.Kp), cv.Vmain * cv.SupFrac[k], cv.Rk[sk], cv.Ck[sk]).Vk;
+                    s.Ip = op.Ip; s.Vk = op.Vk; s.Ick = 0;
+                    s.MillerGain = op.MillerGain;
+                    s.Cin = op.Cin; bCin[k] = op.Cin; bRo[k] = op.Ro;
+                    s.Gci = 2 * s.Cin / T;
+                    s.Vp = s.VpRef = s.Vf = s.Hp = s.Vb - op.Ip * s.Rp;
                     s.Vg = 0; s.Ig = 0; s.Ro = s.Rp * 0.45;
                     if (k > 0) s.Vc = st[k - 1].VpRef;
                     s.Ic = 0;
                 }
                 st[k] = s;
             }
+            aBias = double.NaN;
+            ApplyTube(tBias, tSupply, tCoupling, tCut, true);
+            sp.Configure(v, rate, factor);
+            pw.Configure(v, rate, factor);
 
             // the phase inverter and the output stage at rest
             piMil = piMil1 = piMil2 = 0; piMilA = 1.0 - PortableMath.Exp(-2 * Math.PI * cv.PiHz / osRate);
@@ -311,6 +349,122 @@ namespace NeoBuzz.Amp
             presK = resK = 0;
         }
 
+        /// <summary>The DC operating point of a stage of voicing <paramref name="c"/> (its component values of stage <paramref name="k"/>, the cathode resistor <paramref name="rk"/> and bypass <paramref name="ck"/> given) on the supply <paramref name="vb"/>.</summary>
+        internal struct StageDc { public double Ip, Vk, Ro, MillerGain, Cin; }
+
+        internal static StageDc StageOperatingPoint(CircuitVoicing c, int k, in Triode tr, double vb, double rk, double ck)
+        {
+            double rp = c.Rp[k];
+            double ip = 0.0005;
+            for (int it = 0; it < 60; it++)
+            {
+                double vk = ip * rk;
+                double i0 = tr.Current(-vk, vb - ip * (rp + rk), out double gm, out double gp);
+                double f = ip - i0;
+                double df = 1 + gm * rk + gp * (rp + rk);
+                ip -= f / df;
+                if (ip < 0) ip = 0;
+            }
+            var r = new StageDc { Ip = ip, Vk = ip * rk };
+            // the stage's input capacitance: the grid-cathode capacitance plus the grid-plate capacitance times (1 + the stage's gain at the operating point)
+            tr.Current(-r.Vk, vb - ip * (rp + rk), out double gm0, out double gp0);
+            double rpl = gp0 > 1e-9 ? 1.0 / gp0 : 1e6;
+            double rl = rp * rpl / (rp + rpl);
+            double zk = ck > 0 ? rk / Math.Sqrt(1.0 + (2 * Math.PI * 1000.0 * rk * ck) * (2 * Math.PI * 1000.0 * rk * ck)) : rk;
+            r.Ro = rl;
+            r.MillerGain = gm0 * rl / (1.0 + gm0 * zk);
+            r.Cin = c.Cgk + c.Cgp * (1.0 + r.MillerGain) + c.CStray;
+            return r;
+        }
+
+        /// <summary>The cathode resistor that gives a stage the cathode voltage <paramref name="vk"/> (its bias is then -vk) on the supply <paramref name="vb"/>.</summary>
+        double SolveRk(double rp, double vb, double vk, double ip0)
+        {
+            double ip = ip0 > 1e-6 ? ip0 : 0.0005;
+            for (int it = 0; it < 40; it++)
+            {
+                double i0 = triode.Current(-vk, vb - ip * rp - vk, out _, out double gp);
+                double df = 1 + gp * rp;
+                double dip = (ip - i0) / df;
+                ip -= dip;
+                if (ip < 1e-7) ip = 1e-7;
+                if (dip < 1e-10 && dip > -1e-10) break;
+            }
+            return vk / ip;
+        }
+
+        /// <summary>
+        /// The Tube preamp's live parameters (raw 0 ... 1000): the first stage's grid bias, plate supply, coupling low cut and grid-stopper band limit; the other stages keep the
+        /// voicing's own ratios to them. A value at the voicing's own raw value gives the voicing's exact components (a bypass, a stage count or a triode other than the
+        /// voicing's always solves the bias for the new tube). Cheap enough for every chunk: four short Newton solves.
+        /// </summary>
+        void ApplyTube(double biasRaw, double supplyRaw, double couplingRaw, double cutRaw, bool all)
+        {
+            bool ownBias = tube.Triode == 0 && Math.Abs(biasRaw - ownTube.Bias) < 1e-9 && tube.Bypass == ownTube.Bypass;
+            bool ownSupply = Math.Abs(supplyRaw - ownTube.Supply) < 1e-9;
+            bool ownCoupling = Math.Abs(couplingRaw - ownTube.Coupling) < 1e-9;
+            bool ownCut = Math.Abs(cutRaw - ownTube.Cut) < 1e-9;
+            double biasRatio = Math.Abs(TubeMap.BiasV(biasRaw)) / ownExact.Bias;
+            double supplyRatio = TubeMap.SupplyV(supplyRaw) / ownExact.Supply;
+            // the first coupling network's capacitor for the set corner (its source: the first stage's plate and the second grid's stopper; its load: the leak across the grid's capacitance);
+            // the later couplings keep the voicing's own ratios to it
+            double ccRatio = 1.0;
+            if (!ownCoupling && nStages > 1) ccRatio = TubeMap.CouplingCap(TubeMap.CouplingHz(couplingRaw), bRo[0] + bRstop[1], st[1].Rg, bCin[1]) / bCc[1];
+            double cutRatio = ownExact.Cut / TubeMap.CutKHz(cutRaw);
+            for (int k = 0; k < nStages; k++)
+            {
+                ref Pre q = ref st[k];
+                q.SupFrac = ownSupply ? bSup[k] : bSup[k] * supplyRatio;
+                if (ownBias) q.Rk = bRk[k];
+                else q.Rk = SolveRk(q.Rp, q.Vb, vkOwn[k] * biasRatio, q.Ip);
+                q.InvRk = 1.0 / q.Rk;
+                q.G = q.InvRk + q.Ak;
+                if (q.Coupled)
+                {
+                    double cc = ownCoupling ? bCc[k] : bCc[k] * ccRatio;
+                    q.Ac = 2 * cc / T; q.InvAc = 1.0 / q.Ac;
+                }
+                if (all)
+                {
+                    // a fresh core starts from the operating point of these components
+                    var op = StageOperatingPointAt(k);
+                    q.Ip = op.Ip; q.Vk = op.Vk;
+                    q.Vp = q.VpRef = q.Vf = q.Hp = q.Vb - op.Ip * q.Rp;
+                    if (k > 0) q.Vc = st[k - 1].VpRef;
+                    q.MillerGain = op.MillerGain; q.Cin = op.Cin; q.Gci = 2 * q.Cin / T;
+                }
+                // the stage's band limit: the grid stopper against the grid's capacitance, which is scaled so that the corner moves to the set one (the stopper keeps its value:
+                // the signal it divides against the grid leak does not change)
+                q.Gci = 2 * q.Cin * (ownCut ? 1.0 : cutRatio) / T;
+            }
+            aBias = biasRaw; aSupply = supplyRaw; aCoupling = couplingRaw; aCut = cutRaw;
+        }
+
+        StageDc StageOperatingPointAt(int k)
+        {
+            ref Pre q = ref st[k];
+            var c = cv;
+            double ip = 0.0005;
+            for (int it = 0; it < 60; it++)
+            {
+                double vk = ip * q.Rk;
+                double i0 = triode.Current(-vk, q.Vb - ip * (q.Rp + q.Rk), out double gm, out double gp);
+                double f = ip - i0;
+                double df = 1 + gm * q.Rk + gp * (q.Rp + q.Rk);
+                ip -= f / df;
+                if (ip < 0) ip = 0;
+            }
+            var r = new StageDc { Ip = ip, Vk = ip * q.Rk };
+            triode.Current(-r.Vk, q.Vb - ip * (q.Rp + q.Rk), out double gm0, out double gp0);
+            double rpl = gp0 > 1e-9 ? 1.0 / gp0 : 1e6;
+            double rl = q.Rp * rpl / (q.Rp + rpl);
+            double ckk = bCk[k];
+            double zk = ckk > 0 ? q.Rk / Math.Sqrt(1.0 + (2 * Math.PI * 1000.0 * q.Rk * ckk) * (2 * Math.PI * 1000.0 * q.Rk * ckk)) : q.Rk;
+            r.MillerGain = gm0 * rl / (1.0 + gm0 * zk);
+            r.Cin = c.Cgk + c.Cgp * (1.0 + r.MillerGain) + c.CStray;
+            return r;
+        }
+
         public void Reset()
         {
             Configure(voicingIndex < 0 ? 0 : voicingIndex, factor, rate, speakerIndex);
@@ -319,7 +473,7 @@ namespace NeoBuzz.Amp
         // The speaker's electrical states in state-space form and their trapezoid solution.
         void SpeakerDiscrete()
         {
-            SpeakerParts(speakerIndex, out double fres, out double qtc, out double le);
+            double fres = lfres, qtc = lqtc, le = lle;
             double qec = qtc * Qmech / (Qmech - qtc);
             double w0 = 2 * Math.PI * fres;
             double res = Re * Qmech / qec, cm = qec / (w0 * Re), lc = Re / (w0 * qec);
@@ -411,8 +565,8 @@ namespace NeoBuzz.Amp
                 primed = true;
                 toneDirty = true;
             }
-            int stages = cv.Stages;
-            int gs0 = v.GainStage;
+            int stages = nStages;
+            int gs0 = Math.Min(v.GainStage, nStages - 1);
             double invOut = 1.0 / cv.OutVolts;
             double vin0 = cv.InputVolts;
             double fbBeta = cv.Feedback * TestFeedbackScale;
@@ -431,7 +585,36 @@ namespace NeoBuzz.Amp
                 if (Math.Abs(s.Sag - sSag) < 1e-7) sSag = s.Sag;
                 if (Math.Abs(s.Presence - sPres) < 1e-7) sPres = s.Presence;
                 if (Math.Abs(s.Resonance - sRes) < 1e-7) sRes = s.Resonance;
-                UpdateTone();
+                if (!shapedPre)
+                {
+                    UpdateTone();
+                    // the Tube preamp's live parameters, smoothed like the knobs (the discrete ones, Stages, Triode, Cathode bypass and Bright, make a new core)
+                    tBias += (s.TubeBias - tBias) * smoothK; tSupply += (s.TubeSupply - tSupply) * smoothK;
+                    tCoupling += (s.TubeCoupling - tCoupling) * smoothK; tCut += (s.TubeCut - tCut) * smoothK;
+                    if (Math.Abs(s.TubeBias - tBias) < 1e-3) tBias = s.TubeBias;
+                    if (Math.Abs(s.TubeSupply - tSupply) < 1e-3) tSupply = s.TubeSupply;
+                    if (Math.Abs(s.TubeCoupling - tCoupling) < 1e-3) tCoupling = s.TubeCoupling;
+                    if (Math.Abs(s.TubeCut - tCut) < 1e-3) tCut = s.TubeCut;
+                    if (tBias != aBias || tSupply != aSupply || tCoupling != aCoupling || tCut != aCut) ApplyTube(tBias, tSupply, tCoupling, tCut, false);
+                }
+                else sp.UpdateTone(sBass, sMid, sTreble);
+                if (s.SpkFc > 0 && !simplePower)
+                {
+                    // the speaker parameters move the amp's load: smoothed, and the discrete model made again when it moved
+                    tfres += (s.SpkFc - tfres) * smoothK; tqtc += (s.SpkQ - tqtc) * smoothK; tle += (s.SpkLe - tle) * smoothK;
+                    if (Math.Abs(s.SpkFc - tfres) < 1e-6 * s.SpkFc) tfres = s.SpkFc;
+                    if (Math.Abs(s.SpkQ - tqtc) < 1e-6) tqtc = s.SpkQ;
+                    if (Math.Abs(s.SpkLe - tle) < 1e-9) tle = s.SpkLe;
+                    if (tfres != lfres || tqtc != lqtc || tle != lle)
+                    {
+                        lfres = tfres; lqtc = tqtc; lle = tle;
+                        SpeakerDiscrete();
+                        gs = nx[0];
+                    }
+                }
+                if (simplePower) pw.UpdateShelves(sPres, sRes);
+                sagAmtNow = sSag * v.SagDepth;
+                double brightK = shapedPre && v.BrightDb > 0 ? (DspMath.DbToGain(v.BrightDb) - 1.0) * (1.0 - gainNorm) : 0;
                 presK = 0.9 * sPres; resK = 0.9 * sRes;
                 rs = cv.RsMin + (cv.RsMax - cv.RsMin) * sSag * v.SagDepth;
 
@@ -458,6 +641,9 @@ namespace NeoBuzz.Amp
                     vmSlow1 += (vm - vmSlow1) * slowA;
                     vmSlow2 += (vmSlow1 - vmSlow2) * slowA;
                     // ---- the preamp
+                    double t0;
+                    if (shapedPre) t0 = sp.Process(buf[i], gain[j], brightK) * jointVolts;
+                    else {
                     double vs = buf[i] * vin0;
                     double ro = 0;
                     double vpPrevRef = 0;
@@ -493,7 +679,11 @@ namespace NeoBuzz.Amp
                             hc = q.Vc + q.Ic * q.InvAc;
                             rt = rsrc + q.Rstop + q.InvAc;
                         }
-                        else rt = q.Rstop;
+                        else
+                        {
+                            rt = q.Rstop;
+                            if (k == gs0) src = vs * volume;     // one stage: the volume control is in front of the only grid
+                        }
                         double ig;
                         double hci = q.Gci * q.VgPrev + q.IcgPrev;
                         double vg = GridNode(src, hc, rt, q.Rg, 0.0, q.Vk, preGrid, out ig, q.Gci, hci, q.Vg);
@@ -545,7 +735,6 @@ namespace NeoBuzz.Amp
                         }
                     }
                     // the last plate, coupled to the tone stack: its alternating part
-                    double t0;
                     if (toneAfter < stages - 1)
                     {
                         double ac = vs - st[stages - 1].VpRef;
@@ -558,10 +747,17 @@ namespace NeoBuzz.Amp
                         hpState += hpA * (ac - hpState);
                         t0 = tone.Process(ac - hpState) * comp;
                     }
+                    }
                     toneLp1 += toneLpA * (t0 - toneLp1);
                     toneLp2 += toneLpA * (toneLp1 - toneLp2);
                     toneLp3 += toneLpA * (toneLp2 - toneLp3);
                     double t = toneLp3;
+                    if (simplePower)
+                    {
+                        // the Simple power stage: the preamp's volts back to the Classic amp's units
+                        buf[i] = pw.Process(t / simpleVolts, power[j], pcomp[i / f], sagAmtNow);
+                        continue;
+                    }
 
                     // ---- the phase inverter
                     double xin = (TestDirect ? buf[i] * 0.5 : t * power[j] * cv.PiDrive) - fbSignal;
@@ -660,6 +856,7 @@ namespace NeoBuzz.Amp
             v2Prev = DspMath.Flush(v2Prev);
             lamH = DspMath.Flush(lamH);
             tone.Flush();
+            sp.Flush(); pw.Flush();
             tapA.Flush(); tapB.Flush();
         }
 

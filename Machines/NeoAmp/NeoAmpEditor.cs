@@ -1,11 +1,12 @@
 #nullable disable
-// Neo Amp's editor (docs/specs/neo-amp.md §9): Input (channel, Trim, the gate, a level meter), Amp (the engine, voicing, Quality, the knobs of the amp),
+// Neo Amp's editor (docs/specs/neo-amp.md §9): Input (channel, Trim, the gate, a level meter), Amp (the Preamp and Power amp switches, voicing, Quality, the knobs of the amp),
 // Cabinet (the cabinet, its picture with the mic and the cuts drawn on it, the cuts), Tuner (a switch, the reference and a
 // display: the note, its cents, a needle) and Output; below them Mic (the first microphone), Mic 2 and Waves (AMP2a). The Circuit engine's
 // controls (distance, angle, type, the second microphone) are dimmed and out of reach on Classic, as the waves' are unless the cabinet is Wave. One source for WPF and Avalonia (the Neo editor kit); the pictures draw on the kit's
 // canvas (INeoCanvas).
 
 using System;
+using System.Collections.Generic;
 #if !AVALONIA   // the studio's flavour takes these names from its kit (NeoBuzz.Editor.Avalonia/WpfNames.cs)
 using System.Windows;
 #endif
@@ -37,47 +38,74 @@ namespace NeoBuzz.Amp
                 Layout.Gap(4),
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 190));
 
-            // The Mid knob belongs to the three-band stack; the two-knob stacks of some Circuit voicings (AMP2c) have none, so it dims there.
+            // The Mid knob belongs to the three-band stack; the two-knob stacks of some voicings on the Tube preamp (AMP2c) have none, so it dims there.
             var midKnob = new ParamKnob(ctx, P.Mid);
 
-            // The Engine (AMP2b) switches the whole amp, so it sits first in the Amp section.
+            // AMP2d: one engine with a switch per section. The preamp and the power amp are here, the cabinet's model with the cabinet.
+            var voicing = new ParamDropdown(ctx, P.Voicing, width: 130);
             var amp = Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.EngineKind, "Engine", 62)),
-                Layout.Row(new ParamDropdown(ctx, P.Voicing, width: 130), Layout.Gap(10), new ParamChoice(ctx, P.Quality, "Quality", 34)),
+                Layout.Row(new ParamChoice(ctx, P.Preamp, "Preamp", 56), Layout.Gap(8), new ParamChoice(ctx, P.PowerAmp, "Power amp", 66)),
+                Layout.Row(voicing, Layout.Gap(10), new ParamChoice(ctx, P.Quality, "Quality", 34)),
                 Layout.Row(new ParamKnob(ctx, P.Gain, diameter: 52), new ParamKnob(ctx, P.Bass), midKnob, new ParamKnob(ctx, P.Treble)),
                 Layout.Row(new ParamKnob(ctx, P.Sag), new ParamKnob(ctx, P.Presence), new ParamKnob(ctx, P.Resonance), new ParamKnob(ctx, P.Master)));
 
             var picture = new CabinetPicture(ctx, machine);
+            var cabDropdown = new ParamDropdown(ctx, P.Cabinet, width: 130);
             var cabinet = Layout.Column(
-                new ParamDropdown(ctx, P.Cabinet, width: 130),
+                Layout.Row(cabDropdown, Layout.Gap(10), new ParamChoice(ctx, P.CabModel, "Model", 74)),
                 picture.View,
                 Layout.Row(new ParamKnob(ctx, P.LowCut), new ParamKnob(ctx, P.HighCut)));
 
-            // The microphones (AMP2a). Position works on both engines (Classic: a tone shelf; Circuit: where the microphone is over the cone);
-            // the rest is the Circuit engine's and is dimmed on Classic, for the cabinet Off and for a wave (a recording has its microphone in it).
+            // The Tube preamp (AMP2d): the voicing's own values when it is picked, then bent. Dimmed on the Shaped preamp.
+            var tubeStages = new ParamChoice(ctx, P.TubeStages, "Stages", 34);
+            var tubeTriode = new ParamDropdown(ctx, P.Triode, width: 120);
+            var tubeBypass = new ParamChoice(ctx, P.CathodeBypass, "Cathode bypass", 54);
+            var tubeBright = new ParamChoice(ctx, P.TubeBright, "Bright", 52);
+            var tubeKnobs = new UIElement[] { new ParamKnob(ctx, P.TubeBias), new ParamKnob(ctx, P.TubeSupply), new ParamKnob(ctx, P.Coupling), new ParamKnob(ctx, P.StageCut) };
+            var tubeAll = new List<UIElement> { tubeStages, tubeTriode, tubeBypass, tubeBright };
+            tubeAll.AddRange(tubeKnobs);
+            var tube = Layout.Column(
+                Layout.Row(tubeStages, Layout.Gap(10), tubeTriode),
+                Layout.Row(tubeBypass, Layout.Gap(10), tubeBright),
+                Layout.Row(tubeKnobs));
+            var tubeSection = new Section("Tube preamp", AccentColor, tube);
+
+            // The speaker (AMP2d): the cabinet's own values when it is picked, then bent. Dimmed on the Designed cabinets.
+            var spkSize = new ParamChoice(ctx, P.SpkSize, "Size", 40);
+            var spkCount = new ParamChoice(ctx, P.SpkCount, "Speakers", 30);
+            var spkBack = new ParamChoice(ctx, P.SpkBack, "Back", 54);
+            var spkKnobs = new UIElement[] { new ParamKnob(ctx, P.BoxFreq), new ParamKnob(ctx, P.BoxQ), new ParamKnob(ctx, P.BrkAmount), new ParamKnob(ctx, P.BrkTone) };
+            var spkAll = new List<UIElement> { spkSize, spkCount, spkBack };
+            spkAll.AddRange(spkKnobs);
+            var speaker = Layout.Column(
+                Layout.Row(spkSize, Layout.Gap(10), spkCount),
+                Layout.Row(spkBack),
+                Layout.Row(spkKnobs));
+            var speakerSection = new Section("Speaker", AccentColor, speaker);
+
+            // The microphones (AMP2a, AMP2d): Mics (one or two), then one row per microphone: its type and its place. Position also works on the Designed
+            // cabinets (a tone shelf); the rest belongs to the Physical cabinet (dimmed for Designed, Off and a wave: a recording has its microphone in it).
+            var mics = new ParamChoice(ctx, P.Mic2, "Mics", 30);
+            var micType = new ParamDropdown(ctx, P.MicType, "Mic 1", 130);
             var micPos = new ParamKnob(ctx, P.MicPos);
-            var micType = new ParamDropdown(ctx, P.MicType, "Type", 130);
             var micDist = new ParamKnob(ctx, P.MicDist);
             var micAngle = new ParamKnob(ctx, P.MicAngle);
-            var mic = Layout.Column(micType, Layout.Row(micPos, micDist, micAngle));
-
-            var mic2On = new ParamChoice(ctx, P.Mic2, "Mic 2", 60);
-            var mic2Align = new ParamChoice(ctx, P.Mic2Align, "Align", 60);
-            var mic2Type = new ParamDropdown(ctx, P.Mic2Type, "Type", 130);
+            var mic2Type = new ParamDropdown(ctx, P.Mic2Type, "Mic 2", 130);
             var mic2Pos = new ParamKnob(ctx, P.Mic2Pos, "Position");
             var mic2Dist = new ParamKnob(ctx, P.Mic2Dist, "Distance");
             var mic2Angle = new ParamKnob(ctx, P.Mic2Angle, "Angle");
             var micBlend = new ParamKnob(ctx, P.MicBlend);
-            var mic2Rest = new UIElement[] { mic2Align, mic2Type, mic2Pos, mic2Dist, mic2Angle, micBlend };
-            var mic2 = Layout.Column(
-                Layout.Row(mic2On, Layout.Gap(8), mic2Align, Layout.Gap(8), mic2Type),
-                Layout.Row(mic2Pos, mic2Dist, mic2Angle, micBlend));
+            var mic2Align = new ParamChoice(ctx, P.Mic2Align, "Align", 54);
+            var mic2Rest = new UIElement[] { mic2Type, mic2Pos, mic2Dist, mic2Angle, micBlend, mic2Align };
+            var microphones = Layout.Column(
+                Layout.Row(mics, Layout.Gap(18), micType, micPos, micDist, micAngle),
+                Layout.Row(Layout.Gap(78), mic2Type, mic2Pos, mic2Dist, mic2Angle, micBlend, Layout.Gap(8), mic2Align));
+            var micSection = new Section("Microphones", AccentColor, microphones);
 
             var wave1 = new ParamKnob(ctx, P.CabWave);
             var wave2 = new ParamKnob(ctx, P.Wave2);
             var waveBlend = new ParamKnob(ctx, P.WaveBlend);
-            var waves = Layout.Row(wave1, wave2, waveBlend);
-            var wavesSection = new Section("Waves", AccentColor, waves);
+            var wavesSection = new Section("Waves", AccentColor, Layout.Row(wave1, wave2, waveBlend));
 
             void Dim(UIElement e, bool on)
             {
@@ -86,21 +114,46 @@ namespace NeoBuzz.Amp
             }
             void ShowMics()
             {
-                bool circuit = ctx.Raw(P.EngineKind) == 1;
-                Dim(midKnob, !circuit || CircuitVoicing.All[Math.Clamp(ctx.Raw(P.Voicing), 0, CircuitVoicing.All.Length - 1)].Stack.HasMid);
+                bool tubePre = ctx.Raw(P.Preamp) == 1;
+                Dim(midKnob, !tubePre || CircuitVoicing.All[Math.Clamp(ctx.Raw(P.Voicing), 0, CircuitVoicing.All.Length - 1)].Stack.HasMid);
+                foreach (var e in tubeAll) Dim(e, tubePre);
                 int cab = ctx.Raw(P.Cabinet);
                 bool builtIn = cab >= AmpCabs.FirstBuiltIn && cab <= AmpCabs.LastBuiltIn;
-                bool circuitMic = circuit && builtIn;
-                Dim(micPos, builtIn || (!circuit && cab == AmpCabs.WaveCab));   // the Classic shelf also shapes a wave
+                bool physical = ctx.Raw(P.CabModel) == 1;
+                bool circuitMic = physical && builtIn;
+                foreach (var e in spkAll) Dim(e, circuitMic);
+                Dim(micPos, builtIn || (!physical && cab == AmpCabs.WaveCab));   // the Designed shelf also shapes a wave
+                Dim(mics, circuitMic);
                 Dim(micType, circuitMic);
                 Dim(micDist, circuitMic);
                 Dim(micAngle, circuitMic);
-                Dim(mic2On, circuitMic);
                 bool two = circuitMic && ctx.Raw(P.Mic2) != 0;
                 foreach (var e in mic2Rest) Dim(e, two);
                 Dim(wavesSection, cab == AmpCabs.WaveCab);
             }
-            ctx.Changed += ShowMics;
+
+            // A pick is the user's: picking a voicing sets the Tube preamp's parameters to its own values, picking a cabinet sets the speaker's. A preset or an automation
+            // that moves the same parameter does not (a preset stores its own values), and a switch to the Tube preamp or the Physical cabinet over parameters nobody ever
+            // touched (the defaults) shows the picked voicing's and cabinet's own values.
+            int lastVoicing = ctx.Raw(P.Voicing), lastCabinet = ctx.Raw(P.Cabinet), lastPre = ctx.Raw(P.Preamp), lastModel = ctx.Raw(P.CabModel);
+            bool inChange = false;
+            bool AtDefaults(params int[] ps) { foreach (int p in ps) if (ctx.Raw(p) != Params.Table[p].Default) return false; return true; }
+            void Follow()
+            {
+                if (inChange) return;
+                inChange = true;
+                try
+                {
+                    int vc = ctx.Raw(P.Voicing), cb = ctx.Raw(P.Cabinet), pre = ctx.Raw(P.Preamp), model = ctx.Raw(P.CabModel);
+                    if (vc != lastVoicing && voicing.Menu != null) TubeOwn.Apply(vc, (p, x) => ctx.Set(p, x));
+                    if (cb != lastCabinet && cabDropdown.Menu != null) SpeakerOwn.Apply(cb, (p, x) => ctx.Set(p, x));
+                    if (pre == 1 && lastPre == 0 && AtDefaults(P.TubeStages, P.TubeBias, P.TubeSupply, P.Coupling, P.StageCut, P.CathodeBypass, P.TubeBright, P.Triode)) TubeOwn.Apply(vc, (p, x) => ctx.Set(p, x));
+                    if (model == 1 && lastModel == 0 && AtDefaults(P.SpkSize, P.SpkCount, P.SpkBack, P.BoxFreq, P.BoxQ, P.BrkAmount, P.BrkTone)) SpeakerOwn.Apply(cb, (p, x) => ctx.Set(p, x));
+                    lastVoicing = vc; lastCabinet = cb; lastPre = pre; lastModel = model;
+                }
+                finally { inChange = false; }
+            }
+            ctx.Changed += () => { Follow(); ShowMics(); };
             ShowMics();
 
             var tunerView = new GraphView(210, 150, (g, r) => DrawTuner(g, r, ctx, machine), animate: true);
@@ -125,11 +178,9 @@ namespace NeoBuzz.Amp
                     new Section("Cabinet", AccentColor, cabinet),
                     new Section("Tuner", AccentColor, tuner),
                     new Section("Output", AccentColor, output)),
-                // The second row fills the first row's width: three equal columns (no empty corner).
-                Layout.Grid(3,
-                    new Section("Microphone", AccentColor, mic),
-                    new Section("Microphone 2", AccentColor, mic2),
-                    wavesSection));
+                // The second row fills the first row's width: three equal columns (no empty corner); the microphones run across the third row.
+                Layout.Grid(3, tubeSection, speakerSection, wavesSection),
+                micSection);
         }
 
         // ---- the tuner
@@ -263,7 +314,7 @@ namespace NeoBuzz.Amp
                 string name = built?.Name ?? (ctx.Raw(P.Cabinet) == AmpCabs.Off ? "Off" : "…");
                 g.Text(name, r.X + 8, r.Y + 3, 11, AccentColor, maxWidth: r.Width - 90);
                 if (ctx.Raw(P.Cabinet) == AmpCabs.Off) g.Text("the amp direct", r.Right - 8, r.Y + 3, 10, Palette.DimText, align: NeoAlign.Right);
-                else g.Text(built == null ? "" : classic ? "Classic" : "Circuit", r.Right - 8, r.Y + 3, 10, Palette.DimText, align: NeoAlign.Right);
+                else g.Text(built == null ? "" : classic ? "Designed" : "Physical", r.Right - 8, r.Y + 3, 10, Palette.DimText, align: NeoAlign.Right);
                 string note = AmpCabs.WaveNote(status, machine?.Engine.MissingWaves ?? 0, ctx.Raw(P.CabWave) + 1, ctx.Raw(P.Wave2));
                 if (note == null && !classic && ctx.Raw(P.Cabinet) == AmpCabs.WaveCab) note = "A wave is a recording: its microphone is in it";
                 bool warn = status == AmpCabStatus.WaveMissing;
