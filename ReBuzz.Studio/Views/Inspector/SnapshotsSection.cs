@@ -1,6 +1,8 @@
 // Fork (docs/specs/history-snapshots.md HS2): the Snapshots section of the inspector's History tab. The song's full snapshots
 // (kept in <song>.history): a list with name, time and manual or auto; save, rename, delete; a diff (machines, wires, parameters,
 // clips, arrangement) of two snapshots or of one against the song now; an A/B toggle between two snapshots; restore.
+// UX18: until a snapshot exists the section is its title, the name and Save, and one line of help; then a list whose rows carry their own
+// actions (Restore, and a menu: compare with the song, set as A or B, rename, delete) and, from two on, the A/B switch.
 // Restore while the song plays is applied live at the next beat or bar (HS3: the "Apply at" choice, default a bar), or waits for the
 // transport to stop when a machine can't be prepared safely while playing; the line under the buttons says which.
 
@@ -28,11 +30,15 @@ namespace ReBuzz.Studio.Views.Inspector
         readonly ReBuzzCore core;
         readonly StackPanel list = new();
         readonly TextBox nameBox;
-        readonly Button save, rename, delete, restore, diff, setA, setB, toggle;
+        readonly Button save, toggle;
+        readonly Border listBox;
+        readonly Avalonia.Controls.Control abLine, applyLine;
+        readonly TextBlock abText, emptyText;
         readonly CheckBox embed;
         readonly ComboBox applyAt;
         readonly TextBlock status, diffText;
-        string selected, a, b;
+        readonly Dictionary<string, Button> restoreButtons = new();
+        string selected, a, b, renaming;
         bool pending, disposed;
 
         public SnapshotsSection(ReBuzzCore core)
@@ -46,26 +52,36 @@ namespace ReBuzz.Studio.Views.Inspector
             nameBox = new TextBox { Watermark = "Name", FontSize = 12, MinHeight = 24 };
             AutomationProperties.SetName(nameBox, "Snapshot name");
             save = Small("Save", "Save a snapshot of the whole song under this name", () => Save());
-            rename = Small("Rename", "Rename the selected snapshot to this name", () => { if (selected != null && core.Snapshots.Rename(selected, nameBox.Text)) Refresh(); });
             var namePanel = new DockPanel { LastChildFill = true };
+            save.Margin = new Thickness(4, 0, 0, 0);
             DockPanel.SetDock(save, Dock.Right);
             namePanel.Children.Add(save);
             namePanel.Children.Add(nameBox);
             Children.Add(namePanel);
 
+            emptyText = new TextBlock { Text = "None yet. Save one, or they are taken on save and every few minutes of editing.", FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap };
+            Children.Add(emptyText);
             list.Margin = new Thickness(0, 2, 0, 2);
-            Children.Add(new Border { BorderBrush = StudioTokens.SurfaceBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), MaxHeight = 160, Child = new ScrollViewer { Content = list } });
+            listBox = new Border { BorderBrush = StudioTokens.SurfaceBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), MaxHeight = 220, Child = new ScrollViewer { Content = list } };
+            Children.Add(listBox);
 
-            delete = Small("Delete", "Delete the selected snapshot", () => { if (selected != null) { core.Snapshots.Delete(selected); selected = null; Refresh(); } });
-            restore = Small("Restore", "Put the song back as the selected snapshot had it", () => Restore(selected));
-            diff = Small("Diff", "What changed: A against B, or the selected snapshot against the song now", () => ShowDiff());
-            setA = Small("Set A", "Make the selected snapshot A", () => MarkA(selected));
-            setB = Small("Set B", "Make the selected snapshot B", () => MarkB(selected));
-            toggle = Small("A/B", "Switch the song between A and B (live while playing, at the Apply choice)", () => ToggleAb());
-            applyAt = new ComboBox { ItemsSource = new[] { "Bar", "Beat", "Now" }, SelectedIndex = 0, FontSize = 11, MinHeight = 22, Margin = new Thickness(0, 0, 4, 2) };
+            toggle = Small("Switch A/B", "Switch the song between A and B (live while playing, at the Apply choice)", () => ToggleAb());
+            abText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            var abPanel = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(toggle, Dock.Right);
+            abPanel.Children.Add(toggle);
+            abPanel.Children.Add(abText);
+            abLine = abPanel;
+            Children.Add(abLine);
+
+            applyAt = new ComboBox { ItemsSource = new[] { "Next bar", "Next beat", "Now" }, SelectedIndex = 0, FontSize = 11, MinHeight = 22, MinWidth = 96 };
             ToolTip.SetTip(applyAt, "While the song plays, a restore applies at the next bar, beat or tick");
             AutomationProperties.SetName(applyAt, "Apply restore at");
-            Children.Add(new WrapPanel { Children = { restore, applyAt, rename, delete, diff, setA, setB, toggle } });
+            var applyPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            applyPanel.Children.Add(new TextBlock { Text = "While playing, restore at", FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center });
+            applyPanel.Children.Add(applyAt);
+            applyLine = applyPanel;
+            Children.Add(applyLine);
 
             embed = new CheckBox { Content = "Embed history in song on save", FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, IsChecked = core.Snapshots.Embed };
             ToolTip.SetTip(embed, "Also write the snapshots into the song file (a section other Buzz versions ignore)");
@@ -92,7 +108,7 @@ namespace ReBuzz.Studio.Views.Inspector
 
         Button Small(string text, string tip, Action click)
         {
-            var b = new Button { Content = text, Margin = new Thickness(0, 0, 4, 2) };
+            var b = new Button { Content = text, FontSize = 11, MinHeight = 22, Padding = new Thickness(8, 1) };
             ToolTip.SetTip(b, tip);
             AutomationProperties.SetName(b, text);
             b.Click += (s, e) => click();
@@ -102,7 +118,8 @@ namespace ReBuzz.Studio.Views.Inspector
         internal IReadOnlyList<Border> Rows => list.Children.OfType<Border>().ToList();
         internal string StatusText => status.Text;
         internal string DiffText => diffText.Text;
-        internal Button RestoreButton => restore;
+        /// <summary>The Restore button of the selected snapshot's row (null when none is selected).</summary>
+        internal Button RestoreButton => selected != null && restoreButtons.TryGetValue(selected, out var r) ? r : null;
         internal Button ToggleButton => toggle;
         internal TextBox NameBox => nameBox;
 
@@ -200,14 +217,23 @@ namespace ReBuzz.Studio.Views.Inspector
         internal void Refresh()
         {
             list.Children.Clear();
+            restoreButtons.Clear();
             var items = core.Snapshots.List().OrderByDescending(m => m.Time).ToList();
             if (selected != null && items.All(m => m.Id != selected)) selected = null;
             if (a != null && items.All(m => m.Id != a)) a = null;
             if (b != null && items.All(m => m.Id != b)) b = null;
+            if (renaming != null && items.All(m => m.Id != renaming)) renaming = null;
             foreach (var m in items)
                 list.Children.Add(Row(m));
-            if (items.Count == 0)
-                list.Children.Add(new TextBlock { Text = "None yet. Save one, or they are taken on save and every few minutes of editing.", FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6) });
+            // Nothing saved yet: only the help line. Controls for snapshots that are not there would all be disabled.
+            bool any = items.Count > 0;
+            emptyText.IsVisible = !any;
+            listBox.IsVisible = any;
+            applyLine.IsVisible = any;
+            embed.IsVisible = any;
+            abLine.IsVisible = items.Count >= 2;
+            string Named(string id) => id == null ? "not set" : "\"" + (core.Snapshots.Find(id)?.Name ?? "") + "\"";
+            abText.Text = a == null && b == null ? "A and B: not set" : "A " + Named(a) + " · B " + Named(b);
             embed.IsChecked = core.Snapshots.Embed;
             UpdateButtons();
         }
@@ -216,29 +242,88 @@ namespace ReBuzz.Studio.Views.Inspector
         {
             bool sel = m.Id == selected;
             string tag = m.Id == a ? " [A]" : m.Id == b ? " [B]" : "";
-            var name = new TextBlock { Text = m.Name + tag, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis };
+            Avalonia.Controls.Control name;
+            if (m.Id == renaming)
+            {
+                var box = new TextBox { Text = m.Name, FontSize = 12, MinHeight = 22, Padding = new Thickness(4, 1) };
+                AutomationProperties.SetName(box, "New name of " + m.Name);
+                bool done = false;
+                void Finish(bool commit)
+                {
+                    if (done) return;
+                    done = true;
+                    renaming = null;
+                    if (commit && !string.IsNullOrWhiteSpace(box.Text)) core.Snapshots.Rename(m.Id, box.Text.Trim());
+                    Dispatcher.UIThread.Post(() => { if (!disposed) Refresh(); }, DispatcherPriority.Background);
+                }
+                box.KeyDown += (s, e) =>
+                {
+                    if (e.Key == Avalonia.Input.Key.Enter) { Finish(true); e.Handled = true; }
+                    else if (e.Key == Avalonia.Input.Key.Escape) { Finish(false); e.Handled = true; }
+                };
+                box.LostFocus += (s, e) => Finish(true);
+                Dispatcher.UIThread.Post(() => { box.Focus(); box.SelectAll(); }, DispatcherPriority.Input);
+                name = box;
+            }
+            else name = new TextBlock { Text = m.Name + tag, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis };
             IBrush small = sel ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
             var detail = new TextBlock { Text = $"{(m.IsAuto ? "auto" : "manual")}, {m.Time.ToLocalTime():HH:mm:ss}{(m.Pending ? ", saving…" : "")}", FontSize = 11, Foreground = small };
+
+            // The row's own actions: Restore, and the rest in a menu.
+            var restore = Small("Restore", "Put the song back as this snapshot had it", () => { selected = m.Id; Restore(m.Id); Refresh(); });
+            AutomationProperties.SetName(restore, "Restore " + m.Name);
+            restoreButtons[m.Id] = restore;
+            var more = Small("⋯", "More: compare with the song, set as A or B, rename, delete", () => { });
+            more.Padding = new Thickness(6, 1);
+            more.MinWidth = 32;
+            AutomationProperties.SetName(more, "More actions for " + m.Name);
+            more.Click += (s, e) => OpenMenu(m, more);
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+            actions.Children.Add(restore);
+            actions.Children.Add(more);
+            var line = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(actions, Dock.Right);
+            line.Children.Add(actions);
+            line.Children.Add(new StackPanel { Children = { name, detail }, Margin = new Thickness(0, 0, 6, 0) });
+
             var row = new Border
             {
-                Child = new StackPanel { Children = { name, detail } },
+                Child = line,
                 Padding = new Thickness(6, 3, 6, 3),
                 Background = sel ? StudioTokens.SelectionFillBrush : Brushes.Transparent,
                 Focusable = true,
                 Tag = m.Id,
             };
             AutomationProperties.SetName(row, $"{m.Name}, {(m.IsAuto ? "auto" : "manual")}, {m.Time.ToLocalTime():HH:mm:ss}{tag}{(sel ? ", selected" : "")}");
-            row.PointerPressed += (s, e) => { if (e.GetCurrentPoint(row).Properties.IsLeftButtonPressed) { Select(m.Id); e.Handled = true; } };
-            row.KeyDown += (s, e) => { if (e.Key is Avalonia.Input.Key.Enter or Avalonia.Input.Key.Space) { Select(m.Id); e.Handled = true; } };
+            row.PointerPressed += (s, e) => { if (e.GetCurrentPoint(row).Properties.IsLeftButtonPressed && m.Id != renaming) { Select(m.Id); e.Handled = true; } };
+            row.KeyDown += (s, e) => { if (e.Source == row && e.Key is Avalonia.Input.Key.Enter or Avalonia.Input.Key.Space) { Select(m.Id); e.Handled = true; } };
             return row;
+        }
+
+        void OpenMenu(SnapshotManifest m, Avalonia.Controls.Control target)
+        {
+            MenuItem Item(string header, Action run)
+            {
+                var item = new MenuItem { Header = header };
+                item.Click += (s, e) => run();
+                return item;
+            }
+            new ContextMenu
+            {
+                ItemsSource = new object[]
+                {
+                    Item("Compare With Song", () => { Select(m.Id); ShowDiff(); }),
+                    Item("Set as A", () => MarkA(m.Id)),
+                    Item("Set as B", () => MarkB(m.Id)),
+                    Item("Rename…", () => { selected = m.Id; renaming = m.Id; Refresh(); }),
+                    new Separator(),
+                    Item("Delete", () => { core.Snapshots.Delete(m.Id); if (selected == m.Id) selected = null; Refresh(); }),
+                },
+            }.Open(target);
         }
 
         void UpdateButtons()
         {
-            bool any = selected != null;
-            bool playing = core.PlayRequested;
-            rename.IsEnabled = delete.IsEnabled = diff.IsEnabled = setA.IsEnabled = setB.IsEnabled = any || (a != null && b != null);
-            restore.IsEnabled = any;
             toggle.IsEnabled = a != null && b != null;
             var d = core.Snapshots.Deferred;
             if (d != null) status.Text = $"\"{d.Value.Name}\" waits for the transport to stop: {d.Value.Reason}";

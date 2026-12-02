@@ -94,7 +94,7 @@ namespace ReBuzz.Studio.Views.Session
                 info = new TextBlock { Foreground = SessionPalette.DimText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
                 // Wraps: "▶ playing 21/1024 follow in 12 ● recording" is wider than the panel (gallery mac-046).
                 status = new TextBlock { Foreground = SessionPalette.DimText, Margin = new Thickness(0, 2, 0, 6), FontFamily = Mono, TextWrapping = TextWrapping.Wrap };
-                hint = new TextBlock { Foreground = SessionPalette.DimText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+                hint = new TextBlock { Foreground = SessionPalette.DimText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
 
                 mode = Combo(Modes, () => Commit(c => c.Mode = Modes[mode.SelectedIndex].Value),
                     "What pressing and releasing the clip's launch button (mouse, Enter, MIDI note) does:\n" +
@@ -189,6 +189,9 @@ namespace ReBuzz.Studio.Views.Session
                 sceneTitle = Section("Scene");
                 sceneTempo = NumberBox("Tempo (BPM, 16–500) set when the scene launches, on its launch beat; empty for none.", CommitScene);
                 sceneBeats = NumberBox("Beats per bar (1–64) set when the scene launches; bars count from there. Empty for none.", CommitScene);
+                // UX18: an empty field is a setting, not a gap: it says what empty means.
+                sceneTempo.Watermark = "unchanged";
+                sceneBeats.Watermark = "unchanged";
                 sceneFollow = new FollowEditor(false, change => CommitSceneFollow(change));
                 sceneBody = new StackPanel
                 {
@@ -274,8 +277,11 @@ namespace ReBuzz.Studio.Views.Session
                     if (shownClip == null)
                     {
                         title.Text = "Clip";
+                        // UX18: nothing to say about a clip that is not there: no empty lines, which took about 40 pt, between "Clip" and the hint.
                         info.Text = "";
+                        info.IsVisible = false;
                         status.Text = "";
+                        status.IsVisible = false;
                         hint.Text = shownSlot == null
                             ? "Select a clip to see how it launches: mode, quantization, legato, loop region, velocity."
                             : "Empty slot. Double-click it to create a clip.";
@@ -289,6 +295,7 @@ namespace ReBuzz.Studio.Views.Session
                     shownNotes = view.layout.RecordedNoteCount(shownClip);
                     int moves = view.layout.RecordedAutomationCount(shownClip);
                     title.Text = shownClip.Name;
+                    info.IsVisible = true;
                     info.Text = $"{shownClip.Machine?.Name} · {Describe(shownLength)}" +
                                 (shownNotes > 0 ? $" · {shownNotes} recorded note{(shownNotes == 1 ? "" : "s")}" : "") +
                                 (moves > 0 ? $" · {moves} automation point{(moves == 1 ? "" : "s")}" : "");
@@ -389,6 +396,7 @@ namespace ReBuzz.Studio.Views.Session
                 if (shownClip == null || shownSequence == null)
                 {
                     status.Text = "";
+                    status.IsVisible = false;
                     return;
                 }
                 var session = view.session;
@@ -413,6 +421,7 @@ namespace ReBuzz.Studio.Views.Session
                 }
                 if (view.layout.IsRecordingInto(shownSequence, shownClip)) text += "  ● recording";
                 if (status.Text != text) status.Text = text;
+                status.IsVisible = true;
             }
 
             void Commit(Action<SessionDocument.ClipSettings> change)
