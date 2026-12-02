@@ -154,7 +154,7 @@
    "kind": "linear",
    "a": 0.0,
    "b": 25.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Slow pitch variation: peak deviation in cents (adds the 5.2 ms the modulated read needs as latency)",
    "how": "Sets a slow pitch wobble of up to 25 cents.",
    "sound": "It gives a worn, unstable tape feel, with slow bending of long notes."
@@ -170,7 +170,7 @@
    "kind": "linear",
    "a": 0.0,
    "b": 12.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Fast pitch variation (8 and 14 Hz): peak deviation in cents",
    "how": "Sets a fast pitch wobble of up to 12 cents.",
    "sound": "It adds a fine, nervous shimmer to the pitch, like a tired transport."
