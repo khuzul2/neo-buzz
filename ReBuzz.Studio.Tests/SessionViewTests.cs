@@ -289,13 +289,14 @@ namespace ReBuzz.Studio.Tests
             rig.Settle();
             Assert.That(view.MixerLevel, Is.EqualTo(SessionView.MixerFit.Full), "a tall view has all of the mixer");
 
-            // A short view (a detail page open at 900 pt): five scene rows and the whole Stop row, before any of the mixer.
+            // A short view (a detail page open at 900 pt): the Stop row whole and the mixer kept (it was asked for), compact; the scenes take the
+            // rest, two rows at least, and scroll. Five rows come back with the mixer off, or with the height.
             rig.Window.Height = 470;
             rig.Settle();
             rig.Settle();
-            Assert.That(view.MixerLevel, Is.Not.EqualTo(SessionView.MixerFit.Full), "the mixer yielded");
+            Assert.That(view.MixerLevel, Is.EqualTo(SessionView.MixerFit.Tight), "the mixer went compact, not away");
             var scroll = InWindow(view.GridScroll);
-            Assert.That(InWindow(view.SlotAt(0, 4)).Bottom, Is.LessThanOrEqualTo(scroll.Bottom + 1), "five scene rows are visible");
+            Assert.That(InWindow(view.SlotAt(0, 1)).Bottom, Is.LessThanOrEqualTo(scroll.Bottom + 1), "two scene rows are visible");
             Assert.That(InWindow(view.StopAllCell).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "the Stop row is whole");
             foreach (var stop in view.TrackStops)
             {
@@ -308,6 +309,15 @@ namespace ReBuzz.Studio.Tests
             view.GridScroll.Offset = new Vector(0, 10000);
             rig.Settle();
             Assert.That(InWindow(view.StopAllCell).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "pinned while the scenes scroll");
+
+            rig.Layout.SetShowMixer(false);
+            view.RefreshState();
+            rig.Settle();
+            rig.Settle();
+            Assert.That(InWindow(view.SlotAt(0, 4)).Bottom, Is.LessThanOrEqualTo(InWindow(view.GridScroll).Bottom + 1), "five scene rows without the mixer");
+            Assert.That(InWindow(view.StopAllCell).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "the Stop row is whole");
+            rig.Layout.SetShowMixer(true);
+            view.RefreshState();
 
             rig.Window.Height = 900;
             rig.Settle();
@@ -1089,6 +1099,40 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Core.SessionMidi.IsLearning, Is.False);
             view.RefreshState();
             Assert.That(view.StatusLine, Is.Empty);
+        }
+
+        [AvaloniaTest]
+        public void AskingForTheMixerAndTheIORowsAlwaysShowsThemAndTheScenesScroll()
+        {
+            using var rig = new SessionRig("Lead");
+            using var cleanup = Studio.AfterTest(() => rig.Core.EngineInput.Close());
+            rig.Core.EngineInput.Configure(2, null, 44100, 0);
+            rig.Layout.Ensure();
+            var voice = (MachineCore)rig.Layout.NewAudioTrack("Voice")!;
+            rig.Layout.SetMachineArmed(voice, true);
+            for (int i = 1; i <= 8; i++) rig.Clip(rig.Machine("Lead"), $"Lead {i}", Bar, (0, 60));
+            rig.Layout.SetShowIO(true);
+            var view = rig.Show(1280, 800);
+            view.RefreshState();
+            rig.Settle();
+            rig.Settle();
+            // 800 pt is the whole window; a window that size leaves the Session view about 560 pt under the bars: both must show.
+            foreach (int height in new[] { 800, 560 })
+            {
+                rig.Window.Height = height;
+                rig.Settle();
+                rig.Settle();
+                string why = $"at {height} pt: {view.MixerFitText}";
+                Assert.That(view.MixerLevel, Is.Not.EqualTo(SessionView.MixerFit.Hidden), why);
+                Assert.That(view.MixerStrips.Any(s => s.Kind == StripKind.Master), Is.True, why);
+                var rows = view.GetVisualDescendants().OfType<TrackInputView>().Where(r => r.IsEffectivelyVisible).ToArray();
+                Assert.That(rows.Length, Is.EqualTo(2), "an input row for each track that can be armed, " + why);
+                foreach (var row in rows)
+                    Assert.That(InWindow(row).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "the input row is whole, " + why);
+                var scroll = InWindow(view.GridScroll);
+                Assert.That(InWindow(view.SlotAt(0, 1)).Bottom, Is.LessThanOrEqualTo(scroll.Bottom + 1), "two scene rows are visible, " + why);
+                Assert.That(InWindow(view.StopAllCell).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "the Stop row is whole, " + why);
+            }
         }
     }
 }

@@ -192,13 +192,18 @@ namespace ReBuzz.Studio.Views.Session
         internal MixerFit MixerLevel => mixerFit;
 
         /// <summary>The least height the grid keeps: its header, five scene rows (fewer scenes: all) and a scrollbar's room.</summary>
-        double MinGridHeight => 12 + HeaderHeight + Gap + Math.Min(sceneCount, MinSceneRows) * (RowHeight + Gap) + hBarHeight;
+        double MinGridHeight => GridHeightFor(MinSceneRows);
+
+        /// <summary>The grid's least when the mixer is shown: two scene rows, scrolling for the rest (an asked-for mixer is never hidden for more).</summary>
+        double LeastGridHeight => GridHeightFor(LeastSceneRows);
+
+        double GridHeightFor(int rows) => 12 + HeaderHeight + Gap + Math.Min(sceneCount, rows) * (RowHeight + Gap) + hBarHeight;
 
         /// <summary>
         /// The body measured the mixer (<paramref name="natural"/> tall, NaN while it is hidden) with <paramref name="room"/> left for it once the
         /// Stop row and the grid's least are kept: picks the level that fits. A change is made after the measure, not in it.
         /// </summary>
-        void FitMixer(double room, double natural)
+        void FitMixer(double room, double least, double natural)
         {
             if (layout.Document is not { ShowMixer: true }) return;
             lastRoom = room;
@@ -212,10 +217,10 @@ namespace ReBuzz.Studio.Views.Session
                 case MixerFit.Tight:
                     if (!double.IsNaN(natural)) tightMixerHeight = natural;
                     want = fullMixerHeight > 0 && fullMixerHeight <= room ? MixerFit.Full
-                        : double.IsNaN(natural) || natural <= room ? MixerFit.Tight : MixerFit.Hidden;
+                        : double.IsNaN(natural) || natural <= least ? MixerFit.Tight : MixerFit.Hidden;
                     break;
                 default:
-                    want = tightMixerHeight > 0 && tightMixerHeight <= room
+                    want = tightMixerHeight > 0 && tightMixerHeight <= least
                         ? (fullMixerHeight > 0 && fullMixerHeight <= room ? MixerFit.Full : MixerFit.Tight)
                         : MixerFit.Hidden;
                     break;
@@ -259,7 +264,7 @@ namespace ReBuzz.Studio.Views.Session
             ToolTip.SetTip(mixerButton, MixerTip + (mixerFit switch
             {
                 MixerFit.Tight when doc.ShowMixer => "\nThe view is short: the mixer is compact (the sends and the extra outputs are folded away). Make the window taller to see them.",
-                MixerFit.Hidden when doc.ShowMixer => "\nThe view is too short for the mixer, so the grid keeps the room. Make the window taller to see it.",
+                MixerFit.Hidden when doc.ShowMixer => "\nThe view is too short for the mixer: two scene rows and the Stop row come first. Make the window taller to see it.",
                 _ => ""
             }));
             if (!shown)

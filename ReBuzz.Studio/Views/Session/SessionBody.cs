@@ -25,6 +25,7 @@ namespace ReBuzz.Studio.Views.Session
 
         /// <summary>The scene rows the grid keeps before the mixer gives way (fewer scenes: all of them).</summary>
         internal const int MinSceneRows = 5;
+        internal const int LeastSceneRows = 2;
 
         internal sealed class SessionBody : Panel
         {
@@ -113,7 +114,7 @@ namespace ReBuzz.Studio.Views.Session
                     ? tracks.DesiredSize.Height + StopRowHeight + (mixerShown ? natural : 0)
                     : available.Height;
                 if (!double.IsInfinity(available.Height))
-                    view.FitMixer(height - StopRowHeight - view.MinGridHeight, natural);
+                    view.FitMixer(height - StopRowHeight - view.MinGridHeight, height - StopRowHeight - view.LeastGridHeight, natural);
                 // The mixer takes what it needs, but never the Stop row's or the grid's least.
                 mixerHeight = mixerShown ? Math.Min(natural, Math.Max(0, height - StopRowHeight)) : 0;
                 double gridHeight = Math.Max(0, height - StopRowHeight - mixerHeight);
