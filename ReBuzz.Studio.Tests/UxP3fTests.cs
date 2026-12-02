@@ -313,7 +313,7 @@ namespace ReBuzz.Studio.Tests
             {
                 SettingsService.Apply(App, threads, was == "2" ? "3" : "2");
                 Settle(prefs);
-                Assert.That(prefs.RestartText, Does.Contain("Restart").And.Contain("Audio threads"));
+                Assert.That(prefs.RestartText, Does.Contain("Restart").And.Contain("Render Threads"));
                 Assert.That(LastHistory("audio.AudioThreads")!["restart_required"]!.GetValue<bool>(), Is.True);
                 SettingsService.Apply(App, threads, was);       // back to what it was at the start: nothing waits
                 Settle(prefs);
