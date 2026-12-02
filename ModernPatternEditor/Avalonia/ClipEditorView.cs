@@ -13,6 +13,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
+using Avalonia.LogicalTree;
 using System.ComponentModel;
 using Control = Avalonia.Controls.Control;
 
@@ -25,32 +26,35 @@ namespace WDE.ModernPatternEditor.AvaloniaView
     {
         readonly ClipEditor editor;
         readonly ClipGridView grid;
-        readonly WrapPanel toolbar = new WrapPanel { Margin = new Thickness(4, 0) };
+        readonly StackPanel toolbar = new StackPanel { Spacing = 4 };
         readonly TextBlock status1 = StatusText(100), status2 = StatusText(150), status3 = StatusText(double.NaN);
         readonly Border help;
+        readonly ScrollViewer helpScroller;
+        bool hosted;
 
         // Fork: Space plays and stops the song (the studio's window has it); Shift+Space this clip, from the cursor.
-        readonly ToggleButton playButton = SmallToggle("▶", "Play/Stop Clip (Shift+Space: from the cursor)");
-        readonly NumericUpDown beatsBox = Number(1, 8192, "Beats");
-        readonly NumericUpDown tracksBox = Number(0, 128, "Tracks");
-        readonly ComboBox waveBox = new ComboBox { Width = 160, Margin = new Thickness(4, 4, 0, 4) };
-        readonly ComboBox octaveBox = new ComboBox { Width = 56, Margin = new Thickness(4, 4, 0, 4), ItemsSource = Enumerable.Range(0, 10).ToArray() };
-        readonly ToggleButton mappingToggle = SmallToggle("K", "Show Keyboard Mapping");
-        readonly ComboBox rootBox = new ComboBox { Width = 64, Margin = new Thickness(4, 4, 0, 4) };
-        readonly ComboBox mappingBox = new ComboBox { Width = 140, Margin = new Thickness(4, 4, 0, 4) };
-        readonly NumericUpDown downBox = Number(0, 32, "Steps down when editing");
-        readonly NumericUpDown rightBox = Number(0, 32, "Steps right when editing");
-        readonly CheckBox midiEditBox = new CheckBox { Content = "Midi Edit", Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        readonly CheckBox midiVelocityBox = new CheckBox { Content = "Midi Velocity", Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        readonly ToggleButton playNotesToggle = SmallToggle("♪", "Play Notes (Alt+N)");
-        readonly Slider zoom = new Slider { Width = 100, Minimum = 0, Maximum = 20, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        readonly ToggleButton helpToggle = SmallToggle("Help", "Show Help (F1)");
+        readonly ToggleButton playButton = SmallToggle("▶", "Play/Stop Clip", "Shift+Space", "from the cursor");
+        readonly NumberBox beatsBox = new NumberBox(1, 8192, "Beats");
+        readonly NumberBox tracksBox = new NumberBox(0, 128, "Tracks");
+        readonly ComboBox waveBox = new ComboBox { Width = 140, VerticalAlignment = VerticalAlignment.Center };
+        readonly ComboBox octaveBox = new ComboBox { Width = 64, VerticalAlignment = VerticalAlignment.Center, ItemsSource = Enumerable.Range(0, 10).ToArray() };
+        readonly ToggleButton mappingToggle = SmallToggle("Keyboard", "Show Keyboard Mapping");
+        readonly ComboBox rootBox = new ComboBox { Width = 64, VerticalAlignment = VerticalAlignment.Center };
+        readonly ComboBox mappingBox = new ComboBox { Width = 130, VerticalAlignment = VerticalAlignment.Center };
+        readonly NumberBox downBox = new NumberBox(0, 32, "Steps down when editing");
+        readonly NumberBox rightBox = new NumberBox(0, 32, "Steps right when editing");
+        readonly CheckBox midiEditBox = new CheckBox { Content = "MIDI Edit", VerticalAlignment = VerticalAlignment.Center };
+        readonly CheckBox midiVelocityBox = new CheckBox { Content = "MIDI Velocity", VerticalAlignment = VerticalAlignment.Center };
+        readonly ToggleButton playNotesToggle = SmallToggle("Play Notes", "Play Notes", "Alt+N");
+        // Fork (UX20): the zoom is a combo like the others (the theme's slider is 32 points high, a toolbar row 24): 100 % to 300 % in steps of 10.
+        readonly ComboBox zoom = new ComboBox { Width = 84, VerticalAlignment = VerticalAlignment.Center, ItemsSource = Enumerable.Range(0, 21).Select(i => (100 + i * 10) + "%").ToArray() };
+        readonly ToggleButton helpToggle = SmallToggle("Help", "Show Help", "F1");
         readonly Control[] mappingControls;
 
         // Fork (ux-overhaul.md P3c): the empty automation columns' control, the value base, centred scrolling.
-        readonly Button automationButton = KeepFocus(new Button { Content = "+ Automation", Margin = new Thickness(8, 4, 0, 4), VerticalAlignment = VerticalAlignment.Center });
+        readonly Button automationButton = KeepFocus(new Button { Content = "+ Automation", VerticalAlignment = VerticalAlignment.Center });
         readonly ToggleButton hexToggle = SmallToggle("Hex", "Show and type values in hex, as Buzz does (Preferences > General > Pattern values)");
-        readonly ToggleButton centreToggle = SmallToggle("Centre", "Keep the cursor row in the middle of the view (the play row while it plays)");
+        readonly ToggleButton centreToggle = SmallToggle("Center", "Keep the cursor row in the middle of the view (the play row while it plays)");
         // Fork (daw-modes.md AR3): the MIDI column's notes as lanes of their own.
         readonly ToggleButton notesToggle = SmallToggle("Notes", "Show the Notes lanes: the notes of the clip's MIDI column, which the engine plays, as rows (shown by themselves when it has notes)");
         readonly TextBox automationFilter = new TextBox { Watermark = "Filter parameters", Width = 240 };
@@ -87,30 +91,41 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             Background = ClipTheme.Background;
             Focusable = false;
 
-            var create = SmallButton("+", "Create Clip (Ctrl+Return)", editor.CreateClipCommand);
-            var clone = SmallButton("C", "Clone Clip (Ctrl+Shift+Return)", editor.CloneClipCommand);
-            var delete = SmallButton("-", "Delete Clip (Ctrl+Del)", editor.DeleteClipCommand);
+            var create = SmallButton("New", "Create Clip", "Ctrl+Return", editor.CreateClipCommand);
+            var clone = SmallButton("Clone", "Clone Clip", "Ctrl+Shift+Return", editor.CloneClipCommand);
+            var delete = SmallButton("Delete", "Delete Clip", "Ctrl+Del", editor.DeleteClipCommand);
             mappingControls = new Control[] { rootBox, mappingBox, Label("Down:"), downBox, Label("Right:"), rightBox, midiEditBox, midiVelocityBox };
-            toolbar.Children.AddRange(new Control[]
-            {
-                playButton, create, clone, delete,
+            // Fork (UX20, PA-4): two rows at most. The first is the clip (play, new, clone, delete, its beats and tracks, the wave and
+            // the keyboard's octave); the second is how it is shown and played, then the keyboard mapping when it is on (about 1200 points wide with the mapping,
+            // 900 without; a narrower window wraps the row).
+            var firstRow = Row(playButton, create, clone, delete,
                 Label("Beats:"), beatsBox, Label("Tracks:"), tracksBox, Label("Wave:"), waveBox,
-                Label("Base Octave:"), octaveBox, mappingToggle,
-            });
-            toolbar.Children.AddRange(mappingControls);
-            toolbar.Children.AddRange(new Control[] { playNotesToggle, zoom, automationButton, hexToggle, centreToggle, notesToggle });
+                Label("Base Octave:"), octaveBox);
+            var secondRow = Row(automationButton, hexToggle, centreToggle, notesToggle, playNotesToggle, Label("Zoom:"), zoom, mappingToggle);
+            foreach (var c in mappingControls) secondRow.Children.Add(c);
             ToolTip.SetTip(automationButton, "Show columns for parameters this clip has no data for");
             automationButton.Flyout = MakeAutomationFlyout();
 
-            var bar = new DockPanel { Background = ClipTheme.ToolbarBackground };
+            var firstLine = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(helpToggle, Dock.Right);
-            helpToggle.Margin = new Thickness(8, 4);
-            bar.Children.Add(helpToggle);
-            bar.Children.Add(toolbar);
-            Avalonia.Input.KeyboardNavigation.SetTabIndex(toolbar, 0);
-            Avalonia.Input.KeyboardNavigation.SetTabIndex(helpToggle, 1);
+            helpToggle.Margin = new Thickness(8, 0, 0, 0);
+            firstLine.Children.Add(helpToggle);
+            firstLine.Children.Add(firstRow);
+            toolbar.Children.Add(firstLine);
+            toolbar.Children.Add(secondRow);
+            Avalonia.Input.KeyboardNavigation.SetTabIndex(firstRow, 0);
+            Avalonia.Input.KeyboardNavigation.SetTabIndex(secondRow, 1);
+            Avalonia.Input.KeyboardNavigation.SetTabIndex(helpToggle, 2);
+            var bar = new Border
+            {
+                Background = ClipTheme.ToolbarBackground,
+                BorderBrush = ClipTheme.ElementBorder,
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(8, 3),
+                Child = toolbar,
+            };
 
-            var statusBar = new DockPanel { Height = 20, Background = ClipTheme.ToolbarBackground, LastChildFill = true };
+            var statusBar = new DockPanel { Height = 16, Background = ClipTheme.ToolbarBackground, LastChildFill = true };
             var s1 = new Border { Child = status1, BorderBrush = ClipTheme.ElementBorder, BorderThickness = new Thickness(0, 0, 1, 0) };
             var s2 = new Border { Child = status2, BorderBrush = ClipTheme.ElementBorder, BorderThickness = new Thickness(0, 0, 1, 0) };
             DockPanel.SetDock(s1, Dock.Left);
@@ -123,12 +138,15 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             {
                 Width = 360,
                 Margin = new Thickness(0, 4, 4, 4),
-                Background = Brushes.White,
+                Background = ClipTheme.ElementBackground,
                 BorderBrush = ClipTheme.ElementBorder,
                 BorderThickness = new Thickness(1),
-                Child = new ScrollViewer { Content = HelpText() },
                 IsVisible = false,
             };
+            helpScroller = new ScrollViewer();
+            help.Child = helpScroller;
+            ApplyHost();
+            AttachedToVisualTree += (s, e) => ApplyHost();      // the studio's host may have come after this view was made
 
             var main = new DockPanel();
             DockPanel.SetDock(bar, Dock.Top);
@@ -277,15 +295,15 @@ namespace WDE.ModernPatternEditor.AvaloniaView
                 if (updating || clip?.Clip == null) return;
                 clip.Clip.IsPlayingSolo = playButton.IsChecked == true;
             };
-            beatsBox.ValueChanged += (s, e) =>
+            beatsBox.Edited += v =>
             {
-                if (updating || clip == null || e.NewValue == null) return;
-                clip.UndoableBeatCount = (int)e.NewValue.Value;
+                if (updating || clip == null) return;
+                clip.UndoableBeatCount = v;
             };
-            tracksBox.ValueChanged += (s, e) =>
+            tracksBox.Edited += v =>
             {
-                if (updating || machine == null || e.NewValue == null) return;
-                machine.UndoableTrackCount = (int)e.NewValue.Value;
+                if (updating || machine == null) return;
+                machine.UndoableTrackCount = v;
             };
             waveBox.SelectionChanged += (s, e) =>
             {
@@ -306,18 +324,20 @@ namespace WDE.ModernPatternEditor.AvaloniaView
                 if (updating || editor.KeyboardMappings == null || mappingBox.SelectedIndex < 0) return;
                 editor.SelectedKeyboardMapping = editor.KeyboardMappings.ElementAt(mappingBox.SelectedIndex);
             };
-            downBox.ValueChanged += (s, e) => { if (!updating && e.NewValue != null) editor.SelectedStepsDown = (int)e.NewValue.Value; };
-            rightBox.ValueChanged += (s, e) => { if (!updating && e.NewValue != null) editor.SelectedStepsRight = (int)e.NewValue.Value; };
+            downBox.Edited += v => { if (!updating) editor.SelectedStepsDown = v; };
+            rightBox.Edited += v => { if (!updating) editor.SelectedStepsRight = v; };
             midiEditBox.IsCheckedChanged += (s, e) => { if (!updating) editor.MidiEdit = midiEditBox.IsChecked == true; };
             midiVelocityBox.IsCheckedChanged += (s, e) => { if (!updating) editor.MidiVelocity = midiVelocityBox.IsChecked == true; };
             playNotesToggle.IsCheckedChanged += (s, e) => { if (!updating) editor.PlayNotes = playNotesToggle.IsChecked == true; };
-            zoom.ValueChanged += (s, e) =>
+            zoom.SelectionChanged += (s, e) =>
             {
-                if (updating) return;
-                editor.ScaleFactor = zoom.Value;
+                if (updating || zoom.SelectedIndex < 0) return;
+                editor.ScaleFactor = zoom.SelectedIndex;
                 grid.Relayout();
             };
             helpToggle.IsCheckedChanged += (s, e) => { if (!updating) editor.IsHelpVisible = helpToggle.IsChecked == true; };
+            ToolTip.SetTip(zoom, "Zoom");
+            Avalonia.Automation.AutomationProperties.SetName(zoom, "Zoom");
         }
 
         void Editor_PropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -403,8 +423,7 @@ namespace WDE.ModernPatternEditor.AvaloniaView
                 tracksBox.IsEnabled = machine != null && m?.DLL != null && machine.CanChangeTrackCount;
                 if (m?.DLL != null)
                 {
-                    tracksBox.Minimum = machine.MinTracks;
-                    tracksBox.Maximum = Math.Max(machine.MinTracks, machine.MaxTracks);
+                    tracksBox.SetRange(machine.MinTracks, Math.Max(machine.MinTracks, machine.MaxTracks));
                     tracksBox.Value = m.TrackCount;
                     octaveBox.SelectedItem = m.BaseOctave;
                 }
@@ -424,7 +443,7 @@ namespace WDE.ModernPatternEditor.AvaloniaView
                 midiEditBox.IsChecked = editor.MidiEdit;
                 midiVelocityBox.IsChecked = editor.MidiVelocity;
                 playNotesToggle.IsChecked = editor.PlayNotes;
-                zoom.Value = editor.ScaleFactor;
+                zoom.SelectedIndex = Math.Clamp((int)Math.Round(editor.ScaleFactor), 0, 20);
                 helpToggle.IsChecked = editor.IsHelpVisible;
                 help.IsVisible = editor.IsHelpVisible;
                 int hidden = clip?.HiddenColumns?.Count ?? 0;
@@ -458,45 +477,18 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         static TextBlock Label(string text) => new TextBlock
         {
             Text = text,
-            Margin = new Thickness(8, 0, 0, 0),
+            Margin = new Thickness(4, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = ClipTheme.StatusText,
+            Foreground = ClipTheme.ColumnLabel,
             FontSize = 12,
         };
 
-        static NumericUpDown Number(int min, int max, string tip)
+        /// <summary>One row of the toolbar: its controls side by side, 6 points apart (they wrap only in a window too narrow for them).</summary>
+        static WrapPanel Row(params Control[] controls)
         {
-            var n = new NumericUpDown
-            {
-                Minimum = min,
-                Maximum = max,
-                Increment = 1,
-                FormatString = "0",
-                Height = 26,
-                Margin = new Thickness(4, 4, 0, 4),
-                FontSize = 12,
-            };
-            // Fork (ui-gallery.md): as wide as its largest value. A fixed 96 points left the text one digit and a half
-            // beside the spinner, so 32 beats showed "3:". The text box takes the widest value in its own font.
-            n.TemplateApplied += (s, e) =>
-            {
-                if (e.NameScope.Find<TextBox>("PART_TextBox") is not { } text) return;
-                var typeface = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight);
-                double Width(string value) => new Avalonia.Media.TextFormatting.TextLayout(value, typeface, n.FontSize, null).WidthIncludingTrailingWhitespace;
-                double widestDigit = Enumerable.Range(0, 10).Max(d => Width(d.ToString()));
-                int digits = Math.Max(min.ToString().Length, max.ToString().Length);
-                text.MinWidth = Math.Ceiling(Math.Max(Width(max.ToString()), digits * widestDigit))
-                                + text.Padding.Left + text.Padding.Right + text.BorderThickness.Left + text.BorderThickness.Right + 4;
-            };
-            ToolTip.SetTip(n, tip);
-            return n;
-        }
-
-        /// <summary>A tip's words before its key: "Create Clip (Ctrl+Return)" is named "Create Clip" (a glyph button's name for a screen reader).</summary>
-        static string NameOf(string tip)
-        {
-            int at = tip.IndexOf(" (", StringComparison.Ordinal);
-            return at > 0 ? tip.Substring(0, at) : tip;
+            var row = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 6, LineSpacing = 4 };
+            row.Children.AddRange(controls);
+            return row;
         }
 
         /// <summary>
@@ -517,24 +509,65 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             return button;
         }
 
-        static ToggleButton SmallToggle(string text, string tip)
+        /// <summary>A toolbar button's name and its key, for its tip and its name for a screen reader: the key is written as the host writes keys.</summary>
+        sealed record Named(string Name, string Keys, string Note = null);
+
+        static string TipOf(Named n)
         {
-            var b = KeepFocus(new ToggleButton { Content = text, Margin = new Thickness(6, 4, 0, 4), VerticalAlignment = VerticalAlignment.Center });
-            ToolTip.SetTip(b, tip);
-            Avalonia.Automation.AutomationProperties.SetName(b, NameOf(tip));
+            if (string.IsNullOrEmpty(n.Keys)) return n.Name;
+            var host = BuzzGUI.Common.ClipEditorHost.Provider;
+            string keys = n.Keys;
+            if (host != null)
+            {
+                try { keys = host.KeyText(HostKeys(n.Keys)); }
+                catch (ArgumentException) { }        // keys the host doesn't know are written as they are
+            }
+            return n.Name + " (" + keys + (n.Note != null ? ": " + n.Note : "") + ")";
+        }
+
+        /// <summary>"Ctrl+Return" as the keys of this editor, where the Command key acts as Ctrl on a Mac, written for the host ("Cmd+Return").</summary>
+        static string HostKeys(string keys) => keys.Replace("Ctrl+", "Cmd+");
+
+        static void Describe(Control c, string name, string keys, string note = null)
+        {
+            var named = new Named(name, keys, note);
+            c.Tag = named;
+            ToolTip.SetTip(c, TipOf(named));
+            Avalonia.Automation.AutomationProperties.SetName(c, name);
+        }
+
+        static ToggleButton SmallToggle(string text, string name, string keys = null, string note = null)
+        {
+            var b = KeepFocus(new ToggleButton { Content = text, VerticalAlignment = VerticalAlignment.Center });
+            Describe(b, name, keys, note);
             return b;
         }
 
-        static Button SmallButton(string text, string tip, System.Windows.Input.ICommand command)
+        static Button SmallButton(string text, string name, string keys, System.Windows.Input.ICommand command)
         {
-            var b = KeepFocus(new Button { Content = text, Margin = new Thickness(4, 4, 0, 4), VerticalAlignment = VerticalAlignment.Center });
-            Avalonia.Automation.AutomationProperties.SetName(b, NameOf(tip));
+            var b = KeepFocus(new Button { Content = text, VerticalAlignment = VerticalAlignment.Center });
+            Describe(b, name, keys);
             b.Click += (s, e) =>
             {
                 if (command.CanExecute(null)) command.Execute(null);
             };
-            ToolTip.SetTip(b, tip);
             return b;
+        }
+
+        /// <summary>
+        /// The studio's host is there (it can come after this view was made: the view is made with the machine, the studio's window
+        /// later): the colours, the studio's number fields, the tips' keys and the help panel are taken from it.
+        /// </summary>
+        void ApplyHost()
+        {
+            var host = BuzzGUI.Common.ClipEditorHost.Provider;
+            if (hosted == (host != null) && helpScroller.Content != null) return;
+            hosted = host != null;
+            ClipTheme.Refresh();
+            foreach (var box in new[] { beatsBox, tracksBox, downBox, rightBox }) box.Upgrade();
+            foreach (var c in toolbar.GetLogicalDescendants().OfType<Control>().Where(c => c.Tag is Named))
+                ToolTip.SetTip(c, TipOf((Named)c.Tag));
+            helpScroller.Content = HelpText();
         }
 
         /// <summary>
@@ -544,49 +577,83 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         internal static readonly string[][] KeyRows =
             {
                 new[] { "F1", "Show/hide help" },
-                new[] { "Ctrl+Z/Y", "Undo/Redo" },
-                new[] { "Ctrl+X/C/V", "Cut/Copy/Paste" },
+                new[] { "Ctrl+Z/Y", "Undo/Redo", "Cmd+Z|Cmd+Y" },
+                new[] { "Ctrl+X/C/V", "Cut/Copy/Paste", "Cmd+X|Cmd+C|Cmd+V" },
                 new[] { "+/- (numpad)", "Select clip" },
-                new[] { "/ and * (numpad), Alt+B", "Select keyboard base octave" },
+                new[] { "/ and * (numpad), Alt+B", "Select keyboard base octave", "Alt+B" },
                 new[] { "Alt+R", "Select keyboard root note" },
                 new[] { "Alt+Y", "Select keyboard mapping" },
                 new[] { "Alt+N", "Toggle Play Notes" },
-                new[] { "Return", "Switch to sequence editor" },
+                new[] { "Return", "Switch to Arrangement" },
                 new[] { "Space", "Play/stop the song" },
                 new[] { "Shift+Space", "Play clip from cursor position / stop it" },
-                new[] { "Ctrl+Return", "Create clip" },
-                new[] { "Ctrl+Shift+Return", "Clone clip" },
-                new[] { "Ctrl+Del", "Delete clip" },
-                new[] { "Ctrl+Backspace", "Clip properties" },
+                new[] { "Ctrl+Return", "Create clip", "Cmd+Return" },
+                new[] { "Ctrl+Shift+Return", "Clone clip", "Cmd+Shift+Return" },
+                new[] { "Ctrl+Del", "Delete clip", "Cmd+Del" },
+                new[] { "Ctrl+Backspace", "Clip properties", "Cmd+Backspace" },
                 new[] { "Arrows/PageUp/PageDown/Home/End/(Shift+)Tab", "Move cursor (+shift selects)" },
                 new[] { ". (period)", "Clear field under cursor" },
-                new[] { "Z,S,X,D,C,... (note column)", "Enter notes at base octave" },
-                new[] { "Q,2,W,3,E,... (note column)", "Enter notes at base octave + 1" },
+                new[] { "Z,S,X,D,C,… (note column)", "Enter notes at base octave" },
+                new[] { "Q,2,W,3,E,… (note column)", "Enter notes at base octave + 1" },
                 new[] { "1 (note column)", "Enter note off" },
                 new[] { "4 (note column)", "Play cursor row (current track)" },
                 new[] { "8 (note column)", "Play cursor row (all tracks)" },
                 new[] { "Insert/Delete", "Insert/Delete row" },
-                new[] { "Ctrl+Shift+Insert/Delete", "Insert/Delete column" },
-                new[] { "Alt++ / Alt+-", "Add / remove a note column (chords): a note+velocity pair of the Notes lanes" },
-                new[] { "Ctrl+R", "Randomize" },
-                new[] { "Ctrl+I", "Interpolate" },
-                new[] { "Ctrl+Shift+I", "Interpolate logarithmic" },
-                new[] { "Ctrl+W", "Rotate forward" },
-                new[] { "Ctrl+Shift+W", "Rotate backwards" },
-                new[] { "Ctrl+T", "Write machine state" },
-                new[] { "Shift+Add/Subtract", "Shift values (transpose)" },
-                new[] { "Ctrl+Shift+Add/Subtract", "Shift values by +12/-12" },
-                new[] { "Ctrl+1,2,3...", "Beat subdivision" },
-                new[] { "Ctrl+Shift+1,2,3...", "Beat subdivision + 10" },
-                new[] { "Ctrl+1,2,3... (numpad)", "Step down" },
-                new[] { "Ctrl+Alt+1,2,3... (numpad)", "Step right" },
+                new[] { "Ctrl+Shift+Insert/Delete", "Insert/Delete column", "Cmd+Shift+Insert|Cmd+Shift+Del" },
+                new[] { "Alt++ / Alt+-", "Add / remove a note column (chords): a note+velocity pair of the Notes lanes", "Alt+Plus|Alt+Minus" },
+                new[] { "Ctrl+R", "Randomize", "Cmd+R" },
+                new[] { "Ctrl+I", "Interpolate", "Cmd+I" },
+                new[] { "Ctrl+Shift+I", "Interpolate logarithmic", "Cmd+Shift+I" },
+                new[] { "Ctrl+W", "Rotate forward", "Cmd+W" },
+                new[] { "Ctrl+Shift+W", "Rotate backwards", "Cmd+Shift+W" },
+                new[] { "Ctrl+T", "Write machine state", "Cmd+T" },
+                new[] { "Shift+Add/Subtract", "Shift values (transpose)", "Shift+Plus|Shift+Minus" },
+                new[] { "Ctrl+Shift+Add/Subtract", "Shift values by +12/−12", "Cmd+Shift+Plus|Cmd+Shift+Minus" },
+                new[] { "Ctrl+1,2,3,…", "Beat subdivision" },
+                new[] { "Ctrl+Shift+1,2,3,…", "Beat subdivision + 10" },
+                new[] { "Ctrl+1,2,3,… (numpad)", "Step down" },
+                new[] { "Ctrl+Alt+1,2,3,… (numpad)", "Step right" },
             };
+
+        /// <summary>
+        /// The help panel's rows (UX20, A-012): the keys as the host writes them (a Mac's ⌘Z, not Ctrl+Z/Y), and on a Mac no row that only a
+        /// numeric keypad can type (a Mac keyboard has none); a row that has another way keeps that way.
+        /// </summary>
+        internal static IEnumerable<string[]> HelpRows(bool mac, BuzzGUI.Common.IClipEditorHost host)
+        {
+            foreach (var row in KeyRows)
+            {
+                string keys = row[0];
+                bool numpadOnly = keys.Contains("(numpad)");
+                if (mac && numpadOnly)
+                {
+                    if (row.Length < 3) continue;
+                    keys = host != null ? host.KeyText(row[2]) : row[2];
+                }
+                else if (host != null && row.Length > 2 && !numpadOnly)
+                    keys = host.KeyText(row[2]);
+                else if (mac)
+                    keys = keys.Replace("Ctrl+", "⌘").Replace("Shift+", "⇧").Replace("Alt+", "⌥");
+                yield return new[] { keys, row[1] };
+            }
+        }
+
+        /// <summary>The rows the help panel shows now, for tests.</summary>
+        public IReadOnlyList<string[]> HelpTable => HelpRows(OperatingSystem.IsMacOS(), BuzzGUI.Common.ClipEditorHost.Provider).ToList();
 
         static Control HelpText()
         {
-            var rows = KeyRows;
+            var rows = HelpRows(OperatingSystem.IsMacOS(), BuzzGUI.Common.ClipEditorHost.Provider).ToList();
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,2*"), Margin = new Thickness(4) };
-            var title = new TextBlock { Text = "Keyboard Commands", FontWeight = FontWeight.Bold, Foreground = Brushes.Black, Background = Brushes.LightSteelBlue, Padding = new Thickness(2) };
+            var title = new TextBlock
+            {
+                Text = "Keyboard Commands",
+                FontWeight = FontWeight.Bold,
+                FontSize = 12,
+                Foreground = ClipTheme.Text,
+                Background = ClipTheme.HelpTitleBackground,
+                Padding = new Thickness(6, 4),
+            };
             Grid.SetColumnSpan(title, 2);
             g.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             g.Children.Add(title);
@@ -596,7 +663,7 @@ namespace WDE.ModernPatternEditor.AvaloniaView
                 g.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
                 for (int c = 0; c < 2; c++)
                 {
-                    var t = new TextBlock { Text = row[c], FontSize = 12, Foreground = Brushes.Black, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 1) };
+                    var t = new TextBlock { Text = row[c], FontSize = 12, Foreground = c == 0 ? ClipTheme.Text : ClipTheme.ColumnLabel, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 2) };
                     Grid.SetRow(t, r);
                     Grid.SetColumn(t, c);
                     g.Children.Add(t);
@@ -652,13 +719,148 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             menu.Items.Add(Item("Select All", c.SelectAllCommand, mod + "+A"));
             menu.Items.Add(Item("Unselect", c.UnselectCommand, mod + "+U"));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Clip Properties...", c.PropertiesCommand, mod + "+Backspace"));
+            menu.Items.Add(Item("Clip Properties…", c.PropertiesCommand, mod + "+Backspace"));
             // The commands don't say when they can run (SimpleCommand off Windows); ask when the menu opens.
             menu.Opening += (s, e) =>
             {
                 foreach (var (m, command) in items) m.IsEnabled = command.CanExecute(null);
             };
             return menu;
+        }
+    }
+
+    /// <summary>
+    /// A whole-number field of the toolbar (UX20, PA-2): the studio's number field when the host gives one (drag, wheel, type, small
+    /// steppers), else a plain box of this library. It takes the studio's field when the host arrives after it was made.
+    /// </summary>
+    internal sealed class NumberBox : ContentControl
+    {
+        readonly string tip;
+        int minimum, maximum, value;
+        BuzzGUI.Common.IClipNumberField inner;
+        bool fromHost;
+
+        public NumberBox(int minimum, int maximum, string tip)
+        {
+            this.minimum = minimum;
+            this.maximum = maximum;
+            this.value = minimum;
+            this.tip = tip;
+            VerticalAlignment = VerticalAlignment.Center;
+            Build();
+        }
+
+        /// <summary>The person chose a value.</summary>
+        public event Action<int> Edited;
+
+        public int Value
+        {
+            get => value;
+            set
+            {
+                this.value = Math.Clamp(value, minimum, maximum);
+                inner.Value = this.value;
+            }
+        }
+
+        public void SetRange(int min, int max)
+        {
+            minimum = min;
+            maximum = Math.Max(min, max);
+            inner.SetRange(minimum, maximum);
+            Value = value;
+        }
+
+        /// <summary>The tip the box shows.</summary>
+        public string Tip => tip;
+
+        /// <summary>Whether this is the studio's field.</summary>
+        public bool IsStudioField => fromHost;
+
+        public void Upgrade()
+        {
+            if (!fromHost && BuzzGUI.Common.ClipEditorHost.Provider != null) Build();
+        }
+
+        void Build()
+        {
+            var host = BuzzGUI.Common.ClipEditorHost.Provider;
+            inner = host?.CreateNumberField(minimum, maximum, tip) ?? new PlainNumber(minimum, maximum, tip);
+            fromHost = host != null;
+            inner.Value = value;
+            inner.ValueChanged += v =>
+            {
+                value = v;
+                Edited?.Invoke(v);
+            };
+            Content = (Control)inner.Control;
+            ToolTip.SetTip(this, tip);
+        }
+    }
+
+    /// <summary>The number box of the library without the studio: a text box (type, Up and Down, the wheel).</summary>
+    internal sealed class PlainNumber : BuzzGUI.Common.IClipNumberField
+    {
+        readonly TextBox box = new TextBox { Width = 64, MinHeight = 24, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        int minimum, maximum, value;
+
+        public PlainNumber(int minimum, int maximum, string tip)
+        {
+            this.minimum = minimum;
+            this.maximum = maximum;
+            ToolTip.SetTip(box, tip);
+            Avalonia.Automation.AutomationProperties.SetName(box, tip);
+            box.LostFocus += (s, e) => Commit();
+            box.KeyDown += (s, e) =>
+            {
+                if (e.Key == Avalonia.Input.Key.Enter) { Commit(); e.Handled = true; }
+                else if (e.Key == Avalonia.Input.Key.Up) { Step(1); e.Handled = true; }
+                else if (e.Key == Avalonia.Input.Key.Down) { Step(-1); e.Handled = true; }
+            };
+            box.PointerWheelChanged += (s, e) => { if (box.IsFocused) { Step(e.Delta.Y > 0 ? 1 : -1); e.Handled = true; } };
+            Show();
+        }
+
+        public object Control => box;
+
+        public int Value
+        {
+            get => value;
+            set { this.value = Math.Clamp(value, minimum, maximum); Show(); }
+        }
+
+        public bool IsEnabled
+        {
+            get => box.IsEnabled;
+            set => box.IsEnabled = value;
+        }
+
+        public void SetRange(int min, int max)
+        {
+            minimum = min;
+            maximum = Math.Max(min, max);
+            Value = value;
+        }
+
+        public event Action<int> ValueChanged;
+
+        void Show() => box.Text = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        void Step(int by) => Choose(value + by);
+
+        void Commit()
+        {
+            if (int.TryParse(box.Text?.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int v)) Choose(v);
+            else Show();
+        }
+
+        void Choose(int v)
+        {
+            v = Math.Clamp(v, minimum, maximum);
+            bool changed = v != value;
+            value = v;
+            Show();
+            if (changed) ValueChanged?.Invoke(v);
         }
     }
 }

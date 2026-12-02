@@ -88,6 +88,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)NoteColumns.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ClipLanes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ClipLaneHost.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ClipEditorHost.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ClipBlob.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ClipMigration.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)VUMeter.cs" />

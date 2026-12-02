@@ -15,62 +15,92 @@ namespace WDE.ModernPatternEditor.AvaloniaView
 
     internal static class ClipTheme
     {
-        // Fork (ux-overhaul.md P4b): each colour has a dark value (the WPF editor's, as before) and a light one; the brushes are kept
-        // (a view holds them as its background) and take the theme's colour in place when it changes (BuzzGUI.Common.StudioLook).
-        static readonly System.Collections.Generic.List<(SolidColorBrush Brush, uint Dark, uint Light)> table = new();
-
-        static SolidColorBrush B(uint dark, uint light)
+        // Fork (UX20, ux-overhaul.md §3.1): every colour is a design token of the theme in use, as the studio gives it (BuzzGUI.Common.
+        // ClipEditorHost: the tracker is a machine loaded in its own context and can't see StudioTokens). Without the studio (the engine's
+        // tests, the portable build) the tracker keeps copies of the same ramp, dark and light. The brushes are kept (a view holds one as its
+        // background) and take the theme's colour in place when it changes (BuzzGUI.Common.StudioLook).
+        static readonly System.Collections.Generic.Dictionary<string, (uint Dark, uint Light)> ramp = new()
         {
-            var brush = new SolidColorBrush(Color.FromUInt32(BuzzGUI.Common.StudioLook.Light ? light : dark));
-            lock (table) table.Add((brush, dark, light));
+            ["SurfaceBase"] = (0xFF141416, 0xFFE8E8ED), ["SurfaceView"] = (0xFF1B1B1E, 0xFFF4F4F7), ["SurfacePanel"] = (0xFF242428, 0xFFFCFCFD),
+            ["SurfaceControl"] = (0xFF2E2E34, 0xFFE4E4EA), ["SurfaceBorder"] = (0xFF37373F, 0xFFC8C8D1), ["GridLine"] = (0xFF2A2A30, 0xFFDCDCE3),
+            ["ControlTrack"] = (0xFF6E6E7A, 0xFF7F7F8C), ["TextPrimary"] = (0xFFE8E8EC, 0xFF1B1B20), ["TextSecondary"] = (0xFFA0A0AA, 0xFF505059),
+            ["TextPlaceholder"] = (0xFF8C8C96, 0xFF626270), ["TextDisabled"] = (0xFF6E6E78, 0xFF8E8E99),
+            ["Accent"] = (0xFF4C8DF6, 0xFF0064C7), ["SelectionFill"] = (0xFF1F5FA8, 0xFF2B6CC4), ["Play"] = (0xFF34C759, 0xFF008A20),
+        };
+
+        /// <summary>A token's colour (ARGB) in the theme in use: the studio's, else this table's.</summary>
+        internal static uint Token(string name)
+        {
+            var host = BuzzGUI.Common.ClipEditorHost.Provider;
+            if (host != null) return host.Token(name);
+            var (dark, light) = ramp[name];
+            return BuzzGUI.Common.StudioLook.Light ? light : dark;
+        }
+
+        static uint WithAlpha(uint argb, byte alpha) => ((uint)alpha << 24) | (argb & 0x00FFFFFF);
+
+        static readonly System.Collections.Generic.List<(SolidColorBrush Brush, Func<uint> Source)> table = new();
+
+        static SolidColorBrush B(Func<uint> source)
+        {
+            var brush = new SolidColorBrush(Color.FromUInt32(source()));
+            lock (table) table.Add((brush, source));
             return brush;
         }
 
-        static SolidColorBrush B(uint argb) => B(argb, argb);
+        static SolidColorBrush B(string token) => B(() => Token(token));
+
+        static SolidColorBrush B(string token, byte alpha) => B(() => WithAlpha(Token(token), alpha));
+
+        /// <summary>The brightness of the note colours (the editor's 0.6 on dark, 0.4 on light, lifted so that a note is 4.5:1 on the grid in both).</summary>
+        internal static double PitchBrightness => BuzzGUI.Common.StudioLook.Light ? 0.36 : 0.76;
 
         static ClipTheme()
         {
-            BuzzGUI.Common.StudioLook.Changed += () =>
-            {
-                bool light = BuzzGUI.Common.StudioLook.Light;
-                lock (table)
-                    foreach (var (brush, dark, lightValue) in table) brush.Color = Color.FromUInt32(light ? lightValue : dark);
-                for (int i = 0; i < NoteBrushes.Length; i++) ((SolidColorBrush)NoteBrushes[i]).Color = Hspa(0.916667 * i / 11.0, 0.7, light ? 0.40 : 0.6);
-            };
+            BuzzGUI.Common.StudioLook.Changed += Refresh;
         }
 
-        public static readonly SolidColorBrush Background = B(0xFF333333, 0xFFECECF0);            // PatEdBackgroundBrush
-        public static readonly SolidColorBrush ElementBackground = B(0xFF444444, 0xFFF8F8FB);     // PatEdElementBackgroundSolidColorBrush
-        public static readonly SolidColorBrush ElementBorder = B(0x88000000, 0x88000000);         // PatEdBorderBrush (#8000)
-        public static readonly SolidColorBrush ToolbarBackground = B(0xFF595959, 0xFFE4E4EA);     // ToolbarBackgroundBrush
-        public static readonly SolidColorBrush BeatDark = B(0x50000000, 0x16000000);              // ThemeColorOverride_PE_BG_Dark
-        public static readonly SolidColorBrush Beat = B(0x30000000, 0x0A000000);                  // ThemeColorOverride_PE_BG
-        public static readonly SolidColorBrush Text = B(0xFFDDDDDD, 0xFF1B1B20);                  // ThemeColorOverride_PE_Text
-        public static readonly SolidColorBrush TextShadow = B(0xFF000000, 0x00000000);            // TextDropShadowBrush (no shadow on light)
-        public static readonly SolidColorBrush NoValue = B(0x66CCCCCC, 0x998A8A97);               // NoValueBrush (#6CCC)
-        public static readonly SolidColorBrush RowNumber = B(0xFFAAAAAA, 0xFF505059);             // RowNumberBrush
-        public static readonly SolidColorBrush RowNumberShadow = B(0xFF000000, 0x00000000);       // RowNumberDropShadowBrush
-        public static readonly SolidColorBrush Cursor = B(0x22FFFFFF, 0x261F5FA8);                // CursorBrush (#2FFF)
-        public static readonly SolidColorBrush CursorBorder = B(0x88FFFFFF, 0xCC1F5FA8);          // CursorBorderBrush (#8FFF)
-        public static readonly SolidColorBrush CursorInactive = B(0x22000055, 0x22000055);        // CursorInactiveBrush (#2005)
-        public static readonly SolidColorBrush CursorLine = B(0x2200FF00, 0x28008A20);            // CursorLineBrush (#20F0)
-        public static readonly SolidColorBrush ColumnSetLabel = B(0xFFCCCCCC, 0xFF3A3A44);        // ColumnSetLabelBrush
-        public static readonly SolidColorBrush ColumnSetLabelMuted = B(0x4DCCCCCC, 0x4D3A3A44);   // the same at 0.3 opacity
-        public static readonly SolidColorBrush ColumnLabel = B(0xFFCCCCCC, 0xFF3A3A44);           // ColumnLabelBrush
-        // Fork (ux-overhaul.md P3c): the beat and bar rules, 3.4:1 and 7.4:1 against the lighter of the two beat shades (#373737).
-        public static readonly SolidColorBrush BeatRule = B(0xFF888888, 0xFF8A8A97);
-        public static readonly SolidColorBrush BarRule = B(0xFFCCCCCC, 0xFF3A3A44);
-        public static readonly SolidColorBrush LabelHover = B(0x28000000, 0x1E000000);            // ClipControl's highlight
-        public static readonly SolidColorBrush PlayPosition = B(0x40000000, 0x1E000000);          // playPosRectangle
+        /// <summary>Takes the colours of the theme in use (the theme changed, or the studio's host arrived after the first brush).</summary>
+        internal static void Refresh()
+        {
+            lock (table)
+                foreach (var (brush, source) in table) brush.Color = Color.FromUInt32(source());
+            for (int i = 0; i < NoteBrushes.Length; i++) ((SolidColorBrush)NoteBrushes[i]).Color = Hspa(0.916667 * i / 11.0, 0.7, PitchBrightness);
+        }
+
+        public static readonly SolidColorBrush Background = B("SurfaceView");                       // PatEdBackgroundBrush
+        public static readonly SolidColorBrush ElementBackground = B("SurfacePanel");               // PatEdElementBackgroundSolidColorBrush: the grid
+        public static readonly SolidColorBrush ElementBorder = B("SurfaceBorder");                  // PatEdBorderBrush
+        public static readonly SolidColorBrush ToolbarBackground = B("SurfacePanel");               // ToolbarBackgroundBrush
+        public static readonly SolidColorBrush BeatDark = B(() => BuzzGUI.Common.StudioLook.Light ? 0x16000000u : 0x50000000u);                     // ThemeColorOverride_PE_BG_Dark
+        public static readonly SolidColorBrush Beat = B(() => BuzzGUI.Common.StudioLook.Light ? 0x0A000000u : 0x30000000u);                         // ThemeColorOverride_PE_BG
+        public static readonly SolidColorBrush Text = B("TextPrimary");                             // ThemeColorOverride_PE_Text
+        public static readonly SolidColorBrush TextShadow = B(() => 0x00000000u);                   // TextDropShadowBrush: no shadow
+        public static readonly SolidColorBrush NoValue = B("ControlTrack");                         // NoValueBrush: the empty cell's dots, 3:1 on the grid
+        public static readonly SolidColorBrush RowNumber = B("TextSecondary");                      // RowNumberBrush
+        public static readonly SolidColorBrush RowNumberShadow = B(() => 0x00000000u);              // RowNumberDropShadowBrush
+        public static readonly SolidColorBrush Cursor = B("Accent", 0x30);                          // CursorBrush
+        public static readonly SolidColorBrush CursorBorder = B("Accent", 0xCC);                    // CursorBorderBrush
+        public static readonly SolidColorBrush CursorInactive = B("TextSecondary", 0x30);           // CursorInactiveBrush
+        public static readonly SolidColorBrush CursorLine = B("Accent", 0x22);                      // CursorLineBrush: the cursor's row
+        public static readonly SolidColorBrush ColumnSetLabel = B("TextPrimary");                   // ColumnSetLabelBrush
+        public static readonly SolidColorBrush ColumnSetLabelMuted = B("TextDisabled");             // the muted set's label
+        public static readonly SolidColorBrush ColumnLabel = B("TextSecondary");                    // ColumnLabelBrush
+        // Fork (ux-overhaul.md P3c): the beat and bar rules, 3:1 and 7:1 on the grid.
+        public static readonly SolidColorBrush BeatRule = B("ControlTrack");
+        public static readonly SolidColorBrush BarRule = B("TextSecondary");
+        public static readonly SolidColorBrush LabelHover = B("TextPrimary", 0x18);                 // ClipControl's highlight
+        public static readonly SolidColorBrush PlayPosition = B("Play", 0x38);                      // playPosRectangle: the play colour, as everywhere
         // Fork (ux-overhaul.md §3.1, UX review mac-052): the block selection in the studio's accent at 35 % with an accent
         // outline. WPF's SelectionRectangleStyle (#20400000, a 1.06:1 tint) couldn't be seen on the dark grid.
-        public static readonly SolidColorBrush SelectionFill = B(0x594C8DF6, 0x590064C7);
-        public static readonly IPen SelectionStroke = new Pen(B(0xFF4C8DF6, 0xFF0064C7), 1.5);
-        public static readonly SolidColorBrush StatusText = B(0xFFF0F0F0, 0xFF1B1B20);
+        public static readonly SolidColorBrush SelectionFill = B("Accent", 0x59);
+        public static readonly IPen SelectionStroke = new Pen(B("Accent"), 1.5);
+        public static readonly SolidColorBrush HelpTitleBackground = B("SurfaceControl");           // the help panel's title
+        public static readonly SolidColorBrush StatusText = B("TextPrimary");
 
-        /// <summary>The note colours (ClipNoteColors: 12 colours, hue 0 → 0.916667, saturation 0.7, perceived brightness 0.6; 0.4 on the light theme).</summary>
+        /// <summary>The note colours (ClipNoteColors: 12 colours, hue 0 → 0.916667, saturation 0.7, perceived brightness <see cref="PitchBrightness"/>).</summary>
         public static readonly IBrush[] NoteBrushes = Enumerable.Range(0, 12)
-            .Select(i => (IBrush)new SolidColorBrush(Hspa(0.916667 * i / 11.0, 0.7, BuzzGUI.Common.StudioLook.Light ? 0.40 : 0.6))).ToArray();
+            .Select(i => (IBrush)new SolidColorBrush(Hspa(0.916667 * i / 11.0, 0.7, PitchBrightness))).ToArray();
 
         /// <summary>BuzzGUI.Common.HSPA.ToColor: hue, saturation and perceived brightness to RGB.</summary>
         static Color Hspa(double h, double s, double p)
