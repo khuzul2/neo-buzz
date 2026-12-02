@@ -64,7 +64,7 @@
         [BuzzSetting(4, Minimum = 2, Maximum = 6, Description = "The octave a new instrument's keyboard starts at.")]
         public int DefaultMachineBaseOctave { get; set; }
 
-        [BuzzSetting(16, Minimum = 1, Maximum = 512, Description = "In rows. New clips start this long.", StoredName = "PatternLength")]
+        [BuzzSetting(16, Minimum = 1, Maximum = 512, Description = "New clips start this long.", StoredName = "PatternLength")]
         public int ClipLength { get; internal set; }
 
         [BuzzSetting(false, Description = "Keep the piano keyboard window above other windows.")]

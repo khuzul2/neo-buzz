@@ -54,6 +54,7 @@ namespace ReBuzz.Studio.Shell.Preferences
         // listed shows its name in Title Case and its description (rewritten at its source, BuzzGUI.Common/Settings, in user words).
         static readonly Dictionary<string, Words> Table = new Dictionary<string, Words>(StringComparer.OrdinalIgnoreCase)
         {
+            ["audio.AudioThreads"] = new Words("Render Threads"),
             ["general.PluginRescanStrategy"] = new Words("Rescan Plug-ins"),
             ["general.SongLoadWait"] = new Words("Wait for a Song to Open"),
             ["general.DefaultMachineBaseOctave"] = new Words("Default Base Octave"),

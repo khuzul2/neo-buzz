@@ -83,13 +83,6 @@ namespace ReBuzz.Studio.Shell.Preferences
         /// <summary>Settings only ReBuzz.exe (WPF, Windows) reads.</summary>
         internal static readonly string[] WindowsOnlyEngine = { "AudioBufferFillThread" };
 
-        /// <summary>The numbers' largest value (a field takes nothing above it).</summary>
-        static readonly Dictionary<string, decimal> NumberMaxima = new Dictionary<string, decimal>
-        {
-            ["advanced.HistoryMemoryMB"] = 65536, ["advanced.SnapshotIntervalMinutes"] = 1440,
-        };
-
-        readonly List<(SettingEntry Entry, StudioNumberField Field)> numbers = new List<(SettingEntry, StudioNumberField)>();
         readonly List<Control> experimental = new List<Control>();
         readonly CheckBox showExperimental = new CheckBox { Content = "Show experimental" };
 
@@ -103,7 +96,6 @@ namespace ReBuzz.Studio.Shell.Preferences
             if (model == null) return;
             foreach (var entry in model.Section("advanced").Where(e => e.UseInstead == null && !WindowsOnlyEngine.Contains(e.Name)))
             {
-                if (NumberMaxima.TryGetValue(entry.Key, out decimal max)) { AddNumber(entry, max); continue; }
                 int before = Body.Children.Count;
                 AddEntry(entry);
                 if (PrefsModel.IsExperimental(entry))
@@ -121,63 +113,6 @@ namespace ReBuzz.Studio.Shell.Preferences
                 {
                     foreach (var row in experimental) row.IsVisible = showExperimental.IsChecked == true;
                 };
-            }
-        }
-
-        /// <summary>A whole-number setting as a number field with its unit after it (it shows the value the setting holds).</summary>
-        void AddNumber(SettingEntry entry, decimal max)
-        {
-            var field = new StudioNumberField { Minimum = 0, Maximum = max, Increment = 1, ShowSteppers = true, Value = 0 };
-            string label = PrefsModel.Label(entry), unit = PrefsModel.Unit(entry);
-            var problem = new TextBlock { Foreground = Problem, FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap, IsVisible = false };
-            Avalonia.Automation.AutomationProperties.SetName(field, label);
-            field.Edited += value =>
-            {
-                if (Filling) return;
-                try
-                {
-                    problem.IsVisible = false;
-                    Model.Apply(entry, ((long)value).ToString(System.Globalization.CultureInfo.InvariantCulture));
-                }
-                catch (Exception e)
-                {
-                    problem.Text = e.Message;
-                    problem.IsVisible = true;
-                    RefreshSettings();
-                }
-            };
-            var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children =
-            {
-                field,
-                new TextBlock { Text = unit, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center },
-            } };
-            Row(label, line, PrefsModel.Help(entry), problem);
-            numbers.Add((entry, field));
-            Refresh();
-        }
-
-        /// <summary>The number setting's field, by its key ("advanced.HistoryMemoryMB"), for tests.</summary>
-        internal StudioNumberField NumberField(string key) => numbers.FirstOrDefault(n => n.Entry.Key == key).Field;
-
-        /// <summary>The "Show experimental" switch (null when no setting is experimental).</summary>
-        internal CheckBox ShowExperimentalBox => experimental.Count > 0 ? showExperimental : null;
-
-        /// <summary>The rows "Show experimental" reveals.</summary>
-        internal IReadOnlyList<Control> ExperimentalRows => experimental;
-
-        public override void Refresh()
-        {
-            bool was = Filling;
-            Filling = true;
-            try
-            {
-                foreach (var (entry, field) in numbers)
-                    if (!field.Busy && decimal.TryParse(SettingsService.Get(entry), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out decimal v))
-                        field.Value = v;
-            }
-            finally
-            {
-                Filling = was;
             }
         }
 
