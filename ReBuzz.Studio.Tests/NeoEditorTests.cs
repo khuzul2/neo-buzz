@@ -34,7 +34,7 @@ namespace ReBuzz.Studio.Tests
     public class NeoEditorTests
     {
         /// <summary>Each Neo machine, its editor, its screenshot, and its WPF editor's size (CI's neo-*-editor.png).</summary>
-        static readonly (string Machine, string Editor, string Shot, int WpfWidth, int WpfHeight)[] Editors =
+        internal static readonly (string Machine, string Editor, string Shot, int WpfWidth, int WpfHeight)[] Editors =
         {
             ("Neo Organ", "NeoOrganEditor", "neo-organ-editor", 982, 496),
             ("Neo Mallet", "NeoMalletEditor", "neo-mallet-editor", 932, 544),   // MAL1: Model, Exciter and Decay on top, Tremolo and Output below
@@ -94,14 +94,14 @@ namespace ReBuzz.Studio.Tests
 
         static ReBuzzCore Core => Studio.Host.Core;
 
-        static MachineCore Add(string machine, string name, float x = 0.3f, float y = 0.3f)
+        internal static MachineCore Add(string machine, string name, float x = 0.3f, float y = 0.3f)
         {
             Core.SongCore.CreateMachine(machine, null, name, null, null, null, -1, x, y);
             var m = Core.SongCore.MachinesList.First(m => m.Name == name);
             return m;
         }
 
-        static void Remove(params MachineCore[] machines)
+        internal static void Remove(params MachineCore[] machines)
         {
             foreach (var m in machines) Core.UiHost.ReleaseMachine(m);
             Core.SongCore.DeleteMachines(machines);
@@ -111,7 +111,7 @@ namespace ReBuzz.Studio.Tests
             m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name);
 
         /// <summary>Opens the machine's GUI as the engine does, laid out and drawn once.</summary>
-        static Window OpenEditor(MachineCore m)
+        internal static Window OpenEditor(MachineCore m)
         {
             Core.UiHost.OpenGui(m, null);
             var window = StudioMachineUiHost.GuiWindowOf(m);
@@ -122,7 +122,7 @@ namespace ReBuzz.Studio.Tests
         }
 
         /// <summary>Waits (up to 5 s) while the machine prepares in the background (Neo Wave's tables), then redraws.</summary>
-        static void WaitReady(MachineCore m, Window window)
+        internal static void WaitReady(MachineCore m, Window window)
         {
             var target = m.ManagedMachine;
             var busy = target?.GetType().GetProperty("Busy");
