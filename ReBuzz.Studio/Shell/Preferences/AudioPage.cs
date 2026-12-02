@@ -66,8 +66,10 @@ namespace ReBuzz.Studio.Shell.Preferences
             this.registry = registry;
 
             Heading("Output");
-            missing = Note("PortAudio isn't installed here (macOS: brew install portaudio; Linux: libportaudio2), so there are no devices.", Problem);
-            Row("Output device", output, "\"PortAudio: default\" follows the system's output device. On Windows the installed ASIO drivers come first (they use their own buffer size and rate: their control panel), then WASAPI, WDM-KS, DirectSound and MME.");
+            missing = Note("The audio library isn't installed here (macOS: brew install portaudio; Linux: libportaudio2), so there are no devices.", Problem);
+            Row("Output device", output, OperatingSystem.IsWindows()
+                ? "The default entry follows the system's output device. The installed ASIO drivers come first (they use their own buffer size and rate: see their control panel), then WASAPI and WDM-KS."
+                : "The default entry follows the system's output device.");
             if (OperatingSystem.IsWindows())
             {
                 // The user's choice for Windows (ux-overhaul.md P6, decision 3): ASIO first (the default when a driver is installed), WASAPI shared
@@ -89,7 +91,7 @@ namespace ReBuzz.Studio.Shell.Preferences
             asioPanel = panel;
 
             Heading("Rendering");
-            Row("Render threads", threads, "With Multithreading on (Advanced ▸ Engine flags). Takes effect after a restart.");
+            Row("Render Threads", threads, "With Multithreading on (Advanced ▸ Engine flags). Takes effect after a restart.");
             Row("Work algorithm", algorithm, $"The default is {Algorithms[DefaultAlgorithm]}. Takes effect after a restart.");
 
             Heading("Warping");
@@ -105,11 +107,12 @@ namespace ReBuzz.Studio.Shell.Preferences
                 modes.Children.Add(b);
             }
             Row("Auto-warp long files", modes, $"When an audio file longer than {AutoWarpPolicy.LongBars} bars that has a tempo is imported. Follow the beat (the default): warped by its beats, so a recording whose tempo drifts or changes lands on the song's grid (a steady file keeps one tempo, a loop stays as it is). To grid: the same, then a marker on every attack, snapped to the grid. Any clip can be auto-warped later: right-click it ▸ Auto-warp.");
-            Row("Defaults for To grid", new TextBlock
-            {
-                Text = $"Grid {SessionDocument.AudioSettings.DefaultAutoGrid} (1/4 · 1/8 · 1/16 · 1/32, triplets) · Strength 100 % · Sensitivity {SessionDocument.AudioSettings.DefaultAutoSensitivity} % · Reach {SessionDocument.AudioSettings.DefaultAutoReach} % of a step · long notes and pauses left alone",
-                TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 460,
-            }, "New clips start with these. A clip keeps its own options once you change them in its Auto-warp ▸ Options….");
+            // The defaults a clip starts with, one line each (they are fixed; a clip's own options are set in its Auto-warp ▸ Options…).
+            Row("To grid: grid", Value($"{SessionDocument.AudioSettings.DefaultAutoGrid} (quarter notes down to 32nds, and triplets)"));
+            Row("To grid: strength", Value("100%"));
+            Row("To grid: sensitivity", Value($"{SessionDocument.AudioSettings.DefaultAutoSensitivity}%"));
+            Row("To grid: reach", Value($"{SessionDocument.AudioSettings.DefaultAutoReach}% of a step"),
+                "New clips start with these; long notes and pauses are left alone. Change them for one clip: right-click it ▸ Auto-warp ▸ Options….");
 
             Heading("Disk streaming");
             Row("Audio cache", new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, Children = { cacheText, clearCache } },
@@ -138,6 +141,8 @@ namespace ReBuzz.Studio.Shell.Preferences
             AutoWarpPolicy.Save();
             Refresh();
         }
+
+        static TextBlock Value(string text) => new TextBlock { Text = text, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Avalonia.Thickness(0, 8, 0, 0) };
 
         public ComboBox OutputBox => output;
         public IReadOnlyList<Avalonia.Controls.Primitives.ToggleButton> AutoWarpButtons => autoWarpModes;

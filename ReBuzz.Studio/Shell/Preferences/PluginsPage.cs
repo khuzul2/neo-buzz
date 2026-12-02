@@ -66,11 +66,11 @@ namespace ReBuzz.Studio.Shell.Preferences
             Heading("Found");
             Body.Children.Add(foundPanel);
 
-            Heading("Where plug-ins run");
+            Heading("Where Plug-ins Run");
             Note("A sandbox is a process of its own: a plug-in that crashes there is silent and can be reloaded, and the song plays on. In process is the lightest. "
                  + "A blocked plug-in that was unblocked always runs in a sandbox. The default is a sandbox per plug-in on Windows and in process elsewhere; a song remembers the choice made on its machine.");
             var defRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(4, 2) };
-            defRow.Children.Add(new TextBlock { Text = "Default", VerticalAlignment = VerticalAlignment.Center });
+            defRow.Children.Add(new TextBlock { Text = "Default for all plug-ins", VerticalAlignment = VerticalAlignment.Center });
             defaultPlacement.ItemsSource = PlacementChoices(true);
             defaultPlacement.SelectedIndex = 0;
             AutomationProperties.SetName(defaultPlacement, "Default placement");
@@ -232,6 +232,14 @@ namespace ReBuzz.Studio.Shell.Preferences
                 row.Children.Add(clear);
                 sandboxPanel.Children.Add(row);
             }
+            // A header over the rows: the plug-in and where it runs.
+            if (placementRows.Count > 0 || flagged.Count > 0)
+            {
+                var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(4, 2) };
+                header.Children.Add(new TextBlock { Text = "Plug-in", Foreground = Dim, FontSize = 12, Width = 260 });
+                header.Children.Add(new TextBlock { Text = "Where it runs", Foreground = Dim, FontSize = 12 });
+                sandboxPanel.Children.Insert(0, header);
+            }
             // Pick a plug-in to give it a choice of its own.
             var picker = new ComboBox { MinWidth = 260, PlaceholderText = "Choose a plug-in…" };
             var cands = entries.Where(e => !chosen.ContainsKey(PlugPlacement.Key(e.Format, e.Id, e.Name))).Take(400).ToList();
@@ -244,7 +252,12 @@ namespace ReBuzz.Studio.Shell.Preferences
                 PlugPlacement.SetForPlugin(e.Format, e.Id, e.Name, PlugPlacement.Native(PlugPlacement.PlatformDefault) == 0 ? PlugPlacement.PerPlugin : PlugPlacement.InProcess);
                 Refresh();
             };
-            if (cands.Count > 0) sandboxPanel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 6, 4, 2), Children = { picker } });
+            if (cands.Count > 0)
+                sandboxPanel.Children.Add(new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(4, 6, 4, 2),
+                    Children = { new TextBlock { Text = "Give one its own choice", VerticalAlignment = VerticalAlignment.Center }, picker },
+                });
         }
 
         void AddPlacementRow(PlugEntry e, bool forced)
@@ -321,10 +334,12 @@ namespace ReBuzz.Studio.Shell.Preferences
             {
                 Text = entries.Count == 0
                     ? "No plug-ins found yet. Add a folder or rescan."
-                    : $"{entries.Count} plug-ins: {instruments} instruments and {entries.Count - instruments} effects ({vst3} VST3, {clap} CLAP).",
+                    : $"{Plural(entries.Count, "plug-in")}: {Plural(instruments, "instrument")} and {Plural(entries.Count - instruments, "effect")} ({vst3} VST3, {clap} CLAP).",
                 Margin = new Thickness(4, 2),
             });
         }
+
+        static string Plural(int n, string noun) => n + " " + noun + (n == 1 ? "" : "s");
 
         void FillBlocked(List<BlockedModule> blocked)
         {
