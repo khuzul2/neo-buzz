@@ -425,6 +425,7 @@ namespace ReBuzz.Studio.Tests
             var take = layout.ClipAt(0, 0);
             var track = layout.SequenceOf(0);
             Assert.That(take, Is.Not.Null, "a take in the slot");
+            Assert.That(take.Name, Is.EqualTo("Keys take 1"), "a recorded clip is named for its track, as an audio take is (UX16, A-109)");
             Assert.That(take.Length, Is.EqualTo(Bar));
             Assert.That(layout.IsRecordingInto(track, take), Is.True);
             Assert.That(StateOf(rig, 0, take), Is.EqualTo(ClipState.Queued), "it waits for the bar line");
@@ -453,6 +454,17 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Machine("Keys").Clips.Any(p => p.Name == name), Is.False, "undo takes the whole take");
             rig.Click(view.RedoButton);
             Assert.That(layout.NotesOf(layout.ClipAt(0, 0)).Single().Note, Is.EqualTo(60), "redo brings it back with what it recorded");
+        }
+
+        [AvaloniaTest]
+        public void ARecordedClipTakesTheFirstFreeTakeNumberOfItsTrack()
+        {
+            using var rig = new SessionRig("Lead");
+            var lead = rig.Machine("Lead");
+            Assert.That(SessionLayout.TakeClipName(lead), Is.EqualTo("Lead take 1"));
+            rig.Clip(lead, "Lead take 1", Bar);
+            rig.Clip(lead, "Lead take 3", Bar);
+            Assert.That(SessionLayout.TakeClipName(lead), Is.EqualTo("Lead take 2"), "the first number not taken");
         }
 
         // ------------------------------------------------------------------ mixing (SessionMixerTests)
