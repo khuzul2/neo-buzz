@@ -99,10 +99,10 @@ check(ok and "No measurable difference" in text, "compare: no measurable differe
 
 check(call("param_set", machine="Keys", changes=[{"param": "F1 cutoff", "value": "800 Hz"}])[0], "param_set in units")
 ok, text, _ = call("param_get", machine="Keys", params=["F1 cutoff"])
-check(ok and "800 Hz" in text, "param_get reads 800 Hz back")
+check(ok and "800 Hz" in text.replace("\u00a0", " "), "param_get reads 800 Hz back")
 check(call("undo")[0], "undo")
 ok, text, _ = call("param_get", machine="Keys", params=["F1 cutoff"])
-check(ok and "800 Hz" not in text, "undo restored the cutoff")
+check(ok and "800 Hz" not in text.replace("\u00a0", " "), "undo restored the cutoff")
 
 proc.stdin.close()
 try:

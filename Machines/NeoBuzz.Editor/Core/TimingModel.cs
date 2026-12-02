@@ -220,7 +220,7 @@ namespace NeoBuzz.Editor
             if (beats <= 0) return freeValueText ?? "";
             var e = Shown(divisionRaw, feelRaw, out int shownFeel);
             string name = TempoSync.Label(e.DivisionBeats, feel != null ? (feelRaw - feel.Min != 0 ? feelRaw - feel.Min : shownFeel) : 0);
-            string bpmText = Math.Round(bpm).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " BPM";
+            string bpmText = Math.Round(bpm).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + NeoBuzz.Dsp.ValueFormat.Nbsp + "BPM";
             if (OutputHz) return name + " = " + ParamDef.Freq(TempoSync.Hz(beats, bpm)) + " at " + bpmText;
             double seconds = TempoSync.Seconds(beats, bpm);
             if (MaxSeconds > 0 && seconds > MaxSeconds) return name + " = " + ParamDef.Time(seconds) + ", clamped to " + ParamDef.Time(MaxSeconds) + " at " + bpmText;
