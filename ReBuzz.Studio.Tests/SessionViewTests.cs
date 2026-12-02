@@ -9,6 +9,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Core.Session;
@@ -276,6 +277,104 @@ namespace ReBuzz.Studio.Tests
 
         const double RowHeightForTests = 28;          // a grid row: 26 and the 2 px gap
 
+        [AvaloniaTest]
+        public void TheMixerGivesWayBeforeTheGridAndTheStopRowStaysWhole()
+        {
+            var names = new[] { "Drums", "Bass", "Lead" };
+            using var rig = new SessionRig(names);
+            foreach (var name in names)
+                for (int i = 1; i <= 8; i++) rig.Clip(rig.Machine(name), $"{name} {i}", Bar, (0, 60));
+            rig.Layout.Ensure();
+            var view = rig.Show(1100, 900);
+            rig.Settle();
+            Assert.That(view.MixerLevel, Is.EqualTo(SessionView.MixerFit.Full), "a tall view has all of the mixer");
+
+            // A short view (a detail page open at 900 pt): five scene rows and the whole Stop row, before any of the mixer.
+            rig.Window.Height = 470;
+            rig.Settle();
+            rig.Settle();
+            Assert.That(view.MixerLevel, Is.Not.EqualTo(SessionView.MixerFit.Full), "the mixer yielded");
+            var scroll = InWindow(view.GridScroll);
+            Assert.That(InWindow(view.SlotAt(0, 4)).Bottom, Is.LessThanOrEqualTo(scroll.Bottom + 1), "five scene rows are visible");
+            Assert.That(InWindow(view.StopAllCell).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "the Stop row is whole");
+            foreach (var stop in view.TrackStops)
+            {
+                Assert.That(InWindow(stop).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "a track's stop is whole");
+                Assert.That(InWindow(stop).Top, Is.GreaterThanOrEqualTo(scroll.Bottom - 1), "under the grid, not in it");
+            }
+            rig.Screenshot("session-short-view");
+
+            // Scrolled to the last scene, the Stop row is still there.
+            view.GridScroll.Offset = new Vector(0, 10000);
+            rig.Settle();
+            Assert.That(InWindow(view.StopAllCell).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "pinned while the scenes scroll");
+
+            rig.Window.Height = 900;
+            rig.Settle();
+            rig.Settle();
+            Assert.That(view.MixerLevel, Is.EqualTo(SessionView.MixerFit.Full), "and it comes back with the height");
+        }
+
+        [AvaloniaTest]
+        public void TracksScrollUnderThePinnedMasterAndScenesWithAScrollbarAndAnEdgeFade()
+        {
+            var names = new[] { "Drums", "Bass", "Lead", "Pad", "Keys", "Arp", "Pluck", "Strings" };
+            using var rig = new SessionRig(names);
+            foreach (var name in names) rig.Clip(rig.Machine(name), name + " 1", Bar, (0, 60));
+            rig.Layout.Ensure();
+            var view = rig.Show(960, 640);
+            Assert.That(view.ScenesFrozen, Is.True, "eight tracks don't fit beside the clip panel");
+            var scroll = view.GridScroll;
+            Assert.That(scroll.Bounds.Height - scroll.Viewport.Height, Is.GreaterThan(4), "a sideways scrollbar takes its own room: it is there, not hidden until the pointer comes");
+            Assert.That(view.Fades, Is.EqualTo((false, true)), "at the start: tracks are hidden to the right");
+
+            scroll.Offset = new Vector(150, 0);
+            rig.Settle();
+            Assert.That(view.Fades, Is.EqualTo((true, true)), "in the middle: both edges");
+
+            scroll.Offset = new Vector(100000, 0);
+            rig.Settle();
+            Assert.That(view.Fades, Is.EqualTo((true, false)), "at the end: only the left");
+            var master = InWindow(view.MixerStrips.Single(s => s.Kind == StripKind.Master));
+            var lastStrip = InWindow(view.MixerStrips.Last(s => s.Kind != StripKind.Master));
+            Assert.That(lastStrip.Right, Is.LessThanOrEqualTo(master.Left + 1), "the Master strip doesn't cover the last strip");
+            Assert.That(InWindow(view.Headers.Last()).Right, Is.LessThanOrEqualTo(InWindow(view.Scenes[0]).Left + 1), "nor the Scenes the last header");
+            Assert.That(InWindow(view.Headers.Last()).Right, Is.EqualTo(lastStrip.Right).Within(3), "the strips end with their columns");
+            rig.Screenshot("session-scrolled-to-the-end");
+        }
+
+        [AvaloniaTest]
+        public void TheEmptyStateIsCentredOverTheGridWithTheScenesAtTheRightEdge()
+        {
+            using var rig = new SessionRig();
+            rig.Layout.Ensure();
+            var view = rig.Show(1100, 640);
+            Assert.That(view.EmptyState.IsVisible, Is.True);
+            var hint = InWindow(view.EmptyState);
+            var scenes = InWindow(view.SceneColumn);
+            Assert.That(scenes.Left, Is.GreaterThan(400), "the scenes are at the right edge, not mid-window");
+            Assert.That(hint.Center.X, Is.EqualTo(scenes.Left / 2).Within(10), "centred in the room left of them");
+            Assert.That(hint.Top, Is.GreaterThan(InWindow(view.GridScroll).Top), "under the header row");
+            Assert.That(hint.Bottom, Is.LessThan(InWindow(view.StopAllCell).Top), "over the grid, above the Stop row");
+            Assert.That(hint.Center.Y, Is.EqualTo((InWindow(view.GridScroll).Top + InWindow(view.StopAllCell).Top) / 2).Within(60), "and about the middle of it");
+            rig.Screenshot("session-empty");
+        }
+
+        [AvaloniaTest]
+        public void TheToolbarIsOneRowAndNamesTheQuantizeComboAndTheUndoLaunchButton()
+        {
+            using var rig = new SessionRig("Drums");
+            rig.Clip(rig.Machine("Drums"), "Beat", Bar);
+            rig.Layout.Ensure();
+            var view = rig.Show(1440, 800);
+            Assert.That(view.TopBar.Bounds.Height, Is.LessThan(44), "one toolbar row at 1440 pt");
+            var words = view.TopBar.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+            Assert.That(words, Does.Contain("Quantize"), "the combo is labelled for what it sets");
+            Assert.That(words, Does.Not.Contain("Launch"), "the word Launch is not both the combo's label and a button's");
+            Assert.That(view.UndoLaunchButton.Text, Is.EqualTo("Undo launch"));
+            Assert.That(view.TopBar.Bounds.Height, Is.LessThanOrEqualTo(InWindow(view.GridScroll).Top), "the grid is under it");
+        }
+
         static readonly string[] EightTracks = { "Drum Kit", "Bass Guitar", "Lead Synth", "Pad Wash", "Keys Soft", "Arp Fast", "Pluck One", "String Bed" };
 
         [AvaloniaTest]
@@ -309,7 +408,7 @@ namespace ReBuzz.Studio.Tests
             double first = InWindow(view.Headers[0]).Width;
             Assert.That(first, Is.GreaterThan(150), "two tracks are wider than the least column (126 pt)");
             var scene = InWindow(view.Scenes[0]);
-            Assert.That(InWindow(view.Headers[1]).Right, Is.EqualTo(scene.Left).Within(4), "the tracks fill up to the scene column");
+            Assert.That(InWindow(view.Headers[1]).Right + 14, Is.EqualTo(scene.Left).Within(4), "the tracks fill up to the scene column, a 12 pt gutter (where a drop makes a track) between");
             rig.Window.Width = 1700;
             rig.Settle();
             Assert.That(InWindow(view.Headers[0]).Width, Is.LessThanOrEqualTo(260), "but not without limit");
@@ -328,7 +427,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Session.GetPlaying(rig.Layout.SequenceOf(1)), Is.Not.Null);
 
             var empty = view.SlotAt(1, 3);
-            Assert.That(empty.StopTarget.Bounds.Width, Is.GreaterThanOrEqualTo(empty.Bounds.Width - 4.5), "the target is the whole slot (inside its outline), not a 13 pt box");
+            Assert.That(empty.StopTarget.Bounds.Width, Is.GreaterThanOrEqualTo(empty.Bounds.Width - 0.5), "the target is the whole slot, not a 13 pt box");
             Assert.That(empty.StopTarget.Bounds.Height, Is.GreaterThanOrEqualTo(24 - 0.5), "and at least 24 pt tall");
             Assert.That(empty.StopMark.Bounds.Size, Is.EqualTo(new Size(8, 8)), "the square is drawn 8 pt");
             rig.Click(empty, fx: 0.06, fy: 0.2);                      // the corner, far from the square
@@ -345,12 +444,13 @@ namespace ReBuzz.Studio.Tests
             var layout = rig.Layout;
             layout.Ensure();
             layout.RenameScene(0, "Intro");
-            var view = rig.Show(960, 520);
+            var view = rig.Show(960, 640);      // UX16: tall enough for the mixer beside five scene rows (a shorter view hides it)
             Assert.That(view.ScenesFrozen, Is.True, "seven tracks don't fit beside the clip panel");
             var scene = InWindow(view.Scenes[0]);
             var panel = InWindow(view.ClipPanelView);
             Assert.That(scene.Right, Is.LessThanOrEqualTo(panel.Left + 1), "the scene column is in view, left of the clip panel");
             Assert.That(scene.Left, Is.GreaterThan(0));
+            Assert.That(view.MixerStrips.Any(s => s.Kind == StripKind.Master), Is.True, view.MixerFitText);
             var master = InWindow(view.MixerStrips.Single(s => s.Kind == StripKind.Master));
             Assert.That(master.Left, Is.EqualTo(scene.Left).Within(1), "the master strip stays under the scenes");
 
@@ -371,7 +471,7 @@ namespace ReBuzz.Studio.Tests
             rig.Settle();
             Assert.That(view.ScenesFrozen, Is.False);
             var lastHeader = InWindow(view.Headers.Last());
-            Assert.That(InWindow(view.Scenes[0]).Left, Is.EqualTo(lastHeader.Right).Within(3));
+            Assert.That(InWindow(view.Scenes[0]).Left, Is.EqualTo(lastHeader.Right + 14).Within(3), "after the last track and the 12 pt gutter");
         }
 
         [AvaloniaTest]
@@ -922,7 +1022,7 @@ namespace ReBuzz.Studio.Tests
             view.RefreshState();
             rig.Click(view.UndoLaunchButton);
             rig.RunTicks(4);
-            Assert.That(StateOf(rig, 0, b), Is.EqualTo(ClipState.Playing), "↶ Launch gave the track back B");
+            Assert.That(StateOf(rig, 0, b), Is.EqualTo(ClipState.Playing), "Undo launch gave the track back B");
 
             // Nudge while held; the tempo shown.
             var nudge = view.NudgeUpButton;

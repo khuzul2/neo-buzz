@@ -190,6 +190,7 @@ namespace ReBuzz.Studio.Views.Session
                     var stop = new Border
                     {
                         Background = SessionPalette.Transparent,
+                        Margin = new Thickness(-BorderThickness.Left),      // out to the slot's edge: the outline is part of the target
                         Cursor = Hand,
                         Child = new Border { Width = StopSquare, Height = StopSquare, Background = SessionPalette.DimText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false }
                     };
@@ -717,8 +718,8 @@ namespace ReBuzz.Studio.Views.Session
                 Background = baseBrush;
                 BorderThickness = new Thickness(1);
                 BorderBrush = SessionPalette.Transparent;
-                Margin = new Thickness(0, 0, 6, 0);
-                Padding = new Thickness(10, 3, 10, 3);
+                Margin = new Thickness(0, 0, 4, 0);
+                Padding = new Thickness(8, 3, 8, 3);
                 Cursor = Hand;
                 if (!string.IsNullOrEmpty(tooltip)) ToolTip.SetTip(this, tooltip);
                 text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = SessionPalette.Text };

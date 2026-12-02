@@ -56,10 +56,17 @@ namespace ReBuzz.Studio.Views.Session
         readonly SessionLayout layout;
         readonly SessionMidi midi;
 
-        readonly Grid grid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(6, 6, 0, 6), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        /// <summary>Empty room right of the last track: where a drop that makes a track lands, and a gap before the scenes.</summary>
+        const double TrackGutter = 12;
+
+        readonly Grid grid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(6, 6, TrackGutter, 6), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
         // The scene column and the master strip: beside the tracks, frozen at the right edge when they don't fit (SessionBody).
         readonly Grid sceneGrid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(0, 6, 6, 6), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-        readonly Grid mixerGrid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(6, 0, 0, 4), HorizontalAlignment = HorizontalAlignment.Left };
+        // UX16 (A-009): the Stop row is pinned under the grid (it never scrolls away): the tracks' stop buttons scroll sideways with the grid, Stop all stays under the scenes.
+        readonly Grid stopGrid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(6, 0, TrackGutter, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        readonly Border stopAllHolder = new Border { Width = SceneColumnWidth + Gap, Margin = new Thickness(0, 0, 6, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        readonly ScrollViewer stopPanel;
+        readonly Grid mixerGrid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(6, 0, TrackGutter, 4), HorizontalAlignment = HorizontalAlignment.Left };
         readonly Border masterHolder = new Border { Width = SceneColumnWidth + Gap, Margin = new Thickness(0, 0, 6, 4), HorizontalAlignment = HorizontalAlignment.Left };
         readonly ScrollViewer scroll;
         readonly ScrollViewer sceneScroll;
@@ -100,12 +107,13 @@ namespace ReBuzz.Studio.Views.Session
 
         /// <summary>The inspector opened or closed: the Clip button follows.</summary>
         internal void InspectorChanged() =>
-            clipButton.SetLit(inspectorLink?.IsOpen == true ? SessionPalette.Fader : null);
+            clipButton.SetLit(inspectorLink?.IsOpen == true ? SessionPalette.On : null);
 
         void FollowClip(bool force = false)
         {
             if (inspectorLink == null) clipPanel.Follow(selected, force);
         }
+        readonly Control topBar;
         readonly Shell.EmptyState hintText;
         readonly TextBlock statusText;
         readonly Border statusBar;
@@ -135,6 +143,8 @@ namespace ReBuzz.Studio.Views.Session
         readonly List<TrackHeader> headers = new List<TrackHeader>();
         readonly List<(int Track, FlatButton Button)> trackStops = new List<(int, FlatButton)>();
         FlatButton stopAllCell;
+        double vBarWidth;                     // ... and the vertical one's
+        double hBarHeight;                    // UX16: the room the grid's sideways scrollbar takes (SyncBars)
         double columnWidth = ColumnWidth;     // UX16: what the width of the view makes of the columns (FitColumns)
         int trackCount;
         int sceneCount;
@@ -174,6 +184,7 @@ namespace ReBuzz.Studio.Views.Session
             // ---- top bar
             // The left group wraps onto a second row when the view is narrow; the right group stays put.
             var bar = new Grid { Background = SessionPalette.Bar };
+            topBar = bar;
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var left = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 4, 6, 4) };
@@ -192,7 +203,8 @@ namespace ReBuzz.Studio.Views.Session
             left.Children.Add(captureButton);
             backButton = new FlatButton("Back to arrangement", () => session.BackToArrangement(), "Lit while the session has taken over tracks: gives every track back to the arrangement");
             left.Children.Add(backButton);
-            undoLaunchButton = new FlatButton("↶ Launch", UndoLaunch, "");
+            // UX16 (A-026): named for what it does (the "Launch" beside the combo was the quantization: one word, two things).
+            undoLaunchButton = new FlatButton("Undo launch", UndoLaunch, "");
             OnRightClick(undoLaunchButton, () => ShowMidiOnlyMenu(undoLaunchButton, SessionTarget.UndoLaunch, 0, 0, "Undo the last launch"));
             left.Children.Add(undoLaunchButton);
             followButton = new FlatButton("Follow", () => layout.SetFollowActionsEnabled(!(layout.Document?.FollowActionsEnabled ?? true)), "");
@@ -201,7 +213,7 @@ namespace ReBuzz.Studio.Views.Session
             quantizeBox = new ComboBox
             {
                 Width = 96,
-                Margin = new Thickness(0, 0, 10, 0),
+                Margin = new Thickness(0, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 FontSize = 12,
             };
@@ -217,7 +229,7 @@ namespace ReBuzz.Studio.Views.Session
                     layout.SetLaunchQuantization(QuantizeChoices[quantizeBox.SelectedIndex].Value);
             };
             OnRightClick(quantizeBox, () => ShowMidiOnlyMenu(quantizeBox, SessionTarget.Quantization, 0, 0, "launch quantization"));
-            left.Children.Add(Labelled("Launch", quantizeBox));      // a label wraps with its box
+            left.Children.Add(Labelled("Quantize", quantizeBox));      // a label wraps with its box
             // Tempo (0.6): nudge while held (Live's), MIDI-learnable. The tempo itself and Tap are the top bar's (P3g, decision 80).
             nudgeDownButton = HoldButton("◀", -1, SessionTarget.NudgeDown, "Nudge down");
             nudgeUpButton = HoldButton("▶", 1, SessionTarget.NudgeUp, "Nudge up");
@@ -259,7 +271,7 @@ namespace ReBuzz.Studio.Views.Session
                 },
                 "Show or hide the clip panel: how the selected clip launches (mode, quantization, legato, loop region, velocity)");
             right.Children.Add(clipButton);
-            mixerButton = new FlatButton("Mixer", ToggleMixer, $"Show or hide the mixer under the grid ({Shell.Commands.StudioKeymap.Get("view.mixer").KeyLabel()})\nReturn tracks and the cue output: ⚙");
+            mixerButton = new FlatButton("Mixer", ToggleMixer, MixerTip);
             right.Children.Add(mixerButton);
             ioButton = new FlatButton("I/O", ToggleIO, "Show or hide each track's inputs under its mixer strip: Audio From, MIDI From, channel, Monitor and the input meter");
             right.Children.Add(ioButton);
@@ -293,14 +305,22 @@ namespace ReBuzz.Studio.Views.Session
             statusBar = new Border { Background = SessionPalette.Learn, Child = statusText, IsVisible = false };
 
             // ---- grid
-            hintText = new Shell.EmptyState(buzz) { VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left };
+            // UX16 (A-025): centred over the grid area, as every other empty state (the body lays it over the tracks' rows, left of the scenes).
+            hintText = new Shell.EmptyState(buzz)
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Background = SessionPalette.Window,      // over empty slots: they don't show through its text
+                CornerRadius = new CornerRadius(8)
+            };
             scroll = new ScrollViewer
             {
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Content = grid,
                 Background = SessionPalette.Window,
-                Focusable = false
+                Focusable = false,
+                AllowAutoHide = false             // UX16 (A-030): a scrollbar that stays, where the tracks (or the scenes) don't fit
             };
             // The scene column scrolls up and down with the grid, never sideways.
             sceneScroll = new ScrollViewer
@@ -308,6 +328,15 @@ namespace ReBuzz.Studio.Views.Session
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
                 Content = sceneGrid,
+                Background = SessionPalette.Window,
+                Focusable = false
+            };
+
+            stopPanel = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = stopGrid,
                 Background = SessionPalette.Window,
                 Focusable = false
             };
@@ -334,6 +363,8 @@ namespace ReBuzz.Studio.Views.Session
             scroll.ScrollChanged += (s, e) =>
             {
                 mixerPanel.Offset = new Vector(scroll.Offset.X, 0);
+                stopPanel.Offset = new Vector(scroll.Offset.X, 0);
+                SyncBars();
                 if (sceneScroll.Offset.Y != scroll.Offset.Y) sceneScroll.Offset = new Vector(0, scroll.Offset.Y);
             };
             sceneScroll.ScrollChanged += (s, e) =>
@@ -341,7 +372,7 @@ namespace ReBuzz.Studio.Views.Session
                 if (scroll.Offset.Y != sceneScroll.Offset.Y) scroll.Offset = new Vector(scroll.Offset.X, sceneScroll.Offset.Y);
             };
             clipPanel = new ClipPanel(this);
-            body = new SessionBody(scroll, sceneScroll, mixerBorder, masterBorder, FitRows, FitColumns) { Background = SessionPalette.Window };
+            body = new SessionBody(this, scroll, sceneScroll, stopPanel, stopAllHolder, mixerBorder, masterBorder, hintText) { Background = SessionPalette.Window };
 
             // The clip panel first: full height beside the grid and the mixer (gallery mac-043).
             var root = new DockPanel();
@@ -493,7 +524,7 @@ namespace ReBuzz.Studio.Views.Session
                     Text = text,
                     Foreground = SessionPalette.DimText,
                     VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(10, 0, 6, 0)
+                    Margin = new Thickness(6, 0, 6, 0)
                 },
                 control,
             },
@@ -545,6 +576,9 @@ namespace ReBuzz.Studio.Views.Session
 
             grid.Children.Clear();
             sceneGrid.Children.Clear();
+            stopGrid.Children.Clear();
+            stopGrid.ColumnDefinitions.Clear();
+            stopAllHolder.Child = null;
             ringBoxes.Clear();                // 0.8: drawn again on the new grid
             shownRings = null;
             grid.RowDefinitions.Clear();
@@ -574,10 +608,11 @@ namespace ReBuzz.Studio.Views.Session
                     "Double-click a slot to create a clip, then launch it with its ▶. Or arm a track with ● and play a take.",
                     new (string, Action)[] { ("Create a clip", () => CreateClip(0, 0)) }, false);
             PlanColumns(doc);
-            int stopRow = sceneCount + 2;     // under the spare rows (row sceneCount + 1)
-
             for (int c = 0; c < columns.Count; c++)
+            {
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(columnWidth + Gap) });
+                stopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(columnWidth + Gap) });
+            }
             sceneGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SceneColumnWidth + Gap) });
             foreach (var g in new[] { grid, sceneGrid })
             {
@@ -585,16 +620,7 @@ namespace ReBuzz.Studio.Views.Session
                 for (int s = 0; s < sceneCount; s++)
                     g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(RowHeight + Gap) });
                 g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(spareRows * (RowHeight + Gap)) });
-                g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(RowHeight + 8) });
             }
-            if (trackCount == 0 || !anyClip)
-            {
-                // The hint takes a column of its own (the scene column is beside the grid).
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3 * ColumnWidth) });
-                Grid.SetRowSpan(hintText, Math.Max(1, sceneCount));
-                Place(hintText, 1, columns.Count);
-            }
-
             // Columns: track headers, slots and stop buttons; groups; returns
             for (int c = 0; c < columns.Count; c++)
             {
@@ -625,7 +651,7 @@ namespace ReBuzz.Studio.Views.Session
                 };
                 OnRightClick(stop, () => ShowMidiOnlyMenu(stop, SessionTarget.TrackStop, track, 0, "this track's stop button"));
                 trackStops.Add((t, stop));
-                Place(stop, stopRow, c);
+                PlaceStop(stop, c);
                 Place(new SpareSlots(this, t), sceneCount + 1, c);
 
                 for (int s = 0; s < sceneCount; s++)
@@ -647,7 +673,7 @@ namespace ReBuzz.Studio.Views.Session
             }, 0);
             stopAllCell = new FlatButton("■  Stop all clips", () => session.StopAll(), Tip("Stop every clip", SessionTarget.StopAll, 0, 0)) { Margin = new Thickness(0, 6, 0, 0) };
             OnRightClick(stopAllCell, () => ShowMidiOnlyMenu(stopAllCell, SessionTarget.StopAll, 0, 0, "Stop all clips"));
-            PlaceScene(stopAllCell, stopRow);
+            stopAllHolder.Child = stopAllCell;
             PlaceScene(new SpareSlots(this, -1, scenesColumn: true), sceneCount + 1);
 
             // Scene buttons
@@ -688,9 +714,9 @@ namespace ReBuzz.Studio.Views.Session
             // mixer re-measured within its old size wouldn't tell it that the natural size changed.
             body.InvalidateMeasure();
             UpdateBarTips();
-            followButton.SetLit(doc.FollowActionsEnabled ? SessionPalette.Fader : null);
+            followButton.SetLit(doc.FollowActionsEnabled ? SessionPalette.On : null);
             if (inspectorLink == null) clipPanel.IsVisible = doc.ShowClipPanel;
-            clipButton.SetLit((inspectorLink?.IsOpen ?? doc.ShowClipPanel) ? SessionPalette.Fader : null);
+            clipButton.SetLit((inspectorLink?.IsOpen ?? doc.ShowClipPanel) ? SessionPalette.On : null);
             FollowClip(force: true);
             RefreshState();
         }
@@ -735,11 +761,39 @@ namespace ReBuzz.Studio.Views.Session
             }
         }
 
+        /// <summary>
+        /// The tracks' scrollbars take room that the parts scrolling with them don't have (the scenes beside the grid, the Stop row and the
+        /// mixer under it): they get as much on their far side, so their scroll ranges end together, and the fades show where tracks are hidden.
+        /// </summary>
+        void SyncBars()
+        {
+            double barH = scroll.Viewport.Height > 0 ? Math.Max(0, Math.Round(scroll.Bounds.Height - scroll.Viewport.Height)) : 0;
+            double barW = scroll.Viewport.Width > 0 ? Math.Max(0, Math.Round(scroll.Bounds.Width - scroll.Viewport.Width)) : 0;
+            if (barH != hBarHeight || barW != vBarWidth)
+            {
+                hBarHeight = barH;
+                vBarWidth = barW;
+                sceneGrid.Margin = new Thickness(0, 6, 6, 6 + barH);
+                stopGrid.Margin = new Thickness(6, 0, TrackGutter + barW, 0);
+                mixerGrid.Margin = new Thickness(6, 0, TrackGutter + barW, 4);
+                body.InvalidateMeasure();
+            }
+            double max = Math.Max(0, scroll.Extent.Width - scroll.Viewport.Width);
+            body.SetFades(scroll.Offset.X > 1, body.ScenesFrozen && scroll.Offset.X < max - 1);
+        }
+
         void Place(Control element, int row, int column)
         {
             Grid.SetRow(element, row);
             Grid.SetColumn(element, column);
             grid.Children.Add(element);
+        }
+
+        /// <summary>A stop button of the pinned Stop row, under its column.</summary>
+        void PlaceStop(Control element, int column)
+        {
+            Grid.SetColumn(element, column);
+            stopGrid.Children.Add(element);
         }
 
         void PlaceScene(Control element, int row)
@@ -756,26 +810,28 @@ namespace ReBuzz.Studio.Views.Session
         {
             int n = columns.Count;
             if (n == 0) return;
-            double w = Math.Clamp(Math.Floor((width - grid.Margin.Left) / n) - Gap, ColumnWidth, MaxColumnWidth);
+            double w = Math.Clamp(Math.Floor((width - grid.Margin.Left - grid.Margin.Right) / n) - Gap, ColumnWidth, MaxColumnWidth);
             if (Math.Abs(w - columnWidth) < 0.5) return;
             columnWidth = w;
             for (int c = 0; c < n && c < grid.ColumnDefinitions.Count; c++)
                 grid.ColumnDefinitions[c].Width = new GridLength(w + Gap);
             for (int c = 0; c < n && c < mixerGrid.ColumnDefinitions.Count; c++)
                 mixerGrid.ColumnDefinitions[c].Width = new GridLength(w + Gap);
+            for (int c = 0; c < n && c < stopGrid.ColumnDefinitions.Count; c++)
+                stopGrid.ColumnDefinitions[c].Width = new GridLength(w + Gap);
             foreach (var strip in strips)
-                if (strip.Kind != StripKind.Master) strip.Width = w;
+                if (strip.Kind != ReBuzz.Studio.Views.Mixer.StripKind.Master) strip.Width = w;
         }
 
         /// <summary>
         /// The grid's height is known (SessionBody, before it measures the grid): spare empty rows
-        /// under the last scene fill what's left above the stop buttons, so hiding the mixer gives
+        /// under the last scene fill what's left above the Stop row, so hiding the mixer gives
         /// the grid more rows (gallery mac-044). None when the scenes don't fit.
         /// </summary>
         void FitRows(double height, bool scrollsSideways)
         {
-            double used = 12 + HeaderHeight + Gap + sceneCount * (RowHeight + Gap) + RowHeight + 8;
-            int rows = Math.Max(0, (int)Math.Floor((height - used) / (RowHeight + Gap)));
+            double used = 12 + HeaderHeight + Gap + sceneCount * (RowHeight + Gap);      // the Stop row is not in the grid (pinned under it)
+            int rows = Math.Max(0, (int)Math.Floor((height - used - hBarHeight) / (RowHeight + Gap)));
             int spare = sceneCount + 1;
             if (grid.RowDefinitions.Count <= spare || sceneGrid.RowDefinitions.Count <= spare) return;
             if (rows == spareRows && grid.RowDefinitions[spare].Height.Value == rows * (RowHeight + Gap)) return;
@@ -946,11 +1002,19 @@ namespace ReBuzz.Studio.Views.Session
         internal FlatButton SettingsButton => settingsButton;
         internal FlatButton NudgeUpButton => nudgeUpButton;
         internal ComboBox QuantizeBox => quantizeBox;
+        /// <summary>The level the mixer has, with what each level measured (test messages).</summary>
+        internal string MixerFitText => $"{mixerFit} full={fullMixerHeight} tight={tightMixerHeight} room={lastRoom} body={body.Bounds.Height} minGrid={MinGridHeight} bar={hBarHeight}";
+        /// <summary>The top bar, whose height says whether the toolbar is one row (tests).</summary>
+        internal Control TopBar => topBar;
         internal ScrollViewer GridScroll => scroll;
         internal ScrollViewer SceneScroll => sceneScroll;
         internal bool ScenesFrozen => body.ScenesFrozen;
+        /// <summary>Whether the edge fades are drawn: tracks out of view to the left or to the right (tests).</summary>
+        internal (bool Left, bool Right) Fades => (body.FadeLeftShown, body.FadeRightShown);
         internal int SpareRows => spareRows;
         internal FlatButton StopAllCell => stopAllCell;
+        /// <summary>The Stop row's buttons of the tracks, in column order (tests).</summary>
+        internal IReadOnlyList<FlatButton> TrackStops => trackStops.Select(t => t.Button).ToList();
         internal SpareSlots SpareSlotsOf(int track) => grid.Children.OfType<SpareSlots>().FirstOrDefault(s => s.Track == track);
         internal Control SceneColumn => sceneScroll;
         internal string StatusLine => statusBar.IsVisible ? statusText.Text : "";
