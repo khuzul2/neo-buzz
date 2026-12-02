@@ -83,7 +83,7 @@ Amount     "Amount"       0 2000 1000 lin 0 200 % 1               | Effect stren
     sound Turn it down to ease the amp back to clean, up to push it into heavier distortion.
 group Engine
 EngineKind "Engine"       0 1 0      enum Classic Circuit        | Kept for loading songs and presets of earlier versions: Classic loads as Shaped + Simple + Designed, Circuit as Tube + Push-pull + Physical; the sections below are what plays
-    how Not shown. A song or preset saved with Engine on Circuit loads with the Preamp on Tube, the Power amp on Push-pull and the Cabinet model on Physical (the speaker and Tube preamp parameters at the voicing's and cabinet's own values), which sounds the same as it did; one saved on Classic loads as Shaped, Simple and Designed.
+    how Not shown. An old song saved on Circuit loads as Tube, Push-pull and Physical, one saved on Classic as Shaped, Simple and Designed, so each sounds as it did; the speaker and tube settings load at the voicing's and cabinet's own values.
     sound Nothing of its own: change the Preamp, the Power amp and the Cabinet model instead.
 group Cabinet
 MicDist    "Mic distance" 0 1000 500 exp 1 100 cm 1               | Physical cabinet: how far the microphone is from the speaker, 1 to 100 cm
@@ -93,7 +93,7 @@ MicAngle   "Mic angle"    0 1000 0   lin 0 90 ° 0                 | Physical ca
     how Moves the microphone around the speaker, from straight in front (0) to level with the cone (90 degrees).
     sound Off to the side the highs fall away, as they do from a real speaker: darker and smoother.
 MicType    "Mic type"     0 3 0      enum Dynamic_cardioid Condenser_cardioid Ribbon_figure-8 Condenser_omni | Physical cabinet: the microphone: a dynamic or a condenser (both cardioid), a ribbon (figure-of-eight) or an omnidirectional condenser
-    how Chooses the kind of microphone. The dynamic has a presence lift and a quick high roll-off, the condenser is flat with a little air, the ribbon is dark and smooth and has the strongest proximity effect, the omnidirectional condenser has no proximity effect at all.
+    how Chooses the microphone: the dynamic lifts the presence and rolls off the top fast, the condenser is flat with some air, the ribbon is dark with the most proximity effect, the omnidirectional condenser has none.
     sound Dynamic is punchy and forward, condenser open and detailed, ribbon warm and soft.
 Mic2       "Mics"         0 1 0      enum 1 2                     | Physical cabinet: one microphone, or two blended
     was "Mic 2"
@@ -125,13 +125,13 @@ WaveBlend  "Wave blend"   0 1000 500 pct                          | Wave and Wav
     sound Slide from one recorded speaker to the other, or keep them half and half for a mixed cabinet.
 group Sections
 Preamp     "Preamp"       0 1 0      enum Shaped Tube             | Shaped: the designed gain stages; Tube: the circuit's triode stages with grid stoppers, Miller capacitance and bias shift
-    how Chooses how the gain stages are made: Shaped keeps the designed stages (a coupling filter, a curve and a low-pass each); Tube solves each triode stage as a circuit, with its cathode and coupling networks, grid current and Miller capacitance, so it blocks on a hard hit and cleans up as you play softer. Changing it while playing crossfades over about 30 ms.
+    how Chooses how the gain stages are made: Shaped keeps the designed stages; Tube solves each triode stage as a circuit, so it blocks on a hard hit and cleans up as you play softer. Changing it while playing crossfades over 30 ms.
     sound Shaped is smooth and even; Tube reacts to how hard you play, tightens on a big hit and blooms back.
 PowerAmp   "Power amp"    0 1 0      enum Simple Push-pull        | Simple: the designed power stage with Presence and Resonance shelves; Push-pull: phase inverter, transformer, feedback inside which Presence and Resonance act, and the speaker's own load
-    how Chooses how the power stage is made: Simple is a curve with a sag follower and two shelves; Push-pull solves a phase inverter, a class AB pair of tubes, an output transformer and negative feedback taken from the speaker's terminals, so the speaker's impedance shapes the sound. Changing it while playing crossfades over about 30 ms.
+    how Chooses how the power stage is made: Simple is a curve with a sag follower and two shelves; Push-pull solves a phase inverter, a class AB tube pair, a transformer and feedback from the speaker, so its impedance shapes the sound. Crossfades over 30 ms.
     sound Simple is tidy; Push-pull has the speaker's resonance in it, a looser bottom and a touch of bloom with sag.
 CabModel   "Cabinet model" 0 1 0      enum Designed Physical       | Designed: the six designed cabinet curves and the mic shelf; Physical: a speaker and one or two microphones made from their physics
-    how Chooses how a built-in cabinet is made: Designed uses the earlier designed curves and the Mic position shelf; Physical builds it from a speaker (its size, number, box and cone breakup) and one or two microphones with a distance, an angle and a type. Changing it while playing crossfades over about 30 ms.
+    how Chooses how a built-in cabinet is made: Designed uses the designed curves and the Mic position shelf; Physical builds it from a speaker (size, number, box, cone breakup) and one or two microphones. Crossfades over 30 ms.
     sound Designed is the sound of earlier songs; Physical moves with the microphone and the speaker's settings.
 group Speaker
 SpkSize    "Speaker size" 0 3 2      enum 8_in 10_in 12_in 15_in  | Physical cabinet: the diameter of each speaker, 8, 10, 12 or 15 inches

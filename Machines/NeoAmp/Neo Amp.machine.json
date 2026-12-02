@@ -411,7 +411,7 @@
     "Circuit"
    ],
    "description": "Kept for loading songs and presets of earlier versions: Classic loads as Shaped + Simple + Designed, Circuit as Tube + Push-pull + Physical; the sections below are what plays",
-   "how": "Not shown. A song or preset saved with Engine on Circuit loads with the Preamp on Tube, the Power amp on Push-pull and the Cabinet model on Physical (the speaker and Tube preamp parameters at the voicing's and cabinet's own values), which sounds the same as it did; one saved on Classic loads as Shaped, Simple and Designed.",
+   "how": "Not shown. An old song saved on Circuit loads as Tube, Push-pull and Physical, one saved on Classic as Shaped, Simple and Designed, so each sounds as it did; the speaker and tube settings load at the voicing's and cabinet's own values.",
    "sound": "Nothing of its own: change the Preamp, the Power amp and the Cabinet model instead."
   },
   {
@@ -462,7 +462,7 @@
     "Condenser omni"
    ],
    "description": "Physical cabinet: the microphone: a dynamic or a condenser (both cardioid), a ribbon (figure-of-eight) or an omnidirectional condenser",
-   "how": "Chooses the kind of microphone. The dynamic has a presence lift and a quick high roll-off, the condenser is flat with a little air, the ribbon is dark and smooth and has the strongest proximity effect, the omnidirectional condenser has no proximity effect at all.",
+   "how": "Chooses the microphone: the dynamic lifts the presence and rolls off the top fast, the condenser is flat with some air, the ribbon is dark with the most proximity effect, the omnidirectional condenser has none.",
    "sound": "Dynamic is punchy and forward, condenser open and detailed, ribbon warm and soft."
   },
   {
@@ -621,7 +621,7 @@
     "Tube"
    ],
    "description": "Shaped: the designed gain stages; Tube: the circuit's triode stages with grid stoppers, Miller capacitance and bias shift",
-   "how": "Chooses how the gain stages are made: Shaped keeps the designed stages (a coupling filter, a curve and a low-pass each); Tube solves each triode stage as a circuit, with its cathode and coupling networks, grid current and Miller capacitance, so it blocks on a hard hit and cleans up as you play softer. Changing it while playing crossfades over about 30 ms.",
+   "how": "Chooses how the gain stages are made: Shaped keeps the designed stages; Tube solves each triode stage as a circuit, so it blocks on a hard hit and cleans up as you play softer. Changing it while playing crossfades over 30 ms.",
    "sound": "Shaped is smooth and even; Tube reacts to how hard you play, tightens on a big hit and blooms back."
   },
   {
@@ -638,7 +638,7 @@
     "Push-pull"
    ],
    "description": "Simple: the designed power stage with Presence and Resonance shelves; Push-pull: phase inverter, transformer, feedback inside which Presence and Resonance act, and the speaker's own load",
-   "how": "Chooses how the power stage is made: Simple is a curve with a sag follower and two shelves; Push-pull solves a phase inverter, a class AB pair of tubes, an output transformer and negative feedback taken from the speaker's terminals, so the speaker's impedance shapes the sound. Changing it while playing crossfades over about 30 ms.",
+   "how": "Chooses how the power stage is made: Simple is a curve with a sag follower and two shelves; Push-pull solves a phase inverter, a class AB tube pair, a transformer and feedback from the speaker, so its impedance shapes the sound. Crossfades over 30 ms.",
    "sound": "Simple is tidy; Push-pull has the speaker's resonance in it, a looser bottom and a touch of bloom with sag."
   },
   {
@@ -655,7 +655,7 @@
     "Physical"
    ],
    "description": "Designed: the six designed cabinet curves and the mic shelf; Physical: a speaker and one or two microphones made from their physics",
-   "how": "Chooses how a built-in cabinet is made: Designed uses the earlier designed curves and the Mic position shelf; Physical builds it from a speaker (its size, number, box and cone breakup) and one or two microphones with a distance, an angle and a type. Changing it while playing crossfades over about 30 ms.",
+   "how": "Chooses how a built-in cabinet is made: Designed uses the designed curves and the Mic position shelf; Physical builds it from a speaker (size, number, box, cone breakup) and one or two microphones. Crossfades over 30 ms.",
    "sound": "Designed is the sound of earlier songs; Physical moves with the microphone and the speaker's settings."
   },
   {
