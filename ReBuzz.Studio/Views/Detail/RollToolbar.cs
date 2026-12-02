@@ -26,7 +26,7 @@ namespace ReBuzz.Studio.Views.Detail
         public const double RowHeight = 36;
 
         /// <summary>Room a combo box's chrome (padding and arrow) takes beside its longest item.</summary>
-        const double ComboChrome = 44;
+        const double ComboChrome = 40;
 
         readonly StackPanel main = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         readonly WrapPanel more = new WrapPanel { MaxWidth = 340 };
@@ -45,8 +45,9 @@ namespace ReBuzz.Studio.Views.Detail
             Padding = new Thickness(8, 0);
             AutomationProperties.SetName(this, "Piano roll toolbar");
 
-            moreButton = StudioButtons.KeepFocus(StudioButtons.Icon(new Button { Content = "⋯", VerticalAlignment = VerticalAlignment.Center }, "More piano roll tools",
-                "More: slide, velocity, delete, follow, zoom, step input"));
+            moreButton = StudioButtons.KeepFocus(new Button { Content = "More", VerticalAlignment = VerticalAlignment.Center });
+            AutomationProperties.SetName(moreButton, "More piano roll tools");
+            ToolTip.SetTip(moreButton, "More: slide, velocity, delete, follow, zoom, step input");
             flyout = new Flyout { Content = new Border { Padding = new Thickness(6), Child = more }, Placement = PlacementMode.BottomEdgeAlignedRight };
             moreButton.Flyout = flyout;
 
@@ -70,7 +71,7 @@ namespace ReBuzz.Studio.Views.Detail
             SizeChanged += (s, e) => { if (e.WidthChanged) Fit(); };
         }
 
-        const double MoreRoom = 40;
+        const double MoreRoom = 60;
 
         void Fit()
         {
