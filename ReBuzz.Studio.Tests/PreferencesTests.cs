@@ -254,7 +254,7 @@ namespace ReBuzz.Studio.Tests
                 page.Show();
                 Settle(window);
                 Assert.That(page.Inputs.Select(r => (r.Name, r.Connected, r.Box.IsChecked)), Is.EqualTo(new[] { ("Keys", true, (bool?)false), ("Pads", false, (bool?)true) }));
-                Assert.That(page.GetVisualDescendants().OfType<TextBlock>().Select(b => b.Text), Does.Contain("State").And.Contain("Device (check to use)"), "the devices are a table with a header");
+                Assert.That(page.GetVisualDescendants().OfType<TextBlock>().Select(b => b.Text), Does.Contain("State").And.Contain("Device"), "the devices are a table with a header");
                 Assert.That(page.Outputs.Select(r => r.Name), Is.EqualTo(new[] { "Synth" }));
 
                 page.Inputs[0].Box.IsChecked = true;
@@ -405,7 +405,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(new EngineSettings().EqualPowerPanning, Is.EqualTo(!panning), "saved");
 
                 int index = System.Array.IndexOf(general.List.Single(s => s.Name == "SongLoadWait").Options, "Minutes_1");
-                Assert.That(((ComboBoxItem)waitBox.Items[index]!).Content, Is.EqualTo("Minutes 1"));
+                Assert.That(((ComboBoxItem)waitBox.Items[index]!).Content, Is.EqualTo("1 minute"));
                 waitBox.SelectedIndex = index;
                 Assert.That(general.SongLoadWait, Is.EqualTo(SongLoadWaitTime.Minutes_1));
                 Assert.That(new GeneralSettings().SongLoadWait, Is.EqualTo(SongLoadWaitTime.Minutes_1));
