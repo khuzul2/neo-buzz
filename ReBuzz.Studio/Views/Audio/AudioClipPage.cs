@@ -662,17 +662,26 @@ namespace ReBuzz.Studio.Views.Audio
 
         Control Legend()
         {
-            Control Item(Control mark, string text) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { mark, new TextBlock { Text = text, FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center } } };
+            // UX21 (A-044): the legend is one row of short names; each says more in its tooltip.
+            Control Item(Control mark, string text, string tip)
+            {
+                var item = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { mark, new TextBlock { Text = text, FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center } } };
+                ToolTip.SetTip(item, tip);
+                return item;
+            }
             var amber = new Avalonia.Controls.Shapes.Rectangle { Width = 8, Height = 8, Fill = StudioTokens.WarningBrush, RenderTransform = new RotateTransform(45), VerticalAlignment = VerticalAlignment.Center };
             var blue = new Avalonia.Controls.Shapes.Ellipse { Width = 10, Height = 10, Fill = StudioTokens.AccentBrush, VerticalAlignment = VerticalAlignment.Center };
             var hollow = new Avalonia.Controls.Shapes.Ellipse { Width = 9, Height = 9, Stroke = StudioTokens.TextSecondaryBrush, StrokeThickness = 2, VerticalAlignment = VerticalAlignment.Center };
             var dash = new Avalonia.Controls.Shapes.Rectangle { Width = 18, Height = 2, Fill = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center };
-            return new WrapPanel
+            return new StackPanel
             {
-                Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0), ItemSpacing = 16, LineSpacing = 2,
+                Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0), Spacing = 16,
                 Children =
                 {
-                    Item(amber, "Beat or bar (Follow the beat)"), Item(blue, "Attack snapped to the grid"), Item(hollow, "Attack left alone (beyond reach)"), Item(dash, "Long note: no markers"),
+                    Item(amber, "Beat or bar", "A beat or a bar found by Auto-warp: Follow the beat"),
+                    Item(blue, "Snapped attack", "An attack snapped to the grid"),
+                    Item(hollow, "Free attack", "An attack left alone: it is beyond the reach"),
+                    Item(dash, "Long note", "A long note: no markers"),
                 },
             };
         }
