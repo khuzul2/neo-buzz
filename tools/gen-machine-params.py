@@ -6,7 +6,8 @@
     python3 tools/gen-machine-params.py --all --check    (CI: writes nothing; fails if a generated file is out of date)
 
 Writes, next to Params.def:
-  Engine/Params.g.cs     the pure table (indices, ranges, mappings, value text): engine, tests, editor
+  Engine/Params.g.cs     the pure table (indices, ranges, mappings, value text): engine, tests, editor; with `when` or `label`
+                         lines, also ParamRules (Applies and Label)
   Machine.Params.g.cs    the machine's [ParameterDecl] properties (and Note/Velocity track parameters)
   <Name>.machine.json    the manifest (docs/specs/mcp-server.md §8.3): every parameter with its unit,
                          mapping, choices and description, for the agent server. Copied next to the DLL.
@@ -32,6 +33,11 @@ Params.def lines:
     id snake_case_id                 optional, indented, after a parameter: the id the agent and the manifest use (default: Id)
     how One sentence: how the control changes the sound      Explain text (neo-learn.md §5.3); the description defaults to it
     sound One sentence: what you hear
+    when Param in Value1 Value2 ...  optional, indented, any number: the parameter applies only while Param holds one of these values (enum
+                                     names as in its line, or raw numbers; `not in` for all but these; several lines must all hold).
+                                     The editor dims it otherwise (UX13)
+    label Text                       optional, indented: the editor's label (a knob's, a button row's); the name stays for automation, the
+                                     Device panel and the manifest. For a prefix its section's title already says (UX13)
     was "Old name"                   optional, indented, once per former name: the name the parameter had before a rename. A user
                                      preset saved before presets stored ids names it so (BuzzGUI.Common's Preset matches it while the
                                      preset doesn't know the current name); the id, the index and saved state never change with a rename
@@ -65,8 +71,8 @@ KINDS = {
 }
 
 
-# One spelling for each unit (UX10, ValueFormat.Unit): the readouts show the canonical one whatever Params.def says; the lint
-# below warns about the others so the files get fixed one day. A warning only, for now.
+# One spelling for each unit (UX10, ValueFormat.Unit): the readouts show the canonical one whatever Params.def says, and the lint
+# below fails the generator (and --check, so CI) for any other, so the files, the tables and the manifests agree (UX13).
 CANONICAL_UNITS = {
     'ct': 'cents', 'Ct': 'cents', 'cent': 'cents', 'Cents': 'cents',
     'deg': '°', 'degree': '°', 'degrees': '°',
@@ -80,7 +86,7 @@ CANONICAL_UNITS = {
 
 
 def lint_units(path, spec):
-    """Warns (stderr, never fails) about a unit that is not spelled the one way: st, cents, deg as °, x as ×, dB."""
+    """Reports (stderr) a unit that is not spelled the one way (st, cents, deg as °, x as ×, dB) and makes the run fail."""
     seen = {}
     for p in spec['params'] + spec['tap_params']:
         args = p['args']
@@ -97,7 +103,8 @@ def lint_units(path, spec):
                 first, n = seen.get(t, (p, 0))
                 seen[t] = (first, n + 1)
     for t, (first, n) in seen.items():   # one line per unit and machine
-        print(f"warning: {path}:{first['line']}: unit \"{t}\" should be spelled \"{CANONICAL_UNITS[t]}\" ({n} parameter(s), first {first['id']}) (UX10)", file=sys.stderr)
+        print(f"error: {path}:{first['line']}: unit \"{t}\" must be spelled \"{CANONICAL_UNITS[t]}\" ({n} parameter(s), first {first['id']}) (UX10)", file=sys.stderr)
+        UNIT_ERRORS.append(path)
 
 
 def cs_string(s):
@@ -119,13 +126,25 @@ def parse(path):
             line = line.rstrip('\n')
             if not line.strip() or line.lstrip().startswith('#'):
                 continue
-            if line[0] in ' \t' and line.split(None, 1)[0] in ('id', 'how', 'sound', 'was'):
+            if line[0] in ' \t' and line.split(None, 1)[0] in ('id', 'how', 'sound', 'was', 'when', 'label'):
                 if not spec['params'] and not spec['tap_params']:
                     sys.exit(f'{path}:{lineno}: {line.split(None, 1)[0]} needs a parameter before it')
                 last = spec['last']
                 key, _, rest = line.strip().partition(' ')
                 if key == 'was':
                     last.setdefault('was', []).extend(shlex.split(rest))
+                    continue
+                if key == 'when':
+                    negate = ' not in ' in rest
+                    head, sep, values = rest.partition(' not in ' if negate else ' in ')
+                    if not sep or not head.strip() or not values.split():
+                        sys.exit(f'{path}:{lineno}: expected when Param in Value [Value ...] (or not in)')
+                    last.setdefault('when', []).append({'param': head.strip(), 'values': shlex.split(values), 'not': negate, 'line': lineno})
+                    continue
+                if key == 'label':
+                    if not rest.strip():
+                        sys.exit(f'{path}:{lineno}: label needs its text')
+                    last['label'] = rest.strip()
                     continue
                 last['pubid' if key == 'id' else key] = rest.strip()
                 continue
@@ -231,7 +250,92 @@ def parse(path):
         dup = {x for x in seq if seq.count(x) > 1}
         if dup:
             sys.exit(f'{path}: duplicate {what}: {sorted(dup)}')
+    resolve_rules(path, spec)
     return spec
+
+
+def resolve_rules(path, spec):
+    """Turns each `when Param in Values` line into raw ranges (p['applies']: one list of (low, high) ranges per condition)."""
+    params = {p['id']: p for p in spec['params']}
+    for p in spec['params'] + spec['tap_params']:
+        conditions = p.get('when', [])
+        if conditions and p in spec['tap_params']:
+            sys.exit(f"{path}:{conditions[0]['line']}: when is for the global parameters, not a tap")
+        p['applies'] = []
+        for c in conditions:
+            ref = params.get(c['param'])
+            if ref is None:
+                sys.exit(f"{path}:{c['line']}: when {c['param']}: not a parameter of this machine (use its Id)")
+            if ref is p:
+                sys.exit(f"{path}:{c['line']}: {p['id']} cannot apply when itself holds a value")
+            names = None
+            if ref['kind'] == 'enum':
+                names = [t.replace('_', ' ') for t in ref['args']]
+            elif ref['kind'] == 'switch':
+                names = [t.replace('_', ' ') for t in ref['args'][:2]] if ref['args'] else ['Off', 'On']
+            raws = set()
+            for v in c['values']:
+                if names is not None and v.replace('_', ' ') in names:
+                    raws.add(ref['min'] + names.index(v.replace('_', ' ')))
+                elif v.lstrip('-').isdigit() and ref['min'] <= int(v) <= ref['max']:
+                    raws.add(int(v))
+                else:
+                    sys.exit(f"{path}:{c['line']}: when {c['param']} in {v}: not a value of {c['param']}"
+                             + (f" ({', '.join(names)})" if names else f" (raw {ref['min']} to {ref['max']})"))
+            said_raws = sorted(raws)
+            if c['not']:
+                raws = set(range(ref['min'], ref['max'] + 1)) - raws
+                if not raws:
+                    sys.exit(f"{path}:{c['line']}: when {c['param']} not in ...: leaves no value")
+            ranges = []
+            for r in sorted(raws):
+                if ranges and ranges[-1][1] == r - 1:
+                    ranges[-1][1] = r
+                else:
+                    ranges.append([r, r])
+            p['applies'].append((ref['id'], [tuple(x) for x in ranges]))
+            shown = [(names[r - ref['min']] if names is not None else str(r)) for r in said_raws]
+            if c['not']:
+                said = 'is not ' + (shown[0] if len(shown) == 1 else ', '.join(shown[:-1]) + ' or ' + shown[-1])
+            else:
+                said = 'is ' + (shown[0] if len(shown) == 1 else ', '.join(shown[:-1]) + ' or ' + shown[-1])
+            p.setdefault('applies_text', []).append(f"{ref['name']} {said}")
+
+
+def rules_class(spec):
+    """The ParamRules class (Applies and Label) of a machine whose Params.def has `when` or `label` lines; none otherwise."""
+    params = spec['params']
+    if not any(p.get('applies') or p.get('label') for p in params):
+        return []
+    out = ['', '    /// <summary>', '    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).',
+           '    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.', '    /// </summary>',
+           '    internal static class ParamRules', '    {',
+           '        /// <summary>Whether a parameter does anything now, given the others\' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>',
+           '        public static bool Applies(int param, System.Func<int, int> raw)', '        {', '            switch (param)', '            {']
+    for p in params:
+        if not p.get('applies'):
+            continue
+        out += [f"                case P.{p['id']}:", '                {']
+        exprs = []
+        for n, (ref, ranges) in enumerate(p['applies']):
+            out.append(f'                    int v{n} = raw(P.{ref});')
+            alts = [f'v{n} == {lo}' if lo == hi else f'(v{n} >= {lo} && v{n} <= {hi})' for lo, hi in ranges]
+            exprs.append(alts[0] if len(alts) == 1 else '(' + ' || '.join(alts) + ')')
+        out += [f"                    return {' && '.join(exprs)};", '                }']
+    out += ['                default:', '                    return true;', '            }', '        }', '',
+            '        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>',
+            '        public static string When(int param)', '        {', '            switch (param)', '            {']
+    for p in params:
+        if p.get('applies_text'):
+            out.append(f"                case P.{p['id']}: return {cs_string('Applies when ' + ' and '.join(p['applies_text']))};")
+    out += ['                default: return null;', '            }', '        }', '',
+            '        /// <summary>The label an editor puts on a parameter\'s control (null: the parameter\'s name).</summary>',
+            '        public static string Label(int param)', '        {', '            switch (param)', '            {']
+    for p in params:
+        if p.get('label'):
+            out.append(f"                case P.{p['id']}: return {cs_string(p['label'])};")
+    out += ['                default: return null;', '            }', '        }', '    }']
+    return out
 
 
 def table_entry(p, prefix='P'):
@@ -415,6 +519,7 @@ def gear_of(folder):
 
 CHECK = False          # --check: compare instead of writing
 STALE = []             # files --check found out of date
+UNIT_ERRORS = []       # Params.def files with a unit that is not spelled the one way
 
 
 def emit(out, text, what=''):
@@ -492,6 +597,7 @@ def generate(folder):
             engine.append('            ' + table_entry(p, 'TapP') + ',')
         engine += ['        };']
     engine += ['    }']
+    engine += rules_class(spec)
     if spec['tap_params']:
         engine += ['', '    /// <summary>Indices into <see cref="Params.Taps"/> (the order ReBuzz shows and saves a track\'s parameters in).</summary>',
                    '    internal static class TapP', '    {']
@@ -557,6 +663,8 @@ def main(argv):
                    if os.path.exists(os.path.join(mroot, d, 'Params.def'))]
     for folder in folders:
         generate(folder)
+    if UNIT_ERRORS:
+        sys.exit(f'{len(UNIT_ERRORS)} Params.def file(s) spell a unit another way than the canonical one (see above): fix the spelling and regenerate')
     if CHECK:
         if STALE:
             print('out of date (run python3 tools/gen-machine-params.py on its folder and commit the result):')

@@ -65,7 +65,7 @@ group Voice
 VoiceMode   "Voice mode"    0 2    0    enum Poly Mono Unison           | MIDI and piano-roll routing across the three pulse channels
     how Chooses how MIDI notes use the three pulse channels: 3-voice round-robin Poly, single-channel Mono or stacked Unison.
     sound Poly plays three-note chords, Mono gives tight leads and basses, and Unison stacks all three voices thick.
-Detune      "Detune"        0 1000 240  lin 0 50 ct 1                   | Unison detune in cents
+Detune      "Detune"        0 1000 240  lin 0 50 cents 1                   | Unison detune in cents
     how Detunes pulse channels 1 and 3 symmetrically above and below channel 2 in Unison mode, up to 50 cents.
     sound Small values create warm beating and large values produce wide, rich chord-like thickness.
 VelDepth    "Velocity depth" 0 1000 700 pct                             | How strongly note velocity scales volume
@@ -125,7 +125,7 @@ group Motion
 Sweep       "Pitch sweep"   0 1000 500  lin -96 96 st/s 1               | Linear pitch sweep rate in semitones per second
     how Sweeps each note's pitch continuously upward or downward after note-on, from -96 to +96 semitones per second.
     sound Fast downward sweeps make laser zaps and snare punch, while upward sweeps create rising effects.
-VibDepth    "Vib depth"     0 1000 0    lin 0 200 ct 0                  | Vibrato depth in cents
+VibDepth    "Vib depth"     0 1000 0    lin 0 200 cents 0                  | Vibrato depth in cents
     how Sets how far the per-channel vibrato LFO bends pitch around the note, from 0 to 200 cents.
     sound Gentle amounts add singing expression to leads and high amounts create dramatic pitch warble.
 VibRate     "Vib rate"      0 1000 650  exp 0.5 20 Hz 1                 | Vibrato LFO rate in Hz

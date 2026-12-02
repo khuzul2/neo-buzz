@@ -83,7 +83,7 @@ namespace NeoBuzz.Editor
         {
             var def = ctx.Table[index];
             ParamIndex = index;
-            Label = label ?? def.Name;
+            Label = label ?? ctx.LabelOf(index);
             Origin = ParamMapping.ArcOrigin(def);
             Steps = def.Max - def.Min;
             Binding = ctx.Bind(index, Show);
@@ -104,6 +104,7 @@ namespace NeoBuzz.Editor
                     }
                 };
             Show(Binding.Value);
+            AppliesDim.Follow(this, ctx, index);
         }
 
         public ParamBinding Binding { get; }
@@ -138,7 +139,7 @@ namespace NeoBuzz.Editor
             canvas = new AvaloniaCanvas(this);
             gesture = new EditGesture(this);
             var def = ctx.Table[index];
-            strip = new ChoiceStrip(label ?? def.Name, names ?? ParamMapping.ChoiceNames(def), cellWidth, vertical, canvas);
+            strip = new ChoiceStrip(label ?? ctx.LabelOf(index), names ?? ParamMapping.ChoiceNames(def), cellWidth, vertical, canvas);
             if (names == null && ParamMapping.IsToggle(def)) toggle = new ToggleFace(strip.Label, strip.Width, canvas);
             Width = toggle?.Width ?? strip.Width;
             Height = toggle?.Height ?? strip.Height;
@@ -147,6 +148,7 @@ namespace NeoBuzz.Editor
             Cursor = Cursors.Hand;
             AutomationProperties.SetName(this, strip.Label);
             Show(Binding.Value);
+            AppliesDim.Follow(this, ctx, index);
         }
 
         public ParamBinding Binding { get; }
@@ -609,7 +611,7 @@ namespace NeoBuzz.Editor
             this.ctx = ctx;
             var def = ctx.Table[index];
             names = def.Names ?? new[] { "Off", "On" };
-            Label = label ?? def.Name;
+            Label = label ?? ctx.LabelOf(index);
             Width = width;
             Height = DropdownFace.Height;
             canvas = new AvaloniaCanvas(this);
@@ -619,6 +621,7 @@ namespace NeoBuzz.Editor
             ToolTip = def.Description;
             Cursor = Cursors.Hand;
             AutomationProperties.SetName(this, Label);
+            AppliesDim.Follow(this, ctx, index);
         }
 
         public ParamBinding Binding { get; }

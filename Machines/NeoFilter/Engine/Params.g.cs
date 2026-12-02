@@ -66,4 +66,86 @@ namespace NeoBuzz.Filter
             new ParamDef(P.LfoFeel, "LfoFeel", "LFO feel", 0, 3, 0, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "LFO", description: "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with LFO sync)", how: "Stretches a synced cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.", sound: "Dotted, triplet and quintuplet cycles give the movement an off-grid, lilting pulse against the beat."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.Slope:
+                {
+                    int v0 = raw(P.Type);
+                    return (v0 >= 2 && v0 <= 5);
+                }
+                case P.LfoRate:
+                {
+                    int v0 = raw(P.LfoSync);
+                    return v0 == 0;
+                }
+                case P.Vowel:
+                {
+                    int v0 = raw(P.Type);
+                    return v0 == 7;
+                }
+                case P.Voice:
+                {
+                    int v0 = raw(P.Type);
+                    return v0 == 7;
+                }
+                case P.VowelMod:
+                {
+                    int v0 = raw(P.Type);
+                    return v0 == 7;
+                }
+                case P.LfoFeel:
+                {
+                    int v0 = raw(P.LfoSync);
+                    return (v0 >= 1 && v0 <= 19);
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Slope: return "Applies when Type is SVF LP, SVF BP, SVF HP or SVF Notch";
+                case P.LfoRate: return "Applies when LFO sync is Free";
+                case P.Vowel: return "Applies when Type is Vowel";
+                case P.Voice: return "Applies when Type is Vowel";
+                case P.VowelMod: return "Applies when Type is Vowel";
+                case P.LfoFeel: return "Applies when LFO sync is not Free";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                case P.EnvAmount: return "Amount";
+                case P.EnvSens: return "Sensitivity";
+                case P.EnvAttack: return "Attack";
+                case P.EnvRelease: return "Release";
+                case P.LfoRate: return "Rate";
+                case P.LfoShape: return "Shape";
+                case P.LfoDepth: return "Depth";
+                case P.LfoSpread: return "Spread";
+                case P.LfoRetrig: return "Retrig";
+                case P.LfoPhase: return "Phase";
+                case P.VowelMod: return "Mod";
+                default: return null;
+            }
+        }
+    }
 }
