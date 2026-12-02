@@ -33,6 +33,8 @@ namespace ReBuzz.Studio.Views.Session
         internal sealed class SlotCell : Border
         {
             const double DragThreshold = 4;
+            /// <summary>The stop square an empty slot draws, in points (UX16: it was 5).</summary>
+            internal const double StopSquare = 8;
 
             readonly SessionView view;
             readonly Border progress;
@@ -56,6 +58,10 @@ namespace ReBuzz.Studio.Views.Session
 
             /// <summary>The ▶ area (tests press it).</summary>
             internal Control LaunchArea { get; }
+
+            /// <summary>The empty slot's stop target (the whole slot) and the square drawn in it (tests).</summary>
+            internal Control StopTarget => stopButton;
+            internal Control StopMark => (stopButton as Border)?.Child as Control;
 
             /// <summary>The empty slot's ● (tests press it).</summary>
             internal Control RecordButton => recordButton;
@@ -180,20 +186,18 @@ namespace ReBuzz.Studio.Views.Session
                 }
                 else
                 {
+                    // UX16 (A-110): the whole slot stops the track (the target was a 13 pt box), with an 8 pt square drawn in it.
                     var stop = new Border
                     {
-                        Width = 13,
-                        Height = 13,
-                        Background = SessionPalette.Header,
+                        Background = SessionPalette.Transparent,
                         Cursor = Hand,
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                        VerticalAlignment = VerticalAlignment.Center,
-                        Child = new Border { Width = 5, Height = 5, Background = SessionPalette.DimText, IsHitTestVisible = false }
+                        Child = new Border { Width = StopSquare, Height = StopSquare, Background = SessionPalette.DimText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false }
                     };
                     ToolTip.SetTip(stop, "Stop this track");
                     stop.PointerPressed += (s, e) =>
                     {
-                        if (!IsLeft(e, stop)) return;
+                        // A double-click goes on to the slot: it makes a clip (the first press has stopped the track already).
+                        if (!IsLeft(e, stop) || e.ClickCount > 1) return;
                         view.Select(Track, Scene);
                         view.StopTrack(Track);
                         e.Handled = true;
@@ -204,8 +208,8 @@ namespace ReBuzz.Studio.Views.Session
 
                     var record = new Border
                     {
-                        Width = 13,
-                        Height = 13,
+                        Width = StudioTokens.HitTarget,
+                        Height = StudioTokens.HitTarget,
                         Background = SessionPalette.Header,
                         Cursor = Hand,
                         HorizontalAlignment = HorizontalAlignment.Center,

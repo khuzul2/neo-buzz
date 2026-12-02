@@ -277,6 +277,27 @@ namespace ReBuzz.Studio.Tests
         const double RowHeightForTests = 28;          // a grid row: 26 and the 2 px gap
 
         [AvaloniaTest]
+        public void TheWholeEmptySlotStopsTheTrackAndItsSquareIsEightPoints()
+        {
+            using var rig = new SessionRig("Drums", "Bass");
+            rig.Clip(rig.Machine("Drums"), "Beat", Bar, (0, 36));
+            rig.Clip(rig.Machine("Bass"), "Line", Bar, (0, 40));
+            rig.Layout.Ensure();
+            var view = rig.Show();
+            rig.Click(view.Scenes[0]);
+            rig.RunTicks(6);
+            Assert.That(rig.Session.GetPlaying(rig.Layout.SequenceOf(1)), Is.Not.Null);
+
+            var empty = view.SlotAt(1, 3);
+            Assert.That(empty.StopTarget.Bounds.Width, Is.GreaterThanOrEqualTo(empty.Bounds.Width - 4.5), "the target is the whole slot (inside its outline), not a 13 pt box");
+            Assert.That(empty.StopTarget.Bounds.Height, Is.GreaterThanOrEqualTo(24 - 0.5), "and at least 24 pt tall");
+            Assert.That(empty.StopMark.Bounds.Size, Is.EqualTo(new Size(8, 8)), "the square is drawn 8 pt");
+            rig.Click(empty, fx: 0.06, fy: 0.2);                      // the corner, far from the square
+            rig.RunTicks(Bar);
+            Assert.That(rig.Session.GetPlaying(rig.Layout.SequenceOf(1)), Is.Null, "a press anywhere in the empty slot stopped the track");
+        }
+
+        [AvaloniaTest]
         public void InANarrowWindowTheSceneColumnStaysAtTheRightEdge()
         {
             using var rig = new SessionRig("Drums", "Bass", "Lead", "Pad", "Keys", "Arp", "Pluck");
