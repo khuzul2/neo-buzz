@@ -55,6 +55,8 @@ namespace ReBuzz.Studio.Shell.Preferences
         static readonly Dictionary<string, Words> Table = new Dictionary<string, Words>(StringComparer.OrdinalIgnoreCase)
         {
             ["audio.AudioThreads"] = new Words("Render Threads"),
+            // StudioTheme.cs (outside UX24/UX25's paths) still has a spec reference in this description: the page shows it in user words.
+            ["appearance.VerticalTracker"] = new Words(Help: () => "Shows the tracker with time running down the page and the tracks as columns. The Arrange mode stays horizontal. The Vertical button beside the tracker sets the same thing."),
             ["general.PluginRescanStrategy"] = new Words("Rescan Plug-ins"),
             ["general.SongLoadWait"] = new Words("Wait for a Song to Open"),
             ["general.DefaultMachineBaseOctave"] = new Words("Default Base Octave"),

@@ -143,7 +143,7 @@ namespace ReBuzz.Agent
             void OnUi(Action change) => OnUiThread(change);
             string Flag(bool b) => b ? "True" : "False";
             yield return new SettingEntry { Key = "sync.Link", Section = "sync", Name = "Link", Kind = SettingKind.Bool, Default = "False",
-                Description = "Tempo and bar position shared with other apps on the network that sync the same way, through the link helper. Turns MIDI clock in off.",
+                Description = "Tempo and bar position shared with other apps on the network that sync the same way, through a small helper program. Turns MIDI clock in off.",
                 Get = () => Flag(core.SessionSync?.LinkEnabled == true),
                 Set = v => OnUi(() =>
                 {

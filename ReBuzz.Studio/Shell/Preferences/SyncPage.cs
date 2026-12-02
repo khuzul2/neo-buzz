@@ -92,8 +92,9 @@ namespace ReBuzz.Studio.Shell.Preferences
                         clockOuts.Children.Add(box);
                         outRows.Add((name, box));
                     }
-                    if (names.Count == 0) clockOuts.Children.Add(new TextBlock { Text = "No MIDI outputs are open. Open one in Preferences ▸ MIDI.", Foreground = Dim, Margin = new Thickness(0, 6, 0, 0) });
                 }
+                if (names.Count == 0 && clockOuts.Children.Count == 0)
+                    clockOuts.Children.Add(new TextBlock { Text = "No MIDI outputs are open. Open one in Preferences ▸ MIDI.", Foreground = Dim, Margin = new Thickness(0, 6, 0, 0) });
                 foreach (var (name, box) in outRows) box.IsChecked = sync.ClockOutNames.Contains(name);
             }
             finally
