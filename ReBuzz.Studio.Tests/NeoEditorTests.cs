@@ -1543,29 +1543,24 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void NeoFiltersSlopeIsDimmedAndLeftAloneInTheVowelType()
+        public void NeoFiltersSlopeIsDimmedAndLeftAloneWhereTheTypeHasNone()
         {
-            // Slope does nothing in the Vowel type: it dims there (the way the Vowel section dims in the other types) and takes no pointer,
-            // and is lit again in any other type.
+            // UX13: Params.def's `when` line says Slope applies in the state-variable low-pass, band-pass, high-pass and notch. In the ladder,
+            // the peak and the Vowel type it is dimmed (Tokens.DimmedOpacity) and takes no pointer, and it is lit again in the others.
             var filter = Add("Neo Filter", "Slope Filter", 0, 0);
             try
             {
                 var window = OpenEditor(filter);
                 var slope = Find(window, "ParamChoice", "Slope");
                 var type = Global(filter, "Type");
-                Assert.That(type.GetValue(0), Is.Not.EqualTo(7), "it starts in a type that has a slope");
-                Assert.That(slope.Opacity, Is.EqualTo(1).Within(1e-6), "lit in a type with a slope");
-                Assert.That(slope.IsHitTestVisible, Is.True);
-
-                type.SetValue(0, 7);   // Vowel
-                UiTick(window);
-                Assert.That(slope.Opacity, Is.LessThan(0.5), "dimmed in the Vowel type");
-                Assert.That(slope.IsHitTestVisible, Is.False, "and left alone");
-
-                type.SetValue(0, 0);
-                UiTick(window);
-                Assert.That(slope.Opacity, Is.EqualTo(1).Within(1e-6), "lit again");
-                Assert.That(slope.IsHitTestVisible, Is.True);
+                // Type: Ladder 24, Ladder 12, SVF LP, SVF BP, SVF HP, SVF Notch, SVF Peak, Vowel.
+                foreach (var (raw, has) in new[] { (0, false), (2, true), (6, false), (3, true), (7, false), (1, false), (5, true), (4, true) })
+                {
+                    type.SetValue(0, raw);
+                    UiTick(window);
+                    Assert.That(slope.Opacity, Is.EqualTo(has ? 1 : NeoBuzz.Editor.Tokens.DimmedOpacity).Within(1e-6), $"type {raw}: Slope is " + (has ? "lit" : "dimmed"));
+                    Assert.That(slope.IsHitTestVisible, Is.EqualTo(has), $"type {raw}: Slope " + (has ? "takes the pointer" : "is left alone"));
+                }
             }
             finally { Core.UiHost.CloseWindows(filter); Remove(filter); }
         }
