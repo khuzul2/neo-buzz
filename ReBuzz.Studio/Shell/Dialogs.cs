@@ -5,7 +5,11 @@
 
 using ReBuzz.Studio.Shell.Design;
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using Avalonia.Automation;
+using Avalonia.Styling;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -17,6 +21,8 @@ using ReBuzz.Core;
 
 namespace ReBuzz.Studio.Shell
 {
+    using Control = Avalonia.Controls.Control;
+
     internal static class Dialogs
     {
         /// <summary>
@@ -89,7 +95,7 @@ namespace ReBuzz.Studio.Shell
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = StudioDialog.ButtonSpacing };
             foreach (var choice in Order(answers, @default, safe, mac))
             {
-                string label = choices?.Labels != null && choices.Labels.TryGetValue(choice, out var l) ? l : choice.ToString();
+                string label = choices?.Labels != null && choices.Labels.TryGetValue(choice, out var l) ? l : choice == UserAnswer.Ok ? "OK" : choice.ToString();
                 var b = choice == @default ? StudioDialog.Primary(label) : StudioDialog.Secondary(label, cancel: choice == safe);
                 b.IsCancel = choice == safe;
                 b.Tag = choice;
@@ -99,7 +105,8 @@ namespace ReBuzz.Studio.Shell
                 b.Click += (s, e) => { answer = choice; window.Close(); };
                 row.Children.Add(b);
             }
-            var body = StudioDialog.Body(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, row);
+            // The title in the body names what is asked (DialogChoices.Title), else the window's caption; the message is under it.
+            var body = StudioDialog.Compose(choices?.Title ?? caption, new Control[] { new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap } }, row);
             body.MaxWidth = 520;
             window.Content = body;
             window.Closed += (s, e) => answered(answer);
@@ -115,8 +122,14 @@ namespace ReBuzz.Studio.Shell
         public static async Task Error(string message, string caption, string details)
         {
             if (Responder?.Invoke(message, caption, UserButtons.Ok) is UserAnswer) return;
+            await StudioDialog.Run(BuildError(message, caption, details));
+        }
+
+        /// <summary>The error's window: its title, the message, Details as a disclosure (closed), OK (Return and Escape).</summary>
+        internal static Window BuildError(string message, string caption, string details)
+        {
             var window = StudioDialog.Create(caption);
-            var ok = StudioDialog.Primary();
+            var ok = StudioDialog.Primary("OK");
             ok.IsCancel = true;
             ok.Click += (s, e) => window.Close();
             var box = new TextBox
@@ -127,13 +140,45 @@ namespace ReBuzz.Studio.Shell
                 FontFamily = new FontFamily("Menlo, Consolas, DejaVu Sans Mono, monospace"),
                 FontSize = 11,
                 MaxHeight = 220,
+                MinWidth = 440,
                 Tag = "details",
             };
-            var expander = new Expander { Header = "Details", Content = box, IsExpanded = false, HorizontalAlignment = HorizontalAlignment.Stretch };
-            var body = StudioDialog.Body(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Tag = "message" }, expander, StudioDialog.Buttons(ok));
+            var expander = new Expander { Header = "Details", Content = box, IsExpanded = false, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = !string.IsNullOrWhiteSpace(details) };
+            Disclosure(expander);
+            var body = StudioDialog.Compose(caption, new Control[]
+            {
+                new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Tag = "message" },
+                expander,
+            }, ok);
             body.Width = 480 + 2 * StudioDialog.Margin;
             window.Content = body;
-            await StudioDialog.Run(window);
+            return window;
+        }
+
+        /// <summary>An expander drawn as a disclosure: its header a flat line in the secondary text colour, not a full-width box.</summary>
+        static void Disclosure(Expander expander)
+        {
+            expander.Background = Brushes.Transparent;
+            expander.BorderThickness = new Thickness(0);
+            expander.Padding = new Thickness(0);
+            expander.Foreground = StudioTokens.TextSecondaryBrush;
+            expander.Styles.Add(new Style(x => x.OfType<Expander>().Template().OfType<Avalonia.Controls.Primitives.ToggleButton>().Name("ExpanderHeader"))
+            {
+                Setters =
+                {
+                    new Setter(Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty, Brushes.Transparent),
+                    new Setter(Avalonia.Controls.Primitives.TemplatedControl.BorderThicknessProperty, new Thickness(0)),
+                },
+            });
+            expander.Styles.Add(new Style(x => x.OfType<Expander>().Template().OfType<Border>().Name("ExpanderContent"))
+            {
+                Setters =
+                {
+                    new Setter(Border.BackgroundProperty, Brushes.Transparent),
+                    new Setter(Border.BorderThicknessProperty, new Thickness(0)),
+                    new Setter(Border.PaddingProperty, new Thickness(0, 4, 0, 0)),
+                },
+            });
         }
 
         /// <summary>Tests answer text questions here: (title, current) → the text, or null for cancel.</summary>
@@ -143,17 +188,50 @@ namespace ReBuzz.Studio.Shell
         public static async Task<string> AskText(string title, string current)
         {
             if (TextResponder != null) return TextResponder(title, current);
+            var window = BuildText(title, current, null, "Name", null, out var result);
+            await StudioDialog.Run(window);
+            return result.Value;
+        }
+
+        /// <summary>The text prompt's window: the action as its title, a labelled field, OK (Return) and Cancel (Escape).</summary>
+        internal static Window BuildText(string title, string current, string prompt, string label, Func<string, string> validate, out StrongBox<string> result)
+        {
+            var answer = new StrongBox<string>();
+            result = answer;
             var box = new TextBox { Text = current ?? "", MinWidth = 260 };
-            string result = null;
+            AutomationProperties.SetName(box, label);
+            var error = new TextBlock { Foreground = StudioTokens.ErrorTextBrush, TextWrapping = TextWrapping.Wrap, MaxWidth = 320, IsVisible = false, Tag = "error" };
             var window = StudioDialog.Create(title);
             var ok = StudioDialog.Primary();
             var cancel = StudioDialog.Secondary();
-            ok.Click += (s, e) => { result = box.Text; window.Close(); };
+            void Check()
+            {
+                string problem = validate?.Invoke(box.Text);
+                error.Text = problem ?? "";
+                error.IsVisible = problem != null;
+                ok.IsEnabled = problem == null;
+            }
+            if (validate != null) box.TextChanged += (s, e) => Check();
+            ok.Click += (s, e) =>
+            {
+                Check();
+                if (!ok.IsEnabled) return;
+                answer.Value = box.Text;
+                window.Close();
+            };
             cancel.Click += (s, e) => window.Close();
-            window.Content = StudioDialog.Body(box, StudioDialog.Buttons(ok, cancel));
+            var content = new List<Control>();
+            if (!string.IsNullOrEmpty(prompt)) content.Add(new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap, MaxWidth = 320, Foreground = StudioTokens.TextSecondaryBrush });
+            content.Add(new StackPanel
+            {
+                Spacing = 4,
+                Children = { new TextBlock { Text = label, FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush }, box },
+            });
+            content.Add(error);
+            window.Content = StudioDialog.Compose(title, content, ok, cancel);
+            Check();
             window.Opened += (s, e) => { box.Focus(); box.SelectAll(); };
-            await StudioDialog.Run(window);
-            return result;
+            return window;
         }
 
         /// <summary>
@@ -169,38 +247,11 @@ namespace ReBuzz.Studio.Shell
                 string answer = TextResponder(title, current);
                 return answer != null && validate(answer) == null ? answer : null;
             }
-            var box = new TextBox { Text = current ?? "", MinWidth = 260 };
-            var error = new TextBlock { Foreground = StudioTokens.ErrorTextBrush, TextWrapping = TextWrapping.Wrap, MaxWidth = 320, IsVisible = false, Tag = "error" };
-            string result = null;
-            var window = StudioDialog.Create(title);
-            var ok = StudioDialog.Primary();
-            var cancel = StudioDialog.Secondary();
-            void Check()
-            {
-                string problem = validate(box.Text);
-                error.Text = problem ?? "";
-                error.IsVisible = problem != null;
-                ok.IsEnabled = problem == null;
-            }
-            box.TextChanged += (s, e) => Check();
-            ok.Click += (s, e) =>
-            {
-                Check();
-                if (!ok.IsEnabled) return;
-                result = box.Text;
-                window.Close();
-            };
-            cancel.Click += (s, e) => window.Close();
-            var panel = StudioDialog.Body();
-            if (!string.IsNullOrEmpty(prompt)) panel.Children.Add(new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap, MaxWidth = 320 });
-            panel.Children.Add(box);
-            panel.Children.Add(error);
-            panel.Children.Add(StudioDialog.Buttons(ok, cancel));
-            window.Content = panel;
-            Check();
-            window.Opened += (s, e) => { box.Focus(); box.SelectAll(); };
+            // The field's label: the title without its verb ("Set Time Signature": "Time Signature").
+            string label = title != null && title.StartsWith("Set ", StringComparison.Ordinal) ? title.Substring(4) : "Value";
+            var window = BuildText(title, current, prompt, label, validate, out var result);
             await StudioDialog.Run(window);
-            return result;
+            return result.Value;
         }
 
         /// <summary>Runs a dialog to its end on the UI thread, for callers that can't await.</summary>
@@ -224,6 +275,9 @@ namespace ReBuzz.Studio.Shell
         /// <summary>A label for an answer ("Turn Off" for Yes).</summary>
         public System.Collections.Generic.Dictionary<UserAnswer, string> Labels { get; init; }
 
+        /// <summary>The title in the dialog's body when the caption (the app's name) says too little: what is being asked.</summary>
+        public string Title { get; init; }
+
         /// <summary>The answer Return gives (the default button).</summary>
         public UserAnswer? Default { get; init; }
 
@@ -236,6 +290,7 @@ namespace ReBuzz.Studio.Shell
         /// <summary>Turning a safety off: Turn Off (Yes) or Keep On (No), Keep On on Return and Escape.</summary>
         public static DialogChoices TurnOff => new DialogChoices
         {
+            Title = "Turn this safety off?",
             Labels = new() { [UserAnswer.Yes] = "Turn Off", [UserAnswer.No] = "Keep On" },
             Default = UserAnswer.No,
             Safe = UserAnswer.No,
@@ -245,6 +300,7 @@ namespace ReBuzz.Studio.Shell
         /// <summary>Unsaved changes: Save (Yes, on Return), Don't Save (No), Cancel (on Escape).</summary>
         public static DialogChoices SaveChanges => new DialogChoices
         {
+            Title = "Save Changes?",
             Labels = new() { [UserAnswer.Yes] = "Save", [UserAnswer.No] = "Don't Save", [UserAnswer.Cancel] = "Cancel" },
             Default = UserAnswer.Yes,
             Safe = UserAnswer.Cancel,
@@ -253,6 +309,7 @@ namespace ReBuzz.Studio.Shell
         /// <summary>An autosave left over: Restore (Yes, on Return), Discard… (No, asked again), Decide Later (Cancel, on Escape).</summary>
         public static DialogChoices Recover => new DialogChoices
         {
+            Title = "Recover Unsaved Work?",
             Labels = new() { [UserAnswer.Yes] = "Restore", [UserAnswer.No] = "Discard…", [UserAnswer.Cancel] = "Decide Later" },
             Default = UserAnswer.Yes,
             Safe = UserAnswer.Cancel,
@@ -261,6 +318,7 @@ namespace ReBuzz.Studio.Shell
         /// <summary>Revert to Saved: Revert (Yes) or Cancel (No), Cancel on Return and Escape.</summary>
         public static DialogChoices Revert => new DialogChoices
         {
+            Title = "Revert to the Saved Song?",
             Labels = new() { [UserAnswer.Yes] = "Revert", [UserAnswer.No] = "Cancel" },
             Default = UserAnswer.No,
             Safe = UserAnswer.No,
@@ -270,6 +328,7 @@ namespace ReBuzz.Studio.Shell
         /// <summary>Restore Defaults: Restore (Yes) or Cancel (No), Cancel on Return and Escape.</summary>
         public static DialogChoices Restore => new DialogChoices
         {
+            Title = "Restore Defaults?",
             Labels = new() { [UserAnswer.Yes] = "Restore", [UserAnswer.No] = "Cancel" },
             Default = UserAnswer.No,
             Safe = UserAnswer.No,
@@ -279,6 +338,7 @@ namespace ReBuzz.Studio.Shell
         /// <summary>Deleting: Delete (Yes) or Cancel (No), Cancel on Return and Escape.</summary>
         public static DialogChoices Delete => new DialogChoices
         {
+            Title = "Delete?",
             Labels = new() { [UserAnswer.Yes] = "Delete", [UserAnswer.No] = "Cancel" },
             Default = UserAnswer.No,
             Safe = UserAnswer.No,

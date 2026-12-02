@@ -1,0 +1,13 @@
+# Files that open a window as a dialog (ShowDialog or StudioDialog.Run) without composing it with StudioDialog.Compose (title in the body, a default, a Close or
+# Cancel): UX4 (#246) moves the studio's own question, error, prompt, About, Presets, Convert, Slice and Auto-warp dialogs; the rest follow. One repo-relative path per line.
+ReBuzz.Studio/Parameters/ParameterDialogs.cs
+ReBuzz.Studio/Shell/ExportSheet.cs
+ReBuzz.Studio/Shell/StemFlow.cs
+ReBuzz.Studio/Shell/Tools/LatencyDialog.cs
+ReBuzz.Studio/Shell/Tools/SongPropertiesDialog.cs
+ReBuzz.Studio/Views/Device/DeviceMenus.cs
+ReBuzz.Studio/Views/Machines/MachineEdits.cs
+ReBuzz.Studio/Views/Machines/MachineMenus.cs
+ReBuzz.Studio/Views/Sequence/SequenceView.cs
+ReBuzz.Studio/Views/Session/ArrangementInsertDialog.cs
+ReBuzz.Studio/Views/Session/SessionView.Actions.cs
