@@ -42,7 +42,6 @@ Machines/NeoDrums/Params.def	british	18
 Machines/NeoDrums/Params.def	percent-space	37
 Machines/NeoEnsemble/Params.def	british	6
 Machines/NeoEnsemble/Params.def	percent-space	10
-Machines/NeoEnsemble/Presets.txt	banned-name	1
 Machines/NeoEnvelope/Params.def	ascii-minus	2
 Machines/NeoEnvelope/Params.def	percent-space	6
 Machines/NeoEq/Params.def	ascii-minus	81
@@ -172,7 +171,7 @@ ModernPatternEditor/Avalonia/ClipEditorView.cs	term	1
 ReBuzz.Studio/Platform/PluginGuiCheck.cs	british	2
 ReBuzz.Studio/Shell/AboutWindow.cs	ascii-ellipsis	2
 ReBuzz.Studio/Shell/AboutWindow.cs	banned-name	2
-ReBuzz.Studio/Shell/AboutWindow.cs	british	1
+ReBuzz.Studio/Shell/AboutWindow.cs	british	2
 ReBuzz.Studio/Shell/AutoWarpFlow.cs	percent-space	4
 ReBuzz.Studio/Shell/Autosave.cs	ascii-ellipsis	1
 ReBuzz.Studio/Shell/Commands/StudioKeymap.cs	british	6

@@ -15,7 +15,6 @@ Neo Mutate	ragged	2
 Neo Notes	ragged	3
 Neo Organ	ragged	1
 Neo Poly	ragged	2
-Neo Random	ragged	1
 Neo Sampler	ragged	1
 Neo Strip	ragged	2
 Neo Voice to MIDI	ragged	1
