@@ -215,6 +215,16 @@ namespace ReBuzz.Core.Session
         /// <summary>The longest take, in bars.</summary>
         public const int MaxTakeBars = 4096;
 
+        /// <summary>UX16 (A-109): a recorded MIDI clip is named for its track, as an audio take is: "Lead take 1" (the first number not taken on the machine), not "00".</summary>
+        internal static string TakeClipName(IMachine machine)
+        {
+            for (int n = 1; ; n++)
+            {
+                string name = $"{machine.Name} take {n}";
+                if (!machine.Clips.Any(c => c.Name == name)) return name;
+            }
+        }
+
         /// <summary>
         /// Records a new take into an empty slot of an armed track: a new clip there (the
         /// record length, or the longest take while recording until stopped), launched on the
@@ -227,8 +237,8 @@ namespace ReBuzz.Core.Session
             if (ClipAt(track, scene) != null) return null;
             if (IsClipPlayer(seq.Machine)) return RecordAudioTake(track, scene, seq);      // 1.0: an audio take
             var machine = seq.Machine;
-            string name = machine?.GetNewClipName();
-            if (name == null) return null;
+            if (machine?.GetNewClipName() == null) return null;
+            string name = TakeClipName(machine);
             HookTakes();
             var doc = Ensure();
             int bar = BarTicks;

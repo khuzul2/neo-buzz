@@ -351,8 +351,11 @@ namespace ReBuzz.Studio.Views.Session
                     for (int i = 0; i < 3; i++)
                     {
                         bool on = modes[i] == mode;
-                        monitor[i].Background = on ? SessionPalette.Fader : SessionPalette.Scene;
-                        monitor[i].Foreground = on ? SessionPalette.TextOn(SessionPalette.Fader) : SessionPalette.LabelText;
+                        // The lit fill is 2.52:1 against the strip: the lit face has its own edge and light text (UX16).
+                        monitor[i].Background = on ? SessionPalette.On : SessionPalette.Scene;
+                        monitor[i].Foreground = on ? SessionPalette.TextOn(SessionPalette.On) : SessionPalette.LabelText;
+                        monitor[i].BorderBrush = on ? SessionPalette.Text : SessionPalette.Transparent;
+                        monitor[i].BorderThickness = new Thickness(on ? 1 : 0);
                     }
                 }
 

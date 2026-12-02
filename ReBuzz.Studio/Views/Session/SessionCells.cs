@@ -33,6 +33,8 @@ namespace ReBuzz.Studio.Views.Session
         internal sealed class SlotCell : Border
         {
             const double DragThreshold = 4;
+            /// <summary>The stop square an empty slot draws, in points (UX16: it was 5).</summary>
+            internal const double StopSquare = 8;
 
             readonly SessionView view;
             readonly Border progress;
@@ -56,6 +58,10 @@ namespace ReBuzz.Studio.Views.Session
 
             /// <summary>The ▶ area (tests press it).</summary>
             internal Control LaunchArea { get; }
+
+            /// <summary>The empty slot's stop target (the whole slot) and the square drawn in it (tests).</summary>
+            internal Control StopTarget => stopButton;
+            internal Control StopMark => (stopButton as Border)?.Child as Control;
 
             /// <summary>The empty slot's ● (tests press it).</summary>
             internal Control RecordButton => recordButton;
@@ -180,20 +186,19 @@ namespace ReBuzz.Studio.Views.Session
                 }
                 else
                 {
+                    // UX16 (A-110): the whole slot stops the track (the target was a 13 pt box), with an 8 pt square drawn in it.
                     var stop = new Border
                     {
-                        Width = 13,
-                        Height = 13,
-                        Background = SessionPalette.Header,
+                        Background = SessionPalette.Transparent,
+                        Margin = new Thickness(-BorderThickness.Left),      // out to the slot's edge: the outline is part of the target
                         Cursor = Hand,
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                        VerticalAlignment = VerticalAlignment.Center,
-                        Child = new Border { Width = 5, Height = 5, Background = SessionPalette.DimText, IsHitTestVisible = false }
+                        Child = new Border { Width = StopSquare, Height = StopSquare, Background = SessionPalette.DimText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false }
                     };
                     ToolTip.SetTip(stop, "Stop this track");
                     stop.PointerPressed += (s, e) =>
                     {
-                        if (!IsLeft(e, stop)) return;
+                        // A double-click goes on to the slot: it makes a clip (the first press has stopped the track already).
+                        if (!IsLeft(e, stop) || e.ClickCount > 1) return;
                         view.Select(Track, Scene);
                         view.StopTrack(Track);
                         e.Handled = true;
@@ -204,8 +209,8 @@ namespace ReBuzz.Studio.Views.Session
 
                     var record = new Border
                     {
-                        Width = 13,
-                        Height = 13,
+                        Width = StudioTokens.HitTarget,
+                        Height = StudioTokens.HitTarget,
                         Background = SessionPalette.Header,
                         Cursor = Hand,
                         HorizontalAlignment = HorizontalAlignment.Center,
@@ -564,6 +569,10 @@ namespace ReBuzz.Studio.Views.Session
             readonly Chip mute;
             readonly Chip solo;
             readonly Chip arm;         // 0.7: record arm (tracks only)
+            readonly TextBlock title;
+
+            /// <summary>The name as drawn, and whether it is cut (tests: no track name is trimmed, UX16).</summary>
+            internal TextBlock TitleText => title;
 
             public int Track { get; }
             public IMachine Machine { get; }
@@ -583,10 +592,11 @@ namespace ReBuzz.Studio.Views.Session
                 Margin = new Thickness(0, 0, Gap, Gap);
                 ToolTip.SetTip(this, name + (track < 0 ? "\nright-click for more" : "\nright-click: colour, rename, arm, stop, remove the track"));
 
+                // UX16 (A-003): two rows. The colour bar and the whole name, then the chips under them: the name had the 25 pt that four chips left it.
                 var strip = new Border { Height = 3, Background = SessionPalette.ColorBrush(colorIndex) ?? SessionPalette.IdentityBrush(machine) ?? SessionPalette.Transparent, IsHitTestVisible = false };
                 mute = new Chip("M", SessionPalette.Mute, "Mute", () => { if (Machine != null) Machine.IsMuted = !Machine.IsMuted; });
                 solo = new Chip("S", SessionPalette.Solo, "Solo", () => { if (Machine != null) Machine.IsSoloed = !Machine.IsSoloed; });
-                var chips = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+                var chips = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
                 if (track >= 0)
                 {
                     arm = new Chip("●", SessionPalette.Record,
@@ -606,18 +616,17 @@ namespace ReBuzz.Studio.Views.Session
                 {
                     Text = name,
                     FontWeight = FontWeight.SemiBold,
-                    Margin = new Thickness(6, 0, 0, 0),
+                    Margin = new Thickness(6, 3, 6, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 };
-                var row = new DockPanel { LastChildFill = true };
-                DockPanel.SetDock(chips, Dock.Right);
-                row.Children.Add(chips);
-                row.Children.Add(title);
+                this.title = title;
                 var panel = new DockPanel { LastChildFill = true };
                 DockPanel.SetDock(strip, Dock.Top);
                 panel.Children.Add(strip);
-                panel.Children.Add(row);
+                DockPanel.SetDock(title, Dock.Top);
+                panel.Children.Add(title);
+                panel.Children.Add(chips);
                 Child = panel;
 
                 PointerReleased += (s, e) =>
@@ -709,8 +718,8 @@ namespace ReBuzz.Studio.Views.Session
                 Background = baseBrush;
                 BorderThickness = new Thickness(1);
                 BorderBrush = SessionPalette.Transparent;
-                Margin = new Thickness(0, 0, 6, 0);
-                Padding = new Thickness(10, 3, 10, 3);
+                Margin = new Thickness(0, 0, 3, 0);
+                Padding = new Thickness(7, 3, 7, 3);
                 Cursor = Hand;
                 if (!string.IsNullOrEmpty(tooltip)) ToolTip.SetTip(this, tooltip);
                 text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = SessionPalette.Text };
