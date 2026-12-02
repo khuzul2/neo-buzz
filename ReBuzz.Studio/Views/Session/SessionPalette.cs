@@ -43,7 +43,10 @@ namespace ReBuzz.Studio.Views.Session
 
         // Mixer (0.4)
         public static readonly IBrush Groove = Pair("#141417", "#B8B8C2");
-        public static readonly IBrush Fader = Pair("#7FA7D9", "#2F6EB5");
+        /// <summary>The fader's fill: the token accent (UX2; the pale #7FA7D9 of the dark theme is gone), 3:1 or more on the strip.</summary>
+        public static readonly IBrush Fader = StudioTokens.AccentBrush;
+        /// <summary>A lit toggle (Show, Clip, Mixer, I/O, Follow, Monitor): the selection fill with white text, the one "on" (UX2, PA-1).</summary>
+        public static readonly IBrush On = StudioTokens.SelectionFillBrush;
         public static readonly IBrush Send = Pair("#B48BE0", "#7A4FB5");
         public static readonly IBrush Pan = Pair("#D9B45B", "#8A6800");
         public static readonly IBrush Cue = Pair("#4BB8C8", "#1D7F8E");

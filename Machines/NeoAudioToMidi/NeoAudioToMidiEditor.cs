@@ -16,7 +16,7 @@ namespace NeoBuzz.AudioToMidi
     internal sealed class NeoAudioToMidiEditor : NeoEditor
     {
         // Amber: an instrument, clear of the voice machine's coral and the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xE0, 0xA8, 0x3C);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Control, NeoColor.FromRgb(0xE0, 0xA8, 0x3C));
         static readonly NeoColor OutColor = NeoColor.FromRgb(0x5A, 0xC8, 0xB8);
         static readonly bool[] BlackKey = { false, true, false, true, false, false, true, false, true, false, true, false };
         const double WindowSeconds = 3.0;

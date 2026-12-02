@@ -16,7 +16,7 @@ namespace NeoBuzz.Clipper
     internal sealed class NeoClipperEditor : NeoEditor
     {
         // Amber: a clipper's heat, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xF2, 0xA6, 0x3B);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Distortion, NeoColor.FromRgb(0xF2, 0xA6, 0x3B));
 
         protected override string Title => "Neo Clipper";
         protected override NeoColor Accent => AccentColor;
