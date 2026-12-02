@@ -1,0 +1,131 @@
+// Fork (docs/specs/ui-gallery.md): the UI gallery, the Session View. A part of GalleryTests: the harness and the test methods that call
+// these shots, in their order, are in GalleryTests.cs.
+
+using System.IO;
+using System.Linq;
+using System.Text;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using BuzzGUI.Common;
+using BuzzGUI.Common.InterfaceExtensions;
+using BuzzGUI.Common.Presets;
+using BuzzGUI.Interfaces;
+using ReBuzz.Core.AudioLibrary.AudioToMidi;
+using ReBuzz.Audio;
+using ReBuzz.Core;
+using ReBuzz.Core.AudioLibrary;
+using ReBuzz.Core.Keyboards;
+using ReBuzz.Core.Session;
+using ReBuzz.Gallery;
+using ReBuzz.Studio.Platform;
+using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Preferences;
+using ReBuzz.Studio.Views;
+using ReBuzz.Studio.Views.Machines;
+using ReBuzz.Studio.Views.Sequence;
+using ReBuzz.Studio.Views.Session;
+using NeoBuzz.TestSupport;
+
+namespace ReBuzz.Studio.Tests
+{
+    using Control = Avalonia.Controls.Control;
+
+    public partial class GalleryTests
+    {
+        static void SessionShots(MainWindow window)
+        {
+            Try("040-session", () =>
+            {
+                window.ShowView("Session");
+                Shot(window, "040-session", "Session (stopped): the launch grid of the demo song's scenes (Intro, Verse, Drop, Break, Fill), clip colours, the Verb return, clip panel and the shared mixer under the grid (MX1: the Compact density with sends, the crossfader, Cue and groups, track colours on every header).", "Ctrl+Tab, or the Session tab.", notes: Headless);
+            });
+        }
+
+        static void SessionMoreShots(MainWindow window, SessionView session)
+        {
+            Try("041-session-queued", () =>
+            {
+                Click(window, Centre(session.Scenes[2], window));
+                Shot(window, "041-session-queued", "Session: the Drop scene launched, its clips queued for the next bar (blinking state, drawn mid-blink).", "Click a scene's ▶ (or press its number key).");
+            });
+            Try("042-session-playing", () =>
+            {
+                RunTicks(20);
+                session.RefreshState();
+                session.RefreshMeters();
+                Shot(window, "042-session-playing", "Session playing: the Drop scene's clips playing (each keeps its colour; its ▶ on a dark chip, its outline and progress bar in the play green), the clock running, meters moving.", "After a launch, at the bar line; the transport runs.");
+            });
+            Try("340-session-no-transport", () =>
+                Shot(window, "340-session-no-transport", "Session (P3g): its toolbar has no transport of its own any more: Stop all, Overdub, Capture, Back to arrangement, Launch, Follow, the nudge and Scenes; the one transport is the top bar above (metronome, time signature, tempo, Tap, the clock).", "Ctrl+Tab, or the Session tab."));
+        }
+
+        static void SessionColourShots(MainWindow window)
+        {
+            Try("345-session-machine-colours", () => WithMachineColours(() =>
+            {
+                window.ShowView("Session");
+                Shot(window, "345-session-machine-colours", "The Session View with no colour picked on any clip or track (P3h): each clip and track takes its machine's identity colour (Synth pink, Drums amber, Delay and reverb violet, Dynamics teal, EQ sky); a colour the user picks wins.", "Right-click a clip ▸ Colour ▸ Machine's colour.");
+            }));
+        }
+
+        static void SessionClipShots(MainWindow window, GallerySong.Song demo, SessionView session)
+        {
+            Try("043-session-clip-panel", () =>
+            {
+                Click(window, Centre(session.SlotAt(2, 2), window, 0.6));
+                Shot(window, "043-session-clip-panel", "Session: Lead's Hook clip selected, its properties in the clip panel (launch mode, quantization, legato, loop region, follow action, scene tempo).", "Click a clip (not its ▶).");
+            });
+            Try("044-session-mixer-hidden", () =>
+            {
+                Click(window, Centre(session.MixerButton, window));
+                Shot(window, "044-session-mixer-hidden", "Session with the mixer hidden (the grid gets the room).", "The toolbar's Mixer button (Ctrl+Alt+M).");
+                Click(window, Centre(session.MixerButton, window));
+            });
+            Try("045-session-stopped-all", () =>
+            {
+                Click(window, Centre(session.StopAllButton, window));
+                RunTicks(20);
+                Core.ExecuteCommand(BuzzCommand.Stop);
+                Settle();
+                session.RefreshState();
+                Shot(window, "045-session-stopped-all", "Session after Stop all: clips stopped, the transport stopped.", "The toolbar's ■ Stop all, then Space.");
+            });
+            Try("046-session-recording", () =>
+            {
+                Core.Playing = true;
+                RunTicks(3);
+                int padTrack = session.Headers.ToList().FindIndex(h => h.Machine == demo.Pad);
+                Click(window, Centre(session.Headers[padTrack].Arm, window));
+                session.RefreshState();
+                var empty = session.SlotAt(padTrack, 3);
+                Click(window, Centre(empty.RecordButton, window));
+                RunTicks(24);
+                Core.SendMIDIInput(SessionRig.NoteOn(60, 99));
+                RunTicks(4);
+                session.RefreshState();
+                Shot(window, "046-session-recording", "Session recording: Pad's track armed (●), a take recording into its empty Break slot while the transport runs.", "Arm a track (its header's ●), then click an empty slot's ● (or the toolbar's ● Session record).");
+                Core.SendMIDIInput(SessionRig.NoteOff(60));
+                Core.ExecuteCommand(BuzzCommand.Stop);
+                RunTicks(2);
+                Click(window, Centre(session.Headers[padTrack].Arm, window));
+                Core.SessionLayout.Undo();
+                Settle();
+            });
+            Try("047-session-piano-roll", () =>
+            {
+                var piano = PianoRollWindow.Show(window, Core, Core.SessionLayout, Core.SessionLayout.SequenceOf(session.Headers.ToList().FindIndex(h => h.Machine == demo.Lead)), demo.Hook);
+                Settle();
+                Shot(piano, "047-session-piano-roll", "The piano roll of Lead's Hook clip (a window of its own): notes, velocities, the grid.", "⌘ + double-click a clip in the Session View.");
+                piano.Close();
+            });
+        }
+    }
+}
