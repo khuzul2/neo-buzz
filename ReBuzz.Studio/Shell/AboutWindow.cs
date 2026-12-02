@@ -96,14 +96,14 @@ namespace ReBuzz.Studio.Shell
             return date.Length >= 4 ? date.Substring(0, 4) : DateTime.Now.Year.ToString();
         }
 
-        static string Copyright() => $"\u00A9 {Year()} WDE, MIT licence";
+        static string Copyright() => $"\u00A9 {Year()} WDE, MIT license";
 
         static string CreditsText() =>
             Heading() + "\n" +
             Tagline + "\n" +
             "\n" +
             $"Based on {Product.Upstream}\nby {Product.UpstreamAuthors}\n{Product.UpstreamUrl.Replace("https://", "")}\n" +
-            $"(C) {Year()} WDE, MIT licence\n" +
+            $"(C) {Year()} WDE, MIT license\n" +
             "\n" +
             Thanks();
 

@@ -569,7 +569,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(about.Text, Does.StartWith("NeoBuzz Live").And.Contain("Oskari Tammelin"));
             // What it is based on: ReBuzz, its authors and link, its licence.
             Assert.That(about.Text, Does.Contain("Based on ReBuzz\nby WDE and the ReBuzz contributors\ngithub.com/wasteddesign/ReBuzz\n"));
-            Assert.That(about.Text, Does.Contain(" WDE, MIT licence\n"));
+            Assert.That(about.Text, Does.Contain(" WDE, MIT license\n"));
             if (!string.IsNullOrWhiteSpace(BuildInfo.Number)) Assert.That(about.Text, Does.Contain("(build " + BuildInfo.Number.Trim() + ")"));
             Assert.That(AboutWindow.Open(), Is.SameAs(about), "one at a time");
             Studio.Screenshot(about, "studio-about");

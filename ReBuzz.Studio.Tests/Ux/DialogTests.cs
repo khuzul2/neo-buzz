@@ -139,7 +139,7 @@ namespace ReBuzz.Studio.Tests.Ux
                 if (!string.IsNullOrEmpty(number)) Assert.That(heading, Does.Contain("build " + number));
                 var texts = All<TextBlock>(w).Select(t => t.Text).ToList();
                 Assert.That(texts, Does.Contain(AboutWindow.Tagline));
-                Assert.That(texts.Any(t => t != null && t.StartsWith("© ") && t.Contains("MIT licence")), Is.True, "the copyright line");
+                Assert.That(texts.Any(t => t != null && t.StartsWith("© ") && t.Contains("MIT license")), Is.True, "the copyright line");
                 Assert.That(All<Button>(w).Any(b => b.Content as string == "github.com/wasteddesign/ReBuzz"), Is.True, "the link is a button");
                 var close = All<Button>(w).Single(b => b.Content as string == "Close");
                 Assert.That((close.IsDefault, close.IsCancel), Is.EqualTo((true, true)));

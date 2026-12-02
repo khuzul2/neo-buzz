@@ -171,7 +171,6 @@ ModernPatternEditor/Avalonia/ClipEditorView.cs	term	1
 ReBuzz.Studio/Platform/PluginGuiCheck.cs	british	2
 ReBuzz.Studio/Shell/AboutWindow.cs	ascii-ellipsis	2
 ReBuzz.Studio/Shell/AboutWindow.cs	banned-name	2
-ReBuzz.Studio/Shell/AboutWindow.cs	british	2
 ReBuzz.Studio/Shell/AutoWarpFlow.cs	percent-space	4
 ReBuzz.Studio/Shell/Autosave.cs	ascii-ellipsis	1
 ReBuzz.Studio/Shell/Commands/StudioKeymap.cs	british	6
