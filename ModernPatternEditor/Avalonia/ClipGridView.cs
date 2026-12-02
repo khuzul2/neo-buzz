@@ -222,7 +222,10 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         /// Whether the cursor row is kept in the middle: the Centered scrolling setting, unless the whole clip fits in the view (UX20, A-047):
         /// then there is nothing to scroll, the rows start at the top and no blank band sits above row 0.
         /// </summary>
-        internal bool Centered => ClipEditor.Settings.CenteredScrolling && !ClipFits;
+        internal bool Centered => ClipEditor.Settings.CenteredScrolling && !ClipFits && RowsInView >= MinRowsToCenter;
+
+        /// <summary>A view that shows fewer rows than this (the docked panel at its default height) is not centred: half of it would be blank.</summary>
+        internal const double MinRowsToCenter = 12;
 
         /// <summary>The clip's rows all fit in the view's height now (not known before the view has a size: then it is taken as not fitting).</summary>
         public bool ClipFits

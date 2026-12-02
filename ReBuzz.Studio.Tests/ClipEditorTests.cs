@@ -758,6 +758,9 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(s.Window.Detail.PanelHeight, Is.EqualTo(ReBuzz.Studio.Views.Detail.DetailPanel.DefaultHeight), "at the default height");
                 dynamic grid = Grid(s);
                 Assert.That((double)grid.RowsInView, Is.GreaterThanOrEqualTo(8.0), "rows in view: " + (double)grid.RowsInView + ", the view is " + (double)grid.ViewHeight + " points");
+                Assert.That((bool)grid.ClipFits, Is.False, "the 16 rows are more than the view shows");
+                Assert.That((double)grid.Pad, Is.EqualTo(0.0), "a view this short isn't centred: no blank band above row 0");
+                Assert.That((double)grid.ScrollY, Is.EqualTo(0.0), "row 0 is at the top");
                 Studio.Screenshot(s.Window, "clip-editor-docked-ux20");
             }
             finally
