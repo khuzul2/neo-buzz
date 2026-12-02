@@ -62,7 +62,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1144, 778),
             ("Neo Scope", "NeoScopeEditor", "neo-scope-editor", 1098, 458),
             ("Neo Drums", "NeoDrumsEditor", "neo-drums-editor", 1126, 484),   // P5a: the pads, the selected pad's panel and the mix strip (the classic editor is 1232 x 738)
-            ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 980, 648),   // the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
+            ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 1044, 648),   // the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
             ("Dye Essence", "DyeEssenceEditor", "dye-essence-editor", 1299, 532),
             ("Neo Clipper", "NeoClipperEditor", "neo-clipper-editor", 956, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (956 x 277 before)
             ("Neo Transient", "NeoTransientEditor", "neo-transient-editor", 1020, 311),
@@ -1476,7 +1476,7 @@ namespace ReBuzz.Studio.Tests
                 var note = poly.ParameterGroups[2].Parameters.First(p => p.Name == "Note");
                 int[] chord = { (3 << 4) + 1, (3 << 4) + 5, (3 << 4) + 8 };   // C-3, E-3, G-3
                 for (int t = 0; t < chord.Length; t++) note.SetValue(t, chord[t]);
-                var graph = Controls(window, "InteractiveGraph").Single(g => Math.Abs(g.Bounds.Width - 586) < 1);
+                var graph = Controls(window, "InteractiveGraph").Single(g => g.Bounds.Width >= 585);   // the Response takes the slack of its row (UX13): 586 is its least
                 var area = BoundsIn(graph, window);
                 var envelope = BoundsIn(Find(window, "Meter", "Envelope"), window);
                 Assert.Multiple(() =>
@@ -1581,7 +1581,7 @@ namespace ReBuzz.Studio.Tests
                     foreach (var (m, width) in new[] { (filter, 586.0), (multiband, 600.0) })
                     {
                         var window = OpenEditor(m);
-                        var graph = Controls(window, "InteractiveGraph").Single(g => Math.Abs(g.Bounds.Width - width) < 1);
+                        var graph = Controls(window, "InteractiveGraph").Single(g => m == filter ? g.Bounds.Width >= width - 1 : Math.Abs(g.Bounds.Width - width) < 1);   // Neo Filter's Response takes the slack of its row (UX13)
                         var area = BoundsIn(graph, window);
                         var f = Frame(window);
                         var plot = new Rect(area.Left + 50, area.Top + 30, area.Width - 70, area.Height - 70);
