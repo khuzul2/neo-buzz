@@ -212,8 +212,8 @@ namespace ReBuzz.Studio.Views.Session
             left.Children.Add(followButton);
             quantizeBox = new ComboBox
             {
-                Width = 88,
-                Margin = new Thickness(0, 0, 8, 0),
+                Width = 80,
+                Margin = new Thickness(0, 0, 4, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 FontSize = 12,
             };
@@ -524,7 +524,7 @@ namespace ReBuzz.Studio.Views.Session
                     Text = text,
                     Foreground = SessionPalette.DimText,
                     VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(6, 0, 6, 0)
+                    Margin = new Thickness(4, 0, 4, 0)
                 },
                 control,
             },

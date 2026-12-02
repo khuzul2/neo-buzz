@@ -718,8 +718,8 @@ namespace ReBuzz.Studio.Views.Session
                 Background = baseBrush;
                 BorderThickness = new Thickness(1);
                 BorderBrush = SessionPalette.Transparent;
-                Margin = new Thickness(0, 0, 4, 0);
-                Padding = new Thickness(8, 3, 8, 3);
+                Margin = new Thickness(0, 0, 3, 0);
+                Padding = new Thickness(7, 3, 7, 3);
                 Cursor = Hand;
                 if (!string.IsNullOrEmpty(tooltip)) ToolTip.SetTip(this, tooltip);
                 text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = SessionPalette.Text };
