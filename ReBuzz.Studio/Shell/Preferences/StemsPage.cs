@@ -34,8 +34,12 @@ namespace ReBuzz.Studio.Shell.Preferences
             Row("", install);
             Heading("Installed");
             Body.Children.Add(found);
-            var expander = new Expander { Header = "Details", Content = details, HorizontalAlignment = HorizontalAlignment.Left };
-            Body.Children.Add(expander);
+            var showDetails = new CheckBox { Content = "Details" };
+            details.IsVisible = false;
+            showDetails.IsCheckedChanged += (_, _) => details.IsVisible = showDetails.IsChecked == true;
+            AutomationProperties.SetName(showDetails, "Show the models' details");
+            Body.Children.Add(showDetails);
+            Body.Children.Add(details);
             Heading("Results");
             Note("A separation is kept per audio and model (up to 2 GB; the oldest go first), so asking again is instant.");
             Row("", clear);
