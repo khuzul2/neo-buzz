@@ -762,8 +762,7 @@
    "max": 99,
    "default": 39,
    "kind": "int",
-   "a": 21.0,
-   "unit": "note",
+   "a": 0.0,
    "description": "Keyboard scaling break point (39 is middle C)",
    "how": "Sets the key at which level scaling for operator 1 changes sides, from 0 to 99, where 39 is middle C.",
    "sound": "Notes either side of the break point are scaled by the depth settings."
@@ -1107,8 +1106,7 @@
    "max": 99,
    "default": 39,
    "kind": "int",
-   "a": 21.0,
-   "unit": "note",
+   "a": 0.0,
    "description": "Keyboard scaling break point (39 is middle C)",
    "how": "Sets the key at which level scaling for operator 2 changes sides, from 0 to 99, where 39 is middle C.",
    "sound": "Notes either side of the break point are scaled by the depth settings."
@@ -1452,8 +1450,7 @@
    "max": 99,
    "default": 39,
    "kind": "int",
-   "a": 21.0,
-   "unit": "note",
+   "a": 0.0,
    "description": "Keyboard scaling break point (39 is middle C)",
    "how": "Sets the key at which level scaling for operator 3 changes sides, from 0 to 99, where 39 is middle C.",
    "sound": "Notes either side of the break point are scaled by the depth settings."
@@ -1797,8 +1794,7 @@
    "max": 99,
    "default": 39,
    "kind": "int",
-   "a": 21.0,
-   "unit": "note",
+   "a": 0.0,
    "description": "Keyboard scaling break point (39 is middle C)",
    "how": "Sets the key at which level scaling for operator 4 changes sides, from 0 to 99, where 39 is middle C.",
    "sound": "Notes either side of the break point are scaled by the depth settings."
@@ -2142,8 +2138,7 @@
    "max": 99,
    "default": 39,
    "kind": "int",
-   "a": 21.0,
-   "unit": "note",
+   "a": 0.0,
    "description": "Keyboard scaling break point (39 is middle C)",
    "how": "Sets the key at which level scaling for operator 5 changes sides, from 0 to 99, where 39 is middle C.",
    "sound": "Notes either side of the break point are scaled by the depth settings."
@@ -2487,8 +2482,7 @@
    "max": 99,
    "default": 39,
    "kind": "int",
-   "a": 21.0,
-   "unit": "note",
+   "a": 0.0,
    "description": "Keyboard scaling break point (39 is middle C)",
    "how": "Sets the key at which level scaling for operator 6 changes sides, from 0 to 99, where 39 is middle C.",
    "sound": "Notes either side of the break point are scaled by the depth settings."

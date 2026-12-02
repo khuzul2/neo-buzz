@@ -68,14 +68,12 @@ namespace ReBuzz.Studio.Tests.Ux
         [TestCase("Machines/DyeEssence/Params.def", "CSmpRoot")]
         [TestCase("Machines/NeoHarmony/Params.def", "LowNote")]
         [TestCase("Machines/NeoHarmony/Params.def", "HighNote")]
-        [TestCase("Machines/NeoFm6/Params.def", "O1Break")]
-        [TestCase("Machines/NeoFm6/Params.def", "O6Break")]
         public void ARootParameterIsANoteNotAMidiNumber(string def, string id)
         {
             string root = RepoRoot();
             Assert.That(root, Is.Not.Null);
             var line = File.ReadAllLines(Path.Combine(root, def)).First(l => Regex.IsMatch(l, "^" + id + @"\s"));
-            Assert.That(line, Does.Match(@"\sint (0|21) note\s"), "its unit is note");
+            Assert.That(line, Does.Match(@"\sint 0 note\s"), "its unit is note");
             Assert.That(line, Does.Not.Contain("C4"), "its text names no octave");
         }
 
