@@ -126,7 +126,7 @@ Centre = 900
 Feedback = 40
 Mix = 50
 
-preset "Rotary — Leslie-like Fast"
+preset "Rotary — Fast"
 Mode = Chorus
 Voices = 1
 Rate = 6.7

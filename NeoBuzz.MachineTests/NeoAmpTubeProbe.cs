@@ -7,26 +7,29 @@ namespace NeoBuzz.MachineTests
     /// <summary>The Tube preamp's probes: a core configured with a Tube setting, a sine in, a plate voltage out per sample.</summary>
     internal static class TubeProbe
     {
-        public static CircuitCore Core(int voicing, TubeSetting t, int factor = 4)
+        public static CircuitCore Core(int voicing, TubeSetting t, int factor = 4, int rate = Rate)
         {
             var c = new CircuitCore();
-            c.Configure(voicing, factor, Rate, 3, new CoreSetup(false, false, t));
+            c.Configure(voicing, factor, rate, 3, new CoreSetup(false, false, t));
             return c;
         }
 
         /// <summary>A sine of <paramref name="amp"/> (1.0 = the voicing's input volts) at 48000 / <paramref name="period"/> Hz through the Tube preamp at the Gain knob's <paramref name="gainDb"/>; the plate voltage (minus its rest value) of stage <paramref name="stage"/> over <paramref name="cycles"/> whole cycles after the settling.</summary>
-        public static double[] Plate(CircuitCore c, TubeSetting t, int period, double amp, double gainDb, int stage, int cycles = 40, double settle = 0.4, double sag = 0.0) =>
-            Series(c, t, period, amp, gainDb, cycles, settle, sag, k => k.PlateNow(stage))[0];
+        public static double[] Plate(CircuitCore c, TubeSetting t, int period, double amp, double gainDb, int stage, int cycles = 40, double settle = 0.4, double sag = 0.0, int rate = Rate) =>
+            Series(c, t, period, amp, gainDb, cycles, settle, sag, rate, k => k.PlateNow(stage))[0];
 
         /// <summary>Several readings of the core after each input sample, over <paramref name="cycles"/> whole cycles after the settling.</summary>
-        public static double[][] Series(CircuitCore c, TubeSetting t, int period, double amp, double gainDb, int cycles, double settle, double sag, params Func<CircuitCore, double>[] reads)
+        public static double[][] Series(CircuitCore c, TubeSetting t, int period, double amp, double gainDb, int cycles, double settle, double sag, params Func<CircuitCore, double>[] reads) =>
+            Series(c, t, period, amp, gainDb, cycles, settle, sag, Rate, reads);
+
+        public static double[][] Series(CircuitCore c, TubeSetting t, int period, double amp, double gainDb, int cycles, double settle, double sag, int rate, params Func<CircuitCore, double>[] reads)
         {
             var gain = new float[1]; var power = new float[1];
             gain[0] = (float)DspMath.DbToGain(gainDb); power[0] = 1f;
             var s = new AmpSettings { Bass = 0.5, Mid = 0.5, Treble = 0.5, Sag = sag, Presence = 0.4, Resonance = 0.3, Speaker = c.Speaker };
             s.TubeBias = t.Bias; s.TubeSupply = t.Supply; s.TubeCoupling = t.Coupling; s.TubeCut = t.Cut;
             var inb = new float[1]; var outb = new float[1];
-            int pre = (int)(settle * Rate / period) * period;
+            int pre = (int)(settle * rate / period) * period;
             var y = new double[reads.Length][];
             for (int r = 0; r < y.Length; r++) y[r] = new double[cycles * period];
             for (int i = 0; i < pre + cycles * period; i++)

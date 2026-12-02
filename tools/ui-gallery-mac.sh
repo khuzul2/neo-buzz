@@ -77,7 +77,15 @@ menu 'menu bar item "View" of menu bar 1' mac-real-204-preferences-key-menu-view
 keys 'key code 53'
 sleep 1
 osascript -e "$front" > /dev/null 2>&1 || true
-keys 'key code 48 using control down'
+# The Session View through the View menu (Ctrl+Tab goes to the system's key handling when a System Events keystroke sends it, and the shot
+# named "session" showed the Machines View); Command+2 is the menu item's own key if System Events can't click the menu.
+view() {
+  if ! osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to click menu item \"$1\" of menu \"View\" of menu bar item \"View\" of menu bar 1" > /dev/null 2> "$out/osascript.txt"; then
+    echo "View menu ($1): $(tr '\n' ' ' < "$out/osascript.txt"); the key instead"
+    keys "keystroke \"$2\" using command down"
+  fi
+}
+view Session 2
 sleep 2
 shot mac-real-210-session
 keys 'key code 120'

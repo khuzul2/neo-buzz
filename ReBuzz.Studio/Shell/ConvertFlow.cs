@@ -169,7 +169,8 @@ namespace ReBuzz.Studio.Shell
                     ConvertMode.Harmony => "the notes (chords, piano, guitar: several at once)",
                     _ => "the drum hits (kick, snare, hats, toms, cymbals)",
                 };
-                Title = "Convert to MIDI: " + mode;
+                string title = $"Convert \u201C{source.Name}\u201D to MIDI: {mode}";
+                Title = title;
                 SizeToContent = SizeToContent.WidthAndHeight;
                 CanResize = false;
                 ShowInTaskbar = false;
@@ -190,8 +191,7 @@ namespace ReBuzz.Studio.Shell
                 bar.IsVisible = false;
                 rows.Add(status);
                 rows.Add(bar);
-                rows.Add(StudioDialog.Buttons(go, cancel));
-                Content = StudioDialog.Body(rows.ToArray());
+                Content = StudioDialog.Compose(title, rows, go, cancel);
                 go.Click += (_, _) => _ = Start();
                 cancel.Click += (_, _) =>
                 {

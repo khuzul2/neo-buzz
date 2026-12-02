@@ -69,6 +69,14 @@ namespace ReBuzz.Studio.Shell
             if (Core == null || !await ConfirmDiscard()) return false;
             path ??= await PickOpen();
             if (path == null) return false;
+            if (System.IO.File.Exists(path) && !ReBuzz.FileOps.NblFile.IsNative(path))
+            {
+                // Not a song this app opens: name the file in the title and the format in the message, then OK (UX4, A-092).
+                string file = System.IO.Path.GetFileName(path);
+                await Dialogs.Ask(ReBuzzCore.OpenNblOnlyMessage, Product.Name, UserButtons.Ok, new DialogChoices { Title = $"\u201C{file}\u201D can't be opened" });
+                Core.DCWriteLine($"Not opened: {path}: {ReBuzzCore.OpenNblOnlyMessage}", BuzzGUI.Interfaces.DCLogLevel.Warning);
+                return false;
+            }
             return Core.TryOpenSongFile(path);
         }
 

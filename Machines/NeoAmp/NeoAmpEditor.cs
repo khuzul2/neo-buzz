@@ -162,24 +162,18 @@ namespace NeoBuzz.Amp
                 Layout.Row(new ParamChoice(ctx, P.Tuner, "Tuner", 60), Layout.Gap(8), new ParamKnob(ctx, P.Reference)),
                 tunerView);
 
-            // Amount (the strength of the effect: Gain in dB and Master) and Mix (dry/wet) side by side, Amount first, the same size as on every Neo
-            // effect (machines.md, "Mix and Amount"); the level of the amp under them.
-            var output = Layout.Row(
-                Layout.Column(
-                    Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                    new ParamKnob(ctx, P.Output)),
-                Layout.Gap(6),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 190));
+            // The Output section every effect shows (UX6, machines.md "Mix and Amount"): Amount, Mix, Output, the level meter at its right edge.
+            var output = OutputSection.Create(ctx, meters: new Avalonia.Controls.Control[] { new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 190) });
 
-            return Layout.Column(
+            // Rows of panels as one block (Layout.Rows): every row ends at the widest row's edge, the last panel of a row takes what is left.
+            return Layout.Rows(
                 Layout.Row(
                     new Section("Input", AccentColor, input),
                     new Section("Amp", AccentColor, amp),
                     new Section("Cabinet", AccentColor, cabinet),
                     new Section("Tuner", AccentColor, tuner),
-                    new Section("Output", AccentColor, output)),
-                // The second row fills the first row's width: three equal columns (no empty corner); the microphones run across the third row.
-                Layout.Grid(3, tubeSection, speakerSection, wavesSection),
+                    output),
+                Layout.Row(tubeSection, speakerSection, wavesSection),
                 micSection);
         }
 

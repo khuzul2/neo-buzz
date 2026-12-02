@@ -125,7 +125,8 @@ namespace ReBuzz.Studio.Shell
             {
                 this.layout = layout;
                 this.source = source;
-                Title = "Slice to new MIDI track";
+                string title = $"Slice \u201C{source.Name}\u201D to a new MIDI track";
+                Title = title;
                 SizeToContent = SizeToContent.WidthAndHeight;
                 CanResize = false;
                 ShowInTaskbar = false;
@@ -145,9 +146,8 @@ namespace ReBuzz.Studio.Shell
                     new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { new TextBlock { Text = "Slice by", Width = 90, VerticalAlignment = VerticalAlignment.Center }, by } },
                     count,
                     status,
-                    StudioDialog.Buttons(go, cancel),
                 };
-                Content = StudioDialog.Body(rows.ToArray());
+                Content = StudioDialog.Compose(title, rows, go, cancel);
                 by.SelectionChanged += (_, _) => Refresh();
                 go.Click += (_, _) => Start();
                 cancel.Click += (_, _) => { cts.Cancel(); Close(); };

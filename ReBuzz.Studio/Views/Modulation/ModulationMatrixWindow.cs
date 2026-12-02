@@ -28,9 +28,9 @@ namespace ReBuzz.Studio.Views.Modulation
     {
         static ModulationMatrixWindow current;
 
-        readonly ComboBox source = new ComboBox { MinWidth = 150 };
-        readonly ComboBox machine = new ComboBox { MinWidth = 150 };
-        readonly ComboBox parameter = new ComboBox { MinWidth = 190 };
+        readonly ComboBox source = new ComboBox { MinWidth = 120 };
+        readonly ComboBox machine = new ComboBox { MinWidth = 120 };
+        readonly ComboBox parameter = new ComboBox { MinWidth = 150 };
         readonly Button add = new Button { Content = "+ Add" };
         readonly TextBlock message = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap };
         readonly StackPanel rowsPanel = new StackPanel { Spacing = 2 };
@@ -86,7 +86,7 @@ namespace ReBuzz.Studio.Views.Modulation
             add.Click += (s, e) => AddNow();
             add.IsDefault = true;
 
-            var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,*,Auto,*,Auto"), Margin = new Thickness(16, 16, 16, 4) };
+            var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,*,Auto,*,Auto"), ColumnSpacing = 8, Margin = new Thickness(16, 16, 16, 4) };
             void Put(Control c, int col) { Grid.SetColumn(c, col); header.Children.Add(c); }
             Label("Source", 0, header);
             Put(source, 1);
@@ -95,7 +95,11 @@ namespace ReBuzz.Studio.Views.Modulation
             Label("Parameter", 4, header);
             Put(parameter, 5);
             Put(add, 6);
-            foreach (var c in new Control[] { source, machine, parameter, add }) c.Margin = new Thickness(6, 0, 12, 0);
+            // The three drop-downs share the width in star columns, "+ Add" takes its own (Auto) one: no chevron under the button.
+            foreach (var c in new Control[] { source, machine, parameter }) { c.HorizontalAlignment = HorizontalAlignment.Stretch; c.VerticalAlignment = VerticalAlignment.Center; }
+            add.MinWidth = 72;
+            add.VerticalAlignment = VerticalAlignment.Center;
+            add.Margin = new Thickness(4, 0, 0, 0);
             message.Margin = new Thickness(16, 4, 16, 8);
 
             var columns = new Grid { ColumnDefinitions = Columns, Margin = new Thickness(16, 4, 16, 0) };
@@ -232,7 +236,7 @@ namespace ReBuzz.Studio.Views.Modulation
 
         // ------------------------------------------------------------------ the table
 
-        internal sealed record RowView(IModulator Source, ModulationInfo Info, NumericUpDown Depth, ToggleButton Polarity, Button Remove);
+        internal sealed record RowView(IModulator Source, ModulationInfo Info, StudioNumberField Depth, ToggleButton Polarity, Button Remove);
 
         internal IReadOnlyList<RowView> Rows { get; private set; } = Array.Empty<RowView>();
 
@@ -273,7 +277,7 @@ namespace ReBuzz.Studio.Views.Modulation
                     var m = mod;
                     int slot = info.Slot;
                     string what = $"{m.Machine.Name} to {info.Machine} {info.Param}";
-                    var depth = new NumericUpDown { Minimum = -100, Maximum = 100, Increment = 5, FormatString = "0", Value = info.Depth, Width = 100, MinHeight = 0, Height = 26, FontSize = StudioTokens.FontBody };
+                    var depth = new StudioNumberField { Minimum = -100, Maximum = 100, Increment = 5, Value = info.Depth, ShowSteppers = true };
                     AutomationProperties.SetName(depth, "Depth of " + what);
                     var polarity = new ToggleButton { Content = info.Bipolar ? "Bi" : "Uni", IsChecked = info.Bipolar, Width = 64 };
                     AutomationProperties.SetName(polarity, "Bipolar: " + what);

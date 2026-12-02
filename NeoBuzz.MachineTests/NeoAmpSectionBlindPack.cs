@@ -29,34 +29,19 @@ namespace NeoBuzz.MachineTests
             }
         }
 
-        static float[] ReadWav(string path)
-        {
-            var b = File.ReadAllBytes(path);
-            int pos = 12, bits = 0, channels = 0, rate = 0;
-            while (pos + 8 <= b.Length)
-            {
-                string id = Encoding.ASCII.GetString(b, pos, 4);
-                int size = BitConverter.ToInt32(b, pos + 4);
-                if (id == "fmt ") { channels = BitConverter.ToInt16(b, pos + 10); rate = BitConverter.ToInt32(b, pos + 12); bits = BitConverter.ToInt16(b, pos + 22); }
-                else if (id == "data")
-                {
-                    Assert.That(bits, Is.EqualTo(16)); Assert.That(channels, Is.EqualTo(1)); Assert.That(rate, Is.EqualTo(Rate));
-                    int n = Math.Min(size, b.Length - pos - 8) / 2;
-                    var x = new float[n];
-                    for (int i = 0; i < n; i++) x[i] = BitConverter.ToInt16(b, pos + 8 + 2 * i) / 32768f;
-                    return x;
-                }
-                pos += 8 + size + (size & 1);
-            }
-            throw new InvalidDataException(path);
-        }
-
         static float[] Scaled(float[] y, double db)
         {
             float g = (float)Math.Pow(10, db / 20);
             var z = new float[y.Length];
             for (int i = 0; i < y.Length; i++) z[i] = y[i] * g;
             return z;
+        }
+
+        static double RelDiffDb(float[] a, float[] b)
+        {
+            double d = 0, s = 0;
+            for (int i = 0; i < a.Length; i++) { d += (a[i] - (double)b[i]) * (a[i] - (double)b[i]); s += a[i] * (double)a[i]; }
+            return 10 * Math.Log10(d / s + 1e-30);
         }
 
         static double PeakDb(float[] y)
@@ -70,11 +55,10 @@ namespace NeoBuzz.MachineTests
         static readonly int[] SectionParam = { P.Preamp, P.PowerAmp, P.CabModel };
         static readonly string[][] Choices = { new[] { "Shaped", "Tube" }, new[] { "Simple", "Push-pull" }, new[] { "Designed", "Physical" } };
 
-        /// <summary>Classic: the factory preset, which is main's preset plus the own values of its voicing and cabinet, all three sections at 0. Circuit: the phase c preset, migrated, all three at 1.</summary>
+        /// <summary>The factory preset (main's preset plus the own values of its voicing and cabinet): Classic has all three sections at 0, Circuit all three at 1, the knobs the same.</summary>
         static ParamValues Base(string preset, bool circuit)
         {
-            if (circuit) return NeoAmpCircuitUnchangedTests.CircuitPreset(preset);
-            return NeoAmpLabD.PresetValues(preset, 0);
+            return NeoAmpLabD.PresetValues(preset, circuit ? 7 : 0);
         }
 
         record Item(string Source, string Preset, bool Circuit, int Section, string What);
@@ -115,22 +99,23 @@ namespace NeoBuzz.MachineTests
             readme.AppendLine();
             readme.AppendLine("Files: mono, 48 kHz, 24-bit PCM WAV, 12 to 15 s.");
             readme.AppendLine();
-            readme.AppendLine("**Settings.** Items 01 to 04 start from a factory preset exactly as main ships it (all three sections on Classic: Shaped, Simple, Designed) and swap one section to the other choice. Items 05 to 08 start from the Circuit setting of the preset (Tube, Push-pull, Physical, the phase c sound) and swap one section back to the Classic choice. The tube and speaker knobs sit at the own values of the preset's voicing and cabinet, so a swapped section plays the original circuit or driver.");
+            readme.AppendLine("**Settings.** Every item is a factory preset with its knobs as main ships it; only the three sections differ. Items 01 to 04 start with all three sections on Classic (Shaped, Simple, Designed, which renders exactly what main renders) and swap one section to the other choice. Items 05 to 08 start with all three on Circuit (Tube, Push-pull, Physical) and swap one section back to the Classic choice. The tube and speaker knobs sit at the own values of the preset's voicing and cabinet. Each section's level is calibrated per voicing (`MixLevels`), so the swap is not a level change.");
             readme.AppendLine();
-            readme.AppendLine("**Loudness matching.** Integrated loudness after ITU-R BS.1770-4 (K-weighting, gated), measured on each file; the swapped render is turned to the loudness of the other, then one gain brings the louder peak to -3 dBFS.");
+            readme.AppendLine("**Loudness matching.** Integrated loudness after ITU-R BS.1770-4 (K-weighting, gated), measured on each file. The column Matched by is the correction the pack still had to apply to the swapped render (0.00 dB: the calibrated levels already match on these sources); then one gain brings the louder peak to -3 dBFS. Both files of a pair are within 0.1 LU.");
             readme.AppendLine();
             readme.AppendLine("**Sources.** Real guitar playing: GuitarSet (Q. Xi, R. M. Bittner, J. Pauwels, X. Ye and J. P. Bello, \"GuitarSet: A Dataset for Guitar Transcription\", ISMIR 2018; Zenodo record 3371780; licence CC BY 4.0), a magnetic pickup, excerpts read from where they are and never copied into the repository. Item 07 is the bass line of our own plucked-string model.");
             readme.AppendLine();
             readme.AppendLine("Click detector (`ClickDetector.Find`, second difference against its local mean) on every file: clicks the source itself has are not counted.");
             readme.AppendLine();
-            readme.AppendLine("| Item | Source | Preset | Starts from | Section that differs | Length | Peak a | Peak b | Integrated a | Integrated b | Matched by | Clicks a | Clicks b |");
-            readme.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+            readme.AppendLine("| Item | Source | Preset | Starts from | Section that differs | Length | Peak a | Peak b | Integrated a | Integrated b | Matched by | A minus B against the signal | Clicks a | Clicks b |");
+            readme.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             int clicksTotal = 0;
             var bass = AmpSources.Bass(12.0, 0.25);
             for (int i = 0; i < Items.Length; i++)
             {
                 var it = Items[i];
-                var x = it.Source == "bass" ? bass : ReadWav(Path.Combine(src, it.Source));
+                Assert.That(it.Source, Is.EqualTo(NeoAmpPackSources.FileFor(it.Preset)), "the pack plays each preset on the source its levels were calibrated on");
+                var x = it.Source == "bass" ? bass : NeoAmpPackSources.ReadWav(Path.Combine(src, it.Source));
                 var baseV = Base(it.Preset, it.Circuit);
                 var swapV = Base(it.Preset, it.Circuit);
                 swapV.Set(SectionParam[it.Section], it.Circuit ? 0 : 1);
@@ -145,6 +130,9 @@ namespace NeoBuzz.MachineTests
                 double commonDb = -3.0 - top;
                 basic = Scaled(basic, commonDb); swapped = Scaled(swapped, commonDb);
                 double ib = Bs1770.Integrated(basic), isw = Bs1770.Integrated(swapped);
+                double diffDb = RelDiffDb(basic, swapped);
+                Assert.That(diffDb, Is.GreaterThan(-40.0), $"item {i + 1}: the two files differ by {diffDb:0.0} dB against the signal");
+                Assert.That(Math.Abs(ib - isw), Is.LessThan(0.1), $"item {i + 1}: loudness {ib:0.00} against {isw:0.00} LUFS");
 
                 bool sIsA = swappedInA[i];
                 var a = sIsA ? swapped : basic;
@@ -159,12 +147,12 @@ namespace NeoBuzz.MachineTests
                 string sec = SectionNames[it.Section];
                 string fromChoice = Choices[it.Section][it.Circuit ? 1 : 0], toChoice = Choices[it.Section][it.Circuit ? 0 : 1];
                 double ia = sIsA ? isw : ib, ibb = sIsA ? ib : isw;
-                readme.AppendLine($"| {id} | {(it.Source == "bass" ? "bass line (own)" : it.Source)} | {it.Preset} | {(it.Circuit ? "Circuit" : "Classic")} | {sec}: {fromChoice} / {toChoice} | {a.Length / (double)Rate:0.0} s | {PeakDb(a):0.0} dBFS | {PeakDb(b):0.0} dBFS | {ia:0.0} LUFS | {ibb:0.0} LUFS | {matchDb:+0.0;-0.0} dB | {ca} | {cb} |");
+                readme.AppendLine($"| {id} | {(it.Source == "bass" ? "bass line (own)" : it.Source)} | {it.Preset} | {(it.Circuit ? "Circuit" : "Classic")} | {sec}: {fromChoice} / {toChoice} | {a.Length / (double)Rate:0.0} s | {PeakDb(a):0.0} dBFS | {PeakDb(b):0.0} dBFS | {ia:0.0} LUFS | {ibb:0.0} LUFS | {(matchDb < 0 ? "-" : "+")}{Math.Abs(matchDb):0.00} dB | {diffDb:0.0} dB | {ca} | {cb} |");
                 key.AppendLine($"    {{ \"item\": \"{id}\", \"a\": \"{(sIsA ? toChoice : fromChoice)}\", \"b\": \"{(sIsA ? fromChoice : toChoice)}\", \"section\": \"{sec}\", \"preset\": \"{it.Preset}\", \"startsFrom\": \"{(it.Circuit ? "Circuit" : "Classic")}\" }}{(i < Items.Length - 1 ? "," : "")}");
             }
             key.AppendLine("  ]"); key.AppendLine("}");
             readme.AppendLine();
-            readme.AppendLine($"Click detector, all 16 files: {clicksTotal} new clicks. Swapped render in slot A: {swappedInA.Count(v => v)} of 8 items.");
+            readme.AppendLine($"Click detector, all 16 files: {clicksTotal} new clicks. The last-but-two column, A minus B against the signal, is the level of the difference of the two files (after matching) relative to the signal: every pair differs by more than -40 dB. Swapped render in slot A: {swappedInA.Count(v => v)} of 8 items.");
             File.WriteAllText(Path.Combine(dir, "README.md"), readme.ToString());
             File.WriteAllText(Path.Combine(dir, "key.json"), key.ToString());
             TestContext.Out.WriteLine(readme.ToString());

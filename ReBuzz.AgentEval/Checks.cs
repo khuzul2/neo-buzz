@@ -159,7 +159,7 @@ namespace ReBuzz.AgentEval
             // The spec's line: "800 Hz" reads back "800 Hz".
             Set("Synth", "F1 cutoff", "value", "800 Hz");
             var cutoff = Get("Synth", "F1 cutoff");
-            r.Expect(J.Str(cutoff["value"]) == "800 Hz", $"F1 cutoff \"800 Hz\" reads back \"{J.Str(cutoff["value"])}\"");
+            r.Expect(J.Str(cutoff["value"]).Replace('\u00A0', ' ') == "800 Hz", $"F1 cutoff \"800 Hz\" reads back \"{J.Str(cutoff["value"])}\"");
             r.Expect(Math.Abs(J.Num(cutoff["number"]) - 800) <= 800 * 0.004 && J.Str(cutoff["unit"]) == "Hz", $"F1 cutoff number {cutoff["number"]} {cutoff["unit"]}");
 
             // Numbers within one step of the parameter's resolution, in every kind of unit.

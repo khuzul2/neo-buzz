@@ -16,7 +16,7 @@ namespace NeoBuzz.Wave
 {
     internal sealed class NeoWaveEditor : NeoEditor
     {
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0x3D, 0xD6, 0x8C);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Synth, NeoColor.FromRgb(0x3D, 0xD6, 0x8C));
         const double D = 36;
 
         protected override string Title => "Neo Wave";

@@ -1,5 +1,5 @@
 // Fork (docs/specs/ux-overhaul.md P5b, §9 parity: "the wavetable, as the Samples view"): the song's wavetable. The slots as Buzz shows them
-// (hex from 01) with their names, and for the one chosen: name, length, rate, channels, root note, loop (on, start, end), a waveform, and
+// (numbered from 1, in hex if chosen) with their names, and for the one chosen: name, length, rate, channels, root note, loop (on, start, end), a waveform, and
 // Load / Replace, Clear, Play. A file dragged in goes to the chosen slot (to the first empty ones when it is filled). Everything is an undo
 // step on the song's history (WaveEdits, which shares the agent's wave_import). WPF keeps its own wavetable window.
 
@@ -39,7 +39,8 @@ namespace ReBuzz.Studio.Views.Samples
         readonly TextBlock info = new TextBlock { FontSize = StudioTokens.FontBody, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap };
         readonly TextBlock message = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap };
         readonly CheckBox loop = new CheckBox { Content = "Loop" };
-        readonly NumericUpDown loopStart = Spin(), loopEnd = Spin(), root = Spin(0, 127);
+        readonly CheckBox hexBox = new CheckBox { Content = "Hex numbers", Margin = new Thickness(8, 6), IsChecked = HexNumbers };
+        readonly StudioNumberField loopStart = Spin(), loopEnd = Spin(), root = Spin(0, 127);
         readonly TextBlock rootName = new TextBlock { FontSize = StudioTokens.FontBody, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center };
         readonly Button load = new Button { Content = "Load…" }, clear = new Button { Content = "Clear" }, play = new Button { Content = "Play" };
         readonly WaveformView waveform = new WaveformView();
@@ -51,8 +52,8 @@ namespace ReBuzz.Studio.Views.Samples
         /// <summary>The file chooser (tests replace it: the picked paths, or null for none).</summary>
         internal Func<IReadOnlyList<string>> Chooser { get; set; }
 
-        static NumericUpDown Spin(int min = 0, int max = int.MaxValue / 2) =>
-            new NumericUpDown { Minimum = min, Maximum = max, Increment = 1, FormatString = "0", Width = 140, MinHeight = 0, Height = 26, FontSize = StudioTokens.FontBody };
+        static StudioNumberField Spin(int min = 0, int max = int.MaxValue / 2) =>
+            new StudioNumberField { Minimum = min, Maximum = max, Increment = 1, Digits = max > 1000 ? 10 : null, ShowSteppers = true };
 
         static ReBuzzCore Core => StudioHost.Current?.Core;
 
@@ -92,6 +93,9 @@ namespace ReBuzz.Studio.Views.Samples
             AutomationProperties.SetName(loopStart, "Loop start (samples)");
             AutomationProperties.SetName(loopEnd, "Loop end (samples)");
             AutomationProperties.SetName(root, "Root note (MIDI)");
+            AutomationProperties.SetName(hexBox, "Number the slots in hexadecimal");
+            ToolTip.SetTip(hexBox, "Number the slots 01 to C8, as Buzz does, instead of 1 to 200.");
+            hexBox.IsCheckedChanged += (s, e) => { HexNumbers = hexBox.IsChecked == true; RefreshList(); };
             AutomationProperties.SetName(load, "Load");
             AutomationProperties.SetName(clear, "Clear");
             AutomationProperties.SetName(play, "Play");
@@ -130,8 +134,12 @@ namespace ReBuzz.Studio.Views.Samples
                 Children = { Caption("Name"), name, info, waveform, loopRow, rootRow, buttons, message },
             };
             var root2 = new DockPanel();
-            DockPanel.SetDock(slots, Dock.Left);
-            root2.Children.Add(slots);
+            var left = new DockPanel();
+            DockPanel.SetDock(hexBox, Dock.Bottom);
+            left.Children.Add(hexBox);
+            left.Children.Add(slots);
+            DockPanel.SetDock(left, Dock.Left);
+            root2.Children.Add(left);
             root2.Children.Add(new ScrollViewer { Content = details, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
             Content = root2;
             KeyDown += (s, e) => { if (e.Key == Key.Escape && !name.IsKeyboardFocusWithin) { Close(); e.Handled = true; } };
@@ -171,8 +179,14 @@ namespace ReBuzz.Studio.Views.Samples
             return -1;
         }
 
-        /// <summary>The slot's line: its hex number and its name ("01  Kick"), the number alone while it is empty.</summary>
-        internal static string SlotText(int index, string waveName) => WaveEdits.Hex(index) + (waveName == null ? "" : "  " + (waveName.Length > 0 ? waveName : "(unnamed)"));
+        /// <summary>Whether the slots are numbered in hex, as Buzz does ("01" to "C8"); by default in decimal ("1" to "200"). Kept while the app runs.</summary>
+        internal static bool HexNumbers { get; set; }
+
+        /// <summary>A slot's number as shown: 1-based, decimal or hex.</summary>
+        internal static string SlotNumber(int index) => HexNumbers ? WaveEdits.Hex(index) : (index + 1).ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>The slot's line: its number and its name ("1  Kick"), the number alone while it is empty.</summary>
+        internal static string SlotText(int index, string waveName) => SlotNumber(index) + (waveName == null ? "" : "  " + (waveName.Length > 0 ? waveName : "(unnamed)"));
 
         void RefreshList()
         {
@@ -224,7 +238,7 @@ namespace ReBuzz.Studio.Views.Samples
             }
             else
             {
-                info.Text = index >= 0 ? $"Slot {WaveEdits.Hex(index)} is empty. Load a file, or drag one in." : "";
+                info.Text = index >= 0 ? $"Slot {SlotNumber(index)} is empty. Load a file, or drag one in." : "";
                 loop.IsChecked = false;
                 loopStart.Value = 0;
                 loopEnd.Value = 0;
@@ -261,7 +275,7 @@ namespace ReBuzz.Studio.Views.Samples
             {
                 RefreshList();
                 slots.SelectedIndex = placed;
-                Say($"Loaded {Path.GetFileName(path)} into slot {WaveEdits.Hex(placed)}. Undo takes it back.");
+                Say($"Loaded {Path.GetFileName(path)} into slot {SlotNumber(placed)}. Undo takes it back.");
             }
             else Say(refusal);
             return refusal;
@@ -288,7 +302,7 @@ namespace ReBuzz.Studio.Views.Samples
         {
             if (Core == null || shown < 0) return;
             string refusal = WaveEdits.Clear(Core, shown);
-            if (refusal == null) { RefreshList(); Say($"Slot {WaveEdits.Hex(shown)} is empty. Undo brings the wave back."); }
+            if (refusal == null) { RefreshList(); Say($"Slot {SlotNumber(shown)} is empty. Undo brings the wave back."); }
             else Say(refusal);
         }
 
@@ -381,9 +395,9 @@ namespace ReBuzz.Studio.Views.Samples
         internal ListBox SlotList => slots;
         internal TextBox NameBox => name;
         internal CheckBox LoopBox => loop;
-        internal NumericUpDown LoopStartBox => loopStart;
-        internal NumericUpDown LoopEndBox => loopEnd;
-        internal NumericUpDown RootBox => root;
+        internal StudioNumberField LoopStartBox => loopStart;
+        internal StudioNumberField LoopEndBox => loopEnd;
+        internal StudioNumberField RootBox => root;
         internal Button LoadButton => load;
         internal Button ClearButton => clear;
         internal Button PlayButton => play;

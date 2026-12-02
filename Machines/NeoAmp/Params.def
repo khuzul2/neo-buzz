@@ -28,7 +28,7 @@ Bass       "Bass"         0 1000 500 pct                          | Tone stack: 
     how Turns the bass knob of the passive tone stack from 0 to 100 % of its rotation (a log-taper pot).
     sound Higher values make the sound fuller and heavier.
 Mid        "Mid"          0 1000 500 pct                          | Tone stack: mid knob
-    how Turns the mid knob of the tone stack from 0 to 100 %. On the Circuit engine, the Clean, Bright clean and Bass clean voicings have a two-knob stack and no mid.
+    how Turns the mid knob of the tone stack from 0 to 100%. On the Circuit engine, the Clean, Bright clean and Bass clean voicings have a two-knob stack and no mid.
     sound Low values scoop the middle out for a hollow, modern sound, high values bring the mids forward.
 Treble     "Treble"       0 1000 500 pct                          | Tone stack: treble knob
     how Turns the treble knob of the tone stack from 0 to 100 %.
@@ -99,9 +99,9 @@ Mic2       "Mics"         0 1 0      enum 1 2                     | Physical cab
     was "Mic 2"
     how Chooses one microphone or two. It has its own position, distance, angle and type, and is blended with the first by Mic blend.
     sound Two microphones on one speaker give a fuller, more three-dimensional sound than either alone.
-Mic2Pos    "Mic 2 position" 0 1000 700 pct                        | Physical cabinet: the second microphone from the centre of the cone (0) to its edge (100 %)
-    how Moves the second microphone across the speaker from the centre of the cone to its edge.
-    sound The centre is bright, the edge darker and smoother.
+Mic2Pos    "Mic 2 position" 0 1000 700 pct                        | Physical cabinet: the second microphone from the center of the cone (0) to its edge (100%)
+    how Moves the second microphone across the speaker from the center of the cone to its edge.
+    sound The center is bright, the edge darker and smoother.
 Mic2Dist   "Mic 2 distance" 0 1000 750 exp 1 100 cm 1             | Physical cabinet: how far the second microphone is from the speaker, 1 to 100 cm
     how Sets the distance from the second microphone to the speaker cone, from 1 to 100 cm.
     sound A second microphone further back adds the room-like body of the cabinet.
@@ -111,8 +111,8 @@ Mic2Angle  "Mic 2 angle"  0 1000 0   lin 0 90 ° 0                 | Physical ca
 Mic2Type   "Mic 2 type"   0 3 1      enum Dynamic_cardioid Condenser_cardioid Ribbon_figure-8 Condenser_omni | Physical cabinet: the second microphone's type
     how Chooses the kind of the second microphone, as Mic type does for the first.
     sound Pair a dynamic with a ribbon for punch and warmth, or with a condenser for bite and air.
-MicBlend   "Mic blend"    0 1000 500 pct                          | Physical cabinet: the mix of the two microphones, 0 = the first only, 100 % = the second only
-    how Blends the two microphones from the first alone (0) to the second alone (100 %). Works when Mic 2 is on.
+MicBlend   "Mic blend"    0 1000 500 pct                          | Physical cabinet: the mix of the two microphones, 0 = the first only, 100% = the second only
+    how Blends the two microphones from the first alone (0) to the second alone (100%). Works when Mic 2 is on.
     sound Move it to taste: more of the second microphone brings in its position and its distance.
 Mic2Align  "Mic 2 align"  0 1 0      switch                       | Physical cabinet: Off = the second microphone is later by the real time its sound takes, which makes a comb; On = the two are lined up in time
     how Off leaves the time the sound takes to reach each microphone (the nearer one hears it first), so the two together make a comb of notches. On lines the microphones up in time, like moving one until the sound adds.
@@ -120,8 +120,8 @@ Mic2Align  "Mic 2 align"  0 1 0      switch                       | Physical cab
 Wave2      "Wave 2"       0 200 0    int 0 wave                   | The second wave slot (1 to 200, 0 = none) blended with Wave when Cabinet is Wave
     how Picks a second wave of the song as a second cabinet impulse response, from 1 to 200; 0 means none. Both waves are used when Cabinet is Wave, in both engines.
     sound Two recorded speakers or rooms blended into one cabinet; an empty slot plays the closed 4x12 in its place and the editor says so.
-WaveBlend  "Wave blend"   0 1000 500 pct                          | Wave and Wave 2 mixed into one cabinet, 0 = Wave only, 100 % = Wave 2 only
-    how Blends the two waves from the first alone (0) to the second alone (100 %). Works when Wave 2 is set.
+WaveBlend  "Wave blend"   0 1000 500 pct                          | Wave and Wave 2 mixed into one cabinet, 0 = Wave only, 100% = Wave 2 only
+    how Blends the two waves from the first alone (0) to the second alone (100%). Works when Wave 2 is set.
     sound Slide from one recorded speaker to the other, or keep them half and half for a mixed cabinet.
 group Sections
 Preamp     "Preamp"       0 1 0      enum Shaped Tube             | Shaped: the designed gain stages; Tube: the circuit's triode stages with grid stoppers, Miller capacitance and bias shift
@@ -149,8 +149,8 @@ BoxFreq    "Box resonance" 0 1000 530 exp 25 250 Hz 0             | Physical cab
 BoxQ       "Box damping"  0 1000 600 lin 0.4 1.6 Q 2               | Physical cabinet: the damping of the box resonance as a Q, 0.4 to 1.6
     how Sets the Q of the box resonance: low is heavily damped (a tight, dry bottom), high is a resonant peak (a boomy one).
     sound Low Q is tight, high Q rings and thumps around the resonance frequency.
-BrkAmount  "Breakup"      0 2000 1000 lin 0 200 % 0               | Physical cabinet: the level of the cone's breakup peaks, 0 to 200 %; 100 % is the cabinet as modelled
-    how Scales (in dB) the peaks and dips the cone's vibration modes make in the upper mids. At 0 % the response is smooth, at 200 % the peaks are twice as high in dB.
+BrkAmount  "Breakup"      0 2000 1000 lin 0 200 % 0               | Physical cabinet: the level of the cone's breakup peaks, 0 to 200%; 100% is the cabinet as modelled
+    how Scales (in dB) the peaks and dips the cone's vibration modes make in the upper mids. At 0% the response is smooth, at 200% the peaks are twice as high in dB.
     sound More breakup is edgier and more characterful, less is smooth and plain.
 BrkTone    "Breakup tone" 0 1000 500 lin -1 1 oct 2               | Physical cabinet: shifts the frequencies of the breakup peaks up or down by up to an octave
     how Moves every cone breakup mode up or down in frequency, by up to one octave either way (a lighter or heavier cone).
@@ -162,7 +162,7 @@ TubeStages "Stages"       0 3 2      enum 1 2 3 4                 | Tube preamp:
 Triode     "Triode"       0 2 0      enum High_gain Medium Low   | Tube preamp: the kind of triode, high gain (mu about 100), medium (about 60) or low (about 20)
     how Chooses the triode of every stage: high gain (mu about 100), medium (about 60) or low (about 20), generic profiles made from published model constants. Changing it while playing crossfades over about 30 ms.
     sound High gain is the most gain and breakup, low is clean and open with a lot of headroom.
-TubeBias   "Bias"         0 1000 693 lin -3 -0.6 V 2              | Tube preamp: the grid bias of the first stage in volts, -3.0 to -0.6; later stages keep the voicing's own ratios
+TubeBias   "Bias"         0 1000 693 lin -3 -0.6 V 2              | Tube preamp: the grid bias of the first stage in volts, −3.0 to −0.6; later stages keep the voicing's own ratios
     how Sets the grid bias of the stages. A colder bias (more negative) lets the stage clip earlier and more on one side, which makes even harmonics; a hotter bias is cleaner.
     sound Colder is rounder and more even-harmonic, hotter is cleaner and tighter.
 TubeSupply "Supply"       0 1000 432 lin 150 400 V 0              | Tube preamp: the plate supply of the first stage in volts, 150 to 400

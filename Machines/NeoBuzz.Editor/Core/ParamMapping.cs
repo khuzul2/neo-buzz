@@ -66,13 +66,16 @@ namespace NeoBuzz.Editor
             (def.Names == null || (def.Names.Length == 2 && string.Equals(def.Names[0], "Off", StringComparison.OrdinalIgnoreCase) &&
                                    string.Equals(def.Names[1], "On", StringComparison.OrdinalIgnoreCase)));
 
+        /// <summary>The text of a parameter's raw value, in the house style (ValueFormat): what a knob, a picture's legend and a list show.</summary>
+        public static string ValueText(ParamDef def, int raw) => ValueFormat.Normalize(def.Describe(raw));
+
         /// <summary>The names of a choice parameter's values: its own, Off/On for a switch, else each value described.</summary>
         public static string[] ChoiceNames(ParamDef def)
         {
             if (def.Names != null) return def.Names;
             if (def.Kind == MapKind.Switch) return new[] { "Off", "On" };
             var n = new string[def.Max - def.Min + 1];
-            for (int i = 0; i < n.Length; i++) n[i] = def.Describe(def.Min + i);
+            for (int i = 0; i < n.Length; i++) n[i] = ValueText(def, def.Min + i);
             return n;
         }
     }

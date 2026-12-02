@@ -94,7 +94,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Mics", Description = "Physical cabinet: one microphone, or two blended", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Mic2 { get => Values[P.Mic2]; set => Values.Set(P.Mic2, value); }
 
-        [ParameterDecl(Name = "Mic 2 position", Description = "Physical cabinet: the second microphone from the centre of the cone (0) to its edge (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 700)]
+        [ParameterDecl(Name = "Mic 2 position", Description = "Physical cabinet: the second microphone from the center of the cone (0) to its edge (100%)", MinValue = 0, MaxValue = 1000, DefValue = 700)]
         public int Mic2Pos { get => Values[P.Mic2Pos]; set => Values.Set(P.Mic2Pos, value); }
 
         [ParameterDecl(Name = "Mic 2 distance", Description = "Physical cabinet: how far the second microphone is from the speaker, 1 to 100 cm", MinValue = 0, MaxValue = 1000, DefValue = 750)]
@@ -106,7 +106,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Mic 2 type", Description = "Physical cabinet: the second microphone's type", MinValue = 0, MaxValue = 3, DefValue = 1)]
         public int Mic2Type { get => Values[P.Mic2Type]; set => Values.Set(P.Mic2Type, value); }
 
-        [ParameterDecl(Name = "Mic blend", Description = "Physical cabinet: the mix of the two microphones, 0 = the first only, 100 % = the second only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Mic blend", Description = "Physical cabinet: the mix of the two microphones, 0 = the first only, 100% = the second only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int MicBlend { get => Values[P.MicBlend]; set => Values.Set(P.MicBlend, value); }
 
         [ParameterDecl(Name = "Mic 2 align", Description = "Physical cabinet: Off = the second microphone is later by the real time its sound takes, which makes a comb; On = the two are lined up in time", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -115,7 +115,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Wave 2", Description = "The second wave slot (1 to 200, 0 = none) blended with Wave when Cabinet is Wave", MinValue = 0, MaxValue = 200, DefValue = 0)]
         public int Wave2 { get => Values[P.Wave2]; set => Values.Set(P.Wave2, value); }
 
-        [ParameterDecl(Name = "Wave blend", Description = "Wave and Wave 2 mixed into one cabinet, 0 = Wave only, 100 % = Wave 2 only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Wave blend", Description = "Wave and Wave 2 mixed into one cabinet, 0 = Wave only, 100% = Wave 2 only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int WaveBlend { get => Values[P.WaveBlend]; set => Values.Set(P.WaveBlend, value); }
 
         [ParameterDecl(Name = "Preamp", Description = "Shaped: the designed gain stages; Tube: the circuit's triode stages with grid stoppers, Miller capacitance and bias shift", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -142,7 +142,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Box damping", Description = "Physical cabinet: the damping of the box resonance as a Q, 0.4 to 1.6", MinValue = 0, MaxValue = 1000, DefValue = 600)]
         public int BoxQ { get => Values[P.BoxQ]; set => Values.Set(P.BoxQ, value); }
 
-        [ParameterDecl(Name = "Breakup", Description = "Physical cabinet: the level of the cone's breakup peaks, 0 to 200 %; 100 % is the cabinet as modelled", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Breakup", Description = "Physical cabinet: the level of the cone's breakup peaks, 0 to 200%; 100% is the cabinet as modelled", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int BrkAmount { get => Values[P.BrkAmount]; set => Values.Set(P.BrkAmount, value); }
 
         [ParameterDecl(Name = "Breakup tone", Description = "Physical cabinet: shifts the frequencies of the breakup peaks up or down by up to an octave", MinValue = 0, MaxValue = 1000, DefValue = 500)]
@@ -154,7 +154,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Triode", Description = "Tube preamp: the kind of triode, high gain (mu about 100), medium (about 60) or low (about 20)", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int Triode { get => Values[P.Triode]; set => Values.Set(P.Triode, value); }
 
-        [ParameterDecl(Name = "Bias", Description = "Tube preamp: the grid bias of the first stage in volts, -3.0 to -0.6; later stages keep the voicing's own ratios", MinValue = 0, MaxValue = 1000, DefValue = 693)]
+        [ParameterDecl(Name = "Bias", Description = "Tube preamp: the grid bias of the first stage in volts, −3.0 to −0.6; later stages keep the voicing's own ratios", MinValue = 0, MaxValue = 1000, DefValue = 693)]
         public int TubeBias { get => Values[P.TubeBias]; set => Values.Set(P.TubeBias, value); }
 
         [ParameterDecl(Name = "Supply", Description = "Tube preamp: the plate supply of the first stage in volts, 150 to 400", MinValue = 0, MaxValue = 1000, DefValue = 432)]

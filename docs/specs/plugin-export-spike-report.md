@@ -147,8 +147,8 @@ Why the three differences exist (all in the engine's behaviour, none in the expo
 - **No real editor**: the Neo editor (INeoCanvas) is not rendered, no window is created (`set_parent` is a no-op). The editor library runs an allocating UI-shaped workload instead. Embedding a real GUI is the next step and the harder one (Avalonia or a native canvas on three window systems).
 - Only Neo Filter; the stereo effect case. No note ports, no MIDI, no multi-output, no tail/latency extensions beyond latency 0, no preset-load, no parameter-change output events (the editor's edits go through the ring and are applied on the audio thread but are not announced to the host, so host automation would not record them: needs `clap_output_events`/gesture events).
 - The native entry stub is 30 lines of C; there is no pure-C# route for the data symbol.
-- Measurement: single 5-minute run per row; the Windows and Linux runners are VMs with the harness thread at real-time priority; the macOS runner is too noisy below ~5 ms. No physical-machine run, no real audio device, no host process (Ableton Live was not available), 16 instances at 64 samples only.
-- The VST3 and AU were loaded by our host (VST3, Linux) and `auval` (AU, macOS) only, not by Ableton Live or another commercial host.
+- Measurement: single 5-minute run per row; the Windows and Linux runners are VMs with the harness thread at real-time priority; the macOS runner is too noisy below ~5 ms. No physical-machine run, no real audio device, no host process (a clip-launcher DAW was not available), 16 instances at 64 samples only.
+- The VST3 and AU were loaded by our host (VST3, Linux) and `auval` (AU, macOS) only, not by a clip-launcher DAW or another commercial host.
 - Windows `.vst3` is a single file with the two DLLs beside it (not a bundle folder); installers must put them together. macOS needs signing (ad hoc here; Developer ID and notarisation for distribution).
 
 ## Decisions the user might take differently

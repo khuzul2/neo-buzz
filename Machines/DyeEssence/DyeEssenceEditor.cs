@@ -31,7 +31,14 @@ namespace NeoBuzz.DyeEssence
         internal const double PageWidth = 1244, PageHeight = 460;
 
         /// <summary>The Modulation page's parts: an envelope's or an LFO's page, the macros beside the envelopes, the route list.</summary>
-        const double ModPageWidth = 592, MacrosWidth = 164, RoutesWidth = 400, LfoViewWidth = ModPageWidth + MacrosWidth - 250;
+        // UX12 (B-001): the LFO shape view is 56 pt narrower (it was the 812 pt wide page of the LFO controls in a 756 pt frame, so the rate's Free | Sync switch was cut).
+        const double ModPageWidth = 592, MacrosWidth = 164, RoutesWidth = 400, LfoViewWidth = ModPageWidth + MacrosWidth - 306;
+
+        /// <summary>
+        /// UX12 (B-001): the heights of the Modulation page's two inner pages, each the height of its content (the envelope page's two rows of knobs; the LFO page's
+        /// drop-downs over the rate, phase and fade), so no value or switch is cut (they were 128 and 116).
+        /// </summary>
+        internal const double ModEnvPageHeight = 150, LfoPageHeight = 150;
 
         /// <summary>The pages, in order.</summary>
         internal static readonly string[] PageNames = { "Oscillators", "Mix & filters", "Modulation", "Arp & Seq", "Effects" };
@@ -310,9 +317,9 @@ namespace NeoBuzz.DyeEssence
                     view);
             }
 
-            var envelopes = new Pages(AccentColor, ModPageWidth, 128, "Dye Essence/envelopes");
+            var envelopes = new Pages(AccentColor, ModPageWidth, ModEnvPageHeight, "Dye Essence/envelopes");
             for (int e = 0; e < 2; e++) envelopes.Add("Mod env " + (e + 1), ModEnv(e));
-            var lfos = new Pages(AccentColor, ModPageWidth + MacrosWidth, 116, "Dye Essence/LFOs");
+            var lfos = new Pages(AccentColor, ModPageWidth + MacrosWidth, LfoPageHeight, "Dye Essence/LFOs");
             for (int l = 0; l < 4; l++) lfos.Add("LFO " + (l + 1), Lfo(l));
 
             var pages = new Pages(AccentColor, PageWidth, PageHeight, "Dye Essence");

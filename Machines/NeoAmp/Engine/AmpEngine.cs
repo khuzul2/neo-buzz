@@ -148,6 +148,9 @@ namespace NeoBuzz.Amp
         CabBuilt incoming;
         volatile CabBuilt currentPublished;
         CabBuilt cabCur, cabOld;
+
+        /// <summary>The cabinet that plays now (tests: which model it was made by and how long it is).</summary>
+        internal CabBuilt Cabinet => cabCur;
         bool directCur = true;       // the cabinet playing is "Off"
         int cabFade;
         bool cabStale;

@@ -14,7 +14,7 @@
 P2 delivers one new product: **`rebuzz-headless`**, a `net10.0` console app that hosts `ReBuzz.Engine` and serves MCP on stdio. It runs the same `AgentHost` as `ReBuzz.exe --agent`.
 
 - It builds on Linux, Windows and macOS. Linux CI runs it with renders only, which catches most Mac problems for a tenth of the cost.
-- On macOS it plays through PortAudio (CoreAudio), talks MIDI through CoreMIDI and joins Ableton Link through the Link helper, so studio-style live tools work from a terminal session too.
+- On macOS it plays through PortAudio (CoreAudio), talks MIDI through CoreMIDI and joins link sync through the Link helper, so studio-style live tools work from a terminal session too.
 - `ReBuzz.exe` stays the Windows app. `--agent` keeps working there.
 
 The engine itself changes only behind seams P1 created. Each new implementation lives in the engine, under `ReBuzz/Platform/` (portable, or guarded by `OperatingSystem.IsMacOS()`), or in the headless app.
@@ -273,7 +273,7 @@ The null test (exit check 2) is M3's.
     - `--link` starts the helper beside the app, and it ends with the app.
 - **For the hands-on test on a Mac** (runners have no MIDI devices or network peers):
   - A USB keyboard: `rebuzz-headless --list-devices`, then `rebuzz-headless --agent --audio --midi-in all`. Notes play the machine added last. With a track armed, `session_record` records a take.
-  - A control surface (Launchpad, APC, Push 2). The built-in scripts match the port names Windows gives. CoreMIDI's display names differ (for example "Launchpad Mini MK3 LPMiniMK3 MIDI Out"), so a script may not find its ports. Not tried.
+  - A control surface (a pad grid, a clip-grid unit). The built-in scripts match the port names Windows gives. CoreMIDI's display names differ (a pad grid's port reads differently from its Windows name), so a script may not find its ports. Not tried.
   - Clock out driving another app: `--clock-out ReBuzz`, and the app takes MIDI clock from the "ReBuzz" source (or `--clock-out "IAC Driver Bus 1"`). Whether pulses are steadier than on the runner.
   - Link with a real peer: Live, or an app on a phone on the same network. macOS may ask to let ReBuzzLink accept incoming connections and use the local network.
   - Unsigned binaries need `xattr -d com.apple.quarantine` (§4), the helper included.

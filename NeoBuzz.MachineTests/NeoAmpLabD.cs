@@ -89,5 +89,58 @@ namespace NeoBuzz.MachineTests
             File.WriteAllText("/tmp/claude-0/-home-claude/b18d67b6-dcfb-5893-8c6e-23e254f49871/scratchpad/amp2d-lab-levels.txt", report.ToString());
             TestContext.Out.WriteLine(report.ToString());
         }
+
+        /// <summary>
+        /// The mix levels as the pack hears them: for each preset, its pack source (NeoAmpPackSources), the BS.1770-4 integrated loudness of the 8 mixes with the level table
+        /// zeroed; every mix is then trimmed to the loudness of the all-Classic mix (which stays at 0 dB: it renders what main renders).
+        /// </summary>
+        [Test, Explicit("lab: the mix levels on the pack's sources; set NEO_AMP_SOURCES")]
+        public void CalibrateOnThePackSources()
+        {
+            if (!NeoAmpPackSources.Available) Assert.Inconclusive("set NEO_AMP_SOURCES");
+            var table = new double[64];
+            var report = new System.Text.StringBuilder();
+            for (int i = 0; i < Presets.Length; i++)
+            {
+                string preset = Presets[i];
+                int vo = VoicingOf[i];
+                var x = NeoAmpPackSources.For(preset);
+                for (int m = 0; m < 8; m++) MixLevels.Table[vo * 8 + m] = 0;
+                var L = new double[8];
+                for (int m = 0; m < 8; m++) L[m] = LoudnessOf(preset, m, x);
+                for (int m = 0; m < 8; m++) table[vo * 8 + m] = m == 0 ? 0 : Math.Round(L[0] - L[m], 2);
+                report.AppendLine($"{preset} on {NeoAmpPackSources.FileFor(preset)}: LUFS per mix [{string.Join(", ", L.Select(q => q.ToString("0.0", CultureInfo.InvariantCulture)))}]");
+            }
+            report.AppendLine("Table = { " + string.Join(", ", table.Select(q => q.ToString("0.00", CultureInfo.InvariantCulture))) + " };");
+            File.WriteAllText("/tmp/claude-0/-home-claude/b18d67b6-dcfb-5893-8c6e-23e254f49871/scratchpad/amp2d-lab-pack-levels.txt", report.ToString());
+            TestContext.Out.WriteLine(report.ToString());
+        }
+
+        [Test, Explicit("lab: how far the mix levels hold on other sources; set NEO_AMP_SOURCES")]
+        public void SpreadOfTheMixLevelsAcrossSources()
+        {
+            if (!NeoAmpPackSources.Available) Assert.Inconclusive("set NEO_AMP_SOURCES");
+            var report = new System.Text.StringBuilder();
+            var files = new[] { "01-rock-chords.wav", "02-rock-lead.wav", "03-funk-rhythm.wav", "04-funk-lead.wav", "05-strummed-chords.wav" };
+            for (int i = 0; i < Presets.Length; i++)
+            {
+                string preset = Presets[i];
+                var srcs = new List<(string, float[])>();
+                if (preset.StartsWith("Bass")) { srcs.Add(("bass 0.25", AmpSources.Bass(12.0, 0.25))); srcs.Add(("bass 0.1", AmpSources.Bass(12.0, 0.1))); srcs.Add(("bass 0.5", AmpSources.Bass(12.0, 0.5))); }
+                else
+                {
+                    foreach (var f in files) srcs.Add((f, NeoAmpPackSources.Load(f)));
+                    srcs.Add(("own chords", AmpSources.Chords(8.0))); srcs.Add(("own riff", AmpSources.Riff(8.0)));
+                }
+                foreach (var (name, x) in srcs)
+                {
+                    var L = new double[8];
+                    for (int m = 0; m < 8; m++) L[m] = LoudnessOf(preset, m, x);
+                    report.AppendLine($"{preset} | {name} | input {Bs1770.Integrated(x):0.0} LUFS | gap to mix 0: [{string.Join(", ", L.Select(q => (q - L[0]).ToString("0.0", CultureInfo.InvariantCulture)))}]");
+                }
+            }
+            File.WriteAllText("/tmp/claude-0/-home-claude/b18d67b6-dcfb-5893-8c6e-23e254f49871/scratchpad/amp2d-lab-spread.txt", report.ToString());
+            TestContext.Out.WriteLine(report.ToString());
+        }
     }
 }

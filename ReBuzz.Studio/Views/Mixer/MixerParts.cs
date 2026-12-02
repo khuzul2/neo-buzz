@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using ReBuzz.Core.Session;
+using ReBuzz.Studio.Shell.Design;
 using ReBuzz.Studio.Views.Session;
 
 namespace ReBuzz.Studio.Views.Mixer
@@ -181,8 +182,9 @@ namespace ReBuzz.Studio.Views.Mixer
                     dc.FillRectangle(SessionPalette.DimText, new Rect(0, Math.Round(my), 5, 1));
                     dc.FillRectangle(SessionPalette.DimText, new Rect(w - 5, Math.Round(my), 5, 1));
                 }
-                dc.DrawRectangle(SessionPalette.Thumb, null, new Rect(2, y - ThumbHeight / 2, w - 4, ThumbHeight), 2, 2);
-                dc.FillRectangle(SessionPalette.Groove, new Rect(4, Math.Round(y), w - 8, 1));
+                // UX11 (A-002): the cap is the text-secondary fill with a 1 pt border (the surface's border token), so it reads on the strip in both themes.
+                dc.DrawRectangle(CapFill, CapPen, new Rect(2.5, y - ThumbHeight / 2 + 0.5, w - 5, ThumbHeight - 1), 2, 2);
+                dc.FillRectangle(CapNotch, new Rect(5, Math.Round(y), w - 10, 1));
                 return;
             }
 
@@ -209,6 +211,15 @@ namespace ReBuzz.Studio.Views.Mixer
                 dc.DrawText(text, new Point(Math.Max(0, w - text.Width - 4), (h - text.Height) / 2));
             }
         }
+
+        /// <summary>The fader cap's fill: the theme's secondary text (at least 3:1 on the mixer strip in both themes).</summary>
+        internal static readonly IBrush CapFill = StudioTokens.TextSecondaryBrush;
+
+        /// <summary>The cap's 1 pt edge, which keeps it apart from the strip (and from the groove it slides over).</summary>
+        static readonly IPen CapPen = new Pen(StudioTokens.TextPrimaryBrush, 1);
+
+        /// <summary>The line across the cap's middle: the strip's own colour, so it is dark on a light cap and light on a dark one.</summary>
+        static readonly IBrush CapNotch = StudioTokens.SurfacePanelBrush;
 
         static FormattedText MakeText(string text, double size, IBrush brush) =>
             new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Typeface.Default, size, brush);

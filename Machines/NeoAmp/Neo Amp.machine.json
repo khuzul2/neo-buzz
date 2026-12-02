@@ -144,7 +144,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Tone stack: mid knob",
-   "how": "Turns the mid knob of the tone stack from 0 to 100 %. On the Circuit engine, the Clean, Bright clean and Bass clean voicings have a two-knob stack and no mid.",
+   "how": "Turns the mid knob of the tone stack from 0 to 100%. On the Circuit engine, the Clean, Bright clean and Bass clean voicings have a two-knob stack and no mid.",
    "sound": "Low values scoop the middle out for a hollow, modern sound, high values bring the mids forward."
   },
   {
@@ -492,9 +492,9 @@
    "default": 700,
    "kind": "percent",
    "unit": "%",
-   "description": "Physical cabinet: the second microphone from the centre of the cone (0) to its edge (100 %)",
-   "how": "Moves the second microphone across the speaker from the centre of the cone to its edge.",
-   "sound": "The centre is bright, the edge darker and smoother."
+   "description": "Physical cabinet: the second microphone from the center of the cone (0) to its edge (100%)",
+   "how": "Moves the second microphone across the speaker from the center of the cone to its edge.",
+   "sound": "The center is bright, the edge darker and smoother."
   },
   {
    "index": 30,
@@ -557,8 +557,8 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "Physical cabinet: the mix of the two microphones, 0 = the first only, 100 % = the second only",
-   "how": "Blends the two microphones from the first alone (0) to the second alone (100 %). Works when Mic 2 is on.",
+   "description": "Physical cabinet: the mix of the two microphones, 0 = the first only, 100% = the second only",
+   "how": "Blends the two microphones from the first alone (0) to the second alone (100%). Works when Mic 2 is on.",
    "sound": "Move it to taste: more of the second microphone brings in its position and its distance."
   },
   {
@@ -603,8 +603,8 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "Wave and Wave 2 mixed into one cabinet, 0 = Wave only, 100 % = Wave 2 only",
-   "how": "Blends the two waves from the first alone (0) to the second alone (100 %). Works when Wave 2 is set.",
+   "description": "Wave and Wave 2 mixed into one cabinet, 0 = Wave only, 100% = Wave 2 only",
+   "how": "Blends the two waves from the first alone (0) to the second alone (100%). Works when Wave 2 is set.",
    "sound": "Slide from one recorded speaker to the other, or keep them half and half for a mixed cabinet."
   },
   {
@@ -757,8 +757,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Physical cabinet: the level of the cone's breakup peaks, 0 to 200 %; 100 % is the cabinet as modelled",
-   "how": "Scales (in dB) the peaks and dips the cone's vibration modes make in the upper mids. At 0 % the response is smooth, at 200 % the peaks are twice as high in dB.",
+   "description": "Physical cabinet: the level of the cone's breakup peaks, 0 to 200%; 100% is the cabinet as modelled",
+   "how": "Scales (in dB) the peaks and dips the cone's vibration modes make in the upper mids. At 0% the response is smooth, at 200% the peaks are twice as high in dB.",
    "sound": "More breakup is edgier and more characterful, less is smooth and plain."
   },
   {
@@ -826,7 +826,7 @@
    "a": -3.0,
    "b": -0.6,
    "unit": "V",
-   "description": "Tube preamp: the grid bias of the first stage in volts, -3.0 to -0.6; later stages keep the voicing's own ratios",
+   "description": "Tube preamp: the grid bias of the first stage in volts, −3.0 to −0.6; later stages keep the voicing's own ratios",
    "how": "Sets the grid bias of the stages. A colder bias (more negative) lets the stage clip earlier and more on one side, which makes even harmonics; a hotter bias is cleaner.",
    "sound": "Colder is rounder and more even-harmonic, hotter is cleaner and tighter."
   },

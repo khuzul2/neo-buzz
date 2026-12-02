@@ -41,7 +41,7 @@ Tremolo rate (Hz), Tremolo depth (%), Auto-pan (%), Volume (dB). New parameters 
 
 ## 6. Editor
 
-House style (NeoEditor): Model and pickup (Model, Pickup select, Mute, the pickup drawing with the flux curve and the harmonics of a hard note, Pickup, Bar and body), Hammer (Hardness, Touch, Velocity curve, Key noise), Decay and damper, Preamp (Drive, Tone), Tremolo (rate, depth, Auto-pan) and Output (Volume, meter). Mac gallery shot `662-neo-keys-editor`, dark and light, with the Bark Drive preset.
+House style (NeoEditor): Model and pickup (Model, Pickup select, Mute, the pickup drawing with the flux curve and the harmonics of a hard note, Pickup, Bar and body), Hammer (Hardness, Touch, Velocity curve, Key noise), Decay and damper, Preamp (Drive, Tone), Tremolo (rate, depth, Auto-pan) and Output (Volume, meter). Mac gallery shot `838-neo-keys-editor`, dark and light, with the Bark Drive preset.
 
 ## 7. Presets
 

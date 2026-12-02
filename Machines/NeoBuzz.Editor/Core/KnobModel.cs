@@ -6,6 +6,7 @@
 // the knob: the ends outside it in red, outside the track. People keep the whole range; agents keep to it.
 
 using System;
+using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Editor
 {
@@ -79,8 +80,12 @@ namespace NeoBuzz.Editor
             LabelLines = new[] { first, second };
             LabelWidth = Math.Max(W(first), Math.Min(W(second), MaxLabelWidth));
         }
-        /// <summary>Text of the current value (set by the owner).</summary>
-        public string ValueText { get; set; } = "";
+        string valueText = "";
+        /// <summary>
+        /// Text of the current value (set by the owner), in the house style whoever wrote it (ValueFormat.Normalize): U+2212 for
+        /// a minus, "∞", no space before % ° ×, a no-break space before another unit.
+        /// </summary>
+        public string ValueText { get => valueText; set => valueText = ValueFormat.Normalize(value ?? ""); }
         /// <summary>
         /// Where the value arc starts, as a position 0 … 1: the value 0 for −/+ parameters (ParamMapping.ArcOrigin),
         /// else 0, the range's minimum.

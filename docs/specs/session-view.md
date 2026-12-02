@@ -4,18 +4,18 @@
 |---|---|
 | Status | Draft v7 — 0.1 (#1, #2), 0.2 (#3), 0.3 (#4), 0.4 (#5), 0.4.1 (#6), 0.5 (#7), 0.5.1 (#8), 0.6 (#9), 0.6.1 (#10, #11), 0.6.2 (#12), 0.6.3 (#13), 0.7 (#14), 0.7.1 (#15), 0.7.2 (#16), 0.8a (#17), 0.8b (#18), 1.0 (#19) and 1.0.1 (#20) merged |
 | Date | 2026-10-31 |
-| Scope | An Ableton Live–style Session View (clip launcher) inside ReBuzz, delivered in usable increments from MVP to feature parity |
+| Scope | A clip-launcher DAW–style Session View (clip launcher) inside ReBuzz, delivered in usable increments from MVP to feature parity |
 | Code baseline | upstream `wasteddesign/ReBuzz` @ `af162b9` (2026-10-24) |
 
 ---
 
 ## 1. Summary
 
-Ableton's Session View is a grid: columns are tracks, rows are scenes, each cell holds a clip that loops when launched. Launches snap to a global quantization grid, each track plays one clip at a time, and launching a row (scene) launches every clip in it at once.
+A clip-launcher DAW's Session View is a grid: columns are tracks, rows are scenes, each cell holds a clip that loops when launched. Launches snap to a global quantization grid, each track plays one clip at a time, and launching a row (scene) launches every clip in it at once.
 
 ReBuzz's data model already maps onto this almost one-to-one:
 
-| Ableton | ReBuzz |
+| The reference clip-launcher DAW | ReBuzz |
 |---|---|
 | Track | A machine's **sequence** (`ISequence`) — one row in the sequence editor |
 | Clip | A **pattern** (`IPattern`) of that machine |
@@ -25,20 +25,20 @@ ReBuzz's data model already maps onto this almost one-to-one:
 | Global launch quantization | **New** (the Modern Sequence Editor has a local `ClickPlayPatternSyncToTick`) |
 | Arrangement View | The existing Sequence View |
 
-So the work is: a proper session engine in the core (the existing trigger has gaps, §3), a grid UI, and then the long tail of Ableton features, phase by phase.
+So the work is: a proper session engine in the core (the existing trigger has gaps, §3), a grid UI, and then the long tail of clip-launcher DAW features, phase by phase.
 
 Every phase below ships a version that is **complete and usable on its own** — nothing in phase N depends on phase N+1 to be worth using.
 
 ## 2. Goals and non-goals
 
 **Goals**
-- Live, loop-based composition and performance with ReBuzz machines, the way Session View works in Ableton.
+- Live, loop-based composition and performance with ReBuzz machines, the way Session View works in the reference clip-launcher DAW.
 - Works with existing songs: opening an old `.bmx/.bmxml` shows its machines and patterns in the grid right away.
 - Songs saved with a session still open in upstream ReBuzz (session data is ignored there, the song plays as before).
 - Engine changes are small, isolated and upstreamable as PRs.
 
 **Non-goals (all phases)**
-- Max for Live, Ableton's devices, Groove Pool (ReBuzz has `ReBuzzGroove`), Ableton project import.
+- Max for Live, a clip-launcher DAW's devices, Groove Pool (ReBuzz has `ReBuzzGroove`), the reference clip-launcher DAW project import.
 - macOS/Linux. ReBuzz is Windows/WPF.
 - Replacing the Sequence View. Session and Arrangement coexist, as in Live.
 
@@ -206,7 +206,7 @@ Decision: **A for 0.1–0.2, B from 0.3.** All function keys are taken (F1–F12
 | 0.7 | Session recording | Record and overdub MIDI into empty slots, fixed-length recording, capture MIDI, metronome and count-in | L |
 | 0.7.1 | Recording without its limits | Piano roll; notes to and from the Pattern View; takes growing as they record; Capture while stopped; native editor moves recorded | M |
 | 0.7.2 | Hardening before 0.8 | Fixes from a review of 0.7.1 and of the MIDI and tempo paths 0.8 builds on | S |
-| 0.8 | Control surfaces & sync | Launchpad/APC/Push-style grid control with LED feedback and session ring; Ableton Link; MIDI clock | L |
+| 0.8 | Control surfaces & sync | Pad-grid and clip-grid control with LED feedback and session ring; link sync; MIDI clock | L |
 | **1.0** | Audio clips (parity) | Audio clips in slots with warping, audio recording into slots | XL |
 
 Sizes: S ≈ <500 LOC, M ≈ 500–2,000, L ≈ 2,000–5,000, XL > 5,000.
@@ -321,7 +321,7 @@ Differences from Live: a recorded stop plays back as Buzz's `Off` (the machine's
 - *Strips* (`SessionMixer`, no DSP of its own): a track's volume and pan are the amp and pan of the machine's *main outputs*, its output connections other than sends and cue (usually the one into the master or a bus). With several main outputs, volume moves them all by the same number of dB and pan sets them all. The fader uses the Machine View's amp knob scale (and ConnectionMixer's): linear in dB from -66 dB to +12 dB. The strips poll the graph, so a change in the Machine View shows within 50 ms, and a change in the session is the connection's amp, which the Machine View reads. Fader, pan and sends: drag (Shift for fine), wheel, double-click to reset. Each strip also has M (mute), S (solo) and C (cue) for its machine, as the track header has M and S.
 - *Meters*: post-fader stereo peak of the main outputs, -60 … +6 dB, green/yellow (-12 dB)/red (0 dB), falling at ~60 dB/s. `MachineConnectionCore` measures the peak of each block on the audio thread only while a mixer is on screen (one pass over the block, no allocation, no locks); the view reads it on the render loop, throttled to one update per 25 ms (≥ 30 fps).
 - *Returns*: ⚙ → *Return tracks* turns effect machines into return columns (A, B, …) after the tracks. A send is the connection from the track's machine to the return: raising it from off connects them (one undo step in the Machine View's history); a send that would make a feedback loop is greyed. Adding or removing a return is a Session View undo step; removing one leaves its connections alone.
-- *Cue*: ⚙ → *Cue output* picks the machine the C buttons connect tracks to, at unity: an effect that plays to a second output (ReBuzzAudioOut or Polac Out set to other channels) and isn't connected to the master.
+- *Cue*: ⚙ → *Cue output* picks the machine the C buttons connect tracks to, at unity: an effect that plays to a second output (ReBuzzAudioOut or the classic host's Out set to other channels) and isn't connected to the master.
 - *Groups*: each Machine View group (`IMachineGroup`) with a member that has a track gets a column before its first member: click the header to fold the members away (saved with the song), a group slot launches the members' clips in that scene together and shows them playing, the group stop stops them, and the group strip is the group's main output machine's volume, pan and meter.
 - *Master strip* under the scene column: the master volume (the toolbar's) and ReBuzz's master VU meter.
 - Also fixed: a connection's amp ramp (4 blocks after a change) moved the wrong way within each block and jumped back at the next, a click per block while an amp changed; fader moves now ramp smoothly. And a new connection started at unity and ramped to its amp, so a send made at a low level began with a short loud burst; new connections now start at their amp.
@@ -717,16 +717,16 @@ An independent review of 0.7.1 and of the paths 0.8 builds on (MIDI in and out, 
 ### 0.8 — Control surfaces & sync
 
 **Features**
-1. Controller scripts with LED feedback and a movable **session ring** (the "red box"): Novation Launchpad (Mini/X/Pro), Akai APC40/APC mini, and Ableton Push 2 in its generic MIDI mode.
+1. Controller scripts with LED feedback and a movable **session ring** (the "red box"): three pad-grid families (mini, X and pro size), a clip-grid fader controller and a pad-and-display controller in its generic MIDI mode.
 2. Script API so new controllers can be added as small C# classes.
-3. **Ableton Link**: tempo and phase sync with Live and other Link apps on the network.
+3. **Link sync**: tempo and phase sync with Live and other Link apps on the network.
 4. MIDI clock out/in.
 
 **Notes.** Link's SDK is GPLv2 (or commercial). Linking it into ReBuzz (MIT) means distributing the result under GPL terms, or running Link in a separate helper process. Decided: a helper process.
 
-**Acceptance criteria.** Launchpad shows clip states with correct colours within one tick; two ReBuzz instances and Live stay beat-aligned via Link for 30 minutes (phase error < 1 ms).
+**Acceptance criteria.** A pad grid shows clip states with correct colours within one tick; two ReBuzz instances and Live stay beat-aligned via Link for 30 minutes (phase error < 1 ms).
 
-#### 0.8a — Sync: Ableton Link, MIDI clock in and out
+#### 0.8a — Sync: link sync, MIDI clock in and out
 
 **Design.**
 
@@ -767,7 +767,7 @@ An independent review of 0.7.1 and of the paths 0.8 builds on (MIDI in and out, 
 - Joining while playing sends the Song Position Pointer (the next 16th) and Continue; past the pointer's 16,383 16ths, Continue alone. When the beat line jumps by more than a beat (a restart elsewhere in the song), Stop, then the position and Continue from where it is. Stop goes when the transport stops.
 
 *Sync menu* (⚙ › Sync).
-- Ableton Link (with its peers), start and stop with Link peers, follow MIDI clock in, and send MIDI clock to each open MIDI output.
+- Link sync (with its peers), start and stop with Link peers, follow MIDI clock in, and send MIDI clock to each open MIDI output.
 - These settings are the user's, kept in the registry.
 - Beside the tempo, the Session View shows what is synced. Its tooltip says how far ahead of or behind the clock the session is.
 
@@ -806,11 +806,11 @@ An independent review of 0.7.1 and of the paths 0.8 builds on (MIDI in and out, 
 
 | Controller | Ports | Grid and buttons |
 |---|---|---|
-| Launchpad Mini MK3, X | "LPMiniMK3 MIDI", "LPX MIDI" (not DAW) | Programmer mode. Pads: notes 11–88. Scenes: CCs 89…19. ▲▼◀▶: 91–94. Session (95) is shift: shift with a pad stops its track, with a scene stops all. |
-| Launchpad Pro MK3 | "LPProMK3 MIDI" | As above. Shift is 90, ◀▶ are 91–92 and ▲▼ are 80 and 70. The bottom row (1–8) stops tracks; Play is 20. The left and bottom rows' numbers aren't in Novation's manual's text, so check them on hardware. |
+| Pad grid, mini and X | its own MIDI port (not the DAW port) | Programmer mode. Pads: notes 11–88. Scenes: CCs 89…19. ▲▼◀▶: 91–94. Session (95) is shift: shift with a pad stops its track, with a scene stops all. |
+| Pad grid, pro | its own MIDI port | As above. Shift is 90, ◀▶ are 91–92 and ▲▼ are 80 and 70. The bottom row (1–8) stops tracks; Play is 20. The left and bottom rows' numbers aren't in the maker's manual text, so check them on hardware. |
 | APC mini mk2 | "APC mini mk2" (not MIDIIN2) | Pads: notes 0–63. The bottom row stops tracks, or with Shift moves the ring (104–107). The right column launches scenes, or with Shift stops all. Pad lights take a channel for brightness or animation. |
-| APC40 mkII | "APC40 mkII" | Ableton Live mode (introduction SysEx). A 5 × 8 grid (notes 0–39, top row 32–39). Scenes: 82–86. Clip Stop (52) and Record Arm (48) are on the track's channel. Also Stop All, bank arrows, Shift, Play and Session Record. |
-| Push 2 | User port (MIDIIN2/MIDIOUT2) | User mode. Pads: notes 36–99. Scenes: CCs 43–36. Below the display (20–27) stops tracks; above it (102–109) arms them. Also arrows, Shift, Play, Record (Session Record) and Stop Clip (stop all). The shared palette's entries are written into its palette when it connects. |
+| Clip-grid controller | its own MIDI port | A clip-launcher DAW mode (introduction SysEx). A 5 × 8 grid (notes 0–39, top row 32–39). Scenes: 82–86. Clip Stop (52) and Record Arm (48) are on the track's channel. Also Stop All, bank arrows, Shift, Play and Session Record. |
+| Pad-and-display controller | its user port (the second MIDI in and out) | User mode. Pads: notes 36–99. Scenes: CCs 43–36. Below the display (20–27) stops tracks; above it (102–109) arms them. Also arrows, Shift, Play, Record (Session Record) and Stop Clip (stop all). The shared palette's entries are written into its palette when it connects. |
 
 **Design.**
 
@@ -820,7 +820,7 @@ An independent review of 0.7.1 and of the paths 0.8 builds on (MIDI in and out, 
 - what a MIDI message means (`Read`: a `ControlEvent`, such as Pad (x, y), Scene, TrackStop, TrackArm, StopAll, the arrows, Play, SessionRecord or Shift);
 - what its lights show for a state of the session (`Render`: a `SurfaceState` in, a `LedFrame` of messages out).
 
-`PaletteScript` covers controllers that take a palette colour as velocity, with a channel for still, pulsing or blinking. `ControllerPalette` holds the palette Novation and Akai share: greys, then families of four (light, full, dim, dark) round the colour wheel from red at 4. Clip colours go to the nearest family.
+`PaletteScript` covers controllers that take a palette colour as velocity, with a channel for still, pulsing or blinking. `ControllerPalette` holds the palette two makers share: greys, then families of four (light, full, dim, dark) round the colour wheel from red at 4. Clip colours go to the nearest family.
 
 *The manager* (`SessionControllers`).
 - It finds controllers by matching every script against the MIDI port names. It opens a controller's ports itself, with NAudio, apart from ReBuzz's MIDI settings.
@@ -866,8 +866,8 @@ public sealed class MyPadsScript : ControllerScript
 **Tests.**
 - `ReBuzz.SessionTests/ControllerTests.cs` (8): the palette; only changed lights sent; ports matched; each built-in script's messages for its grid, buttons, lights and SysEx, against the published protocols.
 - `ReBuzzTests/SessionControllerTests.cs` (4), through a fake port:
-  - a Launchpad launching the clips in its ring, its lights following (waiting, playing), the ring moving down, and shift stopping a track;
-  - an APC40 arming a track and recording into an armed empty slot;
+  - a pad grid launching the clips in its ring, its lights following (waiting, playing), the ring moving down, and shift stopping a track;
+  - a clip-grid controller arming a track and recording into an armed empty slot;
   - pads outside the session doing nothing, and a release going where its press went;
   - scripts picking their ports among many.
 
@@ -988,7 +988,7 @@ public sealed class MyPadsScript : ControllerScript
 
 ## 6. Parity matrix
 
-| Ableton Session View feature | Phase | Status |
+| The reference clip-launcher DAW Session View feature | Phase | Status |
 |---|---|---|
 | Clip grid, scenes, clip/scene launch | 0.1 | ✅ |
 | Global launch quantization | 0.1 | ✅ |
@@ -1009,7 +1009,7 @@ public sealed class MyPadsScript : ControllerScript
 | Session record, overdub, fixed length, Capture MIDI | 0.7 | ✅ |
 | Metronome, count-in | 0.7 | ✅ |
 | Controller grid with session ring | 0.8 | ✅ |
-| Ableton Link | 0.8 | ✅ |
+| Link sync | 0.8 | ✅ |
 | Audio clips, warping, audio recording | 1.0 | ✅ |
 | Warp markers, tempo detection, clip gain and transpose | 1.0 | ✅ |
 | Resampling (consolidating a performance to audio) | 1.0 | ✅ |

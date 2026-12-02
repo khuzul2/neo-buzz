@@ -49,6 +49,8 @@ namespace NeoBuzz.Editor
         public NeoColor KnobTop, KnobBottom;
         /// <summary>Partner traces: sky, amber.</summary>
         public NeoColor PartnerSky, PartnerAmber;
+        /// <summary>A second curve and its legend drawn over a picture (a delay's, a shift's): 4.5:1 or more on every surface (UX7, BP-15).</summary>
+        public NeoColor Overlay;
         /// <summary>One per <see cref="MachineCategory"/>, in its order.</summary>
         public NeoColor[] Identity;
         /// <summary>Graph series: sky, amber, teal, pink, lime, violet, salmon, orchid.</summary>
@@ -62,7 +64,7 @@ namespace NeoBuzz.Editor
                 SurfaceBase, SurfaceView, SurfacePanel, SurfaceControl, SurfaceBorder, GridLine, ControlTrack,
                 TextPrimary, TextSecondary, TextPlaceholder, TextDisabled, Accent, SelectionFill,
                 Play, Record, Override, Warning, MeterNormal, MeterHot,
-                Link, ErrorText, SevereBack, NoticeBack, BannerBack, Diverged, KnobTop, KnobBottom, PartnerSky, PartnerAmber,
+                Link, ErrorText, SevereBack, NoticeBack, BannerBack, Diverged, KnobTop, KnobBottom, PartnerSky, PartnerAmber, Overlay,
             };
             list.AddRange(Identity);
             list.AddRange(Series);
@@ -77,7 +79,7 @@ namespace NeoBuzz.Editor
                 "SurfaceBase", "SurfaceView", "SurfacePanel", "SurfaceControl", "SurfaceBorder", "GridLine", "ControlTrack",
                 "TextPrimary", "TextSecondary", "TextPlaceholder", "TextDisabled", "Accent", "SelectionFill",
                 "Play", "Record", "Override", "Warning", "MeterNormal", "MeterHot",
-                "Link", "ErrorText", "SevereBack", "NoticeBack", "BannerBack", "Diverged", "KnobTop", "KnobBottom", "PartnerSky", "PartnerAmber",
+                "Link", "ErrorText", "SevereBack", "NoticeBack", "BannerBack", "Diverged", "KnobTop", "KnobBottom", "PartnerSky", "PartnerAmber", "Overlay",
             };
             foreach (var c in System.Enum.GetNames(typeof(MachineCategory))) names.Add("Identity." + c);
             for (int i = 0; i < 8; i++) names.Add("Series." + i);
@@ -102,7 +104,7 @@ namespace NeoBuzz.Editor
             MeterNormal = Rgb(0x7BE495), MeterHot = Rgb(0xFFC43D),
             Link = Rgb(0x6CB4FF), ErrorText = Rgb(0xFF7A70), SevereBack = Rgb(0x4A1F22), NoticeBack = Rgb(0x3D3320), BannerBack = Rgb(0x233A55), Diverged = Rgb(0xC03030),
             KnobTop = Rgb(0x34343A), KnobBottom = Rgb(0x242429),   // one step from the panel, so a value names one token
-            PartnerSky = Rgb(0x7EC8FF), PartnerAmber = Rgb(0xEDB235),
+            PartnerSky = Rgb(0x7EC8FF), PartnerAmber = Rgb(0xEDB235), Overlay = Rgb(0xF2A65A),
             Identity = new[]
             {
                 Rgb(0xF34C82),      // Synth: pink
@@ -124,14 +126,14 @@ namespace NeoBuzz.Editor
             Name = "Light",
             // never pure white or black: those stay what they are in both themes (text on a colour, Resolve)
             SurfaceBase = Rgb(0xE8E8ED), SurfaceView = Rgb(0xF4F4F7), SurfacePanel = Rgb(0xFCFCFD), SurfaceControl = Rgb(0xE4E4EA), SurfaceBorder = Rgb(0xC8C8D1),
-            GridLine = Rgb(0xDCDCE3), ControlTrack = Rgb(0x8A8A97),
+            GridLine = Rgb(0xDCDCE3), ControlTrack = Rgb(0x7F7F8C),
             TextPrimary = Rgb(0x1B1B20), TextSecondary = Rgb(0x505059), TextPlaceholder = Rgb(0x626270), TextDisabled = Rgb(0x8E8E99),
             Accent = Rgb(0x0064C7), SelectionFill = Rgb(0x2B6CC4),
             Play = Rgb(0x008A20), Record = Rgb(0xCE0018), Override = Rgb(0xA84700), Warning = Rgb(0x7F6000),
             MeterNormal = Rgb(0x0A8F77), MeterHot = Rgb(0xAB7C00),
             Link = Rgb(0x0A58B8), ErrorText = Rgb(0xB3261E), SevereBack = Rgb(0xFBE3E1), NoticeBack = Rgb(0xFFF1CC), BannerBack = Rgb(0xDCE9FB), Diverged = Rgb(0xB02828),
             KnobTop = Rgb(0xFBFBFD), KnobBottom = Rgb(0xE0E0E8),
-            PartnerSky = Rgb(0x1C86C4), PartnerAmber = Rgb(0x895F00),
+            PartnerSky = Rgb(0x1C86C4), PartnerAmber = Rgb(0x895F00), Overlay = Rgb(0x8A4B08),
             Identity = new[]
             {
                 Rgb(0xCD004D),      // Synth
@@ -211,6 +213,14 @@ namespace NeoBuzz.Editor
         public static NeoColor Queued => set.Play;
         /// <summary>A warning (dropouts, a machine guard off).</summary>
         public static NeoColor Warning => set.Warning;
+        /// <summary>A second curve and its legend over a picture: 4.5:1 or more on the base, view and panel in both themes.</summary>
+        public static NeoColor Overlay => set.Overlay;
+
+        /// <summary>
+        /// The opacity of a control that doesn't apply now (a knob of the other mode, a section that is off): its label and its value
+        /// alike stay at 3:1 or more on the view in both themes (B-060: at 0.38 the value was 2.02:1 in dark and 1.84:1 in light).
+        /// </summary>
+        public const double DimmedOpacity = 0.7;
         /// <summary>An error, a problem the user must fix.</summary>
         public static NeoColor Error => set.Record;
 

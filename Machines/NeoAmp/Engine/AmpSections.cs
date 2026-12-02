@@ -430,18 +430,18 @@ namespace NeoBuzz.Amp
         /// <summary>The same the other way: the Tube preamp's volts divided by this are the Simple power stage's input (the Classic amp's units); per voicing.</summary>
         public static readonly double[] SimpleVolts = { 19.6946, 6.9076, 41.5962, 62.0003, 85.1791, 82.7019, 49.4108, 71.3056 };
 
-        // 8 voicings x 8 mixes, dB (NeoAmpLabD.Calibrate, integrated loudness BS.1770-4 on each factory preset's own source): a mix one section from Classic (Shaped, Simple, Designed)
-        // is as loud as Classic, one section from Circuit (Tube, Push-pull, Physical) as Circuit; Classic and Circuit themselves are untouched (0 dB: they are bit-identical to before).
+        // 8 voicings x 8 mixes, dB (NeoAmpLabD.CalibrateOnThePackSources): every mix of a voicing is as loud as its all-Classic mix (Shaped, Simple, Designed, 0 dB, which renders
+        // what the main branch renders), by BS.1770-4 integrated loudness of the factory preset on its pack source (a real guitar excerpt, or the bass line).
         public static readonly double[] Table =
         {
-            0.00, 0.00, -6.34, -0.59, -0.60, 6.45, -0.83, 0.00,
-            0.00, 0.00, 1.81, 0.47, -1.32, -2.08, -0.02, 0.00,
-            0.00, 0.00, 0.72, -1.51, 1.90, -0.68, 0.33, 0.00,
-            0.00, 0.00, -1.14, -3.23, 3.00, 1.01, 0.05, 0.00,
-            0.00, 0.00, -2.93, -3.02, 2.89, 2.91, 0.15, 0.00,
-            0.00, 0.00, -0.08, -3.71, 3.87, 0.23, 0.51, 0.00,
-            0.00, 0.00, 0.32, -0.06, -0.14, 0.31, -0.77, 0.00,
-            0.00, 0.00, 4.48, -3.13, 3.29, -5.05, 0.35, 0.00,
+            0.00, 3.87, -1.34, 2.83, -3.32, 1.11, -4.93, -0.13,
+            0.00, -4.35, 3.25, 2.96, 0.02, -4.09, 3.21, 3.00,
+            0.00, -0.53, 4.57, 3.75, -2.89, -3.45, 1.35, 0.51,
+            0.00, 0.77, 1.17, 2.98, -2.66, -1.87, -0.55, 0.40,
+            0.00, 0.05, -2.13, -0.11, -0.03, -0.25, -0.74, 0.52,
+            0.00, -2.03, -1.60, -2.11, 1.79, -0.46, 0.82, 0.71,
+            0.00, 0.03, 0.17, 0.24, -0.26, 0.69, -0.53, 0.23,
+            0.00, 0.12, 4.38, 4.45, 3.30, 2.69, 7.86, 7.59,
         };
     }
 }

@@ -37,7 +37,7 @@ namespace NeoBuzz.Amp
             int voicing = b.TryGetValue("Voicing", out int vc) ? vc : 3;
             int cab = b.TryGetValue("Cabinet", out int cb) ? cb : 3;
             int one = engine == 1 ? 1 : 0;
-            b["Preamp"] = one; b["PowerAmp"] = one; b["CabModel"] = one;
+            b["Preamp"] = one; b["PowerAmp"] = one; b["CabModel"] = one; b["EngineKind"] = 0;   // read once: the sections above are the state now
             SpeakerOwn.Apply(cab, (p, v) => b[Params.Table[p].Id] = v);
             TubeOwn.Apply(voicing, (p, v) => b[Params.Table[p].Id] = v);
         }
