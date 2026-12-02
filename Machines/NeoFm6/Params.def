@@ -169,7 +169,7 @@ O1L3      "Op1 level 3"  0 99   99   int 0                           | Envelope 
 O1L4      "Op1 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 1 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O1Break   "Op1 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O1Break   "Op1 break"    0 99   39   int 21 note                         | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 1 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O1LDepth  "Op1 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -240,7 +240,7 @@ O2L3      "Op2 level 3"  0 99   99   int 0                           | Envelope 
 O2L4      "Op2 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 2 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O2Break   "Op2 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O2Break   "Op2 break"    0 99   39   int 21 note                         | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 2 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O2LDepth  "Op2 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -311,7 +311,7 @@ O3L3      "Op3 level 3"  0 99   99   int 0                           | Envelope 
 O3L4      "Op3 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 3 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O3Break   "Op3 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O3Break   "Op3 break"    0 99   39   int 21 note                         | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 3 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O3LDepth  "Op3 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -382,7 +382,7 @@ O4L3      "Op4 level 3"  0 99   99   int 0                           | Envelope 
 O4L4      "Op4 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 4 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O4Break   "Op4 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O4Break   "Op4 break"    0 99   39   int 21 note                         | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 4 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O4LDepth  "Op4 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -453,7 +453,7 @@ O5L3      "Op5 level 3"  0 99   99   int 0                           | Envelope 
 O5L4      "Op5 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 5 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O5Break   "Op5 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O5Break   "Op5 break"    0 99   39   int 21 note                         | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 5 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O5LDepth  "Op5 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -524,7 +524,7 @@ O6L3      "Op6 level 3"  0 99   99   int 0                           | Envelope 
 O6L4      "Op6 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 6 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O6Break   "Op6 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O6Break   "Op6 break"    0 99   39   int 21 note                         | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 6 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O6LDepth  "Op6 L depth"  0 99   0    int 0                           | Level scaling below the break point

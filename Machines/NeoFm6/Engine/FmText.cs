@@ -10,11 +10,10 @@ namespace NeoBuzz.Fm6
 {
     internal static class FmText
     {
-        static readonly string[] NoteNames = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
         static readonly CultureInfo C = CultureInfo.InvariantCulture;
 
-        /// <summary>A MIDI note's name, C4 = 60.</summary>
-        public static string Note(int midi) => NoteNames[((midi % 12) + 12) % 12] + (midi / 12 - 1).ToString(C);
+        /// <summary>A MIDI note's name as the app names notes (the studio sets NoteText.Source).</summary>
+        public static string Note(int midi) => NoteText.Name(midi);
 
         /// <summary>Operator frequency as the editor shows it: "×1.41" or "440 Hz".</summary>
         public static string Frequency(bool isFixed, int coarse, int fine, int detune)

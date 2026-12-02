@@ -25,10 +25,10 @@ namespace NeoBuzz.Harmony
         [ParameterDecl(Name = "Range", Description = "Low latency: voices above 100 Hz, 10 ms, for singing through it. Quality: voices down to 70 Hz, 28 ms. The latency is reported to the app", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Range { get => Values[P.Range]; set => Values.Set(P.Range, value); }
 
-        [ParameterDecl(Name = "Lowest note", Description = "The lowest sung note the tracker accepts (MIDI number; 45 is A2). Notes below count as unvoiced", MinValue = 24, MaxValue = 84, DefValue = 45)]
+        [ParameterDecl(Name = "Lowest note", Description = "The lowest sung note the tracker accepts. Notes below count as unvoiced", MinValue = 24, MaxValue = 84, DefValue = 45)]
         public int LowNote { get => Values[P.LowNote]; set => Values.Set(P.LowNote, value); }
 
-        [ParameterDecl(Name = "Highest note", Description = "The highest sung note the tracker accepts (MIDI number; 84 is C6). Notes above count as unvoiced", MinValue = 48, MaxValue = 96, DefValue = 84)]
+        [ParameterDecl(Name = "Highest note", Description = "The highest sung note the tracker accepts. Notes above count as unvoiced", MinValue = 48, MaxValue = 96, DefValue = 84)]
         public int HighNote { get => Values[P.HighNote]; set => Values.Set(P.HighNote, value); }
 
         [ParameterDecl(Name = "Glide", Description = "How long a voice takes to move to its new note (0 ms: at once)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
