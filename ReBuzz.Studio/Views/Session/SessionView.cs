@@ -190,18 +190,18 @@ namespace ReBuzz.Studio.Views.Session
             var left = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 4, 6, 4) };
             stopAllButton = new FlatButton("■  Stop all", () => session.StopAll(), "Stop every clip at the next launch point");
             left.Children.Add(stopAllButton);
-            overdubButton = new FlatButton("◉  Overdub", ToggleSessionRecord,
+            overdubButton = new FlatButton("◉ Overdub", ToggleSessionRecord,
                 "Session record: tracks armed with ● in their header record what you play into their clips.\n" +
                 "A track playing a clip overdubs it; a track playing none records a new take into its first empty slot\n" +
                 "from the selected scene. Off ends every recording. Each pass is one undo step.\n" +
                 "An armed track's empty slots also have their own ● to record a take there.");
             left.Children.Add(overdubButton);
-            captureButton = new FlatButton("⤓  Capture", Capture,
+            captureButton = new FlatButton("⤓ Capture", Capture,
                 "Capture MIDI: what you played lately on armed tracks, recording or not, becomes a clip\n" +
                 "in their first empty slot from the selected scene, from the bar line before the first note\n" +
                 "(1, 2, 4 or 8 bars), and plays on at once in phase.");
             left.Children.Add(captureButton);
-            backButton = new FlatButton("Back to arrangement", () => session.BackToArrangement(), "Lit while the session has taken over tracks: gives every track back to the arrangement");
+            backButton = new FlatButton("To arrangement", () => session.BackToArrangement(), "Back to arrangement. Lit while the session has taken over tracks: gives every track back to the arrangement");
             left.Children.Add(backButton);
             // UX16 (A-026): named for what it does (the "Launch" beside the combo was the quantization: one word, two things).
             undoLaunchButton = new FlatButton("Undo launch", UndoLaunch, "");
@@ -212,7 +212,7 @@ namespace ReBuzz.Studio.Views.Session
             left.Children.Add(followButton);
             quantizeBox = new ComboBox
             {
-                Width = 96,
+                Width = 88,
                 Margin = new Thickness(0, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 FontSize = 12,
@@ -253,8 +253,8 @@ namespace ReBuzz.Studio.Views.Session
 
             // Fork (ux-overhaul.md P4a): a wrap panel, so the group that dropped under the left one wraps too in a view narrower than it (640 pt window).
             var right = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 4, 6, 4), VerticalAlignment = VerticalAlignment.Top };
-            undoButton = new FlatButton("↶", () => layout.Undo(), $"Undo the last edit ({Shell.Commands.KeyText.Of("Cmd+Z")})") { Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 2, 0) };
-            redoButton = new FlatButton("↷", () => layout.Redo(), $"Redo the last edit ({Shell.Commands.KeyText.Of(OperatingSystem.IsMacOS() ? "Shift+Cmd+Z" : "Cmd+Y")})") { Padding = new Thickness(8, 3, 8, 3) };
+            undoButton = new FlatButton("↶", () => layout.Undo(), $"Undo the last edit ({Shell.Commands.KeyText.Of("Cmd+Z")})") { Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 2, 0) };
+            redoButton = new FlatButton("↷", () => layout.Redo(), $"Redo the last edit ({Shell.Commands.KeyText.Of(OperatingSystem.IsMacOS() ? "Shift+Cmd+Z" : "Cmd+Y")})") { Padding = new Thickness(6, 3, 6, 3) };
             // Fork (ux-overhaul.md §3.2): the ↶ ↷ glyphs at 16 pt (they drew about 6 pt tall, gallery mac-012).
             Avalonia.Controls.Documents.TextElement.SetFontSize(undoButton, 16);
             Avalonia.Controls.Documents.TextElement.SetFontSize(redoButton, 16);
@@ -485,7 +485,7 @@ namespace ReBuzz.Studio.Views.Session
         {
             FlatButton button = null;
             button = new FlatButton(label, () => (session as SessionCore)?.Nudge(direction), "")
-            { Padding = new Thickness(7, 3, 7, 3), Margin = new Thickness(0, 0, 2, 0) };
+            { Padding = new Thickness(5, 3, 5, 3), Margin = new Thickness(0, 0, 2, 0) };
             button.AddHandler(PointerPressedEvent, (s, e) =>
             {
                 if (e.GetCurrentPoint(button).Properties.IsLeftButtonPressed) e.Pointer.Capture(button);

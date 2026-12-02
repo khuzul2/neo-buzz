@@ -368,6 +368,11 @@ namespace ReBuzz.Studio.Tests
             rig.Layout.Ensure();
             var view = rig.Show(1440, 800);
             Assert.That(view.TopBar.Bounds.Height, Is.LessThan(44), "one toolbar row at 1440 pt");
+            rig.Window.Width = 1112;      // the Session beside the inspector in a 1440 pt window (the Mac gallery)
+            rig.Settle();
+            Assert.That(view.TopBar.Bounds.Height, Is.LessThan(44), "and at 1112 pt");
+            rig.Window.Width = 1440;
+            rig.Settle();
             var words = view.TopBar.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
             Assert.That(words, Does.Contain("Quantize"), "the combo is labelled for what it sets");
             Assert.That(words, Does.Not.Contain("Launch"), "the word Launch is not both the combo's label and a button's");
