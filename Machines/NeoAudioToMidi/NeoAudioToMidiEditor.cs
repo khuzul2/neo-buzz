@@ -143,7 +143,7 @@ namespace NeoBuzz.AudioToMidi
                 int pc = n % 12;
                 bool inScale = (mask & (1 << pc)) != 0;
                 if (inScale && mask != 0xFFF) g.Rect(new NeoRect(r.X, y, r.Width, rowH), BlackKey[pc] ? NeoColor.FromArgb(0x30, 0xE0, 0xA8, 0x3C) : NeoColor.FromArgb(0x1C, 0xE0, 0xA8, 0x3C), NeoStroke.None);
-                if (pc == 0) { g.Line(r.X, y + rowH, r.Right, y + rowH, new NeoStroke(Palette.Grid, 1, false)); g.Text("C" + (n / 12 - 1), r.X + 3, y + rowH - 10, 8, Palette.DimText); }
+                if (pc == 0) { g.Line(r.X, y + rowH, r.Right, y + rowH, new NeoStroke(Palette.Grid, 1, false)); g.Text(NoteText.Name(n), r.X + 3, y + rowH - 10, 8, Palette.DimText); }
             }
             // The input's pitch (a line) ...
             var path = new NeoPath();
@@ -175,7 +175,7 @@ namespace NeoBuzz.AudioToMidi
                     if (y < r.Y - rowH || y > r.Bottom) continue;
                     g.Rect(new NeoRect(x0, y + 1, Math.Max(2, x1 - x0), Math.Max(2, rowH - 2)), NeoColor.FromArgb(0xB0, 0x5A, 0xC8, 0xB8), NeoStroke.None, 1);
                 }
-                if (m.Sounding) g.Text(Scales.NoteNames[((m.CurrentNote % 12) + 12) % 12], r.Right - 4, r.Y + 3, 12, Palette.Text, true, NeoAlign.Right);
+                if (m.Sounding) g.Text(NoteText.Name(m.CurrentNote), r.Right - 4, r.Y + 3, 12, Palette.Text, true, NeoAlign.Right);
             }
             g.Text("line: input pitch   bars: notes sent", r.Right - 4, r.Bottom - 12, 8, Palette.DimText, false, NeoAlign.Right);
         }
