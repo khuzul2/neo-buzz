@@ -38,6 +38,7 @@ namespace ReBuzz.Studio.Views.Detail
         readonly ReBuzzCore core;
         readonly ScrollViewer scroll;
         readonly TextBlock summary, message;
+        readonly RollToolbar toolbar = new RollToolbar();
         readonly ComboBox gridBox;
         readonly Panel body;
         readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(80) };
@@ -80,49 +81,48 @@ namespace ReBuzz.Studio.Views.Detail
             Background = StudioTokens.SurfaceViewBrush;
             AutomationProperties.SetName(this, songOnly ? "Arrangement piano roll" : "Piano roll");
 
-            gridBox = new ComboBox { Width = 120, Margin = new Thickness(0, 0, 8, 0), FontSize = StudioTokens.FontBody };
+            gridBox = new ComboBox { FontSize = StudioTokens.FontBody };
             AutomationProperties.SetName(gridBox, "Grid");
             foreach (var label in GridLabels) gridBox.Items.Add(label);
+            RollToolbar.FitWidth(gridBox);
             gridBox.SelectedIndex = 0;
             gridBox.SelectionChanged += (s, e) => { ApplyGrid(); roll?.Focus(); };
 
-            summary = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(8, 0, 0, 0), FontSize = StudioTokens.FontBody };
+            // UX19: the status text sits right-aligned in the ruler's row, over the ruler (it takes no hits), not in the toolbar.
+            summary = new TextBlock
+            {
+                VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, IsHitTestVisible = false,
+                Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(6, 1), FontSize = StudioTokens.FontBody,
+                Background = StudioTokens.SurfaceViewBrush, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
+            };
             AutomationProperties.SetName(summary, "Piano roll summary");
             string mod = Views.Session.SessionView.ModName;
-            var tools = new WrapPanel { Margin = new Thickness(8, 4, 8, 4) };
-            tools.Children.Add(gridBox);
-            tools.Children.Add(Tool("Quantize", "Quantize the selected notes (or all) to the grid (Q)", () => roll?.Quantize()));
-            slideButton = Tool("Slide", "Slide: the selected notes glide into their pitch from the note before (L). Neo Poly glides at its Slide time, whatever its Slide mode but Never; other machines play them as plain notes", () => roll?.ToggleSlide());
-            tools.Children.Add(slideButton);
-            tools.Children.Add(Tool("Vel −", $"Softer ({mod}+Down)", () => roll?.ChangeVelocity(-8)));
-            tools.Children.Add(Tool("Vel +", $"Louder ({mod}+Up)", () => roll?.ChangeVelocity(8)));
-            tools.Children.Add(Tool("Delete", "Delete the selected notes (Delete)", () => roll?.DeleteSelected()));
-            followBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Follow", IsChecked = true, Margin = new Thickness(0, 0, 6, 0) });
+            var tools = toolbar;
+            // UX19: one fixed row: Grid, Snap, Quantize, Key and scale, Fold, Ghosts, the lane chooser; the rest under the overflow.
+            slideButton = Tool("Slide", "Slide: the selected notes glide into their pitch from the note before (L). Neo Poly glides at its Slide time, whatever its Slide mode but Never; other machines play them as plain notes", () => roll?.ToggleSlide(), closeAfter: true);
+            followBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Follow", IsChecked = true });
             ToolTip.SetTip(followBox, "Scroll with the playhead while the clip plays");
             Avalonia.Automation.AutomationProperties.SetName(followBox, "Follow playhead");
-            tools.Children.Add(followBox);
-            tools.Children.Add(Tool("−", $"Zoom out ({mod}+wheel)", () => Zoom(0.8)));
-            tools.Children.Add(Tool("+", $"Zoom in ({mod}+wheel)", () => Zoom(1.25)));
-            tools.Children.Add(summary);
 
             // Fork (AR2): the second row, the roll's help for the notes: key and scale, fold, step input, ghosts, the lane under the roll.
-            keyBox = Combo("Key", 96, "Key: off", "Key: C", "Key: C#", "Key: D", "Key: D#", "Key: E", "Key: F", "Key: F#", "Key: G", "Key: G#", "Key: A", "Key: A#", "Key: B");
-            scaleBox = Combo("Scale", 150, Scale.All.Select(sc => sc.Name).ToArray());
+            keyBox = Combo("Key", "Key: off", "Key: C", "Key: C#", "Key: D", "Key: D#", "Key: E", "Key: F", "Key: F#", "Key: G", "Key: G#", "Key: A", "Key: A#", "Key: B");
+            scaleBox = Combo("Scale", Scale.All.Select(sc => sc.Name).ToArray());
             scaleBox.SelectedIndex = 0;
-            foldBox = Combo("Fold", 130, "Fold: off", "Fold: used", "Fold: scale");
+            foldBox = Combo("Fold", "Fold: off", "Fold: used", "Fold: scale");
             // Fork (daw-modes.md §8.9, NM1): Fold: playable (the keys that make a sound on this machine); disabled while the machine reports none.
             playableItem = new ComboBoxItem { Content = "Fold: playable", IsEnabled = false };
             foldBox.Items.Add(playableItem);
+            RollToolbar.FitWidth(foldBox);
             UpdatePlayable();
-            snapBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Snap to scale", Margin = new Thickness(0, 0, 6, 0) });
-            ToolTip.SetTip(snapBox, "New notes and moved ones land on the scale's pitches (needs a key)");
+            snapBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Snap" });
+            ToolTip.SetTip(snapBox, "Snap to scale: new notes and moved ones land on the scale's pitches (needs a key)");
             AutomationProperties.SetName(snapBox, "Snap to scale");
-            stepBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Step", Margin = new Thickness(0, 0, 6, 0) });
+            stepBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Step" });
             ToolTip.SetTip(stepBox, "Step input: the piano keys (Z S X D C…) write notes at the cursor and step on by the grid; hold keys for a chord, Right (or Space) rests, Left (or Backspace) steps back, * and / change the octave");
             AutomationProperties.SetName(stepBox, "Step input");
-            ghostBox = Combo("Ghosts", 130, "Ghosts: off", "Ghosts: this track", "Ghosts: all tracks");
+            ghostBox = Combo("Ghosts", "Ghosts: off", "Ghosts: this track", "Ghosts: all tracks");
             ghostBox.SelectedIndex = songOnly ? 1 : 0;
-            lowerBox = Combo("Lane under the roll", 150, "Velocity");
+            lowerBox = Combo("Lane under the roll", "Velocity");
             keyBox.SelectionChanged += (s, e) => ApplyScale();
             scaleBox.SelectionChanged += (s, e) => ApplyScale();
             foldBox.SelectionChanged += (s, e) => ApplyScale();
@@ -130,18 +130,27 @@ namespace ReBuzz.Studio.Views.Detail
             stepBox.IsCheckedChanged += (s, e) => { if (roll != null) roll.StepInput = stepBox.IsChecked == true; roll?.Focus(); };
             ghostBox.SelectionChanged += (s, e) => { RefreshGhosts(force: true); roll?.Focus(); };
             lowerBox.SelectionChanged += (s, e) => { if (!settingLower) ChooseLower(); roll?.Focus(); };
-            tools.Children.Add(keyBox);
-            tools.Children.Add(scaleBox);
-            tools.Children.Add(foldBox);
-            tools.Children.Add(snapBox);
-            tools.Children.Add(stepBox);
-            tools.Children.Add(ghostBox);
-            tools.Children.Add(lowerBox);
-            colourBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Colour: by sample", IsChecked = true, IsVisible = false, Margin = new Thickness(0, 0, 6, 0) });
+            tools.Add(gridBox);
+            tools.Add(snapBox);
+            tools.Add(Tool("Quantize", "Quantize the selected notes (or all) to the grid (Q)", () => roll?.Quantize()));
+            tools.Add(keyBox);
+            tools.Add(scaleBox);
+            tools.Add(foldBox);
+            tools.Add(ghostBox);
+            tools.Add(lowerBox);
+            tools.AddMore(slideButton);
+            tools.AddMore(Tool("Vel −", $"Softer ({mod}+Down)", () => roll?.ChangeVelocity(-8)));
+            tools.AddMore(Tool("Vel +", $"Louder ({mod}+Up)", () => roll?.ChangeVelocity(8)));
+            tools.AddMore(Tool("Delete", "Delete the selected notes (Delete)", () => roll?.DeleteSelected(), closeAfter: true));
+            tools.AddMore(followBox);
+            tools.AddMore(Tool("−", $"Zoom out ({mod}+wheel)", () => Zoom(0.8)));
+            tools.AddMore(Tool("+", $"Zoom in ({mod}+wheel)", () => Zoom(1.25)));
+            tools.AddMore(stepBox);
+            colourBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Colour: by sample", IsChecked = true, IsVisible = false });
             ToolTip.SetTip(colourBox, "Colour every note by its sample, so a re-sequenced break reads at a glance");
             AutomationProperties.SetName(colourBox, "Colour by sample");
             colourBox.IsCheckedChanged += (s, e) => { if (sampleContext != null) sampleContext.ColourBySample = colourBox.IsChecked == true; roll?.InvalidateVisual(); roll?.Focus(); };
-            tools.Children.Add(colourBox);
+            tools.AddMore(colourBox);
             SetDock(tools, Dock.Top);
             Children.Add(tools);
 
@@ -179,6 +188,8 @@ namespace ReBuzz.Studio.Views.Detail
             rollGrid.RowDefinitions.Add(new RowDefinition(GridLength.Star));
             rollGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             Grid.SetRow(body, 1);
+            // UX19 (A-007): the Arrangement's panel keeps a note grid of at least 120 pt.
+            if (songOnly) rollGrid.RowDefinitions[1].MinHeight = MinGridHeight;
             rollGrid.Children.Add(body);
             {
                 // Fork (daw-modes.md EV1; FU2b: the Arrangement's panel too): under the roll (and its velocity or controller lane), the clip's envelopes on the roll's time axis.
@@ -200,23 +211,27 @@ namespace ReBuzz.Studio.Views.Detail
             DetachedFromVisualTree += (s, e) => { timer.Stop(); playTimer.Stop(); BuzzGUI.Common.NoteNames.Changed -= names; };
         }
 
+        /// <summary>The least height of the note grid in the Arrangement's roll panel.</summary>
+        public const double MinGridHeight = 120;
+
         static readonly string[] GridLabels = { "Grid: row", "Grid: beat", "Grid: bar", "Grid: off" };
 
-        ComboBox Combo(string name, double width, params string[] items)
+        ComboBox Combo(string name, params string[] items)
         {
-            var box = new ComboBox { Width = width, Margin = new Thickness(0, 0, 8, 0), FontSize = StudioTokens.FontBody };
+            var box = new ComboBox { FontSize = StudioTokens.FontBody };
             AutomationProperties.SetName(box, name);
             foreach (var item in items) box.Items.Add(item);
             box.SelectedIndex = 0;
+            RollToolbar.FitWidth(box);
             return box;
         }
 
-        Button Tool(string label, string tip, Action action)
+        Button Tool(string label, string tip, Action action, bool closeAfter = false)
         {
-            var b = StudioButtons.KeepFocus(new Button { Content = label, Margin = new Thickness(0, 0, 6, 0) });
+            var b = StudioButtons.KeepFocus(new Button { Content = label });
             ToolTip.SetTip(b, tip);
             AutomationProperties.SetName(b, label == "−" ? "Zoom out" : label == "+" ? "Zoom in" : label);
-            b.Click += (s, e) => { action(); roll?.Focus(); };
+            b.Click += (s, e) => { action(); if (closeAfter) toolbar.CloseOverflow(); roll?.Focus(); };
             return b;
         }
 
@@ -229,6 +244,25 @@ namespace ReBuzz.Studio.Views.Detail
         public IClip Clip => clip;
 
         public ScrollViewer Scroll => scroll;
+
+        /// <summary>Scrolls the grid so the clip's notes are in view (UX19: the Arrangement's panel does it again once it has its size).</summary>
+        public void ScrollToNotes()
+        {
+            if (roll == null || scroll.Viewport.Height <= 0) return;
+            scroll.Offset = new Vector(scroll.Offset.X, Math.Max(0, roll.FocusOffset(scroll.Viewport.Height)));
+        }
+
+        /// <summary>The height the roll needs to show everything and still keep its note grid at MinGridHeight: toolbar, ruler, lanes (each row's tallest), envelopes.</summary>
+        public double NeededHeight()
+        {
+            double need = toolbar.Bounds.Height + MinGridHeight;
+            foreach (var group in rollGrid.Children.OfType<Control>().Where(c => c.IsVisible && Grid.GetRow(c) != 1).GroupBy(c => Grid.GetRow(c)))
+                need += group.Max(c => c.DesiredSize.Height);
+            return need;
+        }
+
+        /// <summary>The one-row toolbar (tests, hosts).</summary>
+        internal RollToolbar Toolbar => toolbar;
 
         public ComboBox GridBox => gridBox;
 
@@ -285,7 +319,7 @@ namespace ReBuzz.Studio.Views.Detail
             ApplyGrid();
             UpdateSummary();
             seen = Signature();
-            scroll.Offset = new Vector(0, Math.Max(0, roll.FocusOffset()));
+            scroll.Offset = new Vector(0, Math.Max(0, roll.FocusOffset(scroll.Viewport.Height > 0 ? scroll.Viewport.Height : 320)));
             UpdateViewport();
             RefreshGhosts(force: true);
             ShowEnvelopes();
@@ -411,6 +445,7 @@ namespace ReBuzz.Studio.Views.Detail
             int at = lowerController == SampleLaneId ? (sampleContext != null ? 1 : 0) : lowerController < 0 ? 0 : lowerIds.IndexOf(lowerController) + first;
             if (lowerController >= 0 && !lowerIds.Contains(lowerController)) at = 0;
             lowerBox.SelectedIndex = at > 0 ? at : 0;
+            RollToolbar.FitWidth(lowerBox, 170);
             if (at <= 0) lowerController = -1;
             settingLower = false;
         }
@@ -722,10 +757,13 @@ namespace ReBuzz.Studio.Views.Detail
         {
             ruler = new RollRuler(roll);
             ruler.LoopSet += SetLoop;
+            Grid.SetRow(summary, 0);
             lane = new VelocityLane(roll);
             Grid.SetRow(ruler, 0);
             Grid.SetRow(lane, 2);
             rollGrid.Children.Add(ruler);
+            rollGrid.Children.Remove(summary);
+            rollGrid.Children.Add(summary);         // UX19: the status text over the ruler's right end
             rollGrid.Children.Add(lane);
             if (sampleContext != null)
             {
@@ -742,6 +780,7 @@ namespace ReBuzz.Studio.Views.Detail
         void ClearFurniture()
         {
             if (ruler != null) { ruler.LoopSet -= SetLoop; rollGrid.Children.Remove(ruler); }
+            rollGrid.Children.Remove(summary);
             if (lane != null) rollGrid.Children.Remove(lane);
             if (sampleLane != null) { rollGrid.Children.Remove(sampleLane); sampleLane = null; }
             if (ctrl != null) { ctrl.Edited -= OnControllerEdited; rollGrid.Children.Remove(ctrl); }
