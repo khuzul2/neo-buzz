@@ -58,6 +58,7 @@ namespace ReBuzz.Studio.Views.Audio
         readonly StudioSelection selection;
         readonly ClipEditor editor;
         readonly WarpEditor wave;
+        readonly List<(Control Label, Control Content)> formRows = new();
         readonly TextBlock title, info, status, empty, markerInfo, hintText;
         TextBlock noteText;
 
@@ -165,7 +166,7 @@ namespace ReBuzz.Studio.Views.Audio
             segBefore.Width = segAfter.Width = 62;
             segHalve = Btn("÷2", "Halve the tempo of the segment after the selected marker (before it, for the last marker)", () => ScaleSegment(0.5), "Halve segment tempo");
             segDouble = Btn("×2", "Double the tempo of the segment after the selected marker (before it, for the last marker)", () => ScaleSegment(2), "Double segment tempo");
-            markerInfo = new TextBlock { MinWidth = 120, FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+            markerInfo = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
             hintText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, MaxLines = 2, Width = 320, Height = 30, VerticalAlignment = VerticalAlignment.Top, Text = wave.Hint };
             hintLabel.Text = wave.HintLabel;
             wave.HintChanged += t => { hintText.Text = t; hintLabel.Text = wave.HintLabel; };
@@ -206,19 +207,35 @@ namespace ReBuzz.Studio.Views.Audio
                 Focusable = false,
                 Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { clipColumn, audioColumn } },
             };
-            var tools = new WrapPanel { Orientation = Orientation.Horizontal };
-            var chipBox = new Border { Child = chip, Padding = new Thickness(8, 4), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), BorderBrush = StudioTokens.SurfaceBorderBrush, Margin = new Thickness(0, 0, 8, 0) };
-            ToolTip.SetTip(chipBox, "The clip's Auto-warp to grid options: its grid, the strength (beside Quantize) and the reach. Change them in Options…");
+            // UX21 (A-042): the warp block is a two-column form: the label column and the control column share their x on every row.
+            chip.FontFamily = FontFamily.Default;
+            chip.FontSize = 11;
+            ToolTip.SetTip(chip, "The clip's Auto-warp to grid options: its grid, the strength (beside Quantize) and the reach. Change them in Options…");
             var split = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 1, Children = { detect, detectMore } };
-            foreach (var c in new Control[]
+            Control Cells(params Control[] cells)
             {
-                split, chipBox, fit, follow, clear, quantize, strength, Unit("%"), Label("  Segment", 62), segBefore, segAfter, segHalve, segDouble, markerInfo,
-            })
-            {
-                c.Margin = new Thickness(c.Margin.Left, c.Margin.Top, c.Margin.Right + 4, 2);
-                c.VerticalAlignment = VerticalAlignment.Center;
-                tools.Children.Add(c);
+                var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
+                foreach (var c in cells) { c.Margin = new Thickness(c.Margin.Left, c.Margin.Top, c.Margin.Right + 6, 2); c.VerticalAlignment = VerticalAlignment.Center; wrap.Children.Add(c); }
+                return wrap;
             }
+            var form = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), Margin = new Thickness(0, 0, 0, 2) };
+            void FormRow(int row, string text, Control content)
+            {
+                var l = Label(text, 76);
+                l.Margin = new Thickness(0, 0, 8, 0);
+                Grid.SetRow(l, row); Grid.SetColumn(l, 0);
+                Grid.SetRow(content, row); Grid.SetColumn(content, 1);
+                form.Children.Add(l);
+                form.Children.Add(content);
+                formRows.Add((l, content));
+            }
+            FormRow(0, "Auto-warp", Cells(split, chip));
+            FormRow(1, "Markers", Cells(fit, follow, clear, quantize, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Children = { strength, Unit("%") } }, markerInfo));
+            FormRow(2, "Segment", Cells(
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Children = { Unit("before"), segBefore, Unit("BPM") } },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Children = { Unit("after"), segAfter, Unit("BPM") } },
+                segHalve, segDouble));
+            var tools = form;
             var right = new DockPanel { LastChildFill = true };
             var hintBox = new StackPanel { Orientation = Orientation.Vertical, VerticalAlignment = VerticalAlignment.Top, Width = 320, Margin = new Thickness(8, 0, 0, 0), Children = { hintLabel, hintText } };
             var toolbar = new DockPanel { LastChildFill = true };
@@ -274,6 +291,9 @@ namespace ReBuzz.Studio.Views.Audio
         internal Where Context => where;
         internal ClipItem Arranged => item;
         internal WarpEditor Wave => wave;
+
+        /// <summary>The warp block's form rows: each one's label and the control cell beside it (UX21: all labels share one x, all cells another).</summary>
+        internal IReadOnlyList<(Control Label, Control Content)> FormRows => formRows;
         internal Views.Detail.EnvelopeStack Envelopes => envelopes;
 
         /// <summary>Shows the clip with the envelope lane of a parameter (a double click on a curve of an audio clip).</summary>
@@ -312,6 +332,9 @@ namespace ReBuzz.Studio.Views.Audio
         internal Button SegmentDoubleButton => segDouble;
         internal Button DetectMoreButton => detectMore;
         internal string ChipText => chip.Text;
+
+        /// <summary>The Auto-warp summary is plain secondary text, not a bordered, field-like box (UX21).</summary>
+        internal bool SummaryIsPlainText => chip.Parent is not Border;
         internal string HintLabelText => hintLabel.Text;
         internal Button QuantizeButton => quantize;
         internal TextBox StrengthBox => strength;

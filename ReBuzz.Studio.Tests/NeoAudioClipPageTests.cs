@@ -20,6 +20,7 @@ using NUnit.Framework;
 using ReBuzz.Agent;
 using ReBuzz.Agent.Mcp;
 using ReBuzz.Core;
+using ReBuzz.Core.Clips;
 using ReBuzz.Core.Session;
 using ReBuzz.Studio.Shell;
 using ReBuzz.Studio.Views.Audio;
@@ -746,6 +747,61 @@ namespace ReBuzz.Studio.Tests
             var r = rig.Sequence.Arrangement.ClipRect(item);
             string tip = rig.Sequence.Arrangement.TipAt(new Point(r.X + r.Width / 2, r.Y + r.Height * 0.8));
             Assert.That(tip, Does.StartWith(rig.ArrangedClip.Name + "\n"), "the whole name, on its own line");
+        }
+
+        // ------------------------------------------------------------------ UX21: the warp block, the marker strip, the hint, the empty state, the fades
+
+        /// <summary>The page with a clip whose warp has a marker in the middle, selected, and the wave drawn once.</summary>
+        static (AudioClipPage Page, IClip Clip) WithMarker(Rig rig, bool reverse = false)
+        {
+            rig.SelectInSession();
+            var page = rig.OpenPage();
+            var clip = rig.SessionClip;
+            rig.WaitPeaks(clip);
+            var src = Layout.AudioSourceOf(clip)!;
+            var audio = Layout.AudioOf(clip)!;
+            var m = WarpMath.Effective(audio.Markers, src.Length, src.SampleRate, audio.Bpm);
+            var r = WarpMath.Add(m, src.Length / 2.0);
+            Assert.That(r.Ok, Is.True, r.Error);
+            Assert.That(Layout.EditAudio(clip, new AudioClipEdit { Markers = r.Markers, Reverse = reverse ? true : null }, rig.Editor, "seed"), Is.Null);
+            Settle();
+            page.Refresh(force: true);
+            Settle();
+            page.Wave.SelectIndices(new[] { 1 });
+            Settle();
+            return (page, clip);
+        }
+
+        [AvaloniaTest]
+        public void NoTextIsDrawnInsideTheWavesRectangleTheSegmentTemposAndTheNotesSitInTheMarkerStrip()
+        {
+            foreach (bool reverse in new[] { false, true })
+            {
+                using var rig = new Rig();
+                var (page, _) = WithMarker(rig, reverse);
+                Assert.That(page.Wave.Selected, Is.EqualTo(1), "a marker is selected");
+                Assert.That(rig.Window.CaptureRenderedFrame(), Is.Not.Null);
+                var text = page.Wave.DrawnText;
+                Assert.That(text.Count, Is.GreaterThanOrEqualTo(reverse ? 3 : 2), "the two segment tempos (and 'reversed') are drawn");
+                foreach (var r in text)
+                    Assert.That(r.Bottom, Is.LessThanOrEqualTo(WarpEditor.WaveTopY + 0.5), $"text at y {r.Top:0.#}..{r.Bottom:0.#} is in the strip above the wave (which starts at {WarpEditor.WaveTopY})");
+            }
+        }
+
+        [AvaloniaTest]
+        public void TheWarpFormsRowsShareOneLabelColumnAndOneControlColumn()
+        {
+            using var rig = new Rig();
+            var (page, _) = WithMarker(rig);
+            Assert.That(page.FormRows.Count, Is.GreaterThanOrEqualTo(3));
+            double X(Avalonia.Controls.Control c) => c.TranslatePoint(new Point(0, 0), page)!.Value.X;
+            var labels = page.FormRows.Select(r => Math.Round(X(r.Label))).Distinct().ToList();
+            var cells = page.FormRows.Select(r => Math.Round(X(r.Content))).Distinct().ToList();
+            Assert.That(labels.Count, Is.EqualTo(1), "every label starts at the same x: " + string.Join(", ", labels));
+            Assert.That(cells.Count, Is.EqualTo(1), "every control starts at the same x: " + string.Join(", ", cells));
+            Assert.That(page.FormRows.Select(r => ((Avalonia.Controls.TextBlock)r.Label).Text), Is.EqualTo(new[] { "Auto-warp", "Markers", "Segment" }));
+            Assert.That(page.ChipText, Does.Contain("reach"), "the summary is plain text of the row");
+            Assert.That(page.SummaryIsPlainText, Is.True, "no border and no field look");
         }
     }
 }
