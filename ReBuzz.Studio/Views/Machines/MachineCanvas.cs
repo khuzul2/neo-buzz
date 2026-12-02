@@ -1075,26 +1075,95 @@ namespace ReBuzz.Studio.Views.Machines
             return map.BoxAt(p.X, p.Y);
         }
 
-        /// <summary>The frame round an open group's members, or null for a group with none.</summary>
-        public Rect? FrameOf(IMachineGroup g)
+        /// <summary>The bounding box of an open group's hull (the members' boxes and a margin), or null for a group with none.</summary>
+        public Rect? FrameOf(IMachineGroup g) => HullOf(g) is { Count: > 0 } hull ? HullBounds(hull) : null;
+
+        const double GroupPad = 14, GroupRound = 10, GroupTabHeight = 16;
+
+        /// <summary>
+        /// Fork (UX22, A-015): the outline of an open group, in canvas pixels: the convex hull of its members' boxes (a margin of 14 round them,
+        /// the corners rounded), so a machine that is not in the group is not inside it as it was in the bounding box of the members. Empty for
+        /// a group with no machines.
+        /// </summary>
+        public IReadOnlyList<Point> HullOf(IMachineGroup g)
         {
-            Rect? frame = null;
+            var points = new List<Point>();
             foreach (var m in g.Machines.ToList())
-                frame = frame == null ? BoxOf(m) : frame.Value.Union(BoxOf(m));
-            return frame?.Inflate(14);
+            {
+                var box = BoxOf(m).Inflate(GroupPad - GroupRound);
+                // Each corner as a quarter circle (five points) facing out: its centre is the corner of the box a little inside the margin.
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    var centre = corner switch { 0 => box.TopLeft, 1 => box.TopRight, 2 => box.BottomRight, _ => box.BottomLeft };
+                    double start = Math.PI * (1 + corner * 0.5);            // top left faces up-left, then clockwise
+                    for (int i = 0; i <= 4; i++)
+                    {
+                        double a = start + Math.PI / 2 * i / 4;
+                        points.Add(new Point(centre.X + GroupRound * Math.Cos(a), centre.Y + GroupRound * Math.Sin(a)));
+                    }
+                }
+            }
+            return ConvexHull(points);
         }
 
-        const double GroupTabHeight = 16;
+        /// <summary>The corners of a convex polygon, clockwise on the screen (Andrew's monotone chain).</summary>
+        static List<Point> ConvexHull(List<Point> points)
+        {
+            if (points.Count < 3) return points;
+            var p = points.OrderBy(q => q.X).ThenBy(q => q.Y).ToList();
+            double Cross(Point o, Point a, Point b) => (a.X - o.X) * (b.Y - o.Y) - (a.Y - o.Y) * (b.X - o.X);
+            var hull = new List<Point>();
+            foreach (var q in p)
+            {
+                while (hull.Count >= 2 && Cross(hull[^2], hull[^1], q) <= 1e-9) hull.RemoveAt(hull.Count - 1);
+                hull.Add(q);
+            }
+            int lower = hull.Count + 1;
+            for (int i = p.Count - 2; i >= 0; i--)
+            {
+                while (hull.Count >= lower && Cross(hull[^2], hull[^1], p[i]) <= 1e-9) hull.RemoveAt(hull.Count - 1);
+                hull.Add(p[i]);
+            }
+            hull.RemoveAt(hull.Count - 1);
+            return hull;
+        }
+
+        static Rect HullBounds(IReadOnlyList<Point> hull)
+        {
+            double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+            foreach (var q in hull)
+            {
+                x0 = Math.Min(x0, q.X); y0 = Math.Min(y0, q.Y);
+                x1 = Math.Max(x1, q.X); y1 = Math.Max(y1, q.Y);
+            }
+            return new Rect(x0, y0, x1 - x0, y1 - y0);
+        }
+
+        /// <summary>Whether a canvas point is inside the open group's hull.</summary>
+        public bool HullContains(IMachineGroup g, Point p)
+        {
+            var hull = HullOf(g);
+            if (hull.Count < 3) return false;
+            bool inside = false;
+            for (int i = 0, j = hull.Count - 1; i < hull.Count; j = i++)
+                if ((hull[i].Y > p.Y) != (hull[j].Y > p.Y) && p.X < (hull[j].X - hull[i].X) * (p.Y - hull[i].Y) / (hull[j].Y - hull[i].Y) + hull[i].X)
+                    inside = !inside;
+            return inside;
+        }
 
         static FormattedText GroupText(string text, IBrush brush, double size = 11) =>
             new FormattedText(text ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, PlainFace, size, brush);
 
-        /// <summary>The part of an open group's frame that takes the pointer: a tab with its name at the top left (the rest lets machines and the band through).</summary>
+        /// <summary>The part of an open group that takes the pointer: a tab with its name on the top edge of the hull, at its left (the rest lets machines and the band through).</summary>
         public Rect? TabOf(IMachineGroup g)
         {
-            if (g.IsGrouped || FrameOf(g) is not Rect f) return null;
+            if (g.IsGrouped || HullOf(g) is not { Count: > 0 } hull) return null;
+            double top = hull.Min(q => q.Y);
+            var flat = hull.Where(q => q.Y < top + 0.01).ToList();           // the top edge: its two ends
+            double left = flat.Min(q => q.X), right = flat.Max(q => q.X);
             double w = Math.Max(48, GroupText(g.Name, Shell.Design.StudioTokens.TextSecondaryBrush).Width + 14);
-            return new Rect(f.X, f.Y, Math.Min(w, f.Width), GroupTabHeight);
+            double x = left + 2;
+            return new Rect(x, top, Math.Max(24, Math.Min(w, right - left + GroupRound)), GroupTabHeight);
         }
 
         /// <summary>The group under a canvas point: a folded group's box, or an open group's tab.</summary>
@@ -1110,7 +1179,16 @@ namespace ReBuzz.Studio.Views.Machines
             return null;
         }
 
-        /// <summary>P6b: a frame round each machine group's members, with its name (BuzzGUI.MachineView's GroupControl, open).</summary>
+        /// <summary>The fill of an open group: the accent at 11 % over the canvas, in both themes (A-104).</summary>
+        static readonly IBrush GroupFill = Shell.Design.StudioTokens.Themed(() =>
+        {
+            var c = Shell.Design.StudioTokens.Accent;
+            return Color.FromArgb(0x1C, c.R, c.G, c.B);
+        });
+
+        internal static IBrush GroupFillBrush => GroupFill;
+
+        /// <summary>P6b: a hull round each open group's members, with its name on a tab (BuzzGUI.MachineView's GroupControl, open).</summary>
         void DrawGroups(DrawingContext ctx)
         {
             var groups = core.SongCore?.MachineGroups;
@@ -1119,10 +1197,21 @@ namespace ReBuzz.Studio.Views.Machines
             foreach (var g in groups)
             {
                 if (g.IsGrouped) continue;
-                if (FrameOf(g) is not Rect r) continue;
-                ctx.DrawRectangle(Shell.Design.StudioTokens.BlockSelectionFill, edge, r, 6, 6);
-                if (TabOf(g) is Rect tab) ctx.DrawRectangle(Shell.Design.StudioTokens.BlockSelectionFill, null, tab, 6, 6);
-                ctx.DrawText(GroupText(g.Name, Shell.Design.StudioTokens.TextSecondaryBrush), new Point(r.X + 6, r.Y + 2));
+                var hull = HullOf(g);
+                if (hull.Count < 3) continue;
+                var shape = new StreamGeometry();
+                using (var gc = shape.Open())
+                {
+                    gc.BeginFigure(hull[0], true);
+                    for (int i = 1; i < hull.Count; i++) gc.LineTo(hull[i]);
+                    gc.EndFigure(true);
+                }
+                ctx.DrawGeometry(GroupFill, edge, shape);
+                if (TabOf(g) is Rect tab)
+                {
+                    ctx.DrawRectangle(GroupFill, null, tab, 6, 6);
+                    ctx.DrawText(GroupText(g.Name, Shell.Design.StudioTokens.TextSecondaryBrush), new Point(tab.X + 6, tab.Y + 2));
+                }
             }
         }
 

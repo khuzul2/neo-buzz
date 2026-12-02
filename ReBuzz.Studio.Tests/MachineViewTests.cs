@@ -3,6 +3,7 @@
 // Delete key), each step checked against the engine's graph and undone with Ctrl+Z; an opened
 // song's layout; zoom and scroll; an effect dropped into a wire. Screenshots of each stage.
 
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Avalonia;
@@ -438,6 +439,67 @@ namespace ReBuzz.Studio.Tests
                 }
                 finally
                 {
+                    Close(window);
+                }
+            }
+        }
+
+        /// <summary>The points of a box that a hull must not hold when the machine is not in the group: its corners, edge middles and centre.</summary>
+        static IEnumerable<Point> Samples(Rect r) => new[]
+        {
+            r.TopLeft, r.TopRight, r.BottomLeft, r.BottomRight, r.Center,
+            new Point(r.Center.X, r.Y), new Point(r.Center.X, r.Bottom), new Point(r.X, r.Center.Y), new Point(r.Right, r.Center.Y),
+        };
+
+        [AvaloniaTest]
+        public void AnOpenGroupIsAHullAroundItsMembersOnlyAndItsFillIsTheAccentAtAboutAnEighth()
+        {
+            foreach (var (w, h) in new[] { (1440.0, 900.0), (1024.0, 768.0) })
+            {
+                var (window, view) = OpenDemo(w, h);
+                try
+                {
+                    var canvas = view.Canvas;
+                    // Bass and Delay sit on a diagonal with Drive and Lead in the corners of their bounding box (A-015).
+                    var members = new[] { Machine("Bass"), Machine("Delay") };
+                    var group = MachineEdits.NewGroup(Core, members);
+                    Assert.That(group, Is.Not.Null);
+                    canvas.Redraw();
+                    Settle();
+                    var hull = canvas.HullOf(group);
+                    Assert.That(hull.Count, Is.GreaterThanOrEqualTo(3));
+                    var others = Core.SongCore.Machines.Where(m => !members.Contains(m)).ToList();
+                    var box = canvas.FrameOf(group)!.Value;
+                    Assert.That(others.Any(m => box.Intersects(canvas.BoxOf(m))), Is.True, "the bounding box of the two would hold others, as it did");
+                    foreach (var m in members)
+                        foreach (var p in Samples(canvas.BoxOf(m)))
+                            Assert.That(canvas.HullContains(group, p), Is.True, $"{w}×{h}: the hull holds {m.Name} at {p}");
+                    foreach (var m in others)
+                        foreach (var p in Samples(canvas.BoxOf(m)))
+                            Assert.That(canvas.HullContains(group, p), Is.False, $"{w}×{h}: the hull holds {m.Name} at {p}, and it is not a member");
+
+                    // The tab sits on the hull's top edge and takes the pointer; the body of the hull doesn't.
+                    var tab = canvas.TabOf(group)!.Value;
+                    Assert.That(canvas.GroupAt(tab.Center), Is.SameAs(group));
+                    Assert.That(canvas.HullContains(group, tab.Center) || tab.Y <= box.Y + 0.5, Is.True);
+
+                    // A hull is drawn at the accent's 11 % in both themes (A-104): not the 35 % of a block selection.
+                    foreach (var dark in new[] { true, false })
+                    {
+                        ReBuzz.Studio.Shell.Design.StudioTheme.Kind = dark ? ReBuzz.Studio.Shell.Design.AppearanceTheme.Dark : ReBuzz.Studio.Shell.Design.AppearanceTheme.Light;
+                        ReBuzz.Studio.Shell.Design.StudioTheme.Refresh();
+                        Settle();
+                        var fill = (Avalonia.Media.SolidColorBrush)MachineCanvas.GroupFillBrush;
+                        Assert.That(fill.Color.A / 255.0, Is.InRange(0.10, 0.12), "the accent at 10 to 12 %");
+                        var accent = ReBuzz.Studio.Shell.Design.StudioTokens.Accent;
+                        Assert.That((fill.Color.R, fill.Color.G, fill.Color.B), Is.EqualTo((accent.R, accent.G, accent.B)), "in the accent's colour");
+                    }
+                    Studio.Screenshot(window, $"machines-ux22-group-{w}x{h}");
+                }
+                finally
+                {
+                    ReBuzz.Studio.Shell.Design.StudioTheme.Kind = ReBuzz.Studio.Shell.Design.AppearanceTheme.Dark;
+                    ReBuzz.Studio.Shell.Design.StudioTheme.Refresh();
                     Close(window);
                 }
             }
