@@ -331,7 +331,10 @@ namespace ReBuzz.Studio.Views.Sequence
                 UnwatchClips();
                 return;
             }
+            bool hadRows = rows.Count > 0;
             rows = ArrangementLayout.Build(Song, core.Arrangement);
+            if (hadRows) RevealNewTakeLanes();
+            shownTakes = rows.Where(r => r.Lane != null && core.Arrangement?.RoleOf(r.Lane) == LaneRole.Take).Select(r => r.Lane).ToHashSet();
             items.Clear();
             uses.Clear();
             foreach (var row in rows.Where(r => r.Kind == ArrangementRowKind.Lane))
@@ -397,6 +400,20 @@ namespace ReBuzz.Studio.Views.Sequence
             }
         }
 
+        /// <summary>A-014: take lanes that just opened (a recording made them, or the track's take button showed them) scroll into view.</summary>
+        HashSet<ISequence> shownTakes = new();
+
+        void RevealNewTakeLanes()
+        {
+            var before = shownTakes;
+            if (core.Arrangement == null || Bounds.Height <= SequenceGeometry.RulerHeight + 1) return;
+            var fresh = rows.Where(r => r.Lane != null && !before.Contains(r.Lane) && core.Arrangement.RoleOf(r.Lane) == LaneRole.Take).ToList();
+            if (fresh.Count == 0) return;
+            double top = fresh[0].Top, bottom = fresh[^1].Bottom, view = Viewport.Height;
+            if (bottom > geo.ScrollY + view) geo.ScrollY = Math.Min(bottom - view, top);
+            else if (top < geo.ScrollY) geo.ScrollY = top;
+        }
+
         void ClampScroll()
         {
             var ext = Extent;
@@ -414,6 +431,7 @@ namespace ReBuzz.Studio.Views.Sequence
 
         void BringIntoView(int tick)
         {
+            if (Bounds.Width <= SequenceGeometry.HeaderWidth + 1) return;      // not laid out yet: the 1 px viewport would scroll the start away (A-006)
             var view = Viewport;
             double x = tick * geo.TickWidth;
             if (x < geo.ScrollX) geo.ScrollX = x;
@@ -505,8 +523,24 @@ namespace ReBuzz.Studio.Views.Sequence
 
             DrawRuler(ctx, rulerArea, bars);
             DrawTracks(ctx, tracksArea, bars);
+            DrawMoreBelow(ctx, tracksArea);
             ctx.DrawRectangle(null, Look.Border, rulerArea.Deflate(0.5));
             ctx.DrawRectangle(null, Look.Border, tracksArea.Deflate(0.5));
+        }
+
+        /// <summary>A-014: tracks below the view fade in at its bottom edge, so it is clear there is more (the scroll bar says the same).</summary>
+        internal bool MoreBelow => geo.ScrollY + Viewport.Height < ArrangementLayout.TotalHeight(rows) - 1;
+
+        void DrawMoreBelow(DrawingContext ctx, Rect area)
+        {
+            if (!MoreBelow || area.Height < 60) return;
+            var bg = Look.Background is ISolidColorBrush solid ? solid.Color : Colors.Black;
+            var fade = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.FromArgb(0, bg.R, bg.G, bg.B), 0), new GradientStop(Color.FromArgb(230, bg.R, bg.G, bg.B), 1) },
+            };
+            ctx.FillRectangle(fade, new Rect(area.X, area.Bottom - 24, area.Width, 24));
         }
 
         /// <summary>The 1-based bar a tick is in, counted over the song's time signatures.</summary>
@@ -631,7 +665,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 ctx.DrawLine(pen, new Point(x0, Y(steps[i].Bpm)), new Point(x1, Y(steps[i].Bpm)));
                 if (i + 1 < steps.Count) ctx.DrawLine(pen, new Point(x1, Y(steps[i].Bpm)), new Point(x1, Y(steps[i + 1].Bpm)));
                 if (x0 + 40 > area.X && x0 < area.Right)
-                    ctx.DrawText(Text(steps[i].Bpm.ToString(CultureInfo.InvariantCulture), Look.HeaderText, 11), new Point(x0 + 3, Y(steps[i].Bpm) - 15));
+                    ctx.DrawText(Text(steps[i].Bpm.ToString(CultureInfo.InvariantCulture), Look.HeaderText, 11), new Point(Math.Max(x0 + 3, area.X + 4), Y(steps[i].Bpm) - 15));      // A-005: from the lane's padding, never under the header
             }
         }
 
@@ -709,8 +743,10 @@ namespace ReBuzz.Studio.Views.Sequence
             if (spec.Loop) badges += DrawBadge(ctx, w - 4 - badges, 3, "loop", "\u21BB", Look.Note, textBrush, room - badges);
             if (audio != null && audio.Reverse) badges += DrawBadge(ctx, w - 4 - badges, 3, "rev", "\u25C0", Look.Param, textBrush, room - badges);
             if (audio != null && audio.Audio.Warp == "Off") badges += DrawBadge(ctx, w - 4 - badges, 3, "unwarped", "\u2260", Look.Off, textBrush, room - badges);
-            ctx.DrawRectangle(Look.NameBack, Look.NameBackPen, new Rect(4.5, 2.5, Math.Max(0, w - 8 - badges), 15));
-            ctx.DrawText(Text(name, textBrush, 12, maxWidth: Math.Max(1, w - 12 - badges)), new Point(6, 1));
+            // A-006: a clip that starts left of the tracks' edge writes its name from the visible part.
+            double shift = Math.Max(0, Math.Min(SequenceGeometry.HeaderWidth - r.X, w - 24));
+            ctx.DrawRectangle(Look.NameBack, Look.NameBackPen, new Rect(4.5 + shift, 2.5, Math.Max(0, w - 8 - badges - shift), 15));
+            ctx.DrawText(Text(name, textBrush, 12, maxWidth: Math.Max(1, w - 12 - badges - shift)), new Point(6 + shift, 1));
 
             if (audio != null)
             {

@@ -75,8 +75,8 @@ namespace ReBuzz.Studio.Views.Sequence
     /// </summary>
     internal sealed class SequenceGeometry
     {
-        /// <summary>The header column (WPF: 140) and the ruler (WPF's 34 px top row, less its margin).</summary>
-        public const double HeaderWidth = 140;
+        /// <summary>The header column (WPF: 140; 160 here, wide enough for its toolbar) and the ruler (WPF's 34 px top row, less its margin).</summary>
+        public const double HeaderWidth = 160;      // fork (UX17, A-005): the toolbar above the headers (add, bar length, Follow) is about 154 pt wide
         public const double RulerHeight = 30;
 
         /// <summary>The zoom slider's range and step (pixels per tick), as WPF's.</summary>

@@ -468,6 +468,8 @@ namespace ReBuzz.Studio.Views.Sequence
 
         void BringCursorIntoView()
         {
+            // A-006: before the first layout the viewport is 1 px, and the cursor's block would scroll the timeline's start away (bars 1 and 2 under the header).
+            if (Bounds.Width <= geo.LeadX + 1 || Bounds.Height <= geo.LeadY + 1) return;
             var view = Viewport;
             double along = geo.Vertical ? view.Height : view.Width, across = geo.Vertical ? view.Width : view.Height;
             double x = cursorTime * geo.PxPerTick, w = CursorSpan * geo.PxPerTick;
@@ -710,9 +712,11 @@ namespace ReBuzz.Studio.Views.Sequence
             if (kind == 0)
             {
                 DrawPreview(ctx, e, w, h);
-                ctx.DrawRectangle(NameBackBrush, NameBackPen, new Rect(4.5, 2.5, Math.Max(0, w - 8), 15));
-                var ft = new FormattedText(text, Culture, FlowDirection.LeftToRight, Font, 12, textBrush) { MaxTextWidth = Math.Max(1, w - 10), MaxLineCount = 1, Trimming = TextTrimming.None };
-                ctx.DrawText(ft, new Point(6, 1));
+                // A-006: a block that starts left of the tracks' edge (under the headers) writes its name from the visible part.
+                double shift = geo.Vertical ? 0 : Math.Max(0, Math.Min(geo.LeadX - r.X, w - 24));
+                ctx.DrawRectangle(NameBackBrush, NameBackPen, new Rect(4.5 + shift, 2.5, Math.Max(0, w - 8 - shift), 15));
+                var ft = new FormattedText(text, Culture, FlowDirection.LeftToRight, Font, 12, textBrush) { MaxTextWidth = Math.Max(1, w - 10 - shift), MaxLineCount = 1, Trimming = TextTrimming.None };
+                ctx.DrawText(ft, new Point(6 + shift, 1));
             }
             else
             {
