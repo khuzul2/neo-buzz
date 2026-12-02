@@ -616,7 +616,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A sample", Description = "The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)", MinValue = 0, MaxValue = 5, DefValue = 0)]
         public int ASmpSrc { get => Values[P.ASmpSrc]; set => Values.Set(P.ASmpSrc, value); }
 
-        [ParameterDecl(Name = "A root", Description = "The note the sample sounds at its own pitch (MIDI note, 60 = C4)", MinValue = 0, MaxValue = 127, DefValue = 60)]
+        [ParameterDecl(Name = "A root", Description = "The note the sample sounds at its own pitch (MIDI note, 60 is middle C)", MinValue = 0, MaxValue = 127, DefValue = 60)]
         public int ASmpRoot { get => Values[P.ASmpRoot]; set => Values.Set(P.ASmpRoot, value); }
 
         [ParameterDecl(Name = "A loop", Description = "Sample engine: how the sample loops while a note is held (Off: plays once)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -661,7 +661,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "B sample", Description = "The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)", MinValue = 0, MaxValue = 5, DefValue = 0)]
         public int BSmpSrc { get => Values[P.BSmpSrc]; set => Values.Set(P.BSmpSrc, value); }
 
-        [ParameterDecl(Name = "B root", Description = "The note the sample sounds at its own pitch (MIDI note, 60 = C4)", MinValue = 0, MaxValue = 127, DefValue = 60)]
+        [ParameterDecl(Name = "B root", Description = "The note the sample sounds at its own pitch (MIDI note, 60 is middle C)", MinValue = 0, MaxValue = 127, DefValue = 60)]
         public int BSmpRoot { get => Values[P.BSmpRoot]; set => Values.Set(P.BSmpRoot, value); }
 
         [ParameterDecl(Name = "B loop", Description = "Sample engine: how the sample loops while a note is held (Off: plays once)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -706,7 +706,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "C sample", Description = "The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)", MinValue = 0, MaxValue = 5, DefValue = 0)]
         public int CSmpSrc { get => Values[P.CSmpSrc]; set => Values.Set(P.CSmpSrc, value); }
 
-        [ParameterDecl(Name = "C root", Description = "The note the sample sounds at its own pitch (MIDI note, 60 = C4)", MinValue = 0, MaxValue = 127, DefValue = 60)]
+        [ParameterDecl(Name = "C root", Description = "The note the sample sounds at its own pitch (MIDI note, 60 is middle C)", MinValue = 0, MaxValue = 127, DefValue = 60)]
         public int CSmpRoot { get => Values[P.CSmpRoot]; set => Values.Set(P.CSmpRoot, value); }
 
         [ParameterDecl(Name = "C loop", Description = "Sample engine: how the sample loops while a note is held (Off: plays once)", MinValue = 0, MaxValue = 2, DefValue = 0)]

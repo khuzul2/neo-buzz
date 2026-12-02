@@ -670,7 +670,7 @@ group Osc A
 ASmpSrc    "A sample"      0 5    0    enum Choir Strings Bell Pluck Texture User | The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)
     how Picks the sample slot A's Sample and Granular engines play, one of five built-in sounds or one you loaded.
     sound Choir and Strings are smooth and sustained, Bell and Pluck are short and decaying, and Texture is noisy and grainy.
-ASmpRoot   "A root"        0 127  60   int 0                           | The note the sample sounds at its own pitch (MIDI note, 60 = C4)
+ASmpRoot   "A root"        0 127  60   int 0 note                      | The note the sample sounds at its own pitch (MIDI note, 60 is middle C)
     how Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).
     sound Setting it right makes the keyboard play in tune; moving it transposes the whole sample.
 ASmpLoop   "A loop"        0 2    0    enum Off Forward Ping_pong      | Sample engine: how the sample loops while a note is held (Off: plays once)
@@ -716,7 +716,7 @@ group Osc B
 BSmpSrc    "B sample"      0 5    0    enum Choir Strings Bell Pluck Texture User | The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)
     how Picks the sample slot B's Sample and Granular engines play, one of five built-in sounds or one you loaded.
     sound Choir and Strings are smooth and sustained, Bell and Pluck are short and decaying, and Texture is noisy and grainy.
-BSmpRoot   "B root"        0 127  60   int 0                           | The note the sample sounds at its own pitch (MIDI note, 60 = C4)
+BSmpRoot   "B root"        0 127  60   int 0 note                      | The note the sample sounds at its own pitch (MIDI note, 60 is middle C)
     how Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).
     sound Setting it right makes the keyboard play in tune; moving it transposes the whole sample.
 BSmpLoop   "B loop"        0 2    0    enum Off Forward Ping_pong      | Sample engine: how the sample loops while a note is held (Off: plays once)
@@ -762,7 +762,7 @@ group Osc C
 CSmpSrc    "C sample"      0 5    0    enum Choir Strings Bell Pluck Texture User | The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)
     how Picks the sample slot C's Sample and Granular engines play, one of five built-in sounds or one you loaded.
     sound Choir and Strings are smooth and sustained, Bell and Pluck are short and decaying, and Texture is noisy and grainy.
-CSmpRoot   "C root"        0 127  60   int 0                           | The note the sample sounds at its own pitch (MIDI note, 60 = C4)
+CSmpRoot   "C root"        0 127  60   int 0 note                      | The note the sample sounds at its own pitch (MIDI note, 60 is middle C)
     how Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).
     sound Setting it right makes the keyboard play in tune; moving it transposes the whole sample.
 CSmpLoop   "C loop"        0 2    0    enum Off Forward Ping_pong      | Sample engine: how the sample loops while a note is held (Off: plays once)
