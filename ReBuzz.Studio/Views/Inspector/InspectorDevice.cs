@@ -19,6 +19,63 @@ namespace ReBuzz.Studio.Views.Inspector
 {
     using Control = Avalonia.Controls.Control;
 
+    /// <summary>
+    /// Equal columns; a cell with a width of its own that is wider than a column (a choice with several buttons) takes a row to itself.
+    /// </summary>
+    internal sealed class FixedColumns : Panel
+    {
+        readonly int columns;
+
+        public FixedColumns(int columns) => this.columns = columns;
+
+        bool Wide(Avalonia.Controls.Control c) => !double.IsNaN(c.Width) && c.Width > DeviceCell.CellWidth;
+
+        // Rows: (start, count, wide); the same split for measure and arrange.
+        List<(int Start, int Count, bool Wide)> Rows()
+        {
+            var rows = new List<(int, int, bool)>();
+            int i = 0, n = Children.Count;
+            while (i < n)
+            {
+                if (Wide((Avalonia.Controls.Control)Children[i])) { rows.Add((i, 1, true)); i++; continue; }
+                int start = i;
+                while (i < n && i - start < columns && !Wide((Avalonia.Controls.Control)Children[i])) i++;
+                rows.Add((start, i - start, false));
+            }
+            return rows;
+        }
+
+        protected override Size MeasureOverride(Size available)
+        {
+            double w = double.IsInfinity(available.Width) ? columns * DeviceCell.CellWidth : available.Width, col = w / columns, h = 0;
+            foreach (var (start, count, wide) in Rows())
+            {
+                double rowH = 0;
+                for (int k = start; k < start + count; k++)
+                {
+                    Children[k].Measure(new Size(wide ? w : col, double.PositiveInfinity));
+                    rowH = System.Math.Max(rowH, Children[k].DesiredSize.Height);
+                }
+                h += rowH;
+            }
+            return new Size(w, h);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            double col = finalSize.Width / columns, y = 0;
+            foreach (var (start, count, wide) in Rows())
+            {
+                double rowH = 0;
+                for (int k = start; k < start + count; k++) rowH = System.Math.Max(rowH, Children[k].DesiredSize.Height);
+                for (int k = start; k < start + count; k++)
+                    Children[k].Arrange(wide ? new Rect(0, y, finalSize.Width, rowH) : new Rect((k - start) * col, y, col, rowH));
+                y += rowH;
+            }
+            return new Size(finalSize.Width, y);
+        }
+    }
+
     internal sealed class InspectorDevice : StackPanel
     {
         readonly ReBuzzCore core;
@@ -31,8 +88,8 @@ namespace ReBuzz.Studio.Views.Inspector
         /// </summary>
         public const double CellHeight = DeviceKnob.Diameter + 34 + 13;
 
-        readonly UniformGrid macros = new() { Columns = Columns };
-        readonly UniformGrid pinned = new() { Columns = Columns };
+        readonly FixedColumns macros = new(Columns);
+        readonly FixedColumns pinned = new(Columns);
         readonly InspectorSection macroSection, pinSection;
         readonly TextBlock pinHint;
         readonly DispatcherTimer poll = new() { Interval = TimeSpan.FromMilliseconds(100) };
