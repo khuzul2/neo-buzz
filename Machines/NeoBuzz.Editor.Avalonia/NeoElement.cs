@@ -137,4 +137,34 @@ namespace NeoBuzz.Editor
             OnMouseWheel(new MouseWheelEventArgs(e));
         }
     }
+    /// <summary>
+    /// "Applies when" (UX13, Params.def's `when` lines): a control for a parameter that does nothing with the others as they are
+    /// draws its dimmed face (<see cref="Tokens.DimmedOpacity"/>) and takes no pointer, as the Vowel section always did; it is lit
+    /// again when the parameter applies. A machine without rules (<see cref="EditorContext.HasRules"/>) is left alone.
+    /// </summary>
+    internal static class AppliesDim
+    {
+        /// <summary>Makes <paramref name="control"/> follow whether parameter <paramref name="index"/> applies.</summary>
+        public static void Follow(Control control, EditorContext ctx, int index)
+        {
+            if (!ctx.HasRules) return;
+            bool? shown = null;
+            void Show()
+            {
+                bool applies = ctx.Applies(index);
+                if (shown == applies) return;
+                shown = applies;
+                Apply(control, applies);
+            }
+            ctx.Changed += Show;
+            Show();
+        }
+
+        /// <summary>Draws a control lit (it applies) or dimmed and left alone.</summary>
+        public static void Apply(Control control, bool applies)
+        {
+            control.Opacity = applies ? 1 : Tokens.DimmedOpacity;
+            control.IsHitTestVisible = applies;
+        }
+    }
 }

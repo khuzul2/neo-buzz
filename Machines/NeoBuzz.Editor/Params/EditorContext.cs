@@ -118,6 +118,29 @@ namespace NeoBuzz.Editor
 
         public double Value(int index) => Table[index].Value(Raw(index));
 
+        // ---- Params.def's `when` and `label` lines (UX13): what the machine's generated ParamRules says.
+        Func<int, Func<int, int>, bool> appliesRule;
+        Func<int, string> labelRule;
+
+        /// <summary>
+        /// Gives the context the machine's rules (<c>ctx.UseRules(ParamRules.Applies, ParamRules.Label)</c>): when a parameter applies
+        /// and the label its control wears. Controls built after this ask <see cref="Applies"/> and <see cref="LabelOf"/>.
+        /// </summary>
+        public void UseRules(Func<int, Func<int, int>, bool> applies, Func<int, string> label = null)
+        {
+            appliesRule = applies;
+            labelRule = label;
+        }
+
+        /// <summary>True when the machine has "applies when" rules (controls dim only then).</summary>
+        public bool HasRules => appliesRule != null;
+
+        /// <summary>Whether a parameter does anything with the others as they are now (true without rules).</summary>
+        public bool Applies(int index) => appliesRule == null || appliesRule(index, Raw);
+
+        /// <summary>The label a control for a parameter wears: Params.def's `label` line, else the parameter's name.</summary>
+        public string LabelOf(int index) => labelRule?.Invoke(index) ?? Table[index].Name;
+
         /// <summary>
         /// The song's tempo (BPM), playing or stopped: what editors show and time things by. A machine's engine hears
         /// the tempo only in the blocks it works, so with the transport stopped (or before it has run) it can still
