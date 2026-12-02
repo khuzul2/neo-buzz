@@ -40,10 +40,15 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>The least width the top bar keeps for its left group before the right group drops under it.</summary>
         const double NarrowBarLeft = 300;
 
-        const double ColumnWidth = 126;     // fork (ux-overhaul.md §3.2): 116 left the name 36 pt beside 20 pt chips
+        /// <summary>
+        /// The least a track's column is wide (fork, ux-overhaul.md §3.2: 116 left the name 36 pt beside 20 pt chips). UX16: the columns
+        /// share the width the view has, up to <see cref="MaxColumnWidth"/>, so this is the width of a crowded view (it then scrolls).
+        /// </summary>
+        const double ColumnWidth = 126;
+        const double MaxColumnWidth = 260;
         const double SceneColumnWidth = 140;
         const double RowHeight = 26;
-        const double HeaderHeight = 32;
+        const double HeaderHeight = 48;       // UX16: the colour bar, the name, the chips (two rows)
         const double Gap = 2;
 
         readonly ReBuzzCore buzz;
@@ -130,6 +135,7 @@ namespace ReBuzz.Studio.Views.Session
         readonly List<TrackHeader> headers = new List<TrackHeader>();
         readonly List<(int Track, FlatButton Button)> trackStops = new List<(int, FlatButton)>();
         FlatButton stopAllCell;
+        double columnWidth = ColumnWidth;     // UX16: what the width of the view makes of the columns (FitColumns)
         int trackCount;
         int sceneCount;
         int blinkPhase;
@@ -335,7 +341,7 @@ namespace ReBuzz.Studio.Views.Session
                 if (scroll.Offset.Y != sceneScroll.Offset.Y) scroll.Offset = new Vector(scroll.Offset.X, sceneScroll.Offset.Y);
             };
             clipPanel = new ClipPanel(this);
-            body = new SessionBody(scroll, sceneScroll, mixerBorder, masterBorder, FitRows) { Background = SessionPalette.Window };
+            body = new SessionBody(scroll, sceneScroll, mixerBorder, masterBorder, FitRows, FitColumns) { Background = SessionPalette.Window };
 
             // The clip panel first: full height beside the grid and the mixer (gallery mac-043).
             var root = new DockPanel();
@@ -571,7 +577,7 @@ namespace ReBuzz.Studio.Views.Session
             int stopRow = sceneCount + 2;     // under the spare rows (row sceneCount + 1)
 
             for (int c = 0; c < columns.Count; c++)
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ColumnWidth + Gap) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(columnWidth + Gap) });
             sceneGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SceneColumnWidth + Gap) });
             foreach (var g in new[] { grid, sceneGrid })
             {
@@ -740,6 +746,25 @@ namespace ReBuzz.Studio.Views.Session
         {
             Grid.SetRow(element, row);
             sceneGrid.Children.Add(element);
+        }
+
+        /// <summary>
+        /// UX16 (A-003, A-025): the tracks' columns share the width the view gives them (SessionBody, before it measures the grid), between
+        /// <see cref="ColumnWidth"/> and <see cref="MaxColumnWidth"/>: the names are read whole and no right part of the view is blank.
+        /// </summary>
+        void FitColumns(double width)
+        {
+            int n = columns.Count;
+            if (n == 0) return;
+            double w = Math.Clamp(Math.Floor((width - grid.Margin.Left) / n) - Gap, ColumnWidth, MaxColumnWidth);
+            if (Math.Abs(w - columnWidth) < 0.5) return;
+            columnWidth = w;
+            for (int c = 0; c < n && c < grid.ColumnDefinitions.Count; c++)
+                grid.ColumnDefinitions[c].Width = new GridLength(w + Gap);
+            for (int c = 0; c < n && c < mixerGrid.ColumnDefinitions.Count; c++)
+                mixerGrid.ColumnDefinitions[c].Width = new GridLength(w + Gap);
+            foreach (var strip in strips)
+                if (strip.Kind != StripKind.Master) strip.Width = w;
         }
 
         /// <summary>

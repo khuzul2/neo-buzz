@@ -276,6 +276,45 @@ namespace ReBuzz.Studio.Tests
 
         const double RowHeightForTests = 28;          // a grid row: 26 and the 2 px gap
 
+        static readonly string[] EightTracks = { "Drum Kit", "Bass Guitar", "Lead Synth", "Pad Wash", "Keys Soft", "Arp Fast", "Pluck One", "String Bed" };
+
+        [AvaloniaTest]
+        public void NoTrackNameIsTrimmedAtEightTracksAndTheChipsSitUnderIt()
+        {
+            using var rig = new SessionRig(EightTracks);
+            foreach (var name in EightTracks) rig.Clip(rig.Machine(name), name + " 1", Bar, (0, 60));
+            rig.Layout.Ensure();
+            var view = rig.Show(1440, 900);
+            Assert.That(view.Headers, Has.Count.EqualTo(8));
+            foreach (var header in view.Headers)
+            {
+                var title = header.TitleText;
+                var probe = new TextBlock { Text = title.Text, FontWeight = title.FontWeight, FontSize = title.FontSize, FontFamily = title.FontFamily };
+                probe.Measure(Size.Infinity);
+                Assert.That(title.Bounds.Width, Is.GreaterThanOrEqualTo(probe.DesiredSize.Width - 0.5), $"{title.Text}: the whole name is drawn");
+                Assert.That(InWindow(header.Arm).Top, Is.GreaterThanOrEqualTo(InWindow(title).Bottom - 1), "the chips are on the row under the name");
+                Assert.That(InWindow(header.Solo).Right, Is.LessThanOrEqualTo(InWindow(header).Right + 0.5), "and inside the header");
+            }
+            rig.Screenshot("session-eight-tracks");
+        }
+
+        [AvaloniaTest]
+        public void TheColumnsShareTheWidthOfAWideView()
+        {
+            using var rig = new SessionRig("Drums", "Bass");
+            rig.Clip(rig.Machine("Drums"), "Beat", Bar);
+            rig.Clip(rig.Machine("Bass"), "Line", Bar);
+            rig.Layout.Ensure();
+            var view = rig.Show(1100, 640);
+            double first = InWindow(view.Headers[0]).Width;
+            Assert.That(first, Is.GreaterThan(150), "two tracks are wider than the least column (126 pt)");
+            var scene = InWindow(view.Scenes[0]);
+            Assert.That(InWindow(view.Headers[1]).Right, Is.EqualTo(scene.Left).Within(4), "the tracks fill up to the scene column");
+            rig.Window.Width = 1700;
+            rig.Settle();
+            Assert.That(InWindow(view.Headers[0]).Width, Is.LessThanOrEqualTo(260), "but not without limit");
+        }
+
         [AvaloniaTest]
         public void TheWholeEmptySlotStopsTheTrackAndItsSquareIsEightPoints()
         {

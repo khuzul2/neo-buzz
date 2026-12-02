@@ -198,7 +198,7 @@ namespace ReBuzz.Studio.Views.Session
             bool anyExtras = false;
             for (int c = 0; c < columns.Count; c++)
             {
-                mixerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ColumnWidth + Gap) });
+                mixerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(columnWidth + Gap) });
                 var col = columns[c];
                 var kind = col.Kind switch
                 {
@@ -321,7 +321,7 @@ namespace ReBuzz.Studio.Views.Session
         MixerOptions IMixerHost.Options => mixerOptions ??= new MixerOptions
         {
             Sends = true, Arm = true, Cue = true, Crossfader = true, IO = layout.Document?.ShowIO == true,
-            Width = ColumnWidth, CrossfaderMenu = ShowCrossfaderMenu, CrossfaderTip = () => Tip("Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\n" +
+            Width = columnWidth, CrossfaderMenu = ShowCrossfaderMenu, CrossfaderTip = () => Tip("Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\n" +
                                       "drag or wheel · Shift for fine · double-click: centre · right-click: curve", SessionTarget.Crossfader, 0, 0),
         };
 

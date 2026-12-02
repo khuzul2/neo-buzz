@@ -21,10 +21,13 @@ namespace ReBuzz.Studio.Views.Session
         {
             readonly Control tracks, scenes, mixer, master;
             readonly Action<double, bool> fitRows;
+            readonly Action<double> fitColumns;
 
             /// <param name="fitRows">Called with the grid's height before it is measured (and whether the tracks scroll sideways).</param>
-            public SessionBody(Control tracks, Control scenes, Control mixer, Control master, Action<double, bool> fitRows)
+            /// <param name="fitColumns">Called with the width the tracks have, before they are measured: the columns share it (UX16).</param>
+            public SessionBody(Control tracks, Control scenes, Control mixer, Control master, Action<double, bool> fitRows, Action<double> fitColumns)
             {
+                this.fitColumns = fitColumns;
                 this.tracks = tracks;
                 this.scenes = scenes;
                 this.mixer = mixer;
@@ -45,12 +48,13 @@ namespace ReBuzz.Studio.Views.Session
             {
                 var infinite = new Size(double.PositiveInfinity, double.PositiveInfinity);
                 scenes.Measure(infinite);
-                tracks.Measure(infinite);
                 bool mixerShown = mixer.IsVisible;
-                mixer.Measure(infinite);
                 master.Measure(infinite);
-
                 rightWidth = Math.Max(scenes.DesiredSize.Width, mixerShown ? master.DesiredSize.Width : 0);
+                // The columns share the width left of the scene column (their own sum, when the view has no width to give).
+                if (!double.IsInfinity(available.Width)) fitColumns(available.Width - rightWidth);
+                tracks.Measure(infinite);
+                mixer.Measure(infinite);
                 double leftWanted = Math.Max(tracks.DesiredSize.Width, mixerShown ? mixer.DesiredSize.Width : 0);
                 double width = double.IsInfinity(available.Width) ? leftWanted + rightWidth : available.Width;
                 leftWidth = Math.Max(0, Math.Min(leftWanted, width - rightWidth));

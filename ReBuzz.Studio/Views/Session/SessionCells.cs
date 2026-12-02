@@ -568,6 +568,10 @@ namespace ReBuzz.Studio.Views.Session
             readonly Chip mute;
             readonly Chip solo;
             readonly Chip arm;         // 0.7: record arm (tracks only)
+            readonly TextBlock title;
+
+            /// <summary>The name as drawn, and whether it is cut (tests: no track name is trimmed, UX16).</summary>
+            internal TextBlock TitleText => title;
 
             public int Track { get; }
             public IMachine Machine { get; }
@@ -587,10 +591,11 @@ namespace ReBuzz.Studio.Views.Session
                 Margin = new Thickness(0, 0, Gap, Gap);
                 ToolTip.SetTip(this, name + (track < 0 ? "\nright-click for more" : "\nright-click: colour, rename, arm, stop, remove the track"));
 
+                // UX16 (A-003): two rows. The colour bar and the whole name, then the chips under them: the name had the 25 pt that four chips left it.
                 var strip = new Border { Height = 3, Background = SessionPalette.ColorBrush(colorIndex) ?? SessionPalette.IdentityBrush(machine) ?? SessionPalette.Transparent, IsHitTestVisible = false };
                 mute = new Chip("M", SessionPalette.Mute, "Mute", () => { if (Machine != null) Machine.IsMuted = !Machine.IsMuted; });
                 solo = new Chip("S", SessionPalette.Solo, "Solo", () => { if (Machine != null) Machine.IsSoloed = !Machine.IsSoloed; });
-                var chips = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+                var chips = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
                 if (track >= 0)
                 {
                     arm = new Chip("●", SessionPalette.Record,
@@ -610,18 +615,17 @@ namespace ReBuzz.Studio.Views.Session
                 {
                     Text = name,
                     FontWeight = FontWeight.SemiBold,
-                    Margin = new Thickness(6, 0, 0, 0),
+                    Margin = new Thickness(6, 3, 6, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 };
-                var row = new DockPanel { LastChildFill = true };
-                DockPanel.SetDock(chips, Dock.Right);
-                row.Children.Add(chips);
-                row.Children.Add(title);
+                this.title = title;
                 var panel = new DockPanel { LastChildFill = true };
                 DockPanel.SetDock(strip, Dock.Top);
                 panel.Children.Add(strip);
-                panel.Children.Add(row);
+                DockPanel.SetDock(title, Dock.Top);
+                panel.Children.Add(title);
+                panel.Children.Add(chips);
                 Child = panel;
 
                 PointerReleased += (s, e) =>
