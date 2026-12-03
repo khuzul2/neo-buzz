@@ -57,7 +57,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>The text of a text block. Only reads Text: asking for Inlines makes a text block that has none, which changes how it is drawn.</summary>
         static string TextOf(TextBlock tb) => tb.Text ?? "";
 
-        /// <summary>The Buttons and ComboBoxes of a window whose text does not fit: "Button 'Add Machine…'".</summary>
+        /// <summary>The Buttons and ComboBoxes of a window whose text does not fit ("Button 'Add Machine…'"), and the knobs whose label is drawn cut ("Knob 'Accent level'").</summary>
         internal static List<string> TrimmedTexts(TopLevel top)
         {
             var found = new List<string>();
@@ -73,16 +73,24 @@ namespace ReBuzz.Studio.Tests
                 {
                     string text = TextOf(tb);
                     if (string.IsNullOrWhiteSpace(text) || !tb.IsEffectivelyVisible || tb.Bounds.Width < 1) continue;
-                    var face = new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch);
                     double room = tb.Bounds.Width - tb.Padding.Left - tb.Padding.Right;
-                    var formatted = new FormattedText(text, CultureInfo.CurrentCulture, tb.FlowDirection, face, tb.FontSize, Brushes.Black);
                     bool cut;
+                    // UX55: measured by laying out a text block just like this one (same fonts and the same glyph fallback), not by FormattedText: that
+                    // one measured "▾", "∿" and "M" wider than the control draws them, so whole buttons were reported as trimmed (shot 037).
+                    var probe = new TextBlock
+                    {
+                        Text = text, FontFamily = tb.FontFamily, FontSize = tb.FontSize, FontStyle = tb.FontStyle, FontWeight = tb.FontWeight,
+                        FontStretch = tb.FontStretch, LetterSpacing = tb.LetterSpacing, TextWrapping = tb.TextWrapping,
+                    };
                     if (tb.TextWrapping == TextWrapping.NoWrap)
-                        cut = formatted.Width > room + 0.5;
+                    {
+                        probe.Measure(Size.Infinity);
+                        cut = probe.DesiredSize.Width > room + 0.5;
+                    }
                     else
                     {
-                        formatted.MaxTextWidth = System.Math.Max(1, room);
-                        cut = formatted.Height > tb.Bounds.Height - tb.Padding.Top - tb.Padding.Bottom + 0.5;
+                        probe.Measure(new Size(System.Math.Max(1, room), double.PositiveInfinity));
+                        cut = probe.DesiredSize.Height > tb.Bounds.Height - tb.Padding.Top - tb.Padding.Bottom + 0.5;
                     }
                     if (!cut && tb.TranslatePoint(new Point(0, 0), top) is { } at)
                         cut = at.X + tb.Bounds.Width > box.Right + 0.5 || at.X < box.X - 0.5;
@@ -93,7 +101,30 @@ namespace ReBuzz.Studio.Tests
                     }
                 }
             }
+            foreach (var knob in top.GetVisualDescendants().OfType<NeoBuzz.Editor.Knob>())
+            {
+                if (!knob.IsEffectivelyVisible || knob.Bounds.Width < 1 || knob.Bounds.Height < 1) continue;
+                if (knob.TranslatePoint(new Point(0, 0), top) is not { } origin || !window.Intersects(new Rect(origin, knob.Bounds.Size))) continue;
+                if (CutKnobLabel(knob) is { } label)
+                {
+                    string item = $"Knob '{label.Replace('|', '/')}'";
+                    if (!found.Contains(item)) found.Add(item);
+                }
+            }
             return found;
+        }
+
+        /// <summary>
+        /// The label of a knob that is drawn cut with an ellipsis (UX55): a line wider than the room the knob gives it (KnobModel's own rule: its
+        /// MaxLabelWidth, and two points less than its width); null when every line fits. A knob without a MaxLabelWidth is as wide as its label.
+        /// </summary>
+        internal static string CutKnobLabel(NeoBuzz.Editor.Knob knob)
+        {
+            if (double.IsPositiveInfinity(knob.MaxLabelWidth)) return null;
+            double cut = System.Math.Max(1, System.Math.Min(knob.MaxLabelWidth, knob.Bounds.Width - 2));
+            var canvas = new NeoBuzz.Editor.AvaloniaCanvas(knob);
+            var lines = knob.LabelLines.Length > 1 || knob.LabelLines[0] == knob.Label ? knob.LabelLines : new[] { knob.Label ?? "" };
+            return lines.Any(l => canvas.MeasureText(l, NeoBuzz.Editor.KnobModel.LabelSize) > cut + 0.5) ? knob.Label : null;
         }
 
         /// <summary>How many pixels of the frame are exactly #0078D7 (opaque), and where the first is.</summary>
