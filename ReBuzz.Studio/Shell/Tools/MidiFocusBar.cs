@@ -31,7 +31,7 @@ namespace ReBuzz.Studio.Shell.Tools
         /// <summary>The widest the machine chooser grows to for a long name; a longer one is cut with an ellipsis and its full name is the tooltip.</summary>
         internal const double MaxChooserWidth = 180, MinChooserWidth = 84;
         readonly TextBlock caption = new TextBlock { Text = "MIDI to:", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = StudioTokens.TextSecondaryBrush };
-        internal readonly Button More = new Button { Content = "⋯", Padding = new Thickness(6, 0), MinHeight = 22, VerticalAlignment = VerticalAlignment.Center };
+        internal readonly Button More = new Button { Content = "⋯", VerticalAlignment = VerticalAlignment.Center };
         internal readonly ComboBox Machines = new ComboBox { MinWidth = MinChooserWidth, MaxWidth = MaxChooserWidth, FontSize = 12, Padding = new Thickness(6, 0), MinHeight = 22, VerticalAlignment = VerticalAlignment.Center };
         internal readonly ToggleButton Lock = new ToggleButton { Content = "Lock" };
         /// <summary>P6c: the on-screen piano keyboard (a window that plays the focus machine).</summary>
@@ -115,6 +115,7 @@ namespace ReBuzz.Studio.Shell.Tools
             double x = 0;
             void Place(Avalonia.Controls.Control c, bool show)
             {
+                if (c is Button or ToggleButton or ComboBox) c.IsEnabled = show;      // what is out of sight is not a tab stop (its menu item is the way in)
                 if (!show || !c.IsVisible) { c.Arrange(new Rect(-100000, 0, c.DesiredSize.Width, c.DesiredSize.Height)); return; }     // out of sight: this panel clips
                 double w = c.DesiredSize.Width, h = c.DesiredSize.Height;
                 c.Arrange(new Rect(x, (finalSize.Height - h) / 2, w, h));
