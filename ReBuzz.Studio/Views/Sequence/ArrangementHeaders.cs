@@ -10,9 +10,12 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
@@ -240,6 +243,12 @@ namespace ReBuzz.Studio.Views.Sequence
                 arm.Resources["ToggleButtonBorderBrushChecked" + state] = record;
                 arm.Resources["ToggleButtonForegroundChecked" + state] = StudioTokens.White;
             }
+            // The theme's checked rule sets the template's presenter directly, which a resource alone did not beat (the armed R stayed blue in the gallery).
+            var armed = new Style(x => x.OfType<ToggleButton>().Class(":checked").Template().OfType<ContentPresenter>());
+            armed.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, record));
+            armed.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, record));
+            armed.Setters.Add(new Setter(TextElement.ForegroundProperty, StudioTokens.White));
+            arm.Styles.Add(armed);
         }
 
         static void Style(TemplatedControl c, SequenceLook look)

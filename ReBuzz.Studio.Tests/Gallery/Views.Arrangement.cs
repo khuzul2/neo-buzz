@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -183,6 +184,12 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(ArrangementHeaders.ArmGap, Is.EqualTo(6));
                 Assert.That(arm.Resources["ToggleButtonBackgroundChecked"], Is.SameAs(StudioTokens.RecordBrush), "armed is the record token");
                 Assert.That(arm.Resources["ToggleButtonBackgroundCheckedPointerOver"], Is.SameAs(StudioTokens.RecordBrush));
+                Assert.That(arm.Styles, Is.Not.Empty, "a checked rule on the template's presenter");
+                arm.IsChecked = true;
+                Settle();
+                var presenter = arm.GetVisualDescendants().OfType<ContentPresenter>().First();
+                Assert.That(((ISolidColorBrush)presenter.Background).Color, Is.EqualTo(StudioTokens.Record), "the armed R is drawn in the record colour");
+                arm.IsChecked = false;
                 Assert.That(arm.Resources["ToggleButtonBackgroundCheckedPressed"], Is.SameAs(StudioTokens.RecordBrush));
                 // A-033: the volume says its unit; the small bars say what they are.
                 var strip = headers.MixerStrips.First(m => m.Machine == bass);
