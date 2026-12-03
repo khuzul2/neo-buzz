@@ -130,7 +130,7 @@ namespace NeoBuzz.Amp
         // ---- the amp cores
         readonly AmpCore[] cores = { new AmpCore(), new AmpCore() };
         // AMP2b: each slot is a Classic core or a Circuit core (the engine switch); both are made once, none on the audio thread.
-        readonly CircuitCore[] circ = { new CircuitCore(), new CircuitCore() };
+        readonly IAmpCore[] circ;
         readonly int[] kind = new int[2];
         IAmpCore Core(int slot) => kind[slot] == 1 ? circ[slot] : cores[slot];
         readonly DelayLineF[] pads = { new DelayLineF(FastOversampler.MaxLatency + 2), new DelayLineF(FastOversampler.MaxLatency + 2) };
@@ -173,8 +173,12 @@ namespace NeoBuzz.Amp
         // ---- tuner
         AmpTuner tuner;
 
-        public AmpEngine(ParamValues values, IAmpWaves waves = null)
+        public AmpEngine(ParamValues values, IAmpWaves waves = null) : this(values, waves, null) { }
+
+        /// <summary>Tests: the Circuit cores come from <paramref name="circuitCore"/> (the null test renders the wave-80 solvers beside the product's).</summary>
+        internal AmpEngine(ParamValues values, IAmpWaves waves, Func<IAmpCore> circuitCore)
         {
+            circ = circuitCore == null ? new IAmpCore[] { new CircuitCore(), new CircuitCore() } : new[] { circuitCore(), circuitCore() };
             this.values = values;
             this.waves = waves;
             AmpBuilder.Register(this);

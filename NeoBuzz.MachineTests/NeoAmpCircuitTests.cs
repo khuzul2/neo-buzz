@@ -528,8 +528,10 @@ namespace NeoBuzz.MachineTests
             var circuit = Speed("Neo Amp (Lead, 4x, Circuit engine, closed 4x12 with two microphones, blocks of 256)", 1);
             Measure.Report(classic.ToString());
             Measure.Report(circuit.ToString());
-            Measure.Report($"Neo Amp Circuit engine, Lead at 4x with two microphones: {100.0 / circuit.Speed:F2} % of one core at 48 kHz (gate 20 %), Classic engine {100.0 / classic.Speed:F2} %, {circuit.Speed / classic.Speed:F2} of Classic's speed");
-            Assert.That(circuit.Speed, Is.GreaterThan(5.0), "at most 20 % of one core");
+            // AMP2p (#231): the solvers were made cheaper (the stages and the power stage run side by side, a stage's work is cheaper); the gate is 15 % of one core on x64 and 20 % on arm64
+            double floor = Throughput.Floor(x64: 100.0 / 15, arm64: 5.0);
+            Measure.Report($"Neo Amp Circuit engine, Lead at 4x with two microphones: {100.0 / circuit.Speed:F2} % of one core at 48 kHz (gate {100.0 / floor:F0} %), Classic engine {100.0 / classic.Speed:F2} %, {circuit.Speed / classic.Speed:F2} of Classic's speed");
+            Assert.That(circuit.Speed, Is.GreaterThan(floor), $"at most {100.0 / floor:F0} % of one core");
         }
 
         // ================================================================================== the two waves
