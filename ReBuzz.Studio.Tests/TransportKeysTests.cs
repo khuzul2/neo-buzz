@@ -225,7 +225,7 @@ namespace ReBuzz.Studio.Tests
                 var clip = ClipShown("Preview Poly");
                 Focus(ClipGridView());
                 var play = ClipView.Page.EditorControl.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Content as string == "▶");
-                Assert.That(ToolTip.GetTip(play) as string, Does.Contain("Shift+Space"));
+                Assert.That(ToolTip.GetTip(play) as string, Does.Contain(ReBuzz.Studio.Shell.Commands.KeyText.Of("Shift+Space")), "the tip names the key as this platform writes it (⇧Space on a Mac)");
 
                 Space(window, RawInputModifiers.Shift);
                 Assert.That(clip.IsPlayingSolo, Is.True, "Shift+Space plays the clip on its own");
