@@ -466,5 +466,112 @@ namespace ReBuzz.Studio.Tests
             Assert.That(upstreamLead, Is.EqualTo(drawnLead), "Lead, whose clips aren't trimmed, plays the same as upstream plays it");
             Assert.That(upstream, Is.Not.EqualTo(drawn), "Bass, whose clips are trimmed, differs: upstream plays them whole");
         }
+
+        // ------------------------------------------------------------------ UX17: the arrangement's frame (A-004, A-005, A-006, A-014, A-031)
+
+        static IEnumerable<T> Named<T>(Avalonia.Controls.Control root, string name) where T : Avalonia.Controls.Control =>
+            Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(root).OfType<T>().Where(c => Avalonia.Automation.AutomationProperties.GetName(c) == name);
+
+        /// <summary>The text of a button fits in its box (it is not cut to "Rec" or "Back t").</summary>
+        static void AssertNotTrimmed(Avalonia.Controls.Control button, string what)
+        {
+            var tb = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(button).OfType<TextBlock>().First();
+            var ft = new Avalonia.Media.FormattedText(tb.Text ?? "", System.Globalization.CultureInfo.InvariantCulture, Avalonia.Media.FlowDirection.LeftToRight,
+                new Avalonia.Media.Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight), tb.FontSize, null);
+            Assert.That(tb.Bounds.Width, Is.GreaterThanOrEqualTo(Math.Ceiling(ft.Width) - 0.5), $"{what}: \"{tb.Text}\" is not trimmed");
+            Assert.That(button.Bounds.Width, Is.GreaterThan(0), what);
+        }
+
+        [AvaloniaTest]
+        public void NoButtonOfTheRightColumnIsTrimmedAndEachSitsOnARowOfItsOwn()
+        {
+            using var rig = new Rig("Lead");
+            var names = new[] { "Record arrangement", "Loop recording", "Overdub", "Envelopes on clips", "Back to arrangement" };
+            var tops = new List<double>();
+            foreach (var name in names)
+            {
+                var b = Named<Avalonia.Controls.Control>(rig.View, name).Single();
+                AssertNotTrimmed(b, name);
+                tops.Add(b.TranslatePoint(new Point(0, 0), rig.View)!.Value.Y);
+                Assert.That(b.Bounds.Width, Is.GreaterThan(SequenceView.RightPanelWidth - 16), name + " is a full-width button");
+            }
+            Assert.That(tops.Distinct().Count(), Is.EqualTo(names.Length), "one button a row");
+            AssertNotTrimmed(rig.View.TrackerModeButton, "Tracker");
+            AssertNotTrimmed(rig.View.ArrangementModeButton, "Arrange");
+        }
+
+        [AvaloniaTest]
+        public void TheCornersToolbarFitsTheHeaderColumnSoTheRulersFirstNumberIsNotCovered()
+        {
+            using var rig = new Rig("Lead");
+            var follow = Named<Avalonia.Controls.Control>(rig.View, "Follow the play position").Single();
+            double right = follow.TranslatePoint(new Point(follow.Bounds.Width, 0), rig.View)!.Value.X;
+            Assert.That(right, Is.LessThanOrEqualTo(SequenceGeometry.HeaderWidth), "Follow ends inside the header column, before the ruler's first bar");
+            Assert.That(rig.View.Headers.Bounds.Width, Is.EqualTo(SequenceGeometry.HeaderWidth));
+            // The tempo lane's value starts at the lane's padding, never under the header.
+            Assert.That(rig.Canvas.Geometry.XOf(0), Is.EqualTo(SequenceGeometry.HeaderWidth));
+        }
+
+        [AvaloniaTest]
+        public void BarOneIsVisibleAtScrollZeroInBothModes()
+        {
+            using var rig = new Rig("Lead", "Bass");
+            Assert.That(rig.Canvas.Geometry.ScrollX, Is.EqualTo(0), "the arrangement opens at the start");
+            Assert.That(rig.Canvas.Geometry.XOf(0), Is.EqualTo(SequenceGeometry.HeaderWidth), "bar 1 starts at the header's right edge");
+            rig.Click(rig.Of(rig.View.TrackerModeButton));
+            Settle();
+            var geo = rig.View.Canvas.Geometry;
+            Assert.That(geo.ScrollX, Is.EqualTo(0), "the tracker opens at the start");
+            Assert.That(geo.XOf(0), Is.EqualTo(SequenceGeometry.HeaderWidth));
+        }
+
+        [AvaloniaTest]
+        public void AViewNotLaidOutYetDoesNotScrollTheTimelinesStartAway()
+        {
+            Core.ExecuteCommand(BuzzCommand.NewFile);
+            Rig.Machine("Lead");
+            Settle();
+            var view = new SequenceView(Core);       // no window: its canvas has no size, a 1 px viewport
+            view.Canvas.MoveCursor(24, 0);
+            Assert.That(view.Canvas.Geometry.ScrollX, Is.EqualTo(0), "the cursor's block is not scrolled into a view that is not there");
+            view.Arrangement.MoveCursor(40, null);
+            Assert.That(view.Arrangement.Geometry.ScrollX, Is.EqualTo(0));
+        }
+
+        [AvaloniaTest]
+        public void TakeLanesThatOpenScrollIntoViewAndTheTrackAreaHasAScrollBar()
+        {
+            var names = Enumerable.Range(0, 8).Select(i => "T" + i).ToArray();
+            using var rig = new Rig(names);
+            var last = Core.Song.Machines.First(m => m.Name == "T7");
+            Core.SongCore.AddSequence(last, Core.Song.Sequences.Count);
+            Settle();
+            var lane = rig.Lane("T7", 1);
+            Core.Arrangement.SetRole(lane, LaneRole.Take);
+            Settle();
+            var row = rig.Canvas.RowOf(lane);
+            Assert.That(row, Is.Not.Null);
+            double top = rig.Canvas.YOf(row), bottom = top + row.Height;
+            Assert.That(top, Is.GreaterThanOrEqualTo(SequenceGeometry.RulerHeight - 0.5), "the take lane's top is in view");
+            Assert.That(bottom, Is.LessThanOrEqualTo(rig.Canvas.Bounds.Height + 0.5), "and its bottom");
+            Assert.That(rig.View.PageScrollBar.Maximum, Is.GreaterThan(0), "the track area scrolls");
+            Assert.That(rig.View.PageScrollBar.AllowAutoHide, Is.False, "and its bar stays shown in the arrangement");
+        }
+
+        [AvaloniaTest]
+        public void TheRightColumnsGroupsHaveHeadingsAndTheZoomHasItsEnds()
+        {
+            using var rig = new Rig("Lead");
+            var texts = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(rig.View).OfType<TextBlock>().Where(t => t.IsVisible && t.Text != null).Select(t => t.Text).ToList();
+            foreach (var heading in new[] { "View", "Recording", "Clips" }) Assert.That(texts, Does.Contain(heading));
+            Assert.That(rig.View.TrackerModeButton.Content, Is.EqualTo("Tracker"), "D7: the mode names stay");
+            Assert.That(rig.View.ArrangementModeButton.Content, Is.EqualTo("Arrange"));
+            var zoom = rig.View.ZoomSlider;
+            double before = zoom.Value;
+            rig.Click(rig.Of(rig.View.ZoomInButton));
+            Assert.That(zoom.Value, Is.GreaterThan(before), "+ zooms in");
+            rig.Click(rig.Of(rig.View.ZoomOutButton));
+            Assert.That(zoom.Value, Is.EqualTo(before).Within(1e-9), "\u2212 zooms out");
+        }
     }
 }

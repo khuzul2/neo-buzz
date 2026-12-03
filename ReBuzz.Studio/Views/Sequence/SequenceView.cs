@@ -78,12 +78,25 @@ namespace ReBuzz.Studio.Views.Sequence
         StackPanel cornerRow, orientationRow;
         StackPanel corner;
         // Fork (daw-modes.md AR5): recording and the way back from the Session View. Shown in the arrangement mode.
-        readonly ToggleButton record = new ToggleButton { Content = "● Rec", Width = 58 };
-        readonly ToggleButton loopRecord = new ToggleButton { Content = "Loop rec", Width = 58 };
-        readonly ToggleButton envelopes = new ToggleButton { Content = "Envelopes", Width = 118 };
-        readonly ToggleButton overdub = new ToggleButton { Content = "Overdub", Width = 58 };
-        readonly Button backToArrangement = new Button { Content = "Back to Arr.", Width = 58 };
+        readonly ToggleButton record = new ToggleButton { Content = "● Record" };
+        readonly ToggleButton loopRecord = new ToggleButton { Content = "Loop record" };
+        readonly ToggleButton envelopes = new ToggleButton { Content = "Envelopes" };
+        readonly ToggleButton overdub = new ToggleButton { Content = "Overdub" };
+        readonly Button backToArrangement = new Button { Content = "Back to arrangement" };
         StackPanel recordRows;
+        // UX17 (A-031): headings for the right column's groups (D7 keeps the mode names "Tracker" and "Arrange").
+        readonly TextBlock viewCaption = Caption("View"), recordCaption = Caption("Recording"), clipsCaption = Caption("Clips");
+        readonly Button zoomOut = new Button { Content = "\u2212", Width = 24, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        readonly Button zoomIn = new Button { Content = "+", Width = 24, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+
+        static TextBlock Caption(string text) => new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeight.SemiBold, Margin = new Thickness(6, 4, 4, 2) };
+
+        /// <summary>The zoom's ends: one slider step out or in.</summary>
+        void ZoomBy(int steps)
+        {
+            double w = (isArrangement ? Arrangement.Geometry.TickWidth : Canvas.Geometry.TickWidth) + steps * SequenceGeometry.TickWidthStep;
+            if (isArrangement) Arrangement.SetZoom(w, null); else Canvas.SetZoom(w, null);
+        }
         readonly TextBlock status = new TextBlock { FontSize = 12, Margin = new Thickness(8, 2), TextTrimming = TextTrimming.CharacterEllipsis, IsVisible = false };
         ArrangementHeaders headers;
         readonly ArrangementRollPanel rollPanel;
@@ -106,7 +119,9 @@ namespace ReBuzz.Studio.Views.Sequence
             clipList.Foreground = look.ListText;
             clipList.BorderBrush = look.ListBorder;
             status.Foreground = look.HeaderText;
-            foreach (var c in new TemplatedControl[] { addTrack, steps, follow, trackerMode, arrangementMode, verticalMode, record, loopRecord, overdub, backToArrangement, envelopes })
+            corner.Background = look.Header;      // tracks scrolled up under the toolbar don't show through it (gallery 592)
+            foreach (var t in new[] { viewCaption, recordCaption, clipsCaption }) t.Foreground = look.HeaderText;
+            foreach (var c in new TemplatedControl[] { zoomOut, zoomIn, addTrack, steps, follow, trackerMode, arrangementMode, verticalMode, record, loopRecord, overdub, backToArrangement, envelopes })
             {
                 c.Background = look.ControlBack;
                 c.Foreground = look.ControlText;
@@ -198,6 +213,7 @@ namespace ReBuzz.Studio.Views.Sequence
             arrangementMode.IsChecked = on;
             if (isArrangement == on) return;
             isArrangement = on;
+            vertical.AllowAutoHide = !on;      // A-014: the arrangement's tracks scroll, and the bar says so
             Canvas.IsVisible = Canvas.Overlay.IsVisible = !on;
             Arrangement.IsVisible = Arrangement.Overlay.IsVisible = headers.IsVisible = recordRows.IsVisible = on;
             status.IsVisible = on;
@@ -294,10 +310,25 @@ namespace ReBuzz.Studio.Views.Sequence
             headers.Margin = new Thickness(0, 0, 0, 0);
 
             right = new DockPanel { Width = RightPanelWidth };
-            var zoomRow = new Border { Height = SequenceGeometry.RulerHeight, Child = zoom };
+            var zoomGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(2, 0), Children = { zoomOut, zoom, zoomIn } };
+            Grid.SetColumn(zoom, 1);
+            Grid.SetColumn(zoomIn, 2);
+            zoom.Margin = new Thickness(4, 0);
+            Avalonia.Automation.AutomationProperties.SetName(zoomOut, "Zoom out");
+            Avalonia.Automation.AutomationProperties.SetName(zoomIn, "Zoom in");
+            ToolTip.SetTip(zoomOut, "Zoom out");
+            ToolTip.SetTip(zoomIn, "Zoom in");
+            Avalonia.Automation.AutomationProperties.SetName(zoom, "Zoom");
+            zoomOut.Classes.Add("icon");
+            zoomIn.Classes.Add("icon");
+            zoomOut.Click += (s, e) => ZoomBy(-1);
+            zoomIn.Click += (s, e) => ZoomBy(1);
+            var zoomRow = new Border { Height = SequenceGeometry.RulerHeight, Child = zoomGrid };
             DockPanel.SetDock(zoomRow, Dock.Top);
             right.Children.Add(zoomRow);
             // Two equal columns across the panel: fixed 64 px buttons plus their gap were wider than the 120 px panel and clipped both labels in the old 120 px panel (the kit's button padding and font ask for ~70 px each).
+            DockPanel.SetDock(viewCaption, Dock.Top);
+            right.Children.Add(viewCaption);
             var modeRow = new Grid { Margin = new Thickness(2), ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 2, Children = { trackerMode, arrangementMode } };
             Grid.SetColumn(arrangementMode, 1);
             DockPanel.SetDock(modeRow, Dock.Top);
@@ -319,15 +350,14 @@ namespace ReBuzz.Studio.Views.Sequence
                 Avalonia.Automation.AutomationProperties.SetName(b, name);
                 ToolTip.SetTip(b, tip);
             }
+            // UX17 (A-004): one full-width button a row with its full label.
+            foreach (var b in new ToggleButton[] { record, loopRecord, overdub, envelopes }) { b.HorizontalAlignment = HorizontalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Center; }
+            backToArrangement.HorizontalAlignment = HorizontalAlignment.Stretch;
+            backToArrangement.HorizontalContentAlignment = HorizontalAlignment.Center;
             recordRows = new StackPanel
             {
-                Margin = new Thickness(0, 0, 0, 2), HorizontalAlignment = HorizontalAlignment.Center, Spacing = 2, IsVisible = false,
-                Children =
-                {
-                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { record, loopRecord } },
-                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { overdub, backToArrangement } },
-                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { envelopes } },
-                },
+                Margin = new Thickness(2, 0, 2, 2), Spacing = 2, IsVisible = false,
+                Children = { recordCaption, record, loopRecord, overdub, backToArrangement, envelopes },
             };
             DockPanel.SetDock(recordRows, Dock.Top);
             right.Children.Add(recordRows);
@@ -337,6 +367,8 @@ namespace ReBuzz.Studio.Views.Sequence
             ToolTip.SetTip(verticalMode, "Vertical: time runs down the page and the tracks are columns, as in Buzz. Remembered");
             ToolTip.SetTip(trackerMode, "Tracker: a row for each sequence; a block's edges set its clip's length");
             ToolTip.SetTip(arrangementMode, "Arrangement: a track for each machine with lanes; clips you draw, move, copy, trim, loop, split and join");
+            DockPanel.SetDock(clipsCaption, Dock.Top);
+            right.Children.Add(clipsCaption);
             right.Children.Add(clipList);
 
             root = new DockPanel();
@@ -416,6 +448,8 @@ namespace ReBuzz.Studio.Views.Sequence
         public bool IsArrangementMode => isArrangement;
         public TextBlock StatusLine => status;
         public Slider ZoomSlider => zoom;
+        public Button ZoomOutButton => zoomOut;
+        public Button ZoomInButton => zoomIn;
         public ComboBox StepsBox => steps;
         public ListBox ClipList => clipList;
         /// <summary>The list's own background (its items' states draw on it).</summary>
