@@ -44,6 +44,19 @@ namespace ReBuzz.Studio.Views.Mixer
         public double DefaultValue { get; set; }
         public double? Mark { get; set; }
         public string Caption { get; set; } = "";
+
+        /// <summary>UX40 (A-027): a unit written after a numeric value text ("-5.0" shows as "−5.0 dB"); words such as "off" stay as they are.</summary>
+        public string ValueUnit { get; set; } = "";
+
+        /// <summary>UX40 (A-027): the two ends of a slider-style bar ("A", "B"): the bar is drawn as a track with a cap, the ends at its sides, the value above.</summary>
+        public (string Left, string Right)? Ends { get; set; }
+
+        /// <summary>What the bar writes for its value text: a minus sign for a hyphen, and the unit after a no-break space.</summary>
+        internal static string DisplayValue(string text, string unit)
+        {
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(unit) || !(char.IsDigit(text[^1]) || text[^1] == '.')) return text;
+            return text.Replace('-', '\u2212') + "\u00A0" + unit;
+        }
         public bool IsDragging => last != null;
 
         /// <summary>Raised when the user changes the value (not when it's set from code).</summary>
@@ -188,6 +201,11 @@ namespace ReBuzz.Studio.Views.Mixer
                 return;
             }
 
+            if (Ends is { } ends)
+            {
+                RenderSlider(dc, w, h, ends);
+                return;
+            }
             dc.DrawRectangle(SessionPalette.Groove, null, new Rect(0, 0, w, h), 2, 2);
             if (bipolar)
             {
@@ -200,15 +218,40 @@ namespace ReBuzz.Studio.Views.Mixer
                     dc.DrawRectangle(fill, null, new Rect(0, 0, current * w, h), 2, 2);
             }
 
+            // UX40: caption left, value right, both inside the bar; when they do not both fit, the caption keeps its last word ("Send A" becomes "A").
+            FormattedText value = string.IsNullOrEmpty(valueText) ? null : MakeText(DisplayValue(valueText, ValueUnit), 11, SessionPalette.Text, tabular: true);
             if (!string.IsNullOrEmpty(Caption))
             {
                 var caption = MakeText(Caption, 11, SessionPalette.Text);
+                if (value != null && caption.Width + value.Width + 12 > w && Caption.LastIndexOf(' ') > 0)
+                    caption = MakeText(Caption.Substring(Caption.LastIndexOf(' ') + 1), 11, SessionPalette.Text);
                 dc.DrawText(caption, new Point(4, (h - caption.Height) / 2));
             }
-            if (!string.IsNullOrEmpty(valueText))
+            if (value != null)
+                dc.DrawText(value, new Point(Math.Max(0, w - value.Width - 4), (h - value.Height) / 2));
+        }
+
+        /// <summary>A slider with its ends named (the crossfader): the value on the top line, then the end names either side of a track with a cap.</summary>
+        void RenderSlider(DrawingContext dc, double w, double h, (string Left, string Right) ends)
+        {
+            const double cap = 10;
+            var left = MakeText(ends.Left, 11, SessionPalette.Text);
+            var right = MakeText(ends.Right, 11, SessionPalette.Text);
+            double lineH = Math.Min(h, 14);
+            double trackY = h - lineH / 2;
+            dc.DrawText(left, new Point(2, trackY - left.Height / 2));
+            dc.DrawText(right, new Point(w - right.Width - 2, trackY - right.Height / 2));
+            double x0 = 2 + left.Width + 6, x1 = w - right.Width - 8;
+            double travel = Math.Max(1, x1 - x0 - cap);
+            var track = new Rect(x0, trackY - 2, Math.Max(1, x1 - x0), 4);
+            dc.DrawRectangle(SessionPalette.Groove, null, track, 2, 2);
+            double cx = x0 + cap / 2 + current * travel;
+            dc.FillRectangle(SessionPalette.DimText, new Rect(Math.Round(x0 + cap / 2 + 0.5 * travel), trackY - 5, 1, 10));
+            dc.DrawRectangle(CapFill, CapPen, new Rect(cx - cap / 2 + 0.5, trackY - 7 + 0.5, cap - 1, 13), 2, 2);
+            if (!string.IsNullOrEmpty(valueText) && h > lineH + 4)
             {
-                var text = MakeText(valueText, 11, SessionPalette.Text);
-                dc.DrawText(text, new Point(Math.Max(0, w - text.Width - 4), (h - text.Height) / 2));
+                var text = MakeText(valueText, 11, SessionPalette.Text, tabular: true);
+                dc.DrawText(text, new Point((w - text.Width) / 2, 1));
             }
         }
 
@@ -221,8 +264,14 @@ namespace ReBuzz.Studio.Views.Mixer
         /// <summary>The line across the cap's middle: the strip's own colour, so it is dark on a light cap and light on a dark one.</summary>
         static readonly IBrush CapNotch = StudioTokens.SurfacePanelBrush;
 
-        static FormattedText MakeText(string text, double size, IBrush brush) =>
-            new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Typeface.Default, size, brush);
+        static readonly FontFeatureCollection Tabular = FontFeatureCollection.Parse("tnum");
+
+        static FormattedText MakeText(string text, double size, IBrush brush, bool tabular = false)
+        {
+            var ft = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Typeface.Default, size, brush);
+            if (tabular) ft.SetFontFeatures(Tabular);      // the digits are all as wide
+            return ft;
+        }
     }
 
     /// <summary>

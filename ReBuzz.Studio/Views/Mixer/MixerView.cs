@@ -163,6 +163,7 @@ namespace ReBuzz.Studio.Views.Mixer
             DockPanel.SetDock(bar, Dock.Top);
             dock.Children.Add(bar);
             dock.Children.Add(scroller);
+            scroller.SizeChanged += (s, e) => FitStrips();
             Child = dock;
             bar.IsVisible = density == MixerDensity.Full;
         }
@@ -273,6 +274,7 @@ namespace ReBuzz.Studio.Views.Mixer
                 row.Children.Add(strip);
             }
             title.Text = $"Mixer · {Describe()}";
+            FitStrips();
             Rebuilt?.Invoke();
             syncing = true;        // showing what the options are is not a choice to keep
             try
@@ -283,6 +285,26 @@ namespace ReBuzz.Studio.Views.Mixer
             }
             finally { syncing = false; }
             Refresh();
+        }
+
+        /// <summary>The widest a stretched Full strip gets (UX40, A-029); the Master's is this plus <see cref="MasterExtra"/>.</summary>
+        internal const double MaxFullStripWidth = 180, MasterExtra = 22;
+
+        /// <summary>
+        /// UX40 (A-029): in the Full mixer the strips share the width the panel has, between their own width and <see cref="MaxFullStripWidth"/>,
+        /// so a wide panel is not left a quarter empty; past the maximum the space stays empty, and a narrow one scrolls as before.
+        /// </summary>
+        internal void FitStrips()
+        {
+            if (density != MixerDensity.Full || customOptions && Options.Width > 0) return;
+            var inRow = strips.Where(s => s.Parent == row).ToList();
+            if (inRow.Count == 0) return;
+            double avail = scroller.Bounds.Width - row.Margin.Left - row.Margin.Right;
+            if (avail <= 0) return;
+            int masters = inRow.Count(s => s.Kind == StripKind.Master);
+            double each = (avail - masters * MasterExtra) / inRow.Count - 8;         // 8: the gap after each strip
+            double width = Math.Clamp(Math.Floor(each), 128, MaxFullStripWidth);
+            foreach (var strip in inRow) strip.SetStripWidth(strip.Kind == StripKind.Master ? width + MasterExtra : width);
         }
 
         string Describe()
