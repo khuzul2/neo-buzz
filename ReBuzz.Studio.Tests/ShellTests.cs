@@ -124,7 +124,7 @@ namespace ReBuzz.Studio.Tests
                     window.Transport.Tracks.Refresh();
                     Assert.That(window.Transport.Tracks.PreviousButton.IsEnabled, Is.False);
                     Assert.That(window.Transport.Tracks.NextButton.IsEnabled, Is.False);
-                    Assert.That(window.Transport.Tracks.PreviousButton.Opacity, Is.LessThan(1));
+                    Assert.That(window.Transport.Tracks.PreviousButton.Opacity, Is.EqualTo(1), "dimmed by the style's disabled look, not by a local opacity");
                 }
             }
             finally { window.Close(); }
