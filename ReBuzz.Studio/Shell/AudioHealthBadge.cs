@@ -93,13 +93,13 @@ namespace ReBuzz.Studio.Shell
             {
                 int rate = c.SelectedAudioDriverSampleRate;
                 int frames = c.AudioEngine.CurrentDriver?.BufferSize ?? 0;
-                string latency = rate > 0 && frames > 0 ? $"{frames * 1000.0 / rate:0.#} ms" : "";
-                string rateText = rate > 0 ? $"{rate / 1000.0:0.#} kHz" : "";
+                string latency = rate > 0 && frames > 0 ? NeoBuzz.Dsp.ValueFormat.Scaled(frames * 1000.0 / rate, "ms", 1, -1) : "";
+                string rateText = rate > 0 ? NeoBuzz.Dsp.ValueFormat.Hz(rate, 0, rate % 1000 == 0 ? 0 : 1) : "";
                 bool recent = Now() - lastDropout < Recent;
                 Shown = recent ? State.Dropouts : State.Good;
                 dot.Fill = recent ? Warn : Good;
                 text.Text = recent
-                    ? $"{dropouts} {(dropouts == 1 ? "dropout" : "dropouts")}"
+                    ? MainWindow.DropoutText(dropouts)
                     : string.Join(" · ", new[] { rateText, latency }).Trim(' ', '·');
                 if (text.Text.Length == 0) text.Text = "Audio on";
                 tip = recent

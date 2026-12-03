@@ -1081,13 +1081,13 @@ namespace ReBuzz.Studio.Shell
             var device = core.AudioEngine?.SelectedOutDevice;
             if (ticks++ % 10 == 0) MeasureCpu(core);
             // Without an output the audio-health badge before it says so (it was said twice, ux-overhaul.md P1).
-            string audio = device != null
-                ? $"{device.Name}, {core.SelectedAudioDriverSampleRate} Hz, {core.AudioEngine.CurrentDriver?.BufferSize} frames" + (cpu is double load ? $" · CPU {load:0}%" : "") + " · "
-                : "";
-            string agent = host.Agent?.Status;
-            status.Text = $"{audio}dropouts {ReBuzzCore.DeadlineMisses} · {MachineCountText(core)}" + SafetyText(core) + (string.IsNullOrEmpty(agent) ? "" : " · " + agent)
-                          + (Environment.TickCount64 < noticeUntil && notice != null ? " · " + notice : "");
+            // UX23 (A-087): "48 kHz · 256 frames · CPU 7%" through ValueFormat, and one dropout count: the badge's while it is amber, else the status line's (only once there is one).
             health.Refresh();
+            string audio = device != null ? AudioStatusText(core.SelectedAudioDriverSampleRate, core.AudioEngine.CurrentDriver?.BufferSize ?? 0, cpu) + " · " : "";
+            string dropouts = health.Shown == AudioHealthBadge.State.Dropouts || ReBuzzCore.DeadlineMisses == 0 ? "" : DropoutText(ReBuzzCore.DeadlineMisses) + " · ";
+            string agent = host.Agent?.Status;
+            status.Text = $"{audio}{dropouts}{MachineCountText(core)}" + SafetyText(core) + (string.IsNullOrEmpty(agent) ? "" : " · " + agent)
+                          + (Environment.TickCount64 < noticeUntil && notice != null ? " · " + notice : "");
             if (ticks % 5 == 1) RefreshProblems();
         }
 
@@ -1130,6 +1130,19 @@ namespace ReBuzz.Studio.Shell
         /// hidden clip-editor machines (the demo song said "15 machines" for 10, gallery mac-020),
         /// in the singular for one ("1 machines", mac-010).
         /// </summary>
+        /// <summary>UX23: the audio's figures for the status line, "48 kHz · 256 frames · CPU 7%": the rate, the buffer and the load (when measured), in ValueFormat's units.</summary>
+        internal static string AudioStatusText(int sampleRate, int frames, double? cpuPercent)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if (sampleRate > 0) parts.Add(NeoBuzz.Dsp.ValueFormat.Hz(sampleRate, 0, sampleRate % 1000 == 0 ? 0 : 1));
+            if (frames > 0) parts.Add(frames + " frames");
+            if (cpuPercent is double load) parts.Add("CPU " + NeoBuzz.Dsp.ValueFormat.Percent(load));
+            return string.Join(" · ", parts);
+        }
+
+        /// <summary>UX23: the dropout count, once.</summary>
+        internal static string DropoutText(long count) => count == 1 ? "1 dropout" : count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " dropouts";
+
         internal static string MachineCountText(ReBuzzCore core)
         {
             int count = core.Song.Machines.Count(m => m.DLL?.Info?.Type != MachineType.Master);
