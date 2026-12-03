@@ -17,6 +17,7 @@ using Avalonia.Threading;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Studio.Shell;
+using NeoBuzz.Editor;
 
 namespace ReBuzz.Studio.Views
 {
@@ -53,9 +54,9 @@ namespace ReBuzz.Studio.Views
     internal sealed class ClipPage : DockPanel, IStudioEditTarget
     {
         readonly ReBuzzCore core;
-        readonly ComboBox machineBox = new ComboBox { Width = 180, Margin = new Thickness(4, 4, 12, 4) };
-        readonly ComboBox clipBox = new ComboBox { Width = 120, Margin = new Thickness(4) };
-        readonly Button newClip = new Button { Content = "New clip", Margin = new Thickness(4) };
+        readonly ComboBox machineBox = new ComboBox { Width = 180, Margin = new Thickness(4, 2, 12, 2) };
+        readonly ComboBox clipBox = new ComboBox { Width = 120, Margin = new Thickness(4, 2) };
+        readonly Button newClip = new Button { Content = "New clip", Margin = new Thickness(4, 2) };
         readonly ContentControl editorHost = new ContentControl();
         readonly Detail.TrackerRoll rollView;
         readonly Shell.EmptyState empty;
@@ -69,6 +70,8 @@ namespace ReBuzz.Studio.Views
             core = host.Core;
             // T2: the Tracker's envelope lanes are the studio's control (the editor finds them through BuzzGUI.Common, not by reference).
             BuzzGUI.Common.ClipLaneHost.Provider = new Detail.TrackerLaneProvider(core);
+            // UX20: and its tokens, key text and number field (set before the editor is made, as the lanes' provider is).
+            BuzzGUI.Common.ClipEditorHost.Provider ??= new TrackerHost();
             rollView = new Detail.TrackerRoll(core) { IsVisible = false };
             empty = new Shell.EmptyState(core);
             var bar = new WrapPanel { Orientation = Orientation.Horizontal, Background = StudioTokens.SurfacePanelBrush };      // wraps in a narrow window (decision 37)
@@ -519,6 +522,60 @@ namespace ReBuzz.Studio.Views
             public ClipListItem(IClip p) => Clip = p;
             public IClip Clip { get; }
             public override string ToString() => Clip.Name;
+        }
+    }
+
+    /// <summary>
+    /// UX20: what the studio gives the tracker (BuzzGUI.Common.ClipEditorHost): the design tokens of the theme in use, the keys as this
+    /// platform writes them, and the studio's number field.
+    /// </summary>
+    internal sealed class TrackerHost : BuzzGUI.Common.IClipEditorHost
+    {
+        public uint Token(string name)
+        {
+            var set = Tokens.Set;
+            var field = typeof(TokenSet).GetField(name) ?? throw new ArgumentException("Not a token: " + name);
+            var c = StudioTokens.Of((NeoColor)field.GetValue(set));
+            return ((uint)c.A << 24) | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
+        }
+
+        public string KeyText(string keys) => ReBuzz.Studio.Shell.Commands.KeyText.Of(keys);
+
+        public BuzzGUI.Common.IClipNumberField CreateNumberField(int minimum, int maximum, string tip) => new NumberAdapter(minimum, maximum, tip);
+
+        sealed class NumberAdapter : BuzzGUI.Common.IClipNumberField
+        {
+            readonly StudioNumberField numberField;
+
+            public NumberAdapter(int minimum, int maximum, string tip)
+            {
+                numberField = new StudioNumberField { Minimum = minimum, Maximum = maximum, Increment = 1, ShowSteppers = true, Digits = Math.Max(minimum.ToString().Length, maximum.ToString().Length), TextAlignment = HorizontalAlignment.Center };
+                ToolTip.SetTip(numberField, tip);
+                Avalonia.Automation.AutomationProperties.SetName(numberField, tip);
+                numberField.Edited += v => ValueChanged?.Invoke((int)v);
+            }
+
+            public object Control => numberField;
+
+            public int Value
+            {
+                get => (int)(numberField.Value ?? 0);
+                set => numberField.Value = value;
+            }
+
+            public bool IsEnabled
+            {
+                get => numberField.IsEnabled;
+                set => numberField.IsEnabled = value;
+            }
+
+            public void SetRange(int minimum, int maximum)
+            {
+                numberField.Minimum = minimum;
+                numberField.Maximum = maximum;
+            }
+
+            public event Action<int> ValueChanged;
         }
     }
 }

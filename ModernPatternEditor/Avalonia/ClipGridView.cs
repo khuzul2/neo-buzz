@@ -81,13 +81,13 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             rowNumbers = new RowNumberStrip(this);
             header = new HeaderStrip(this);
 
-            var headerBorder = Element(header, new Thickness(4, 4, 4, 0));
+            var headerBorder = Element(header, new Thickness(4, 1, 4, 0));
             SetRow(headerBorder, 0);
             SetColumn(headerBorder, 1);
-            var rowBorder = Element(rowNumbers, new Thickness(4, 4, 0, 4));
+            var rowBorder = Element(rowNumbers, new Thickness(4, 1, 0, 1));
             SetRow(rowBorder, 1);
             SetColumn(rowBorder, 0);
-            var bodyBorder = Element(Scroller, new Thickness(4, 4, 4, 4));
+            var bodyBorder = Element(Scroller, new Thickness(4, 1, 4, 1));
             SetRow(bodyBorder, 1);
             SetColumn(bodyBorder, 1);
             Children.Add(headerBorder);
@@ -218,8 +218,24 @@ namespace WDE.ModernPatternEditor.AvaloniaView
                 });
         }
 
-        /// <summary>Whether the cursor row is kept in the middle (the Centered scrolling setting).</summary>
-        internal static bool Centered => ClipEditor.Settings.CenteredScrolling;
+        /// <summary>
+        /// Whether the cursor row is kept in the middle: the Centered scrolling setting, unless the whole clip fits in the view (UX20, A-047):
+        /// then there is nothing to scroll, the rows start at the top and no blank band sits above row 0.
+        /// </summary>
+        internal bool Centered => ClipEditor.Settings.CenteredScrolling && !ClipFits && RowsInView >= MinRowsToCenter;
+
+        /// <summary>A view that shows fewer rows than this (the docked panel at its default height) is not centred: half of it would be blank.</summary>
+        internal const double MinRowsToCenter = 12;
+
+        /// <summary>The clip's rows all fit in the view's height now (not known before the view has a size: then it is taken as not fitting).</summary>
+        public bool ClipFits
+        {
+            get
+            {
+                double view = Scroller.Viewport.Height > 0 ? Scroller.Viewport.Height : Scroller.Bounds.Height;
+                return Layout != null && view > 0 && Layout.ExtentHeight <= view;
+            }
+        }
 
         /// <summary>The padding above and below the beats for the view's height now (none unless centred).</summary>
         void UpdatePad()
@@ -314,6 +330,9 @@ namespace WDE.ModernPatternEditor.AvaloniaView
 
         public double Pad => pad;
         public double RawY => Scroller.Offset.Y;
+
+        /// <summary>How many rows of the clip the view shows at once (for tests).</summary>
+        public double RowsInView => Layout == null ? 0 : Scroller.Viewport.Height / Layout.LineHeight;
 
         /// <summary>The view's height (for tests).</summary>
         public double ViewHeight => Scroller.Viewport.Height;
@@ -873,12 +892,21 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         /// view keeps its label on screen while it scrolls (gallery mac-052 cut "Pad / Track" at
         /// the right); never outside its set.
         /// </summary>
+        static readonly System.Text.RegularExpressions.Regex trackLine = new(@"(?<=^|\n)Track (\d+)$");
+
+        /// <summary>
+        /// A column set's label as the header shows it (UX20, PA-4): its track counted from 1 ("Track 1" for the first, as the rest of
+        /// the studio counts voices and scenes), the engine's own numbering (from 0) left as it is.
+        /// </summary>
+        internal static string OneBased(string label) =>
+            string.IsNullOrEmpty(label) ? "" : trackLine.Replace(label, m => "Track " + (int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+
         internal (FormattedText Text, Rect Bounds, double Scale) SetLabel(int s)
         {
             var layout = grid.Layout;
             var cs = layout.Clip.ColumnSets[s];
             double x = layout.SetX(s), w = layout.SetWidth(s);
-            var label = new FormattedText(cs.Label ?? "", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelFont, 12,
+            var label = new FormattedText(OneBased(cs.Label), System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelFont, 12,
                 cs.Muted ? ClipTheme.ColumnSetLabelMuted : ClipTheme.ColumnSetLabel);
             double natural = Math.Max(1, label.WidthIncludingTrailingWhitespace);
             label.MaxTextWidth = natural;
