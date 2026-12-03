@@ -77,6 +77,34 @@ namespace ReBuzz.Studio.Tests
                 machines.Popup.Hide();
                 Settle();
             });
+            Try("610-machines-long-names", () =>
+            {
+                // UX22 (A-077): long names wrap to two lines at 11 pt and end in an ellipsis, instead of shrinking to about 6 pt; the view still
+                // shows the whole song.
+                var added = new List<IMachine>();
+                try
+                {
+                    foreach (var (gear, name, x, y) in new[]
+                    {
+                        ("Neo EQ", "Learn Phase Distortion Machine", 0.05f, 0.84f),
+                        ("Neo Poly", "Supercalifragilistic Synth", 0.4f, 0.84f),
+                        ("Neo Verb", "Short", 0.75f, 0.84f),
+                    })
+                    {
+                        var instrument = Core.Instruments.First(i => i.MachineDLL?.Name == gear && i.Name.Length == 0);
+                        var made = ReBuzz.Studio.Views.Machines.MachineEdits.Create(Core, instrument, x, y);
+                        if (made is MachineCore mc) mc.Name = name;
+                        if (made != null) added.Add(made);
+                    }
+                    Settle();
+                    Shot(window, "610-machines-long-names", "Machines with long names (UX22): two lines at 11 pt and an ellipsis after, no shrinking; the whole song is in the view.", "Name a machine (Cmd+R) with a long name.");
+                }
+                finally
+                {
+                    if (added.Count > 0) ReBuzz.Studio.Views.Machines.MachineEdits.Delete(Core, added);
+                    Settle();
+                }
+            });
         }
 
         static void MachinesWiresShots(MainWindow window, GallerySong.Song demo, MachineView machines)

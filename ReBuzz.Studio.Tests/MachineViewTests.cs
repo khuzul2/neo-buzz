@@ -18,6 +18,7 @@ using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Studio.Platform;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Design;
 using ReBuzz.Studio.Views.Machines;
 using NeoBuzz.TestSupport;
 
@@ -503,6 +504,34 @@ namespace ReBuzz.Studio.Tests
                     Close(window);
                 }
             }
+        }
+
+        [AvaloniaTest]
+        public void LongNamesWrapToTwoLinesAt11PointAndEndInAnEllipsisInsteadOfShrinking()
+        {
+            var box = new Rect(100, 100, CanvasMap.BoxWidth, CanvasMap.BoxHeight);
+            var brush = Avalonia.Media.Brushes.White;
+            Assert.That(MachineCanvas.NameSize, Is.EqualTo(11), "the name is 11 pt");
+            var one = MachineCanvas.LayoutName("Drums", box, armable: false, hasMode: false, hasCaption: false, brush);
+            Assert.That(one.Lines, Is.EqualTo(2), "there is room for two lines");
+            double line = one.Text.Height;
+            Assert.That(line, Is.InRange(10, 16), "one line of 11 pt");
+            foreach (var (name, armable, mode) in new[]
+            {
+                ("Learn Phase Distortion Machine Extra", false, false), ("Learn Phase Distortion Machine Extra", true, false),
+                ("Learn Phase Distortion Machine Extra", true, true), ("Supercalifragilisticexpialidocious", true, true),
+                ("Neo Poly Synth Voice Number Twelve", false, true),
+            })
+            {
+                var layout = MachineCanvas.LayoutName(name, box, armable, mode, false, brush);
+                Assert.That(layout.Text.Height, Is.LessThanOrEqualTo(layout.Room.Height + 0.5), $"{name}: inside the box's room, not shrunk past it");
+                Assert.That(layout.Text.Width, Is.LessThanOrEqualTo(layout.Room.Width + 0.5), $"{name}: no wider than the room");
+                Assert.That(layout.Text.Height, Is.LessThanOrEqualTo(2 * line + 1), $"{name}: at most two lines");
+                Assert.That(box.Contains(layout.Origin) && box.Contains(layout.Origin + new Vector(layout.Text.Width, layout.Text.Height)), Is.True, $"{name}: drawn in its box");
+                Assert.That(layout.Room.X, Is.GreaterThanOrEqualTo(box.X + (armable ? 18 : 4)), $"{name}: clear of the arm dot");
+            }
+            Assert.That(MachineCanvas.LayoutName("Learn Phase Distortion Machine Extra", box, false, false, false, brush).Text.Height, Is.GreaterThan(1.6 * line), "a long name takes two lines");
+            Assert.That(MachineCanvas.LayoutName("Muted", box, false, false, true, brush).Lines, Is.EqualTo(1), "above a caption there is room for one line");
         }
 
         [AvaloniaTest]

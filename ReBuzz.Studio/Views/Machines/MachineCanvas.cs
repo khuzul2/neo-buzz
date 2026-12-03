@@ -1400,13 +1400,10 @@ namespace ReBuzz.Studio.Views.Machines
                 ctx.DrawText(ft, new Point(box.X + (box.Width - ft.Width) / 2, box.Bottom - ft.Height - 2));
             }
 
-            // The name, bold Arial 13, shrunk to fit (a Viewbox, DownOnly, 4 px margins).
-            // UX11 (A-018): on the muted red the name is white (the light theme's ink was 2.3:1 there), and a little higher, clear of the caption.
-            var name = new FormattedText(NameText(m, solo), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, 13, NameBrush(diverged, text));
-            double scale = Math.Min(1, Math.Min((box.Width - 8) / Math.Max(1, name.Width), box.Height / Math.Max(1, name.Height)));
-            var centre = diverged ? box.Center - new Vector(0, 5) : box.Center;
-            using (ctx.PushTransform(Matrix.CreateTranslation(-centre.X, -centre.Y) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(centre.X, centre.Y)))
-                ctx.DrawText(name, new Point(centre.X - name.Width / 2, centre.Y - name.Height / 2));
+            // The name: bold 11 pt on up to two lines, an ellipsis after (UX22, A-077; it was shrunk to fit one line, to about 6 pt for a long name).
+            // UX11 (A-018): on the muted red the name is white (the light theme's ink was 2.3:1 there), and clear of the caption.
+            var label = LayoutName(NameText(m, solo), box, Armable(m), mode != null, error != null, NameBrush(diverged, text));
+            ctx.DrawText(label.Text, label.Origin);
 
             // The mute LED, lit while the machine makes sound (not on control machines).
             if (!m.IsControlMachine)
@@ -1434,6 +1431,41 @@ namespace ReBuzz.Studio.Views.Machines
                     ctx.DrawRectangle(null, new Pen(look.SelectionBorder, 2), box.Deflate(1));
                 }
             }
+        }
+
+        /// <summary>The size of a machine's name, in points: 11 at every zoom of the box (the view zooms the box, not the text alone).</summary>
+        internal const double NameSize = 11;
+
+        /// <summary>A machine's name laid out in its box: the text (wrapped to the room, at most two lines, then an ellipsis) and where it is drawn.</summary>
+        internal readonly record struct NameLayoutResult(FormattedText Text, Point Origin, Rect Room, int Lines);
+
+        /// <summary>
+        /// The name's room in a box of 100 × 50: clear of the mute LED, the mode text under it, the arm dot (left) and the level strip along
+        /// the foot (and a caption at the foot: a muted, missing or stopped machine's, which sits above the strip). The name is centred in it.
+        /// </summary>
+        internal static Rect NameRoom(Rect box, bool armable, bool hasMode, bool hasCaption)
+        {
+            double left = box.X + (armable ? 18 : 4), right = box.Right - 4;
+            double top = box.Y + (hasMode ? 14 : 6);
+            double bottom = box.Bottom - (hasCaption ? 19 : 7);
+            return new Rect(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top));
+        }
+
+        internal static NameLayoutResult LayoutName(string name, Rect box, bool armable, bool hasMode, bool hasCaption, IBrush brush)
+        {
+            var room = NameRoom(box, armable, hasMode, hasCaption);
+            FormattedText Make(int lines) => new FormattedText(name ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, NameSize, brush)
+            {
+                MaxTextWidth = room.Width,
+                MaxLineCount = lines,
+                Trimming = TextTrimming.CharacterEllipsis,
+                TextAlignment = TextAlignment.Center,
+            };
+            var one = Make(1);
+            int lines = Math.Max(1, Math.Min(2, (int)Math.Floor(room.Height / Math.Max(1, one.Height))));
+            var text = lines == 1 ? one : Make(lines);
+            double height = Math.Min(text.Height, room.Height);
+            return new NameLayoutResult(text, new Point(room.X, room.Y + (room.Height - height) / 2), room, lines);
         }
 
         /// <summary>The caption on a machine the guard muted (the problem bar's words).</summary>
