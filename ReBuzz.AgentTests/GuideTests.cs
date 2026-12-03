@@ -674,7 +674,7 @@ namespace ReBuzz.AgentTests
             Assert.That(Render("mix", new Dictionary<string, string> { ["goals"] = "wider pads" }), Does.Contain("with these goals: wider pads."));
             Assert.That(Render("mix", new Dictionary<string, string>()), Does.Contain("# Mixing"));
 
-            Assert.That(Render("master", new Dictionary<string, string>()), Does.Contain("for streaming (Spotify, YouTube, Tidal, Amazon): integrated -14 LUFS ±1, true peak at or below -1 dBTP"));
+            Assert.That(Render("master", new Dictionary<string, string>()), Does.Contain("for streaming (normal level): integrated -14 LUFS ±1, true peak at or below -1 dBTP"));
             Assert.That(Render("master", new Dictionary<string, string> { ["target"] = "club" }), Does.Contain("integrated -8 LUFS ±1, true peak at or below -0.5 dBTP"));
             Assert.That(Render("master", new Dictionary<string, string> { ["target"] = "broadcast" }), Does.Contain("-23 LUFS ±0.5"));
             Assert.That(Render("master", new Dictionary<string, string> { ["target"] = "broadcast-us" }), Does.Contain("-24 LUFS ±2, true peak at or below -2 dBTP"));

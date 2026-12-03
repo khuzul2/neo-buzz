@@ -5,7 +5,7 @@ Bring a finished mix to a platform's loudness and peak target without hurting it
 ## The flow
 
 1. **Inputs.** Ask where the master goes (a platform, a club, broadcast) and whether there is a reference: one mastered track in the style (a WAV file), or several averaged into a style target with `target_build(name="deep house", sources=["C:/Refs/a.wav", "C:/Refs/b.wav"])`. A style target is saved as a file and serves every song. Without a reference, the platform's target and the style table below are the target.
-2. **Measure** the mix: `render()` the whole song, then `analyze(source=…, target=…)` with the reference's path or the style target's name. Besides loudness, peaks, dynamics, spectrum and stereo it reads `microdynamics` (LDR, the short-term punch, in four bands split at 120 Hz, 2 kHz and 10 kHz), `tonal` (the long-term curve at a sixth of an octave and, with a target, what an EQ would have to do to match it), `stereo`'s `ms_bands` (the side against the mid in the same four bands) and `platform` (what each streaming service will do to its level).
+2. **Measure** the mix: `render()` the whole song, then `analyze(source=…, target=…)` with the reference's path or the style target's name. Besides loudness, peaks, dynamics, spectrum and stereo it reads `microdynamics` (LDR, the short-term punch, in four bands split at 120 Hz, 2 kHz and 10 kHz), `tonal` (the long-term curve at a sixth of an octave and, with a target, what an EQ would have to do to match it), `stereo`'s `ms_bands` (the side against the mid in the same four bands) and `platform` (what each streaming target will do to its level).
 3. **Decide** from the numbers, stage by stage:
    - tone: `eq_fit(source=…, target=…)` turns the tonal difference into a few Neo EQ bands (Against a reference, below);
    - dynamics: PLR against the style's range or the target's, and LDR per band against the target's;
@@ -20,8 +20,8 @@ In a live set (the Session View playing), suggest each move with its numbers and
 
 | Target | Integrated | True peak | Notes |
 |---|---|---|---|
-| Streaming (Spotify, YouTube, Tidal, Amazon) | −14 LUFS ±1 | −1 dBTP or lower | Louder masters are turned down to about −14. Spotify asks for −2 dBTP when a master is louder than −14 LUFS |
-| Apple Music | −16 LUFS (Sound Check) | −1 dBTP or lower | A −14 master simply plays 2 dB quieter |
+| Streaming, normal | −14 LUFS ±1 | −1 dBTP or lower | Louder masters are turned down to about −14. The published advice is −2 dBTP when a master is louder than −14 LUFS |
+| Streaming with sound check | −16 LUFS | −1 dBTP or lower | A −14 master simply plays 2 dB quieter |
 | Club, DJ | −9 to −7 LUFS (loudest EDM −6) | −0.5 dBTP or lower; −1 if it will be encoded | No normalisation in clubs |
 | Broadcast, EBU R128 (Europe) | −23 LUFS ±0.5 | −1 dBTP or lower | |
 | Broadcast, ATSC A/85 (US) | −24 LKFS ±2 | −2 dBTP or lower | |
@@ -39,18 +39,18 @@ Dynamics by style. PLR is true peak minus integrated loudness (`analyze` reports
 
 A −14 LUFS master at −1 dBTP has a PLR of 13 dB: plenty. Below 6 dB the master is crushed.
 
-What the services do (`analyze(source=…, metrics=["loudness", "peaks", "platform"])` previews it for a render):
+What the streaming targets do (`analyze(source=…, metrics=["loudness", "peaks", "platform"])` previews it for a render):
 
-| Service | Plays at | A louder master | A quieter master | Source |
+| Target | Plays at | A louder master | A quieter master | Source |
 |---|---|---|---|---|
-| Spotify, normal (the default) | −14 LUFS | turned down | raised, but only as far as its true peak stays under −1 dBTP | published |
-| Spotify, Loud | −11 LUFS | turned down | raised all the way, into a limiter (from −1 dBFS, 5 ms attack, 100 ms release) | published |
-| Spotify, Quiet | −19 LUFS | turned down | raised, as normal | published |
-| Apple Music (Sound Check) | −16 LUFS | turned down | as it is | observed |
-| YouTube, TIDAL, Amazon Music | −14 LUFS | turned down | as it is | observed |
-| Deezer | −15 LUFS | turned down | as it is | observed |
+| Streaming, normal (the default) | −14 LUFS | turned down | raised, but only as far as its true peak stays under −1 dBTP | published |
+| Streaming, loud | −11 LUFS | turned down | raised all the way, into a limiter (from −1 dBFS, 5 ms attack, 100 ms release) | published |
+| Streaming, quiet | −19 LUFS | turned down | raised, as normal | published |
+| Streaming with sound check | −16 LUFS | turned down | as it is | observed |
+| Video streaming; lossless streaming; streaming, turn-down only (−14) | −14 LUFS | turned down | as it is | observed |
+| Streaming, turn-down only (−15) | −15 LUFS | turned down | as it is | observed |
 
-Spotify's own example: a −20 LUFS master with a −5 dBTP true peak plays at −16 LUFS (raised 4 dB, to −1 dBTP). For Spotify Loud without its limiter: −11 LUFS at −2 dBTP or lower. "Observed" values are what listeners measure, not a published rule, and change.
+The published example: a −20 LUFS master with a −5 dBTP true peak plays at −16 LUFS (raised 4 dB, to −1 dBTP). For streaming, loud without its limiter: −11 LUFS at −2 dBTP or lower. "Observed" values are what listeners measure, not a published rule, and change.
 
 ## Before you start
 
@@ -74,7 +74,7 @@ Spotify's own example: a −20 LUFS master with a −5 dBTP true peak plays at �
 3. Render the whole song and measure again. A song with quiet parts reads 1–3 LU lower over the whole than in its loudest section; the whole-song number is the one that counts.
 4. Repeat until within the tolerance: two or three passes. Once the limiter works hard, each dB of gain gives less than 1 LU.
 5. Stop when the limiter's reduction or the PLR leaves the table's range: the target is too loud for this mix. Lower the target or go back and tame the kick and bass peaks in the mix.
-6. Before you settle, `analyze(source=…, metrics=["loudness", "peaks", "platform"])`: what Spotify (normal and Loud), Apple Music and the others will do to it. A master that a service raises into its limiter, or turns down 4 dB or more, is louder or quieter than it needs to be there.
+6. Before you settle, `analyze(source=…, metrics=["loudness", "peaks", "platform"])`: what the normal and loud streaming targets, sound check and the others will do to it. A master that a target raises into its limiter, or turns down 4 dB or more, is louder or quieter than it needs to be there.
 
 ## Measure after every change
 
@@ -90,7 +90,7 @@ Spotify's own example: a −20 LUFS master with a −5 dBTP true peak plays at �
 
 ## What not to do
 
-- Don't push a streaming master far past −14 LUFS for loudness: services turn it down and the extra limiting costs punch. Dense genres can sit at −10 to −8 if they hold up, with the true peak at −1 dBTP (−2 for Spotify above −14 LUFS).
+- Don't push a streaming master far past −14 LUFS for loudness: services turn it down and the extra limiting costs punch. Dense genres can sit at −10 to −8 if they hold up, with the true peak at −1 dBTP (−2 above −14 LUFS, the published advice).
 - Don't let anything that will be encoded (MP3, AAC, Opus) exceed −1 dBTP: encoding adds inter-sample peaks. Read true peak, not sample peak.
 - Don't EQ more than ±3 dB in total, and don't boost narrow bands.
 - Don't boost the lows on the master: +3 dB at 60 Hz costs limiter headroom on every kick.
