@@ -63,7 +63,7 @@ namespace ReBuzz.Studio.Views.Sequence
             base.OnAttachedToVisualTree(e);
             StudioTheme.Changed += OnThemeChanged;
             if (core.TrackColours is { } colours) colours.Changed += OnThemeChanged;
-            ticker ??= ReBuzz.Studio.Views.Mixer.MixerTicker.Add(f => { foreach (var m in mixerStrips) m.RefreshMeter(f); }, () => { foreach (var m in mixerStrips) m.Refresh(); });
+            ticker ??= ReBuzz.Studio.Views.Mixer.MixerTicker.Add(f => { foreach (var m in mixerStrips) m.RefreshMeter(f); }, () => { foreach (var m in mixerStrips) { m.Refresh(); Label(m); } });
             if (core.Arrangement?.Recorder is { } recorder) recorder.Changed += OnRecorderChanged;
             if (core.Arrangement?.Takes is { } takes) takes.Changed += OnRecorderChanged;
             if (core.SessionCore is { } session)
@@ -91,6 +91,28 @@ namespace ReBuzz.Studio.Views.Sequence
 
         /// <summary>A track's lane was chosen with its header (the view publishes the machine as the studio's selection).</summary>
         public event Action<ISequence> LaneChosen;
+
+        /// <summary>
+        /// UX41 (A-033): the header strip's volume reads "0.0 dB" (the strip writes the bare number, and again at each refresh, so this runs after it), and the small bars say what they are:
+        /// "Pan" and the return's letter on the sends; the meter has a tip.
+        /// </summary>
+        internal static void Label(ReBuzz.Studio.Views.Mixer.MixerStripView strip)
+        {
+            if (strip.Fader is { } fader && fader.ValueText is { Length: > 0 } text && char.IsDigit(text[^1])) fader.ValueText = text + " dB";
+            if (strip.PanBar is { } pan && pan.Caption != "Pan")
+            {
+                pan.Caption = "Pan";
+                pan.InvalidateVisual();
+            }
+            for (int i = 0; i < strip.Sends.Count; i++)
+            {
+                string letter = ReBuzz.Studio.Views.Mixer.MixerModel.ReturnLetter(i);
+                if (strip.Sends[i].Caption == letter) continue;
+                strip.Sends[i].Caption = letter;
+                strip.Sends[i].InvalidateVisual();
+            }
+            if (strip.Meter is { } meter && ToolTip.GetTip(meter) == null) ToolTip.SetTip(meter, "Level: the track's output meter");
+        }
 
         /// <summary>The gap before the arm switch, in points.</summary>
         internal const double ArmGap = 6;
@@ -390,6 +412,7 @@ namespace ReBuzz.Studio.Views.Sequence
                     grid.Children.Add(bottom);
                     var spec = new ReBuzz.Studio.Views.Mixer.StripSpec { Kind = ReBuzz.Studio.Views.Mixer.StripKind.Track, Id = "track:" + machine.Name, Machine = machine, Name = machine.Name, Subtitle = "track" };
                     var strip = new ReBuzz.Studio.Views.Mixer.MixerStripView(mixerHost, spec, ReBuzz.Studio.Views.Mixer.MixerDensity.Header) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
+                    Label(strip);
                     mixerStrips.Add(strip);
                     Grid.SetRow(strip, 2);
                     grid.Children.Add(strip);

@@ -184,6 +184,13 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(arm.Resources["ToggleButtonBackgroundChecked"], Is.SameAs(StudioTokens.RecordBrush), "armed is the record token");
                 Assert.That(arm.Resources["ToggleButtonBackgroundCheckedPointerOver"], Is.SameAs(StudioTokens.RecordBrush));
                 Assert.That(arm.Resources["ToggleButtonBackgroundCheckedPressed"], Is.SameAs(StudioTokens.RecordBrush));
+                // A-033: the volume says its unit; the small bars say what they are.
+                var strip = headers.MixerStrips.First(m => m.Machine == bass);
+                strip.Refresh();
+                ArrangementHeaders.Label(strip);
+                Assert.That(strip.Fader.ValueText, Does.EndWith(" dB"), "the header's volume has its unit");
+                Assert.That(strip.PanBar.Caption, Is.EqualTo("Pan"));
+                foreach (var send in strip.Sends) Assert.That(send.Caption, Is.Not.Empty, "a send names its return");
                 seq.SetArrangementMode(false);
             }
             finally
