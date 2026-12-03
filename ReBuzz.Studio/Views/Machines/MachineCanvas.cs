@@ -304,6 +304,7 @@ namespace ReBuzz.Studio.Views.Machines
             armTimer.Tick += OnArmTick;
             armTimer.Start();
             Watch(core.SongCore);
+            if (!userView) FitToView();
             core.PropertyChanged += OnCoreChanged;
             StudioSelection.For(core).Changed += FollowSelection;
             FollowSelection(null);                  // shown again: on the selection the other views made meanwhile
@@ -372,6 +373,7 @@ namespace ReBuzz.Studio.Views.Machines
         void OnMachineAdded(IMachine m)
         {
             WatchMachine(m);
+            RefitAfterChange();
             Redraw();
             MachinesChanged?.Invoke();
         }
@@ -384,6 +386,7 @@ namespace ReBuzz.Studio.Views.Machines
             dragPositions.Remove(m);
             if (hover == m) hover = null;
             if (connectFrom == m || connectTo == m) EndDrag(commit: false);
+            RefitAfterChange();
             Redraw();
             MachinesChanged?.Invoke();
         }
@@ -611,20 +614,107 @@ namespace ReBuzz.Studio.Views.Machines
         #region Layout: canvas, zoom and scroll
 
         /// <summary>
-        /// The view's size changed: the canvas is twice the view and scrolls to its middle, as
-        /// MachineView.UpdateCanvasSize does.
+        /// The view's size changed: the canvas is twice the view (at least <see cref="CanvasMap.MinViewWidth"/> by <see cref="CanvasMap.MinViewHeight"/>),
+        /// and the view shows the whole song again (<see cref="FitToView"/>) unless the person zoomed or scrolled, then it keeps what was in the middle.
         /// </summary>
         protected override void OnSizeChanged(SizeChangedEventArgs e)
         {
             base.OnSizeChanged(e);
             var size = e.NewSize;
             if (size.Width <= 0 || size.Height <= 0) return;
-            map = new CanvasMap(size.Width * CanvasMap.CanvasSize, size.Height * CanvasMap.CanvasSize);
-            ScrollTo(new Vector(Extent.Width / 2 - size.Width / 2, Extent.Height / 2 - size.Height / 2));
+            var middle = map.PositionAt(ToLogical(new Point(e.PreviousSize.Width / 2, e.PreviousSize.Height / 2)));
+            map = CanvasMap.ForView(size);
+            if (!userView && drag == Drag.None) FitToView();
+            else
+            {
+                var at = map.PointAt(middle.X, middle.Y);
+                ScrollToKeepingView(new Vector(at.X * Zoom - size.Width / 2, at.Y * Zoom - size.Height / 2));
+            }
+        }
+
+        // ---- fit to view (UX22, A-016) -----------------------------------------------------------------------------------------------
+
+        /// <summary>The space kept clear round the machines when the view fits them, in view pixels.</summary>
+        public const double FitMargin = 24;
+
+        bool userView;          // the person zoomed or scrolled: a resize keeps their view
+        bool fitting;           // FitToView is moving the view itself
+
+        /// <summary>Every box on the canvas (machines, folded groups, open groups' hulls), in canvas pixels (unzoomed), or null for none.</summary>
+        public Rect? ContentBounds()
+        {
+            Rect? all = null;
+            void Add(Rect r) => all = all == null ? r : all.Value.Union(r);
+            foreach (var m in Machines)
+                if (!IsFolded(m)) Add(BoxOf(m));
+            var groups = song?.MachineGroups;
+            if (groups != null)
+                foreach (var g in groups.ToList())
+                {
+                    if (g.IsGrouped) Add(FoldedBoxOf(g));
+                    else if (FrameOf(g) is Rect frame) Add(frame);
+                }
+            return all;
+        }
+
+        /// <summary>
+        /// Shows the whole song: the zoom (never more than 1) at which the content and a <see cref="FitMargin"/> all round fit the view, and the
+        /// scroll that puts it there. Where the content fits with the canvas as it is centred (position 0 in the middle), that stays the scroll.
+        /// Done on open and on resize; a zoom or scroll by the person ends it until they ask again (a middle double click).
+        /// </summary>
+        public void FitToView()
+        {
+            userView = false;
+            var view = Bounds.Size;
+            if (view.Width <= 0 || view.Height <= 0) return;
+            fitting = true;
+            try
+            {
+                var content = ContentBounds() ?? new Rect(map.Width / 2 - CanvasMap.BoxWidth / 2, map.Height / 2 - CanvasMap.BoxHeight / 2, CanvasMap.BoxWidth, CanvasMap.BoxHeight);
+                double room = view.Width - 2 * FitMargin, roomY = view.Height - 2 * FitMargin;
+                int level = 0;
+                while (level > -ZoomLevels && (content.Width * Math.Pow(2.0, level / (double)ZoomLevels) > room || content.Height * Math.Pow(2.0, level / (double)ZoomLevels) > roomY))
+                    level--;
+                zoomLevel = level;
+                double z = Zoom;
+                var centred = new Vector(Extent.Width / 2 - view.Width / 2, Extent.Height / 2 - view.Height / 2);
+                var shown = new Rect(content.X * z - centred.X, content.Y * z - centred.Y, content.Width * z, content.Height * z);
+                bool inside = shown.X >= FitMargin - 1 && shown.Y >= FitMargin - 1 && shown.Right <= view.Width - FitMargin + 1 && shown.Bottom <= view.Height - FitMargin + 1;
+                ScrollToKeepingView(inside ? centred : new Vector(content.Center.X * z - view.Width / 2, content.Center.Y * z - view.Height / 2));
+            }
+            finally
+            {
+                fitting = false;
+            }
+        }
+
+        /// <summary>Whether the content is all in the view now, a margin clear of its edges.</summary>
+        bool ContentFits()
+        {
+            if (ContentBounds() is not Rect c) return true;
+            var v = Bounds.Size;
+            var shown = new Rect(ToView(c.TopLeft), ToView(c.BottomRight));
+            return shown.X >= FitMargin - 1 && shown.Y >= FitMargin - 1 && shown.Right <= v.Width - FitMargin + 1 && shown.Bottom <= v.Height - FitMargin + 1;
+        }
+
+        /// <summary>A machine came or went: until the person zooms or scrolls, the view follows (a song opening, a new song, a machine put far out).</summary>
+        void RefitAfterChange()
+        {
+            if (!userView && drag == Drag.None && Bounds.Width > 0 && (zoomLevel < 0 || !ContentFits())) FitToView();
+        }
+
+        /// <summary>The scroll offset, without that counting as the person's own (FitToView and a resize use it).</summary>
+        void ScrollToKeepingView(Vector to)
+        {
+            bool was = fitting;
+            fitting = true;
+            try { ScrollTo(to); }
+            finally { fitting = was; }
         }
 
         public void ScrollTo(Vector to)
         {
+            if (!fitting) userView = true;
             double maxX = Math.Max(0, Extent.Width - Bounds.Width), maxY = Math.Max(0, Extent.Height - Bounds.Height);
             offset = new Vector(Math.Clamp(Math.Round(to.X), 0, maxX), Math.Clamp(Math.Round(to.Y), 0, maxY));
             InvalidateVisual();
@@ -985,26 +1075,95 @@ namespace ReBuzz.Studio.Views.Machines
             return map.BoxAt(p.X, p.Y);
         }
 
-        /// <summary>The frame round an open group's members, or null for a group with none.</summary>
-        public Rect? FrameOf(IMachineGroup g)
+        /// <summary>The bounding box of an open group's hull (the members' boxes and a margin), or null for a group with none.</summary>
+        public Rect? FrameOf(IMachineGroup g) => HullOf(g) is { Count: > 0 } hull ? HullBounds(hull) : null;
+
+        const double GroupPad = 14, GroupRound = 10, GroupTabHeight = 16;
+
+        /// <summary>
+        /// Fork (UX22, A-015): the outline of an open group, in canvas pixels: the convex hull of its members' boxes (a margin of 14 round them,
+        /// the corners rounded), so a machine that is not in the group is not inside it as it was in the bounding box of the members. Empty for
+        /// a group with no machines.
+        /// </summary>
+        public IReadOnlyList<Point> HullOf(IMachineGroup g)
         {
-            Rect? frame = null;
+            var points = new List<Point>();
             foreach (var m in g.Machines.ToList())
-                frame = frame == null ? BoxOf(m) : frame.Value.Union(BoxOf(m));
-            return frame?.Inflate(14);
+            {
+                var box = BoxOf(m).Inflate(GroupPad - GroupRound);
+                // Each corner as a quarter circle (five points) facing out: its centre is the corner of the box a little inside the margin.
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    var centre = corner switch { 0 => box.TopLeft, 1 => box.TopRight, 2 => box.BottomRight, _ => box.BottomLeft };
+                    double start = Math.PI * (1 + corner * 0.5);            // top left faces up-left, then clockwise
+                    for (int i = 0; i <= 4; i++)
+                    {
+                        double a = start + Math.PI / 2 * i / 4;
+                        points.Add(new Point(centre.X + GroupRound * Math.Cos(a), centre.Y + GroupRound * Math.Sin(a)));
+                    }
+                }
+            }
+            return ConvexHull(points);
         }
 
-        const double GroupTabHeight = 16;
+        /// <summary>The corners of a convex polygon, clockwise on the screen (Andrew's monotone chain).</summary>
+        static List<Point> ConvexHull(List<Point> points)
+        {
+            if (points.Count < 3) return points;
+            var p = points.OrderBy(q => q.X).ThenBy(q => q.Y).ToList();
+            double Cross(Point o, Point a, Point b) => (a.X - o.X) * (b.Y - o.Y) - (a.Y - o.Y) * (b.X - o.X);
+            var hull = new List<Point>();
+            foreach (var q in p)
+            {
+                while (hull.Count >= 2 && Cross(hull[^2], hull[^1], q) <= 1e-9) hull.RemoveAt(hull.Count - 1);
+                hull.Add(q);
+            }
+            int lower = hull.Count + 1;
+            for (int i = p.Count - 2; i >= 0; i--)
+            {
+                while (hull.Count >= lower && Cross(hull[^2], hull[^1], p[i]) <= 1e-9) hull.RemoveAt(hull.Count - 1);
+                hull.Add(p[i]);
+            }
+            hull.RemoveAt(hull.Count - 1);
+            return hull;
+        }
+
+        static Rect HullBounds(IReadOnlyList<Point> hull)
+        {
+            double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+            foreach (var q in hull)
+            {
+                x0 = Math.Min(x0, q.X); y0 = Math.Min(y0, q.Y);
+                x1 = Math.Max(x1, q.X); y1 = Math.Max(y1, q.Y);
+            }
+            return new Rect(x0, y0, x1 - x0, y1 - y0);
+        }
+
+        /// <summary>Whether a canvas point is inside the open group's hull.</summary>
+        public bool HullContains(IMachineGroup g, Point p)
+        {
+            var hull = HullOf(g);
+            if (hull.Count < 3) return false;
+            bool inside = false;
+            for (int i = 0, j = hull.Count - 1; i < hull.Count; j = i++)
+                if ((hull[i].Y > p.Y) != (hull[j].Y > p.Y) && p.X < (hull[j].X - hull[i].X) * (p.Y - hull[i].Y) / (hull[j].Y - hull[i].Y) + hull[i].X)
+                    inside = !inside;
+            return inside;
+        }
 
         static FormattedText GroupText(string text, IBrush brush, double size = 11) =>
             new FormattedText(text ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, PlainFace, size, brush);
 
-        /// <summary>The part of an open group's frame that takes the pointer: a tab with its name at the top left (the rest lets machines and the band through).</summary>
+        /// <summary>The part of an open group that takes the pointer: a tab with its name on the top edge of the hull, at its left (the rest lets machines and the band through).</summary>
         public Rect? TabOf(IMachineGroup g)
         {
-            if (g.IsGrouped || FrameOf(g) is not Rect f) return null;
+            if (g.IsGrouped || HullOf(g) is not { Count: > 0 } hull) return null;
+            double top = hull.Min(q => q.Y);
+            var flat = hull.Where(q => q.Y < top + 0.01).ToList();           // the top edge: its two ends
+            double left = flat.Min(q => q.X), right = flat.Max(q => q.X);
             double w = Math.Max(48, GroupText(g.Name, Shell.Design.StudioTokens.TextSecondaryBrush).Width + 14);
-            return new Rect(f.X, f.Y, Math.Min(w, f.Width), GroupTabHeight);
+            double x = left + 2;
+            return new Rect(x, top, Math.Max(24, Math.Min(w, right - left + GroupRound)), GroupTabHeight);
         }
 
         /// <summary>The group under a canvas point: a folded group's box, or an open group's tab.</summary>
@@ -1020,7 +1179,16 @@ namespace ReBuzz.Studio.Views.Machines
             return null;
         }
 
-        /// <summary>P6b: a frame round each machine group's members, with its name (BuzzGUI.MachineView's GroupControl, open).</summary>
+        /// <summary>The fill of an open group: the accent at 11 % over the canvas, in both themes (A-104).</summary>
+        static readonly IBrush GroupFill = Shell.Design.StudioTokens.Themed(() =>
+        {
+            var c = Shell.Design.StudioTokens.Accent;
+            return Color.FromArgb(0x1C, c.R, c.G, c.B);
+        });
+
+        internal static IBrush GroupFillBrush => GroupFill;
+
+        /// <summary>P6b: a hull round each open group's members, with its name on a tab (BuzzGUI.MachineView's GroupControl, open).</summary>
         void DrawGroups(DrawingContext ctx)
         {
             var groups = core.SongCore?.MachineGroups;
@@ -1029,10 +1197,21 @@ namespace ReBuzz.Studio.Views.Machines
             foreach (var g in groups)
             {
                 if (g.IsGrouped) continue;
-                if (FrameOf(g) is not Rect r) continue;
-                ctx.DrawRectangle(Shell.Design.StudioTokens.BlockSelectionFill, edge, r, 6, 6);
-                if (TabOf(g) is Rect tab) ctx.DrawRectangle(Shell.Design.StudioTokens.BlockSelectionFill, null, tab, 6, 6);
-                ctx.DrawText(GroupText(g.Name, Shell.Design.StudioTokens.TextSecondaryBrush), new Point(r.X + 6, r.Y + 2));
+                var hull = HullOf(g);
+                if (hull.Count < 3) continue;
+                var shape = new StreamGeometry();
+                using (var gc = shape.Open())
+                {
+                    gc.BeginFigure(hull[0], true);
+                    for (int i = 1; i < hull.Count; i++) gc.LineTo(hull[i]);
+                    gc.EndFigure(true);
+                }
+                ctx.DrawGeometry(GroupFill, edge, shape);
+                if (TabOf(g) is Rect tab)
+                {
+                    ctx.DrawRectangle(GroupFill, null, tab, 6, 6);
+                    ctx.DrawText(GroupText(g.Name, Shell.Design.StudioTokens.TextSecondaryBrush), new Point(tab.X + 6, tab.Y + 2));
+                }
             }
         }
 
@@ -1221,13 +1400,10 @@ namespace ReBuzz.Studio.Views.Machines
                 ctx.DrawText(ft, new Point(box.X + (box.Width - ft.Width) / 2, box.Bottom - ft.Height - 2));
             }
 
-            // The name, bold Arial 13, shrunk to fit (a Viewbox, DownOnly, 4 px margins).
-            // UX11 (A-018): on the muted red the name is white (the light theme's ink was 2.3:1 there), and a little higher, clear of the caption.
-            var name = new FormattedText(NameText(m, solo), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, 13, NameBrush(diverged, text));
-            double scale = Math.Min(1, Math.Min((box.Width - 8) / Math.Max(1, name.Width), box.Height / Math.Max(1, name.Height)));
-            var centre = diverged ? box.Center - new Vector(0, 5) : box.Center;
-            using (ctx.PushTransform(Matrix.CreateTranslation(-centre.X, -centre.Y) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(centre.X, centre.Y)))
-                ctx.DrawText(name, new Point(centre.X - name.Width / 2, centre.Y - name.Height / 2));
+            // The name: bold 11 pt on up to two lines, an ellipsis after (UX22, A-077; it was shrunk to fit one line, to about 6 pt for a long name).
+            // UX11 (A-018): on the muted red the name is white (the light theme's ink was 2.3:1 there), and clear of the caption.
+            var label = LayoutName(NameText(m, solo), box, Armable(m), mode != null, error != null, NameBrush(diverged, text));
+            ctx.DrawText(label.Text, label.Origin);
 
             // The mute LED, lit while the machine makes sound (not on control machines).
             if (!m.IsControlMachine)
@@ -1255,6 +1431,41 @@ namespace ReBuzz.Studio.Views.Machines
                     ctx.DrawRectangle(null, new Pen(look.SelectionBorder, 2), box.Deflate(1));
                 }
             }
+        }
+
+        /// <summary>The size of a machine's name, in points: 11 at every zoom of the box (the view zooms the box, not the text alone).</summary>
+        internal const double NameSize = 11;
+
+        /// <summary>A machine's name laid out in its box: the text (wrapped to the room, at most two lines, then an ellipsis) and where it is drawn.</summary>
+        internal readonly record struct NameLayoutResult(FormattedText Text, Point Origin, Rect Room, int Lines);
+
+        /// <summary>
+        /// The name's room in a box of 100 × 50: clear of the mute LED, the mode text under it, the arm dot (left) and the level strip along
+        /// the foot (and a caption at the foot: a muted, missing or stopped machine's, which sits above the strip). The name is centred in it.
+        /// </summary>
+        internal static Rect NameRoom(Rect box, bool armable, bool hasMode, bool hasCaption)
+        {
+            double left = box.X + (armable ? 18 : 4), right = box.Right - 4;
+            double top = box.Y + (hasMode ? 14 : 6);
+            double bottom = box.Bottom - (hasCaption ? 19 : 7);
+            return new Rect(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top));
+        }
+
+        internal static NameLayoutResult LayoutName(string name, Rect box, bool armable, bool hasMode, bool hasCaption, IBrush brush)
+        {
+            var room = NameRoom(box, armable, hasMode, hasCaption);
+            FormattedText Make(int lines) => new FormattedText(name ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, NameSize, brush)
+            {
+                MaxTextWidth = room.Width,
+                MaxLineCount = lines,
+                Trimming = TextTrimming.CharacterEllipsis,
+                TextAlignment = TextAlignment.Center,
+            };
+            var one = Make(1);
+            int lines = Math.Max(1, Math.Min(2, (int)Math.Floor(room.Height / Math.Max(1, one.Height))));
+            var text = lines == 1 ? one : Make(lines);
+            double height = Math.Min(text.Height, room.Height);
+            return new NameLayoutResult(text, new Point(room.X, room.Y + (room.Height - height) / 2), room, lines);
         }
 
         /// <summary>The caption on a machine the guard muted (the problem bar's words).</summary>
@@ -1415,7 +1626,7 @@ namespace ReBuzz.Studio.Views.Machines
             {
                 if (machine != null) BeginConnect(machine, p, e);
                 else if (wire != null) MachineEdits.Disconnect(core, wire);       // middle click on an arrow
-                else if (e.ClickCount == 2) SetZoom(0);                             // Zoomer: middle double click resets
+                else if (e.ClickCount == 2) FitToView();                           // Zoomer: middle double click resets (fork: to the whole song, UX22)
                 else BeginPan(view, e);
                 return;
             }

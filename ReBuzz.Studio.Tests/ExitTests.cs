@@ -236,10 +236,10 @@ namespace ReBuzz.Studio.Tests
                 Studio.Screenshot(window, "exit-1-empty");
 
                 // ---- The machine view: four machines from the gear menu.
-                Menu(window, view, view.PointOf(-0.8, -0.5, window), null, "New", "Generators", "Neo Poly");
+                Menu(window, view, view.PointOf(-0.7, -0.5, window), null, "New", "Generators", "Neo Poly");
                 var poly = MachineOf("Neo Poly");
                 Assert.That(poly, Is.Not.Null, "Neo Poly from the gear menu: " + Graph());
-                Menu(window, view, view.PointOf(-0.8, 0.45, window), null, "New", "Generators", "Keys Test");
+                Menu(window, view, view.PointOf(-0.7, 0.45, window), null, "New", "Generators", "Keys Test");
                 var bass = MachineOf("Keys Test");
                 Assert.That(bass, Is.Not.Null, "Keys Test from the gear menu: " + Graph());
                 Menu(window, view, view.PointOf(-0.35, 0, window), null, "New", "Effects", "Neo Ensemble");
@@ -253,9 +253,12 @@ namespace ReBuzz.Studio.Tests
                                                 + "; " + string.Join("; ", new[] { $"{poly.Name}→Master", $"{bass.Name}→Master" }.OrderBy(n => n, StringComparer.Ordinal))));
 
                 // Master to the right, by drag; then the chain by Shift-drag: synths → Chorus → Verb → Master.
+                // The view is the person's from here (a scroll to where it is): the fit that follows machines coming and going does not move it under the drag.
+                view.Canvas.ScrollTo(view.Canvas.Offset);
                 var masterAt = view.PointOf(master, window);
-                Drag(window, masterAt, view.PointOf(0.65, 0, window));
-                Assert.That(master.Position.Item1, Is.EqualTo(0.65).Within(0.01), "Master moved");
+                // 0.5, not 0.65: the view is fitted to the machines now, so 0.65 is at the very edge of the canvas (a drop there scrolls it).
+                Drag(window, masterAt, view.PointOf(0.5, 0, window));
+                Assert.That(master.Position.Item1, Is.EqualTo(0.5).Within(0.01), "Master moved");
                 Drag(window, view.PointOf(poly, window), view.PointOf(chorus, window), mods: RawInputModifiers.Shift);
                 Drag(window, view.PointOf(bass, window), view.PointOf(chorus, window), mods: RawInputModifiers.Shift);
                 Drag(window, view.PointOf(chorus, window), view.PointOf(verb, window), mods: RawInputModifiers.Shift);

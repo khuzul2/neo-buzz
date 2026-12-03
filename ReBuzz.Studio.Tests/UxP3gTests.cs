@@ -358,6 +358,8 @@ namespace ReBuzz.Studio.Tests
             using var rig = new SessionRig("Drums", "Lead");
             var drums = rig.Machine("Drums");
             var lead = rig.Machine("Lead");
+            // The rig puts machines 0.15 apart, under a box's width: a box apart (MachinePlacement.MinDx is 0.18) so the box sampled below is Drums' alone.
+            lead.Position = Tuple.Create(-0.4f + 0.25f, 0.2f);
             rig.Clip(drums, "Beat", SessionRig.Bar, (0, 48), (4, 50), (8, 48), (12, 50));
             rig.Clip(lead, "Hook", SessionRig.Bar, (0, 72), (2, 76), (4, 79), (8, 84));
             rig.Layout.Ensure();
