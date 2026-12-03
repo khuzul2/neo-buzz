@@ -727,7 +727,7 @@ namespace ReBuzz.Studio.Tests
                 }
                 Dispatcher.UIThread.RunJobs();
                 var frame = Frame(window, "neo-tune-editor-live");
-                var roll = Controls(window, "GraphView").Single(g => Math.Abs(g.Bounds.Width - 380) < 1 && Math.Abs(g.Bounds.Height - 150) < 1);
+                var roll = Controls(window, "GraphView").Single(g => g.Bounds.Width >= 379 && Math.Abs(g.Bounds.Height - 150) < 1);   // UX33: the picture takes the editor's width
                 var area = BoundsIn(roll, window);
                 uint accent = Rgb(MachineCategory.Modulation), grey = 0x8A92A0;
                 int corrected = Count(frame, area, accent, 60), heard = Count(frame, area, grey, 40);
@@ -736,11 +736,11 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(heard, Is.GreaterThan(40), "the voice is drawn");
 
                 // The scale keyboard: C major from C (the default), then a click on E (the third white key) mutes it.
-                var keys = Controls(window, "InteractiveGraph").Single(g => Math.Abs(g.Bounds.Width - 380) < 1 && Math.Abs(g.Bounds.Height - 46) < 1);
+                var keys = Controls(window, "InteractiveGraph").Single(g => g.Bounds.Width >= 379 && Math.Abs(g.Bounds.Height - 46) < 1);
                 var scale = Global(m, "Scale");
                 var notes = Global(m, "Custom notes");
                 Assert.That(scale.GetValue(0), Is.EqualTo(1), "Major to start with");
-                double x = 2 + 2.5 * (380 - 4) / 7.0, y = 2 + (46 - 4) * 0.85;
+                double x = 2 + 2.5 * (keys.Bounds.Width - 4) / 7.0, y = 2 + (46 - 4) * 0.85;
                 Click(window, At(keys, window, x, y));
                 Dispatcher.UIThread.RunJobs();
                 int cMajor = 0b101010110101;
