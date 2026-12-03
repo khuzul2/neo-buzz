@@ -363,7 +363,24 @@ Any mix of the three is valid (eight mixes). Changing a section crossfades over 
 
 ### Own values and bit-identity
 
-Every voicing has its own tube settings and every cabinet its own speaker settings. A parameter at that raw value gives the original circuit or driver (exact, unclamped ratios are kept in `TubeExact`); moving it changes only that quantity. **Shaped + Simple + Designed** renders bit for bit as main (golden SHA-256 hashes, `NeoAmpUnchangedTests`): its level trim is 0 dB. The Circuit end is **not** held to phase c: phase c never shipped and no song depends on it, so its level is trimmed to the Classic loudness (the Tube + Push-pull + Physical mix of a voicing is turned by -0.1 to +7.6 dB) and its golden hashes were dropped. A new instance and the eight factory presets are all Classic (Shaped, Simple, Designed), with the own values written in the presets as `raw:`.
+Every voicing has its own tube settings and every cabinet its own speaker settings. A parameter at that raw value gives the original circuit or driver (exact, unclamped ratios are kept in `TubeExact`); moving it changes only that quantity. **Shaped + Simple + Designed** renders bit for bit as main (golden SHA-256 hashes, `NeoAmpUnchangedTests`): its level trim is 0 dB. The Circuit end is **not** held to phase c: phase c never shipped and no song depends on it, so its level is trimmed to the Classic loudness (the Tube + Push-pull + Physical mix of a voicing is turned by -0.1 to +7.6 dB) and its golden hashes were dropped. A new instance, and every song saved before, are all Classic (Shaped, Simple, Designed). The factory presets name all three sections (next table) and the own values of their voicing and cabinet as `raw:`.
+
+### The factory presets and their sections (after the owner's picks)
+
+The blind pack of eight pairs (one section differs in each) was heard by the project owner; the picks decide the presets. Pairs 01 (Warm Jazz, cabinet) and 08 (Glassy, preamp) were "Same". Each preset names all three sections; the tube and speaker parameters are at the own values of the voicing and cabinet.
+
+| Preset | Preamp | Power amp | Cabinet model | Knobs | Output |
+|---|---|---|---|---|---|
+| Clean - Glassy | Tube | Push-pull | Physical | phase c (Gain 16, Bass 50, Mid 52, Treble 42, Sag 15, Presence 40) | +1.5 dB |
+| Clean - Warm Jazz | Shaped | Simple | Designed | as main | +14.5 dB (unchanged) |
+| Crunch - Edge of Breakup | Shaped | Simple | Designed | as main | +0.7 dB (unchanged) |
+| Crunch - Classic Rock | Tube | Simple | Physical | the Classic knobs | -3.6 dB |
+| Lead - Singing Sustain | Shaped | Push-pull | Designed | phase c (the same knob values as main) | -2.7 dB |
+| High Gain - Tight Rhythm | Shaped | Push-pull | Designed | the Classic knobs | -4.3 dB |
+| Bass - Round Clean | Shaped | Simple | Designed | as main | +7.9 dB (unchanged) |
+| Bass - Growl | Tube | Push-pull | Physical | phase c (Treble 35, Presence 40) | -10.0 dB |
+
+Output was levelled again on every changed preset (`NeoAmpLabD.LevelTheOutputsOfThePresets`): loudest 400 ms of the listening source within 0.03 dB of -18 dBFS RMS (gate 1.5 dB). The mix levels (`MixLevels`) were recalibrated on the same pooled own material because the Glassy and Growl knobs changed (the Bright clean and Bass drive rows); the gates held: median at most 0.85 LU, worst source 2.31 LU, all-Classic to all-Circuit at most 1.86 LU. Two presets combine two picks that were never heard together (Classic Rock: Tube preamp with Physical cabinet; Singing Sustain: Shaped preamp with Designed cabinet); a two-pair confirmation pack compares each with the single pick it was heard with.
 
 ### State version 2
 

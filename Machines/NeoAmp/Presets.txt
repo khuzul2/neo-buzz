@@ -1,24 +1,24 @@
 # Neo Amp factory presets. Rebuild: python3 tools/gen-machine-presets.py Machines/NeoAmp
 # A preset that does not name a parameter takes its default: Input Both, Trim 0 dB, gate off, Quality 4x, Tuner off, Reference 440 Hz, Output 0 dB,
 # Mix 100 % and Amount 100 %. Every preset names its voicing and its cabinet, so it plays the same whatever was loaded before it.
-# AMP2d: every preset is all Classic (Preamp Shaped, Power amp Simple, Cabinet model Designed), as before; each also names its voicing's and cabinet's own Tube preamp and speaker values, so switching a section to Tube, Push-pull or Physical starts from that voicing and cabinet exactly.
+# AMP2d: each preset names all three sections. Warm Jazz, Edge of Breakup and Round Clean are all Classic (Preamp Shaped, Power amp Simple, Cabinet model Designed); Classic Rock is Tube + Simple + Physical; Tight Rhythm and Singing Sustain are Shaped + Push-pull + Designed; Glassy and Growl are all Circuit (Tube, Push-pull, Physical), with the knobs of the Circuit voicing. Each also names its voicing's and cabinet's own Tube preamp and speaker values, so switching a section starts from that voicing and cabinet exactly.
 machine "Neo Amp"
 
 preset "Clean — Glassy"
 comment "A bright, open clean amp: chiming highs, tight lows and a lively spring in the attack, with no distortion until you dig in hard; made for arpeggios and chords with a lot of ring."
 Voicing = Bright clean
-Gain = 9
-Bass = 38
+Gain = 16
+Bass = 50
 Mid = 52
-Treble = 72
+Treble = 42
 Sag = 15
-Presence = 60
+Presence = 40
 Resonance = 20
 Master = 35
 Cabinet = Open 1x12
-Preamp = Shaped
-Power amp = Simple
-Cabinet model = Designed
+Preamp = Tube
+Power amp = Push-pull
+Cabinet model = Physical
 Speaker size = raw:2
 Speakers = raw:0
 Speaker back = raw:1
@@ -36,7 +36,7 @@ Coupling = raw:238
 Stage high cut = raw:519
 Mic position = 15
 Low cut = 80
-Output = 4.4
+Output = 1.5
 
 preset "Clean — Warm Jazz"
 comment "A dark, round clean tone: the highs rolled well back, the lows full and the mids soft, like a big closed cabinet turned low; chords sit smooth and warm."
@@ -118,9 +118,9 @@ Presence = 40
 Resonance = 40
 Master = 70
 Cabinet = Closed 4x12
-Preamp = Shaped
+Preamp = Tube
 Power amp = Simple
-Cabinet model = Designed
+Cabinet model = Physical
 Speaker size = raw:2
 Speakers = raw:2
 Speaker back = raw:0
@@ -138,7 +138,7 @@ Coupling = raw:330
 Stage high cut = raw:857
 Mic position = 25
 Gate = -70
-Output = -2.3
+Output = -3.6
 
 preset "Lead — Singing Sustain"
 comment "A smooth, compressed lead tone with long sustain: notes bloom and hold, the top is softened so it sings instead of buzzing, and the mids push forward to cut through a band."
@@ -153,7 +153,7 @@ Resonance = 35
 Master = 62
 Cabinet = Closed 4x12
 Preamp = Shaped
-Power amp = Simple
+Power amp = Push-pull
 Cabinet model = Designed
 Speaker size = raw:2
 Speakers = raw:2
@@ -188,7 +188,7 @@ Resonance = 55
 Master = 55
 Cabinet = Closed 4x12
 Preamp = Shaped
-Power amp = Simple
+Power amp = Push-pull
 Cabinet model = Designed
 Speaker size = raw:2
 Speakers = raw:2
@@ -209,7 +209,7 @@ Mic position = 20
 Gate = -55
 Gate release = 60
 Low cut = 90
-Output = -4.7
+Output = -4.3
 
 preset "Bass — Round Clean"
 comment "A deep, round, clean bass: full lows from a big single speaker, a soft top and a little compression from the power stage so every note sits at an even level."
@@ -251,15 +251,15 @@ Voicing = Bass drive
 Gain = 22
 Bass = 50
 Mid = 70
-Treble = 58
+Treble = 35
 Sag = 40
-Presence = 50
+Presence = 40
 Resonance = 45
 Master = 65
 Cabinet = Bass 4x10
-Preamp = Shaped
-Power amp = Simple
-Cabinet model = Designed
+Preamp = Tube
+Power amp = Push-pull
+Cabinet model = Physical
 Speaker size = raw:1
 Speakers = raw:2
 Speaker back = raw:0
@@ -276,4 +276,4 @@ Supply = raw:480
 Coupling = raw:7
 Stage high cut = raw:624
 Mic position = 20
-Output = -9.2
+Output = -10.0

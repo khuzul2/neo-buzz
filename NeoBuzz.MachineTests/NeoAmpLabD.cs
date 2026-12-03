@@ -163,6 +163,24 @@ namespace NeoBuzz.MachineTests
             TestContext.Out.WriteLine(report.ToString());
         }
 
+        /// <summary>The Output of each factory preset that puts its loudest 400 ms at -18 dBFS RMS on its source (what FactoryPresetsAreLevelledToOneLoudnessOnTheirSources gates), with the preset as it ships.</summary>
+        [Test, Explicit("lab: the Output of the presets")]
+        public void LevelTheOutputsOfThePresets()
+        {
+            var sb = new System.Text.StringBuilder("{");
+            foreach (var p in PresetTests.AllPresets().Where(q => q.Machine == "Neo Amp"))
+            {
+                var v = new ParamValues(Params.Table);
+                foreach (var kv in p.Values) if (kv.Key >= 0) v.Set(kv.Key, kv.Value);
+                var y = Run(Engine(v), AmpSources.ForPreset(p.Preset, 15.0));
+                double loud = AmpSources.Loudest400Db(y);
+                double now = v.Value(P.Output), want = Math.Round(now + (-18.0 - loud), 1);
+                TestContext.Out.WriteLine($"{p.Preset}: loudest 400 ms {loud:0.00} dBFS at Output {now:0.0} dB -> Output {want:0.0} dB");
+                sb.Append($"\"{p.Preset}\": {want.ToString("0.0", CultureInfo.InvariantCulture)}, ");
+            }
+            File.WriteAllText("/tmp/claude-0/-home-claude/b18d67b6-dcfb-5893-8c6e-23e254f49871/scratchpad/amp2e-outputs.txt", sb.Append("}").ToString());
+        }
+
         [Test, Explicit("lab: each voicing's own stage cut")]
         public void OwnStageCuts()
         {

@@ -2,7 +2,7 @@
 
 A guitar or bass amp for a DI signal: noise gate, preamp, tone stack, power stage, cabinet and a tuner in one machine. Input is mono (the `Input` choice takes Left, Right or both summed) and the amp, cabinet and both outputs carry the same signal. Eight voicings (`Voicing`) set how many gain stages (1-4) the sound goes through and how they are shaped; the Bass-Mid-Treble knobs are a passive tone stack worked out from its resistors and capacitors, so the knobs interact like the real thing and the stack always costs some level (made up inside). Oversampling (`Quality` 2x, 4x, 8x) keeps the distortion of high notes free of aliasing. Changing `Voicing`, `Quality`, `Cabinet`, a section switch, a mic or a wave while the song plays crossfades over 30 ms: no click.
 
-One engine, a switch per section; any of the eight mixes works and each switch changes one part of the amp, so you can hear what it does. A new amp, and the eight factory presets, are Shaped + Simple + Designed.
+One engine, a switch per section; any of the eight mixes works and each switch changes one part of the amp, so you can hear what it does. A new amp is Shaped + Simple + Designed; each factory preset names its sections (see below).
 - `Preamp`: Shaped (designed gain stages) or Tube (each triode stage solved as a circuit, sample by sample: it blocks and recovers on a hard hit and cleans up as the guitar's volume drops). Tube has its own controls, set to the voicing's own values when you pick the voicing: `Stages` (1-4), `Triode` (High gain, Medium, Low), `Bias` (colder is rounder, more even harmonics), `Supply` (more is cleaner for longer), `Cathode bypass` (Off, Partial, Full), `Coupling` (the low cut between stages, 5-700 Hz; also how long a stage blocks), `Stage high cut` (3-40 kHz, the first stage's band limit as shown) and `Bright` (a capacitor that lifts the highs at low `Gain`).
 - `Power amp`: Simple (a curve with a sag follower, `Presence` and `Resonance` as shelves) or Push-pull (phase inverter, output transformer, feedback that `Presence` and `Resonance` act inside, the speaker's own impedance as its load, and a supply that sags with `Sag`).
 - `Cabinet model`: Designed (the six cabinets as before) or Physical: the speaker from its physics, with `Speaker size` (8-15 in), `Speakers` (1, 2, 4, 8), `Speaker back` (Closed, Open), `Box resonance` and `Box damping`, `Breakup` (cone breakup, 0-200 %) and `Breakup tone` (+-1 octave), picked up by `Mics` 1 or 2 with `Mic type` (Dynamic, Condenser, Ribbon, Condenser omni: no proximity bass), `Mic distance` (1-100 cm; close is bassy), `Mic angle` (0-90 degrees; darker) and, for the second mic, its own settings, `Mic blend` and `Mic 2 align` (Off keeps the real time difference, which makes a comb filter; On removes it). Picking a cabinet sets the speaker controls to its own values.
@@ -40,6 +40,7 @@ One engine, a switch per section; any of the eight mixes works and each switch c
 
 ## Starting points
 
+- Sections per preset: Warm Jazz, Edge of Breakup and Round Clean are all Classic (Shaped + Simple + Designed); Classic Rock is Tube + Simple + Physical; Tight Rhythm and Singing Sustain are Shaped + Push-pull + Designed; Glassy and Growl are all Circuit (Tube + Push-pull + Physical).
 - "Clean — Glassy", "Clean — Warm Jazz", "Crunch — Edge of Breakup", "Crunch — Classic Rock", "Lead — Singing Sustain", "High Gain — Tight Rhythm", "Bass — Round Clean", "Bass — Growl".
 
 ## Pitfalls
@@ -49,7 +50,7 @@ One engine, a switch per section; any of the eight mixes works and each switch c
 - With `Cabinet` on Wave the song saves the wave, not the machine: the slot must hold a short impulse response (up to 250 ms is used). An empty slot plays the closed 4x12 and the editor says so.
 - High `Gain` raises hiss: use `Gate` (about -60 dB) and a `Gate release` of 60-150 ms for tight rhythm.
 - `Quality` 4x is the default. 2x is a low-CPU mode that aliases more (about 65 dB down on a high note at full gain, against 77 dB at 4x); 8x is the cleanest, for solo notes at full gain.
-- Swapping one section keeps the loudness within 1 LU of the amp it started from (all Classic or all Tube + Push-pull + Physical); the two ends differ by what they are.
+- Swapping one section keeps the loudness within about 1 LU of the amp it started from on typical material (median; worst case 3 LU); the two ends differ by what they are.
 - The tuner mutes the sound: switch it off again before you play the part.
 - The latency (what the host compensates) is the oversampler's, 62 samples, at every quality.
 
