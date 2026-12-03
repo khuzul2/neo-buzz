@@ -220,7 +220,7 @@ namespace ReBuzz.Studio.Views.Audio
                 foreach (var c in cells) { c.Margin = new Thickness(c.Margin.Left, c.Margin.Top, c.Margin.Right + 6, 2); c.VerticalAlignment = VerticalAlignment.Center; wrap.Children.Add(c); }
                 return wrap;
             }
-            var form = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto"), Margin = new Thickness(0, 0, 0, 2) };
+            var form = new Grid { ColumnDefinitions = new ColumnDefinitions("96,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto"), Margin = new Thickness(0, 0, 0, 2) };
             void FormRow(int row, string text, Control content)
             {
                 var l = Label(text, 76);
@@ -240,7 +240,7 @@ namespace ReBuzz.Studio.Views.Audio
             // The live hint of the pointer is the form's last row (its label, "Dragging" and so on, is the row's own), one line, so it no longer takes a third of the toolbar's width.
             hintLabel.Margin = new Thickness(0, 0, 8, 0);
             hintLabel.VerticalAlignment = VerticalAlignment.Center;
-            hintLabel.Width = 76;
+            hintLabel.Width = 88;
             hintLabel.TextTrimming = TextTrimming.CharacterEllipsis;
             hintLabel.FontSize = 12;
             hintLabel.Foreground = StudioTokens.TextSecondaryBrush;

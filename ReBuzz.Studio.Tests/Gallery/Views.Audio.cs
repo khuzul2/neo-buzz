@@ -254,7 +254,8 @@ namespace ReBuzz.Studio.Tests
                     Settle();
                     var item = editor.Read(laneV).First();
                     var r = seq.Arrangement.ClipRect(item);
-                    Click(window, seq.Arrangement.TranslatePoint(new Point(r.X + r.Width * 0.3, r.Y + r.Height * 0.8), window)!.Value);
+                    // UX21: the clip is chosen on the canvas, not by a click: with the detail panel open under the arrangement the clip's rectangle can lie below the visible part.
+                    seq.Arrangement.Select(item);
                     window.Detail.ShowAudio();
                     Settle();
                     Shot(window, "037-arrangement-audio-page", "The same Audio page for a clip selected in the Arrangement (NA3): the fades are here and lit (UX21), and the clip's own loop and region are the arranged clip's.", "Select an audio clip in the Arrangement; the Audio page follows the selection.");
