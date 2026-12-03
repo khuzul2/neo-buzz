@@ -15,10 +15,12 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using BuzzGUI.Common.InterfaceExtensions;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Commands;
 
 namespace ReBuzz.Studio.Views.Machines
 {
@@ -42,7 +44,16 @@ namespace ReBuzz.Studio.Views.Machines
             new MenuItem { Header = header, Command = new Command(run), IsEnabled = enabled, ToggleType = MenuItemToggleType.CheckBox, IsChecked = on, InputGesture = key };
 
         /// <summary>Delete's key as the platform has it (ux-overhaul.md §4): ⌫ on a Mac (MacBooks have no ⌦), Delete elsewhere.</summary>
-        static KeyGesture DeleteKey => new KeyGesture(OperatingSystem.IsMacOS() ? Key.Back : Key.Delete);
+        static KeyGesture DeleteKey => KeyText.Parse(KeyText.IsMac ? "Back" : "Delete");
+
+        /// <summary>A menu item that cannot apply here: greyed, and the tip says why (it shows on a disabled item too).</summary>
+        static MenuItem Unavailable(string header, string why, KeyGesture key = null)
+        {
+            var item = Item(header, () => { }, false, key);
+            ToolTip.SetTip(item, why);
+            ToolTip.SetShowOnDisabled(item, true);
+            return item;
+        }
 
         static MenuItem Sub(string header, IEnumerable<object> items)
         {
@@ -63,6 +74,20 @@ namespace ReBuzz.Studio.Views.Machines
         {
             var at = CanvasMap.Clamp(canvas.Map.PositionAt(logical));
             var menu = new ContextMenu();
+            // Fork (UX43, D6): the browser at the click, and the three starters one click away.
+            menu.Items.Add(Item("Add Machine…", () => OpenBrowserAt(logical), key: KeyText.Parse("Shift+Cmd+N")));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Unavailable("Starters", "One click adds a machine here"));
+            foreach (var entry in canvas.Browser?.Starters ?? Array.Empty<Views.Browser.MachineEntry>())
+            {
+                var starter = entry;
+                menu.Items.Add(Item(starter.Name, () =>
+                {
+                    var m = canvas.Browser.Add(starter, (float)at.X, (float)at.Y);
+                    if (m != null) canvas.Select(new[] { m });
+                }));
+            }
+            menu.Items.Add(new Separator());
             menu.Items.Add(Sub("New", Gear(i =>
             {
                 var m = MachineEdits.Create(core, i, (float)at.X, (float)at.Y);
@@ -74,7 +99,7 @@ namespace ReBuzz.Studio.Views.Machines
             {
                 var groups = core.SongCore.MachineGroups.ToList();
                 menu.Items.Add(Sub("Rename Group", groups.Select(g => (object)Item(g.Name, () => RenameGroup(g)))));
-                menu.Items.Add(Sub("Fold Group", groups.Select(g => (object)Check(g.Name, g.IsGrouped, () => { MachineEdits.ToggleFold(core, g, canvas); }))));
+                menu.Items.Add(Sub("Fold Group", groups.Select(g => (object)Check(g.Name, g.IsGrouped, () => canvas.ToggleFold(g)))));
                 menu.Items.Add(Sub("Delete Group", groups.Select(g => (object)Item(g.Name, () => { MachineEdits.DeleteGroup(core, g); canvas.Redraw(); }))));
             }
             menu.Items.Add(new Separator());
@@ -83,6 +108,21 @@ namespace ReBuzz.Studio.Views.Machines
             menu.Items.Add(Item("Select All", canvas.SelectAll, key: new KeyGesture(Key.A, CommandKey)));
             menu.Items.Add(Item("Deselect All", canvas.ClearSelection, canvas.Selection.Count > 0, new KeyGesture(Key.A, CommandKey | KeyModifiers.Shift)));
             return menu;
+        }
+
+        /// <summary>Add Machine… from the menu: the browser opens at the point that was clicked, as a double click on empty canvas does.</summary>
+        void OpenBrowserAt(Point logical)
+        {
+            var view = canvas.FindAncestorOfType<MachineView>();
+            if (view == null) return;
+            var at = CanvasMap.Clamp(canvas.Map.PositionAt(logical));
+            var v = canvas.ToView(logical);
+            var popup = view.Popup;
+            double x = Math.Clamp(v.X, 0, Math.Max(0, canvas.Bounds.Width - Views.Browser.MachineBrowserPopup.PopupWidth));
+            double y = Math.Clamp(v.Y, 0, Math.Max(0, canvas.Bounds.Height - Views.Browser.MachineBrowserPopup.PopupHeight));
+            Avalonia.Controls.Canvas.SetLeft(popup, x);
+            Avalonia.Controls.Canvas.SetTop(popup, y);
+            popup.Open(at, "");
         }
 
         /// <summary>NW1: "Send notes to" (a machine that sends notes: the machines that take them, ticked when wired) and "Note chain" (a machine that takes notes: put it before an instrument or take it out).</summary>
@@ -132,15 +172,7 @@ namespace ReBuzz.Studio.Views.Machines
             var menu = new ContextMenu();
             var type = machine.DLL.Info.Type;
             if (type == MachineType.Master)
-            {
-                menu.Items.Add(Item("Parameters...", () => MachineEdits.OpenParameters(machine)));
-                menu.Items.Add(Item("Signal Analysis...", () => Shell.Tools.SignalAnalysisWindow.Open(Shell.StudioHost.Current, machine)));
-                if (core.MasterOver)
-                    menu.Items.Add(Item($"Clear clip indicator ({core.MasterOverText})", core.ClearMasterOver));
-                menu.Items.Add(new Separator());
-                menu.Items.Add(Item("Paste", () => canvas.PasteSelection(), MachineClipboard.CanPaste(core), new KeyGesture(Key.V, CommandKey)));
-                return menu;
-            }
+                return ForMaster(machine, menu);
 
             if ((machine as MachineCore)?.IsDiverged == true)
             {
@@ -155,8 +187,14 @@ namespace ReBuzz.Studio.Views.Machines
                 menu.Items.Add(Check("Solo", machine.IsSoloed, () => MachineEdits.Solo(core, selection, !machine.IsSoloed), key: new KeyGesture(Key.S)));
             else
                 menu.Items.Add(Check("Bypass", machine.IsBypassed, () => MachineEdits.Bypass(core, selection, !machine.IsBypassed), key: new KeyGesture(Key.B)));
-            menu.Items.Add(Check("Oversample", machine.OversampleFactor != 1, () => machine.OversampleFactor = machine.OversampleFactor != 1 ? 1 : 2,
-                (generator && !machine.IsControlMachine) || machine.DLL.Info.Flags.HasFlag(MachineInfoFlags.MULTI_IO)));
+            bool canOversample = (generator && !machine.IsControlMachine) || machine.DLL.Info.Flags.HasFlag(MachineInfoFlags.MULTI_IO);
+            var oversample = Check("Oversample", machine.OversampleFactor != 1, () => machine.OversampleFactor = machine.OversampleFactor != 1 ? 1 : 2, canOversample);
+            if (!canOversample)
+            {
+                ToolTip.SetTip(oversample, "Only instruments and multi-input machines can oversample");
+                ToolTip.SetShowOnDisabled(oversample, true);
+            }
+            menu.Items.Add(oversample);
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Parameters...", () => MachineEdits.OpenParameters(machine)));
             menu.Items.Add(Sub("Attributes", Attributes(machine)));
@@ -172,9 +210,9 @@ namespace ReBuzz.Studio.Views.Machines
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Signal Analysis...", () => Shell.Tools.SignalAnalysisWindow.Open(Shell.StudioHost.Current, machine)));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Sub("Replace", Gear(i => MachineEdits.Replace(core, machine, i))));
             // BR1 (docs/specs/browser.md): the browser opens in swap mode for this machine; the next double-click on a result replaces it.
-            menu.Items.Add(Item("Hot-swap", () => canvas.Browser?.BeginSwap(machine), machine.DLL.Info.Type != MachineType.Master));
+            // Fork (UX43, A-074): one Replace… (it was Replace ▸ with every machine, and Hot-swap beside it).
+            menu.Items.Add(Item("Replace…", () => canvas.Browser?.BeginSwap(machine)));
             menu.Items.Add(Item("Duplicate", () => { var copies = MachineEdits.Duplicate(core, selection.Where(m => m.DLL.Info.Type != MachineType.Master).ToList()); if (copies.Count > 0) canvas.Select(copies); },
                 key: new KeyGesture(Key.D, CommandKey)));
             menu.Items.Add(Item("Clone with clips", () => CloneWithClips(selection)));
@@ -197,12 +235,37 @@ namespace ReBuzz.Studio.Views.Machines
             return menu;
         }
 
+        /// <summary>
+        /// The Master's menu (UX43, A-075): the menu every machine has, with what cannot apply to the Master greyed and a tip that says why.
+        /// </summary>
+        ContextMenu ForMaster(IMachine machine, ContextMenu menu)
+        {
+            menu.Items.Add(Unavailable("Mute", "The Master is the end of every chain: mute what feeds it", new KeyGesture(Key.M)));
+            menu.Items.Add(Unavailable("Bypass", "The Master has nothing to bypass", new KeyGesture(Key.B)));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Parameters...", () => MachineEdits.OpenParameters(machine)));
+            menu.Items.Add(Unavailable("Latency…", "The Master has no latency of its own to set"));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Signal Analysis...", () => Shell.Tools.SignalAnalysisWindow.Open(Shell.StudioHost.Current, machine)));
+            if (core.MasterOver)
+                menu.Items.Add(Item($"Clear clip indicator ({core.MasterOverText})", core.ClearMasterOver));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Unavailable("Duplicate", "There is one Master in a song", new KeyGesture(Key.D, CommandKey)));
+            menu.Items.Add(Unavailable("Rename…", "The Master keeps its name", new KeyGesture(Key.R, CommandKey)));
+            menu.Items.Add(Unavailable("Delete", "The Master cannot be deleted", DeleteKey));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Unavailable("Cut", "The Master cannot be cut", new KeyGesture(Key.X, CommandKey)));
+            menu.Items.Add(Unavailable("Copy", "The Master cannot be copied", new KeyGesture(Key.C, CommandKey)));
+            menu.Items.Add(Item("Paste", () => canvas.PasteSelection(), MachineClipboard.CanPaste(core), new KeyGesture(Key.V, CommandKey)));
+            return menu;
+        }
+
         /// <summary>A group's menu: rename, fold or unfold, delete (GroupControl.CreateMenu).</summary>
         public ContextMenu ForGroup(IMachineGroup group)
         {
             var menu = new ContextMenu();
             menu.Items.Add(Item("Rename...", () => RenameGroup(group)));
-            menu.Items.Add(Item(group.IsGrouped ? "Unfold" : "Fold", () => MachineEdits.ToggleFold(core, group, canvas)));
+            menu.Items.Add(Item(group.IsGrouped ? "Unfold" : "Fold", () => canvas.ToggleFold(group)));
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Delete Group", () => { MachineEdits.DeleteGroup(core, group); canvas.Redraw(); }));
             return menu;
@@ -334,7 +397,7 @@ namespace ReBuzz.Studio.Views.Machines
             if (song.MachineToGroupDict.TryGetValue(machine, out var mine))
             {
                 yield return Item("Rename Group...", () => RenameGroup(mine));
-                yield return Item(mine.IsGrouped ? "Unfold Group" : "Fold Group", () => MachineEdits.ToggleFold(core, mine, canvas));
+                yield return Item(mine.IsGrouped ? "Unfold Group" : "Fold Group", () => canvas.ToggleFold(mine));
             }
         }
 
