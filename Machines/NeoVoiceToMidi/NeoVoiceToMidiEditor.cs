@@ -23,6 +23,15 @@ namespace NeoBuzz.VoiceToMidi
 
         int selected;
 
+        /// <summary>One shared hint for the key and scale keyboard of both MIDI editors (UX33): the hint style, drawn at the smallest text size.</summary>
+        const string KeysHint = "Click a key to turn it off or on.";
+
+        /// <summary>The widest a knob's label goes on a line (a knob cell is 64 wide: 8 pt between neighbours); a longer label takes a second line.</summary>
+        const double LabelMax = 56;
+
+        static ParamKnob Fit(EditorContext ctx, int index, string label = null, double diameter = 46)
+            => new ParamKnob(ctx, index, label, diameter) { MaxLabelWidth = LabelMax };
+
         protected override string Title => "Neo Voice to MIDI";
         protected override NeoColor Accent => AccentColor;
         internal override ParamDef[] Table => Params.Table;
@@ -38,7 +47,7 @@ namespace NeoBuzz.VoiceToMidi
             var live = new Section("Live", AccentColor, Layout.Column(roll, chordStrip));
 
             // ---- key and scale
-            var keys = new InteractiveGraph(260, 74, (g, r) => DrawKeys(g, r, ctx, engine), new ClickInput((x, y, fine) => ClickKey(x, ctx, fine)), animate: true);
+            var keys = new InteractiveGraph(260, 74, (g, r) => DrawKeys(g, r, ctx, engine), new ClickInput((x, y, fine) => ClickKey(x, ctx, fine)), animate: true) { ToolTip = "Click a key to mute it, or Shift-click to switch it in the Custom scale." };
             var key = new Section("Key", AccentColor, Layout.Column(
                 new ParamChoice(ctx, P.Lock, "Lock", 54),
                 Layout.Row(new ParamDropdown(ctx, P.Root, "Root", 70), new ParamDropdown(ctx, P.Scale, "Scale", 120)),
@@ -46,37 +55,38 @@ namespace NeoBuzz.VoiceToMidi
 
             // ---- input and pitch
             var input = new Section("Input", AccentColor, Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Monitor), new ParamKnob(ctx, P.Level)),
+                Layout.Row(Fit(ctx, P.Monitor), Fit(ctx, P.Level)),
                 Layout.Gap(1, 8),
                 new ParamChoice(ctx, P.Range, "Range", 66),
                 new ParamChoice(ctx, P.Response, "Response", 66)));
             var pitch = new Section("Pitch", AccentColor, Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.Pitch, "Pitch", 40), new ParamChoice(ctx, P.Legato, "Legato", 40), new ParamChoice(ctx, P.VelMode, "Velocity", 56)),
-                Layout.Row(new ParamKnob(ctx, P.Octave), new ParamKnob(ctx, P.Stick), new ParamKnob(ctx, P.Settle), new ParamKnob(ctx, P.MinNote)),
-                Layout.Row(new ParamKnob(ctx, P.Bend), new ParamKnob(ctx, P.Anchor), new ParamKnob(ctx, P.Fixed), new ParamKnob(ctx, P.PitchCh))));
+                Layout.Row(Fit(ctx, P.Octave), Fit(ctx, P.Stick), Fit(ctx, P.Settle), Fit(ctx, P.MinNote)),
+                Layout.Row(Fit(ctx, P.Bend), Fit(ctx, P.Anchor), Fit(ctx, P.Fixed), Fit(ctx, P.PitchCh))));
 
             // ---- triggers
             var pads = new InteractiveGraph(8 * PadW, 52, (g, r) => DrawPads(g, r, machine), new ClickInput((x, y, fine) => ClickPad(x)), animate: true);
             var status = new GraphView(8 * PadW, 18, (g, r) => DrawTrainStatus(g, r, machine), animate: true);
-            var train = new ActionButton("Train", AccentColor, 70) { ToolTip = "Records one pass of the chosen sound: say it 10 to 20 times; it stops by itself at 20" };
-            var stop = new ActionButton("Done", AccentColor, 60) { ToolTip = "Ends the pass and trains the sounds" };
-            var forget = new ActionButton("Forget", AccentColor, 66) { ToolTip = "Forgets the chosen sound's examples" };
+            var train = new ActionButton("Train", AccentColor, 70) { ToolTip = "Records one pass of the chosen sound: say it 10 to 20 times, and it stops by itself at 20." };
+            var stop = new ActionButton("Done", AccentColor, 60) { ToolTip = "Ends the pass and trains the sounds." };
+            var forget = new ActionButton("Forget", AccentColor, 66) { ToolTip = "Forgets the chosen sound's examples." };
             train.Click += () => machine?.StartTraining(selected);
             stop.Click += () => machine?.StopTraining();
             forget.Click += () => machine?.ClearSound(selected);
             var perSound = new UIElement[8];
             for (int i = 0; i < 8; i++)
-                perSound[i] = Layout.Column(new ParamKnob(ctx, P.T1Note + 3 * i, "Note " + (i + 1), 38), new ParamKnob(ctx, P.T1Sens + 3 * i, "Sens " + (i + 1), 38));
+                perSound[i] = Layout.Column(Fit(ctx, P.T1Note + 3 * i, "Note " + (i + 1), 38), Fit(ctx, P.T1Sens + 3 * i, "Sens " + (i + 1), 38));
             var perSoundRow = Layout.Row(perSound);
             var triggers = new Section("Triggers", AccentColor, Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Triggers, "Triggers", 40), new ParamChoice(ctx, P.Window, "Window", 60), new ParamKnob(ctx, P.Sensitivity, null, 36), new ParamKnob(ctx, P.Gap, null, 36), new ParamKnob(ctx, P.Length, null, 36), new ParamKnob(ctx, P.TrigCh, null, 36)),
+                Layout.Row(new ParamChoice(ctx, P.Triggers, "Triggers", 40), new ParamChoice(ctx, P.Window, "Window", 60)),
+                Layout.Row(Fit(ctx, P.Sensitivity, null, 36), Fit(ctx, P.Gap, null, 36), Fit(ctx, P.Length, null, 36), Fit(ctx, P.TrigCh, null, 36)),
                 pads, status, Layout.Row(train, stop, forget), perSoundRow));
 
             // ---- chords
             var chords = new Section("Chords", ChordColor, Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.Chords, "Chords", 40), new ParamChoice(ctx, P.ChordFollow, "Follows", 56)),
                 Layout.Row(new ParamChoice(ctx, P.ChordType, "Type", 56), new ParamDropdown(ctx, P.Inversion, "Inversion", 80)),
-                Layout.Row(new ParamKnob(ctx, P.Spread), new ParamKnob(ctx, P.ChordOct), new ParamKnob(ctx, P.ChordCh), new ParamKnob(ctx, P.ChordVel))));
+                Layout.Row(Fit(ctx, P.Spread), Fit(ctx, P.ChordOct), Fit(ctx, P.ChordCh), Fit(ctx, P.ChordVel))));
 
             // ---- expression
             var lanes = Layout.Row(Lane(ctx, "Level", P.LvlOn, P.LvlCC, P.LvlMin, P.LvlMax, P.LvlCh, () => LevelMeter(engine)),
@@ -86,8 +96,8 @@ namespace NeoBuzz.VoiceToMidi
             var expression = new Section("Expression", AccentColor, lanes);
 
             // ---- where the MIDI goes
-            var to = new ActionButton(ToText(machine), AccentColor, 170) { ToolTip = "The machine the notes go to (click to change; the Commands menu lists them)" };
-            var dev = new ActionButton(DevText(machine), AccentColor, 170) { ToolTip = "The external MIDI device the notes go to" };
+            var to = new ActionButton(ToText(machine), AccentColor, 170) { ToolTip = "The machine the notes go to; click to change it, or pick one from the Commands menu." };
+            var dev = new ActionButton(DevText(machine), AccentColor, 170) { ToolTip = "The external MIDI device the notes go to." };
             to.Click += () => { machine?.SetTarget(Next(machine.TargetNames(), machine.TargetName)); to.Text = ToText(machine); to.InvalidateVisual(); };
             dev.Click += () => { machine?.SetDevice(Next(machine.DeviceNames(), machine.DeviceName)); dev.Text = DevText(machine); dev.InvalidateVisual(); };
             Poll.Every(to, 0.5, () =>
@@ -98,7 +108,8 @@ namespace NeoBuzz.VoiceToMidi
             });
             var output = new Section("MIDI to", AccentColor, Layout.Column(to, dev));
 
-            return Layout.Column(
+            // UX33: both rows end together (Layout.Rows: the last panel of a row takes what is left).
+            return Layout.Rows(
                 Layout.Row(live, Layout.Column(input, output), key, pitch),
                 Layout.Row(triggers, Layout.Column(chords, expression)));
         }
@@ -121,9 +132,9 @@ namespace NeoBuzz.VoiceToMidi
         {
             return Layout.Column(
                 new ParamChoice(ctx, on, name, 40),
-                Layout.Row(new ParamKnob(ctx, cc, null, 34), new Meter("", level, AccentColor, 70)),
-                Layout.Row(new ParamKnob(ctx, min, null, 34), new ParamKnob(ctx, max, null, 34)),
-                new ParamKnob(ctx, ch, null, 34));
+                Layout.Row(Fit(ctx, cc, null, 34), new Meter("", level, AccentColor, 70)),
+                Layout.Row(Fit(ctx, min, null, 34), Fit(ctx, max, null, 34)),
+                Fit(ctx, ch, null, 34));
         }
 
         // ------------------------------------------------------------------------------------------------------------ drawing
@@ -195,7 +206,7 @@ namespace NeoBuzz.VoiceToMidi
                 g.Rect(cell, fill, new NeoStroke(Palette.PanelEdge, 1, false), 2);
                 g.Text(Scales.NoteNames[pc], cell.X + cell.Width / 2, cell.Bottom - 14, 8, off ? Palette.DimText : Palette.Text, false, NeoAlign.Center);
             }
-            g.Text("click: mute   shift-click: Custom scale", r.X, r.Bottom - 12, 8, Palette.DimText);
+            g.Text(KeysHint, r.X, r.Bottom - 15, Tokens.FontCaption, Palette.DimText);
         }
 
         bool ClickKey(double x, EditorContext ctx, bool shift)
@@ -235,8 +246,8 @@ namespace NeoBuzz.VoiceToMidi
             var e = m?.Engine;
             if (e == null) return;
             string text = e.Learning >= 0
-                ? $"Training {m.SoundName(e.Learning)}: {e.LearnedThisPass} heard - say it again, press Done when finished"
-                : e.Classifier.Count > 0 ? $"{e.Classifier.ClassesTrained} sounds trained; chosen: {m.SoundName(selected)}" : "Choose a sound, press Train and say it 10 to 20 times";
+                ? $"Training {m.SoundName(e.Learning)}: {e.LearnedThisPass} heard. Say it again, and press Done when finished."
+                : e.Classifier.Count > 0 ? $"{e.Classifier.ClassesTrained} sounds trained; chosen: {m.SoundName(selected)}." : "Choose a sound, press Train, and say it 10 to 20 times.";
             g.Text(text, r.X + 2, r.Y + 3, 10, Palette.DimText, false, NeoAlign.Left, r.Width - 4);
         }
     }
