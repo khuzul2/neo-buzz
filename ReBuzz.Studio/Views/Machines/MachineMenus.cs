@@ -210,9 +210,9 @@ namespace ReBuzz.Studio.Views.Machines
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Signal Analysis...", () => Shell.Tools.SignalAnalysisWindow.Open(Shell.StudioHost.Current, machine)));
             menu.Items.Add(new Separator());
+            menu.Items.Add(Sub("Replace", Gear(i => MachineEdits.Replace(core, machine, i))));
             // BR1 (docs/specs/browser.md): the browser opens in swap mode for this machine; the next double-click on a result replaces it.
-            // Fork (UX43, A-074): one Replace… (it was Replace ▸ with every machine, and Hot-swap beside it).
-            menu.Items.Add(Item("Replace…", () => canvas.Browser?.BeginSwap(machine)));
+            menu.Items.Add(Item("Hot-swap", () => canvas.Browser?.BeginSwap(machine), machine.DLL.Info.Type != MachineType.Master));
             menu.Items.Add(Item("Duplicate", () => { var copies = MachineEdits.Duplicate(core, selection.Where(m => m.DLL.Info.Type != MachineType.Master).ToList()); if (copies.Count > 0) canvas.Select(copies); },
                 key: new KeyGesture(Key.D, CommandKey)));
             menu.Items.Add(Item("Clone with clips", () => CloneWithClips(selection)));
