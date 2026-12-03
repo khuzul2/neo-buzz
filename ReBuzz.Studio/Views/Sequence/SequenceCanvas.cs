@@ -819,14 +819,14 @@ namespace ReBuzz.Studio.Views.Sequence
                 if (!Look.IsClassic && Mixer.TrackColour.Of(seq.Machine) is { } identity)
                     ctx.FillRectangle(ReBuzz.Studio.Views.Session.SessionPalette.BrushOf(identity),
                         vert ? new Rect(Math.Floor(y) + 1, 0, Math.Max(1, geo.TrackWidth - 1), 4) : new Rect(0, Math.Floor(y) + 1, 4, Math.Max(1, geo.TrackHeight - 1)));
-                // The machine's name, centred above the buttons.
-                double room = (vert ? geo.TrackWidth : area.Width) - 8;
+                // UX41 (A-032): the machine's name on the left above the buttons, as in the Arrangement's header (it was centred).
+                double room = (vert ? geo.TrackWidth : area.Width) - 12;
                 var name = new FormattedText(seq.Machine?.Name ?? "", Culture, FlowDirection.LeftToRight, Font, 12, Look.HeaderText)
                 { MaxTextWidth = Math.Max(1, room), MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
                 if (vert)
-                    ctx.DrawText(name, new Point(y + 4 + (room - name.Width) / 2, 6 + (area.Height - SequenceGeometry.HeaderButtonSize - 10 - name.Height) / 2));
+                    ctx.DrawText(name, new Point(y + 8, 6 + (area.Height - SequenceGeometry.HeaderButtonSize - 10 - name.Height) / 2));
                 else
-                    ctx.DrawText(name, new Point(4 + (room - name.Width) / 2, y + 4 + (geo.TrackHeight - SequenceGeometry.HeaderButtonSize - 4 - name.Height) / 2));
+                    ctx.DrawText(name, new Point(8, y + 4 + (geo.TrackHeight - SequenceGeometry.HeaderButtonSize - 4 - name.Height) / 2));
 
                 DrawMute(ctx, HeaderButton(row, 0), seq.Machine?.IsMuted == true);
                 DrawSolo(ctx, HeaderButton(row, 1), seq.Machine?.IsSoloed == true);
@@ -1098,9 +1098,9 @@ namespace ReBuzz.Studio.Views.Sequence
                 if (HeaderButton(row, i).Contains(p))
                     return i switch
                     {
-                        0 => "Mute the track's machine",
-                        1 => "Solo the track's machine",
-                        _ => "Disable the track: its clips don't play (the machine still sounds)",
+                        0 => "Mute (M): silence the track's machine",
+                        1 => "Solo (S): hear only the soloed machines",
+                        _ => "Disable (D): this track's clips don't play (the machine still sounds)",
                     };
             return null;
         }

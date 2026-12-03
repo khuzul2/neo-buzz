@@ -1,6 +1,7 @@
 // Fork (docs/specs/ui-gallery.md): the UI gallery, the Arrangement (Sequence) View. A part of GalleryTests: the harness and the test methods that call
 // these shots, in their order, are in GalleryTests.cs.
 
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -27,6 +28,7 @@ using ReBuzz.Core.Session;
 using ReBuzz.Gallery;
 using ReBuzz.Studio.Platform;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Design;
 using ReBuzz.Studio.Shell.Preferences;
 using ReBuzz.Studio.Views;
 using ReBuzz.Studio.Views.Machines;
@@ -137,6 +139,52 @@ namespace ReBuzz.Studio.Tests
                     Shot(window, "354-piano-roll-slide-flag", "The Detail panel's piano roll with the per-note Slide flag (FU2b): Slide under More in the toolbar (or L) toggles it for the selected notes; a flagged note carries a rising wedge at its start (two notes of Bass's Line A here) and, in Neo Poly, glides into its pitch at the Slide time. In the tracker, Ctrl+L does the same in the Notes lanes.",
                         "Detail > Piano roll, select notes, then Slide (or L).");
                 });
+            }
+            finally
+            {
+                Close(window);
+            }
+            AfterAll();
+        }
+
+        /// <summary>UX41 (A-032 to A-034): no header button cuts its glyph, M, S and the arm switch are one size, the arm switch has a 6 pt gap before it, and an armed track uses the record token.</summary>
+        [AvaloniaTest, Order(11)]
+        public void ArrangementHeaderGlyphsAreNotClippedAndArmedIsTheRecordToken()
+        {
+            BeforeAll();
+            var demo = LoadDemo();
+            var window = Open();
+            try
+            {
+                window.ShowView("Sequence");
+                var seq = Tab<SequenceView>(window, "Arrangement");
+                seq.SetArrangementMode(true);
+                Settle();
+                var headers = seq.Headers;
+                headers.Rebuild();
+                Settle();
+                var buttons = headers.GetVisualDescendants().OfType<ContentControl>()
+                    .Where(c => c is Avalonia.Controls.Primitives.TemplatedControl && c.Classes.Contains("icon") && c.Content is string).ToList();
+                Assert.That(buttons.Count, Is.GreaterThan(6), "the headers have their glyph buttons");
+                foreach (var b in buttons)
+                {
+                    string glyph = (string)b.Content;
+                    var ft = new FormattedText(glyph, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(b.FontFamily), b.FontSize, Brushes.Black);
+                    double room = b.Width - b.Padding.Left - b.Padding.Right - b.BorderThickness.Left - b.BorderThickness.Right;
+                    Assert.That(ft.Width, Is.LessThanOrEqualTo(room), $"the glyph \"{glyph}\" ({ft.Width:0.0} pt) fits its {b.Width} pt button ({room:0.0} pt of room)");
+                    Assert.That(b.MinWidth, Is.LessThanOrEqualTo(b.Width), $"the style's minimum width does not widen \"{glyph}\"");
+                    Assert.That(b.Width, Is.EqualTo(ArrangementHeaders.ButtonSize), $"\"{glyph}\" is the one button size");
+                    Assert.That(b.Height, Is.EqualTo(ArrangementHeaders.ButtonSize), $"\"{glyph}\" is the one button size");
+                }
+                var bass = Core.Song.Machines.First(m => m.Name == "Bass");
+                var arm = headers.ArmOf(bass);
+                Assert.That(arm, Is.Not.Null, "Bass's track has an arm switch");
+                Assert.That(arm.Margin.Left, Is.EqualTo(ArrangementHeaders.ArmGap), "a gap before R");
+                Assert.That(ArrangementHeaders.ArmGap, Is.EqualTo(6));
+                Assert.That(arm.Resources["ToggleButtonBackgroundChecked"], Is.SameAs(StudioTokens.RecordBrush), "armed is the record token");
+                Assert.That(arm.Resources["ToggleButtonBackgroundCheckedPointerOver"], Is.SameAs(StudioTokens.RecordBrush));
+                Assert.That(arm.Resources["ToggleButtonBackgroundCheckedPressed"], Is.SameAs(StudioTokens.RecordBrush));
+                seq.SetArrangementMode(false);
             }
             finally
             {
