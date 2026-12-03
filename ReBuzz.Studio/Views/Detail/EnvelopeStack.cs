@@ -97,6 +97,8 @@ namespace ReBuzz.Studio.Views.Detail
         readonly Dictionary<ColumnKey, Row> rows = new();
         readonly List<Row> order = new();
         readonly Flyout flyout;
+        DockPanel hintRow;
+        bool folded;
         IClip clip;
         AutoParam chosen;
         bool updating;
@@ -119,7 +121,7 @@ namespace ReBuzz.Studio.Views.Detail
             add = StudioButtons.KeepFocus(new Button { Content = "+ Envelope", Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, IsEnabled = false });
             AutomationProperties.SetName(add, "Add envelope");
             ToolTip.SetTip(add, "Show an envelope lane for the chosen parameter, to draw its points in this clip");
-            add.Click += (s, e) => { if (chosen != null) AddLane(chosen.Key); };
+            add.Click += (s, e) => { if (!folded && chosen != null) AddLane(chosen.Key); };
             ramp = StudioButtons.KeepFocus(new ToggleButton { Content = "Ramp", Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, IsEnabled = false });
             step = StudioButtons.KeepFocus(new ToggleButton { Content = "Step", Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, IsEnabled = false });
             AutomationProperties.SetName(ramp, "Ramp");
@@ -143,7 +145,7 @@ namespace ReBuzz.Studio.Views.Detail
             AutomationProperties.SetName(more, "All envelope gestures");
             ToolTip.SetTip(more, "All the gestures");
             more.Flyout = new Flyout { Placement = PlacementMode.TopEdgeAlignedRight, Content = new TextBlock { Text = FullHint.Replace(" · ", "\n"), FontSize = StudioTokens.FontBody, MaxWidth = 360, TextWrapping = TextWrapping.Wrap } };
-            var hintRow = new DockPanel { LastChildFill = true };
+            hintRow = new DockPanel { LastChildFill = true };
             SetDock(more, Dock.Right);
             hintRow.Children.Add(more);
             hintRow.Children.Add(hintText);
@@ -284,6 +286,7 @@ namespace ReBuzz.Studio.Views.Detail
                     lanePanel.Children.Add(keep[key].Frame);
                 }
                 foreach (var row in rows.Values) ApplyFold(row);
+                SetFolded(order.Count == 0);
             }
             finally
             {
@@ -314,6 +317,22 @@ namespace ReBuzz.Studio.Views.Detail
             lane.Edited += OnEdited;
             return row;
         }
+
+        /// <summary>
+        /// UX55: a clip with no envelope shows one row, "Envelopes  + Envelope", and nothing else: the "+ Envelope" button opens the parameter list and
+        /// the pick adds the lane. The chooser, Ramp, Step, the count, the hint and the lane area wait for the first lane, so the wave above keeps the height.
+        /// </summary>
+        void SetFolded(bool fold)
+        {
+            folded = fold;
+            chooser.IsVisible = ramp.IsVisible = step.IsVisible = count.IsVisible = scroll.IsVisible = hintRow.IsVisible = !fold;
+            chooser.Flyout = fold ? null : flyout;
+            add.Flyout = fold ? flyout : null;
+            add.IsEnabled = fold || chosen != null;
+        }
+
+        /// <summary>Whether the stack shows only its "+ Envelope" row (the clip has no envelope lane).</summary>
+        public bool IsFolded => folded;
 
         void ApplyFold(Row row)
         {
@@ -364,7 +383,7 @@ namespace ReBuzz.Studio.Views.Detail
         {
             chosen = param;
             chooser.Content = param == null ? "Choose a parameter ▾" : $"{param.Machine.Name} ▸ {param.Name} ▾";
-            add.IsEnabled = param != null;
+            add.IsEnabled = folded || param != null;
         }
 
         /// <summary>Names the parameter the next envelope is for (what the chooser's list does for a pick).</summary>
@@ -378,6 +397,7 @@ namespace ReBuzz.Studio.Views.Detail
             {
                 SetChosen(param);
                 flyout.Hide();
+                if (folded) AddLane(param.Key);        // the row's "+ Envelope": the pick is the lane
             };
             LastPicker = picker;
             flyout.Content = picker;

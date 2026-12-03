@@ -7,7 +7,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.VisualTree;
+using BuzzGUI.Interfaces;
+using ReBuzz.Core;
+using ReBuzz.Core.Clips;
+using ReBuzz.Core.Session;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Views.Detail;
+using ReBuzz.Studio.Views.Sequence;
 
 namespace ReBuzz.Studio.Tests.Ux
 {
@@ -107,6 +113,60 @@ namespace ReBuzz.Studio.Tests.Ux
         {
             foreach (var api in new[] { "Core Audio", "ALSA", "JACK", "PulseAudio", "Windows WDM-KS", "MME" })
                 Assert.That(DeviceNames.Display($"PortAudio: Some Device ({api})", windows: false), Is.EqualTo("Some Device"), api);
+        }
+
+        // ------------------------------------------------------------------ 7: the envelope bar folds to one row
+
+        sealed class FixedAxis : IEnvelopeAxis
+        {
+            public double Gutter => 0;
+            public int GridUnits => ClipEvent.TimeBase;
+            public int BeatUnits => ClipEvent.TimeBase * 4;
+            public int BarUnits => ClipEvent.TimeBase * 16;
+            public (int From, int To)? Loop => null;
+            public int Playhead => -1;
+            public event System.Action Changed { add { } remove { } }
+            public double X(int time) => time * 0.1;
+            public int TimeAt(double x) => (int)(x / 0.1);
+            public void Zoom(double factor) { }
+            public void ScrollBy(double pixels) { }
+        }
+
+        [AvaloniaTest]
+        public void AClipWithNoEnvelopeShowsOnlyAPlusEnvelopeRowUntilALaneIsAdded()
+        {
+            using var rig = new SessionRig("Lead");
+            var clip = rig.Clip(rig.Machine("Lead"), "Bare", SessionRig.Bar);
+            var stack = new EnvelopeStack(rig.Core, new FixedAxis());
+            var window = new Window { Width = 800, Height = 400, Content = stack };
+            window.Show();
+            try
+            {
+                stack.Show(clip);
+                window.UpdateLayout();
+                Assert.That(stack.Lanes, Is.Empty);
+                Assert.That(stack.IsFolded, Is.True);
+                Assert.That(stack.AddButton.IsVisible && stack.AddButton.IsEnabled, Is.True, "+ Envelope is there and live");
+                Assert.That(stack.AddButton.Content, Is.EqualTo("+ Envelope"));
+                Assert.That(stack.AddButton.Flyout, Is.Not.Null, "it opens the parameter list");
+                Assert.That(new Control[] { stack.Chooser, stack.RampButton, stack.StepButton, stack.HintBlock, stack.MoreButton }.Select(c => c.IsVisible), Has.All.False,
+                    "the chooser, Ramp, Step and the hint wait for the first lane");
+                double folded = stack.DesiredSize.Height;
+                Assert.That(folded, Is.LessThan(40), "one row");
+
+                var key = AutomationParams.List(clip.Machine).First().Key;
+                stack.AddLane(key);
+                window.UpdateLayout();
+                Assert.That(stack.IsFolded, Is.False);
+                Assert.That(stack.Lanes.Count, Is.EqualTo(1));
+                Assert.That(stack.Chooser.IsVisible && stack.RampButton.IsVisible && stack.HintBlock.IsVisible, Is.True);
+                Assert.That(stack.DesiredSize.Height, Is.GreaterThan(folded + 40));
+
+                stack.RemoveLane(key);
+                window.UpdateLayout();
+                Assert.That(stack.IsFolded, Is.True, "no lane: one row again");
+            }
+            finally { window.Close(); }
         }
     }
 }
