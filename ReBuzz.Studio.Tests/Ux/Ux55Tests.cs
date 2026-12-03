@@ -5,18 +5,26 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Core.Clips;
 using ReBuzz.Core.Session;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Commands;
+using ReBuzz.Studio.Shell.Design;
+using ReBuzz.Studio.Views.Audio;
 using ReBuzz.Studio.Views.Detail;
 using ReBuzz.Studio.Views.Sequence;
 
 namespace ReBuzz.Studio.Tests.Ux
 {
+    using Control = Avalonia.Controls.Control;
+
     [TestFixture]
     public class Ux55Tests
     {
@@ -167,6 +175,166 @@ namespace ReBuzz.Studio.Tests.Ux
                 Assert.That(stack.IsFolded, Is.True, "no lane: one row again");
             }
             finally { window.Close(); }
+        }
+
+        // ------------------------------------------------------------------ 9: the Samples waveform
+
+        [Test]
+        public void TheSamplesWaveformIsNotTheTextColorAndSoNotPureWhite()
+        {
+            Assert.That(ReBuzz.Studio.Views.Samples.WaveformView.WaveBrush, Is.SameAs(StudioTokens.AccentBrush), "the theme's accent, as the Audio page's wave");
+            Assert.That(ReBuzz.Studio.Views.Samples.WaveformView.WaveBrush, Is.Not.SameAs(StudioTokens.TextPrimaryBrush));
+        }
+
+        // ------------------------------------------------------------------ 10: dB readouts
+
+        [TestCase(-3.3, "\u22123.3")]
+        [TestCase(1.24, "+1.2")]
+        [TestCase(0.01, "0.0")]
+        [TestCase(-6.0, "\u22126.0")]
+        public void ADbValueWritesTheTrueMinusAndNoHyphen(double db, string text)
+        {
+            Assert.That(SessionMixer.FormatDb(db), Is.EqualTo(text));
+            Assert.That(SessionMixer.FormatDbWithUnit(db), Is.EqualTo(text + "\u00A0dB"), "a no-break space before the unit");
+            Assert.That(SessionMixer.FormatDbWithUnit(db), Does.Not.Contain("-").And.Not.Contain(" "));
+        }
+
+        [Test]
+        public void SilenceAndTheMasterVolumeWriteTheSameWay()
+        {
+            Assert.That(SessionMixer.FormatAmp(0), Is.EqualTo("\u2212\u221E"));
+            Assert.That(SessionMixer.FormatAmpWithUnit(0), Is.EqualTo("\u2212\u221E\u00A0dB"));
+            Assert.That(SessionMixer.MasterVolumeText(0x4000, 0x4000), Is.EqualTo("\u2212\u221E\u00A0dB"));
+            Assert.That(SessionMixer.FormatAmp(SessionMixer.UnityAmp / 2), Is.EqualTo("\u22126.0"));
+        }
+
+        [AvaloniaTest]
+        public void TheStripsLevelAndPeakReadoutsHaveNoHyphenAndNoPlainSpace()
+        {
+            using var rig = new SessionRig("Lead");
+            var view = rig.Show();
+            var strips = view.GetVisualDescendants().OfType<ReBuzz.Studio.Views.Mixer.MixerStripView>().ToList();
+            Assume.That(strips, Is.Not.Empty, "the Session View shows its mixer");
+            foreach (var s in strips)
+                Assert.That(s.DbText, Does.Not.Contain("-").And.Not.Contain(" "), s.DbText);
+        }
+
+        // ------------------------------------------------------------------ 13, 15: Title Case and "center" in the menus
+
+        static string RepoRoot()
+        {
+            for (var dir = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+                if (System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "ReBuzz.sln"))) return dir.FullName;
+            return null;
+        }
+
+        static readonly string[] SmallWords = { "a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with" };
+
+        /// <summary>terms.md section 2: every word starts with a capital, but the small words inside a title.</summary>
+        static bool IsTitleCase(string text)
+        {
+            var words = text.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < words.Length; i++)
+            {
+                string w = words[i].TrimStart('(', '"');
+                if (w.Length == 0 || !char.IsLetter(w[0]) || w.Contains('{')) continue;       // numbers, symbols and interpolations
+                if (i > 0 && System.Array.IndexOf(SmallWords, w) >= 0) continue;
+                if (char.IsLower(w[0]) && !(w.StartsWith("dB") || w == "iOS")) return false;
+            }
+            return true;
+        }
+
+        [TestCase("ReBuzz.Studio/Views/Audio/WarpEditor.cs")]
+        [TestCase("ReBuzz.Studio/Shell/AutoWarpFlow.cs")]
+        [TestCase("ReBuzz.Studio/Views/Session/SessionMixerView.cs")]
+        [TestCase("ReBuzz.Studio/Views/Mixer/MixerStripView.cs")]
+        [TestCase("ReBuzz.Studio/Views/Session/SessionView.cs")]
+        [TestCase("ReBuzz.Studio/Shell/SliceFlow.cs")]
+        public void TheMenuItemsOfTheseFilesAreTitleCase(string file)
+        {
+            string root = RepoRoot();
+            Assume.That(root, Is.Not.Null);
+            string src = System.IO.File.ReadAllText(System.IO.Path.Combine(root, file));
+            // Item("…", Check("…", Entry("…", Header = "…" and MenuLabel = "…": the first literal is the item's name; a disabled sentence (a hint) has a verb and says so with a colon or "are made".
+            var literals = System.Text.RegularExpressions.Regex.Matches(src, @"(?:\bItem\(|\bCheck\(|\bEntry\(|Header = |MenuLabel = |ShowMidiOnlyMenu\([^;]*?, )\$?""([^""\r\n]+)""")
+                .Select(m => m.Groups[1].Value).Where(s => !s.Contains("are made") && !s.StartsWith("(") && !s.Contains(": ")).Distinct().ToList();
+            Assume.That(literals, Is.Not.Empty);
+            Assert.That(literals.Where(l => !IsTitleCase(l)), Is.Empty, file + ": every menu item and heading is Title Case");
+        }
+
+        [TestCase("ReBuzz.Studio/Views/Mixer/MixerStripView.cs")]
+        [TestCase("ReBuzz.Studio/Views/Session/SessionMixerView.cs")]
+        public void TheMixerSaysCenterNeverCentre(string file)
+        {
+            string src = System.IO.File.ReadAllText(System.IO.Path.Combine(RepoRoot() ?? "", file));
+            Assert.That(src, Does.Not.Match("(?i)\"[^\"\\r\\n]*centre"), "no string says centre");
+            Assert.That(src, Does.Not.Match("(?i)\"[^\"\\r\\n]*colour"), "nor colour");
+        }
+
+        // ------------------------------------------------------------------ 14: one notation for the shortcuts in the context menus
+
+        static void Settle()
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        /// <summary>The shortcut texts a menu shows beside its items, all the way down its submenus.</summary>
+        static IEnumerable<string> Hints(ItemsControl menu)
+        {
+            foreach (var item in menu.Items.OfType<MenuItem>())
+            {
+                if (item.Header is DockPanel row)
+                    foreach (var t in row.Children.OfType<TextBlock>().SkipLast(1)) yield return t.Text;
+                if (item.InputGesture != null) yield return item.InputGesture.ToString();
+                foreach (var h in Hints(item)) yield return h;
+            }
+        }
+
+        static void NoMenuHintIsInAnotherPlatformsNotation(ItemsControl menu, string what)
+        {
+            var hints = Hints(menu).ToList();
+            Assert.That(hints, Is.Not.Empty, what + " shows shortcuts");
+            string other = KeyText.IsMac ? "Cmd+" : "\u2318";
+            Assert.That(hints, Has.None.Contain(other), what + ": a shortcut in the platform's notation");
+            Assert.That(hints, Has.None.Contain("Shift+Cmd").And.None.Contain("Cmd"), what);
+            Assert.That(menu.Items.OfType<MenuItem>().Where(i => i.InputGesture != null), Is.Empty, what + ": the control does not write a second notation beside the item");
+        }
+
+        [AvaloniaTest]
+        public void EveryContextMenuWritesItsShortcutsInThePlatformsNotation()
+        {
+            // The waveform's menu (was "Cmd+B", "Shift+Cmd+B").
+            var wave = new WarpEditor();
+            var window = new Window { Width = 600, Height = 300, Content = wave };
+            ToolTip.SetServiceEnabled(window, false);
+            window.Show();
+            Settle();
+            try
+            {
+                var p = wave.TranslatePoint(new Point(wave.Bounds.Width / 2, wave.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(p, MouseButton.Right);
+                window.MouseUp(p, MouseButton.Right);
+                Settle();
+                Assert.That(wave.LastMenu, Is.Not.Null);
+                NoMenuHintIsInAnotherPlatformsNotation(wave.LastMenu!, "the waveform's menu");
+                var texts = Hints(wave.LastMenu!).ToList();
+                Assert.That(texts, Does.Contain(KeyText.Of("Shift+Cmd+B")), "Insert a Marker on Every Bar");
+                wave.LastMenu!.Close();
+            }
+            finally { window.Close(); }
+
+            // The Session View's clip menu (the formatter it already used).
+            using (var rig = new SessionRig("Drums"))
+            {
+                rig.Clip(rig.Machine("Drums"), "Beat", SessionRig.Bar, (0, 36));
+                rig.Layout.Ensure();
+                var view = rig.Show();
+                rig.Click(view.SlotAt(0, 0), MouseButton.Right, fx: 0.6);
+                NoMenuHintIsInAnotherPlatformsNotation(view.LastMenu, "the Session clip menu");
+                view.LastMenu.Close();
+            }
         }
     }
 }

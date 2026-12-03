@@ -232,7 +232,7 @@ namespace ReBuzz.Studio.Views.Mixer
 
             // Colour and name.
             colourMark = new Border { Background = ColourBrush(), Height = full ? 6 : 9, Width = full ? double.NaN : 9, CornerRadius = new CornerRadius(full ? 0 : 5), HorizontalAlignment = full ? HorizontalAlignment.Stretch : HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(colourMark, "Track colour");
+            AutomationProperties.SetName(colourMark, "Track color");
             EdgeMasterMark();
             nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -306,7 +306,7 @@ namespace ReBuzz.Studio.Views.Mixer
             if (!master)
             {
                 pan = new MixerBar(false, true, SessionPalette.Pan) { Height = 16, Caption = "Pan", DefaultValue = 0.5, Margin = new Thickness(full ? 8 : 5, 4, full ? 8 : 5, 2) };
-                ToolTip.SetTip(pan, "Pan: the pan of the machine's output connection(s)\ndrag or wheel · Shift for fine · double-click: centre");
+                ToolTip.SetTip(pan, "Pan: the pan of the machine's output connection(s)\ndrag or wheel · Shift for fine · double-click: center");
                 AutomationProperties.SetName(pan, $"Pan of {spec.Name}");
                 WirePan();
                 if (!output) Midi.MidiMap.SetTarget(pan, () => MapTarget.Mixer(MixerControl.Pan, Spec.Id));
@@ -363,7 +363,7 @@ namespace ReBuzz.Studio.Views.Mixer
                 if (master)
                 {
                     crossfader = new MixerBar(false, true, SessionPalette.Thumb) { Width = 128, Height = 32, Ends = ("A", "B"), DefaultValue = 0.5 };
-                    ToolTip.SetTip(crossfader, opts.CrossfaderTip?.Invoke() ?? "Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\ndrag or wheel · Shift for fine · double-click: centre · right-click: curve");
+                    ToolTip.SetTip(crossfader, opts.CrossfaderTip?.Invoke() ?? "Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\ndrag or wheel · Shift for fine · double-click: center · right-click: curve");
                     AutomationProperties.SetName(crossfader, "Crossfader");
                     crossfader.Changed += v =>
                     {
@@ -440,7 +440,7 @@ namespace ReBuzz.Studio.Views.Mixer
             Width = opts.Width > 0 ? opts.Width : CompactWidth;
 
             colourMark = new Border { Background = ColourBrush(), Height = 9, Width = 9, CornerRadius = new CornerRadius(5), VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(colourMark, "Track colour");
+            AutomationProperties.SetName(colourMark, "Track color");
             EdgeMasterMark();
             nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             FitName(Width - 30);
@@ -454,7 +454,7 @@ namespace ReBuzz.Studio.Views.Mixer
             meter = new MeterBar(sideways: true) { Width = 22, Height = 14, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             WireFader();
             pan = new MixerBar(false, true, SessionPalette.Pan) { Height = 16, Caption = "Pan", DefaultValue = 0.5 };
-            ToolTip.SetTip(pan, "Pan: the pan of this output's wire\ndrag or wheel · Shift for fine · double-click: centre");
+            ToolTip.SetTip(pan, "Pan: the pan of this output's wire\ndrag or wheel · Shift for fine · double-click: center");
             AutomationProperties.SetName(pan, $"Pan of {spec.Name}");
             WirePan();
             (onButton, onText) = Chip("On", "On: this output plays. Off mutes its wire", ToggleOn);
@@ -489,7 +489,7 @@ namespace ReBuzz.Studio.Views.Mixer
             AutomationProperties.SetName(faderBar, $"Volume of {spec.Name}");
             meterBar = new MeterBar(sideways: true) { Width = 24, Height = 14 };
             panBar = new MixerBar(false, true, SessionPalette.Pan) { Width = 30, Height = 14, DefaultValue = 0.5 };
-            ToolTip.SetTip(panBar, "Pan: the pan of the machine's output connection(s)\ndrag or wheel · Shift for fine · double-click: centre");
+            ToolTip.SetTip(panBar, "Pan: the pan of the machine's output connection(s)\ndrag or wheel · Shift for fine · double-click: center");
             AutomationProperties.SetName(panBar, $"Pan of {spec.Name}");
             pan = panBar;
             fader = faderBar;
@@ -618,7 +618,7 @@ namespace ReBuzz.Studio.Views.Mixer
             var machine = Spec.Machine;
             int current = TrackColour.IndexOf(machine);
             var menu = new ContextMenu();
-            menu.Items.Add(new MenuItem { Header = "Track colour", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = "Track Color", IsEnabled = false });
             int count = SessionPalette.ColorChoices.Length;
             foreach (var (index, name, colour) in SessionPalette.OfferedColours(current))
             {
@@ -762,7 +762,7 @@ namespace ReBuzz.Studio.Views.Mixer
         }
 
         static string CrossfaderText(double v) =>
-            Math.Abs(v - 0.5) < 0.005 ? "centre" : v < 0.5 ? $"A {(int)Math.Round((0.5 - v) * 200)}%" : $"B {(int)Math.Round((v - 0.5) * 200)}%";
+            Math.Abs(v - 0.5) < 0.005 ? "center" : v < 0.5 ? $"A {(int)Math.Round((0.5 - v) * 200)}%" : $"B {(int)Math.Round((v - 0.5) * 200)}%";
 
         IMachine CueMachine => Core.SessionLayout?.MachineNamed(Doc?.CueMachine);
 
