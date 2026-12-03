@@ -138,7 +138,8 @@ namespace ReBuzz.Studio.Views.Detail
 
             hintText = new TextBlock { Text = Hint, Foreground = StudioTokens.TextSecondaryBrush, FontSize = StudioTokens.FontCaption, Margin = new Thickness(8, 2), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(hintText, "Envelope hint");
-            more = new Button { Content = "?", Padding = new Thickness(6, 0), MinWidth = 22, MinHeight = 20, FontSize = StudioTokens.FontCaption, Margin = new Thickness(0, 1, 8, 1), VerticalAlignment = VerticalAlignment.Center };
+            more = new Button { Content = "?", Margin = new Thickness(0, 1, 8, 1), VerticalAlignment = VerticalAlignment.Center };
+            more.Classes.Add("icon");
             AutomationProperties.SetName(more, "All envelope gestures");
             ToolTip.SetTip(more, "All the gestures");
             more.Flyout = new Flyout { Placement = PlacementMode.TopEdgeAlignedRight, Content = new TextBlock { Text = FullHint.Replace(" · ", "\n"), FontSize = StudioTokens.FontBody, MaxWidth = 360, TextWrapping = TextWrapping.Wrap } };

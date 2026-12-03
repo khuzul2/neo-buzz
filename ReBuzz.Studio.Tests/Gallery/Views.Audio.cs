@@ -244,7 +244,7 @@ namespace ReBuzz.Studio.Tests
                     Click(window, Centre(session.SlotAt(layout.FirstTrackOf(drums), 0), window, 0.6, 0.5));
                     window.Detail.ShowAudio();
                     Settle();
-                    Shot(window, "038-session-audio-page", "The Audio page of the clip panel for a Session clip (NA3): the waveform with its loop and region handles, warp mode, tempo with halve, double and detect, transpose, detune, gain, reverse and loop, the start and loop region in bars, beats and ticks.", "Select an audio clip in the Session, then the Audio button of the detail panel, or double-click the clip.");
+                    Shot(window, "038-session-audio-page", "The Audio page of the clip panel for a Session clip (NA3): the waveform with its loop and region handles, warp mode, tempo with halve, double and detect, transpose, detune, gain, reverse and loop, the start and loop region in bars, beats and ticks. UX21: the warp block is a form (Auto-warp, Markers, Segment and the live hint share a label column and a control column), the fades are dimmed with an \"Applies when the clip is on the Arrangement\" tooltip, and the envelope hint is one short line with a ? popover.", "Select an audio clip in the Session, then the Audio button of the detail panel, or double-click the clip.");
                 });
                 Try("037-arrangement-audio-page", () =>
                 {
@@ -257,7 +257,7 @@ namespace ReBuzz.Studio.Tests
                     Click(window, seq.Arrangement.TranslatePoint(new Point(r.X + r.Width * 0.3, r.Y + r.Height * 0.8), window)!.Value);
                     window.Detail.ShowAudio();
                     Settle();
-                    Shot(window, "037-arrangement-audio-page", "The same Audio page for a clip selected in the Arrangement (NA3): the fades are here, and the clip's own loop and region are the arranged clip's.", "Select an audio clip in the Arrangement; the Audio page follows the selection.");
+                    Shot(window, "037-arrangement-audio-page", "The same Audio page for a clip selected in the Arrangement (NA3): the fades are here and lit (UX21), and the clip's own loop and region are the arranged clip's.", "Select an audio clip in the Arrangement; the Audio page follows the selection.");
                     seq.SetArrangementMode(false);
                 });
                 Try("461-warp-marker-editing", () =>
@@ -312,7 +312,7 @@ namespace ReBuzz.Studio.Tests
                     Click(window, Mid(wave.MarkerX(Math.Min(1, n - 1))));
                     if (n > 3) Click(window, Mid(wave.MarkerX(2)), MouseButton.Left, RawInputModifiers.Shift);
                     Settle();
-                    Shot(window, "463-warp-selection-segment-tempo", "Warp markers (WM1): a click selects a marker, Shift or " + (OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl") + "+click adds more (a drag on the waveform selects a time range); the tempo of the segments before and after it is shown, editable, with halve and double.", "Click a marker, Shift+click another.");
+                    Shot(window, "463-warp-selection-segment-tempo", "Warp markers (WM1): a click selects a marker, Shift or " + (OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl") + "+click adds more (a drag on the waveform selects a time range); the tempo of the segments before and after it is shown in the strip above the wave and is editable in the Segment row, with halve and double.", "Click a marker, Shift+click another.");
                 });
                 Try("464-warp-context-menu", () =>
                 {
@@ -397,7 +397,7 @@ namespace ReBuzz.Studio.Tests
                     Point Mid(double x) => Centre(wave, window, 0, 0.5) + new Vector(x, 0);
                     if (kinds.Count > 0) window.MouseMove(Mid(wave.MarkerX(kinds[kinds.Count / 2])));
                     Settle();
-                    Shot(window, "468-autowarp-audio-page", "The Audio page after Auto-warp ▸ To grid (AW5): the split button \"Auto-warp: To grid ▾\", the chip of the clip's options (grid · strength · reach), amber diamonds for beats, blue circles for attacks snapped to the grid, hollow circles for attacks left alone beyond the reach, \"Long note: no markers\" over sustained sounds, and the live hint at the right end of the toolbar (here over a marker).", "Audio page ▸ Auto-warp ▸ To grid.");
+                    Shot(window, "468-autowarp-audio-page", "The Audio page after Auto-warp ▸ To grid (AW5): the split button \"Auto-warp: To grid ▾\", the summary of the clip's options (grid · strength · reach) as plain text beside it, amber diamonds for beats, blue circles for attacks snapped to the grid, hollow circles for attacks left alone beyond the reach, \"Long note: no markers\" over sustained sounds, and the live hint on the last row of the warp form (here over a marker); the segment tempos are drawn in the strip above the wave, never over the audio (UX21).", "Audio page ▸ Auto-warp ▸ To grid.");
                 });
                 Try("469-autowarp-range-menu", () =>
                 {

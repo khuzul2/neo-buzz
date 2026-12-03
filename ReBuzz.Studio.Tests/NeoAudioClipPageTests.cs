@@ -15,6 +15,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using NUnit.Framework;
 using ReBuzz.Agent;
@@ -456,9 +457,17 @@ namespace ReBuzz.Studio.Tests
             using var rig = new Rig();
             rig.SelectInSession();
             var page = rig.OpenPage();
-            Assert.That(page.FadeInBox.IsEnabled, Is.False, "fades play on the Arrangement, not in a slot");
+            // UX21 (A-046, UX13's rule): in a slot the fades are dimmed, not hidden or disabled, and their tooltip says when they apply.
+            Assert.That(page.FadeInBox.IsVisible && page.FadeOutBox.IsVisible, Is.True, "not hidden");
+            Assert.That(page.FadeInBox.Opacity, Is.EqualTo(AudioClipPage.DimmedOpacity).Within(1e-6), "dimmed in a slot");
+            Assert.That(page.FadeOutBox.Opacity, Is.EqualTo(AudioClipPage.DimmedOpacity).Within(1e-6));
+            Assert.That(page.FadeInBox.IsEnabled && page.FadeOutBox.IsEnabled, Is.True, "still editable: the value is kept with the clip");
+            Assert.That(ToolTip.GetTip(page.FadeInBox) as string, Does.Contain("Applies when the clip is on the Arrangement"));
+            Assert.That(ToolTip.GetTip(page.FadeOutBox) as string, Does.Contain("Applies when the clip is on the Arrangement"));
             rig.SelectInArrangement();
             Assert.That(page.FadeInBox.IsEnabled && page.FadeOutBox.IsEnabled, Is.True);
+            Assert.That(page.FadeInBox.Opacity + page.FadeOutBox.Opacity, Is.EqualTo(2).Within(1e-6), "lit on the Arrangement");
+            Assert.That(ToolTip.GetTip(page.FadeInBox) as string, Does.Not.Contain("Applies when"));
             var clip = rig.ArrangedClip;
             Steps(rig, clip, () => page.Type(page.FadeInBox, "1.5"), save: false, check: _ => Assert.That(Audio(clip).FadeIn, Is.EqualTo(1.5).Within(1e-9)));
             Steps(rig, clip, () => page.Type(page.FadeOutBox, "2"), save: true, check: _ => Assert.That(Audio(clip).FadeOut, Is.EqualTo(2).Within(1e-9)));
@@ -789,17 +798,62 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
+        public void TheEmptyAudioPageIsAnEmptyStateWithTheNextStepsAndTheEnvelopeHintIsShortWithTheRestInAPopover()
+        {
+            using var rig = new Rig();
+            var page = rig.OpenPage();
+            Assert.That(page.Clip, Is.Null);
+            Assert.That(page.EmptyShown, Is.True);
+            var empty = page.EmptyState;
+            Assert.That(empty.Title, Is.EqualTo("No audio clip selected"));
+            Assert.That(empty.HorizontalAlignment, Is.EqualTo(Avalonia.Layout.HorizontalAlignment.Center), "centred like the other detail pages");
+            Assert.That(empty.Step("Show Session"), Is.Not.Null, "a next step");
+            Assert.That(empty.Step("Show Arrangement"), Is.Not.Null);
+            rig.Click(rig.Of(empty.Step("Show Arrangement")!));
+            Assert.That(((rig.Window.Tabs.SelectedItem as TabItem)?.Header as string), Is.EqualTo("Arrangement"));
+            rig.Click(rig.Of(page.EmptyState.Step("Show Session")!));
+            Assert.That(((rig.Window.Tabs.SelectedItem as TabItem)?.Header as string), Is.EqualTo("Session"));
+            rig.SelectInSession();
+            Assert.That(page.EmptyShown, Is.False);
+
+            var env = page.Envelopes;
+            Assert.That(env.HintText, Is.EqualTo(ReBuzz.Studio.Views.Detail.EnvelopeStack.Hint));
+            Assert.That(env.HintText.Length, Is.LessThan(80), "short enough not to be cut");
+            Assert.That(env.HintText, Does.Contain("Alt"));
+            Assert.That(env.MoreButton.Flyout, Is.Not.Null, "the rest is in a popover");
+            Assert.That(((Avalonia.Controls.TextBlock)((Avalonia.Controls.Flyout)env.MoreButton.Flyout!).Content!).Text, Does.Contain("drag on empty space: select"));
+            Assert.That(page.LegendHeight, Is.InRange(1, 24), "the legend is one row");
+        }
+
+        [AvaloniaTest]
+        public void NegativeNumbersAreShownWithARealMinusAndTheTempoHasItsUnit()
+        {
+            using var rig = new Rig();
+            rig.SelectInSession();
+            var page = rig.OpenPage();
+            var clip = rig.SessionClip;
+            page.Type(page.DetuneBox, "-20");
+            page.Type(page.GainBox, "-6.5");
+            Assert.That(page.DetuneBox.Text, Is.EqualTo("\u221220"));
+            Assert.That(page.GainBox.Text, Is.EqualTo("\u22126.5"));
+            Assert.That(Audio(clip).Detune, Is.EqualTo(-20));
+            page.Type(page.DetuneBox, "\u221230");      // typed with a real minus too
+            Assert.That(Audio(clip).Detune, Is.EqualTo(-30));
+            Assert.That(((Avalonia.Visual)page.TempoBox.Parent!).GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text), Does.Contain("BPM"), "the tempo says its unit");
+        }
+
+        [AvaloniaTest]
         public void TheWarpFormsRowsShareOneLabelColumnAndOneControlColumn()
         {
             using var rig = new Rig();
             var (page, _) = WithMarker(rig);
-            Assert.That(page.FormRows.Count, Is.GreaterThanOrEqualTo(3));
+            Assert.That(page.FormRows.Count, Is.EqualTo(4));
             double X(Avalonia.Controls.Control c) => c.TranslatePoint(new Point(0, 0), page)!.Value.X;
             var labels = page.FormRows.Select(r => Math.Round(X(r.Label))).Distinct().ToList();
             var cells = page.FormRows.Select(r => Math.Round(X(r.Content))).Distinct().ToList();
             Assert.That(labels.Count, Is.EqualTo(1), "every label starts at the same x: " + string.Join(", ", labels));
             Assert.That(cells.Count, Is.EqualTo(1), "every control starts at the same x: " + string.Join(", ", cells));
-            Assert.That(page.FormRows.Select(r => ((Avalonia.Controls.TextBlock)r.Label).Text), Is.EqualTo(new[] { "Auto-warp", "Markers", "Segment" }));
+            Assert.That(page.FormRows.Take(3).Select(r => ((Avalonia.Controls.TextBlock)r.Label).Text), Is.EqualTo(new[] { "Auto-warp", "Markers", "Segment" }), "the fourth row is the live hint, labelled by what the pointer does");
             Assert.That(page.ChipText, Does.Contain("reach"), "the summary is plain text of the row");
             Assert.That(page.SummaryIsPlainText, Is.True, "no border and no field look");
         }
