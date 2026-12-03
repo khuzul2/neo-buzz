@@ -617,7 +617,7 @@ namespace ReBuzz.Studio.Tests
 
                 rig.Click(view.SettingsButton);
                 var syncItem = view.LastMenu.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "Sync");
-                Assert.That((string)syncItem.Header, Does.StartWith("Sync (").IgnoreCase, "the menu shows what syncs");
+                Assert.That(((StackPanel)syncItem.Header).Children.OfType<TextBlock>().First().Text, Does.StartWith("Sync (").IgnoreCase, "the menu shows what syncs");   // UX42: a name and a line of help
                 Assert.That(syncItem.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "Follow MIDI clock in").IsChecked, Is.True);
                 rig.Menu("Sync/Follow MIDI clock in");
                 Assert.That(sync.FollowMidiClock, Is.False);

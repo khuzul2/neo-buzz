@@ -58,10 +58,21 @@ namespace ReBuzz.Studio.Shell
             return root;
         }
 
+        /// <summary>
+        /// "Convert to MIDI ▸" for a control inside the Audio page (the waveform's menu, UX42, A-041): the page keeps the clip it shows in its menu's Tag
+        /// (see <see cref="ButtonMenu"/>); null when no menu above <paramref name="control"/> has one.
+        /// </summary>
+        public static MenuItem MenuFor(Avalonia.Controls.Control control)
+        {
+            for (Avalonia.Visual v = control; v != null; v = Avalonia.VisualTree.VisualExtensions.GetVisualParent(v))
+                if (v is Avalonia.Controls.Control { ContextMenu: { Tag: Func<IClip> clip } }) return Menu(clip);
+            return null;
+        }
+
         /// <summary>The menu's items for a button's menu (the Audio page).</summary>
         public static ContextMenu ButtonMenu(Func<IClip> clip)
         {
-            var menu = new ContextMenu();
+            var menu = new ContextMenu { Tag = clip };
             foreach (var (label, mode) in Modes)
             {
                 var item = new MenuItem { Header = label + "…", Tag = "Convert to MIDI: " + label };
@@ -240,7 +251,7 @@ namespace ReBuzz.Studio.Shell
                 }
                 catch (OperationCanceledException)
                 {
-                    LastSummary = "Conversion cancelled.";
+                    LastSummary = "Conversion canceled.";
                 }
                 catch (Exception e)
                 {
