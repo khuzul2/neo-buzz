@@ -458,7 +458,12 @@ namespace ReBuzz.Studio.Views.Device
                         labelRules[assembly] = method;
                     }
                 }
-                return method?.Invoke(null, new object[] { p.IndexInGroup }) as string;
+                string label = method?.Invoke(null, new object[] { p.IndexInGroup }) as string;
+                // Only a label that is the name or part of it: a machine whose indexes don't line up with the table (several tables in one
+                // assembly, hidden parameters) must not hand a knob another parameter's label.
+                if (string.IsNullOrWhiteSpace(label)) return null;
+                var own = (p.Name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                return label.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(w => own.Any(o => o.Equals(w, StringComparison.OrdinalIgnoreCase))) ? label : null;
             }
             catch (Exception)
             {
