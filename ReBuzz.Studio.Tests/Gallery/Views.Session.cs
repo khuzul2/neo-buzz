@@ -64,7 +64,39 @@ namespace ReBuzz.Studio.Tests
                 Shot(window, "042-session-playing", "Session playing: the Drop scene's clips playing (each keeps its colour; its ▶ on a dark chip, its outline and progress bar in the play green), the clock running, meters moving.", "After a launch, at the bar line; the transport runs.");
             });
             Try("340-session-no-transport", () =>
-                Shot(window, "340-session-no-transport", "Session (P3g): its toolbar has no transport of its own any more: Stop all, Overdub, Capture, Back to arrangement, Launch, Follow, the nudge and Scenes; the one transport is the top bar above (metronome, time signature, tempo, Tap, the clock).", "Ctrl+Tab, or the Session tab."));
+                Shot(window, "340-session-no-transport", "Session (P3g): its toolbar has no transport of its own any more: Stop all, Overdub, Capture, Back to arrangement, Undo launch, Follow, Quantize, the nudge and Scenes; the one transport is the top bar above (metronome, time signature, tempo, Tap, the clock).", "Ctrl+Tab, or the Session tab."));
+            SessionSmallWindowShots();
+        }
+
+        /// <summary>UX16: the Session in a 1024×768 window (a small laptop): the columns share the width, the names are whole, the Stop row is pinned and the mixer has yielded the room the grid needs.</summary>
+        static void SessionSmallWindowShots()
+        {
+            Try("342-session-1024x768", () =>
+            {
+                var view = new SessionView(Core);
+                var w = new Window { Width = 1024, Height = 768, Content = view };
+                w.Show();
+                Settle();
+                view.RefreshState();
+                Settle();
+                Shot(w, "342-session-1024x768", "The Session in a 1024 × 768 window (UX16): one toolbar row, track headers with their whole names and the chips under them, columns that fill the width, the Stop row pinned under the grid and the mixer under it.", "Make the window 1024 × 768.");
+                w.Close();
+            });
+            Try("343-session-io-1280x800", () =>
+            {
+                var layout = Core.SessionLayout;
+                bool was = layout.Document.ShowIO;
+                layout.SetShowIO(true);
+                var view = new SessionView(Core);
+                var w = new Window { Width = 1280, Height = 800, Content = view };
+                w.Show();
+                Settle();
+                view.RefreshState();
+                Settle();
+                Shot(w, "343-session-io-1280x800", "The Session in a 1280 × 800 window with the I/O rows on (UX16): the mixer and its input rows stay whole because they were asked for, the Stop row is pinned and the scene rows take the rest and scroll.", "Press I/O in a 1280 × 800 window.");
+                w.Close();
+                layout.SetShowIO(was);
+            });
         }
 
         static void SessionColourShots(MainWindow window)

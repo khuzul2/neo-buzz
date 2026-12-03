@@ -387,10 +387,11 @@ namespace ReBuzz.Studio.Views.Session
             var cancel = ReBuzz.Studio.Shell.Design.StudioDialog.Secondary();
             ok.Click += (s, e) => { result = box.Text; window.Close(); };
             cancel.Click += (s, e) => window.Close();
-            window.Content = ReBuzz.Studio.Shell.Design.StudioDialog.Body(
-                new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 },
-                box,
-                ReBuzz.Studio.Shell.Design.StudioDialog.Buttons(ok, cancel));
+            // UX16 (shot 335): the title is in the body, in the title font, as every dialog's (StudioDialog.Compose).
+            window.Content = ReBuzz.Studio.Shell.Design.StudioDialog.Compose(
+                title,
+                new Avalonia.Controls.Control[] { new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 }, box },
+                ok, cancel);
             window.Opened += (s, e) => { box.Focus(); box.SelectAll(); };
             await ReBuzz.Studio.Shell.Design.StudioDialog.Run(window);
             return result;
