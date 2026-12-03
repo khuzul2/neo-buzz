@@ -319,7 +319,7 @@
    "kind": "linear",
    "a": 0.0,
    "b": 50.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Unison detune in cents",
    "how": "Detunes pulse channels 1 and 3 symmetrically above and below channel 2 in Unison mode, up to 50 cents.",
    "sound": "Small values create warm beating and large values produce wide, rich chord-like thickness."
@@ -638,7 +638,7 @@
    "kind": "linear",
    "a": 0.0,
    "b": 200.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Vibrato depth in cents",
    "how": "Sets how far the per-channel vibrato LFO bends pitch around the note, from 0 to 200 cents.",
    "sound": "Gentle amounts add singing expression to leads and high amounts create dramatic pitch warble."

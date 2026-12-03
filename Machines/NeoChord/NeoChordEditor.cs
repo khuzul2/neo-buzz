@@ -18,7 +18,6 @@ namespace NeoBuzz.Chord
         static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.Control, NeoColor.FromRgb(0x8C, 0x9C, 0xF0));
         static readonly NeoColor WhiteKey = NeoColor.FromRgb(0xE6, 0xE8, 0xEE), BlackKey = NeoColor.FromRgb(0x23, 0x25, 0x2B), KeyEdge = NeoColor.FromRgb(0x6A, 0x70, 0x7E);
         static readonly bool[] IsBlack = { false, true, false, true, false, false, true, false, true, false, true, false };
-        static readonly string[] Names = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 
         static readonly NeoColor LabelOnLit = NeoColor.FromRgb(0x14, 0x16, 0x1C), LabelOnKey = NeoColor.FromRgb(0x44, 0x4A, 0x58);
         // The keys are ivory and ebony in both themes.
@@ -101,7 +100,7 @@ namespace NeoBuzz.Chord
                 var cell = new NeoRect(r.X + 1 + index * KeyW, top, KeyW - 1, KeyboardHeight);
                 bool on = e != null && Lit(e, note), ring = e != null && e.IsSounding(note);
                 g.Rect(cell, on ? (ring ? sounding : lit) : WhiteKey, new NeoStroke(KeyEdge, 1, false), 2);
-                if (pc == 0) g.Text("C" + (note / 12 - 1), cell.X + KeyW / 2, cell.Bottom - 14, 8, on ? LabelOnLit : LabelOnKey, false, NeoAlign.Center);
+                if (pc == 0) g.Text(NoteText.Name(note), cell.X + KeyW / 2, cell.Bottom - 14, 8, on ? LabelOnLit : LabelOnKey, false, NeoAlign.Center);
                 index++;
             }
             // Then the black ones across them.
@@ -118,7 +117,7 @@ namespace NeoBuzz.Chord
             string text = "";
             if (e != null)
                 for (int n = 0; n < 128; n++)
-                    if (Lit(e, n)) text += (text.Length > 0 ? " " : "") + Names[n % 12] + (n / 12 - 1);
+                    if (Lit(e, n)) text += (text.Length > 0 ? " " : "") + NoteText.Name(n);
             g.Text(text.Length > 0 ? text : "play a note: the chord it makes lights here", r.X + 2, r.Y, 10, Palette.DimText, false, NeoAlign.Left, r.Width - 4);
         }
     }

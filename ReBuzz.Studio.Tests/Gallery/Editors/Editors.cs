@@ -60,6 +60,8 @@ namespace ReBuzz.Studio.Tests
 
         static void AutoEditors(GallerySong.Song demo, List<MachineCore> made)
         {
+            // UX14: the editors and pages that had no shot (Coverage.cs), whatever the loop below finds.
+            CoverageShots(demo, made);
             // Every Neo machine's editor, as a double click opens it.
             var neo = Core.MachineDLLs.Values.Where(d => d?.Info != null && d.Name.StartsWith("Neo ") && !d.Name.StartsWith("Neo Learn ") && !d.Name.StartsWith("Neo Plug") && d.Name != "Neo Patch" && d.Name != "Neo Tune" && d.Name != "Neo Harmony" && d.Info.Type != MachineType.Master)
                 .Select(d => d.Name).OrderBy(x => x, System.StringComparer.Ordinal).ToList();

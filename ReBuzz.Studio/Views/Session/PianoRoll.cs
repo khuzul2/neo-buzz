@@ -266,10 +266,13 @@ namespace ReBuzz.Studio.Views.Session
             new Size(X(Length) + 40, RowCount * RowHeight);
 
         /// <summary>Scrolls a viewer to the notes (or middle C).</summary>
-        public double FocusOffset()
+        public double FocusOffset() => FocusOffset(320);
+
+        /// <summary>The scroll offset that puts the notes' mean pitch in the middle of a viewport of this height (UX19: a short panel still shows its notes).</summary>
+        public double FocusOffset(double viewportHeight)
         {
             int note = notes.Count > 0 ? (int)notes.Average(n => n.Note) : 60;
-            return Math.Max(0, Y(note) - 160);
+            return Math.Max(0, Y(note) - viewportHeight / 2);
         }
 
         // ------------------------------------------------------------------ Fork (daw-modes.md AR2): scale, fold, ghosts, step input
@@ -1282,6 +1285,7 @@ namespace ReBuzz.Studio.Views.Session
 
         readonly PianoRoll roll;
         readonly TextBlock summary;
+        readonly Detail.RollToolbar toolbar;
         readonly ScrollViewer scroll;
         readonly ComboBox gridBox;
         readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(80) };
@@ -1348,33 +1352,37 @@ namespace ReBuzz.Studio.Views.Session
             {
                 ("Grid: beat", beat), ("Grid: 1/8", beat / 2), ("Grid: 1/16", beat / 4), ("Grid: 1/32", beat / 8), ("Grid: tick", ClipNotes.TimeBase), ("Grid: off", 1)
             };
-            gridBox = new ComboBox { Width = 120, Margin = new Thickness(0, 0, 8, 0), FontSize = 12 };
+            gridBox = new ComboBox { FontSize = 12 };
             foreach (var g in grids) gridBox.Items.Add(g.Label);
+            Detail.RollToolbar.FitWidth(gridBox);
             gridBox.SelectedIndex = Math.Max(0, Array.FindIndex(grids, g => g.Value == ClipNotes.TimeBase));
             gridBox.SelectionChanged += (s, e) => { if (gridBox.SelectedIndex >= 0) roll.Grid = Math.Max(1, grids[gridBox.SelectedIndex].Value); roll.Focus(); };
             roll.Grid = Math.Max(1, grids[gridBox.SelectedIndex].Value);
 
-            Button Tool(string label, string tip, Action action)
+            Button Tool(string label, string tip, Action action, bool closeAfter = false)
             {
-                var b = new Button { Content = label, Margin = new Thickness(0, 0, 6, 0) };
+                var b = new Button { Content = label };
                 Avalonia.Automation.AutomationProperties.SetName(b, label == "−" ? "Zoom out" : label == "+" ? "Zoom in" : label);
                 ToolTip.SetTip(b, tip);
-                b.Click += (s, e) => { action(); roll.Focus(); };
+                b.Click += (s, e) => { action(); if (closeAfter) toolbar.CloseOverflow(); roll.Focus(); };
                 return b;
             }
 
+            // UX19: the same toolbar class as the other piano rolls (one fixed row, the rest under the overflow); this window has no ruler, so the
+            // status text takes the right end of the row.
             string mod = SessionView.ModName;
-            summary = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = SessionPalette.DimText, Margin = new Thickness(8, 0, 0, 0) };
-            var tools = new WrapPanel { Margin = new Thickness(8, 6, 8, 6) };
-            tools.Children.Add(gridBox);
-            tools.Children.Add(Tool("Quantize", "Quantize the selected notes (or all) to the grid (Q)", () => roll.Quantize()));
-            tools.Children.Add(Tool("Vel −", $"Softer ({mod}+Down)", () => roll.ChangeVelocity(-8)));
-            tools.Children.Add(Tool("Vel +", $"Louder ({mod}+Up)", () => roll.ChangeVelocity(8)));
-            tools.Children.Add(Tool("Select all", $"{mod}+A", roll.SelectAll));
-            tools.Children.Add(Tool("Delete", "Delete the selected notes (Del)", roll.DeleteSelected));
-            tools.Children.Add(Tool("−", $"Zoom out ({mod}+wheel)", () => Zoom(0.8)));
-            tools.Children.Add(Tool("+", $"Zoom in ({mod}+wheel)", () => Zoom(1.25)));
-            tools.Children.Add(summary);
+            toolbar = new Detail.RollToolbar(withStatus: true);
+            summary = toolbar.Status;
+            summary.Foreground = SessionPalette.DimText;
+            toolbar.Add(gridBox);
+            toolbar.Add(Tool("Quantize", "Quantize the selected notes (or all) to the grid (Q)", () => roll.Quantize()));
+            toolbar.AddMore(Tool("Vel −", $"Softer ({mod}+Down)", () => roll.ChangeVelocity(-8)));
+            toolbar.AddMore(Tool("Vel +", $"Louder ({mod}+Up)", () => roll.ChangeVelocity(8)));
+            toolbar.AddMore(Tool("Select all", $"{mod}+A", roll.SelectAll));
+            toolbar.AddMore(Tool("Delete", "Delete the selected notes (Del)", roll.DeleteSelected, closeAfter: true));
+            toolbar.AddMore(Tool("−", $"Zoom out ({mod}+wheel)", () => Zoom(0.8)));
+            toolbar.AddMore(Tool("+", $"Zoom in ({mod}+wheel)", () => Zoom(1.25)));
+            var tools = toolbar;
             var help = new TextBlock
             {
                 Margin = new Thickness(8, 0, 8, 6),

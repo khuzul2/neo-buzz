@@ -56,6 +56,57 @@ namespace ReBuzz.Studio.Tests
                 w.Close();
                 Core.PinStore.Clear();
             });
+
+            // UX18: the inspector follows the click. A scene (a row of the Session) selected: its section first, its Tempo and Beats/bar with their placeholders.
+            Try("594-inspector-scene-selected", () =>
+            {
+                var window = mains.OfType<MainWindow>().Last();
+                window.ShowView("Session");
+                Settle();
+                var lead = Core.SongCore.MachinesList.First(x => x.Name == "Lead");
+                var selection = ReBuzz.Studio.Views.StudioSelection.For(Core);
+                window.Inspector.Open();
+                selection.Set(lead, null, window, scene: 1);
+                Settle();
+                window.RefreshNow();
+                Settle();
+                Shot(window, "594-inspector-scene-selected", "The inspector with a scene selected in the Session (UX18): the clip's and scene's section comes first, above the machine's; the scene's Tempo and Beats/bar say what empty means.", "Select a slot in the Session View.");
+                selection.Clear(window);
+                Settle();
+            });
+
+            // UX18: History once there is something: the steps, and the snapshots as a list with their actions on each row.
+            Try("595-inspector-history-entries", () =>
+            {
+                var window = mains.OfType<MainWindow>().Last();
+                string root = Path.Combine(Path.GetTempPath(), "ux18-gallery-snapshots-" + System.Environment.ProcessId);
+                string old = ReBuzz.Core.SongHistory.SongSnapshots.UntitledRoot;
+                ReBuzz.Core.SongHistory.SongSnapshots.UntitledRoot = root;
+                int bpm = Core.BPM;
+                var made = new System.Collections.Generic.List<string>();
+                try
+                {
+                    Core.Snapshots.Bind(null);
+                    made.Add(Core.Snapshots.Capture("Before the drop").Id);
+                    ReBuzz.Core.Actions.TransportEdits.SetTempo(Core, bpm + 8);
+                    ReBuzz.Core.Actions.TransportEdits.SetTempo(Core, bpm + 4);
+                    made.Add(Core.Snapshots.Capture("Chorus idea").Id);
+                    Core.Snapshots.Flush();
+                    window.Inspector.ShowTab(ReBuzz.Studio.Views.Inspector.InspectorPanel.HistoryTabName);
+                    window.Inspector.History.Rebuild();
+                    window.Inspector.History.Snapshots.Select(made[0]);
+                    Settle();
+                    Shot(window, "595-inspector-history-entries", "The inspector's History with entries (UX18): the snapshots as a list, each row with its own Restore and a menu, the A/B switch from two snapshots on; the steps below, newest first.", "Alt+Cmd+I, then History.");
+                }
+                finally
+                {
+                    window.Inspector.ShowTab(ReBuzz.Studio.Views.Inspector.InspectorPanel.SelectionTab);
+                    foreach (var id in made) Core.Snapshots.Delete(id);
+                    ReBuzz.Core.Actions.TransportEdits.SetTempo(Core, bpm);
+                    ReBuzz.Core.SongHistory.SongSnapshots.UntitledRoot = old;
+                    try { Directory.Delete(root, true); } catch (System.Exception) { }
+                }
+            });
         }
     }
 }

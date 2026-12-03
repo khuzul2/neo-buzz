@@ -187,24 +187,24 @@ namespace ReBuzz.AgentTests
         // ---- Streaming platforms ---------------------------------------------------------------
 
         [Test]
-        public void PlatformPreviewFollowsSpotifysRules()
+        public void PlatformPreviewFollowsThePublishedRules()
         {
-            // Spotify's own example: a −20 LUFS master with a −5 dBTP true peak is raised to −16 LUFS, keeping 1 dB of headroom.
+            // The published example: a −20 LUFS master with a −5 dBTP true peak is raised to −16 LUFS, keeping 1 dB of headroom.
             var quiet = Platform.Preview(-20, -5, -5.3);
-            var normal = quiet.Single(p => p.Service == "Spotify" && p.Mode == "normal");
+            var normal = quiet.Single(p => p.Id == "streaming-normal");
             Assert.That(normal.GainDb, Is.EqualTo(4).Within(1e-9));
             Assert.That(normal.PlaysAtLufs, Is.EqualTo(-16).Within(1e-9));
             Assert.That(normal.TruePeakDb, Is.EqualTo(-1).Within(1e-9));
-            var loud = quiet.Single(p => p.Service == "Spotify" && p.Mode == "loud");
+            var loud = quiet.Single(p => p.Id == "streaming-loud");
             Assert.That(loud.GainDb, Is.EqualTo(9).Within(1e-9), "Loud raises all the way, into its limiter");
             Assert.That(loud.LimitedDb, Is.EqualTo(-5.3 + 9 + 1).Within(1e-9));
-            Assert.That(quiet.Single(p => p.Service == "Spotify" && p.Mode == "quiet").GainDb, Is.EqualTo(1).Within(1e-9));
-            Assert.That(quiet.Where(p => p.Service != "Spotify").Select(p => p.GainDb), Has.All.EqualTo(0), "the others only turn down");
+            Assert.That(quiet.Single(p => p.Id == "streaming-quiet").GainDb, Is.EqualTo(1).Within(1e-9));
+            Assert.That(quiet.Where(p => !p.Id.StartsWith("streaming-") || p.Id.StartsWith("streaming-turn-down") || p.Id is "streaming-sound-check" or "streaming-lossless").Select(p => p.GainDb), Has.All.EqualTo(0), "the others only turn down");
 
             // A loud master is turned down everywhere.
             var hot = Platform.Preview(-8, -0.2, -0.3);
-            Assert.That(hot.Single(p => p.Service == "Spotify" && p.Mode == "normal").GainDb, Is.EqualTo(-6).Within(1e-9));
-            Assert.That(hot.Single(p => p.Service == "Apple Music").GainDb, Is.EqualTo(-8).Within(1e-9));
+            Assert.That(hot.Single(p => p.Id == "streaming-normal").GainDb, Is.EqualTo(-6).Within(1e-9));
+            Assert.That(hot.Single(p => p.Id == "streaming-sound-check").GainDb, Is.EqualTo(-8).Within(1e-9));
             Assert.That(hot.Select(p => p.LimitedDb), Has.All.EqualTo(0));
             Assert.That(Platform.Preview(double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity), Is.Empty, "silence");
         }
@@ -216,12 +216,75 @@ namespace ReBuzz.AgentTests
             var m = AudioReport.Measure(Pinkish(-1, 0.3), new[] { "loudness", "platform" });
             double lufs = m["loudness"]!["integrated_lufs"]!.GetValue<double>();
             var services = m["platform"]!["services"]!.AsArray();
-            Assert.That(services.Select(s => s!["service"]!.GetValue<string>()).Distinct(),
-                        Is.EqualTo(new[] { "Spotify", "Apple Music", "YouTube", "TIDAL", "Amazon Music", "Deezer" }));
-            var spotify = services.First(s => s!["service"]!.GetValue<string>() == "Spotify" && s["mode"]!.GetValue<string>() == "normal")!;
+            Assert.That(services.Select(s => s!["id"]!.GetValue<string>()),
+                        Is.EqualTo(new[] { "streaming-normal", "streaming-loud", "streaming-quiet", "streaming-sound-check", "video-streaming", "streaming-lossless", "streaming-turn-down-14", "streaming-turn-down-15" }));
+            var spotify = services.First(s => s!["id"]!.GetValue<string>() == "streaming-normal")!;
             Assert.That(spotify["gain_db"]!.GetValue<double>(), Is.EqualTo(Math.Round(-14 - lufs, 1)).Within(0.051));
             Assert.That(spotify["source"]!.GetValue<string>(), Is.EqualTo("published"));
-            Assert.That(Reads(m), Has.Some.Contains("On Spotify (normal) it plays"));
+            Assert.That(Reads(m), Has.Some.Contains("On the normal streaming target it plays"));
+        }
+
+        static readonly string[] ServiceNames = { "Spotify", "Apple", "iTunes", "YouTube", "TIDAL", "Tidal", "Amazon", "Deezer", "SoundCloud", "Pandora", "Qobuz", "Netflix" };
+
+        [Test]
+        public void NothingTheUserOrTheAgentSeesNamesAServiceAndEveryTargetIsDistinct()
+        {
+            var names = Platform.Services.Select(s => s.Name).ToList();
+            Assert.That(names, Is.Unique, "each target has its own name");
+            Assert.That(Platform.Services.Select(s => s.Id), Is.Unique);
+            Assert.That(Platform.Services, Has.Length.EqualTo(8), "every entry is kept");
+            Assert.That(Platform.Services.Select(s => s.Source), Is.EqualTo(new[] { "published", "published", "published", "observed", "observed", "observed", "observed", "observed" }));
+            Assert.That(Platform.Services.Select(s => s.Target), Is.EqualTo(new double[] { -14, -11, -19, -16, -14, -14, -14, -15 }));
+
+            var m = AudioReport.Measure(Pinkish(-1, 0.3), new[] { "loudness", "platform" });
+            var seen = new List<string> { m["platform"]!.ToJsonString() };
+            seen.AddRange(Reads(m));
+            seen.AddRange(names);
+            seen.AddRange(Platform.Services.Select(s => s.Id));
+            // What the agent reads: the mastering guide, the master prompt for every target, and the string literals (tool description,
+            // task title, brief, criteria) of the tool and the eval task that name the targets.
+            seen.Add(ReBuzz.Agent.Guides.GuideLibrary.Get("mastering"));
+            foreach (var target in new[] { null, "club", "apple", "sound check", "cd" })
+                seen.Add(ReBuzz.Agent.Guides.GuideLibrary.MasterTarget(target).Name);
+            foreach (var file in new[] { Path.Combine("ReBuzz", "Agent", "RenderTools.cs"), Path.Combine("ReBuzz.AgentEval", "Tasks", "MasteringTasks.cs") })
+                foreach (System.Text.RegularExpressions.Match lit in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(RepoRoot(), file)), "\"(?:[^\"\\\\\\r\\n]|\\\\.)*\""))
+                    seen.Add(lit.Value);
+            foreach (string text in seen)
+                foreach (string service in ServiceNames)
+                    Assert.That(text, Does.Not.Contain(service), $"a service name ({service}) in text the agent or the user reads");
+        }
+
+        static string RepoRoot()
+        {
+            string? env = Environment.GetEnvironmentVariable("NEO_BUZZ_ROOT");
+            if (!string.IsNullOrEmpty(env)) return env;
+            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+                if (Directory.Exists(Path.Combine(dir.FullName, "Machines")) && Directory.Exists(Path.Combine(dir.FullName, "ReBuzz.Agent")))
+                    return dir.FullName;
+            Assert.Inconclusive("repository root not found");
+            return "";
+        }
+
+        [Test]
+        public void TheOldPlatformIdsStillResolve()
+        {
+            var expected = new Dictionary<string, string>
+            {
+                ["Spotify"] = "streaming-normal", ["spotify:normal"] = "streaming-normal", ["Spotify loud"] = "streaming-loud", ["Spotify / Quiet"] = "streaming-quiet",
+                ["Apple Music"] = "streaming-sound-check", ["Apple Music (Sound Check)"] = "streaming-sound-check", ["YouTube"] = "video-streaming", ["TIDAL"] = "streaming-lossless",
+                ["Amazon Music"] = "streaming-turn-down-14", ["Deezer"] = "streaming-turn-down-15",
+            };
+            foreach (var (old, id) in expected)
+            {
+                Assert.That(Platform.Find(old), Is.EqualTo(id), old);
+                var target = Platform.Services.Single(s => s.Id == id);
+                Assert.That(Platform.Find(target.Name), Is.EqualTo(id), "the display name resolves too");
+                Assert.That(Platform.Find(id), Is.EqualTo(id));
+            }
+            Assert.That(Platform.Find("nonsense"), Is.Null);
+            // Every old (service, mode) pair of the table before the rename has an id, with its number as it was.
+            Assert.That(Platform.Services.Single(s => s.Id == Platform.Find("Spotify loud")).Target, Is.EqualTo(-11));
+            Assert.That(Platform.Services.Single(s => s.Id == Platform.Find("Deezer")).Target, Is.EqualTo(-15));
         }
 
         // ---- Style targets ---------------------------------------------------------------------

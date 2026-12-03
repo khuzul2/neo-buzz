@@ -164,10 +164,6 @@ Machines/NeoVoiceToMidi/Params.def	percent-space	2
 Machines/NeoWave/Params.def	ascii-minus	3
 Machines/NeoWave/Params.def	british	1
 Machines/NeoWave/Params.def	percent-space	25
-ModernPatternEditor/Avalonia/ClipEditorView.cs	ascii-ellipsis	7
-ModernPatternEditor/Avalonia/ClipEditorView.cs	ascii-minus	1
-ModernPatternEditor/Avalonia/ClipEditorView.cs	british	1
-ModernPatternEditor/Avalonia/ClipEditorView.cs	term	1
 ReBuzz.Studio/Platform/PluginGuiCheck.cs	british	2
 ReBuzz.Studio/Shell/AboutWindow.cs	ascii-ellipsis	2
 ReBuzz.Studio/Shell/AboutWindow.cs	banned-name	2
@@ -180,13 +176,9 @@ ReBuzz.Studio/Shell/Design/StudioTheme.cs	term	5
 ReBuzz.Studio/Shell/ExportSheet.cs	ascii-minus	1
 ReBuzz.Studio/Shell/ExportSheet.cs	british	2
 ReBuzz.Studio/Shell/MainWindow.cs	british	2
-ReBuzz.Studio/Shell/Preferences/AppearancePage.cs	british	1
-ReBuzz.Studio/Shell/Preferences/AudioPage.cs	percent-space	1
-ReBuzz.Studio/Shell/Preferences/StemsPage.cs	british	1
 ReBuzz.Studio/Shell/StemFlow.cs	british	1
 ReBuzz.Studio/Shell/Tools/HardDiskRecorderWindow.cs	ascii-ellipsis	2
 ReBuzz.Studio/Shell/Tools/SignalAnalysisWindow.cs	british	1
-ReBuzz.Studio/Views/Audio/AudioClipPage.cs	ascii-minus	3
 ReBuzz.Studio/Views/Audio/AudioClipPage.cs	percent-space	2
 ReBuzz.Studio/Views/Browser/BrowserPanel.cs	british	1
 ReBuzz.Studio/Views/Browser/BrowserParts.cs	british	10

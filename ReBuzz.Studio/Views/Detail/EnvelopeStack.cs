@@ -79,11 +79,16 @@ namespace ReBuzz.Studio.Views.Detail
             public TextBlock Title;
         }
 
-        public const string Hint = LaneInput.Gestures + " · each edit is one undo step";
+        /// <summary>The hint line (UX21, A-044): the gestures that matter, on one line that is not cut; <see cref="FullHint"/> is in the "?" popover beside it.</summary>
+        public const string Hint = "Click: add a point · drag: move (Alt: no snap) · R: ramp or step";
+
+        /// <summary>Every gesture, in the "?" popover.</summary>
+        public const string FullHint = LaneInput.Gestures + " · each edit is one undo step";
 
         readonly ReBuzzCore core;
         readonly IEnvelopeAxis axis;
         readonly TextBlock count, hintText, title;
+        readonly Button more;
         readonly Button chooser, add;
         readonly ToggleButton ramp, step;
         readonly StackPanel lanePanel = new() { Orientation = Orientation.Vertical };
@@ -131,10 +136,19 @@ namespace ReBuzz.Studio.Views.Detail
             SetDock(barFrame, Dock.Top);
             Children.Add(barFrame);
 
-            hintText = new TextBlock { Text = Hint, Foreground = StudioTokens.TextSecondaryBrush, FontSize = StudioTokens.FontCaption, Margin = new Thickness(8, 2), TextTrimming = TextTrimming.CharacterEllipsis };
+            hintText = new TextBlock { Text = Hint, Foreground = StudioTokens.TextSecondaryBrush, FontSize = StudioTokens.FontCaption, Margin = new Thickness(8, 2), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(hintText, "Envelope hint");
-            SetDock(hintText, Dock.Bottom);
-            Children.Add(hintText);
+            more = new Button { Content = "?", Margin = new Thickness(0, 1, 8, 1), VerticalAlignment = VerticalAlignment.Center };
+            more.Classes.Add("icon");
+            AutomationProperties.SetName(more, "All envelope gestures");
+            ToolTip.SetTip(more, "All the gestures");
+            more.Flyout = new Flyout { Placement = PlacementMode.TopEdgeAlignedRight, Content = new TextBlock { Text = FullHint.Replace(" · ", "\n"), FontSize = StudioTokens.FontBody, MaxWidth = 360, TextWrapping = TextWrapping.Wrap } };
+            var hintRow = new DockPanel { LastChildFill = true };
+            SetDock(more, Dock.Right);
+            hintRow.Children.Add(more);
+            hintRow.Children.Add(hintText);
+            SetDock(hintRow, Dock.Bottom);
+            Children.Add(hintRow);
 
             ruler = new EnvelopeRuler(core, axis) { IsVisible = showRuler };
             SetDock(ruler, Dock.Top);
@@ -164,6 +178,8 @@ namespace ReBuzz.Studio.Views.Detail
         public ToggleButton StepButton => step;
         public string CountText => count.Text;
         public string HintText => hintText.Text;
+        public Button MoreButton => more;
+        public TextBlock HintBlock => hintText;
 
         /// <summary>The parameter the chooser names now, or null.</summary>
         public AutoParam Chosen => chosen;

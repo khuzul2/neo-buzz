@@ -70,12 +70,40 @@ namespace ReBuzz.Studio.Tests
             });
             Try("026-machines-browser-popup", () =>
             {
-                MachineViewTests.DoubleClick(window, machines.PointOf(0.55, 0.75, window));
+                MachineViewTests.DoubleClick(window, machines.PointOf(0.55, 0.4, window));      // UX22: empty canvas that is in the view (0.75 is below it now the song is fitted to the view)
                 machines.Popup.Search.Text = "warm";
                 Settle();
                 Shot(window, "026-machines-browser-popup", "The machine browser on the canvas (P3d): opened by a double click on empty canvas, searching \"warm\": results with brand and tags, use_for, a star for favourites, the category filter.", "Double-click the canvas, or Shift+Cmd+N.");
                 machines.Popup.Hide();
                 Settle();
+            });
+            Try("610-machines-long-names", () =>
+            {
+                // UX22 (A-077): long names wrap to two lines at 11 pt and end in an ellipsis, instead of shrinking to about 6 pt; the view still
+                // shows the whole song.
+                var added = new List<IMachine>();
+                try
+                {
+                    foreach (var (gear, name, x, y) in new[]
+                    {
+                        ("Neo EQ", "Learn Phase Distortion Machine", 0.05f, 0.84f),
+                        ("Neo Poly", "Supercalifragilistic Synth", 0.4f, 0.84f),
+                        ("Neo Verb", "Short", 0.75f, 0.84f),
+                    })
+                    {
+                        var instrument = Core.Instruments.First(i => i.MachineDLL?.Name == gear && i.Name.Length == 0);
+                        var made = ReBuzz.Studio.Views.Machines.MachineEdits.Create(Core, instrument, x, y);
+                        if (made is MachineCore mc) mc.Name = name;
+                        if (made != null) added.Add(made);
+                    }
+                    Settle();
+                    Shot(window, "610-machines-long-names", "Machines with long names (UX22): two lines at 11 pt and an ellipsis after, no shrinking; the whole song is in the view.", "Name a machine (Cmd+R) with a long name.");
+                }
+                finally
+                {
+                    if (added.Count > 0) ReBuzz.Studio.Views.Machines.MachineEdits.Delete(Core, added);
+                    Settle();
+                }
             });
         }
 
@@ -154,7 +182,7 @@ namespace ReBuzz.Studio.Tests
                 machines.ZoomSlider.Value = 3;
                 Settle();
                 Shot(window, "024-machines-zoomed", "Machines zoomed in (zoom slider at 3).", "⌘ + scroll wheel, a pinch, or the zoom slider (top right).");
-                machines.ZoomSlider.Value = 0;
+                machines.Canvas.FitToView();             // the whole song again (UX22), as a middle double click does; zoom 0 alone cuts the Master off in this window
                 Settle();
             });
             Try("035-machines-tracks", () =>

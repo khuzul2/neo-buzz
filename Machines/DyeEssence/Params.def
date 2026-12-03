@@ -63,7 +63,7 @@ AOct       "A octave"      0 8    4    int -4 oct signed               | Octave
 ASemi      "A semi"        0 24   12   int -12 st signed               | Semitones
     how Shifts slot A up or down by semitones, from 12 below to 12 above.
     sound Set to a fifth or an octave apart from another slot it makes stacked, chord-like leads and basses.
-AFine      "A fine"        0 1000 500  lin -100 100 ct 0               | Fine tune
+AFine      "A fine"        0 1000 500  lin -100 100 cents 0               | Fine tune
     how Detunes slot A by up to 100 cents either way.
     sound A few cents against another slot sounds wider and chorused; larger amounts sound out of tune.
 ALevel     "A level"       0 1000 1000 pct                             | Level
@@ -75,7 +75,7 @@ APan       "A pan"         0 1000 500  bip                             | Pan
 AUnison    "A unison"      1 16   1    int 0                           | Unison voices
     how Sets how many detuned copies of slot A sound for each note, from 1 to 16.
     sound More voices sound thicker, wider and more like a supersaw, and cost more CPU in direct proportion.
-ADetune    "A detune"      0 1000 447  pow 0 100 2 ct 1                | The outermost unison voices sit this far either side of the note
+ADetune    "A detune"      0 1000 447  pow 0 100 2 cents 1                | The outermost unison voices sit this far either side of the note
     how Sets how far apart the outermost unison voices of slot A are, from 0 to 100 cents either side of the note.
     sound Small amounts give a gentle shimmer, large amounts a thick, wide and clearly out-of-tune stack; it has no effect with one voice.
 ASpread    "A spread"      0 1000 700  pct                             | Stereo spread of the unison voices
@@ -122,7 +122,7 @@ BOct       "B octave"      0 8    4    int -4 oct signed               | Octave
 BSemi      "B semi"        0 24   12   int -12 st signed               | Semitones
     how Shifts slot B up or down by semitones, from 12 below to 12 above.
     sound Set to a fifth or an octave apart from another slot it makes stacked, chord-like leads and basses.
-BFine      "B fine"        0 1000 500  lin -100 100 ct 0               | Fine tune
+BFine      "B fine"        0 1000 500  lin -100 100 cents 0               | Fine tune
     how Detunes slot B by up to 100 cents either way.
     sound A few cents against another slot sounds wider and chorused; larger amounts sound out of tune.
 BLevel     "B level"       0 1000 1000 pct                             | Level
@@ -134,7 +134,7 @@ BPan       "B pan"         0 1000 500  bip                             | Pan
 BUnison    "B unison"      1 16   1    int 0                           | Unison voices
     how Sets how many detuned copies of slot B sound for each note, from 1 to 16.
     sound More voices sound thicker, wider and more like a supersaw, and cost more CPU in direct proportion.
-BDetune    "B detune"      0 1000 447  pow 0 100 2 ct 1                | The outermost unison voices sit this far either side of the note
+BDetune    "B detune"      0 1000 447  pow 0 100 2 cents 1                | The outermost unison voices sit this far either side of the note
     how Sets how far apart the outermost unison voices of slot B are, from 0 to 100 cents either side of the note.
     sound Small amounts give a gentle shimmer, large amounts a thick, wide and clearly out-of-tune stack; it has no effect with one voice.
 BSpread    "B spread"      0 1000 700  pct                             | Stereo spread of the unison voices
@@ -181,7 +181,7 @@ COct       "C octave"      0 8    4    int -4 oct signed               | Octave
 CSemi      "C semi"        0 24   12   int -12 st signed               | Semitones
     how Shifts slot C up or down by semitones, from 12 below to 12 above.
     sound Set to a fifth or an octave apart from another slot it makes stacked, chord-like leads and basses.
-CFine      "C fine"        0 1000 500  lin -100 100 ct 0               | Fine tune
+CFine      "C fine"        0 1000 500  lin -100 100 cents 0               | Fine tune
     how Detunes slot C by up to 100 cents either way.
     sound A few cents against another slot sounds wider and chorused; larger amounts sound out of tune.
 CLevel     "C level"       0 1000 1000 pct                             | Level
@@ -193,7 +193,7 @@ CPan       "C pan"         0 1000 500  bip                             | Pan
 CUnison    "C unison"      1 16   1    int 0                           | Unison voices
     how Sets how many detuned copies of slot C sound for each note, from 1 to 16.
     sound More voices sound thicker, wider and more like a supersaw, and cost more CPU in direct proportion.
-CDetune    "C detune"      0 1000 447  pow 0 100 2 ct 1                | The outermost unison voices sit this far either side of the note
+CDetune    "C detune"      0 1000 447  pow 0 100 2 cents 1                | The outermost unison voices sit this far either side of the note
     how Sets how far apart the outermost unison voices of slot C are, from 0 to 100 cents either side of the note.
     sound Small amounts give a gentle shimmer, large amounts a thick, wide and clearly out-of-tune stack; it has no effect with one voice.
 CSpread    "C spread"      0 1000 700  pct                             | Stereo spread of the unison voices
@@ -670,7 +670,7 @@ group Osc A
 ASmpSrc    "A sample"      0 5    0    enum Choir Strings Bell Pluck Texture User | The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)
     how Picks the sample slot A's Sample and Granular engines play, one of five built-in sounds or one you loaded.
     sound Choir and Strings are smooth and sustained, Bell and Pluck are short and decaying, and Texture is noisy and grainy.
-ASmpRoot   "A root"        0 127  60   int 0                           | The note the sample sounds at its own pitch (MIDI note, 60 = C4)
+ASmpRoot   "A root"        0 127  60   int 0 note                      | The note the sample sounds at its own pitch (MIDI note, 60 is middle C)
     how Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).
     sound Setting it right makes the keyboard play in tune; moving it transposes the whole sample.
 ASmpLoop   "A loop"        0 2    0    enum Off Forward Ping_pong      | Sample engine: how the sample loops while a note is held (Off: plays once)
@@ -700,7 +700,7 @@ AGrSpray   "A spray"       0 1000 100  pct                             | Granula
 AGrScan    "A scan"        0 1000 500  lin -2 2 × 2                    | Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)
     how Sets how fast the grain centre moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).
     sound At 0 the sound holds still like a frozen moment; other speeds sweep through the sample's evolution.
-AGrJitter  "A grain pitch" 0 1000 0    pow 0 1200 2 ct 0               | Granular engine: how far each grain's pitch may wander from the note
+AGrJitter  "A grain pitch" 0 1000 0    pow 0 1200 2 cents 0               | Granular engine: how far each grain's pitch may wander from the note
     how Sets how far each grain's pitch may wander from the note, from 0 to 1200 cents.
     sound A little adds shimmer and width; a lot gives a detuned, chaotic, glittering cloud.
 AGrShape   "A grain shape" 0 4    0    enum Hann Triangle Tukey Gauss Percussive | Granular engine: the window every grain fades in and out with
@@ -716,7 +716,7 @@ group Osc B
 BSmpSrc    "B sample"      0 5    0    enum Choir Strings Bell Pluck Texture User | The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)
     how Picks the sample slot B's Sample and Granular engines play, one of five built-in sounds or one you loaded.
     sound Choir and Strings are smooth and sustained, Bell and Pluck are short and decaying, and Texture is noisy and grainy.
-BSmpRoot   "B root"        0 127  60   int 0                           | The note the sample sounds at its own pitch (MIDI note, 60 = C4)
+BSmpRoot   "B root"        0 127  60   int 0 note                      | The note the sample sounds at its own pitch (MIDI note, 60 is middle C)
     how Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).
     sound Setting it right makes the keyboard play in tune; moving it transposes the whole sample.
 BSmpLoop   "B loop"        0 2    0    enum Off Forward Ping_pong      | Sample engine: how the sample loops while a note is held (Off: plays once)
@@ -746,7 +746,7 @@ BGrSpray   "B spray"       0 1000 100  pct                             | Granula
 BGrScan    "B scan"        0 1000 500  lin -2 2 × 2                    | Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)
     how Sets how fast the grain centre moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).
     sound At 0 the sound holds still like a frozen moment; other speeds sweep through the sample's evolution.
-BGrJitter  "B grain pitch" 0 1000 0    pow 0 1200 2 ct 0               | Granular engine: how far each grain's pitch may wander from the note
+BGrJitter  "B grain pitch" 0 1000 0    pow 0 1200 2 cents 0               | Granular engine: how far each grain's pitch may wander from the note
     how Sets how far each grain's pitch may wander from the note, from 0 to 1200 cents.
     sound A little adds shimmer and width; a lot gives a detuned, chaotic, glittering cloud.
 BGrShape   "B grain shape" 0 4    0    enum Hann Triangle Tukey Gauss Percussive | Granular engine: the window every grain fades in and out with
@@ -762,7 +762,7 @@ group Osc C
 CSmpSrc    "C sample"      0 5    0    enum Choir Strings Bell Pluck Texture User | The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)
     how Picks the sample slot C's Sample and Granular engines play, one of five built-in sounds or one you loaded.
     sound Choir and Strings are smooth and sustained, Bell and Pluck are short and decaying, and Texture is noisy and grainy.
-CSmpRoot   "C root"        0 127  60   int 0                           | The note the sample sounds at its own pitch (MIDI note, 60 = C4)
+CSmpRoot   "C root"        0 127  60   int 0 note                      | The note the sample sounds at its own pitch (MIDI note, 60 is middle C)
     how Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).
     sound Setting it right makes the keyboard play in tune; moving it transposes the whole sample.
 CSmpLoop   "C loop"        0 2    0    enum Off Forward Ping_pong      | Sample engine: how the sample loops while a note is held (Off: plays once)
@@ -792,7 +792,7 @@ CGrSpray   "C spray"       0 1000 100  pct                             | Granula
 CGrScan    "C scan"        0 1000 500  lin -2 2 × 2                    | Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)
     how Sets how fast the grain centre moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).
     sound At 0 the sound holds still like a frozen moment; other speeds sweep through the sample's evolution.
-CGrJitter  "C grain pitch" 0 1000 0    pow 0 1200 2 ct 0               | Granular engine: how far each grain's pitch may wander from the note
+CGrJitter  "C grain pitch" 0 1000 0    pow 0 1200 2 cents 0               | Granular engine: how far each grain's pitch may wander from the note
     how Sets how far each grain's pitch may wander from the note, from 0 to 1200 cents.
     sound A little adds shimmer and width; a lot gives a detuned, chaotic, glittering cloud.
 CGrShape   "C grain shape" 0 4    0    enum Hann Triangle Tukey Gauss Percussive | Granular engine: the window every grain fades in and out with

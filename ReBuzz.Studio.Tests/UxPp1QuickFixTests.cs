@@ -94,6 +94,25 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
+        public void NeoPlugFxWithNothingLoadedSaysToLoadAPluginThoughItHasAMix()
+        {
+            // Wave 79 (UX52): Neo Plug FX shows Output and Mix before a plug-in is loaded; the note must still show.
+            var m = Add("Neo Plug FX", "PP1 Plug FX");
+            var (window, _, view) = Stage(m, 720);
+            try
+            {
+                Assert.That(view.Layout.All.Any(p => p.FullName.StartsWith("Slot ")), Is.False);
+                Assert.That(view.Layout.NothingLoaded, Is.True, "nothing is loaded in it");
+                Assert.That(view.NothingLoadedShown, Is.True);
+            }
+            finally
+            {
+                window.Close();
+                Remove(m);
+            }
+        }
+
+        [AvaloniaTest]
         public void TheSliderTrackIsThreeToOneInBothThemes()
         {
             var kind = StudioTheme.Kind;

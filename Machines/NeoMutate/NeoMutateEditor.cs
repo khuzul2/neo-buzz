@@ -17,7 +17,6 @@ namespace NeoBuzz.Mutate
     {
         static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.Control, NeoColor.FromRgb(0xE0, 0x8A, 0x4F));
         static readonly bool[] IsBlack = { false, true, false, true, false, false, true, false, true, false, true, false };
-        static readonly string[] NoteNames = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 
         const double D = 40;
         const double RingSize = 236, RollWidth = 560, RollHeight = 236;
@@ -26,7 +25,7 @@ namespace NeoBuzz.Mutate
         protected override NeoColor Accent => AccentColor;
         internal override ParamDef[] Table => Params.Table;
 
-        static string NoteName(int midi) => NoteNames[((midi % 12) + 12) % 12] + (midi / 12 - 1).ToString(CultureInfo.InvariantCulture);
+        static string NoteName(int midi) => NoteText.Name(midi);
 
         internal override UIElement BuildBody(EditorContext ctx)
         {

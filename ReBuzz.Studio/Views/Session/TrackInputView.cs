@@ -176,6 +176,9 @@ namespace ReBuzz.Studio.Views.Session
         internal ComboBox AudioBox => audioBox;
         internal ComboBox MidiBox => midiBox;
         internal ComboBox ChannelBox => channelBox;
+
+        /// <summary>The least width of the MIDI channel chooser.</summary>
+        public const double ChannelMinWidth = 64;
         internal InputMeterBar Meter => meter;
         internal IReadOnlyList<Button> MonitorButtons => monitor;
         internal bool IsCompact => compact;
@@ -208,7 +211,9 @@ namespace ReBuzz.Studio.Views.Session
             if (audio) rows.Children.Add(Labelled("Audio", audioBox));
             if (!audio)
             {
-            var midiRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,48"), ColumnSpacing = 4 };
+            // UX18: "All" and "16" with the chevron need 64 pt; narrower, the closed box showed half a letter ("Ch /").
+            channelBox.MinWidth = ChannelMinWidth;
+            var midiRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto," + ChannelMinWidth.ToString(System.Globalization.CultureInfo.InvariantCulture)), ColumnSpacing = 4 };
             Grid.SetColumn(midiBox, 0);
             var ch = new TextBlock { Text = "Ch", FontSize = StudioTokens.MinFontSize, Foreground = SessionPalette.LabelText, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(ch, 1);
@@ -351,8 +356,11 @@ namespace ReBuzz.Studio.Views.Session
                     for (int i = 0; i < 3; i++)
                     {
                         bool on = modes[i] == mode;
-                        monitor[i].Background = on ? SessionPalette.Fader : SessionPalette.Scene;
-                        monitor[i].Foreground = on ? SessionPalette.TextOn(SessionPalette.Fader) : SessionPalette.LabelText;
+                        // The lit fill is 2.52:1 against the strip: the lit face has its own edge and light text (UX16).
+                        monitor[i].Background = on ? SessionPalette.On : SessionPalette.Scene;
+                        monitor[i].Foreground = on ? SessionPalette.TextOn(SessionPalette.On) : SessionPalette.LabelText;
+                        monitor[i].BorderBrush = on ? SessionPalette.Text : SessionPalette.Transparent;
+                        monitor[i].BorderThickness = new Thickness(on ? 1 : 0);
                     }
                 }
 

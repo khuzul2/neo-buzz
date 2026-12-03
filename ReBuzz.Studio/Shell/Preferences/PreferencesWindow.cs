@@ -22,7 +22,13 @@ namespace ReBuzz.Studio.Shell.Preferences
     internal sealed class PreferencesWindow : Window
     {
         readonly TabControl tabs = new TabControl { Padding = new Thickness(0, 6, 0, 0), TabStripPlacement = Dock.Left };
-        readonly TextBlock restartNote = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = Design.StudioTokens.FontBody, IsVisible = false };
+        // The restart notice: a bar above the pages with Restart Now and Later (UX25).
+        readonly TextBlock restartNote = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = Design.StudioTokens.FontBody };
+        readonly Button restartNow = new Button { Content = "Restart Now" };
+        readonly Button restartLater = new Button { Content = "Later" };
+        readonly Border restartBar = new Border { IsVisible = false, Padding = new Thickness(16, 8), BorderThickness = new Thickness(0, 0, 0, 1), BorderBrush = Design.StudioTokens.SurfaceBorderBrush };
+        // What the footer says after Restore Defaults ("General is back to its defaults."), until the next change.
+        readonly TextBlock confirmation = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = Design.StudioTokens.FontBody, Foreground = PrefsPage.Dim, Margin = new Thickness(0, 0, 12, 0) };
         readonly Button restore = new Button { Content = "Restore Defaults" };
         readonly PrefsModel model;
         readonly Dictionary<string, string> restartFrom = new Dictionary<string, string>();
@@ -63,6 +69,7 @@ namespace ReBuzz.Studio.Shell.Preferences
             }
             tabs.SelectionChanged += (s, e) =>
             {
+                ShowRestoreName();
                 if (e.Source == tabs && !filling) Selected?.Show();
             };
             Avalonia.Automation.AutomationProperties.SetName(restore, "Restore Defaults");
@@ -71,8 +78,22 @@ namespace ReBuzz.Studio.Shell.Preferences
             var footer = new DockPanel { Margin = new Thickness(16, 8), LastChildFill = true };
             DockPanel.SetDock(restore, Dock.Right);
             footer.Children.Add(restore);
-            footer.Children.Add(restartNote);
+            footer.Children.Add(confirmation);
+            var barRow = new DockPanel { LastChildFill = true };
+            var barButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(12, 0, 0, 0) };
+            barButtons.Children.Add(restartNow);
+            barButtons.Children.Add(restartLater);
+            DockPanel.SetDock(barButtons, Dock.Right);
+            barRow.Children.Add(barButtons);
+            barRow.Children.Add(restartNote);
+            restartBar.Child = barRow;
+            restartNow.Click += (s, e) => RestartNow();
+            restartLater.Click += (s, e) => restartBar.IsVisible = false;
+            Avalonia.Automation.AutomationProperties.SetName(restartNow, "Restart Now");
+            Avalonia.Automation.AutomationProperties.SetName(restartLater, "Restart later");
             var root = new DockPanel();
+            DockPanel.SetDock(restartBar, Dock.Top);
+            root.Children.Add(restartBar);
             var rule = new Border { BorderBrush = Design.StudioTokens.SurfaceBorderBrush, BorderThickness = new Thickness(0, 1, 0, 0), Child = footer };
             DockPanel.SetDock(rule, Dock.Bottom);
             root.Children.Add(rule);
@@ -89,6 +110,16 @@ namespace ReBuzz.Studio.Shell.Preferences
             KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.W, cmd), Command = new Command(Close) });
         }
 
+        /// <summary>"Restore General Defaults": the button says which page it puts back.</summary>
+        void ShowRestoreName()
+        {
+            string title = Selected?.Title;
+            restore.Content = title == null ? "Restore Defaults" : "Restore " + title + " Defaults";
+            confirmation.Text = "";
+            Avalonia.Automation.AutomationProperties.SetName(restore, (string)restore.Content);
+            ToolTip.SetTip(restore, "Puts the settings on this page back to their defaults");
+        }
+
         public IReadOnlyList<PrefsPage> Pages => pages;
 
         public PrefsModel Model => model;
@@ -96,7 +127,35 @@ namespace ReBuzz.Studio.Shell.Preferences
         public Button RestoreButton => restore;
 
         /// <summary>The line under the pages naming the settings that wait for a restart; empty when none does.</summary>
-        public string RestartText => restartNote.IsVisible ? restartNote.Text : "";
+        public string RestartText => restartBar.IsVisible ? restartNote.Text : "";
+
+        public Button RestartNowButton => restartNow;
+        public Button RestartLaterButton => restartLater;
+        public Border RestartBar => restartBar;
+
+        /// <summary>What the footer says about the last Restore Defaults (empty when none, or once a setting changed).</summary>
+        public string ConfirmationText => confirmation.Text ?? "";
+
+        /// <summary>Quits (asking about unsaved work as Quit does) and starts the app again once it has quit.</summary>
+        void RestartNow()
+        {
+            if (Avalonia.Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop) return;
+            string exe = Environment.ProcessPath;
+            if (exe == null) return;
+            var args = Environment.GetCommandLineArgs().Skip(1).ToList();
+            void Relaunch(object s, Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeExitEventArgs e)
+            {
+                try
+                {
+                    var info = new ProcessStartInfo(exe) { UseShellExecute = false };
+                    foreach (var a in args) info.ArgumentList.Add(a);
+                    Process.Start(info);
+                }
+                catch (Exception) { /* the app is quitting: nothing left to tell */ }
+            }
+            desktop.Exit += Relaunch;
+            if (!desktop.TryShutdown()) desktop.Exit -= Relaunch;       // Cancel at "Save changes?": stay, and don't start a second copy later
+        }
 
         /// <summary>
         /// Puts the page shown back to its defaults (the engine flags and the safety settings ask first): its sections through the same reset the
@@ -114,7 +173,12 @@ namespace ReBuzz.Studio.Shell.Preferences
             if (model != null) foreach (var section in page.Sections) model.Restore(section);
             page.RestoreOwn();
             page.RefreshSettings();
+            confirmation.Text = page.Title + " is back to its defaults.";
+            restoring = true;       // the changes the reset made are posted: they don't clear this line
+            Dispatcher.UIThread.Post(() => restoring = false, DispatcherPriority.Background);
         }
+
+        bool restoring;
 
         void OnSettingChanged(SettingChange change)
         {
@@ -125,11 +189,12 @@ namespace ReBuzz.Studio.Shell.Preferences
                 {
                     if (!restartFrom.TryGetValue(change.Key, out string first)) restartFrom[change.Key] = first = change.From;
                     if (string.Equals(first, change.To, StringComparison.OrdinalIgnoreCase)) restartFrom.Remove(change.Key);
-                    var keys = restartFrom.Keys.Select(k => k.Substring(k.IndexOf('.') + 1)).Select(PrefsPage.Pretty).ToList();
-                    restartNote.IsVisible = keys.Count > 0;
+                    var keys = restartFrom.Keys.Select(k => model?.Entry(k) is { } entry ? PrefsModel.Label(entry) : PrefsPage.Pretty(k.Substring(k.IndexOf('.') + 1))).ToList();
+                    restartBar.IsVisible = keys.Count > 0;
                     restartNote.Text = "Restart " + Product.Name + " for these to take effect: " + string.Join(", ", keys) + ".";
-                    restartNote.Foreground = PrefsPage.Problem;
+                    restartBar.Background = Design.StudioTokens.SurfacePanelBrush;
                 }
+                if (!restoring) confirmation.Text = "";
                 // What the agent changed shows at once; the window's own change is already on its page.
                 if (change.Source != SettingsService.ManualSource) foreach (var p in pages) p.RefreshSettings();
             });
@@ -165,6 +230,7 @@ namespace ReBuzz.Studio.Shell.Preferences
             {
                 filling = false;
             }
+            ShowRestoreName();
             var page = Selected;
             if (page == null) return;
             page.LeaveOutSlowState = true;

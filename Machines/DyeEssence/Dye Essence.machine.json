@@ -257,7 +257,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Fine tune",
    "how": "Detunes slot A by up to 100 cents either way.",
    "sound": "A few cents against another slot sounds wider and chorused; larger amounts sound out of tune."
@@ -316,7 +316,7 @@
    "a": 0.0,
    "b": 100.0,
    "exponent": 2.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "The outermost unison voices sit this far either side of the note",
    "how": "Sets how far apart the outermost unison voices of slot A are, from 0 to 100 cents either side of the note.",
    "sound": "Small amounts give a gentle shimmer, large amounts a thick, wide and clearly out-of-tune stack; it has no effect with one voice."
@@ -587,7 +587,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Fine tune",
    "how": "Detunes slot B by up to 100 cents either way.",
    "sound": "A few cents against another slot sounds wider and chorused; larger amounts sound out of tune."
@@ -646,7 +646,7 @@
    "a": 0.0,
    "b": 100.0,
    "exponent": 2.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "The outermost unison voices sit this far either side of the note",
    "how": "Sets how far apart the outermost unison voices of slot B are, from 0 to 100 cents either side of the note.",
    "sound": "Small amounts give a gentle shimmer, large amounts a thick, wide and clearly out-of-tune stack; it has no effect with one voice."
@@ -917,7 +917,7 @@
    "kind": "linear",
    "a": -100.0,
    "b": 100.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Fine tune",
    "how": "Detunes slot C by up to 100 cents either way.",
    "sound": "A few cents against another slot sounds wider and chorused; larger amounts sound out of tune."
@@ -976,7 +976,7 @@
    "a": 0.0,
    "b": 100.0,
    "exponent": 2.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "The outermost unison voices sit this far either side of the note",
    "how": "Sets how far apart the outermost unison voices of slot C are, from 0 to 100 cents either side of the note.",
    "sound": "Small amounts give a gentle shimmer, large amounts a thick, wide and clearly out-of-tune stack; it has no effect with one voice."
@@ -4193,7 +4193,8 @@
    "default": 60,
    "kind": "int",
    "a": 0.0,
-   "description": "The note the sample sounds at its own pitch (MIDI note, 60 = C4)",
+   "unit": "note",
+   "description": "The note the sample sounds at its own pitch (MIDI note, 60 is middle C)",
    "how": "Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).",
    "sound": "Setting it right makes the keyboard play in tune; moving it transposes the whole sample."
   },
@@ -4350,7 +4351,7 @@
    "a": 0.0,
    "b": 1200.0,
    "exponent": 2.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Granular engine: how far each grain's pitch may wander from the note",
    "how": "Sets how far each grain's pitch may wander from the note, from 0 to 1200 cents.",
    "sound": "A little adds shimmer and width; a lot gives a detuned, chaotic, glittering cloud."
@@ -4434,7 +4435,8 @@
    "default": 60,
    "kind": "int",
    "a": 0.0,
-   "description": "The note the sample sounds at its own pitch (MIDI note, 60 = C4)",
+   "unit": "note",
+   "description": "The note the sample sounds at its own pitch (MIDI note, 60 is middle C)",
    "how": "Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).",
    "sound": "Setting it right makes the keyboard play in tune; moving it transposes the whole sample."
   },
@@ -4591,7 +4593,7 @@
    "a": 0.0,
    "b": 1200.0,
    "exponent": 2.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Granular engine: how far each grain's pitch may wander from the note",
    "how": "Sets how far each grain's pitch may wander from the note, from 0 to 1200 cents.",
    "sound": "A little adds shimmer and width; a lot gives a detuned, chaotic, glittering cloud."
@@ -4675,7 +4677,8 @@
    "default": 60,
    "kind": "int",
    "a": 0.0,
-   "description": "The note the sample sounds at its own pitch (MIDI note, 60 = C4)",
+   "unit": "note",
+   "description": "The note the sample sounds at its own pitch (MIDI note, 60 is middle C)",
    "how": "Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).",
    "sound": "Setting it right makes the keyboard play in tune; moving it transposes the whole sample."
   },
@@ -4832,7 +4835,7 @@
    "a": 0.0,
    "b": 1200.0,
    "exponent": 2.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Granular engine: how far each grain's pitch may wander from the note",
    "how": "Sets how far each grain's pitch may wander from the note, from 0 to 1200 cents.",
    "sound": "A little adds shimmer and width; a lot gives a detuned, chaotic, glittering cloud."

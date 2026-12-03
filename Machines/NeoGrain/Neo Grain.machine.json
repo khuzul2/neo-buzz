@@ -190,7 +190,7 @@
    "kind": "linear",
    "a": 0.0,
    "b": 1200.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Random detune of each grain, plus or minus this many cents",
    "how": "Sets how far each grain's pitch is scattered around the note, from 0 to 1200 cents.",
    "sound": "A little thickens the cloud like a chorus; a lot turns it into a swarm of different pitches."

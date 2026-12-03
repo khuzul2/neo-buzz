@@ -8,6 +8,8 @@ using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using ReBuzz.Studio.Shell.Design;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -627,26 +629,262 @@ namespace ReBuzz.Studio.Tests
         public void TheToolbarsNumberBoxesShowTheirLargestValueWhole()
         {
             // Fork (ui-gallery.md, bug 6): Beats was a fixed 96-point box whose spinner left room for one digit and a half,
-            // so a 32-beat clip showed "3:" (mac-053). Each box is as wide as its largest value in its own font.
+            // so a 32-beat clip showed "3:" (mac-053). UX20 (PA-2): the toolbar's boxes are the studio's number field; each is as
+            // wide as its largest value in its own font.
             var s = Open("PE Boxes");
             try
             {
                 s.Window.UpdateLayout();
-                var boxes = s.EditorView.GetVisualDescendants().OfType<NumericUpDown>().Where(b => b.IsEffectivelyVisible).ToList();      // the keyboard mapping's are hidden
+                var boxes = s.EditorView.GetVisualDescendants().OfType<ReBuzz.Studio.Shell.Design.StudioNumberField>().Where(b => b.IsEffectivelyVisible).ToList();      // the keyboard mapping's are hidden
                 Assert.That(boxes.Select(b => ToolTip.GetTip(b) as string), Does.Contain("Beats").And.Contain("Tracks"));
+                Assert.That(s.EditorView.GetVisualDescendants().OfType<NumericUpDown>(), Is.Empty, "no stock spinners in the tracker");
                 foreach (var box in boxes)
                 {
-                    var presenter = box.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.TextPresenter>().First();
-                    var typeface = new Avalonia.Media.Typeface(presenter.FontFamily, presenter.FontStyle, presenter.FontWeight);
-                    string largest = ((int)box.Maximum).ToString();
-                    double needed = new Avalonia.Media.TextFormatting.TextLayout(largest, typeface, presenter.FontSize, null).WidthIncludingTrailingWhitespace;
-                    Assert.That(presenter.Bounds.Width, Is.GreaterThanOrEqualTo(needed),
-                        $"{ToolTip.GetTip(box)}: room for \"{largest}\" ({needed:F1} pt) in its text ({presenter.Bounds.Width:F1} pt)");
+                    Assert.That(box.Box.Bounds.Width, Is.GreaterThanOrEqualTo(box.TextWidthNeeded),
+                        $"{ToolTip.GetTip(box)}: room for \"{box.Maximum}\" ({box.TextWidthNeeded:F1} pt) in its text ({box.Box.Bounds.Width:F1} pt)");
                 }
                 var beats = boxes.First(b => ToolTip.GetTip(b) as string == "Beats");
-                beats.Value = 32;               // a 32-beat clip, as the gallery's Arp
+                beats.BeginEdit();
+                beats.Box.Text = "32";           // a 32-beat clip, as the gallery's Arp
+                beats.Commit();
                 Pump();
+                Assert.That(((dynamic)s.EditorView).Editor.SelectedMachine.SelectedClip.BeatCount, Is.EqualTo(32), "typing it changes the clip");
                 Studio.Screenshot(s.Window, "clip-editor-beats-32");
+            }
+            finally
+            {
+                Close(s);
+            }
+        }
+
+        /// <summary>The controls of the tracker's toolbar that are shown: buttons, toggles, boxes and combos above the grid.</summary>
+        static System.Collections.Generic.List<Control> ToolbarControls(Setup s)
+        {
+            var grid = (Control)Grid(s);
+            return s.EditorView.GetVisualDescendants().OfType<Control>()
+                .Where(c => c.IsEffectivelyVisible && c.Bounds.Height > 0
+                            && ((c is Button && c is not RepeatButton) || c is ComboBox || c is CheckBox || c is ReBuzz.Studio.Shell.Design.StudioNumberField || c is Slider)
+                            && !grid.IsVisualAncestorOf(c) && c.GetVisualAncestors().OfType<ComboBox>().FirstOrDefault() == null && c.GetVisualAncestors().OfType<ReBuzz.Studio.Shell.Design.StudioNumberField>().FirstOrDefault() == null
+                            && c.GetVisualAncestors().OfType<Button>().FirstOrDefault() == null && c.GetVisualAncestors().OfType<Slider>().FirstOrDefault() == null)
+                .ToList();
+        }
+
+        /// <summary>How many rows the toolbar's controls make (their vertical centres more than 12 points apart), and where they are.</summary>
+        static int RowsOf(Setup s, out string what)
+        {
+            var controls = ToolbarControls(s);
+            var tops = controls.Select(c => c.TranslatePoint(new Point(0, c.Bounds.Height / 2), s.Window)!.Value.Y).OrderBy(y => y).ToList();
+            var rows = new System.Collections.Generic.List<double>();
+            foreach (var y in tops) if (rows.Count == 0 || y - rows[^1] > 12) rows.Add(y);
+            what = "rows at y " + string.Join(", ", rows.Select(r => r.ToString("F0"))) + ": " + string.Join("; ", controls.Select(c =>
+                $"{c.GetType().Name} {(c as ContentControl)?.Content} {c.TranslatePoint(new Point(0, 0), s.Window)!.Value.X:F0},{c.TranslatePoint(new Point(0, 0), s.Window)!.Value.Y:F0} {c.Bounds.Width:F0}x{c.Bounds.Height:F0}"));
+            return rows.Count;
+        }
+
+        [AvaloniaTest]
+        public void TheTrackerToolbarIsTwoRowsOfNamedStandardControls()
+        {
+            // UX20 (PA-4, A-047): at most two rows, in a window the size of the tests', with the keyboard mapping shown too; buttons that say
+            // what they do (not C, K, + and -); the same combo for the base octave as for the others.
+            var s = Open("PE Toolbar");
+            try
+            {
+                s.Window.UpdateLayout();
+                var texts = ToolbarControls(s).OfType<Button>().Select(b => b.Content as string).ToList();
+                Assert.That(texts, Does.Contain("New").And.Contain("Clone").And.Contain("Delete").And.Contain("Keyboard"));
+                Assert.That(texts, Has.None.EqualTo("C").And.None.EqualTo("K").And.None.EqualTo("+").And.None.EqualTo("-").And.None.EqualTo("−"), "no one-letter buttons");
+                Assert.That(s.EditorView.GetVisualDescendants().OfType<NumericUpDown>(), Is.Empty);
+
+                Assert.That(RowsOf(s, out var what), Is.LessThanOrEqualTo(2), "two rows at 1280 points: " + what);
+                s.Window.Width = 1600;          // the keyboard mapping's controls make the second row about 1200 points wide
+                ((dynamic)s.EditorView).Editor.IsKeyboardMappingVisible = true;
+                Pump(); Pump();
+                s.Window.UpdateLayout();
+                var controls = ToolbarControls(s);
+                Assert.That(controls.Count, Is.GreaterThan(15), "the mapping's controls are there too");
+                Assert.That(RowsOf(s, out what), Is.LessThanOrEqualTo(2), "two rows at 1600 points with the mapping: " + what);
+                var octave = controls.OfType<ComboBox>().First(c => c.ItemCount == 10);
+                var wave = controls.OfType<ComboBox>().First(c => c.Width == 140);
+                Assert.That(octave.Height, Is.EqualTo(wave.Height), "Base Octave is a combo like the wave's");
+                Studio.Screenshot(s.Window, "clip-editor-toolbar-ux20");
+            }
+            finally
+            {
+                Close(s);
+            }
+        }
+
+        [AvaloniaTest]
+        public void MiddleCIsNamedAsThePreferenceSaysInTheBaseOctaveAndTheCells()
+        {
+            // UX15's one note naming, in the tracker: MIDI 60 (Buzz octave 5) is octave 5 in Buzz's naming, 3 in C3 naming and 4 in
+            // scientific naming, in the base octave list; its cell keeps three characters in each ("C-5", "C-3", "C-4").
+            var s = Open("PE Naming");
+            var was = NoteNames.Naming;
+            try
+            {
+                dynamic view = s.EditorView;
+                foreach (var (naming, octave, cell) in new[] { (NoteNaming.Buzz, "5", "C-5"), (NoteNaming.C3, "3", "C-3"), (NoteNaming.Scientific, "4", "C-4") })
+                {
+                    NoteNames.Naming = naming;
+                    Pump(); Pump();
+                    var texts = ((System.Collections.Generic.IEnumerable<string>)view.OctaveTexts).ToList();
+                    Assert.That(texts[5], Is.EqualTo(octave), naming + ": the base octave of MIDI 60");
+                    string name = NoteNames.TryTracker(BuzzNote.FromMIDINote(60), naming);
+                    Assert.That(name, Is.EqualTo(cell), naming + ": its cell");
+                    Assert.That(name.Length, Is.EqualTo(3), "three characters in every naming");
+                    Assert.That(NoteNames.Name(60, naming), Does.StartWith("C").And.EndWith(octave));
+                }
+            }
+            finally
+            {
+                NoteNames.Naming = was;
+                Close(s);
+            }
+        }
+
+        [AvaloniaTest]
+        public void AtTheDefaultDetailHeightEightRowsShow()
+        {
+            // UX20 (A-047): the docked tracker showed 3.5 rows at the panel's default height (the toolbar was three rows and a blank band).
+            var s = Open("PE Docked");
+            try
+            {
+                s.Window.Detail.Show(false);
+                s.Window.Height = 800;
+                Pump(); Pump();
+                s.Window.UpdateLayout();
+                Assert.That(s.Window.Detail.IsMaximised, Is.False, "docked");
+                Assert.That(s.Window.Detail.PanelHeight, Is.EqualTo(ReBuzz.Studio.Views.Detail.DetailPanel.DefaultHeight), "at the default height");
+                dynamic grid = Grid(s);
+                Assert.That((double)grid.RowsInView, Is.GreaterThanOrEqualTo(8.0), "rows in view: " + (double)grid.RowsInView + ", the view is " + (double)grid.ViewHeight + " points");
+                Assert.That((bool)grid.ClipFits, Is.False, "the 16 rows are more than the view shows");
+                Assert.That((double)grid.Pad, Is.EqualTo(0.0), "a view this short isn't centred: no blank band above row 0");
+                Assert.That((double)grid.ScrollY, Is.EqualTo(0.0), "row 0 is at the top");
+                Studio.Screenshot(s.Window, "clip-editor-docked-ux20");
+            }
+            finally
+            {
+                Close(s);
+            }
+        }
+
+        [AvaloniaTest]
+        public void TheTrackerHelpIsOnTheHouseStyleAndNamesKeysAsTheHostDoes()
+        {
+            // UX20 (A-012): token surfaces (no white sheet), the platform's key text, no row only a numeric keypad can type on a Mac,
+            // "Arrangement" for the view Return goes to.
+            var s = Open("PE Help");
+            try
+            {
+                dynamic view = s.EditorView;
+                var rows = ((System.Collections.Generic.IReadOnlyList<string[]>)view.HelpTable).ToList();
+                bool mac = OperatingSystem.IsMacOS();
+                Assert.That(rows.Any(r => r[1] == "Switch to Arrangement"), "Arrangement, not the sequence editor");
+                Assert.That(rows.Any(r => r[1].Contains("sequence editor")), Is.False);
+                if (mac)
+                {
+                    Assert.That(rows.Any(r => r[0].Contains("numpad")), Is.False, "no numpad-only row on a Mac");
+                    Assert.That(rows.Single(r => r[1] == "Undo/Redo")[0], Is.EqualTo("⌘Z or ⌘Y"));
+                    Assert.That(rows.Single(r => r[1] == "Select keyboard base octave")[0], Is.EqualTo("⌥B"));
+                }
+                else
+                {
+                    Assert.That(rows.Single(r => r[1] == "Undo/Redo")[0], Is.EqualTo("Ctrl+Z or Ctrl+Y"));
+                    Assert.That(rows.Any(r => r[0].Contains("numpad")), "a PC keeps the keypad's rows");
+                }
+                // the same rows as a table for each platform, from the editor's own table
+                var type = ((object)view).GetType();
+                var help = type.GetMethod("HelpRows", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!;
+                var host = BuzzGUI.Common.ClipEditorHost.Provider;
+                var onMac = ((System.Collections.Generic.IEnumerable<string[]>)help.Invoke(null, new object[] { true, host })!).ToList();
+                Assert.That(onMac.Any(r => r[0].Contains("numpad")), Is.False, "no numpad-only row on a Mac");
+                Assert.That(onMac.Single(r => r[1] == "Select keyboard base octave")[0], Is.EqualTo(host.KeyText("Alt+B")));
+                Assert.That(onMac.Single(r => r[1] == "Create clip")[0], Is.EqualTo(host.KeyText("Cmd+Return")));
+                Assert.That(onMac.Single(r => r[1] == "Beat subdivision")[0], Does.StartWith("⌘"), "keys without a table entry are written with the Mac's glyphs");
+
+                view.Editor.IsHelpVisible = true;
+                Pump(); Pump();
+                var panel = ((Control)view).GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Keyboard Commands");
+                var surface = panel.GetVisualAncestors().OfType<Border>().First(b => b.Width == 360);
+                var back = ((Avalonia.Media.ISolidColorBrush)surface.Background!).Color;
+                Assert.That(back, Is.Not.EqualTo(Avalonia.Media.Colors.White), "not a white sheet");
+                var text = panel.GetVisualAncestors().OfType<Border>().First(b => b.Width == 360).GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Undo/Redo");
+                Assert.That(StudioTokens.Contrast(((Avalonia.Media.ISolidColorBrush)text.Foreground!).Color, back), Is.GreaterThanOrEqualTo(4.5));
+                Studio.Screenshot(s.Window, "clip-editor-help-ux20");
+            }
+            finally
+            {
+                Close(s);
+            }
+        }
+
+        [AvaloniaTest]
+        public void TheTrackersColoursAreTokensAndLegibleInBothThemes()
+        {
+            // UX20 (A-048): pitch colours 4.5:1 on the grid (with its beat shades), empty-cell dots 3:1, in both themes; the
+            // surfaces are the token ramp's.
+            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("WDE.ModernPatternEditor.AvaloniaView.ClipTheme", false)).FirstOrDefault(t => t != null);
+            if (type == null) Assert.Ignore("the clip editor's view isn't loaded in this run");
+            var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            Avalonia.Media.Color Of(string name) => ((Avalonia.Media.ISolidColorBrush)type.GetField(name, flags)!.GetValue(null)!).Color;
+            Avalonia.Media.Color Over(Avalonia.Media.Color back, Avalonia.Media.Color front) => Avalonia.Media.Color.FromRgb(
+                (byte)Math.Round(back.R * (1 - front.A / 255.0) + front.R * front.A / 255.0),
+                (byte)Math.Round(back.G * (1 - front.A / 255.0) + front.G * front.A / 255.0),
+                (byte)Math.Round(back.B * (1 - front.A / 255.0) + front.B * front.A / 255.0));
+            bool was = NeoBuzz.Editor.Tokens.IsLight;
+            try
+            {
+                foreach (bool light in new[] { false, true })
+                {
+                    NeoBuzz.Editor.Tokens.SetLight(light);
+                    StudioLook.Light = light;
+                    string theme = light ? "light" : "dark";
+                    var grid = Of("ElementBackground");
+                    var grounds = new[] { grid, Over(grid, Of("Beat")), Over(grid, Of("BeatDark")) };
+                    Assert.That(grid, Is.EqualTo(StudioTokens.SurfacePanel), theme + ": the grid is the panel surface");
+                    Assert.That(Of("Background"), Is.EqualTo(StudioTokens.SurfaceView), theme + ": the editor is the view surface");
+                    Assert.That(Of("Text"), Is.EqualTo(StudioTokens.TextPrimary), theme);
+                    var notes = (Avalonia.Media.IBrush[])type.GetField("NoteBrushes", flags)!.GetValue(null)!;
+                    for (int i = 0; i < notes.Length; i++)
+                        foreach (var ground in grounds)
+                            Assert.That(StudioTokens.Contrast(((Avalonia.Media.ISolidColorBrush)notes[i]).Color, ground), Is.GreaterThanOrEqualTo(4.5), $"{theme}: pitch colour {i} on the grid");
+                    foreach (var ground in grounds)
+                    {
+                        Assert.That(StudioTokens.Contrast(Of("NoValue"), ground), Is.GreaterThanOrEqualTo(3.0), theme + ": the empty cells' dots");
+                        Assert.That(StudioTokens.Contrast(Of("Text"), ground), Is.GreaterThanOrEqualTo(4.5), theme + ": values");
+                        Assert.That(StudioTokens.Contrast(Of("RowNumber"), ground), Is.GreaterThanOrEqualTo(4.5), theme + ": row numbers");
+                        Assert.That(StudioTokens.Contrast(Of("BeatRule"), ground), Is.GreaterThanOrEqualTo(3.0), theme + ": beat rules");
+                    }
+                    Assert.That(StudioTokens.Contrast(Of("ColumnLabel"), Of("ElementBackground")), Is.GreaterThanOrEqualTo(4.5), theme + ": header text");
+                    Assert.That(StudioTokens.Contrast(Of("StatusText"), Of("ToolbarBackground")), Is.GreaterThanOrEqualTo(4.5), theme + ": status text");
+                }
+            }
+            finally
+            {
+                NeoBuzz.Editor.Tokens.SetLight(was);
+                StudioLook.Light = was;
+            }
+        }
+
+        [AvaloniaTest]
+        public void AClipThatFitsStartsAtTheTopWithNoBlankBandAndTracksCountFromOne()
+        {
+            // UX20 (A-047, PA-4): with Centre on, a clip whose rows all fit has nothing to scroll: row 0 is at the top of the grid.
+            var s = Open("PE Fits");
+            try
+            {
+                dynamic grid = Grid(s);
+                Assert.That(s.EditorView.GetVisualDescendants().OfType<ToggleButton>().First(t => t.Content as string == "Center").IsChecked, Is.True, "Center is on (the setting)");
+                Assert.That((bool)grid.ClipFits, Is.True, "four beats fit the window's grid");
+                Assert.That((double)grid.Pad, Is.EqualTo(0.0), "no blank band above or below the rows");
+                Assert.That((double)grid.ScrollY, Is.EqualTo(0.0));
+                var gridType = ((object)grid).GetType();
+                var one = gridType.Assembly.GetTypes().Select(t => t.GetMethod("OneBased", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)).First(m => m != null);
+                Assert.That(one.Invoke(null, new object[] { "Poly\nTrack 0" }), Is.EqualTo("Poly\nTrack 1"));
+                Assert.That(one.Invoke(null, new object[] { "Poly\nTrack 11" }), Is.EqualTo("Poly\nTrack 12"));
+                Assert.That(one.Invoke(null, new object[] { "Notes\nVoice 1" }), Is.EqualTo("Notes\nVoice 1"));
+                Assert.That(one.Invoke(null, new object[] { null }), Is.EqualTo(""));
             }
             finally
             {

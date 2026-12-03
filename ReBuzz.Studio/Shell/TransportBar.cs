@@ -7,6 +7,7 @@
 // bar.beat.tick and as minutes and seconds, and the master meter. The Session View has no transport of its own any more.
 
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -22,8 +23,58 @@ namespace ReBuzz.Studio.Shell
 {
     internal sealed class TransportBar : Border
     {
-        /// <summary>A horizontal group that wraps as one.</summary>
+        /// <summary>A horizontal group that goes as one.</summary>
         sealed class Group : StackPanel { }
+
+        /// <summary>
+        /// UX23 (A-017): the top bar is always one row. Its children sit left to right in order; the last one (the MIDI focus bar) takes the room that
+        /// is left and collapses into its "⋯" menu (Keys, Lock, the machine) when that is little; when even that is not enough, the minutes and seconds
+        /// go too. The master meter is never dropped. Nothing wraps.
+        /// </summary>
+        internal sealed class OneRow : WrapPanel     // a WrapPanel in type only (code and tests that read the bar's row); it lays itself out and never wraps
+        {
+            internal Avalonia.Controls.Control Flex;
+            /// <summary>What goes, in this order, when the MIDI group is down to its "⋯" and there is still not enough room.</summary>
+            internal readonly System.Collections.Generic.List<Avalonia.Controls.Control> Droppable = new();
+            readonly System.Collections.Generic.HashSet<Avalonia.Controls.Control> dropped = new();
+
+            /// <summary>How many of the droppable parts are gone now (tests).</summary>
+            internal int DroppedCount => dropped.Count;
+
+            static double W(Avalonia.Controls.Control c) => c != null && c.IsVisible ? c.DesiredSize.Width : 0;
+
+            const double MidiCollapsed = Tools.MidiFocusBar.CollapsedWidth + 8;
+
+            protected override Size MeasureOverride(Size available)
+            {
+                foreach (var c in Children) if (c != Flex) c.Measure(Size.Infinity);
+                dropped.Clear();
+                double fixedWidth = Children.Where(c => c != Flex).Sum(W);
+                if (Flex != null && Flex.IsVisible)
+                    foreach (var c in Droppable)
+                    {
+                        if (fixedWidth + MidiCollapsed <= available.Width) break;
+                        dropped.Add(c);
+                        fixedWidth -= W(c);
+                    }
+                Flex?.Measure(new Size(Math.Max(0, available.Width - fixedWidth), available.Height));
+                double height = Children.Where(c => c.IsVisible && !dropped.Contains(c)).Select(c => c.DesiredSize.Height).DefaultIfEmpty(0).Max();
+                return new Size(fixedWidth + W(Flex), height);
+            }
+
+            protected override Size ArrangeOverride(Size finalSize)
+            {
+                double x = 0;
+                foreach (var c in Children)
+                {
+                    if (!c.IsVisible || dropped.Contains(c)) { c.Arrange(new Rect(-100000, 0, c.DesiredSize.Width, c.DesiredSize.Height)); continue; }     // out of sight (clipped): a zero rectangle would not keep a control with a MinWidth from drawing
+                    double w = c.DesiredSize.Width, h = c.DesiredSize.Height;
+                    c.Arrange(new Rect(x, (finalSize.Height - h) / 2, w, h));
+                    x += w;
+                }
+                return finalSize;
+            }
+        }
 
         readonly StudioHost host;
         readonly Button start = new Button { Content = "⏮" };
@@ -37,13 +88,17 @@ namespace ReBuzz.Studio.Shell
         readonly ComboBox signature = new ComboBox { Width = 76, VerticalAlignment = VerticalAlignment.Center };
         readonly TextBlock position = new TextBlock { FontFamily = new FontFamily("monospace"), FontSize = StudioTokens.FontTitle, VerticalAlignment = VerticalAlignment.Center, MinWidth = 84 };
         readonly TextBlock minutes = new TextBlock { FontFamily = new FontFamily("monospace"), FontSize = StudioTokens.FontTitle, VerticalAlignment = VerticalAlignment.Center, MinWidth = 52, Foreground = StudioTokens.TextSecondaryBrush };
+        /// <summary>The transport buttons' height: the map badge's 12 pt, its margin and the glyph.</summary>
+        internal const double BadgeClearHeight = 38;
+        /// <summary>Under this width the meter's bars are narrower.</summary>
+        internal const double CompactBelow = 1200;
         readonly MasterMeter meter;
         bool updating;
 
         public TransportBar(StudioHost host)
         {
             this.host = host;
-            meter = new MasterMeter(() => host.Core) { Margin = new Thickness(0, 2, 0, 2), VerticalAlignment = VerticalAlignment.Center };
+            meter = new MasterMeter(() => host.Core) { Margin = new Thickness(0, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center };
             Padding = new Thickness(8, 4);
             for (int i = 1; i <= 12; i++) signature.Items.Add($"{i}/4");
             Avalonia.Automation.AutomationProperties.SetName(signature, "Time signature");
@@ -55,6 +110,13 @@ namespace ReBuzz.Studio.Shell
                 b.Classes.Add("large");
                 b.Classes.Add("instant");
                 Avalonia.Automation.AutomationProperties.SetName(b, name);
+            }
+            // UX23 (A-024): in map mode a mapped button wears its badge ("N36") on its lower edge. The mappable four are tall enough, and carry their glyph a little
+            // high, so the badge sits under the glyph instead of over it (the glyph keeps its size).
+            foreach (ContentControl b in new ContentControl[] { start, play, stop, record, loop, metronome, tap })
+            {
+                b.MinHeight = BadgeClearHeight;
+                b.VerticalContentAlignment = VerticalAlignment.Top;      // the style's padding stays; the glyph sits in the upper part and the badge has the lower
             }
             Avalonia.Automation.AutomationProperties.SetName(minutes, "Minutes and seconds");
             ToolTip.SetTip(signature, "Time signature: beats in a bar (the bar lines of the Session View's grid and the transport's clock; the Tracker counts ticks per beat).");
@@ -101,19 +163,31 @@ namespace ReBuzz.Studio.Shell
                 foreach (var item in items) g.Children.Add(item);
                 return g;
             }
-            var left = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var left = new OneRow { ClipToBounds = true, VerticalAlignment = VerticalAlignment.Center };
             left.Children.Add(Pack(new Thickness(0, 2, 16, 2), start, play, stop, record, loop));
-            left.Children.Add(Pack(new Thickness(0, 2, 16, 2), metronome, signature, bpm,
-                new TextBlock { Text = "BPM", VerticalAlignment = VerticalAlignment.Center, Foreground = StudioTokens.TextSecondaryBrush }, tap));
-            left.Children.Add(Pack(new Thickness(0, 2, 16, 2), position, minutes));
+            left.Children.Add(Pack(new Thickness(0, 2, 6, 2), metronome, signature, bpm));
+            var bpmCaption = new TextBlock { Text = "BPM", VerticalAlignment = VerticalAlignment.Center, Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(0, 0, 6, 0) };
+            left.Children.Add(bpmCaption);
+            left.Children.Add(Pack(new Thickness(0, 2, 16, 2), tap));
+            left.Children.Add(Pack(new Thickness(0, 2, 8, 2), position));
+            left.Children.Add(Pack(new Thickness(0, 2, 16, 2), minutes));
+            // UX23: with little room the minutes and seconds go first, then the "BPM" caption (the field is the tempo); the bars of the meter narrow, and never go.
+            left.Droppable.Add(left.Children[^1]);
+            left.Droppable.Add(bpmCaption);
+            SizeChanged += (s, e) => meter.Compact = e.NewSize.Width < CompactBelow;
             // Fork (MM1): "◀ Lead ▶", the track the controllers' knobs and keys drive; the main window puts it in the view strip's row (MM1b).
             Tracks = new TrackSelector(() => Core);
             left.Children.Add(meter);
             // Fork (ux-overhaul.md P6b): ReBuzz.exe's MIDI-focus functions, last, so they wrap first.
             MidiFocus = new Tools.MidiFocusBar(() => Core);
             left.Children.Add(MidiFocus);
+            left.Flex = MidiFocus;
+            Row = left;
             Child = left;
         }
+
+        /// <summary>The one row of the bar (tests).</summary>
+        internal OneRow Row { get; }
 
         /// <summary>The selected track and the controllers that follow it (MM1); the main window docks it at the right of the view strip.</summary>
         internal TrackSelector Tracks { get; }

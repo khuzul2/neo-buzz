@@ -79,7 +79,7 @@ namespace ReBuzz.Agent.Guides
                 Description = "Masters to a platform's loudness and true-peak target, or to a reference, with corrective EQ, glue compression, saturation and a limiter, measuring after every change. Includes the mastering guide.",
                 Arguments = new[]
                 {
-                    new PromptArgument { Name = "target", Description = "The target platform: streaming (default), club, broadcast (EBU R128), broadcast-us (ATSC A/85), apple, cd, podcast, or a level such as \"-12 LUFS\"" },
+                    new PromptArgument { Name = "target", Description = "The target platform: streaming (default), club, broadcast (EBU R128), broadcast-us (ATSC A/85), sound-check, cd, podcast, or a level such as \"-12 LUFS\"" },
                     new PromptArgument { Name = "reference", Description = "Optional: a mastered track to match (a WAV file's full path), or a style target (target_build's name or a *.target.json)" },
                 },
                 Render = RenderMaster,
@@ -264,10 +264,10 @@ Report each change with its before and after numbers, and anything you couldn't 
             if (t.Contains("atsc") || t.Contains("us") && t.Contains("broadcast") || t.Contains("a/85")) return ("broadcast (ATSC A/85)", -24, 2, -2);
             if (t.Contains("broadcast") || t.Contains("ebu") || t.Contains("r128") || t.Contains("tv")) return ("broadcast (EBU R128)", -23, 0.5, -1);
             if (t.Contains("club") || t.Contains("dj") || t.Contains("vinyl") || t.Contains("edm")) return ("club", -8, 1, -0.5);
-            if (t.Contains("apple") || t.Contains("itunes")) return ("Apple Music (Sound Check)", -16, 1, -1);
+            if (t.Contains("sound check") || t.Contains("sound-check") || t.Contains("apple") || t.Contains("itunes")) return ("streaming with sound check", -16, 1, -1);
             if (t.Contains("podcast")) return ("podcast", -16, 1, -1);
             if (t.Contains("cd") || t.Contains("download")) return ("CD or download", -10, 1, -1);
-            return ("streaming (Spotify, YouTube, Tidal, Amazon)", -14, 1, -1);
+            return ("streaming (normal level)", -14, 1, -1);
         }
 
         static string RenderMaster(IReadOnlyDictionary<string, string> args)

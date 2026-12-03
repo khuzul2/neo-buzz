@@ -88,7 +88,7 @@ namespace NeoBuzz.Notes
                 var idle = IsBlack[p % 12] ? Palette.Background : Palette.PanelEdge;
                 g.Rect(new NeoRect(x, yIn, Math.Max(1, w - 1), h), e != null && e.IsHeld(p) ? held : idle, default, 1);
                 g.Rect(new NeoRect(x, yOut, Math.Max(1, w - 1), h), e != null && e.IsSounding(p) ? AccentColor : idle, default, 1);
-                if (p % 12 == 0 && p % 24 == 0) g.Text("C" + (p / 12 - 1), x, yOut + h + 1, 8, Palette.DimText, false, NeoAlign.Left);
+                if (p % 12 == 0 && p % 24 == 0) g.Text(NoteText.Name(p), x, yOut + h + 1, 8, Palette.DimText, false, NeoAlign.Left);
             }
         }
     }

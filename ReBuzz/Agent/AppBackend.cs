@@ -143,7 +143,7 @@ namespace ReBuzz.Agent
             void OnUi(Action change) => OnUiThread(change);
             string Flag(bool b) => b ? "True" : "False";
             yield return new SettingEntry { Key = "sync.Link", Section = "sync", Name = "Link", Kind = SettingKind.Bool, Default = "False",
-                Description = "Ableton Link: tempo and bar phase shared with other Link apps on the network (runs in the ReBuzzLink helper program). Turns MIDI clock in off.",
+                Description = "Tempo and bar position shared with other apps on the network that sync the same way, through a small helper program. Turns MIDI clock in off.",
                 Get = () => Flag(core.SessionSync?.LinkEnabled == true),
                 Set = v => OnUi(() =>
                 {
@@ -153,10 +153,10 @@ namespace ReBuzz.Agent
                     if (sync.LinkEnabled != on) throw new InvalidOperationException(sync.Problem ?? "Link didn't start.");
                 }) };
             yield return new SettingEntry { Key = "sync.LinkStartStop", Section = "sync", Name = "LinkStartStop", Kind = SettingKind.Bool, Default = "False",
-                Description = "Play and stop are shared with Link peers that have start/stop sync on. Needs Link.",
+                Description = "Play and stop are shared with the other apps, when they share them too. Needs tempo sync over the network.",
                 Get = () => Flag(core.SessionSync?.LinkStartStop == true), Set = v => OnUi(() => Sync().SetLinkStartStop(v == "True")) };
             yield return new SettingEntry { Key = "sync.MidiClockIn", Section = "sync", Name = "MidiClockIn", Kind = SettingKind.Bool, Default = "False",
-                Description = "Follow the MIDI clock coming in (any open MIDI input): tempo and beat, and Start, Continue and Stop. Turns Link off.",
+                Description = "Follow the MIDI clock coming in on any open MIDI input: tempo, beat, and Start, Continue and Stop. Turns tempo sync over the network off.",
                 Get = () => Flag(core.SessionSync?.FollowMidiClock == true), Set = v => OnUi(() => Sync().SetFollowMidiClock(v == "True")) };
             yield return new SettingEntry { Key = "sync.MidiClockOut", Section = "sync", Name = "MidiClockOut", Kind = SettingKind.Text, Default = "",
                 Description = "MIDI outputs that get the MIDI clock while the transport plays, as names separated by \"|\" (the names midi_devices lists); empty for none.",

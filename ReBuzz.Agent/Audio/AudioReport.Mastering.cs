@@ -168,11 +168,11 @@ namespace ReBuzz.Agent.Audio
             var plays = Platform.Preview(r.Integrated, r.TruePeakDb, r.SamplePeakDb);
             return new JsonObject
             {
-                ["about"] = "What each service does to this master by its integrated loudness: Spotify's published rules; the others' observed targets, turning loud masters down only",
+                ["about"] = "What each streaming target does to this master by its integrated loudness: the first three follow published rules; the others are observed targets, turning loud masters down only",
                 ["services"] = new JsonArray(plays.Select(p => (JsonNode)new JsonObject
                 {
-                    ["service"] = p.Service,
-                    ["mode"] = p.Mode.Length > 0 ? p.Mode : null,
+                    ["id"] = p.Id,
+                    ["name"] = p.Name,
                     ["target_lufs"] = p.TargetLufs,
                     ["gain_db"] = Num(p.GainDb, 1),
                     ["plays_at_lufs"] = Num(p.PlaysAtLufs, 1),
@@ -187,18 +187,18 @@ namespace ReBuzz.Agent.Audio
         {
             var plays = Platform.Preview(r.Integrated, r.TruePeakDb, r.SamplePeakDb);
             if (plays.Count == 0) yield break;
-            var normal = plays.First(p => p.Service == "Spotify" && p.Mode == "normal");
-            var loud = plays.First(p => p.Service == "Spotify" && p.Mode == "loud");
+            var normal = plays.First(p => p.Id == "streaming-normal");
+            var loud = plays.First(p => p.Id == "streaming-loud");
             if (normal.GainDb < -0.5)
-                yield return $"On Spotify (normal) it plays {F(-normal.GainDb)} dB quieter, at -14 LUFS; YouTube, TIDAL and Amazon turn it down about as much, Apple Music to -16. " +
-                             "Loudness above -14 LUFS buys nothing there and costs dynamics" + (r.TruePeakDb > -2 ? "; keep the true peak under -2 dBTP at this loudness (Spotify's advice)." : ".");
+                yield return $"On the normal streaming target it plays {F(-normal.GainDb)} dB quieter, at -14 LUFS; video streaming and the other turn-down-only targets do about as much, streaming with sound check turns it down to -16. " +
+                             "Loudness above -14 LUFS buys nothing there and costs dynamics" + (r.TruePeakDb > -2 ? "; keep the true peak under -2 dBTP at this loudness (the published advice)." : ".");
             else if (normal.GainDb > 0.5)
-                yield return $"On Spotify (normal) it is raised {F(normal.GainDb)} dB, to {F(normal.PlaysAtLufs)} LUFS" +
-                             (normal.PlaysAtLufs < -14.4 ? $": its true peak ({F(r.TruePeakDb)} dBTP) stops it short of -14 (Spotify keeps 1 dB of headroom)." : ".") +
-                             " The services that only turn down play it as it is, quieter than louder masters.";
-            else yield return "On Spotify (normal) it plays at about its own level (-14 LUFS).";
+                yield return $"On the normal streaming target it is raised {F(normal.GainDb)} dB, to {F(normal.PlaysAtLufs)} LUFS" +
+                             (normal.PlaysAtLufs < -14.4 ? $": its true peak ({F(r.TruePeakDb)} dBTP) stops it short of -14 (it keeps 1 dB of headroom)." : ".") +
+                             " The turn-down-only targets play it as it is, quieter than louder masters.";
+            else yield return "On the normal streaming target it plays at about its own level (-14 LUFS).";
             if (loud.LimitedDb > 0.5)
-                yield return $"Spotify's Loud setting (-11 LUFS) raises it {F(loud.GainDb)} dB and its limiter (from -1 dBFS) takes about {F(loud.LimitedDb)} dB off the peaks.";
+                yield return $"The loud streaming target (-11 LUFS) raises it {F(loud.GainDb)} dB and its limiter (from -1 dBFS) takes about {F(loud.LimitedDb)} dB off the peaks.";
         }
 
         // ---- Against a target: loudness and dynamics ---------------------------------------

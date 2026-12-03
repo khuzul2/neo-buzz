@@ -49,7 +49,7 @@ namespace NeoBuzz.Shift
         [ParameterDecl(Name = "Follow notes", Description = "Notes set the effect: the pitch shift in Pitch mode (note minus Root), the carrier in Ring mode", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Follow { get => Values[P.Follow]; set => Values.Set(P.Follow, value); }
 
-        [ParameterDecl(Name = "Root", Description = "The note that means no shift (MIDI note, 60 = C4)", MinValue = 0, MaxValue = 127, DefValue = 60)]
+        [ParameterDecl(Name = "Root", Description = "The note that means no shift (MIDI note, 60 is middle C)", MinValue = 0, MaxValue = 127, DefValue = 60)]
         public int Root { get => Values[P.Root]; set => Values.Set(P.Root, value); }
 
         [ParameterDecl(Name = "Low cut", Description = "High-pass on the wet path", MinValue = 0, MaxValue = 1000, DefValue = 0)]

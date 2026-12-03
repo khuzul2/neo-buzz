@@ -19,19 +19,27 @@ namespace ReBuzz.Studio.Shell.Preferences
         readonly Button choose = new Button { Content = "Choose…" };
         readonly Button install = new Button { Content = "Install models…" };
         readonly Button clear = new Button { Content = "Clear the cache" };
-        readonly TextBlock found = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = 12 };
+        readonly StackPanel found = new StackPanel { Spacing = 4 };
+        readonly TextBlock details = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = 12, Foreground = Dim, Margin = new Avalonia.Thickness(0, 4) };
+        string foundText = "";
         readonly TextBlock status = new TextBlock { Foreground = Dim, FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
 
         public StemsPage(PrefsModel model) : base(model)
         {
             Heading("Stem models");
-            Note("Separate stems… splits a clip or a file into vocals, drums, bass and other with three local models: Fast (Demucs), Balanced (Demucs fine-tuned) and " +
-                 "Best (BS-RoFormer). The models are not part of the app: the NeoBuzz Live Stem Models workflow exports them to ONNX, and Install models… takes its zip. " +
-                 "Their weights have no clear licence: use them for yourself only, and do not share them.");
+            Note("Separate stems… splits a clip or a file into vocals, drums, bass and other, on this computer, with one of three models: Fast, Balanced (slower, cleaner) " +
+                 "and Best (slowest, cleanest). The models are not part of the app: Install models… takes the zip the Stem Models workflow makes. " +
+                 "Their weights have no clear license: use them for yourself only, and do not share them.");
             Row("Models folder", folder, "Leave empty for Gear/Models/Stems of this installation (or, where that can't be written, the app's data folder).", choose);
             Row("", install);
             Heading("Installed");
             Body.Children.Add(found);
+            var showDetails = new CheckBox { Content = "Details" };
+            details.IsVisible = false;
+            showDetails.IsCheckedChanged += (_, _) => details.IsVisible = showDetails.IsChecked == true;
+            AutomationProperties.SetName(showDetails, "Show the models' details");
+            Body.Children.Add(showDetails);
+            Body.Children.Add(details);
             Heading("Results");
             Note("A separation is kept per audio and model (up to 2 GB; the oldest go first), so asking again is instant.");
             Row("", clear);
@@ -71,7 +79,8 @@ namespace ReBuzz.Studio.Shell.Preferences
         public override string Title => "Stems";
 
         internal TextBox FolderBox => folder;
-        internal TextBlock FoundText => found;
+        /// <summary>What the Installed list says, a line a model (for tests).</summary>
+        internal string FoundText => foundText;
         internal Button InstallButton => install;
 
         void Commit()
@@ -86,12 +95,32 @@ namespace ReBuzz.Studio.Shell.Preferences
             try
             {
                 folder.Text = StemModels.UserFolder;
-                var lines = Enum.GetValues(typeof(StemQuality)).Cast<StemQuality>().Select(q =>
+                found.Children.Clear();
+                var lines = new System.Collections.Generic.List<string>();
+                var detail = new System.Collections.Generic.List<string>();
+                foreach (var q in Enum.GetValues(typeof(StemQuality)).Cast<StemQuality>())
                 {
                     var m = StemModels.For(q);
-                    return m != null ? $"{StemModels.Name(q)}: {m.Title} ({m.Id})" : $"{StemModels.Name(q)}: not installed";
-                });
-                found.Text = string.Join(Environment.NewLine, lines);
+                    string line = m != null ? $"{StemModels.Name(q)} model: installed" : $"{StemModels.Name(q)} model: not installed";
+                    lines.Add(line);
+                    if (m != null) detail.Add($"{StemModels.Name(q)}: {m.Title} ({m.Id})");
+                    var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+                    row.Children.Add(new TextBlock { Text = line, VerticalAlignment = VerticalAlignment.Center });
+                    if (m == null)
+                    {
+                        var button = new Button { Content = "Install…" };
+                        AutomationProperties.SetName(button, $"Install the {StemModels.Name(q)} model");
+                        button.Click += async (_, _) =>
+                        {
+                            status.Text = await StemFlow.InstallModels();
+                            Refresh();
+                        };
+                        row.Children.Add(button);
+                    }
+                    found.Children.Add(row);
+                }
+                foundText = string.Join(Environment.NewLine, lines);
+                details.Text = detail.Count == 0 ? "No model is installed yet." : string.Join(Environment.NewLine, detail);
             }
             finally
             {

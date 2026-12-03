@@ -418,9 +418,11 @@ namespace ReBuzz.Studio.Views.Machines
 
         public LevelBar()
         {
-            Height = 6;
+            Height = 8;
             Width = 110;
             VerticalAlignment = VerticalAlignment.Center;
+            Avalonia.Automation.AutomationProperties.SetName(this, "Level");
+            ToolTip.SetTip(this, "The level on the track's wire, 0 dB at the right end and −60 dB at the left. It is a meter; the wire's volume is on its arrow");
         }
 
         public double Level
@@ -437,9 +439,12 @@ namespace ReBuzz.Studio.Views.Machines
 
         public override void Render(DrawingContext ctx)
         {
+            // UX22 (A-078): a meter that reads as one, not as a slider whose thumb is missing: a track with an outline and a tick at -6 dB.
             var r = new Rect(Bounds.Size);
-            ctx.DrawRectangle(StudioTokens.ControlTrackBrush, null, r, 3, 3);
-            if (level > 0) ctx.DrawRectangle(level > 0.9 ? StudioTokens.MeterHotBrush : StudioTokens.MeterNormalBrush, null, new Rect(0, 0, r.Width * level, r.Height), 3, 3);
+            ctx.DrawRectangle(StudioTokens.ControlTrackBrush, new Pen(StudioTokens.SurfaceBorderBrush, 1), r.Deflate(0.5), 3, 3);
+            if (level > 0) ctx.DrawRectangle(level > 0.9 ? StudioTokens.MeterHotBrush : StudioTokens.MeterNormalBrush, null, new Rect(1, 1, (r.Width - 2) * level, r.Height - 2), 2, 2);
+            double tick = Math.Round(1 + (r.Width - 2) * 54 / 60.0) + 0.5;
+            ctx.DrawLine(new Pen(StudioTokens.TextSecondaryBrush, 1), new Point(tick, 1), new Point(tick, r.Height - 1));
         }
     }
 
@@ -561,11 +566,20 @@ namespace ReBuzz.Studio.Views.Machines
             Mark(mute, head.IsMuted, muteAble);
             Mark(solo, head.IsSoloed, CanSolo(head));
             bool canArm = SessionLayout.CanArm(head) && core.SessionLayout != null;
-            Mark(arm, canArm && core.SessionLayout.IsMachineArmed(head), canArm);
-            if (canArm && core.SessionLayout.IsMachineArmed(head)) arm.Foreground = StudioTokens.RecordBrush;
+            bool armed = canArm && core.SessionLayout.IsMachineArmed(head);
+            Mark(arm, armed, canArm);
+            // UX22 (A-078): armed keeps the record colour (a red dot on a blue selection fill read as two states at once); the card is on the
+            // selected track, so it wears the selection's outline round the red.
+            if (armed)
+            {
+                arm.Background = StudioTokens.RecordBrush;
+                arm.Foreground = StudioTokens.White;
+                arm.BorderBrush = StudioTokens.AccentBrush;
+            }
+            arm.BorderThickness = new Thickness(armed ? 2 : 1);
             double level = canvas.BoxLevel(head);
             meter.Level = level;
-            db.Text = level <= 0.003 ? "−∞ dB" : Math.Round(level * 60 - 60).ToString("0", System.Globalization.CultureInfo.InvariantCulture).Replace('-', '−') + " dB";
+            db.Text = level <= 0.003 ? "silent" : Math.Round(level * 60 - 60).ToString("0", System.Globalization.CultureInfo.InvariantCulture).Replace('-', '−') + " dB";
         }
     }
 }

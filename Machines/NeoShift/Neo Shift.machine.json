@@ -254,7 +254,8 @@
    "default": 60,
    "kind": "int",
    "a": 0.0,
-   "description": "The note that means no shift (MIDI note, 60 = C4)",
+   "unit": "note",
+   "description": "The note that means no shift (MIDI note, 60 is middle C)",
    "how": "Sets the note at which Pitch mode does not shift; other notes shift by the distance from it.",
    "sound": "Play a fifth above the root and the sound moves up a fifth."
   },

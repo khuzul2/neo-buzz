@@ -242,8 +242,8 @@ namespace ReBuzz.Agent
                     "Measures a render, a probe (\"r3:Bass\") or a WAV file (a full path, e.g. a reference track), each number with a plain read: " +
                     "loudness (LUFS, range), peaks (true peak dBTP, clipping), dynamics (crest, PLR), spectrum (bands, third octaves, tilt, centroid), " +
                     "stereo (correlation, width per band, mono loss, side/mid in four bands), pitch (monophonic notes and cents), key, tempo, " +
-                    "microdynamics (LDR, the short-term punch, in four bands), tonal (the long-term curve, 1/6 octave) and platform (what Spotify, " +
-                    "Apple Music, YouTube and others do to its level). With target (a style target from target_build, a *.target.json, or a " +
+                    "microdynamics (LDR, the short-term punch, in four bands), tonal (the long-term curve, 1/6 octave) and platform (what the streaming " +
+                    "targets, normal, loud, quiet, with sound check and for video, do to its level). With target (a style target from target_build, a *.target.json, or a " +
                     "reference render or WAV), each measure also reads against it: the tonal difference, loudness, PLR, side/mid and LDR. " +
                     "Default: all; pick metrics to be quick. Optionally a part, from_seconds to to_seconds. Read-only. " +
                     "Example: analyze(source=\"r3\", metrics=[\"spectrum\", \"stereo\"]); analyze(source=\"r5\", target=\"deep house\").",

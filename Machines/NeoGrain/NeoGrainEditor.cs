@@ -30,12 +30,11 @@ namespace NeoBuzz.Grain
         double outlinedWidth, outlinedHeight;
         readonly float[] dotPos = new float[GrainEngine.MaxGrains], dotWeight = new float[GrainEngine.MaxGrains];
         readonly float[] liveOverview = new float[LiveBuffer.OverviewColumns];
-        const double DimmedOpacity = 0.38;
 
         /// <summary>A control that does not apply in the mode: dimmed and out of reach.</summary>
         static void Apply(UIElement e, bool applies)
         {
-            e.Opacity = applies ? 1 : DimmedOpacity;
+            e.Opacity = applies ? 1 : Tokens.DimmedOpacity;
             e.IsHitTestVisible = applies;
         }
 

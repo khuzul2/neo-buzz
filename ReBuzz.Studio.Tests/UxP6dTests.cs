@@ -205,7 +205,7 @@ namespace ReBuzz.Studio.Tests
             {
                 WindowsMidiTools.Exists = path => path.EndsWith("midiglass.exe");
                 var found = WindowsMidiTools.Available();
-                if (System.OperatingSystem.IsWindows()) Assert.That(found.Select(t => t.Label), Is.EqualTo(new[] { "MIDI Glass…" }));
+                if (System.OperatingSystem.IsWindows()) Assert.That(found.Select(t => t.Label), Is.EqualTo(new[] { "MIDI Monitor…" }));
                 else Assert.That(found, Is.Empty, "Windows only");
                 WindowsMidiTools.Exists = path => false;
                 Assert.That(WindowsMidiTools.Available(), Is.Empty, "not installed: no buttons");
