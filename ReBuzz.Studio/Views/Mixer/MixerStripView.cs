@@ -788,11 +788,11 @@ namespace ReBuzz.Studio.Views.Mixer
             if (Spec.Kind == StripKind.Master)
             {
                 double gain = Core.MasterVolume;
-                dbText.Text = gain <= 0 ? "-inf dB" : SessionMixer.FormatDb(BuzzGUI.Common.Decibel.FromAmplitude(gain)) + " dB";
+                dbText.Text = gain <= 0 ? SessionMixer.FormatAmpWithUnit(0) : SessionMixer.FormatDbWithUnit(BuzzGUI.Common.Decibel.FromAmplitude(gain));
                 return;
             }
             int amp = AmpNow();
-            dbText.Text = amp < 0 ? "–" : SessionMixer.FormatAmp(amp) + " dB";
+            dbText.Text = amp < 0 ? "–" : SessionMixer.FormatAmpWithUnit(amp);
         }
 
         /// <summary>Reads volume, pan, sends, the flags and the colour from the machine graph.</summary>
@@ -892,7 +892,7 @@ namespace ReBuzz.Studio.Views.Mixer
             {
                 if (top > peakMax) peakMax = top;
                 double db = peakMax <= 0 ? double.NegativeInfinity : peakMax * (SessionMixer.MeterTopDb - SessionMixer.MeterFloorDb) + SessionMixer.MeterFloorDb;
-                peakText.Text = double.IsNegativeInfinity(db) ? "peak –" : $"peak {SessionMixer.FormatDb(db)} dB";
+                peakText.Text = double.IsNegativeInfinity(db) ? "peak –" : $"peak {SessionMixer.FormatDbWithUnit(db)}";
             }
         }
     }

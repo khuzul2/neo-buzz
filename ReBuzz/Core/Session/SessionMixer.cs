@@ -59,10 +59,23 @@ namespace ReBuzz.Core.Session
 
         public static double UnityFader => FaderOf(UnityAmp);
 
-        public static string FormatAmp(int amp) =>
-            amp <= 0 ? "-inf" : FormatDb(Decibel.FromAmplitude((double)amp / UnityAmp));
+        /// <summary>The unit's separator and the minus, as docs/specs/terms.md writes them: a no-break space before "dB" and U+2212, never a hyphen (UX55).</summary>
+        public const string DbUnit = "\u00A0dB";
+        const string Minus = "\u2212";
 
-        public static string FormatDb(double db) => Math.Abs(db) < 0.05 ? "0.0" : db.ToString("+0.0;-0.0");
+        /// <summary>An amp as dB without the unit: minus-3.3, "+1.2", "0.0", minus-infinity for silence.</summary>
+        public static string FormatAmp(int amp) =>
+            amp <= 0 ? Minus + "\u221E" : FormatDb(Decibel.FromAmplitude((double)amp / UnityAmp));
+
+        /// <summary>A level as dB without the unit: minus-3.3, "+1.2", "0.0" (the true minus, U+2212).</summary>
+        public static string FormatDb(double db) =>
+            Math.Abs(db) < 0.05 ? "0.0" : db.ToString("+0.0;-0.0", System.Globalization.CultureInfo.InvariantCulture).Replace("-", Minus);
+
+        /// <summary>A level with its unit as written in the interface: minus-3.3, a no-break space, "dB".</summary>
+        public static string FormatDbWithUnit(double db) => FormatDb(db) + DbUnit;
+
+        /// <summary>An amp with its unit: as FormatDbWithUnit; silence is minus-infinity and "dB".</summary>
+        public static string FormatAmpWithUnit(int amp) => FormatAmp(amp) + DbUnit;
 
         /// <summary>Pan as -1 (left) .. 1 (right).</summary>
         public static double PanOf(int pan) => Math.Clamp((pan - CenterPan) / (double)CenterPan, -1, 1);
@@ -82,11 +95,11 @@ namespace ReBuzz.Core.Session
         public static double MasterGainOf(double fader) =>
             fader <= 0 ? 0 : Math.Clamp(Decibel.ToAmplitude(Math.Min(fader, 1) * MinDb - MinDb), 0, 1);
 
-        /// <summary>The Master's Volume parameter (0 loudest .. <paramref name="max"/> silent, the song's gain is 1 - value / max) in dB, as "-6.0 dB".</summary>
+        /// <summary>The Master's Volume parameter (0 loudest .. <paramref name="max"/> silent, the song's gain is 1 - value / max) in dB, with the true minus and a no-break space before the unit (terms.md).</summary>
         public static string MasterVolumeText(int value, int max)
         {
             double gain = max <= 0 ? 1 : 1 - Math.Clamp(value, 0, max) / (double)max;
-            return gain <= 0 ? "-inf dB" : FormatDb(Decibel.FromAmplitude(gain)) + " dB";
+            return gain <= 0 ? Minus + "\u221E" + DbUnit : FormatDbWithUnit(Decibel.FromAmplitude(gain));
         }
 
         /// <summary>Meter level (0..1 over <see cref="MeterFloorDb"/>..<see cref="MeterTopDb"/>) of a peak in sample units.</summary>

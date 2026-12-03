@@ -391,10 +391,10 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 var volume = MixerEdits.MasterVolume(Core);
-                Assert.That(volume.DescribeValue(0), Is.EqualTo("0.0 dB"), "full volume");
-                Assert.That(volume.DescribeValue(0x2000), Is.EqualTo("-6.0 dB"), "half the gain");
+                Assert.That(volume.DescribeValue(0), Is.EqualTo("0.0\u00A0dB"), "full volume");
+                Assert.That(volume.DescribeValue(0x2000), Is.EqualTo("\u22126.0\u00A0dB"), "half the gain");
                 Assert.That(volume.DescribeValue(volume.MaxValue), Does.Contain("-inf"), "none at the bottom");
-                Assert.That(SessionMixer.MasterVolumeText(0x2000, 0x4000), Is.EqualTo("-6.0 dB"));
+                Assert.That(SessionMixer.MasterVolumeText(0x2000, 0x4000), Is.EqualTo("\u22126.0\u00A0dB"));
             }
             finally { Close(window); }
         }
