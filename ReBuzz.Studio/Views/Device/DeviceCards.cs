@@ -1,8 +1,8 @@
 // Fork (docs/specs/ux-overhaul.md, the parameter panel, layout D): Knobs mode. A section is a card (the Neo editors' Section): its choices
 // (strips, toggles, drop-downs) on top, two to a row where they fit, then its knobs in one grid. Docked, the cards sit in one row that
-// scrolls sideways at the panel's height, and a card is never taller than the panel: a section that doesn't fit splits ("Voice 1/2"), and
+// scrolls sideways at the panel's height, and a card is never taller than the panel: a section that doesn't fit splits ("Voice", "Voice (continued)"), and
 // nothing scrolls down unless the panel is shorter than one row of knobs. Floating, the cards are sized to their content and flow to fill the
-// width (CardFlow: as many columns as fit). The track table is the last card. Cells are made once per parameter and moved between rebuilds (a search keeps typing fast
+// width (CardFlow: as many columns as fit, filled column by column in the sections' order). The track table is the last card. Cells are made once per parameter and moved between rebuilds (a search keeps typing fast
 // on a machine with hundreds of parameters).
 
 using System;
@@ -63,6 +63,9 @@ namespace ReBuzz.Studio.Views.Device
                 Focusable = false,
                 AllowAutoHide = false,       // the sideways bar takes its own row: it never lies over the cards' last row
             };
+            // The sideways bar wears the panel's edge colour on a track that is not a colour of its own (it was the theme's light grey).
+            foreach (var key in new[] { "ScrollBarTrackFill", "ScrollBarTrackFillPointerOver", "ScrollBarBackground" }) scroller.Resources[key] = Avalonia.Media.Brushes.Transparent;
+            foreach (var key in new[] { "ScrollBarThumbFill", "ScrollBarThumbFillPointerOver", "ScrollBarThumbFillPressed" }) scroller.Resources[key] = ReBuzz.Studio.Shell.Design.StudioTokens.SurfaceBorderBrush;
             Child = scroller;
             SizeChanged += (s, e) => { if (sideways && Math.Abs(e.NewSize.Height - splitHeight) > 1 && lastCards.Count > 0) SetCards(lastCards, tableSection, lastColumns); };
             Avalonia.Automation.AutomationProperties.SetName(this, "Knobs");
@@ -99,7 +102,7 @@ namespace ReBuzz.Studio.Views.Device
             Panel next = on ? new StackPanel { Orientation = Orientation.Horizontal } : new CardFlow();
             scroller.Content = next;
             host = next;
-            foreach (var c in items) next.Children.Add(c);
+            foreach (var c in items) { next.Children.Add(c); if (c is Control cc) cc.VerticalAlignment = on ? VerticalAlignment.Stretch : VerticalAlignment.Top; }
             scroller.HorizontalScrollBarVisibility = on ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
             scroller.VerticalScrollBarVisibility = on ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
             splitHeight = -1;
@@ -151,8 +154,9 @@ namespace ReBuzz.Studio.Views.Device
                         AllowAutoHide = false,
                         Focusable = false,
                     };
-                    tableCardControl = new Section(tableSection.Name, accent, tableScroller) { VerticalAlignment = VerticalAlignment.Top };
+                    tableCardControl = new Section(tableSection.Name, accent, tableScroller);
                 }
+                tableCardControl.VerticalAlignment = sideways ? VerticalAlignment.Stretch : VerticalAlignment.Top;
                 // Docked, the table card is cut to the panel like the others: what doesn't fit scrolls inside the card.
                 tableScroller.MaxHeight = double.IsInfinity(room) ? double.PositiveInfinity : Math.Max(DeviceItem.RowHeight * 2, room - CardChrome - chromeFix);
                 tableCard = tableCardControl;
@@ -256,7 +260,7 @@ namespace ReBuzz.Studio.Views.Device
                         Section = group.Key,
                         Index = i,
                         Count = n,
-                        Title = n > 1 ? $"{group.Key.Name} {i + 1}/{n}" : group.Key.Name,
+                        Title = DeviceCard.TitleOf(group.Key.Name, i),
                         Params = chunks[i].Choices.Concat(chunks[i].Knobs).ToList(),
                     });
             }
@@ -272,7 +276,7 @@ namespace ReBuzz.Studio.Views.Device
             var grid = new WrapPanel { Orientation = Orientation.Horizontal };
             foreach (var p in choices) top.Children.Add(CellOf(p));
             foreach (var p in knobs) grid.Children.Add(CellOf(p));
-            var stack = new StackPanel { Children = { top, grid } };
+            var stack = new StackPanel { Children = { top, grid }, HorizontalAlignment = HorizontalAlignment.Left };
             if (choices.Count == 0) top.IsVisible = false;
             if (knobs.Count == 0) grid.IsVisible = false;
             foreach (var p in card.Params) CellOf(p).RefreshMarks();
@@ -284,10 +288,12 @@ namespace ReBuzz.Studio.Views.Device
             {
                 MinCols = minCols,
                 MaxCols = maxCols,
+                Group = card.Section,
                 SetCols = n => { top.Width = grid.Width = n * DeviceCell.CellWidth; },
             };
             info.SetCols(minCols);
-            return new Section(card.Title, accent, stack) { VerticalAlignment = VerticalAlignment.Top, Tag = info };
+            // Docked, a card is as tall as the band (the bar's room less); floating it is as tall as its content.
+            return new Section(card.Title, accent, stack) { VerticalAlignment = sideways ? VerticalAlignment.Stretch : VerticalAlignment.Top, Tag = info };
         }
 
         /// <summary>The widest a floating card grows (its knobs in this many columns).</summary>
@@ -353,6 +359,8 @@ namespace ReBuzz.Studio.Views.Device
     internal sealed class CardInfo
     {
         public int MinCols, MaxCols, Cols;
+        /// <summary>What the card belongs to (its section): a section's cards stay in one column where they can.</summary>
+        public object Group;
         /// <summary>Width a row's leftover gives this card's frame beyond its columns.</summary>
         public double Extra;
         public Action<int> SetCols;
@@ -361,10 +369,12 @@ namespace ReBuzz.Studio.Views.Device
     }
 
     /// <summary>
-    /// The floating cards, as a masonry: the window is cut into equal columns (as many as the widest card's content allows), each card
-    /// goes to the shortest column (the leftmost on a tie), so the order reads left to right, top to bottom and no short card leaves a gap
-    /// under it. A card takes as many columns of knobs as its column has room for (up to what its knobs can use), so the columns fill the
-    /// width. A card without a <see cref="CardInfo"/> (the track table) is as wide as it is and spans the columns it needs.
+    /// The floating cards, in columns filled one after the other in the cards' order (UX39): the window is cut into equal columns (as many as the
+    /// widest card's content allows), the cards are cut into that many runs, each run a column, so the order reads down the first column, then
+    /// down the next, as the sections are in the list. The cuts balance the columns' heights and fall between sections where the heights allow
+    /// (a section's parts stay together). A card takes as many columns of knobs as its column has room for (up to what its knobs can use), so
+    /// the columns fill the width. A card without a <see cref="CardInfo"/> (the track table) is as wide as it is, spans the columns it needs and
+    /// goes under them all.
     /// </summary>
     internal sealed class CardFlow : Panel
     {
@@ -374,6 +384,39 @@ namespace ReBuzz.Studio.Views.Device
         static CardInfo InfoOf(Control c) => c.Tag as CardInfo;
 
         List<Rect> placed = new();
+
+        /// <summary>The cuts of a run of heights into at most <paramref name="k"/> columns: the start index of each column after the first, the tallest column least (a cut only where <paramref name="canCut"/> allows).</summary>
+        internal static List<int> Cuts(IReadOnlyList<double> heights, Func<int, bool> canCut, int k, out double tallest)
+        {
+            int n = heights.Count;
+            var sum = new double[n + 1];
+            for (int i = 0; i < n; i++) sum[i + 1] = sum[i] + heights[i];
+            // best[j, i]: the least tallest column holding the first i cards in j columns; from[j, i]: where the last of them starts.
+            var best = new double[k + 1, n + 1];
+            var from = new int[k + 1, n + 1];
+            for (int j = 0; j <= k; j++) for (int i = 0; i <= n; i++) best[j, i] = double.PositiveInfinity;
+            best[0, 0] = 0;
+            for (int j = 1; j <= k; j++)
+                for (int i = 0; i <= n; i++)
+                    for (int c = i; c >= 0; c--)      // later cuts first: of equal columns, the first ones are the full ones
+                    {
+                        if (c > 0 && c < n && !canCut(c)) continue;
+                        if (double.IsPositiveInfinity(best[j - 1, c])) continue;
+                        double v = Math.Max(best[j - 1, c], sum[i] - sum[c]);
+                        if (v < best[j, i] - 0.01) { best[j, i] = v; from[j, i] = c; }
+                    }
+            tallest = best[k, n];
+            var cuts = new List<int>();
+            if (double.IsPositiveInfinity(tallest)) return cuts;
+            for (int j = k, i = n; j >= 1; j--)
+            {
+                int c = from[j, i];
+                if (j > 1) cuts.Add(c);
+                i = c;
+            }
+            cuts.Reverse();
+            return cuts;
+        }
 
         protected override Size MeasureOverride(Size available)
         {
@@ -385,39 +428,54 @@ namespace ReBuzz.Studio.Views.Device
             int k = need <= 0 || width >= 1e6 ? 1 : Math.Max(1, (int)Math.Floor(width / need));
             double colW = need <= 0 ? width : (width >= 1e6 ? need : width / k);
             if (colW > width) colW = width;
-            var heights = new double[k];
-            var cols = Enumerable.Range(0, k).Select(_ => new List<int>()).ToList();
-            placed = new List<Rect>();
-            double widest = 0;
+            var flow = new List<int>();     // the cards with a width of their own, in order: they fill the columns
+            var tail = new List<int>();     // the others (the track table): under the columns
             for (int n = 0; n < kids.Count; n++)
             {
                 var c = kids[n];
-                int span = 1;
                 if (InfoOf(c) is { } info)
                 {
                     int fit = (int)Math.Floor((colW - DeviceCards.CardChromeWidth + 0.5) / DeviceCell.CellWidth);
                     info.Cols = Math.Clamp(fit, info.MinCols, Math.Max(info.MinCols, info.MaxCols));
                     info.SetCols(info.Cols);
                     c.Width = colW - 8 >= info.Width(info.Cols) - 8 ? colW - 8 : double.NaN;      // 8: the card's margin
+                    flow.Add(n);
                 }
-                else span = Math.Min(k, Math.Max(1, (int)Math.Ceiling((c.DesiredSize.Width - 0.5) / colW)));
+                else tail.Add(n);
                 c.Measure(Size.Infinity);
-                double h = c.DesiredSize.Height;
-                int best = 0;
-                double top = double.MaxValue;
-                for (int s = 0; s + span <= k; s++)
-                {
-                    double y = 0;
-                    for (int j = s; j < s + span; j++) y = Math.Max(y, heights[j]);
-                    if (y < top - 0.5) { top = y; best = s; }
-                }
-                placed.Add(new Rect(best * colW, top, c.DesiredSize.Width, h));
-                for (int j = best; j < best + span; j++) heights[j] = top + h;
-                cols[best].Add(n);
-                widest = Math.Max(widest, best * colW + c.DesiredSize.Width);
+            }
+            var heights = flow.Select(n => kids[n].DesiredSize.Height).ToList();
+            // Cuts between sections where the tallest column stays within a quarter of what cutting anywhere gives; else anywhere.
+            var anywhere = Cuts(heights, _ => true, k, out double free);
+            var between = Cuts(heights, i => !Equals(InfoOf(kids[flow[i]])?.Group, InfoOf(kids[flow[i - 1]])?.Group), k, out double kept);
+            var cuts = !double.IsPositiveInfinity(kept) && kept <= free * 1.25 + 1 ? between : anywhere;
+            placed = new Rect[kids.Count].ToList();
+            var cols = new List<List<int>>();
+            var colTop = new double[k];
+            double widest = 0;
+            int column = 0, next = 0;
+            cols.Add(new List<int>());
+            for (int i = 0; i < flow.Count; i++)
+            {
+                if (next < cuts.Count && i == cuts[next]) { column++; next++; cols.Add(new List<int>()); }
+                var c = kids[flow[i]];
+                double x = column * colW;
+                placed[flow[i]] = new Rect(x, colTop[column], c.DesiredSize.Width, c.DesiredSize.Height);
+                colTop[column] += c.DesiredSize.Height;
+                cols[column].Add(flow[i]);
+                widest = Math.Max(widest, x + c.DesiredSize.Width);
+            }
+            double bottom = colTop.DefaultIfEmpty(0).Max();
+            foreach (int n in tail)
+            {
+                var c = kids[n];
+                placed[n] = new Rect(0, bottom, c.DesiredSize.Width, c.DesiredSize.Height);
+                bottom += c.DesiredSize.Height;
+                widest = Math.Max(widest, c.DesiredSize.Width);
+                cols[0].Add(n);
             }
             Columns = cols.Where(l => l.Count > 0).Select(l => (IReadOnlyList<int>)l).ToList();
-            return new Size(Math.Min(Math.Max(widest, 0), width), heights.DefaultIfEmpty(0).Max());
+            return new Size(Math.Min(Math.Max(widest, 0), width), bottom);
         }
 
         protected override Size ArrangeOverride(Size finalSize)

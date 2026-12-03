@@ -115,7 +115,7 @@ namespace ReBuzz.Studio.Tests
                     var w = new Window { Width = 1100, Height = 330, Content = page };
                     w.Show();
                     Settle();
-                    Shot(w, "454-device-docked-" + slug, $"The Device panel docked for {gear}: its sections as cards of knobs in one row that scrolls sideways (every card whole above the bar, the track table cut to the panel), a chip per section, search, Changed only, Knobs | List; the keys toggle (note icon) sits by Presets.", "Select the machine; Detail ▸ Device.");
+                    Shot(w, "454-device-docked-" + slug, $"The Device panel docked for {gear}: its sections as cards of knobs in one row that scrolls sideways (every card as tall as the band and whole above the bar, the bar in the edge colour, the track table cut to the panel), a chip per section, search, Changed only, Knobs | List; the keys toggle (note icon) sits by Presets.", "Select the machine; Detail ▸ Device.");
                     w.Close();
                 });
                 Try("455-device-floating-" + slug, () =>
@@ -126,7 +126,7 @@ namespace ReBuzz.Studio.Tests
                     var w = new Window { Width = gear == "Dye Essence" ? 1440 : 900, Height = gear == "Dye Essence" ? 820 : 620, Content = page };
                     w.Show();
                     Settle();
-                    Shot(w, "455-device-floating-" + slug, $"The Device panel floating for {gear}: cards in columns, each to the shortest column (no gaps under short cards), choices on top of each card, one colour, sentence-case labels, a \"+N\" menu for the chips that don't fit.", "Right-click a machine ▸ Parameters…, or Float in the Device panel.");
+                    Shot(w, "455-device-floating-" + slug, $"The Device panel floating for {gear}: cards in columns filled one after the other in the sections' order (a section's parts together, a later part titled \"(continued)\", never a counter), choices on top of each card, one grid of knob cells, two-line label boxes with the values on one baseline, labels without the card's own name, one colour, a \"+N\" menu for the chips that don't fit.", "Right-click a machine ▸ Parameters…, or Float in the Device panel.");
                     w.Close();
                 });
             }

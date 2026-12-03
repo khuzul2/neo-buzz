@@ -42,12 +42,24 @@ namespace ReBuzz.Studio.Views.Device
 
         public const double Diameter = 38;
 
+        /// <summary>
+        /// The height of a knob cell: the knob, a label box of two lines (a one-line label sits at its top) and the value under it, so the
+        /// values of a row share one baseline whatever their labels are.
+        /// </summary>
+        public const double FaceHeight = Diameter + 34 + KnobModel.LineHeight;
+
+        readonly AvaloniaCanvas valueCanvas;
+        bool hover;
+
         public DeviceKnob(IMachine machine, DeviceParam param, ReBuzzCore core, NeoColor accent) : base(accent, Diameter)
         {
             p = param;
             this.core = core;
+            valueCanvas = new AvaloniaCanvas(this);
             MaxLabelWidth = DeviceCell.CellWidth - 4;
             Label = p.Label;
+            Width = DeviceCell.CellWidth - 4;      // one knob-cell width everywhere, whatever the label's length
+            Height = FaceHeight;
             Origin = p.ZeroFraction;
             Steps = p.Max - p.Min;
             Default = p.Fraction(p.Default);
@@ -59,7 +71,8 @@ namespace ReBuzz.Studio.Views.Device
             Phase += ph =>
             {
                 if (ph == KnobPhase.Touch) { from = p.Value; Touched?.Invoke(); }
-                else if (ph == KnobPhase.Enter) Touched?.Invoke();
+                else if (ph == KnobPhase.Enter) { hover = true; Touched?.Invoke(); }
+                else if (ph == KnobPhase.Leave) hover = false;
                 else if (ph == KnobPhase.Release)
                 {
                     int to = p.Value;
@@ -96,6 +109,20 @@ namespace ReBuzz.Studio.Views.Device
             if (down) return;
             int v = p.Value;
             if (v != shown) Show(v);
+        }
+
+        /// <summary>The knob and its label as the kit draws them, then the value at the one baseline under a two-line label box.</summary>
+        protected override void OnRender(DrawingContext dc)
+        {
+            string text = ValueText;
+            ValueText = "";
+            try { base.OnRender(dc); }
+            finally { ValueText = text; }
+            bool lit = down || hover;
+            bool outside = Safe is (double lo, double hi) && (Value < lo - 1e-9 || Value > hi + 1e-9);
+            var colour = outside ? KnobModel.Unsafe : lit ? Accent : Palette.DimText;
+            double w = Bounds.Width > 0 ? Bounds.Width : Width;
+            valueCanvas.On(dc).Text(text, w / 2, 6 + Diameter + KnobModel.LineHeight + 14, 11, colour, align: NeoAlign.Center);
         }
 
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -256,8 +283,10 @@ namespace ReBuzz.Studio.Views.Device
             f.ContextRequested += () => context?.Invoke(this);
             f.Touched += () => touched?.Invoke(p);
             if (face is DeviceKnob k) k.TypeRequested += BeginType;
-            Width = p.Kind == DeviceKind.Slider || face.Width < CellWidth ? CellWidth : face.Width + 4;     // a knob is one column wide: a wider one wraps the last knob of a row (PP3)
-            Height = p.Kind == DeviceKind.Slider ? Math.Max(face.Height, DeviceKnob.Diameter + 18) : face.Height + 4;
+            // One grid: every cell is a whole number of knob cells wide (a knob one, a strip or drop-down as many as it needs), so what is in a card
+            // starts at the same x as the knobs of any other card (UX39).
+            Width = p.Kind == DeviceKind.Slider ? CellWidth : Math.Ceiling((face.Width + 4) / CellWidth - 0.001) * CellWidth;
+            Height = p.Kind == DeviceKind.Slider ? DeviceKnob.FaceHeight : face.Height + 4;
             // Fork (MM1): a parameter a controller can drive: map mode outlines the cell, the MIDI button and the badge sit on it, and Alt+drag carries it to an Inspector MIDI page slot.
             if (p.Parameter != null && p.Parameter.Type != ParameterType.Note)
             {
@@ -265,7 +294,8 @@ namespace ReBuzz.Studio.Views.Device
                 AddHandler(PointerPressedEvent, OnAltPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
             }
             lockMark = new LockMark { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 1, 0), IsVisible = false };
-            face.HorizontalAlignment = HorizontalAlignment.Center;
+            face.HorizontalAlignment = HorizontalAlignment.Left;
+            face.Margin = new Thickness(2, 0, 0, 0);
             face.VerticalAlignment = VerticalAlignment.Top;
             Children.Add(face);
             Children.Add(lockMark);
