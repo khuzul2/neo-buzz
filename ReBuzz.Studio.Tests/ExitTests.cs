@@ -236,10 +236,10 @@ namespace ReBuzz.Studio.Tests
                 Studio.Screenshot(window, "exit-1-empty");
 
                 // ---- The machine view: four machines from the gear menu.
-                Menu(window, view, view.PointOf(-0.8, -0.5, window), null, "New", "Generators", "Neo Poly");
+                Menu(window, view, view.PointOf(-0.7, -0.5, window), null, "New", "Generators", "Neo Poly");
                 var poly = MachineOf("Neo Poly");
                 Assert.That(poly, Is.Not.Null, "Neo Poly from the gear menu: " + Graph());
-                Menu(window, view, view.PointOf(-0.8, 0.45, window), null, "New", "Generators", "Keys Test");
+                Menu(window, view, view.PointOf(-0.7, 0.45, window), null, "New", "Generators", "Keys Test");
                 var bass = MachineOf("Keys Test");
                 Assert.That(bass, Is.Not.Null, "Keys Test from the gear menu: " + Graph());
                 Menu(window, view, view.PointOf(-0.35, 0, window), null, "New", "Effects", "Neo Ensemble");
