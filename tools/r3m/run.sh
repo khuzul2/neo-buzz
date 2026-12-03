@@ -58,7 +58,7 @@ for M in ${MODELS//,/ }; do
   beat)
     PY=$(venv beat)
     step pip-torch "$PY" -m pip install -q torch==2.11.0 torchaudio==2.11.0 $TORCH_CPU
-    step pip "$PY" -m pip install -q -r beat_this_requirements.txt requests
+    step pip "$PY" -m pip install -q -r beat_this_requirements.txt requests remotezip
     step pip-versions "$PY" -m pip freeze
     for T in 1 $NT; do step speed-$T "$PY" m_beat.py speed --threads $T; done ;;
   dfn)
@@ -76,7 +76,7 @@ for M in ${MODELS//,/ }; do
     step quality "$PY" m_roformer.py quality ;;
   clap)
     PY=$(venv clap)
-    step pip-torch "$PY" -m pip install -q torch $TORCH_CPU
+    step pip-torch "$PY" -m pip install -q torch torchvision $TORCH_CPU
     step pip "$PY" -m pip install -q "open_clip_torch>=4.2.1" soundfile numpy requests huggingface_hub soxr
     step pip-versions "$PY" -m pip freeze
     for SZ in small xxs; do for T in 1 $NT; do step clap-$SZ-$T "$PY" m_clap.py clap --size $SZ --threads $T; done; done ;;

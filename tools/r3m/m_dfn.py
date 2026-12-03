@@ -104,15 +104,21 @@ def quality(n):
         name = os.path.basename(f)
         c, sr = sf.read(os.path.join(clean, name), dtype="float32"); y, _ = sf.read(f, dtype="float32"); e, _ = sf.read(os.path.join(out, name), dtype="float32")
         secs += len(c) / sr
-        # the enhanced file may be delayed: try a few lags and keep the best (the same for noisy)
-        best = max(((si_sdr(c[max(0, -l):], e[max(0, l):]), l) for l in range(-960, 961, 48)), key=lambda t: t[0])
-        s_in = si_sdr(c, y); s_out = best[0]
+        # the enhanced file is delayed by the STFT and the model's lookahead (the binary only compensates with -D): find the lag by cross-correlation with the noisy input, 0 to 100 ms
+        n = min(len(y), len(e))
+        L = 4800
+        a = np.fft.rfft(y[:n].astype(np.float64), 2 * n); b = np.fft.rfft(e[:n].astype(np.float64), 2 * n)
+        cc = np.fft.irfft(b * np.conj(a), 2 * n)[:L + 1]
+        lag = int(np.argmax(cc))
+        ee = e[lag:]
+        s_in = si_sdr(c, y); s_out = si_sdr(c, ee)
+        best = (s_out, lag)
         rows.append({"file": name, "si_sdr_in": round(float(s_in), 2), "si_sdr_out": round(float(s_out), 2), "gain": round(float(s_out - s_in), 2), "lag_samples": best[1]})
     g = [x["gain"] for x in rows]
     res = {"model": "DeepFilterNet3", "dataset": "Voicebank-DEMAND test set (Edinburgh DataShare 10283/2791), CC BY 4.0, 48 kHz", "files": len(files), "audio_s": round(secs, 1), "wall_s": round(wall, 1), "rtf_all_files": round(wall / secs, 4),
            "si_sdr_in_mean": round(float(np.mean([x["si_sdr_in"] for x in rows])), 2), "si_sdr_out_mean": round(float(np.mean([x["si_sdr_out"] for x in rows])), 2), "si_sdr_gain_mean": round(float(np.mean(g)), 2),
            "si_sdr_gain_median": round(float(np.median(g)), 2), "si_sdr_gain_p10": round(float(np.percentile(g, 10)), 2), "si_sdr_gain_p90": round(float(np.percentile(g, 90)), 2),
-           "note": "SI-SDR on the full band at 48 kHz, the enhanced file's best lag within +-20 ms (the binary's delay compensation is on by default; the lag is reported per file)", "per_file": rows}
+           "note": "SI-SDR on the full band at 48 kHz after removing the output delay found by cross-correlation of the output with the noisy input (0 to 100 ms); the binary run without -D", "delay_samples_median": int(np.median([x["lag_samples"] for x in rows])), "delay_ms_median": round(float(np.median([x["lag_samples"] for x in rows])) / 48, 1), "per_file": rows}
     save("dfn-quality.json", res)
 
 
