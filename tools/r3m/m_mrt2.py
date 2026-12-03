@@ -44,8 +44,24 @@ def run(variant, threads, mode, dur):
     res["log_tail"] = [f"{t:7.2f} {l}"[:200] for t, l in lines[-25:]]
     # lines that mention audio blocks / events / first audio / rtf (the exact words are read off the log)
     ev = [(t, l) for t, l in lines if re.search(r"audio|block|chunk|stream|first|ttfa|rtf|load|prepar|warm|elapsed|real", l, re.I)]
-    res["log_interesting"] = [f"{t:7.2f} {l}"[:200] for t, l in ev[:80]]
+    res["log_interesting"] = [f"{t:7.2f} {l}"[:200] for t, l in ev[:30]]
     res["log_interesting_n"] = len(ev)
+    # the framework's own timing keys, all of them
+    dec = [float(re.search(r"decode_ms ([0-9.]+)", l).group(1)) for t, l in lines if "codec.decode_ms" in l]
+    stamps = [t for t, l in lines if "codec.decode_ms" in l]
+    def kv(key):
+        for t, l in lines:
+            m = re.search(re.escape(key) + r" ([0-9.]+)", l)
+            if m:
+                return float(m.group(1))
+    res["timing"] = {"ttfa_ms": kv("session.ttfa_ms"), "ar_total_ms": kv("ar.total_ms"), "codec_total_ms": kv("codec.total_ms"), "session_wall_ms": kv("session.wall_ms"), "audio_duration_s": kv("audio.duration_sec"),
+                     "blocks": len(dec), "block_decode_ms": {"first": dec[0] if dec else None, "median_after_first": round(median(dec[1:]), 1) if len(dec) > 1 else None, "p95": round(pct(dec, 0.95), 1) if dec else None, "max": max(dec) if dec else None},
+                     "block_interval_s": {"median": round(median([b - a for a, b in zip(stamps, stamps[1:])]), 3), "p95": round(pct([b - a for a, b in zip(stamps, stamps[1:])], 0.95), 3)} if len(stamps) > 2 else None,
+                     "audio_per_block_s": 0.16}
+    if res["timing"]["session_wall_ms"] and res["timing"]["audio_duration_s"]:
+        res["rtf_session"] = round(res["timing"]["session_wall_ms"] / 1000 / res["timing"]["audio_duration_s"], 3)
+        res["rtf_ar"] = round(res["timing"]["ar_total_ms"] / 1000 / res["timing"]["audio_duration_s"], 3) if res["timing"]["ar_total_ms"] else None
+        res["rtf_codec"] = round(res["timing"]["codec_total_ms"] / 1000 / res["timing"]["audio_duration_s"], 3) if res["timing"]["codec_total_ms"] else None
     save(f"mrt2-{variant}-{mode}-t{threads}.json", res)
 
 
