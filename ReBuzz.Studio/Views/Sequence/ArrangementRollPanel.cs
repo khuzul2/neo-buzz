@@ -9,6 +9,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Threading;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Studio.Shell.Design;
@@ -54,6 +55,34 @@ namespace ReBuzz.Studio.Views.Sequence
             Children.Add(border);
             Children.Add(bar);
             Children.Add(roll);
+            // UX19 (A-007): the note grid keeps TrackerRoll.MinGridHeight: when toolbar, ruler and lanes leave it less, the panel grows.
+            roll.LayoutUpdated += (s, e) => Grow();
+        }
+
+        const double GrowLimit = 720;
+        bool growPosted, scrollPosted;
+
+        void Grow()
+        {
+            if (!IsVisible || roll.Roll == null || growPosted || roll.Scroll.Bounds.Height <= 0 || Height >= GrowLimit) return;
+            if (Deficit() <= 0.5) return;
+            growPosted = true;
+            Dispatcher.UIThread.Post(() =>
+            {
+                growPosted = false;
+                double deficit = Deficit();
+                if (IsVisible && roll.Roll != null && roll.Scroll.Bounds.Height > 0 && deficit > 0.5) Height = Math.Min(GrowLimit, Height + Math.Ceiling(deficit));
+            });
+        }
+
+        double Deficit() => Math.Max(roll.NeededHeight() - roll.Bounds.Height, TrackerRoll.MinGridHeight - roll.Scroll.Viewport.Height);
+
+        // The grid scrolls to the clip's notes once the panel has its size.
+        void ScrollWhenSized()
+        {
+            if (scrollPosted) return;
+            scrollPosted = true;
+            Dispatcher.UIThread.Post(() => { scrollPosted = false; if (IsVisible) roll.ScrollToNotes(); }, DispatcherPriority.Loaded);
         }
 
         /// <summary>The roll under the header (tests, hosts).</summary>
@@ -75,11 +104,14 @@ namespace ReBuzz.Studio.Views.Sequence
         public void Open(IClip p)
         {
             if (p == null) return;
+            bool wasOpen = IsVisible;
             clip = p;
+            if (!wasOpen) Height = DefaultHeight;
             IsVisible = true;
             title.Text = $"Piano roll · {p.Machine?.Name} · {p.Name}";
             roll.Show(p);
             roll.FocusRoll();
+            ScrollWhenSized();
         }
 
         /// <summary>Hides the roll; it lets go of the song's clip.</summary>

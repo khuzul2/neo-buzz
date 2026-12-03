@@ -543,6 +543,8 @@ namespace ReBuzz.Studio.Tests
         public void TheNotesOfOtherClipsAreGhostsInTheRollAndNeverEdited()
         {
             using var rig = new Rig(("Neo Poly", "Lead"), ("Neo Poly", "Bass"));
+            rig.Window.Height = 1000;      // UX19: the panel keeps its note grid and grows, so the third lane needs the room
+            Settle();
             var lead = rig.Lane("Lead");
             var bass = rig.Lane("Bass");
             rig.DoubleClick(rig.At(lead, 0, 2));
@@ -641,6 +643,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Roll.Envelopes.IsVisible, Is.True, "the clip's machine has parameters, so the stack shows");
             var lane = stack.AddLane(key);
             Settle();
+            Settle();      // the panel grows to keep the note grid its room: the lane's place settles on the second round
             Assert.That(lane, Is.Not.Null, "a lane is added from the panel");
             Assert.That(lane.IsEffectivelyVisible, Is.True);
             var param = AutomationParams.Find(clip.Machine, key);
@@ -660,6 +663,8 @@ namespace ReBuzz.Studio.Tests
         public void EveryControlOfThePanelIsOnTheKitsStyleAndHasAName()
         {
             using var rig = new Rig(("Neo Poly", "Lead"));
+            rig.Window.Width = 1440;
+            Settle();
             rig.DrawAndOpen(rig.Lane("Lead"), 0);
             var problems = new List<string>();
             var all = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(rig.Panel).OfType<Avalonia.Controls.Control>().Where(c => c.IsEffectivelyVisible && c.Bounds.Width > 0).ToList();
@@ -679,8 +684,110 @@ namespace ReBuzz.Studio.Tests
                 if (c is ComboBox box && string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(box))) problems.Add("a combo box without a name");
             }
             Assert.That(problems, Is.Empty);
-            foreach (var name in new[] { "Close piano roll", "Edit in the Clip tab", "Step input", "Snap to scale", "Key", "Scale", "Fold", "Ghosts", "Lane under the roll" })
+            foreach (var name in new[] { "Close piano roll", "Edit in the Clip tab", "Snap to scale", "Key", "Scale", "Fold", "Ghosts", "Lane under the roll", "More piano roll tools" })
                 Assert.That(all.Any(c => Avalonia.Automation.AutomationProperties.GetName(c) == name), Is.True, name);
+            // UX19: the rest is under the overflow, named too.
+            var more = rig.Roll.Toolbar.Overflow.Select(c => Avalonia.Automation.AutomationProperties.GetName(c)).ToList();
+            Assert.That(more, Is.SupersetOf(new[] { "Step input", "Follow playhead", "Slide", "Delete", "Zoom in", "Zoom out" }));
+        }
+
+        // ------------------------------------------------------------------ UX19: one toolbar row, a status text that moves nothing, a grid that keeps its room
+
+        static List<(string Name, Rect Box)> Placed(Rig rig) =>
+            rig.Roll.Toolbar.Main.Append(rig.Roll.Toolbar.MoreButton)
+                .Select(c => (Avalonia.Automation.AutomationProperties.GetName(c), new Rect(c.TranslatePoint(new Point(0, 0), rig.Window)!.Value, c.Bounds.Size))).ToList();
+
+        [AvaloniaTest]
+        public void TheToolbarIsOneRowAt1440AndAt1024()
+        {
+            using var rig = new Rig(("Neo Poly", "Lead"));
+            rig.DrawAndOpen(rig.Lane("Lead"), 0);
+            foreach (double width in new[] { 1440.0, 1364.0, 1024.0 })   // the panel is 340 narrower than the window: 1364 is a 1024-wide panel
+            {
+                rig.Window.Width = width;
+                Settle();
+                var bar = rig.Roll.Toolbar;
+                Assert.That(bar.Bounds.Height, Is.EqualTo(RollToolbar.RowHeight).Within(0.01), $"{width}: the row's height is fixed");
+                var placed = Placed(rig);
+                var names = new[] { "Grid", "Snap to scale", "Quantize", "Key", "Scale", "Fold", "Ghosts", "Lane under the roll" };
+                var inRow = placed.Select(p => p.Name).Where(n => n != "More piano roll tools").ToList();
+                Assert.That(inRow, Is.EqualTo(names.Take(inRow.Count)), $"{width}: the main controls in order, the last ones under the overflow when there is no room");
+                Assert.That(inRow.Count, Is.GreaterThanOrEqualTo(width >= 1364 ? names.Length : 4), $"{width}: how many fit");
+                Assert.That(bar.Overflow.Select(c => Avalonia.Automation.AutomationProperties.GetName(c)), Is.SupersetOf(names.Skip(inRow.Count)), "what does not fit is in the overflow");
+                Assert.That(placed.Select(p => Math.Round(p.Box.Center.Y)).Distinct().Count(), Is.EqualTo(1), $"{width}: every control is on one row");
+                var barBox = new Rect(bar.TranslatePoint(new Point(0, 0), rig.Window)!.Value, bar.Bounds.Size);
+                foreach (var (name, box) in placed)
+                {
+                    Assert.That(box.Top, Is.GreaterThanOrEqualTo(barBox.Top - 0.5).And.LessThanOrEqualTo(barBox.Bottom), name);
+                    Assert.That(box.Bottom, Is.LessThanOrEqualTo(barBox.Bottom + 0.5), name + " inside the row");
+                    Assert.That(box.Right, Is.LessThanOrEqualTo(barBox.Right + 0.5), $"{width}: {name} fits in the row");
+                }
+                for (int i = 1; i < placed.Count; i++) Assert.That(placed[i].Box.Left, Is.GreaterThanOrEqualTo(placed[i - 1].Box.Right - 0.5), "no control overlaps another");
+                // A combo is as wide as its longest item: none shows a cut-off choice.
+                foreach (var box in new[] { rig.Roll.KeyBox, rig.Roll.ScaleBox, rig.Roll.FoldBox, rig.Roll.GhostBox, rig.Roll.GridBox })
+                    Assert.That(box.Bounds.Width, Is.GreaterThanOrEqualTo(box.MinWidth - 0.01));
+            }
+        }
+
+        [AvaloniaTest]
+        public void SelectingANoteMovesNoControlAndTheStatusSitsRightInTheRulerRow()
+        {
+            using var rig = new Rig(("Neo Poly", "Lead"));
+            rig.DrawAndOpen(rig.Lane("Lead"), 0);
+            rig.DrawNote(0, 60);
+            rig.DrawNote(2, 64);
+            Settle();
+            var before = Placed(rig);
+            rig.Notes.SelectOnly(new[] { 0 });
+            Settle();
+            var one = rig.Roll.SummaryText;
+            Assert.That(one, Does.Contain("1 of 2 selected"));
+            Assert.That(Placed(rig), Is.EqualTo(before), "one note selected: nothing moved or resized");
+            rig.Notes.SelectAll();
+            Settle();
+            Assert.That(rig.Roll.SummaryText, Is.Not.EqualTo(one));
+            Assert.That(Placed(rig), Is.EqualTo(before), "all selected: nothing moved or resized");
+            rig.Notes.SelectOnly(Array.Empty<int>());
+            Settle();
+            Assert.That(Placed(rig), Is.EqualTo(before), "none selected: nothing moved or resized");
+
+            // The status text is in the ruler's row, at its right end, and not in the toolbar.
+            var summary = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(rig.Roll).OfType<TextBlock>().First(t => Avalonia.Automation.AutomationProperties.GetName(t) == "Piano roll summary");
+            Assert.That(Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(summary).Contains(rig.Roll.Toolbar), Is.False, "not in the toolbar");
+            var ruler = rig.Roll.Ruler;
+            rig.Notes.SelectOnly(new[] { 0 });
+            Settle();
+            var s = new Rect(summary.TranslatePoint(new Point(0, 0), rig.Window)!.Value, summary.Bounds.Size);
+            var r = new Rect(ruler.TranslatePoint(new Point(0, 0), rig.Window)!.Value, ruler.Bounds.Size);
+            Assert.That(s.Top, Is.GreaterThanOrEqualTo(r.Top - 0.5));
+            Assert.That(s.Bottom, Is.LessThanOrEqualTo(r.Bottom + 0.5), "in the ruler's row");
+            Assert.That(r.Right - s.Right, Is.LessThan(16), "at the right end");
+        }
+
+        [AvaloniaTest]
+        public void TheNoteGridKeepsAtLeast120PointsAndTheClipsNotesAreInView()
+        {
+            using var rig = new Rig(("Neo Poly", "Lead"));
+            var clip = rig.DrawAndOpen(rig.Lane("Lead"), 0);
+            rig.DrawNote(0, 84);
+            rig.DrawNote(2, 88);
+            Settle();
+            Assert.That(rig.Roll.Scroll.Viewport.Height, Is.GreaterThanOrEqualTo(TrackerRoll.MinGridHeight - 0.5), "the panel as it opens");
+            // With an envelope lane under the roll the panel grows rather than the grid shrinking.
+            var key = AutomationParams.List(clip.Machine).First(p => p.Name == AutomationLaneTests.Cutoff).Key;
+            rig.Roll.Envelopes.AddLane(key);
+            Settle();
+            Settle();
+            Assert.That(rig.Roll.Scroll.Viewport.Height, Is.GreaterThanOrEqualTo(TrackerRoll.MinGridHeight - 0.5), "with an envelope lane");
+            // Closed and opened again: the notes' rows are in the viewport.
+            rig.Click(rig.Of(rig.Panel.CloseButton));
+            rig.DoubleClick(rig.At(rig.Lane("Lead"), 0, 6));
+            Settle();
+            Settle();
+            var scroll = rig.Roll.Scroll;
+            double y = rig.Notes.Y(86);
+            Assert.That(y, Is.GreaterThanOrEqualTo(scroll.Offset.Y - 0.5).And.LessThanOrEqualTo(scroll.Offset.Y + scroll.Viewport.Height), "the clip's notes are in view on open");
+            Assert.That(scroll.Viewport.Height, Is.GreaterThanOrEqualTo(TrackerRoll.MinGridHeight - 0.5));
         }
 
         [AvaloniaTest]
