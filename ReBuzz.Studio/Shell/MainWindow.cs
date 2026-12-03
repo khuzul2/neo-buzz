@@ -1081,10 +1081,10 @@ namespace ReBuzz.Studio.Shell
             var device = core.AudioEngine?.SelectedOutDevice;
             if (ticks++ % 10 == 0) MeasureCpu(core);
             // Without an output the audio-health badge before it says so (it was said twice, ux-overhaul.md P1).
-            // UX23 (A-087): "48 kHz · 256 frames · CPU 7%" through ValueFormat, and one dropout count: the badge's while it is amber, else the status line's (only once there is one).
+            // UX23 (A-087): "48 kHz · 256 frames · CPU 7%" through ValueFormat, and one dropout count: the status line's (the badge says that it dropped out, amber, without a number).
             health.Refresh();
             string audio = device != null ? AudioStatusText(core.SelectedAudioDriverSampleRate, core.AudioEngine.CurrentDriver?.BufferSize ?? 0, cpu) + " · " : "";
-            string dropouts = health.Shown == AudioHealthBadge.State.Dropouts || ReBuzzCore.DeadlineMisses == 0 ? "" : DropoutText(ReBuzzCore.DeadlineMisses) + " · ";
+            string dropouts = $"dropouts {ReBuzzCore.DeadlineMisses} · ";
             string agent = host.Agent?.Status;
             status.Text = $"{audio}{dropouts}{MachineCountText(core)}" + SafetyText(core) + (string.IsNullOrEmpty(agent) ? "" : " · " + agent)
                           + (Environment.TickCount64 < noticeUntil && notice != null ? " · " + notice : "");
@@ -1139,9 +1139,6 @@ namespace ReBuzz.Studio.Shell
             if (cpuPercent is double load) parts.Add("CPU " + NeoBuzz.Dsp.ValueFormat.Percent(load));
             return string.Join(" · ", parts);
         }
-
-        /// <summary>UX23: the dropout count, once.</summary>
-        internal static string DropoutText(long count) => count == 1 ? "1 dropout" : count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " dropouts";
 
         internal static string MachineCountText(ReBuzzCore core)
         {

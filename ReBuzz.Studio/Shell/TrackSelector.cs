@@ -31,6 +31,8 @@ namespace ReBuzz.Studio.Shell
             previous.Classes.Add("icon");                  // the style's icon button, no padding of its own
             next.Classes.Add("icon");
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            // UX23 (A-084): the selector says what it is.
+            row.Children.Add(new TextBlock { Text = "Track", VerticalAlignment = VerticalAlignment.Center, Foreground = StudioTokens.TextSecondaryBrush, FontSize = StudioTokens.FontCaption });
             row.Children.Add(previous);
             row.Children.Add(name);
             row.Children.Add(next);
@@ -102,7 +104,9 @@ namespace ReBuzz.Studio.Shell
                 (Parent as Layoutable)?.InvalidateMeasure();
             }
             bool any = trackName != null || mm.Tracks.Count > 0;
+            // UX23 (A-084): nothing to step to, so the arrows are dimmed and dead, not live-looking.
             previous.IsEnabled = next.IsEnabled = mm.Tracks.Count > 0;
+            previous.Opacity = next.Opacity = previous.IsEnabled ? 1 : 0.35;
             IsVisible = any;
         }
     }

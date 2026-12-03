@@ -99,7 +99,7 @@ namespace ReBuzz.Studio.Shell
                 Shown = recent ? State.Dropouts : State.Good;
                 dot.Fill = recent ? Warn : Good;
                 text.Text = recent
-                    ? MainWindow.DropoutText(dropouts)
+                    ? "Audio dropped out"
                     : string.Join(" · ", new[] { rateText, latency }).Trim(' ', '·');
                 if (text.Text.Length == 0) text.Text = "Audio on";
                 tip = recent
