@@ -180,6 +180,11 @@ namespace ReBuzz.Agent.Model
                 // Neo Sampler (machines.md §5): keys and roots in MIDI notes, zones' waves by slot.
                 case "note": case "notes": return "note";
                 case "wave": return "wave";
+                // Neo Amp (AMP2a): a microphone's distance.
+                case "cm": return "cm";
+                // Neo Amp (AMP2d): a box resonance damping as a Q, a tube preamp bias and supply in volts.
+                case "q": return "Q";
+                case "v": case "volt": case "volts": return "V";
                 case "": return null;
                 default: return null;
             }

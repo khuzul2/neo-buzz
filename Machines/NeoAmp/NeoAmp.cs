@@ -30,6 +30,9 @@ namespace NeoBuzz.Amp
             low.Describer = raw => raw <= low.Min ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(low.Value(raw));
             var high = Params.Table[P.HighCut];
             high.Describer = raw => raw >= high.Max ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(high.Value(raw));
+            // The second wave: slot 0 is none.
+            var wave2 = Params.Table[P.Wave2];
+            wave2.Describer = raw => raw <= 0 ? "None" : raw.ToString();
         }
 
         public NeoAmpMachine(IBuzzMachineHost host) : base(host, Params.Table)
@@ -39,6 +42,9 @@ namespace NeoBuzz.Amp
             rate = SampleRate;
             Engine.SetSampleRate(rate);
         }
+
+        // State version 1 (AMP2a, the Engine switch): see AmpMigrations. A song saved before loads on Classic.
+        internal override StateMigrations Migrations => AmpMigrations.Chain;
 
         internal AmpEngine Engine { get; }
 
@@ -67,6 +73,7 @@ namespace NeoBuzz.Amp
                 {
                     int cab = HostValue(P.Cabinet);
                     Waves.Want(cab == AmpCabs.WaveCab ? HostValue(P.CabWave) + 1 : 0);
+                    Waves.WantSecond(cab == AmpCabs.WaveCab ? HostValue(P.Wave2) : 0);
                     Waves.Synchronise();
                     Engine.Poll(HostValue);
                     return Engine.Pending || Waves.Pending;
@@ -158,7 +165,7 @@ namespace NeoBuzz.Amp
                     ExecuteDelegate = _ => NeoBuzz.Machine.NeoAbout.Show(
                         "Neo Amp — a guitar and bass amp for a DI signal: a noise gate, eight voicings built from one to four gain stages, a passive " +
                         "bass-mid-treble tone stack worked out from its resistors and capacitors, a power stage with sag, presence and resonance, oversampling " +
-                        "with anti-aliasing, six cabinets made by our own code or any wave of the song as the cabinet, a mic position and cuts, and a tuner." +
+                        "with anti-aliasing, six cabinets made by our own code (Classic: designed curves; Circuit: a speaker and one or two microphones, made from their physics) or one or two waves of the song as the cabinet, a mic position and cuts, and a tuner." +
                         "\n\nPart of neo-buzz (docs/specs/neo-amp.md).", "Neo Amp"),
                 },
             },
