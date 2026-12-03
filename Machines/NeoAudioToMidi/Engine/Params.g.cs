@@ -102,4 +102,219 @@ namespace NeoBuzz.AudioToMidi
             new ParamDef(P.Attack, "Attack", "Record at attack", 0, 1, 1, MapKind.Switch, group: "Recording", description: "An armed track that records from this machine places each note at its attack, not at the moment it was sent; the sound you hear and what the target plays are unchanged", how: "Switches recording at the attack on or off.", sound: "On, a recorded take lines up with the playing even when the note was sent a few tens of milliseconds after the attack; off records each note when it was sent."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.Retrigger:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Octave:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Stick:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Settle:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.MinNote:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Release:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Legato:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Bend:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.BendMode:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Anchor:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.VelMode:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Fixed:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.VelMin:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Soft:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Loud:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.NoteCh:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 0;
+                }
+                case P.Length:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.DrumCh:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.KickNote:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.KickVel:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.KickSens:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.KickGap:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.SnareNote:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.SnareVel:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.SnareSens:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.SnareGap:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.HatNote:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.HatVel:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.HatSens:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.HatGap:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Retrigger: return "Applies when Mode is Melody";
+                case P.Octave: return "Applies when Mode is Melody";
+                case P.Stick: return "Applies when Mode is Melody";
+                case P.Settle: return "Applies when Mode is Melody";
+                case P.MinNote: return "Applies when Mode is Melody";
+                case P.Release: return "Applies when Mode is Melody";
+                case P.Legato: return "Applies when Mode is Melody";
+                case P.Bend: return "Applies when Mode is Melody";
+                case P.BendMode: return "Applies when Mode is Melody";
+                case P.Anchor: return "Applies when Mode is Melody";
+                case P.VelMode: return "Applies when Mode is Melody";
+                case P.Fixed: return "Applies when Mode is Melody";
+                case P.VelMin: return "Applies when Mode is Melody";
+                case P.Soft: return "Applies when Mode is Melody";
+                case P.Loud: return "Applies when Mode is Melody";
+                case P.NoteCh: return "Applies when Mode is Melody";
+                case P.Length: return "Applies when Mode is Drums";
+                case P.DrumCh: return "Applies when Mode is Drums";
+                case P.KickNote: return "Applies when Mode is Drums";
+                case P.KickVel: return "Applies when Mode is Drums";
+                case P.KickSens: return "Applies when Mode is Drums";
+                case P.KickGap: return "Applies when Mode is Drums";
+                case P.SnareNote: return "Applies when Mode is Drums";
+                case P.SnareVel: return "Applies when Mode is Drums";
+                case P.SnareSens: return "Applies when Mode is Drums";
+                case P.SnareGap: return "Applies when Mode is Drums";
+                case P.HatNote: return "Applies when Mode is Drums";
+                case P.HatVel: return "Applies when Mode is Drums";
+                case P.HatSens: return "Applies when Mode is Drums";
+                case P.HatGap: return "Applies when Mode is Drums";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                default: return null;
+            }
+        }
+    }
 }

@@ -41,6 +41,8 @@ namespace NeoBuzz.AudioToMidi
 
         internal override UIElement BuildBody(EditorContext ctx)
         {
+            // Params.def's `when` lines (UX33): the Melody and Drums panels and Calibrate dim where the Mode does not use them (still editable).
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoAudioToMidiMachine;
             var engine = machine?.Engine;
 
@@ -78,6 +80,12 @@ namespace NeoBuzz.AudioToMidi
             cal.Click += () => machine?.StartCalibration(selected);
             done.Click += () => machine?.StopCalibration();
             forget.Click += () => machine?.ClearDrum(selected);
+            // The Drums panel's own pieces (the pads, the status line, Calibrate, Done, Forget) follow its `when` line.
+            AppliesDim.Follow(pads, ctx, P.Length);
+            AppliesDim.Follow(status, ctx, P.Length);
+            AppliesDim.Follow(cal, ctx, P.Length);
+            AppliesDim.Follow(done, ctx, P.Length);
+            AppliesDim.Follow(forget, ctx, P.Length);
             var perDrum = new UIElement[3];
             for (int i = 0; i < 3; i++)
             {
