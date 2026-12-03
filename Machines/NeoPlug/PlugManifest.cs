@@ -137,6 +137,25 @@ namespace NeoBuzz.Plug
                     ["choices"] = choices,
                 });
             }
+            if (effect)
+            {
+                // The effect's own Mix (UX52), after Output whether or not Output is listed: its index is fixed.
+                parameters.Add(new JsonObject
+                {
+                    ["index"] = PlugCore.Slots + 1,
+                    ["id"] = "mix",
+                    ["name"] = "Mix",
+                    ["group"] = "Output",
+                    ["min"] = 0,
+                    ["max"] = 1000,
+                    ["default"] = 1000,
+                    ["kind"] = "linear",
+                    ["a"] = 0.0,
+                    ["b"] = 100.0,
+                    ["unit"] = "%",
+                    ["description"] = "Dry/wet: 100 % is only the plug-in, 0 % only the input, delayed by the plug-in's latency",
+                });
+            }
             var root = new JsonObject
             {
                 ["format"] = "rebuzz-machine-manifest/1",

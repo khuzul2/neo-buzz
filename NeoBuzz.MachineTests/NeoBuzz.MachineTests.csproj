@@ -55,6 +55,9 @@
     <Compile Include="..\Machines\NeoBuzz.Machine\NoteInput.cs" Link="Explain\NoteInput.cs" />
     <Compile Include="..\Machines\NeoBuzz.Machine\ModulatorState.cs" Link="Explain\ModulatorState.cs" />
     <Compile Include="..\Machines\NeoPlug\PlugEventQueue.cs" Link="Explain\PlugEventQueue.cs" />
+    <!-- UX52: Neo Plug FX's Mix stage and the saved layout of both Neo Plug machines, plain code tested with a fake plug-in that reports a latency. -->
+    <Compile Include="..\Machines\NeoPlug\PlugMixStage.cs;..\Machines\NeoPlug\PlugStateLayout.cs" Link="Explain\%(Filename)%(Extension)" />
+    <Compile Include="..\ReBuzzGUI\BuzzGUI.Interfaces\MachineInterface\Sample.cs" Link="Explain\Sample.cs" />
     <!-- The SDK tutorial's machine (docs/sdk/tutorial.md, Sdk/TutorialTremolo): its engine is compiled and tested here, as every machine's is; its
          machine class and editor need the Buzz and editor kits, so only its own studio project (TutorialTremolo.Studio.csproj) builds them. -->
     <Compile Remove="Sdk\TutorialTremolo\*.cs;Sdk\TutorialTremolo\obj\**;Sdk\TutorialTremolo\bin\**" />
