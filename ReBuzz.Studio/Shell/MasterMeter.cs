@@ -34,17 +34,23 @@ namespace ReBuzz.Studio.Shell
         readonly Stopwatch clock = Stopwatch.StartNew();
         double lastSeconds;
         readonly Border limit = new Border { CornerRadius = new CornerRadius(2), Padding = new Thickness(4, 1), VerticalAlignment = VerticalAlignment.Center };
-        readonly TextBlock limitText = new TextBlock { Text = "LIM", FontSize = 11, FontWeight = FontWeight.Bold };
+        // UX23 (A-023): "Limiter" with an on/off look: a dot (green while the safety limiter is on, grey when off) and the word (primary while on, dim when off);
+        // the whole chip lights amber while it is turning the output down.
+        readonly TextBlock limitText = new TextBlock { Text = "Limiter", FontSize = 11, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        readonly Avalonia.Controls.Shapes.Ellipse limitDot = new Avalonia.Controls.Shapes.Ellipse { Width = 6, Height = 6, VerticalAlignment = VerticalAlignment.Center };
 
         public MasterMeter(Func<ReBuzzCore> core)
         {
             this.core = core;
             Orientation = Orientation.Horizontal;
             Spacing = 4;
-            limit.Child = limitText;
+            limit.Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { limitDot, limitText } };
+            limit.Padding = new Thickness(6, 2);
+            limit.CornerRadius = new CornerRadius(3);
+            limit.BorderThickness = new Thickness(1);
             ToolTip.SetTip(bars, "The master, before the safety limiter on the audio output");
             ToolTip.SetTip(clip, "Clip indicator: the highest peak above the clip threshold, before the safety limiter. Click to clear it.");
-            ToolTip.SetTip(limit, "The safety limiter is turning the output down (Preferences ▸ Audio)");
+            ToolTip.SetTip(limit, "Safety limiter: lit amber while it is turning the output down, green dot when it is on and idle, gray when it is off (Preferences ▸ Audio)");
             clip.Click += (s, e) => Clear();
             timer.Tick += (s, e) => Refresh();
             Children.Add(bars);
@@ -72,6 +78,13 @@ namespace ReBuzz.Studio.Shell
         /// <summary>The scale's lowest and highest dB.</summary>
         public const double FloorDb = -60, TopDb = 0;
 
+        /// <summary>UX23: a narrow window gives the bars less width (they stay).</summary>
+        public bool Compact
+        {
+            get => bars.Width < 200;
+            set { double w = value ? 150 : 200; if (bars.Width != w) bars.Width = w; }
+        }
+
         /// <summary>The clip indicator's text now: the latched over ("+3.2 dB"), empty when none (tests).</summary>
         public string OverText { get; private set; } = "";
 
@@ -97,19 +110,25 @@ namespace ReBuzz.Studio.Shell
             double dt = Math.Clamp(now - lastSeconds, 0.001, 0.25);
             lastSeconds = now;
             bars.Set(l, r, dt);
-            Show(c.MasterOverText, c.MasterLimiting);
+            Show(c.MasterOverText, c.MasterLimiting, c.SafeMaster.LimiterOn);
         }
 
-        void Show(string over, bool limiting)
+        /// <summary>Whether the safety limiter is switched on, as the chip shows it (tests).</summary>
+        public bool LimiterOn { get; private set; } = true;
+
+        void Show(string over, bool limiting, bool limiterOn = true)
         {
             OverText = over;
             Limiting = limiting;
+            LimiterOn = limiterOn;
             bool on = over.Length > 0;
             clip.Content = on ? over : "clip";
             clip.Background = on ? ClipBrush : Off;
             clip.Foreground = on ? StudioTokens.White : OffText;
             limit.Background = limiting ? LimitBrush : Off;
-            limitText.Foreground = limiting ? StudioTokens.Black : OffText;
+            limit.BorderBrush = limiting ? LimitBrush : limiterOn ? StudioTokens.PlayBrush : Brushes.Transparent;
+            limitText.Foreground = limiting ? StudioTokens.Black : limiterOn ? StudioTokens.TextPrimaryBrush : OffText;
+            limitDot.Fill = limiting ? StudioTokens.Black : limiterOn ? StudioTokens.PlayBrush : StudioTokens.ControlTrackBrush;
         }
 
         /// <summary>Two peak bars on a -60 to 0 dBFS scale, with the numbers under them; green, yellow above -6 dB; they fall back at 60 dB a second.</summary>

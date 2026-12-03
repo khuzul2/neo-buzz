@@ -56,6 +56,8 @@ namespace ReBuzz.Studio.Views.Browser
         readonly ComboBox sourcesBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(8, 0, 8, 6) };
         readonly Border sourcesColumn;
         readonly ToggleButton treeToggle;
+        readonly DockPanel searchRow;
+        readonly DockPanel indexRow;
         readonly Button addPlace;
         readonly TextBlock indexText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(8, 0, 8, 2), TextTrimming = TextTrimming.CharacterEllipsis };
         readonly Border swapBanner;
@@ -93,7 +95,7 @@ namespace ReBuzz.Studio.Views.Browser
             var header = new DockPanel { Margin = new Thickness(12, 8, 8, 4), LastChildFill = true, Children = { collapseButton, title } };
             DockPanel.SetDock(header, Dock.Top);
 
-            search = new TextBox { Watermark = "Search machines, plug-ins, presets and samples", FontSize = 12, Margin = new Thickness(8, 0, 8, 6), MinHeight = 26 };
+            search = new TextBox { Watermark = "Search machines, plug-ins, presets and samples", FontSize = 12, MinHeight = 26 };
             AutomationProperties.SetName(search, "Search the browser");
             search.TextChanged += (s, e) => Rebuild(force: false);
             search.KeyDown += (s, e) =>
@@ -125,9 +127,15 @@ namespace ReBuzz.Studio.Views.Browser
             ToolTip.SetTip(treeToggle, "Results as a tree (grouped) or a list");
             treeToggle.IsCheckedChanged += (s, e) => { treeMode = treeToggle.IsChecked == true; Write(TreeKey, treeMode); Rebuild(force: true); };
             addPlace = IconButton("＋", "Add a folder to Places: its samples are indexed and searchable", "Add a place", () => _ = PickPlace());
-            var toolbar = new DockPanel { Margin = new Thickness(8, 0, 8, 4), LastChildFill = true };
+            // UX23 (A-052): the list-mode button sits in the search row, not alone on a row of its own; the row under the filter is only the indexing line, shown while there is one.
             DockPanel.SetDock(treeToggle, Dock.Right);
-            toolbar.Children.Add(treeToggle);
+            treeToggle.Margin = new Thickness(4, 0, 0, 0);
+            searchRow = new DockPanel { Margin = new Thickness(8, 0, 8, 6), LastChildFill = true };
+            searchRow.Children.Add(treeToggle);
+            searchRow.Children.Add(search);
+            DockPanel.SetDock(searchRow, Dock.Top);
+            var toolbar = new DockPanel { Margin = new Thickness(0, 0, 0, 2), LastChildFill = true, IsVisible = false };
+            indexRow = toolbar;
             toolbar.Children.Add(indexText);
             DockPanel.SetDock(toolbar, Dock.Top);
 
@@ -165,7 +173,7 @@ namespace ReBuzz.Studio.Views.Browser
 
             full = new DockPanel { LastChildFill = true };
             full.Children.Add(header);
-            full.Children.Add(search);
+            full.Children.Add(searchRow);
             DockPanel.SetDock(sourcesBox, Dock.Top);
             full.Children.Add(sourcesBox);
             full.Children.Add(strip);
@@ -416,6 +424,7 @@ namespace ReBuzz.Studio.Views.Browser
                 if (disposed) return;
                 string t = model.Library.Progress.Text;
                 if (indexText.Text != t) indexText.Text = t;
+                indexRow.IsVisible = !string.IsNullOrEmpty(t);
                 if (!model.Library.IsScanning) { lastStamp = null; Refresh(); }
             });
         }
@@ -539,7 +548,7 @@ namespace ReBuzz.Studio.Views.Browser
                             if (r.Tag == "none:") { built.Add(BrowserRows.Item(new MachineBrowserModel.Row(r.Tag, r.Text, null, true), model, false)); continue; }
                             string key = source + "|" + r.Text;
                             bool isFolded = folded.Contains(key);
-                            built.Add(allView ? BrowserRows.Header(r.Tag, r.Text) : BrowserRows.Group(r.Text, isFolded, () => { if (!folded.Add(key)) folded.Remove(key); lastStamp = null; Rebuild(force: true); }));
+                            built.Add(allView ? BrowserRows.Header(r.Tag, r.Text, 16) : BrowserRows.Group(r.Text, isFolded, () => { if (!folded.Add(key)) folded.Remove(key); lastStamp = null; Rebuild(force: true); }));
                             continue;
                         }
                         built.Add(r.Item.Machine != null && r.Item.Kind != BrowserKind.Preset
