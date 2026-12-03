@@ -43,6 +43,15 @@ for M in ${MODELS//,/ }; do
     step speed-1 "$PY" m_swiftf0.py speed --threads 1
     step speed-n "$PY" m_swiftf0.py speed --threads "$NT"
     [ "$OS" = linux ] && step quality "$PY" m_swiftf0.py quality ;;
+  pitchclean)
+    PY=$(venv swiftf0)
+    step pip "$PY" -m pip install -q swift-f0==0.3.0 soundfile soxr mir_eval scipy numpy remotezip requests
+    step build dotnet build "$ROOT/tools/PitchEval" -c Release -nologo
+    for SET in bach10 vocadito; do
+      step swiftf0-$SET "$PY" m_swiftf0.py quality --set $SET
+      D=$(cat "$R3M_OUT/set-$SET.txt")
+      step ours-$SET dotnet run -c Release --no-build --project "$ROOT/tools/PitchEval" -- --mdb "$D" --out "$R3M_OUT/pitcheval-$SET.md" --csv "$R3M_OUT/pitcheval-$SET.csv"
+    done ;;
   dettato)
     PY=$(venv dettato)
     step pip-torch "$PY" -m pip install -q torch $TORCH_CPU

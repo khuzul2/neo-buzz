@@ -69,9 +69,11 @@ def rates(a):
             "OA": f(a["Oa"], a["RefVoiced"] + a["RefUnvoiced"]), "Oct": f(a["Octave"], a["RefVoiced"])}
 
 
-def quality(limit):
+def quality(limit, which="mdb"):
     from swift_f0 import SwiftF0, FMIN, FMAX
-    root, lic = data.mdb(os.path.join(WORK, "mdb"))
+    root, lic = {"mdb": lambda: data.mdb(os.path.join(WORK, "mdb")), "bach10": lambda: data.bach10(os.path.join(WORK, "bach10")), "vocadito": lambda: data.vocadito(os.path.join(WORK, "vocadito"))}[which]()
+    # the folder is handed to tools/PitchEval --mdb in the same job: keep the path
+    open(os.path.join(OUT, f"set-{which}.txt"), "w").write(root + "\n")
     audio = os.path.join(root, "audio_stems"); ann = os.path.join(root, "annotation_stems")
     files = sorted(f for f in os.listdir(audio) if f.endswith(".wav") and not f.startswith("._"))
     if limit and len(files) > limit:
@@ -97,14 +99,14 @@ def quality(limit):
             tot[k] = tot.get(k, 0) + v
             if med >= FMIN * 1.05 and med <= FMAX * 0.95:
                 inr[k] = inr.get(k, 0) + v
-    res = {"model": "SwiftF0", "dataset": "MDB-stem-synth (Zenodo 1481172)", "dataset_licence": str(lic), "stems": len(files), "audio_minutes": round(secs / 60, 1),
+    res = {"model": "SwiftF0", "dataset": which, "dataset_licence": str(lic), "stems": len(files), "audio_minutes": round(secs / 60, 1),
            "detect_wall_s": round(wall, 1), "all_stems": rates(tot), "in_range_stems": rates(inr), "in_range_n": sum(1 for p in per if FMIN * 1.05 <= p["median_hz"] <= FMAX * 0.95),
            "range_hz": [FMIN, FMAX], "matching": "reference frame (2.9 ms grid) vs nearest SwiftF0 frame (16 ms) within 20 ms; voiced = confidence >= 0.5; raw pitch = pitch_hz of that frame; 50 cents; mir_eval.melody definitions as tools/PitchEval/Mdb.cs", "per_stem": per}
-    save("swiftf0-quality.json", res)
+    save(f"swiftf0-quality-{which}.json", res)
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "speed":
         speed(threads_arg(sys.argv))
     else:
-        quality(int(os.environ.get("R3M_MDB_LIMIT", "0")))
+        quality(int(os.environ.get("R3M_MDB_LIMIT", "0")), sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "mdb")

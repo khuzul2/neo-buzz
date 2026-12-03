@@ -226,3 +226,40 @@ def nsynth(n, dest):
     r.kill()
     DOWNLOADS.append({"file": "NSynth test one-shots", "n": len(out), "url": url, "licence": "CC BY 4.0 (the dataset's published licence)"})
     return out
+
+
+# ---- Bach10-mf0-synth (Zenodo 1481156, CC BY-NC 4.0, evaluation only): the same layout as MDB-stem-synth; SwiftF0 holds it out of training ----
+def bach10(dest):
+    os.makedirs(dest, exist_ok=True)
+    tgz = os.path.join(dest, "b10.tar.gz")
+    lic = zenodo_file(1481156, "Bach10-mf0-syth.tar.gz", tgz)
+    sh(["tar", "-xzf", tgz, "-C", dest, "--exclude=*/._*"])
+    os.remove(tgz)
+    for r, d, f in os.walk(dest):
+        if "audio_stems" in d:
+            return r, lic
+    raise SystemExit("Bach10 layout")
+
+
+# ---- Vocadito (Zenodo 5578807, CC BY 4.0): 40 solo vocal recordings with f0 annotations (annotator A1 in Annotations/F0), laid out like MDB-stem-synth ----
+def vocadito(dest):
+    os.makedirs(dest, exist_ok=True)
+    z = os.path.join(dest, "vocadito.zip")
+    lic = zenodo_file(5578807, "vocadito.zip", z)
+    root = os.path.join(dest, "vocadito-mdb")
+    os.makedirs(os.path.join(root, "audio_stems"), exist_ok=True); os.makedirs(os.path.join(root, "annotation_stems"), exist_ok=True)
+    with zipfile.ZipFile(z) as zf:
+        for n in zf.namelist():
+            if n.startswith("__MACOSX") or n.endswith("/"):
+                continue
+            b = os.path.basename(n)
+            if n.startswith("Audio/") and b.endswith(".wav"):
+                open(os.path.join(root, "audio_stems", b), "wb").write(zf.read(n))
+            elif "/F0/" in n and b.endswith("_f0.csv"):
+                rows = []
+                for line in zf.read(n).decode().splitlines():
+                    p = line.strip().split(",")
+                    if len(p) >= 2:
+                        rows.append(f"{p[0]},{max(float(p[1]), 0.0)}")
+                open(os.path.join(root, "annotation_stems", b.replace("_f0.csv", ".csv")), "w").write("\n".join(rows) + "\n")
+    return root, lic
