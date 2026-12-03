@@ -82,7 +82,8 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(cards.All(c => c.Knobs.Count() <= DeviceCard.Capacity), "no card holds more than 3 rows of 4 knobs");
                 var split = cards.Where(c => c.Count > 1).ToList();
                 Assert.That(split, Is.Not.Empty, "Dye Essence has sections over 12");
-                Assert.That(split.All(c => Regex.IsMatch(c.Title, @" \d+/\d+$")), "\"Osc A 1/3\"");
+                Assert.That(split.All(c => !Regex.IsMatch(c.Title, @"\d+/\d+")), "no counter (UX39)");
+                Assert.That(split.Where(c => c.Index > 0).All(c => c.Title == c.Section.Name + " (continued)"), "\"Osc A (continued)\"");
                 var first = split.First();
                 Assert.That(cards.Where(c => c.Section == first.Section).Select(c => c.Index), Is.EqualTo(Enumerable.Range(0, first.Count)));
                 Assert.That(cards.Where(c => c.Section == first.Section).SelectMany(c => c.Params).Count(), Is.EqualTo(first.Section.Params.Count), "every parameter is on a card");

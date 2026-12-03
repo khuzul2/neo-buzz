@@ -177,7 +177,7 @@ namespace ReBuzz.Studio.Tests
                     Assert.That(scroller.Extent.Height, Is.LessThanOrEqualTo(scroller.Viewport.Height + 1), $"{height}: nothing scrolls down");
                     Assert.That(view.Cards.ScrollsDown, Is.False);
                     if (height <= 330)
-                        Assert.That(view.Cards.Shown.Any(s => System.Text.RegularExpressions.Regex.IsMatch(s.Card.Title, @"^Voice \d+/\d+$")), Is.True, $"{height}: the Voice section splits ({string.Join(", ", view.Cards.Shown.Take(4).Select(s => s.Card.Title))})");
+                        Assert.That(view.Cards.Shown.Any(s => System.Text.RegularExpressions.Regex.IsMatch(s.Card.Title, @"^Voice \(continued\)$")), Is.True, $"{height}: the Voice section splits ({string.Join(", ", view.Cards.Shown.Take(4).Select(s => s.Card.Title))})");
                     Assert.That(view.Cards.Shown.SelectMany(s => s.Card.Params).Count(), Is.EqualTo(view.Layout.Cards("").SelectMany(c => c.Params).Count()), "no parameter lost in the split");
                 }
                 finally { window.Close(); }
