@@ -57,8 +57,8 @@ namespace ReBuzz.Studio.Views.Audio
         readonly ReBuzzCore core;
         readonly StudioSelection selection;
         readonly ClipEditor editor;
-        /// <summary>How far a control that does not apply now is dimmed (the same 0.7 as the machine editors' Tokens.DimmedOpacity).</summary>
-        internal const double DimmedOpacity = 0.7;
+        /// <summary>How far a control that does not apply now is dimmed: the kit's own value, the one the machine editors use (UX55).</summary>
+        internal const double DimmedOpacity = NeoBuzz.Editor.Tokens.DimmedOpacity;
         readonly TextBlock fadeInUnit, fadeOutUnit;
         Control legendRow;
         readonly WarpEditor wave;
