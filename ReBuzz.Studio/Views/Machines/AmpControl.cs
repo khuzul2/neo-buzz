@@ -1,7 +1,9 @@
-// Fork (docs/specs/studio-mvp.md S3): a wire's amp control, code-drawn after BuzzGUI.MachineView's
-// AmpControl and the default theme: an amp knob and (for stereo inputs) a pan knob, each with its
-// value, and the insert and disconnect buttons. It opens on the wire's arrow, sets the wire live
-// while a knob turns, and when the pointer leaves it the change becomes one undo step.
+// Fork (docs/specs/studio-mvp.md S3): a wire's amp control, after BuzzGUI.MachineView's AmpControl: a Volume
+// knob and (for stereo inputs) a Pan knob, each with its caption and value, and the Insert and Disconnect
+// buttons. It opens on the wire's arrow, sets the wire live while a knob turns, and when the pointer leaves it
+// the change becomes one undo step.
+// Fork (UX43, A-019): drawn in the kit's tokens: the panel surface and border, radius 6, flat knobs with a value arc,
+// the values as the terms page writes them ("−7.2 dB"), and labelled buttons.
 
 using System;
 using System.Globalization;
@@ -20,6 +22,7 @@ namespace ReBuzz.Studio.Views.Machines
 
     internal sealed class AmpControl : Control
     {
+        const double PanelWidth = 140, Corner = 6;
         const double MinAmp = 66;
         const int PanCenter = 0x4000, PanRight = 0x8000;
         const double SnapPixels = 8;
@@ -42,7 +45,7 @@ namespace ReBuzz.Studio.Views.Machines
         {
             this.core = core;
             IsVisible = false;
-            Width = 86;
+            Width = PanelWidth;
             ClipToBounds = false;
         }
 
@@ -53,14 +56,16 @@ namespace ReBuzz.Studio.Views.Machines
 
         bool HasPan => connection?.HasPan == true;
 
-        // The theme's layout: 1 px border, 4 px padding; knobs 24 px; values 50 px wide; buttons 38 px.
+        // The layout: 1 px border, 5 px padding; knobs 24 px with their caption and value to the right; buttons 26 px high.
         Rect AmpKnob => new Rect(5, 5, 24, 24);
-        Rect AmpText => new Rect(29, 5, 52, 24);
-        Rect PanKnob => new Rect(5, 33, 24, 24);
-        Rect PanText => new Rect(29, 33, 52, 24);
-        double ButtonsTop => HasPan ? 61 : 33;
-        Rect InsertButton => new Rect(5, ButtonsTop, 38, 38);
-        Rect DisconnectButton => new Rect(43, ButtonsTop, 38, 38);
+        Rect AmpLabel => new Rect(36, 3, PanelWidth - 36 - 5, 28);
+        Rect PanKnob => new Rect(5, 41, 24, 24);
+        Rect PanLabel => new Rect(36, 39, PanelWidth - 36 - 5, 28);
+        double ButtonsTop => HasPan ? 73 : 37;
+        const double ButtonHeight = 26;
+        double PanelHeight => ButtonsTop + ButtonHeight + 6;
+        Rect InsertButton => new Rect(6, ButtonsTop, 52, ButtonHeight);
+        Rect DisconnectButton => new Rect(60, ButtonsTop, PanelWidth - 60 - 6, ButtonHeight);
 
         /// <summary>
         /// Opens on a wire at a point (its parent's pixels), the amp knob under the pointer
@@ -74,7 +79,7 @@ namespace ReBuzz.Studio.Views.Machines
                 connection = wire;
                 Canvas.SetLeft(this, at.X - 16);
                 Canvas.SetTop(this, at.Y - 16);
-                Height = HasPan ? 104 : 76;
+                Height = PanelHeight;
                 newAmp = oldAmp = wire.Amp;
                 ampValue = oldAmp <= 0 ? 0 : oldAmp >= 0xfffe ? 1 : Math.Min(1, (Decibel.FromAmplitude(oldAmp / (double)0x4000) + MinAmp) / (MinAmp + MaxDb));
                 newPan = oldPan = wire.Pan;
@@ -260,7 +265,11 @@ namespace ReBuzz.Studio.Views.Machines
             e.Handled = true;
         }
 
+        /// <summary>The plain readout of the amp knob, as the first control showed it (the tests pin it); the panel writes <see cref="VolumeText"/>.</summary>
         public string AmpTextValue => newAmp > 0 ? string.Format(CultureInfo.InvariantCulture, "{0:F1}dB", Decibel.FromAmplitude(newAmp * (1.0 / 0x4000))) : "-inf.dB";
+
+        /// <summary>The wire's volume as the panel shows it, written as docs/specs/terms.md has it: "−7.2 dB", "−∞ dB".</summary>
+        public string VolumeText => NeoBuzz.Dsp.ValueFormat.Db(newAmp > 0 ? Decibel.FromAmplitude(newAmp * (1.0 / 0x4000)) : double.NegativeInfinity, 1, signed: false);
 
         public string PanTextValue
         {
@@ -276,95 +285,88 @@ namespace ReBuzz.Studio.Views.Machines
             }
         }
 
+        /// <summary>The wire's pan as the panel shows it: "Center", "Left", "Right", or "L 44%" and "R 44%".</summary>
+        public string PanText
+        {
+            get
+            {
+                int v = newPan;
+                if (v == PanCenter) return "Center";
+                if (v <= 0) return "Left";
+                if (v >= PanRight) return "Right";
+                return v < PanCenter
+                    ? "L " + NeoBuzz.Dsp.ValueFormat.Percent((PanCenter - v) * (100.0 / PanCenter))
+                    : "R " + NeoBuzz.Dsp.ValueFormat.Percent((v - PanCenter) * (100.0 / PanCenter));
+            }
+        }
+
         #region Drawing
 
-        // Fork (ux-overhaul.md P4b): translucent black under white values on a dark canvas; a pale veil under dark values on the light one.
-        static IBrush Background => NeoBuzz.Editor.Tokens.IsLight ? LightBack : DarkBack;
-
-        static readonly IBrush LightBack = new SolidColorBrush(Color.FromArgb(0xF0, 0xF4, 0xF4, 0xF7));
-
-        static readonly IBrush DarkBack = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-            GradientStops = { new GradientStop(Color.FromArgb(0x60, 0, 0, 0), 0), new GradientStop(Color.FromArgb(0x70, 0, 0, 0), 1) },
-        };
-
-        static readonly IBrush Glass = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-            Opacity = 0.5,
-            GradientStops =
-            {
-                new GradientStop(Colors.WhiteSmoke, 0.2), new GradientStop(Colors.Transparent, 0.4), new GradientStop(Colors.WhiteSmoke, 0.5),
-                new GradientStop(Colors.Transparent, 0.75), new GradientStop(Colors.WhiteSmoke, 0.9), new GradientStop(Colors.Transparent, 1),
-            },
-        };
-
-        static readonly Typeface Face = new Typeface(FontFamily.Default);
+        static readonly Typeface Face = new Typeface(StudioTokens.UiFont);
+        static readonly Typeface BoldFace = new Typeface(StudioTokens.UiFont, FontStyle.Normal, FontWeight.SemiBold);
 
         public override void Render(DrawingContext ctx)
         {
             if (connection == null) return;
-            ctx.DrawRectangle(Background, new Pen(Brushes.Black, 1), new Rect(Bounds.Size).Deflate(0.5));
-            DrawKnob(ctx, AmpKnob, ampValue, hovering == Part.AmpKnob || dragging == Part.AmpKnob);
-            DrawValue(ctx, AmpText, AmpTextValue);
+            // The panel surface of the kit, opaque (it was translucent over the box behind it), radius 6, a 1 px border.
+            ctx.DrawRectangle(StudioTokens.SurfacePanelBrush, new Pen(StudioTokens.SurfaceBorderBrush, 1), new Rect(Bounds.Size).Deflate(0.5), Corner, Corner);
+            DrawKnob(ctx, AmpKnob, ampValue, 0, hovering == Part.AmpKnob || dragging == Part.AmpKnob);
+            DrawValue(ctx, AmpLabel, "Volume", VolumeText);
             if (HasPan)
             {
-                DrawKnob(ctx, PanKnob, (panValue + PanCenter) / (2.0 * PanCenter), hovering == Part.PanKnob || dragging == Part.PanKnob);
-                DrawValue(ctx, PanText, PanTextValue);
+                DrawKnob(ctx, PanKnob, (panValue + PanCenter) / (2.0 * PanCenter), 0.5, hovering == Part.PanKnob || dragging == Part.PanKnob);
+                DrawValue(ctx, PanLabel, "Pan", PanText);
             }
-            DrawButton(ctx, InsertButton, hovering == Part.Insert, insert: true);
-            DrawButton(ctx, DisconnectButton, hovering == Part.Disconnect, insert: false);
+            DrawButton(ctx, InsertButton, "Insert", hovering == Part.Insert);
+            DrawButton(ctx, DisconnectButton, "Disconnect", hovering == Part.Disconnect);
         }
 
-        /// <summary>BuzzGUI.Common's knob (Generic.xaml): a grey disc, glass, a black ring and pointer, ±135°.</summary>
-        static void DrawKnob(DrawingContext ctx, Rect r, double normalized, bool hot)
+        /// <summary>A flat knob: a disc, a track over ±135°, the value as an arc from <paramref name="from"/> (0 left, 0.5 the middle) and a pointer.</summary>
+        static void DrawKnob(DrawingContext ctx, Rect r, double normalized, double from, bool hot)
         {
             var c = r.Center;
-            double radius = r.Width / 2 * 15 / 16;
-            ctx.DrawEllipse(hot ? Brushes.Gold : Brushes.LightGray, null, c, radius, radius);
-            ctx.DrawEllipse(Glass, null, c, radius, radius);
-            var pen = new Pen(Brushes.Black, 1.5);
-            ctx.DrawEllipse(null, pen, c, radius, radius);
-            double angle = (normalized * 2 * 135 - 135) * Math.PI / 180;
-            ctx.DrawLine(pen, c, new Point(c.X + Math.Sin(angle) * r.Width / 2, c.Y - Math.Cos(angle) * r.Height / 2));
+            double radius = r.Width / 2 - 1;
+            ctx.DrawEllipse(StudioTokens.SurfaceControlBrush, null, c, radius, radius);
+            double track = radius - 2;
+            Arc(ctx, new Pen(StudioTokens.ControlTrackBrush, 2.5, lineCap: PenLineCap.Round), c, track, -135, 135);
+            double a0 = from * 270 - 135, a1 = normalized * 270 - 135;
+            if (Math.Abs(a1 - a0) > 0.5)
+                Arc(ctx, new Pen(StudioTokens.AccentBrush, 2.5, lineCap: PenLineCap.Round), c, track, Math.Min(a0, a1), Math.Max(a0, a1));
+            double angle = a1 * Math.PI / 180;
+            var tip = new Point(c.X + Math.Sin(angle) * (radius - 1), c.Y - Math.Cos(angle) * (radius - 1));
+            ctx.DrawLine(new Pen(hot ? StudioTokens.AccentBrush : StudioTokens.TextPrimaryBrush, 2, lineCap: PenLineCap.Round), c, tip);
         }
 
-        /// <summary>The value in the primary text colour, stretched to 50 px wide or 16 px high (a Viewbox).</summary>
-        static void DrawValue(DrawingContext ctx, Rect r, string text)
+        /// <summary>An arc of a circle from one angle to another (degrees clockwise from twelve o'clock).</summary>
+        static void Arc(DrawingContext ctx, IPen pen, Point c, double radius, double from, double to)
         {
-            var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 12, StudioTokens.TextPrimaryBrush);
-            double scale = Math.Min(50 / Math.Max(1, ft.Width), 16 / Math.Max(1, ft.Height));
-            var c = r.Center;
-            using (ctx.PushTransform(Matrix.CreateTranslation(-c.X, -c.Y) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(c.X, c.Y)))
-                ctx.DrawText(ft, new Point(c.X - ft.Width / 2, c.Y - ft.Height / 2));
+            Point At(double deg) => new Point(c.X + Math.Sin(deg * Math.PI / 180) * radius, c.Y - Math.Cos(deg * Math.PI / 180) * radius);
+            var g = new StreamGeometry();
+            using (var s = g.Open())
+            {
+                s.BeginFigure(At(from), false);
+                s.ArcTo(At(to), new Size(radius, radius), 0, to - from > 180, SweepDirection.Clockwise);
+                s.EndFigure(false);
+            }
+            ctx.DrawGeometry(null, pen, g);
         }
 
-        /// <summary>The theme's grey round buttons (gfx/InsertButtonGray, DisconnectButtonGray): a plus, and scissors.</summary>
-        static void DrawButton(DrawingContext ctx, Rect r, bool hot, bool insert)
+        /// <summary>A knob's caption over its value, to the right of it.</summary>
+        static void DrawValue(DrawingContext ctx, Rect r, string caption, string value)
         {
-            var c = r.Center;
-            var face = new RadialGradientBrush
-            {
-                GradientStops = { new GradientStop(hot ? Color.FromRgb(0xF0, 0xF0, 0xF0) : Color.FromRgb(0xC8, 0xC8, 0xC8), 0), new GradientStop(hot ? Color.FromRgb(0xA0, 0xA0, 0xA0) : Color.FromRgb(0x80, 0x80, 0x80), 1) },
-            };
-            ctx.DrawEllipse(face, new Pen(new SolidColorBrush(Color.FromRgb(0x30, 0x30, 0x30)), 2), c, 15, 15);
-            var pen = new Pen(Brushes.Black, 3) { LineCap = PenLineCap.Round };
-            if (insert)
-            {
-                ctx.DrawLine(pen, new Point(c.X - 7, c.Y), new Point(c.X + 7, c.Y));
-                ctx.DrawLine(pen, new Point(c.X, c.Y - 7), new Point(c.X, c.Y + 7));
-            }
-            else
-            {
-                var thin = new Pen(Brushes.Black, 2);
-                ctx.DrawLine(thin, new Point(c.X - 5, c.Y - 8), new Point(c.X + 3, c.Y + 3));
-                ctx.DrawLine(thin, new Point(c.X + 5, c.Y - 8), new Point(c.X - 3, c.Y + 3));
-                ctx.DrawEllipse(null, thin, new Point(c.X - 4.5, c.Y + 5.5), 2.8, 2.8);
-                ctx.DrawEllipse(null, thin, new Point(c.X + 4.5, c.Y + 5.5), 2.8, 2.8);
-            }
+            var cap = new FormattedText(caption, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, StudioTokens.FontCaption, StudioTokens.TextSecondaryBrush);
+            var val = new FormattedText(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, BoldFace, StudioTokens.FontBody, StudioTokens.TextPrimaryBrush) { MaxTextWidth = r.Width, MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
+            double top = r.Y + (r.Height - cap.Height - val.Height) / 2;
+            ctx.DrawText(cap, new Point(r.X, top));
+            ctx.DrawText(val, new Point(r.X, top + cap.Height));
+        }
+
+        /// <summary>A flat labelled button: the control surface, the accent edge while the pointer is on it.</summary>
+        static void DrawButton(DrawingContext ctx, Rect r, string label, bool hot)
+        {
+            ctx.DrawRectangle(StudioTokens.SurfaceControlBrush, new Pen(hot ? StudioTokens.AccentBrush : StudioTokens.SurfaceBorderBrush, 1), r.Deflate(0.5), 4, 4);
+            var ft = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, StudioTokens.FontBody, StudioTokens.TextPrimaryBrush);
+            ctx.DrawText(ft, new Point(r.X + (r.Width - ft.Width) / 2, r.Y + (r.Height - ft.Height) / 2));
         }
 
         #endregion
