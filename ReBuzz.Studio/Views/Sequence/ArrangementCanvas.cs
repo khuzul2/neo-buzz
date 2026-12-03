@@ -739,14 +739,19 @@ namespace ReBuzz.Studio.Views.Sequence
             double nameWidth = Math.Min(Text(name, textBrush, 12).Width, Math.Max(1, w - 12));
             double room = w - 12 - nameWidth;
             int n = UsesOf(spec.Clip);
-            if (n > 1) badges += DrawBadge(ctx, w - 4 - badges, 3, $"{n}", $"{n}", Look.Param, textBrush, room - badges);
+            if (n > 1) badges += DrawBadge(ctx, w - 4 - badges, 3, $"shared {n}", $"{n}", Look.Param, textBrush, room - badges);
             if (spec.Loop) badges += DrawBadge(ctx, w - 4 - badges, 3, "loop", "\u21BB", Look.Note, textBrush, room - badges);
             if (audio != null && audio.Reverse) badges += DrawBadge(ctx, w - 4 - badges, 3, "rev", "\u25C0", Look.Param, textBrush, room - badges);
             if (audio != null && audio.Audio.Warp == "Off") badges += DrawBadge(ctx, w - 4 - badges, 3, "unwarped", "\u2260", Look.Off, textBrush, room - badges);
             // A-006: a clip that starts left of the tracks' edge writes its name from the visible part.
             double shift = Math.Max(0, Math.Min(SequenceGeometry.HeaderWidth - r.X, w - 24));
-            ctx.DrawRectangle(Look.NameBack, Look.NameBackPen, new Rect(4.5 + shift, 2.5, Math.Max(0, w - 8 - badges - shift), 15));
-            ctx.DrawText(Text(name, textBrush, 12, maxWidth: Math.Max(1, w - 12 - badges - shift)), new Point(6 + shift, 1));
+            // UX41 (A-035): a name with room for fewer than 3 characters is not drawn (it was "…"); the tooltip says it.
+            double labelRoom = w - 12 - badges - shift;
+            if (LabelFits(labelRoom))
+            {
+                ctx.DrawRectangle(Look.NameBack, Look.NameBackPen, new Rect(4.5 + shift, 2.5, Math.Max(0, w - 8 - badges - shift), 15));
+                ctx.DrawText(Text(name, textBrush, 12, maxWidth: Math.Max(1, labelRoom)), new Point(6 + shift, 1));
+            }
 
             if (audio != null)
             {
@@ -754,6 +759,19 @@ namespace ReBuzz.Studio.Views.Sequence
                 DrawAudioDecor(ctx, audio, item, w, h, shadow);
             }
             if (isSelected) ctx.DrawRectangle(null, new Pen(Look.SelectionBorder.Brush, 2), new Rect(1, 1, Math.Max(1, w - 1), Math.Max(1, h - 1)));
+        }
+
+        /// <summary>UX41 (A-035): whether a clip's name has room for at least 3 characters (a clip of one bar is about 20 pt wide: its whole label was "…").</summary>
+        internal static bool LabelFits(double room) => room >= Text("WWW", Brushes.Black, 12).Width * 0.6;
+
+        /// <summary>UX41 (A-035): where the shared badge is drawn on a clip, in the canvas's points (null when the clip is not shared).</summary>
+        Rect? SharedBadgeRect(ClipItem item)
+        {
+            int n = UsesOf(item.Spec.Clip);
+            if (n < 2) return null;
+            var r = ClipRect(item);
+            double bw = Text($"{n}", Brushes.Black, 10, true).Width + 8;
+            return new Rect(r.X + r.Width - 4 - bw, r.Y + 3, bw, 13);
         }
 
         /// <summary>A small pill at the right of a clip's name strip; returns its width with its gap.</summary>
@@ -879,6 +897,8 @@ namespace ReBuzz.Studio.Views.Sequence
             if (item == null) return SequenceGeometry.InRuler(p) ? $"{BarBeat(geo.TimeAt(p.X))}\nClick: move the play position here" : null;
             if (IsAudioItem(item)) return AudioTip(item, part, p);
             var s = item.Spec;
+            if (SharedBadgeRect(item) is { } badge && badge.Inflate(2).Contains(p))
+                return $"Shared clip: used in {UsesOf(s.Clip)} places, so an edit here changes all of them.\nMake unique gives this place a clip of its own.";
             string text = $"{s.Clip.Name} · {BarBeat(item.Time)} · {item.End - item.Time} ticks";
             if (UsesOf(s.Clip) > 1) text += $"\nShared by {UsesOf(s.Clip)} places: Make unique gives this place a clip of its own";
             text += part switch

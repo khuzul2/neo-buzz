@@ -200,6 +200,17 @@ namespace ReBuzz.Studio.Tests
             AfterAll();
         }
 
+        /// <summary>UX41 (A-035): a clip name with room for fewer than 3 characters is hidden, not drawn as "…".</summary>
+        [AvaloniaTest]
+        public void AClipLabelIsHiddenWhenFewerThanThreeCharactersFit()
+        {
+            Assert.That(ArrangementCanvas.LabelFits(0), Is.False);
+            Assert.That(ArrangementCanvas.LabelFits(6), Is.False, "room for one letter");
+            Assert.That(ArrangementCanvas.LabelFits(10), Is.False, "room for about one");
+            Assert.That(ArrangementCanvas.LabelFits(30), Is.True, "room for a few");
+            Assert.That(ArrangementCanvas.LabelFits(200), Is.True);
+        }
+
         static void ArrangementShots(MainWindow window)
         {
             Try("030-sequence", () =>
