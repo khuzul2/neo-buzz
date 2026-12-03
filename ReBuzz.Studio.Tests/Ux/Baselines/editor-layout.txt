@@ -5,7 +5,6 @@ Neo Chip	ragged	1
 Neo Chord	ragged	1
 Neo Drums	ragged	1
 Neo FM6	ragged	1
-Neo Filter	ragged	1
 Neo Harmony	ragged	1
 Neo Keys	ragged	1
 Neo Looper	ragged	1
