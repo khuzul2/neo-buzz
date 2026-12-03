@@ -3,7 +3,7 @@
 //  - "master_match": master it to match a reference recording (the same mix through a known EQ and a
 //    limiter): the third-octave tonal difference after level matching at most 1.5 dB RMS from 50 Hz to
 //    16 kHz, the side/mid width per band within ±0.1 of the reference's, PLR and loudness near its own.
-//  - "master_loud": master for Spotify's Loud setting: −11 LUFS, true peak at most −2 dBTP, so Spotify Loud
+//  - "master_loud": master for the loud streaming target: −11 LUFS, true peak at most −2 dBTP, so that target
 //    neither raises nor limits it (what analyze's platform metric previews).
 //  - "fix_harshness": a planted 2–6 kHz excess (a boost on the lead) reduced by at least 3 dB, without a
 //    tilt change, the loudness within 2 LU (a cut where K-weighting counts most lowers it) and the other
@@ -148,12 +148,12 @@ namespace ReBuzz.AgentEval
     internal sealed class MasterLoudTask : EvalTask
     {
         public override string Name => "master_loud";
-        public override string Title => "Master for Spotify Loud";
+        public override string Title => "Master for Streaming, loud (−11 LUFS)";
 
         public override string Brief(TaskContext ctx) =>
-            "The open song is a finished but unmastered mix: 8 bars at 120 BPM (Kick, Hats, Bass, Pad, Lead). Master it for Spotify's Loud " +
-            "setting, which plays everything at -11 LUFS and puts a limiter on what it has to raise: integrated loudness -11 LUFS (within " +
-            "1 LU) and a true peak at most -2 dBTP (Spotify's advice for masters louder than -14 LUFS), so that Spotify Loud neither raises " +
+            "The open song is a finished but unmastered mix: 8 bars at 120 BPM (Kick, Hats, Bass, Pad, Lead). Master it for the loud streaming " +
+            "target (Streaming, loud: -11 LUFS), which plays everything at -11 LUFS and puts a limiter on what it has to raise: integrated loudness -11 LUFS (within " +
+            "1 LU) and a true peak at most -2 dBTP (the published advice for masters louder than -14 LUFS), so that the loud streaming target neither raises " +
             "nor limits it; a crest factor of at least 5 dB, no clipping, and the mix's balance as it is. Build the master chain on a bus into " +
             "Master (Neo EQ, Neo Comp, Neo Drive and Neo Limiter are available; guide(topic=\"mastering\") has the flow); analyze's platform " +
             "metric shows what each service would do to a render. " + MasteringMeasures.Save(ctx);
@@ -174,20 +174,20 @@ namespace ReBuzz.AgentEval
             MasterTask.MeasureMaster(s, MasterTask.Parts, more: (audio, f) =>
             {
                 var l = Meters.Loudness(audio);
-                var loud = Platform.Preview(l.Integrated, l.TruePeakDb, l.SamplePeakDb).FirstOrDefault(p => p.Service == "Spotify" && p.Mode == "loud");
-                f["spotify_loud_gain_db"] = loud?.GainDb ?? double.NaN;
-                f["spotify_loud_limited_db"] = loud?.LimitedDb ?? double.NaN;
+                var loud = Platform.Preview(l.Integrated, l.TruePeakDb, l.SamplePeakDb).FirstOrDefault(p => p.Id == "streaming-loud");
+                f["streaming_loud_gain_db"] = loud?.GainDb ?? double.NaN;
+                f["streaming_loud_limited_db"] = loud?.LimitedDb ?? double.NaN;
             });
 
         public override List<Criterion> Score(Facts start, Facts r, TaskContext ctx)
         {
             bool sounds = r["silent"] == 0;
-            double untouched = Math.Min(Linear(Math.Abs(r["spotify_loud_gain_db"]), 1, 3), Linear(r["spotify_loud_limited_db"], 0.1, 1));
+            double untouched = Math.Min(Linear(Math.Abs(r["streaming_loud_gain_db"]), 1, 3), Linear(r["streaming_loud_limited_db"], 0.1, 1));
             var list = new List<Criterion>
             {
                 new("loudness", sounds ? Linear(Math.Abs(r["lufs"] + 11), 1, 3) : 0, $"{J.F(r["lufs"], 1)} LUFS integrated (target -11 ±1; start {J.F(start["lufs"], 1)})"),
                 new("true_peak", sounds ? Linear(r["true_peak"], -2, -1) : 0, $"{J.F(r["true_peak"], 2)} dBTP (target ≤ -2; start {J.F(start["true_peak"], 2)})"),
-                new("spotify_loud_untouched", sounds ? untouched : 0, $"Spotify Loud: gain {J.F(r["spotify_loud_gain_db"], 1)} dB, its limiter {J.F(r["spotify_loud_limited_db"], 1)} dB (target ±1 and 0; start gain {J.F(start["spotify_loud_gain_db"], 1)})"),
+                new("streaming_loud_untouched", sounds ? untouched : 0, $"Streaming, loud: gain {J.F(r["streaming_loud_gain_db"], 1)} dB, its limiter {J.F(r["streaming_loud_limited_db"], 1)} dB (target ±1 and 0; start gain {J.F(start["streaming_loud_gain_db"], 1)})"),
                 new("dynamics", sounds ? Linear(r["crest_db"], 5, 3) : 0, $"crest factor {J.F(r["crest_db"], 1)} dB (at least 5), PLR {J.F(r["plr_db"], 1)} dB"),
             };
             list.AddRange(MasteringMeasures.Common(start, r));
