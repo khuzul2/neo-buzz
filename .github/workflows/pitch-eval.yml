@@ -88,22 +88,6 @@ on:
         description: 'AW2 beat model: tools, prep, pilot training and evaluation (turn the other jobs off)'
         type: boolean
         default: false
-      aw2_limit:
-        description: 'AW2: items per training split in each set'
-        type: string
-        default: '100'
-      aw2_variants:
-        description: 'AW2: warped variants per training item'
-        type: string
-        default: '2'
-      aw2_minutes:
-        description: 'AW2: training time, minutes'
-        type: string
-        default: '55'
-      aw2_width:
-        description: 'AW2: model width d (64 or 96)'
-        type: string
-        default: '64'
       aw2b:
         description: 'AW2b: full data, chained training, tuning on validation, evaluation (with the tools; turn the other jobs off)'
         type: boolean
@@ -138,6 +122,18 @@ on:
         default: '120'
       aw3:
         description: 'AW3 (turn the other jobs off): words "sweep" (the timing fixes on the halves of half=, default val; reach=0,25,35 is the attack reach in ms, resid=inf:inf,30:60 the residual bounds p95:max in ms) and/or "pack" (the listening pack v2)'
+        type: string
+        default: ''
+      r3m:
+        description: 'R3-M model measurements (research branch): probe, swiftf0, dettato, beat, dfn, roformer, clap, midigen, mrt2, kong (turn the other jobs off)'
+        type: string
+        default: ''
+      r3m_os:
+        description: 'R3-M: linux, mac or both'
+        type: string
+        default: 'linux'
+      r3m_args:
+        description: 'R3-M: extra settings, KEY=VALUE separated by spaces'
         type: string
         default: ''
       guitarset_every:
@@ -1589,3 +1585,54 @@ jobs:
           aw5-renders/aw5-measure.tsv
           aw5-renders/pack-log.txt
         retention-days: 14
+
+  # R3-M: measurements of the local-model shortlist of the research branch research/models-r3 (a lab notebook, never merged). Only numbers leave the runner.
+  r3m-linux:
+    if: ${{ github.event.inputs.r3m != '' && github.event.inputs.r3m_os != 'mac' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - uses: actions/checkout@v5
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - name: Measure
+      run: bash tools/r3m/run.sh "${{ github.event.inputs.r3m }}" "${{ github.event.inputs.r3m_args }}"
+    - name: Upload the numbers
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: r3m-linux-${{ github.run_id }}
+        path: |
+          r3m-out/*.json
+          r3m-out/*.tsv
+          r3m-out/*.txt
+          r3m-out/*.md
+        if-no-files-found: ignore
+
+  r3m-mac:
+    if: ${{ github.event.inputs.r3m != '' && github.event.inputs.r3m_os != 'linux' }}
+    runs-on: macos-14
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - uses: actions/checkout@v5
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - name: Measure
+      run: bash tools/r3m/run.sh "${{ github.event.inputs.r3m }}" "${{ github.event.inputs.r3m_args }}"
+    - name: Upload the numbers
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: r3m-mac-${{ github.run_id }}
+        path: |
+          r3m-out/*.json
+          r3m-out/*.tsv
+          r3m-out/*.txt
+          r3m-out/*.md
+        if-no-files-found: ignore
