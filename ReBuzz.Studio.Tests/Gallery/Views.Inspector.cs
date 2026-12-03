@@ -58,7 +58,7 @@ namespace ReBuzz.Studio.Tests
             });
 
             // UX18: the inspector follows the click. A scene (a row of the Session) selected: its section first, its Tempo and Beats/bar with their placeholders.
-            Try("879-inspector-scene-selected", () =>
+            Try("594-inspector-scene-selected", () =>
             {
                 var window = mains.OfType<MainWindow>().Last();
                 window.ShowView("Session");
@@ -70,13 +70,13 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 window.RefreshNow();
                 Settle();
-                Shot(window, "879-inspector-scene-selected", "The inspector with a scene selected in the Session (UX18): the clip's and scene's section comes first, above the machine's; the scene's Tempo and Beats/bar say what empty means.", "Select a slot in the Session View.");
+                Shot(window, "594-inspector-scene-selected", "The inspector with a scene selected in the Session (UX18): the clip's and scene's section comes first, above the machine's; the scene's Tempo and Beats/bar say what empty means.", "Select a slot in the Session View.");
                 selection.Clear(window);
                 Settle();
             });
 
             // UX18: History once there is something: the steps, and the snapshots as a list with their actions on each row.
-            Try("880-inspector-history-entries", () =>
+            Try("595-inspector-history-entries", () =>
             {
                 var window = mains.OfType<MainWindow>().Last();
                 string root = Path.Combine(Path.GetTempPath(), "ux18-gallery-snapshots-" + System.Environment.ProcessId);
@@ -96,7 +96,7 @@ namespace ReBuzz.Studio.Tests
                     window.Inspector.History.Rebuild();
                     window.Inspector.History.Snapshots.Select(made[0]);
                     Settle();
-                    Shot(window, "880-inspector-history-entries", "The inspector's History with entries (UX18): the snapshots as a list, each row with its own Restore and a menu, the A/B switch from two snapshots on; the steps below, newest first.", "Alt+Cmd+I, then History.");
+                    Shot(window, "595-inspector-history-entries", "The inspector's History with entries (UX18): the snapshots as a list, each row with its own Restore and a menu, the A/B switch from two snapshots on; the steps below, newest first.", "Alt+Cmd+I, then History.");
                 }
                 finally
                 {

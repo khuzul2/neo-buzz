@@ -82,7 +82,7 @@ namespace ReBuzz.Studio.Tests
                 Shot(w, "342-session-1024x768", "The Session in a 1024 × 768 window (UX16): one toolbar row, track headers with their whole names and the chips under them, columns that fill the width, the Stop row pinned under the grid and the mixer under it.", "Make the window 1024 × 768.");
                 w.Close();
             });
-            Try("343-session-io-1280x800", () =>
+            Try("596-session-io-1280x800", () =>
             {
                 var layout = Core.SessionLayout;
                 bool was = layout.Document.ShowIO;
@@ -93,7 +93,7 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 view.RefreshState();
                 Settle();
-                Shot(w, "343-session-io-1280x800", "The Session in a 1280 × 800 window with the I/O rows on (UX16): the mixer and its input rows stay whole because they were asked for, the Stop row is pinned and the scene rows take the rest and scroll.", "Press I/O in a 1280 × 800 window.");
+                Shot(w, "596-session-io-1280x800", "The Session in a 1280 × 800 window with the I/O rows on (UX16): the mixer and its input rows stay whole because they were asked for, the Stop row is pinned and the scene rows take the rest and scroll.", "Press I/O in a 1280 × 800 window.");
                 w.Close();
                 layout.SetShowIO(was);
             });

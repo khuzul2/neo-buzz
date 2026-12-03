@@ -134,7 +134,7 @@ namespace ReBuzz.Studio.Tests
                     roll.SelectOnly(new[] { 1 });
                     Settle();
                     Assert.That(ClipView.Page.Roll.SlideButton.IsEnabled, Is.True);
-                    Shot(window, "354-piano-roll-slide-flag", "The Detail panel's piano roll with the per-note Slide flag (FU2b): the Slide button in the toolbar (L) toggles it for the selected notes; a flagged note carries a rising wedge at its start (two notes of Bass's Line A here) and, in Neo Poly, glides into its pitch at the Slide time. In the tracker, Ctrl+L does the same in the Notes lanes.",
+                    Shot(window, "354-piano-roll-slide-flag", "The Detail panel's piano roll with the per-note Slide flag (FU2b): Slide under More in the toolbar (or L) toggles it for the selected notes; a flagged note carries a rising wedge at its start (two notes of Bass's Line A here) and, in Neo Poly, glides into its pitch at the Slide time. In the tracker, Ctrl+L does the same in the Notes lanes.",
                         "Detail > Piano roll, select notes, then Slide (or L).");
                 });
             }
