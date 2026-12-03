@@ -198,19 +198,17 @@ namespace ReBuzz.Studio.Views.Sequence
                 arm.IsChecked = core.Arrangement?.Takes.IsArmed(machine) == true;
         }
 
-        /// <summary>UX41 (A-032, A-033): every header button is the tracker header's size (20 pt), with a 2 pt side padding, so a glyph wider than 16 pt is not cut ("M" was drawn as "N" in the 24 pt button's 12 pt of room).</summary>
-        internal const double ButtonSize = SequenceGeometry.HeaderButtonSize;
-        internal const double GlyphPadding = 2;
-        const double GlyphSize = 12;
+        /// <summary>
+        /// UX41 (A-032, A-033): every header button is one size, 28 x 24 pt. The kit's icon style (6 pt side padding, 15 pt glyph; tests pin it) left 12 pt in a 24 pt button,
+        /// and "M" is wider, so it was drawn as "N"; the button is wider instead.
+        /// </summary>
+        internal const double ButtonWidth = 28;
+        internal const double ButtonHeight = StudioStyles.ControlHeight;
 
         static void Size(TemplatedControl b)
         {
-            b.Width = ButtonSize;
-            b.Height = ButtonSize;
-            b.MinWidth = 0;
-            b.MinHeight = 0;
-            b.Padding = new Thickness(GlyphPadding, 0);
-            b.FontSize = GlyphSize;
+            b.Width = ButtonWidth;
+            b.Height = ButtonHeight;
         }
 
         static ToggleButton Toggle(string content, string name, string tip)
@@ -376,7 +374,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 Style(fold, look);
                 fold.Click += (s, e) => { if (!building) core.Arrangement?.SetFolded(machine.Name, fold.IsChecked == true); };
                 // UX41 (A-032/A-033): the name on the left, then the arm switch at the right with a 6 pt gap before it (it touched the name).
-                var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), VerticalAlignment = VerticalAlignment.Center };
+                var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), VerticalAlignment = VerticalAlignment.Center };
                 var name = label(machine.Name, true);
                 name.Margin = new Thickness(4, 0, 0, 0);
                 ToolTip.SetTip(name, machine.Name);
@@ -387,7 +385,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 Style(arm, look);
                 ArmLook(arm);
                 arm.Margin = new Thickness(ArmGap, 0, 0, 0);
-                Grid.SetColumn(arm, 2);
+                Grid.SetColumn(arm, 3);
                 arm.IsChecked = core.Arrangement?.Takes.IsArmed(machine) == true;
                 arm.Click += (s, e) => { if (!building) core.Arrangement?.Takes.SetArmed(machine, arm.IsChecked == true); };
                 arms[machine] = arm;
@@ -408,14 +406,16 @@ namespace ReBuzz.Studio.Views.Sequence
                     solo.Click += (s, e) => { if (!building) ReBuzz.Studio.Views.Mixer.MixerEdits.SetSolo(core, machine, solo.IsChecked == true); };
                     add.Click += (s, e) => AddLaneRequested?.Invoke(machine);
                     switches[machine] = (mute, solo);
-                    var bottom = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 0), Children = { mute, solo, add, auto, curve } };
+                    var bottom = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 0), Children = { mute, solo, add, auto, curve } };
                     if (row.Lanes.Any(l => core.Arrangement?.RoleOf(l) == LaneRole.Take))
                     {
                         // NA4b: the takes menu: show or collapse the take lanes, delete the takes the comp doesn't play, flatten the comp.
                         var takes = PlainButton("\u2026", $"Takes of {machine.Name}", "Takes: show the take lanes, delete the unused takes, flatten the comp");
                         Style(takes, look);
                         takes.Flyout = TakesMenu(machine);
-                        bottom.Children.Add(takes);
+                        takes.Margin = new Thickness(2, 0, 0, 0);      // the top row: the bottom row has no room for a sixth button at this size
+                        Grid.SetColumn(takes, 2);
+                        top.Children.Add(takes);
                     }
                     Grid.SetRow(bottom, 1);
                     grid.Children.Add(bottom);

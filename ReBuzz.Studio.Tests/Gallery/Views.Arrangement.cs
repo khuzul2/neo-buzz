@@ -174,8 +174,8 @@ namespace ReBuzz.Studio.Tests
                     double room = b.Width - b.Padding.Left - b.Padding.Right - b.BorderThickness.Left - b.BorderThickness.Right;
                     Assert.That(ft.Width, Is.LessThanOrEqualTo(room), $"the glyph \"{glyph}\" ({ft.Width:0.0} pt) fits its {b.Width} pt button ({room:0.0} pt of room)");
                     Assert.That(b.MinWidth, Is.LessThanOrEqualTo(b.Width), $"the style's minimum width does not widen \"{glyph}\"");
-                    Assert.That(b.Width, Is.EqualTo(ArrangementHeaders.ButtonSize), $"\"{glyph}\" is the one button size");
-                    Assert.That(b.Height, Is.EqualTo(ArrangementHeaders.ButtonSize), $"\"{glyph}\" is the one button size");
+                    Assert.That(b.Width, Is.EqualTo(ArrangementHeaders.ButtonWidth), $"\"{glyph}\" is the one button size");
+                    Assert.That(b.Height, Is.EqualTo(ArrangementHeaders.ButtonHeight), $"\"{glyph}\" is the one button size");
                 }
                 var bass = Core.Song.Machines.First(m => m.Name == "Bass");
                 var arm = headers.ArmOf(bass);
