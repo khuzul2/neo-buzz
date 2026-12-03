@@ -93,6 +93,8 @@ namespace ReBuzz.Studio.Views.Inspector
                 Shell.EmptyState.AddMachineStep(), bare);
             keys.Text = "Undo " + Shell.Commands.StudioKeymap.Get("edit.undo").KeyLabel() + ", redo " + Shell.Commands.StudioKeymap.Get("edit.redo").KeyLabel() + ".";
             if (steps.Count > MaxRows) summary.Text += $" The newest {MaxRows} are shown.";
+            // UX18: no steps yet: the empty state alone ("Nothing done yet." and the undo keys would only repeat it).
+            summary.IsVisible = keys.IsVisible = steps.Count > 0;
         }
 
         Border Row(HistoryStep step, bool current)
