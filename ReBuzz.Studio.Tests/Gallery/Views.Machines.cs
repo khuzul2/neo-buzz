@@ -70,7 +70,7 @@ namespace ReBuzz.Studio.Tests
             });
             Try("026-machines-browser-popup", () =>
             {
-                MachineViewTests.DoubleClick(window, machines.PointOf(0.55, 0.75, window));
+                MachineViewTests.DoubleClick(window, machines.PointOf(0.55, 0.4, window));      // UX22: empty canvas that is in the view (0.75 is below it now the song is fitted to the view)
                 machines.Popup.Search.Text = "warm";
                 Settle();
                 Shot(window, "026-machines-browser-popup", "The machine browser on the canvas (P3d): opened by a double click on empty canvas, searching \"warm\": results with brand and tags, use_for, a star for favourites, the category filter.", "Double-click the canvas, or Shift+Cmd+N.");
@@ -182,7 +182,7 @@ namespace ReBuzz.Studio.Tests
                 machines.ZoomSlider.Value = 3;
                 Settle();
                 Shot(window, "024-machines-zoomed", "Machines zoomed in (zoom slider at 3).", "⌘ + scroll wheel, a pinch, or the zoom slider (top right).");
-                machines.ZoomSlider.Value = 0;
+                machines.Canvas.FitToView();             // the whole song again (UX22), as a middle double click does; zoom 0 alone cuts the Master off in this window
                 Settle();
             });
             Try("035-machines-tracks", () =>
