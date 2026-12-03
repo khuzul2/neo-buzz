@@ -218,12 +218,18 @@ namespace ReBuzz.Studio.Views.Device
 
     /// <summary>
     /// A card of knobs (Knobs mode): up to <see cref="Capacity"/> of one section's parameters, three rows of four. A section with more
-    /// splits into several, titled "Osc A 1/3".
+    /// splits into several, the later ones titled "Osc A (continued)".
     /// </summary>
     internal sealed class DeviceCard
     {
         /// <summary>Knobs in a row of a card, and the rows: what a card holds (its choices come on top and don't count).</summary>
         public const int Columns = 4, Rows = 3, Capacity = Columns * Rows;
+
+        /// <summary>
+        /// A card's title: the section's name on its first card, and "(continued)" after it on the cards that follow. Never a counter: "LFO 1/2"
+        /// reads as the first of two LFOs, and the count changes with the layout (UX39).
+        /// </summary>
+        public static string TitleOf(string section, int index) => index == 0 ? section : section + " (continued)";
 
         /// <summary>The most choices (strips, toggles, drop-downs) a card holds.</summary>
         public const int ControlCapacity = 10;
@@ -353,11 +359,15 @@ namespace ReBuzz.Studio.Views.Device
                 {
                     if (members.Count == 0) continue;
                     var s = new DeviceSection { Name = title, Source = plan.Source };
-                    var stripped = StripPrefix(members.Select(m => m.Shown).ToList());
+                    // The card says what the section is: the machine's own editor label where it has one (UX13), else the name without the
+                    // section's title and then without the word most of the section shares.
+                    var stripped = StripPrefix(StripTitle(title, members.Select(m => m.Shown).ToList()));
                     int at = 0;
                     foreach (var (i, shown) in members)
                     {
-                        var dp = Make(ps[i], 0, stripped[at++], title, false, false, entries[i]);
+                        string name = stripped[at++];
+                        if (EditorLabel(machine, ps[i]) is { Length: > 0 } label) name = label;
+                        var dp = Make(ps[i], 0, name, title, false, false, entries[i]);
                         s.Params.Add(dp);
                         all.Add(dp);
                     }
@@ -401,6 +411,58 @@ namespace ReBuzz.Studio.Views.Device
                 case MappingKind.Linear when m.A < 0 && m.B > 0: return -m.A / (m.B - m.A);
                 case MappingKind.Int when -m.A > min && -m.A < max: return (-m.A - min) / (double)(max - min);
                 default: return null;
+            }
+        }
+
+        /// <summary>
+        /// The names of a group without what its title already says: the leading words that are words of the title ("Hat tune" under
+        /// "Closed hat"), or the title's initials with its number ("F1 cutoff" under "Filter 1"). A name keeps at least one word.
+        /// </summary>
+        internal static List<string> StripTitle(string title, List<string> names)
+        {
+            var result = names.ToList();
+            var words = (title ?? "").Split(new[] { ' ', '_' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return result;
+            var set = new HashSet<string>(words, StringComparer.OrdinalIgnoreCase);
+            string initials = string.Concat(words.Select(w => char.IsDigit(w[0]) ? w : w.Substring(0, 1)));
+            for (int i = 0; i < names.Count; i++)
+            {
+                var parts = names[i].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                int cut = 0;
+                while (cut < parts.Length - 1 && (set.Contains(parts[cut]) || cut == 0 && words.Length > 1 && parts[0].Equals(initials, StringComparison.OrdinalIgnoreCase))) cut++;
+                if (cut > 0) result[i] = string.Join(" ", parts.Skip(cut));
+            }
+            return result;
+        }
+
+        static readonly Dictionary<System.Reflection.Assembly, System.Reflection.MethodInfo> labelRules = new();
+
+        /// <summary>
+        /// The label a machine's own editor puts on a global parameter (`label` in its Params.def, UX13: "Env amount" in Envelope reads
+        /// "Amount"), read from the machine's generated ParamRules.Label; null where it has none. The parameter keeps its name.
+        /// </summary>
+        static string EditorLabel(IMachine machine, IParameter p)
+        {
+            try
+            {
+                if (p.Group?.Type != ParameterGroupType.Global) return null;
+                var assembly = (machine as ReBuzz.Core.MachineCore)?.ManagedMachine?.GetType().Assembly;
+                if (assembly == null) return null;
+                System.Reflection.MethodInfo method;
+                lock (labelRules)
+                {
+                    if (!labelRules.TryGetValue(assembly, out method))
+                    {
+                        var type = assembly.GetTypes().FirstOrDefault(t => t.Name == "ParamRules" && t.IsAbstract && t.IsSealed);
+                        method = type?.GetMethod("Label", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, null, new[] { typeof(int) }, null);
+                        labelRules[assembly] = method;
+                    }
+                }
+                return method?.Invoke(null, new object[] { p.IndexInGroup }) as string;
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 
@@ -678,7 +740,7 @@ namespace ReBuzz.Studio.Views.Device
 
         /// <summary>
         /// The cards of knobs a search leaves (Knobs mode), in section order: each section's matching parameters in cards of at most
-        /// <see cref="DeviceCard.Capacity"/>, split evenly ("Osc A 1/3"). The track table is not a card (see <see cref="TableSection"/>).
+        /// <see cref="DeviceCard.Capacity"/>, split evenly (the first keeps the section's name, the rest say "(continued)"). The track table is not a card (see <see cref="TableSection"/>).
         /// </summary>
         public List<DeviceCard> Cards(string query, bool changedOnly = false)
         {
@@ -702,7 +764,7 @@ namespace ReBuzz.Studio.Views.Device
                         Section = s,
                         Index = k,
                         Count = count,
-                        Title = count > 1 ? $"{s.Name} {k + 1}/{count}" : s.Name,
+                        Title = DeviceCard.TitleOf(s.Name, k),
                         Params = params_,
                     });
                 }
