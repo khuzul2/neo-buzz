@@ -146,7 +146,7 @@ namespace NeoBuzz.Tune
                 if (pc == 0)
                 {
                     g.Line(plot.Left, Y(n - 0.5), plot.Right, Y(n - 0.5), new NeoStroke(Palette.Grid, 1, false));
-                    g.Text("C" + (n / 12 - 1), r.X + 2, Y(n) - 6, 9, Palette.DimText);
+                    g.Text(NoteText.Name(n), r.X + 2, Y(n) - 6, 9, Palette.DimText);
                 }
             }
 
@@ -166,7 +166,7 @@ namespace NeoBuzz.Tune
 
             if (e != null && e.Voiced)
             {
-                string t = TuneScales.NoteNames[(int)Math.Round(e.TargetNote) % 12] + ((int)Math.Round(e.TargetNote) / 12 - 1);
+                string t = NoteText.Name((int)Math.Round(e.TargetNote));
                 g.Text($"{t}  {e.CorrectionCents:+0;-0;0} c", plot.Right - 4, plot.Top + 4, 10, AccentColor, true, NeoAlign.Right);
             }
         }

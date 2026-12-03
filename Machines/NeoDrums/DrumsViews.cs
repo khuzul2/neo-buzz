@@ -77,8 +77,7 @@ namespace NeoBuzz.Drums
 
         static string KeyName(int note)
         {
-            string[] names = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-            return names[note % 12] + (note / 12 - 1).ToString(CultureInfo.InvariantCulture);
+            return NoteText.Name(note);
         }
 
         public void Draw(INeoCanvas c, NeoRect r, NeoColor accent)

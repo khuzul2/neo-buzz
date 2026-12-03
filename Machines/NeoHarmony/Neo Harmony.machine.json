@@ -163,8 +163,9 @@
    "default": 45,
    "kind": "int",
    "a": 0.0,
-   "description": "The lowest sung note the tracker accepts (MIDI number; 45 is A2). Notes below count as unvoiced",
-   "how": "Sets the lowest sung note the harmonies follow, as a MIDI note number.",
+   "unit": "note",
+   "description": "The lowest sung note the tracker accepts. Notes below count as unvoiced",
+   "how": "Sets the lowest sung note the harmonies follow, shown as a note name.",
    "sound": "Keeps a rumble or a low breath from starting a harmony."
   },
   {
@@ -177,8 +178,9 @@
    "default": 84,
    "kind": "int",
    "a": 0.0,
-   "description": "The highest sung note the tracker accepts (MIDI number; 84 is C6). Notes above count as unvoiced",
-   "how": "Sets the highest sung note the harmonies follow, as a MIDI note number.",
+   "unit": "note",
+   "description": "The highest sung note the tracker accepts. Notes above count as unvoiced",
+   "how": "Sets the highest sung note the harmonies follow, shown as a note name.",
    "sound": "Keeps a whistle or a squeal from starting a harmony."
   },
   {

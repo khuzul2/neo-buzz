@@ -4193,7 +4193,8 @@
    "default": 60,
    "kind": "int",
    "a": 0.0,
-   "description": "The note the sample sounds at its own pitch (MIDI note, 60 = C4)",
+   "unit": "note",
+   "description": "The note the sample sounds at its own pitch (MIDI note, 60 is middle C)",
    "how": "Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).",
    "sound": "Setting it right makes the keyboard play in tune; moving it transposes the whole sample."
   },
@@ -4434,7 +4435,8 @@
    "default": 60,
    "kind": "int",
    "a": 0.0,
-   "description": "The note the sample sounds at its own pitch (MIDI note, 60 = C4)",
+   "unit": "note",
+   "description": "The note the sample sounds at its own pitch (MIDI note, 60 is middle C)",
    "how": "Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).",
    "sound": "Setting it right makes the keyboard play in tune; moving it transposes the whole sample."
   },
@@ -4675,7 +4677,8 @@
    "default": 60,
    "kind": "int",
    "a": 0.0,
-   "description": "The note the sample sounds at its own pitch (MIDI note, 60 = C4)",
+   "unit": "note",
+   "description": "The note the sample sounds at its own pitch (MIDI note, 60 is middle C)",
    "how": "Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).",
    "sound": "Setting it right makes the keyboard play in tune; moving it transposes the whole sample."
   },

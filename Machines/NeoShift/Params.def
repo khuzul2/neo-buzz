@@ -65,7 +65,7 @@ Follow      "Follow notes"  0 1 0       switch                                  
     id follow_notes
     how Lets the notes sent to this machine set the shift or the carrier.
     sound Play the machine like an instrument: harmonies from a single voice, or a ring modulator tuned to the keys.
-Root        "Root"          0 127 60    int 0                                        | The note that means no shift (MIDI note, 60 = C4)
+Root        "Root"          0 127 60    int 0 note                                   | The note that means no shift (MIDI note, 60 is middle C)
     id root
     how Sets the note at which Pitch mode does not shift; other notes shift by the distance from it.
     sound Play a fifth above the root and the sound moves up a fifth.

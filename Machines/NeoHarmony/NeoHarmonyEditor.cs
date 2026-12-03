@@ -21,7 +21,6 @@ namespace NeoBuzz.Harmony
             NeoColor.FromRgb(0xE0, 0x8A, 0x4F), NeoColor.FromRgb(0x4F, 0xB0, 0xE0), NeoColor.FromRgb(0x6C, 0xC0, 0x6C), NeoColor.FromRgb(0xD8, 0x6C, 0x9C),
         };
         static readonly bool[] IsBlack = { false, true, false, true, false, false, true, false, true, false, true, false };
-        static readonly string[] NoteNames = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 
         const double D = 40;
         const double KeysW = 872, KeysH = 96;
@@ -33,7 +32,7 @@ namespace NeoBuzz.Harmony
         protected override NeoColor Accent => AccentColor;
         internal override ParamDef[] Table => Params.Table;
 
-        static string NoteName(double midi) => NoteNames[(((int)Math.Round(midi)) % 12 + 12) % 12] + ((int)Math.Round(midi) / 12 - 1).ToString(CultureInfo.InvariantCulture);
+        static string NoteName(double midi) => NoteText.Name((int)Math.Round(midi));
 
         internal override UIElement BuildBody(EditorContext ctx)
         {

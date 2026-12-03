@@ -154,7 +154,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op1 level 4", Description = "Envelope level 4", MinValue = 0, MaxValue = 99, DefValue = 0)]
         public int O1L4 { get => Values[P.O1L4]; set => Values.Set(P.O1L4, value); }
 
-        [ParameterDecl(Name = "Op1 break", Description = "Keyboard scaling break point (39: C4)", MinValue = 0, MaxValue = 99, DefValue = 39)]
+        [ParameterDecl(Name = "Op1 break", Description = "Keyboard scaling break point (39 is middle C)", MinValue = 0, MaxValue = 99, DefValue = 39)]
         public int O1Break { get => Values[P.O1Break]; set => Values.Set(P.O1Break, value); }
 
         [ParameterDecl(Name = "Op1 L depth", Description = "Level scaling below the break point", MinValue = 0, MaxValue = 99, DefValue = 0)]
@@ -223,7 +223,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op2 level 4", Description = "Envelope level 4", MinValue = 0, MaxValue = 99, DefValue = 0)]
         public int O2L4 { get => Values[P.O2L4]; set => Values.Set(P.O2L4, value); }
 
-        [ParameterDecl(Name = "Op2 break", Description = "Keyboard scaling break point (39: C4)", MinValue = 0, MaxValue = 99, DefValue = 39)]
+        [ParameterDecl(Name = "Op2 break", Description = "Keyboard scaling break point (39 is middle C)", MinValue = 0, MaxValue = 99, DefValue = 39)]
         public int O2Break { get => Values[P.O2Break]; set => Values.Set(P.O2Break, value); }
 
         [ParameterDecl(Name = "Op2 L depth", Description = "Level scaling below the break point", MinValue = 0, MaxValue = 99, DefValue = 0)]
@@ -292,7 +292,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op3 level 4", Description = "Envelope level 4", MinValue = 0, MaxValue = 99, DefValue = 0)]
         public int O3L4 { get => Values[P.O3L4]; set => Values.Set(P.O3L4, value); }
 
-        [ParameterDecl(Name = "Op3 break", Description = "Keyboard scaling break point (39: C4)", MinValue = 0, MaxValue = 99, DefValue = 39)]
+        [ParameterDecl(Name = "Op3 break", Description = "Keyboard scaling break point (39 is middle C)", MinValue = 0, MaxValue = 99, DefValue = 39)]
         public int O3Break { get => Values[P.O3Break]; set => Values.Set(P.O3Break, value); }
 
         [ParameterDecl(Name = "Op3 L depth", Description = "Level scaling below the break point", MinValue = 0, MaxValue = 99, DefValue = 0)]
@@ -361,7 +361,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op4 level 4", Description = "Envelope level 4", MinValue = 0, MaxValue = 99, DefValue = 0)]
         public int O4L4 { get => Values[P.O4L4]; set => Values.Set(P.O4L4, value); }
 
-        [ParameterDecl(Name = "Op4 break", Description = "Keyboard scaling break point (39: C4)", MinValue = 0, MaxValue = 99, DefValue = 39)]
+        [ParameterDecl(Name = "Op4 break", Description = "Keyboard scaling break point (39 is middle C)", MinValue = 0, MaxValue = 99, DefValue = 39)]
         public int O4Break { get => Values[P.O4Break]; set => Values.Set(P.O4Break, value); }
 
         [ParameterDecl(Name = "Op4 L depth", Description = "Level scaling below the break point", MinValue = 0, MaxValue = 99, DefValue = 0)]
@@ -430,7 +430,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op5 level 4", Description = "Envelope level 4", MinValue = 0, MaxValue = 99, DefValue = 0)]
         public int O5L4 { get => Values[P.O5L4]; set => Values.Set(P.O5L4, value); }
 
-        [ParameterDecl(Name = "Op5 break", Description = "Keyboard scaling break point (39: C4)", MinValue = 0, MaxValue = 99, DefValue = 39)]
+        [ParameterDecl(Name = "Op5 break", Description = "Keyboard scaling break point (39 is middle C)", MinValue = 0, MaxValue = 99, DefValue = 39)]
         public int O5Break { get => Values[P.O5Break]; set => Values.Set(P.O5Break, value); }
 
         [ParameterDecl(Name = "Op5 L depth", Description = "Level scaling below the break point", MinValue = 0, MaxValue = 99, DefValue = 0)]
@@ -499,7 +499,7 @@ namespace NeoBuzz.Fm6
         [ParameterDecl(Name = "Op6 level 4", Description = "Envelope level 4", MinValue = 0, MaxValue = 99, DefValue = 0)]
         public int O6L4 { get => Values[P.O6L4]; set => Values.Set(P.O6L4, value); }
 
-        [ParameterDecl(Name = "Op6 break", Description = "Keyboard scaling break point (39: C4)", MinValue = 0, MaxValue = 99, DefValue = 39)]
+        [ParameterDecl(Name = "Op6 break", Description = "Keyboard scaling break point (39 is middle C)", MinValue = 0, MaxValue = 99, DefValue = 39)]
         public int O6Break { get => Values[P.O6Break]; set => Values.Set(P.O6Break, value); }
 
         [ParameterDecl(Name = "Op6 L depth", Description = "Level scaling below the break point", MinValue = 0, MaxValue = 99, DefValue = 0)]
