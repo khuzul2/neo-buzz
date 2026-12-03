@@ -225,6 +225,7 @@ namespace ReBuzz.Studio.Views.Audio
             {
                 var l = Label(text, 76);
                 l.Margin = new Thickness(0, 0, 8, 0);
+                l.HorizontalAlignment = HorizontalAlignment.Left;      // a fixed width inside the column would otherwise centre
                 Grid.SetRow(l, row); Grid.SetColumn(l, 0);
                 Grid.SetRow(content, row); Grid.SetColumn(content, 1);
                 form.Children.Add(l);
@@ -241,6 +242,7 @@ namespace ReBuzz.Studio.Views.Audio
             hintLabel.Margin = new Thickness(0, 0, 8, 0);
             hintLabel.VerticalAlignment = VerticalAlignment.Center;
             hintLabel.Width = 88;
+            hintLabel.HorizontalAlignment = HorizontalAlignment.Left;
             hintLabel.TextTrimming = TextTrimming.CharacterEllipsis;
             hintLabel.FontSize = 12;
             hintLabel.Foreground = StudioTokens.TextSecondaryBrush;
