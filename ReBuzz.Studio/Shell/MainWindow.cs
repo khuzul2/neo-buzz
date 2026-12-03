@@ -276,6 +276,8 @@ namespace ReBuzz.Studio.Shell
             if (audioPage != null)
             {
                 Views.Audio.AudioClipPage.Opener = OpenAudio;
+                audioPage.ShowSession = () => ShowView("Session");        // UX21: the empty Audio page's next steps
+                audioPage.ShowArrangement = () => ShowView("Arrangement");
                 StudioSelection.For(host.Core).Changed += FollowAudioSelection;
                 inspector.ShowAudio = () => { if (StudioSelection.For(host.Core).Clip is { } p) OpenAudio(p); };
             }

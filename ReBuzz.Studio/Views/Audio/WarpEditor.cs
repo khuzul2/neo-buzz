@@ -30,7 +30,8 @@ namespace ReBuzz.Studio.Views.Audio
     internal sealed class WarpEditor : Avalonia.Controls.Control
     {
         const double Grab = 6;
-        const double TopBand = 18;
+        /// <summary>The strip above the wave: the bar numbers and the marker heads (HeadBand), then the segment tempos beside the selected marker (UX21, A-043): nothing is drawn over the audio itself.</summary>
+        const double HeadBand = 18, LabelBand = 15, TopBand = HeadBand + LabelBand;
         const double BottomBand = 16;
         const double MinGap = WarpMath.MinGap;
         const double DragStart = 3;
@@ -420,6 +421,7 @@ namespace ReBuzz.Studio.Views.Audio
         public override void Render(DrawingContext ctx)
         {
             double w = Bounds.Width, h = Bounds.Height;
+            drawnText.Clear();
             ctx.FillRectangle(Back, new Rect(0, 0, w, h));
             if (source == null || map == null || w <= 0 || h <= TopBand + BottomBand + 4)
             {
@@ -516,13 +518,13 @@ namespace ReBuzz.Studio.Views.Audio
             {
                 double x = TransientX(ghost);
                 var ghostPen = new Pen(MarkerBrush, 1.5, DashStyle.Dash) { };
-                ctx.DrawLine(ghostPen, new Point(x, TopBand), new Point(x, waveBottom));
+                ctx.DrawLine(ghostPen, new Point(x, HeadBand), new Point(x, waveBottom));
                 var gg = new StreamGeometry();
                 using (var c = gg.Open())
                 {
                     c.BeginFigure(new Point(x - 5, 2), true);
                     c.LineTo(new Point(x + 5, 2));
-                    c.LineTo(new Point(x, TopBand - 1));
+                    c.LineTo(new Point(x, HeadBand - 1));
                     c.EndFigure(true);
                 }
                 ctx.DrawGeometry(null, new Pen(MarkerBrush, 1.5), gg);
@@ -535,20 +537,20 @@ namespace ReBuzz.Studio.Views.Audio
                 double x = MarkerX(i);
                 if (x < -Grab || x > w + Grab) continue;
                 bool on = selection.Contains(markers[i].Sample);
-                if (on) ctx.DrawLine(new Pen(new SolidColorBrush(Colors.White, 0.35), 8), new Point(x, TopBand), new Point(x, waveBottom));   // a halo: the selection shows at a glance
-                ctx.DrawLine(on ? new Pen(MarkerBrush, 2.5) : markerPen, new Point(x, TopBand), new Point(x, waveBottom));
+                if (on) ctx.DrawLine(new Pen(new SolidColorBrush(Colors.White, 0.35), 8), new Point(x, HeadBand), new Point(x, waveBottom));   // a halo: the selection shows at a glance
+                ctx.DrawLine(on ? new Pen(MarkerBrush, 2.5) : markerPen, new Point(x, HeadBand), new Point(x, waveBottom));
                 string kind = attacks.Length > 0 ? MarkerKind(i) : "plain";
                 var outline = on ? new Pen(StudioTokens.TextPrimaryBrush, 1) : null;
-                if (kind == "attack") ctx.DrawEllipse(AttackBrush, outline, new Point(x, TopBand / 2 + 1), 5.5, 5.5);
+                if (kind == "attack") ctx.DrawEllipse(AttackBrush, outline, new Point(x, HeadBand / 2 + 1), 5.5, 5.5);
                 else if (kind == "beat")
                 {
                     var d = new StreamGeometry();
                     using (var c = d.Open())
                     {
                         c.BeginFigure(new Point(x, 0), true);
-                        c.LineTo(new Point(x + 6, TopBand / 2 + 1));
-                        c.LineTo(new Point(x, TopBand + 1));
-                        c.LineTo(new Point(x - 6, TopBand / 2 + 1));
+                        c.LineTo(new Point(x + 6, HeadBand / 2 + 1));
+                        c.LineTo(new Point(x, HeadBand + 1));
+                        c.LineTo(new Point(x - 6, HeadBand / 2 + 1));
                         c.EndFigure(true);
                     }
                     ctx.DrawGeometry(BeatMarkerBrush, outline, d);
@@ -560,7 +562,7 @@ namespace ReBuzz.Studio.Views.Audio
                     {
                         c.BeginFigure(new Point(x - 5, 2), true);
                         c.LineTo(new Point(x + 5, 2));
-                        c.LineTo(new Point(x, TopBand - 1));
+                        c.LineTo(new Point(x, HeadBand - 1));
                         c.EndFigure(true);
                     }
                     ctx.DrawGeometry(MarkerBrush, outline, handle);
@@ -573,7 +575,7 @@ namespace ReBuzz.Studio.Views.Audio
                 {
                     double x = TransientX(t);
                     if (x < -Grab || x > w + Grab) continue;
-                    ctx.DrawEllipse(null, new Pen(LeftAloneBrush, 2), new Point(x, TopBand / 2 + 1), 4, 4);
+                    ctx.DrawEllipse(null, new Pen(LeftAloneBrush, 2), new Point(x, HeadBand / 2 + 1), 4, 4);
                 }
                 for (int k = 0; k + 1 < attacks.Length; k++)
                 {
@@ -583,7 +585,7 @@ namespace ReBuzz.Studio.Views.Audio
                     if (reverse) (x0, x1) = (x1, x0);
                     if (x1 < 0 || x0 > w || x1 - x0 < 90) continue;
                     ctx.DrawLine(new Pen(LeftAloneBrush, 1, DashStyle.Dash), new Point(x0, TopBand + 6), new Point(x1, TopBand + 6));
-                    DrawText(ctx, "Long note: no markers", (x0 + x1) / 2 - 56, TopBand + 9, 11, LeftAloneBrush);
+                    DrawText(ctx, "Long note: no markers", (x0 + x1) / 2 - 56, HeadBand + 1, 11, LeftAloneBrush);
                 }
             }
 
@@ -596,8 +598,8 @@ namespace ReBuzz.Studio.Views.Audio
                 double after = WarpMath.SegmentTempo(markers, p, rate), before = WarpMath.SegmentTempo(markers, p - 1, rate);
                 // A reversed clip shows its segments the other way round.
                 double left = reverse ? after : before, right = reverse ? before : after;
-                if (!double.IsNaN(left)) DrawTempo(ctx, left.ToString("0.##", Culture) + " BPM ◂", x - 6, waveTop + 2, true);
-                if (!double.IsNaN(right)) DrawTempo(ctx, "▸ " + right.ToString("0.##", Culture) + " BPM", x + 6, waveTop + 2, false);
+                if (!double.IsNaN(left)) DrawTempo(ctx, left.ToString("0.##", Culture) + " BPM ◂", x - 6, HeadBand, true);
+                if (!double.IsNaN(right)) DrawTempo(ctx, "▸ " + right.ToString("0.##", Culture) + " BPM", x + 6, HeadBand, false);
             }
 
             // The region's handles: the start, and the loop's brackets.
@@ -611,13 +613,19 @@ namespace ReBuzz.Studio.Views.Audio
                 ctx.DrawLine(new Pen(StudioTokens.PlayBrush, 1.5), new Point(x, 0), new Point(x, waveBottom));
             }
             // UX11 (A-010): the standing note (Warp is off, straight at the tempo) is the hint line's under the wave (StandingNote), never drawn over the audio.
-            if (reverse) DrawText(ctx, "reversed", Math.Max(8, w - 62), waveTop + 4, 11, SessionPalette.DimText);
+            if (reverse) DrawText(ctx, "reversed", Math.Max(8, w - 62), HeadBand + 1, 11, SessionPalette.DimText);
         }
 
-        static void DrawTempo(DrawingContext ctx, string text, double x, double y, bool rightAligned)
+        /// <summary>The rectangles of the text the last Render drew (tests: none may fall inside the wave, which is below <see cref="WaveTopY"/>).</summary>
+        internal IReadOnlyList<Rect> DrawnText => drawnText;
+        internal static double WaveTopY => TopBand;
+        readonly List<Rect> drawnText = new List<Rect>();
+
+        void DrawTempo(DrawingContext ctx, string text, double x, double y, bool rightAligned)
         {
             var f = new FormattedText(text, Culture, FlowDirection.LeftToRight, Face, 11, StudioTokens.TextPrimaryBrush);
             double left = rightAligned ? x - f.Width : x;
+            drawnText.Add(new Rect(left, y, f.Width, f.Height));
             ctx.FillRectangle(StudioTokens.SurfacePanelBrush, new Rect(left - 3, y - 1, f.Width + 6, f.Height + 2), 3);
             ctx.DrawText(f, new Point(left, y));
         }
@@ -665,8 +673,12 @@ namespace ReBuzz.Studio.Views.Audio
             ctx.DrawGeometry(StudioTokens.AccentBrush, null, g);
         }
 
-        static void DrawText(DrawingContext ctx, string text, double x, double y, double size, IBrush brush) =>
-            ctx.DrawText(new FormattedText(text, Culture, FlowDirection.LeftToRight, Face, size, brush), new Point(x, y));
+        void DrawText(DrawingContext ctx, string text, double x, double y, double size, IBrush brush)
+        {
+            var f = new FormattedText(text, Culture, FlowDirection.LeftToRight, Face, size, brush);
+            drawnText.Add(new Rect(x, y, f.Width, f.Height));
+            ctx.DrawText(f, new Point(x, y));
+        }
 
         protected override void OnSizeChanged(SizeChangedEventArgs e)
         {

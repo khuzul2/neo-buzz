@@ -57,8 +57,14 @@ namespace ReBuzz.Studio.Views.Audio
         readonly ReBuzzCore core;
         readonly StudioSelection selection;
         readonly ClipEditor editor;
+        /// <summary>How far a control that does not apply now is dimmed (the same 0.7 as the machine editors' Tokens.DimmedOpacity).</summary>
+        internal const double DimmedOpacity = 0.7;
+        readonly TextBlock fadeInUnit, fadeOutUnit;
+        Control legendRow;
         readonly WarpEditor wave;
-        readonly TextBlock title, info, status, empty, markerInfo, hintText;
+        readonly List<(Control Label, Control Content)> formRows = new();
+        readonly TextBlock title, info, status, markerInfo, hintText;
+        readonly Shell.EmptyState empty;
         TextBlock noteText;
 
         /// <summary>The standing hint under the wave, for tests.</summary>
@@ -109,14 +115,7 @@ namespace ReBuzz.Studio.Views.Audio
             title = new TextBlock { FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             info = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
             status = new TextBlock { FontSize = 11, Foreground = StudioTokens.ErrorTextBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
-            empty = new TextBlock
-            {
-                Text = "Select an audio clip in the Session or the Arrangement to edit its warp, tempo, pitch and gain here.",
-                Foreground = StudioTokens.TextSecondaryBrush,
-                FontSize = 12,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(12, 10, 12, 0),
-            };
+            empty = new Shell.EmptyState(core);     // UX21 (A-045): centred like the other detail pages, with a next step
 
             warp = Combo(Warps.Select(w => w.Label), i => Apply(new AudioClipEdit { Warp = Warps[i].Value }, "Warp mode"),
                 "How the clip follows the song's tempo.\nBeats: slices on transients (drums, loops) · Complex: a phase vocoder (any material) · Re-Pitch: a turntable, its pitch follows · Off: its own speed.", "Warp mode");
@@ -134,9 +133,9 @@ namespace ReBuzz.Studio.Views.Audio
             convert = Btn("Convert to MIDI ▾", "Find the melody, the harmony or the drums in the audio and put them on a new MIDI track, in a clip where this one is", () => convertMenu.Open(convert), "Convert to MIDI");
             // Fork (docs/specs/audio-to-midi.md, SL1): the clip cut into up to 16 slices played from a Neo Sampler on a new MIDI track.
             slice = Btn("Slice to new MIDI track…", "Cut the audio into up to 16 slices (at its transients, its warp markers or a grid) and play them from a Neo Sampler on a new MIDI track, in a clip where this one is", () => _ = SliceFlow.SliceClip(shown), "Slice to new MIDI track");
-            transpose = Box("Transpose, semitones (-48 to 48)", CommitPitch, "Transpose");
-            detune = Box("Detune, cents (-50 to 50)", CommitPitch, "Detune");
-            gain = Box("Gain, dB (-70 to 24)", CommitGain, "Gain");
+            transpose = Box("Transpose, semitones (−48 to 48)", CommitPitch, "Transpose");
+            detune = Box("Detune, cents (−50 to 50)", CommitPitch, "Detune");
+            gain = Box("Gain, dB (−70 to 24)", CommitGain, "Gain");
             fadeIn = Box("Fade in, beats from the clip's start (Arrangement)", CommitFades, "Fade in");
             fadeOut = Box("Fade out, beats to the clip's end (Arrangement)", CommitFades, "Fade out");
             reverse = Check("Reverse", "Play the audio backwards (the part the clip plays stays the same)", () => Apply(new AudioClipEdit { Reverse = reverse.IsChecked == true }, "Reverse"));
@@ -144,6 +143,8 @@ namespace ReBuzz.Studio.Views.Audio
             start = Box("Where the clip starts playing, as bar.beat.tick (1.1.1 is its start)", CommitRegion, "Start");
             loopStart = Box("Where the loop goes back to, as bar.beat.tick", CommitRegion, "Loop start");
             loopEnd = Box("Where the loop (or the clip) ends, as bar.beat.tick", CommitRegion, "Loop end");
+            fadeInUnit = Unit("beats");
+            fadeOutUnit = Unit("beats");
             regionText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
             preserveRow = Row("Keep", preserve);
 
@@ -156,6 +157,8 @@ namespace ReBuzz.Studio.Views.Audio
             fit = Btn("Fit", "Zoom to show the whole clip", () => wave.Fit(), "Fit");
             follow = Check("Follow", "Scroll the waveform to keep the playing position in view", () => wave.Follow = follow.IsChecked == true);
             follow.Margin = new Thickness(4, 0, 4, 0);
+            follow.MinHeight = 24;
+            follow.Padding = new Thickness(4, 0);
             clear = Btn("Clear markers", "Back to straight, at the clip's tempo", () => Apply(new AudioClipEdit { Markers = new() }, "Clear warp markers"), "Clear markers");
             quantize = Btn("Quantize", "Move the selected markers (or the markers, or transients, in the selected range) toward the nearest grid line by the strength beside it. " + (KeyText.IsMac ? "⌘U" : "Ctrl+U"), () => wave.Quantize(), "Quantize");
             strength = Box("How far Quantize moves a marker toward the grid, 0 to 100 % (kept with the song)", CommitStrength, "Quantize strength");
@@ -165,8 +168,8 @@ namespace ReBuzz.Studio.Views.Audio
             segBefore.Width = segAfter.Width = 62;
             segHalve = Btn("÷2", "Halve the tempo of the segment after the selected marker (before it, for the last marker)", () => ScaleSegment(0.5), "Halve segment tempo");
             segDouble = Btn("×2", "Double the tempo of the segment after the selected marker (before it, for the last marker)", () => ScaleSegment(2), "Double segment tempo");
-            markerInfo = new TextBlock { MinWidth = 120, FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-            hintText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, MaxLines = 2, Width = 320, Height = 30, VerticalAlignment = VerticalAlignment.Top, Text = wave.Hint };
+            markerInfo = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
+            hintText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Text = wave.Hint };
             hintLabel.Text = wave.HintLabel;
             wave.HintChanged += t => { hintText.Text = t; hintLabel.Text = wave.HintLabel; };
 
@@ -179,20 +182,20 @@ namespace ReBuzz.Studio.Views.Audio
                     Section("Clip"),
                     new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Children = { loop, reverse } },
                     Row("Start", start), Row("Loop start", loopStart), Row("Loop end", loopEnd),
-                    Row("Fade in", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { fadeIn, Unit("beats") } }),
-                    Row("Fade out", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { fadeOut, Unit("beats") } }),
+                    Row("Fade in", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { fadeIn, fadeInUnit } }),
+                    Row("Fade out", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { fadeOut, fadeOutUnit } }),
                     regionText,
                 },
             };
             var audioColumn = new StackPanel
             {
-                Width = 226,
+                Width = 262,
                 Margin = new Thickness(0, 0, 14, 0),
                 Children =
                 {
                     Section("Audio"),
                     Row("Warp", warp), preserveRow,
-                    Row("Tempo", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Children = { tempo, halve, doubleIt } }),
+                    Row("Tempo", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Children = { tempo, Unit("BPM"), halve, doubleIt } }),
                     Row("Transpose", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { transpose, Unit("semitones") } }),
                     Row("Detune", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { detune, Unit("cents") } }),
                     Row("Gain", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { gain, Unit("dB") } }),
@@ -206,29 +209,57 @@ namespace ReBuzz.Studio.Views.Audio
                 Focusable = false,
                 Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { clipColumn, audioColumn } },
             };
-            var tools = new WrapPanel { Orientation = Orientation.Horizontal };
-            var chipBox = new Border { Child = chip, Padding = new Thickness(8, 4), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), BorderBrush = StudioTokens.SurfaceBorderBrush, Margin = new Thickness(0, 0, 8, 0) };
-            ToolTip.SetTip(chipBox, "The clip's Auto-warp to grid options: its grid, the strength (beside Quantize) and the reach. Change them in Options…");
+            // UX21 (A-042): the warp block is a two-column form: the label column and the control column share their x on every row.
+            chip.FontFamily = FontFamily.Default;
+            chip.FontSize = 11;
+            ToolTip.SetTip(chip, "The clip's Auto-warp to grid options: its grid, the strength (beside Quantize) and the reach. Change them in Options…");
             var split = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 1, Children = { detect, detectMore } };
-            foreach (var c in new Control[]
+            Control Cells(params Control[] cells)
             {
-                split, chipBox, fit, follow, clear, quantize, strength, Unit("%"), Label("  Segment", 62), segBefore, segAfter, segHalve, segDouble, markerInfo,
-            })
-            {
-                c.Margin = new Thickness(c.Margin.Left, c.Margin.Top, c.Margin.Right + 4, 2);
-                c.VerticalAlignment = VerticalAlignment.Center;
-                tools.Children.Add(c);
+                var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
+                foreach (var c in cells) { c.Margin = new Thickness(c.Margin.Left, c.Margin.Top, c.Margin.Right + 6, 2); c.VerticalAlignment = VerticalAlignment.Center; wrap.Children.Add(c); }
+                return wrap;
             }
+            var form = new Grid { ColumnDefinitions = new ColumnDefinitions("96,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto"), Margin = new Thickness(0, 0, 0, 2) };
+            void FormRow(int row, string text, Control content)
+            {
+                var l = Label(text, 76);
+                l.Margin = new Thickness(0, 0, 8, 0);
+                l.HorizontalAlignment = HorizontalAlignment.Left;      // a fixed width inside the column would otherwise centre
+                Grid.SetRow(l, row); Grid.SetColumn(l, 0);
+                Grid.SetRow(content, row); Grid.SetColumn(content, 1);
+                form.Children.Add(l);
+                form.Children.Add(content);
+                formRows.Add((l, content));
+            }
+            FormRow(0, "Auto-warp", Cells(split, chip));
+            FormRow(1, "Markers", Cells(fit, follow, clear, quantize, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Children = { strength, Unit("%") } }, markerInfo));
+            FormRow(2, "Segment", Cells(
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Children = { Unit("before"), segBefore, Unit("BPM") } },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Children = { Unit("after"), segAfter, Unit("BPM") } },
+                segHalve, segDouble));
+            // The live hint of the pointer is the form's last row (its label, "Dragging" and so on, is the row's own), one line, so it no longer takes a third of the toolbar's width.
+            hintLabel.Margin = new Thickness(0, 0, 8, 0);
+            hintLabel.VerticalAlignment = VerticalAlignment.Center;
+            hintLabel.Width = 88;
+            hintLabel.HorizontalAlignment = HorizontalAlignment.Left;
+            hintLabel.TextTrimming = TextTrimming.CharacterEllipsis;
+            hintLabel.FontSize = 12;
+            hintLabel.Foreground = StudioTokens.TextSecondaryBrush;
+            Grid.SetRow(hintLabel, 3); Grid.SetColumn(hintLabel, 0);
+            Grid.SetRow(hintText, 3); Grid.SetColumn(hintText, 1);
+            form.Children.Add(hintLabel);
+            form.Children.Add(hintText);
+            formRows.Add((hintLabel, hintText));
+            var tools = form;
             var right = new DockPanel { LastChildFill = true };
-            var hintBox = new StackPanel { Orientation = Orientation.Vertical, VerticalAlignment = VerticalAlignment.Top, Width = 320, Margin = new Thickness(8, 0, 0, 0), Children = { hintLabel, hintText } };
             var toolbar = new DockPanel { LastChildFill = true };
-            DockPanel.SetDock(hintBox, Dock.Right);
-            toolbar.Children.Add(hintBox);
             toolbar.Children.Add(tools);
             DockPanel.SetDock(toolbar, Dock.Top);
             // UX11 (A-010): the hint line under the wave: the standing note over the legend.
             noteText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0), Height = 16 };      // its line is always there, so the wave does not move when the note comes and goes
-            var legend = new StackPanel { Children = { noteText, Legend() } };
+            legendRow = Legend();
+            var legend = new StackPanel { Children = { noteText, legendRow } };
             DockPanel.SetDock(legend, Dock.Bottom);
             wave.SelectionChanged += UpdateNote;
             // Fork (daw-modes.md EV1): the clip's envelopes under the waveform, on its beats.
@@ -255,9 +286,8 @@ namespace ReBuzz.Studio.Views.Audio
             SliceFlow.AddTo(pageMenu, () => shown);
             var frame = new DockPanel { LastChildFill = true, ContextMenu = pageMenu };
             frame.Children.Add(header);
-            DockPanel.SetDock(empty, Dock.Top);
-            frame.Children.Add(empty);
-            frame.Children.Add(body);
+            var stage = new Grid { Children = { body, empty } };
+            frame.Children.Add(stage);
             Child = frame;
 
             playTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(40), DispatcherPriority.Render, (_, _) => UpdatePlayhead());
@@ -274,6 +304,12 @@ namespace ReBuzz.Studio.Views.Audio
         internal Where Context => where;
         internal ClipItem Arranged => item;
         internal WarpEditor Wave => wave;
+
+        /// <summary>How tall the marker legend is drawn (one row: UX21).</summary>
+        internal double LegendHeight => legendRow.Bounds.Height;
+
+        /// <summary>The warp block's form rows: each one's label and the control cell beside it (UX21: all labels share one x, all cells another).</summary>
+        internal IReadOnlyList<(Control Label, Control Content)> FormRows => formRows;
         internal Views.Detail.EnvelopeStack Envelopes => envelopes;
 
         /// <summary>Shows the clip with the envelope lane of a parameter (a double click on a curve of an audio clip).</summary>
@@ -312,6 +348,9 @@ namespace ReBuzz.Studio.Views.Audio
         internal Button SegmentDoubleButton => segDouble;
         internal Button DetectMoreButton => detectMore;
         internal string ChipText => chip.Text;
+
+        /// <summary>The Auto-warp summary is plain secondary text, not a bordered, field-like box (UX21).</summary>
+        internal bool SummaryIsPlainText => chip.Parent is not Border;
         internal string HintLabelText => hintLabel.Text;
         internal Button QuantizeButton => quantize;
         internal TextBox StrengthBox => strength;
@@ -323,6 +362,20 @@ namespace ReBuzz.Studio.Views.Audio
         internal string RegionText => regionText.Text;
         internal string MarkerText => markerInfo.Text;
         internal bool EmptyShown => empty.IsVisible;
+        internal Shell.EmptyState EmptyState => empty;
+
+        /// <summary>Where the empty state's next steps go (set by the window): the Session, where audio clips are launched, and the Arrangement.</summary>
+        public Action ShowSession { get => showSession; set { showSession = value; if (empty.IsVisible) UpdateEmpty(true); } }
+        public Action ShowArrangement { get => showArrangement; set { showArrangement = value; if (empty.IsVisible) UpdateEmpty(true); } }
+        Action showSession, showArrangement;
+
+        void UpdateEmpty(bool show)
+        {
+            var steps = new List<(string, Action)>();
+            if (ShowSession != null) steps.Add(("Show Session", () => ShowSession()));
+            if (ShowArrangement != null) steps.Add(("Show Arrangement", () => ShowArrangement()));
+            empty.Update(show, "noaudio", "No audio clip selected", "Select an audio clip in the Session or the Arrangement to edit its warp, tempo, pitch and gain here.", steps, false);
+        }
 
         // Fork (WM1): the Edit commands of the window (Select All, Delete, Deselect All) are the waveform's markers' while it has the keyboard; undo and redo are the song's.
         /// <summary>Whether the keyboard is in the waveform.</summary>
@@ -346,8 +399,19 @@ namespace ReBuzz.Studio.Views.Audio
             Commit(box);
         }
 
+        /// <summary>The number as shown: a real minus (U+2212), not a hyphen (decision 9).</summary>
+        static string Minus(string number) => number.Replace('-', '−');
+
+        /// <summary>The boxes that show a number with a real minus read it back with a hyphen (a commit parses them all, so all of them are put right).</summary>
+        void NormaliseMinus()
+        {
+            foreach (var b in new[] { transpose, detune, gain })
+                if (b?.Text != null && b.Text.Contains('−')) b.Text = b.Text.Replace('−', '-');
+        }
+
         void Commit(TextBox box)
         {
+            NormaliseMinus();
             if (ReferenceEquals(box, tempo)) CommitTempo();
             else if (ReferenceEquals(box, transpose) || ReferenceEquals(box, detune)) CommitPitch();
             else if (ReferenceEquals(box, gain)) CommitGain();
@@ -450,7 +514,7 @@ namespace ReBuzz.Studio.Views.Audio
                 var audio = shown == null ? null : Layout.AudioOf(shown);
                 bool has = shown != null && audio != null;
                 body.IsVisible = has;
-                empty.IsVisible = !has;
+                UpdateEmpty(!has);
                 if (!has)
                 {
                     title.Text = "Audio";
@@ -476,15 +540,21 @@ namespace ReBuzz.Studio.Views.Audio
                 preserve.SelectedIndex = Math.Max(0, Array.FindIndex(Preserves, p => p.Value == audio.Preserve));
                 preserveRow.IsVisible = audio.Warp == "Beats";
                 tempo.Text = audio.Bpm.ToString("0.###", CultureInfo.InvariantCulture);
-                transpose.Text = audio.Transpose.ToString(CultureInfo.InvariantCulture);
-                detune.Text = audio.Detune.ToString(CultureInfo.InvariantCulture);
-                gain.Text = audio.GainDb.ToString("0.0#", CultureInfo.InvariantCulture);
+                transpose.Text = Minus(audio.Transpose.ToString(CultureInfo.InvariantCulture));
+                detune.Text = Minus(audio.Detune.ToString(CultureInfo.InvariantCulture));
+                gain.Text = Minus(audio.GainDb.ToString("0.0#", CultureInfo.InvariantCulture));
                 fadeIn.Text = audio.FadeIn.ToString("0.###", CultureInfo.InvariantCulture);
                 fadeOut.Text = audio.FadeOut.ToString("0.###", CultureInfo.InvariantCulture);
                 bool arranged = where == Where.Arrangement;
-                fadeIn.IsEnabled = fadeOut.IsEnabled = arranged;
-                ToolTip.SetTip(fadeIn, arranged ? "Fade in, beats from the clip's start" : "Fades play on the Arrangement: they don't apply to a slot of the Session");
-                ToolTip.SetTip(fadeOut, arranged ? "Fade out, beats to the clip's end" : "Fades play on the Arrangement: they don't apply to a slot of the Session");
+                // UX13's rule (A-046): a control that does nothing now is dimmed, not hidden, stays editable (the value is kept with the clip) and its tooltip says when it applies.
+                foreach (var f in new[] { fadeIn, fadeOut })
+                {
+                    f.IsEnabled = true;
+                    f.Opacity = arranged ? 1 : DimmedOpacity;
+                    bool inFade = ReferenceEquals(f, fadeIn);
+                    ToolTip.SetTip(f, (inFade ? "Fade in, beats from the clip's start" : "Fade out, beats to the clip's end") + (arranged ? "" : "\nApplies when the clip is on the Arrangement: fades play there, not in a Session slot"));
+                }
+                fadeInUnit.Opacity = fadeOutUnit.Opacity = arranged ? 1 : DimmedOpacity;
                 halve.IsEnabled = doubleIt.IsEnabled = detect.IsEnabled = true;
                 reverse.IsChecked = audio.Reverse;
 
@@ -639,17 +709,26 @@ namespace ReBuzz.Studio.Views.Audio
 
         Control Legend()
         {
-            Control Item(Control mark, string text) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { mark, new TextBlock { Text = text, FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center } } };
+            // UX21 (A-044): the legend is one row of short names; each says more in its tooltip.
+            Control Item(Control mark, string text, string tip)
+            {
+                var item = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { mark, new TextBlock { Text = text, FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center } } };
+                ToolTip.SetTip(item, tip);
+                return item;
+            }
             var amber = new Avalonia.Controls.Shapes.Rectangle { Width = 8, Height = 8, Fill = StudioTokens.WarningBrush, RenderTransform = new RotateTransform(45), VerticalAlignment = VerticalAlignment.Center };
             var blue = new Avalonia.Controls.Shapes.Ellipse { Width = 10, Height = 10, Fill = StudioTokens.AccentBrush, VerticalAlignment = VerticalAlignment.Center };
             var hollow = new Avalonia.Controls.Shapes.Ellipse { Width = 9, Height = 9, Stroke = StudioTokens.TextSecondaryBrush, StrokeThickness = 2, VerticalAlignment = VerticalAlignment.Center };
             var dash = new Avalonia.Controls.Shapes.Rectangle { Width = 18, Height = 2, Fill = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center };
-            return new WrapPanel
+            return new StackPanel
             {
-                Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0), ItemSpacing = 16, LineSpacing = 2,
+                Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0), Spacing = 16,
                 Children =
                 {
-                    Item(amber, "Beat or bar (Follow the beat)"), Item(blue, "Attack snapped to the grid"), Item(hollow, "Attack left alone (beyond reach)"), Item(dash, "Long note: no markers"),
+                    Item(amber, "Beat or bar", "A beat or a bar found by Auto-warp: Follow the beat"),
+                    Item(blue, "Snapped attack", "An attack snapped to the grid"),
+                    Item(hollow, "Free attack", "An attack left alone: it is beyond the reach"),
+                    Item(dash, "Long note", "A long note: no markers"),
                 },
             };
         }
@@ -845,10 +924,10 @@ namespace ReBuzz.Studio.Views.Audio
             AutomationProperties.SetName(box, name);
             box.AddHandler(KeyDownEvent, (s, e) =>
             {
-                if (e.Key == Key.Enter) { commit(); e.Handled = true; }
+                if (e.Key == Key.Enter) { NormaliseMinus(); commit(); e.Handled = true; }
                 else if (e.Key == Key.Escape) { Refresh(force: true); e.Handled = true; }
             }, RoutingStrategies.Tunnel);
-            box.LostFocus += (s, e) => commit();
+            box.LostFocus += (s, e) => { NormaliseMinus(); commit(); };
             return box;
         }
 
