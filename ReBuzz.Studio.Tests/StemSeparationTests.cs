@@ -290,8 +290,8 @@ namespace ReBuzz.Studio.Tests
 
             var page = new ReBuzz.Studio.Shell.Preferences.StemsPage(null);
             page.Refresh();
-            Assert.That(page.FoundText.Text, Does.Contain("Best: Tiny test model").Or.Contain("Best: tiny").Or.Contain("Best: "));
-            Assert.That(page.FoundText.Text, Does.Contain("Fast: not installed"));
+            Assert.That(page.FoundText, Does.Contain("Best model: installed"));
+            Assert.That(page.FoundText, Does.Contain("Fast model: not installed"));
         }
     }
 }

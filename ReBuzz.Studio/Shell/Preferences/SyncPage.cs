@@ -27,13 +27,13 @@ namespace ReBuzz.Studio.Shell.Preferences
         public SyncPage(SessionSync sync, PrefsModel model) : base(model)
         {
             this.sync = sync;
-            Heading("Link and MIDI clock");
-            Note("Link: tempo and bar phase follow the other Link apps on the network; alone, they follow the session. A start waits for Link's next bar line, " +
-                 "so it lands in step. Link runs in a helper program (ReBuzzLink). MIDI clock in turns Link off, and the other way round.");
+            Heading("Tempo sources");
+            Note("Tempo sync over the network: tempo and bar position follow the other apps on the network that sync the same way; alone, they follow the session. " +
+                 "A start waits for the next bar line, so it lands in step. A small helper program runs it. MIDI clock in turns it off, and the other way round.");
             AddSection("sync", "MidiClockOut");
             Body.Children.Add(linkState);
-            Row("Send MIDI clock to", clockOuts, "Open MIDI outputs (Preferences ▸ MIDI). The clock runs while the transport plays, in step with what is heard.");
-            Heading("Now");
+            Row("Send MIDI Clock to", clockOuts, "Checked outputs get the clock while the transport plays, in step with what is heard.");
+            Heading("Status");
             Body.Children.Add(status);
             Body.Children.Add(problem);
             sync.Changed += OnChanged;
@@ -66,7 +66,7 @@ namespace ReBuzz.Studio.Shell.Preferences
             Filling = true;
             try
             {
-                linkState.Text = !sync.LinkEnabled ? "" : sync.LinkPeers > 0 ? $"Link: {sync.LinkPeers} peer{(sync.LinkPeers == 1 ? "" : "s")}, {sync.LinkTempo:0.##} BPM" : "Link: no peers yet";
+                linkState.Text = !sync.LinkEnabled ? "" : sync.LinkPeers > 0 ? $"Network sync: {sync.LinkPeers} other app{(sync.LinkPeers == 1 ? "" : "s")}, {sync.LinkTempo:0.##} BPM" : "Network sync: no other apps yet";
                 linkState.IsVisible = linkState.Text.Length > 0;
                 if (StartStopBox != null) StartStopBox.IsEnabled = sync.LinkEnabled;
                 if (sync.Problem != null) problem.Text = sync.Problem;
@@ -92,8 +92,9 @@ namespace ReBuzz.Studio.Shell.Preferences
                         clockOuts.Children.Add(box);
                         outRows.Add((name, box));
                     }
-                    if (names.Count == 0) clockOuts.Children.Add(new TextBlock { Text = "No MIDI outputs are open.", Foreground = Dim, Margin = new Thickness(0, 6, 0, 0) });
                 }
+                if (names.Count == 0 && clockOuts.Children.Count == 0)
+                    clockOuts.Children.Add(new TextBlock { Text = "No MIDI outputs are open. Open one in Preferences ▸ MIDI.", Foreground = Dim, Margin = new Thickness(0, 6, 0, 0) });
                 foreach (var (name, box) in outRows) box.IsChecked = sync.ClockOutNames.Contains(name);
             }
             finally

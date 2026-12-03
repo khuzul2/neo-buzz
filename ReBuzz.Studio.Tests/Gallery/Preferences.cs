@@ -163,13 +163,13 @@ namespace ReBuzz.Studio.Tests
             });
             Try("322-prefs-restart-note", () =>
             {
-                // An agent sets the render threads (a restart-required setting): the open window shows it at once, with the line under the pages.
+                // An agent sets the render threads (a restart-required setting): the open window shows it at once, with the notice bar above the pages.
                 prefs.ShowPage("Audio");
                 var threads = prefs.Model.Entry("audio.AudioThreads");
                 string was = ReBuzz.Agent.App.SettingsService.Get(threads);
                 ReBuzz.Agent.App.SettingsService.Apply(prefs.Model.App, threads, was == "2" ? "3" : "2", ReBuzz.Agent.App.SettingsService.AgentSource);
                 Settle();
-                Shot(prefs, "322-prefs-restart-note", "Preferences ▸ Audio after an agent changed the render threads (P3f): the page shows the new value at once, and a line under the pages says that the change waits for a restart. The change is in settings_history as Agent.",
+                Shot(prefs, "322-prefs-restart-note", "Preferences ▸ Audio after an agent changed the render threads (P3f): the page shows the new value at once, and a bar above the pages says that the change waits for a restart, with Restart Now and Later. The change is in settings_history as Agent.",
                     "Ask the agent to change a setting (settings_set) while Preferences is open.", notes: Devices);
                 ReBuzz.Agent.App.SettingsService.Apply(prefs.Model.App, threads, was, ReBuzz.Agent.App.SettingsService.AgentSource);
                 Settle();

@@ -56,6 +56,27 @@ namespace ReBuzz.Studio.Tests
             finally { ReBuzz.Core.Clips.AutoWarpPolicy.Mode = was; ReBuzz.Core.Clips.AutoWarpPolicy.Save(); }
         }
 
+        [AvaloniaTest]
+        public void EveryPageTitleIsItsSidebarNameAndTheRestoreButtonNamesThePage()
+        {
+            var prefs = Open("General");
+            try
+            {
+                var sidebar = prefs.GetVisualDescendants().OfType<TabItem>().Select(t => ((TextBlock)t.Header!).Text).ToList();
+                Assert.That(sidebar, Is.EqualTo(prefs.Pages.Select(p => p.Title).ToList()), "the sidebar lists the pages by their titles");
+                foreach (var page in prefs.Pages)
+                {
+                    prefs.ShowPage(page.Title);
+                    Settle(prefs);
+                    Assert.That(page.TitleBlock, Is.Not.Null, page.Title + " has a title");
+                    Assert.That(page.TitleBlock.Text, Is.EqualTo(page.Title), "the page's title is its sidebar name");
+                    Assert.That(page.GetVisualDescendants().OfType<TextBlock>().First().Text, Is.EqualTo(page.Title), page.Title + ": the title is the first thing on the page");
+                    Assert.That(prefs.RestoreButton.Content, Is.EqualTo("Restore " + page.Title + " Defaults"));
+                }
+            }
+            finally { Close(prefs); }
+        }
+
         static PreferencesWindow Open(string page)
         {
             var prefs = PreferencesWindow.Open(Host, page);
@@ -254,7 +275,7 @@ namespace ReBuzz.Studio.Tests
                 page.Show();
                 Settle(window);
                 Assert.That(page.Inputs.Select(r => (r.Name, r.Connected, r.Box.IsChecked)), Is.EqualTo(new[] { ("Keys", true, (bool?)false), ("Pads", false, (bool?)true) }));
-                Assert.That(page.GetVisualDescendants().OfType<TextBlock>().Select(b => b.Text), Does.Contain("State").And.Contain("Device (check to use)"), "the devices are a table with a header");
+                Assert.That(page.GetVisualDescendants().OfType<TextBlock>().Select(b => b.Text), Does.Contain("State").And.Contain("Device"), "the devices are a table with a header");
                 Assert.That(page.Outputs.Select(r => r.Name), Is.EqualTo(new[] { "Synth" }));
 
                 page.Inputs[0].Box.IsChecked = true;
@@ -397,7 +418,7 @@ namespace ReBuzz.Studio.Tests
             var wait = general.SongLoadWait;
             var panningBox = (CheckBox)advanced.SettingControl("advanced.EqualPowerPanning");
             var waitBox = (ComboBox)page.SettingControl("general.SongLoadWait");
-            Assert.That(panningBox.Content, Is.EqualTo("Equal power panning"));
+            Assert.That(panningBox.Content, Is.EqualTo("Equal-Power Panning"));
             try
             {
                 panningBox.IsChecked = !panning;
@@ -405,7 +426,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(new EngineSettings().EqualPowerPanning, Is.EqualTo(!panning), "saved");
 
                 int index = System.Array.IndexOf(general.List.Single(s => s.Name == "SongLoadWait").Options, "Minutes_1");
-                Assert.That(((ComboBoxItem)waitBox.Items[index]!).Content, Is.EqualTo("Minutes 1"));
+                Assert.That(((ComboBoxItem)waitBox.Items[index]!).Content, Is.EqualTo("1 minute"));
                 waitBox.SelectedIndex = index;
                 Assert.That(general.SongLoadWait, Is.EqualTo(SongLoadWaitTime.Minutes_1));
                 Assert.That(new GeneralSettings().SongLoadWait, Is.EqualTo(SongLoadWaitTime.Minutes_1));

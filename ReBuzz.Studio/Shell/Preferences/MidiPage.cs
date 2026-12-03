@@ -37,22 +37,22 @@ namespace ReBuzz.Studio.Shell.Preferences
             this.registry = registry;
 
             Heading("Inputs");
-            Note("Checked inputs play the machine with MIDI focus (and armed Session View tracks).");
+            Note("Checked inputs play the MIDI target, the machine chosen in MIDI to (top bar), and any armed Session View tracks.");
             Body.Children.Add(inputPanel);
             Heading("Outputs");
-            Note("Checked outputs are what MIDI out machines and MIDI clock (Sync) send to.");
+            Note("Checked outputs are where MIDI Out machines and the MIDI clock (Preferences ▸ Sync) send MIDI.");
             Body.Children.Add(outputPanel);
             if (OperatingSystem.IsMacOS())
                 Note($"Other apps also reach {Product.Name} through its virtual \"{CoreMidiBackend.VirtualName}\" ports while it runs.");
             else if (midi.Backend is NoMidiBackend)
-                Note($"This system has no MIDI devices for {Product.Name} (it uses CoreMIDI on macOS and WinMM on Windows).");
+                Note($"This computer has no MIDI devices that {Product.Name} can use.");
 
             // Fork (ux-overhaul.md P6c, §9 row 15): the WPF toolbar's "Windows MIDI Tools…" and MIDI Glass, Microsoft's own programs from the
             // Windows MIDI Services SDK, started when they are installed (Windows only).
             if (WindowsMidiTools.Available().Count > 0)
             {
                 Heading("Windows MIDI Services");
-                Note("Microsoft's MIDI tools, installed with the Windows MIDI Services SDK: they set up and watch the endpoints Windows offers.");
+                Note("Programs that come with Windows MIDI Services: one sets up the MIDI endpoints Windows offers, the other shows the MIDI passing through them.");
                 var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 foreach (var (label, path) in WindowsMidiTools.Available())
                 {
@@ -125,7 +125,7 @@ namespace ReBuzz.Studio.Shell.Preferences
                 Grid.SetColumn(c, column);
                 table.Children.Add(c);
             }
-            Cell(new TextBlock { Text = "Device (check to use)", Foreground = Dim, FontSize = 12, Margin = new Thickness(4, 2) }, 0, 0);
+            Cell(new TextBlock { Text = "Device", Foreground = Dim, FontSize = 12, Margin = new Thickness(4, 2) }, 0, 0);
             Cell(new TextBlock { Text = "State", Foreground = Dim, FontSize = 12, Margin = new Thickness(4, 2) }, 0, 1);
             int r = 1;
             foreach (var name in names)
@@ -178,7 +178,7 @@ namespace ReBuzz.Studio.Shell.Preferences
         internal static readonly (string Label, string Path)[] Tools =
         {
             ("Windows MIDI Settings…", @"C:\Program Files\Windows MIDI Services\Tools\midisettings.exe"),
-            ("MIDI Glass…", @"C:\Program Files\Windows MIDI Services\Tools\midiglass.exe"),
+            ("MIDI Monitor…", @"C:\Program Files\Windows MIDI Services\Tools\midiglass.exe"),
         };
 
         /// <summary>For tests: whether a file is there.</summary>
