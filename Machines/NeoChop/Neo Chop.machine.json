@@ -1141,7 +1141,7 @@
    "kind": "linear",
    "a": 0.0,
    "b": 360.0,
-   "unit": "deg",
+   "unit": "°",
    "description": "Where in its cycle the swing starts, in degrees",
    "how": "Shifts the swing in time.",
    "sound": "90 degrees starts it at the right, 180 at the other side."

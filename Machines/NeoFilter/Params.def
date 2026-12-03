@@ -12,6 +12,7 @@ Type      "Type"            0 7     0     enum Ladder_24 Ladder_12 SVF_LP SVF_BP
 Slope     "Slope"           0 1     0     enum 12_dB/oct 24_dB/oct      | SVF low-pass, band-pass, high-pass and notch: one section (12 dB/oct) or two alike in series (24 dB/oct, the resonance's peak doubled in dB). The ladder and the peak ignore it
     how Chooses a 12 or 24 dB per octave slope for the state-variable low-pass, band-pass, high-pass and notch (the ladder and peak ignore it).
     sound 24 dB per octave cuts more sharply, so the filtered range disappears faster; 12 dB is gentler and more natural.
+    when Type in SVF_LP SVF_BP SVF_HP SVF_Notch
 Cutoff    "Cutoff"          0 10000 6667  freq 20 20000                 | Cutoff frequency (the ladder's stages, the SVF's centre): where the resonance peaks and the filter self-oscillates. Vowel: shifts every formant together (2 kHz, the default: the table's own frequencies; within ±2 octaves)
     how Sets the filter's frequency, from 20 Hz to 20 kHz: the corner, or the centre for band-pass, notch and peak. In Vowel it shifts all the formants up or down together (2 kHz, the default, leaves them as spoken).
     sound Sweeping it makes the sound darker or brighter, or moves the thin band you hear.
@@ -25,37 +26,48 @@ group Envelope
 EnvAmount "Env amount"      0 1200  600   lin -6 6 oct 2                | How far the input's envelope moves the cutoff, in octaves at full envelope (negative: down)
     how Sets how far the input's loudness moves the cutoff, from -6 to +6 octaves.
     sound Positive values open the filter on loud notes for a wah or plucky sweep; negative values close it.
+    label Amount
 EnvSens   "Env sensitivity" 0 480   120   lin -12 36 dB 1               | Gain on the detected level: the envelope is full when the input's peak reaches −Sensitivity dBFS
     how Sets how sensitive the envelope is, from -12 to +36 dB.
     sound Higher values make even quiet input sweep the filter fully; lower values need louder playing.
+    label Sensitivity
 EnvAttack "Env attack"      0 1000  459   time 0.0001 0.5               | Envelope follower attack: the time constant of its rise (63 % of a step)
     how Sets how fast the envelope rises when the input gets louder, from 0.1 ms to 0.5 s.
     sound Fast attacks snap the filter open on every hit; slow ones make a gradual swell.
+    label Attack
 EnvRelease "Env release"    0 1000  588   time 0.001 5                  | Envelope follower release: the time constant of its fall (to 37 %)
     how Sets how fast the envelope falls when the input gets quieter, from 1 ms to 5 s.
     sound Short releases give a quick, bouncy wah; long ones let the filter glide slowly closed.
+    label Release
 group LFO
 LfoRate   "LFO rate"        0 1000  489   freq 0.01 30                  | LFO speed when LFO sync is Free
     how Sets the LFO's speed, from 0.01 to 30 Hz, when LFO sync is Free.
     sound Slow rates make gentle sweeps over seconds, fast rates make wobbles and tremolo-like movement.
+    when LfoSync in Free
+    label Rate
 LfoSync   "LFO sync"        0 19    0     enum Free 1/32 1/16T 1/16 1/16D 1/8T 1/8 1/8D 1/4T 1/4 1/4D 1/2T 1/2 1/2D 1_bar 2_bars 4_bars 8_bars 16_bars 1/64 | One LFO cycle per note value of the song's tempo (T triplet, D dotted); Free: LFO rate
     how Locks one LFO cycle to a note value of the song's tempo, from 1/32 to 16 bars, or leaves it Free.
     sound The movement stays in time with the music, so sweeps land on the beat.
 LfoShape  "LFO shape"       0 6     0     enum Sine Triangle Saw_up Saw_down Square S&H Smooth_random | LFO waveform (S&H: a random step per cycle; Smooth random: random points joined smoothly)
     how Chooses the LFO's waveform: sine, triangle, saw up, saw down, square, stepped random or smooth random.
     sound Sine and triangle sweep smoothly, saws ramp, square flips between two tones, random shapes wander.
+    label Shape
 LfoDepth  "LFO depth"       0 400   0     lin 0 4 oct 2                 | How far the LFO moves the cutoff either way, in octaves
     how Sets how far the LFO moves the cutoff either way, from 0 to 4 octaves.
     sound Small depths add subtle movement; large ones sweep the whole sound open and shut.
+    label Depth
 LfoSpread "LFO spread"      0 180   0     lin 0 180 ° 0                 | The right channel's LFO phase against the left's: 0° both alike, 90° in quadrature, 180° opposite
     how Offsets the right channel's LFO phase from the left's, from 0 to 180 degrees.
     sound At 0 degrees both sides move together; wider offsets make the sweep travel across the stereo field.
+    label Spread
 LfoRetrig "LFO retrig"      0 2     1     enum Free Song Env            | Free: the LFO runs on; Song: its phase follows the song's position while it plays (the same sweep on every pass and render); Env: it restarts at LFO phase when the input's envelope rises past half
     how Chooses when the LFO restarts: Free runs on, Song follows the song position, Env restarts on each rising input.
     sound Song repeats the same sweep on every pass; Env restarts the sweep on every hit.
+    label Retrig
 LfoPhase  "LFO phase"       0 360   0     lin 0 360 ° 0                 | The LFO's phase at the song's start (Song) or where it restarts (Env)
     how Sets the LFO's starting phase, from 0 to 360 degrees, at the start of the song or at each restart.
     sound It decides where in the sweep each pass begins, for example starting dark or starting bright.
+    label Phase
 group Output
 Mix       "Mix"             0 1000  1000  pct                           | Dry against filtered (a crossfade): 100 % only the filter
     how Blends the dry signal with the filtered signal.
@@ -71,13 +83,18 @@ group Vowel
 Vowel     "Vowel"           0 1000  0     pct                           | Vowel type only: the vowel, morphing A, E, I, O, U (a quarter each), the formants moving in log frequency between neighbours
     how Picks the vowel the formant filter says, from A through E, I and O to U (0 % is A, 100 % is U), blending smoothly between neighbours.
     sound It turns the sound into a voice: A open and bright, E and I thin and high, O and U round and dark.
+    when Type in Vowel
 Voice     "Voice"           0 2     0     enum Man Woman Child          | Vowel type only: which speaker's formant frequencies (Peterson and Barney's averages for men, women and children): higher for smaller vocal tracts
     how Chooses whether the vowel is spoken by a man, a woman or a child.
     sound Man is deep and chesty, Woman brighter, Child small and nasal.
+    when Type in Vowel
 VowelMod  "Vowel mod"       0 1000  1000  pct                           | Vowel type only: how much the envelope and the LFO move the vowel rather than the formant frequencies (one octave of their motion is one vowel step, 25 %)
     how Sets whether the envelope and LFO depth move the vowel itself (100 %) or slide all the formants up and down together as a wah (0 %).
     sound High values make the sound talk, A to E to I along the modulation; low values sweep the voice like a wah pedal.
+    when Type in Vowel
+    label Mod
 group LFO
 LfoFeel     "LFO feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with LFO sync)
     how Stretches a synced cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
     sound Dotted, triplet and quintuplet cycles give the movement an off-grid, lilting pulse against the beat.
+    when LfoSync not in Free

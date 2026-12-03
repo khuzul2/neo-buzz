@@ -32,10 +32,10 @@ Noise       "Hiss"          0 400   0     db -80 -40 inf                     | T
     how Adds tape hiss from -80 to -40 dB, or turns it off at the minimum.
     sound A little hiss gives a vintage feel, and too much simply covers quiet passages.
 group Motion
-Wow         "Wow"           0 250   0     lin 0 25 ct 1                      | Slow pitch variation: peak deviation in cents (adds the 5.2 ms the modulated read needs as latency)
+Wow         "Wow"           0 250   0     lin 0 25 cents 1                      | Slow pitch variation: peak deviation in cents (adds the 5.2 ms the modulated read needs as latency)
     how Sets a slow pitch wobble of up to 25 cents.
     sound It gives a worn, unstable tape feel, with slow bending of long notes.
-Flutter     "Flutter"       0 120   0     lin 0 12 ct 1                      | Fast pitch variation (8 and 14 Hz): peak deviation in cents
+Flutter     "Flutter"       0 120   0     lin 0 12 cents 1                      | Fast pitch variation (8 and 14 Hz): peak deviation in cents
     how Sets a fast pitch wobble of up to 12 cents.
     sound It adds a fine, nervous shimmer to the pitch, like a tired transport.
 WowRate     "Wow rate"      0 1000  200   lin 0.5 2 Hz 2                     | The wow's rate

@@ -189,7 +189,7 @@
    "kind": "linear",
    "a": -50.0,
    "b": 50.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Custom model: each mode is this many cents higher than a harmonic series would put it, per mode number step (0 is a harmonic series, positive bends it bell-like)",
    "how": "Bends the Custom series: how many cents each mode is pushed per step of its number.",
    "sound": "Zero sounds like an organ pipe or a plucked string; more turns it into a bell, less into something hollow."

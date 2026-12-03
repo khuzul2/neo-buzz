@@ -38,7 +38,7 @@ group Pitch
 Pitch       "Pitch"         0 1000 500   lin -24 24 st 2           | Transposition of every grain, on top of the note: 0 is the source's pitch at C3
     how Sets the pitch of the grains in semitones, from -24 to +24, on top of the note.
     sound Moves the whole cloud up or down; a note then adds its own interval to it.
-PitchSpray  "Pitch spray"   0 1000 0     lin 0 1200 ct 0           | Random detune of each grain, plus or minus this many cents
+PitchSpray  "Pitch spray"   0 1000 0     lin 0 1200 cents 0           | Random detune of each grain, plus or minus this many cents
     how Sets how far each grain's pitch is scattered around the note, from 0 to 1200 cents.
     sound A little thickens the cloud like a chorus; a lot turns it into a swarm of different pitches.
 Reverse     "Reverse chance" 0 1000 0    pct                       | The share of grains that are read backwards

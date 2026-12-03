@@ -296,7 +296,7 @@
    "kind": "linear",
    "a": -50.0,
    "b": 50.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Fine tune",
    "how": "Detunes oscillator A by up to 50 cents either way.",
    "sound": "A few cents between the oscillators gives a slow, warm beating."
@@ -435,7 +435,7 @@
    "kind": "linear",
    "a": -50.0,
    "b": 50.0,
-   "unit": "ct",
+   "unit": "cents",
    "description": "Fine tune",
    "how": "Detunes oscillator B by up to 50 cents either way.",
    "sound": "A few cents between the oscillators gives a slow, warm beating."

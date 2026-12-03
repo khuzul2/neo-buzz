@@ -198,7 +198,7 @@ PanDepth        "Pan depth"          0 1000 1000 pct                            
 PanShape        "Pan shape"          0 2 0       enum Sine Triangle Square                    | The shape of the swing; the square has its edges rounded over the Smoothness time
     how Chooses the shape of the swing.
     sound Sine is smooth, triangle steady, square jumps from side to side.
-PanPhase        "Pan phase"          0 360 0     lin 0 360 deg 0                              | Where in its cycle the swing starts, in degrees
+PanPhase        "Pan phase"          0 360 0     lin 0 360 ° 0                              | Where in its cycle the swing starts, in degrees
     how Shifts the swing in time.
     sound 90 degrees starts it at the right, 180 at the other side.
 group Output

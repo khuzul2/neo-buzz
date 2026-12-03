@@ -4,7 +4,7 @@
 // runs (FilterDesign, the same function): the curve at the knobs' setting, and over it the curve where
 // the envelope and the LFO have moved the cutoff now, each channel's, with a handle on the cutoff to
 // drag (across: cutoff, up: resonance; the wheel: resonance). The Vowel type (EXT1) draws the three formants' response the same way, and
-// its section (Vowel, Voice, Vowel mod and a picture of where the vowel stands) is dimmed and left alone in the other types. WPF lays the editor out; the graphs draw
+// its controls (Vowel, Voice, Vowel mod and a picture of where the vowel stands) are dimmed (still editable, the tooltip says when they apply) in the other types, as is Slope where the type has none: Params.def says when each applies (`when`, machines.md §3). The editor lays out in Layout.Rows; the graphs draw
 // on the kit's canvas (INeoCanvas), so the studio's Avalonia flavour draws the same.
 
 using System;
@@ -32,6 +32,8 @@ namespace NeoBuzz.Filter
 
         internal override UIElement BuildBody(EditorContext ctx)
         {
+            // Params.def's `when` and `label` lines (UX13): Slope and the Vowel controls dim where they do nothing, and the labels lose their prefixes.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoFilterMachine;
             var graph = new ResponseGraph(-42, 24, 6);
             var handle = new BandHandleInput(graph, new CutoffHandle(ctx));
@@ -39,24 +41,23 @@ namespace NeoBuzz.Filter
             {
                 ToolTip = "The filter's response at its setting (faint) and where the envelope and the LFO have moved it now (left, and right in blue). " +
                           "Drag the handle: across the cutoff, up the resonance (Shift: fine). Wheel: resonance.",
+                Stretch = true,
             };
             ctx.Changed += view.InvalidateVisual;
 
-            var slope = new ParamChoice(ctx, P.Slope, cellWidth: 62);
             var filter = Layout.Column(
                 new ParamDropdown(ctx, P.Type, width: 124),
                 Layout.Gap(1, 4),
-                slope,
+                new ParamChoice(ctx, P.Slope, cellWidth: 62),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.Cutoff, diameter: 60), new ParamKnob(ctx, P.Resonance, diameter: 52)),
-                new ParamKnob(ctx, P.Drive));
+                Layout.Row(new ParamKnob(ctx, P.Cutoff, diameter: 60), new ParamKnob(ctx, P.Resonance, diameter: 52), new ParamKnob(ctx, P.Drive, diameter: 52)));
 
             var envelope = Layout.Row(
                 Layout.Column(
-                    Layout.Row(new ParamKnob(ctx, P.EnvAmount, "Amount", 50), new ParamKnob(ctx, P.EnvSens, "Sensitivity")),
-                    Layout.Row(new ParamKnob(ctx, P.EnvAttack, "Attack"), new ParamKnob(ctx, P.EnvRelease, "Release"))),
+                    Layout.Row(new ParamKnob(ctx, P.EnvAmount, diameter: 50), new ParamKnob(ctx, P.EnvSens)),
+                    Layout.Row(new ParamKnob(ctx, P.EnvAttack), new ParamKnob(ctx, P.EnvRelease))),
                 Layout.Gap(4),
-                new Meter("Envelope", () => (float)(machine?.Engine.EnvelopeLevel ?? 0), AccentColor, 196));
+                new Meter("Envelope", () => (float)(machine?.Engine.EnvelopeLevel ?? 0), AccentColor, 196, caption: "Env"));
 
             var lfoPicture = new GraphView(172, 36, (g, r) => DrawLfo(g, r, ctx, machine), animate: true)
             {
@@ -64,53 +65,41 @@ namespace NeoBuzz.Filter
             };
             ctx.Changed += lfoPicture.InvalidateVisual;
             var lfo = Layout.Column(
-                new ParamDropdown(ctx, P.LfoShape, "Shape", 112),
+                new ParamDropdown(ctx, P.LfoShape, width: 112),
                 Layout.Gap(1, 4),
-                new ParamChoice(ctx, P.LfoRetrig, "Retrig", 58),
+                new ParamChoice(ctx, P.LfoRetrig, cellWidth: 58),
                 Layout.Gap(1, 4),
                 lfoPicture,
-                Layout.Row(ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.LfoSync, Feel = P.LfoFeel, Rate = P.LfoRate, Hz = true, RateLabel = "Rate" }), new ParamKnob(ctx, P.LfoDepth, "Depth"), new ParamKnob(ctx, P.LfoSpread, "Spread"), new ParamKnob(ctx, P.LfoPhase, "Phase")));
+                Layout.Row(ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.LfoSync, Feel = P.LfoFeel, Rate = P.LfoRate, Hz = true, RateLabel = ctx.LabelOf(P.LfoRate) }), new ParamKnob(ctx, P.LfoDepth), new ParamKnob(ctx, P.LfoSpread), new ParamKnob(ctx, P.LfoPhase)));
 
             var vowelPicture = new GraphView(172, 44, (g, r) => DrawVowel(g, r, ctx, machine), animate: true)
             {
                 ToolTip = "The vowel: A, E, I, O, U along the line, and where each channel's vowel is now (left, and right in blue)",
             };
             ctx.Changed += vowelPicture.InvalidateVisual;
+            // Only the Vowel type uses these: each control (and the picture) follows its `when` line, dimmed, still editable, in the other types.
+            AppliesDim.Follow(vowelPicture, ctx, P.Vowel);
             var vowel = Layout.Column(
-                new ParamChoice(ctx, P.Voice, "Voice", 58),
+                new ParamChoice(ctx, P.Voice, cellWidth: 58),
                 Layout.Gap(1, 4),
                 vowelPicture,
-                Layout.Row(new ParamKnob(ctx, P.Vowel, "Vowel"), new ParamKnob(ctx, P.VowelMod, "Mod")));
-            var vowelSection = new Section("Vowel", AccentColor, vowel);
-            void ShowVowel()
+                Layout.Row(new ParamKnob(ctx, P.Vowel), new ParamKnob(ctx, P.VowelMod)));
+
+            var output = OutputSection.Create(ctx, meters: new UIElement[]
             {
-                // Only the Vowel type uses these controls: the section stays in place, dimmed and out of reach in the others.
-                bool on = ctx.Raw(P.Type) == (int)FilterType.Vowel;
-                vowelSection.Opacity = on ? 1 : 0.38;
-                vowelSection.IsHitTestVisible = on;
-                // The Vowel type has no slope (its three formants are fixed): Slope is dimmed and left alone there, as the section above is in the other types.
-                slope.Opacity = on ? 0.38 : 1;
-                slope.IsHitTestVisible = !on;
-            }
-            ctx.Changed += ShowVowel;
-            ShowVowel();
-
-            var output = Layout.Row(
-                Layout.Column(Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)), new ParamKnob(ctx, P.Output)),
-                Layout.Gap(6),
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196));
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
+            });
 
-            return Layout.Column(
+            return Layout.Rows(
                 Layout.Row(
                     new Section("Filter", AccentColor, filter),
-                    new Section("Response", AccentColor, view)),
+                    new Section("Response", AccentColor, view) { Stretch = true }),
                 Layout.Row(
                     new Section("Envelope", AccentColor, envelope),
                     new Section("LFO", AccentColor, lfo),
-                    vowelSection,
-                    new Section("Output", AccentColor, output)));
+                    new Section("Vowel", AccentColor, vowel),
+                    output));
         }
 
         IirHalfbandDesign[] Stages(NeoFilterMachine machine, double rate)
