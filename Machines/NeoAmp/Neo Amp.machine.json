@@ -130,7 +130,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Tone stack: bass knob",
-   "how": "Turns the bass knob of the passive tone stack from 0 to 100 % of its rotation (a log-taper pot).",
+   "how": "Turns the bass knob of the passive tone stack from 0 to 100% of its rotation (a log-taper pot).",
    "sound": "Higher values make the sound fuller and heavier."
   },
   {
@@ -144,7 +144,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Tone stack: mid knob",
-   "how": "Turns the mid knob of the tone stack from 0 to 100%. On the Circuit engine, the Clean, Bright clean and Bass clean voicings have a two-knob stack and no mid.",
+   "how": "Turns the mid knob of the tone stack from 0 to 100%. On the Tube preamp, the Clean, Bright clean and Bass clean voicings have a two-knob stack with no mid, and the knob dims there.",
    "sound": "Low values scoop the middle out for a hollow, modern sound, high values bring the mids forward."
   },
   {
@@ -158,7 +158,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Tone stack: treble knob",
-   "how": "Turns the treble knob of the tone stack from 0 to 100 %.",
+   "how": "Turns the treble knob of the tone stack from 0 to 100%.",
    "sound": "Higher values add bite and sparkle."
   },
   {
@@ -231,8 +231,8 @@
     "4×",
     "8×"
    ],
-   "description": "Oversampling; 4× is the default, 2× is a low-CPU mode that aliases more (about 65 dB down at full gain), 8× is the cleanest",
-   "how": "Chooses the oversampling of the whole amp: 2x, 4x or 8x, with anti-aliasing curves.",
+   "description": "Oversampling: 4× is the default, 8× is the cleanest (for high-gain solos on the Tube preamp), 2× saves processing power and aliases more",
+   "how": "Chooses the oversampling of the whole amp: 2×, 4× or 8×, with anti-aliasing filters.",
    "sound": "Higher settings keep the distortion of high notes clean and free of aliasing but cost more processing power."
   },
   {
@@ -283,9 +283,9 @@
    "default": 300,
    "kind": "percent",
    "unit": "%",
-   "description": "Microphone from the centre of the cone (0) to its edge (100 %): brighter to darker",
-   "how": "Moves the microphone across the speaker from the centre of the cone to its edge.",
-   "sound": "The centre is bright and bitey, the edge is darker and smoother."
+   "description": "Microphone from the center of the cone (0) to its edge (100%): brighter to darker",
+   "how": "Moves the microphone across the speaker from the center of the cone to its edge.",
+   "sound": "The center is bright and bitey, the edge is darker and smoother."
   },
   {
    "index": 17,
@@ -379,7 +379,7 @@
    "unit": "%",
    "description": "Dry/wet (the dry signal is delayed to match)",
    "how": "Blends the amp with the dry input, delayed to match the amp's latency.",
-   "sound": "Full amp at 100 %; lower values keep some of the clean DI under the amp."
+   "sound": "Full amp at 100%; lower values keep some of the clean DI under the amp."
   },
   {
    "index": 23,
@@ -393,8 +393,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice the Gain in dB and twice the Master",
-   "how": "Scales how hard the amp is driven: Gain in dB and the power stage's drive go with Amount. 0 % is bypass (bit for bit the input), 100 % your settings, 200 % doubles the Gain in dB and the Master drive.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200 % = twice the Gain in dB and twice the Master",
+   "how": "Scales how hard the amp is driven: Gain in dB and the power stage's drive go with Amount. 0% is bypass (bit for bit the input), 100% your settings, 200% doubles the Gain in dB and the Master drive.",
    "sound": "Turn it down to ease the amp back to clean, up to push it into heavier distortion."
   },
   {
@@ -757,7 +757,7 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Physical cabinet: the level of the cone's breakup peaks, 0 to 200%; 100% is the cabinet as modelled",
+   "description": "Physical cabinet: the level of the cone's breakup peaks, 0 to 200%; 100% is the cabinet as modeled",
    "how": "Scales (in dB) the peaks and dips the cone's vibration modes make in the upper mids. At 0% the response is smooth, at 200% the peaks are twice as high in dB.",
    "sound": "More breakup is edgier and more characterful, less is smooth and plain."
   },

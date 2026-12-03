@@ -46,7 +46,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Master", Description = "How hard the power stage is driven", MinValue = 0, MaxValue = 1000, DefValue = 600)]
         public int Master { get => Values[P.Master]; set => Values.Set(P.Master, value); }
 
-        [ParameterDecl(Name = "Quality", Description = "Oversampling; 4× is the default, 2× is a low-CPU mode that aliases more (about 65 dB down at full gain), 8× is the cleanest", MinValue = 0, MaxValue = 2, DefValue = 1)]
+        [ParameterDecl(Name = "Quality", Description = "Oversampling: 4× is the default, 8× is the cleanest (for high-gain solos on the Tube preamp), 2× saves processing power and aliases more", MinValue = 0, MaxValue = 2, DefValue = 1)]
         public int Quality { get => Values[P.Quality]; set => Values.Set(P.Quality, value); }
 
         [ParameterDecl(Name = "Cabinet", Description = "The speaker cabinet: six made by our own code, Off, or the song's wave as the cabinet", MinValue = 0, MaxValue = 7, DefValue = 3)]
@@ -55,7 +55,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Wave", Description = "The wave slot (1 to 200) used when Cabinet is Wave; the song saves the wave, this only names its slot", MinValue = 0, MaxValue = 199, DefValue = 0)]
         public int CabWave { get => Values[P.CabWave]; set => Values.Set(P.CabWave, value); }
 
-        [ParameterDecl(Name = "Mic position", Description = "Microphone from the centre of the cone (0) to its edge (100 %): brighter to darker", MinValue = 0, MaxValue = 1000, DefValue = 300)]
+        [ParameterDecl(Name = "Mic position", Description = "Microphone from the center of the cone (0) to its edge (100%): brighter to darker", MinValue = 0, MaxValue = 1000, DefValue = 300)]
         public int MicPos { get => Values[P.MicPos]; set => Values.Set(P.MicPos, value); }
 
         [ParameterDecl(Name = "Low cut", Description = "High-pass after the cabinet; at its lowest it is off", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -76,7 +76,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Mix", Description = "Dry/wet (the dry signal is delayed to match)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice the Gain in dB and twice the Master", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200 % = twice the Gain in dB and twice the Master", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Engine", Description = "Kept for loading songs and presets of earlier versions: Classic loads as Shaped + Simple + Designed, Circuit as Tube + Push-pull + Physical; the sections below are what plays", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -142,7 +142,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Box damping", Description = "Physical cabinet: the damping of the box resonance as a Q, 0.4 to 1.6", MinValue = 0, MaxValue = 1000, DefValue = 600)]
         public int BoxQ { get => Values[P.BoxQ]; set => Values.Set(P.BoxQ, value); }
 
-        [ParameterDecl(Name = "Breakup", Description = "Physical cabinet: the level of the cone's breakup peaks, 0 to 200%; 100% is the cabinet as modelled", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Breakup", Description = "Physical cabinet: the level of the cone's breakup peaks, 0 to 200%; 100% is the cabinet as modeled", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int BrkAmount { get => Values[P.BrkAmount]; set => Values.Set(P.BrkAmount, value); }
 
         [ParameterDecl(Name = "Breakup tone", Description = "Physical cabinet: shifts the frequencies of the breakup peaks up or down by up to an octave", MinValue = 0, MaxValue = 1000, DefValue = 500)]
