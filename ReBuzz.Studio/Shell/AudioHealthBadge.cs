@@ -105,7 +105,7 @@ namespace ReBuzz.Studio.Shell
                 tip = recent
                     ? $"The audio dropped out lately ({dropouts} since the start): the computer couldn't fill the buffer in time.\n" +
                       "A larger buffer gives it more time (more latency). Click: Preferences ▸ Audio. Right click: reset the count."
-                    : $"Playing through {device.Name}, {rateText}, {frames} frames ({latency}).\nClick: Preferences ▸ Audio.";
+                    : $"Playing through {DeviceNames.Display(device.Name)}, {rateText}, {frames} frames ({latency}).\nClick: Preferences ▸ Audio.";
             }
             text.Foreground = StudioTokens.TextPrimaryBrush;
             ToolTip.SetTip(this, tip);
