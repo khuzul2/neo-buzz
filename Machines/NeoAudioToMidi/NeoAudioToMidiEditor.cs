@@ -109,6 +109,9 @@ namespace NeoBuzz.AudioToMidi
                 if (a != to.Text) { to.Text = a; to.InvalidateVisual(); }
                 if (b != dev.Text) { dev.Text = b; dev.InvalidateVisual(); }
             });
+            // The Mode can change without a gesture here (a preset, automation, a MIDI map): tell the dimming (`when`) to look again.
+            int modeShown = ctx.Raw(P.Mode);
+            Poll.Every(to, 0.25, () => { int now = ctx.Raw(P.Mode); if (now != modeShown) { modeShown = now; ctx.RaiseChanged(); } });
             var output = new Section("MIDI to", AccentColor, Layout.Column(to, dev));
 
             // UX33: both rows end together (Layout.Rows: the last panel of a row takes what is left).
@@ -276,7 +279,7 @@ namespace NeoBuzz.AudioToMidi
             string text = e.Learning >= 0
                 ? $"Calibrating {NeoAudioToMidiMachine.DrumNames[e.Learning]}: {e.LearnedThisPass} of {AudioMidiEngine.CalibrationHits} heard."
                 : !drumModeShown ? "Set Mode to Drums to calibrate."
-                : e.Classifier.ClassesTrained >= 3 ? "Calibrated: the kit is recognised from your hits." : "Built-in rules: choose a drum, press Calibrate, and hit it five times.";
+                : e.Classifier.ClassesTrained >= 3 ? "Calibrated: the kit is recognised from your hits." : "Press Calibrate, then hit the drum five times.";
             g.Text(text, r.X + 2, r.Y + 3, 10, Palette.DimText, false, NeoAlign.Left, r.Width - 4);
         }
     }
