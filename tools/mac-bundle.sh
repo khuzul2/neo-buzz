@@ -96,7 +96,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>$name records audio takes from your audio input.</string>
-  <key>NSLocalNetworkUsageDescription</key><string>Ableton Link finds other apps on your network.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Sync finds other music apps on your network to share tempo.</string>
 </dict>
 </plist>
 PLIST
