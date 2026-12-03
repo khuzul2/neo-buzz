@@ -58,9 +58,12 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 Shot(window, "036-mixer-full", "The Full mixer (MX1): each strip with its colour bar, name and kind, inserts in signal order with + Effect, sends, pan, the fader in dB with a meter and peak hold, On, Solo, Arm and Cue; the Master's strip with its chain, its volume in dB and the peak.",
                     "Shift+Cmd+F on Detail > Mixer, ⤢ in the detail bar, or a double click on the Master.");
+                // UX40 (A-029): the strips now share the panel's width, so there is nothing to scroll; the shot is of the Master selected (its outline) and in view.
                 window.Detail.MixerPage.RevealMaster();
+                var masterMachine = Core.SongCore.MachinesList.First(m => m.DLL.Info.Type == MachineType.Master);
+                ReBuzz.Studio.Views.StudioSelection.For(Core).SelectMachine(masterMachine, window);
                 Settle();
-                Shot(window, "036-mixer-full-master", "The Full mixer scrolled to the Master (MX1): its chain's inserts, the volume in dB, the peak and the cue output.",
+                Shot(window, "036-mixer-full-master", "The Full mixer with the Master selected and in view (MX1): its chain's inserts, the volume in dB, the peak and the cue output.",
                     "A double click on the Master in the Machines view.");
             });
             Try("036-master-device-db", () =>
