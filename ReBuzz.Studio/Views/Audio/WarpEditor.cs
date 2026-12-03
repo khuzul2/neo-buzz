@@ -621,9 +621,13 @@ namespace ReBuzz.Studio.Views.Audio
         internal static double WaveTopY => TopBand;
         readonly List<Rect> drawnText = new List<Rect>();
 
+        /// <summary>Text in the marker strip ends at the wave's top even where the font's line is taller than the strip (Windows falls back to a taller face for the ◂ ▸ arrows).</summary>
+        static double InStrip(double y, double height) => Math.Min(y, TopBand - height);
+
         void DrawTempo(DrawingContext ctx, string text, double x, double y, bool rightAligned)
         {
             var f = new FormattedText(text, Culture, FlowDirection.LeftToRight, Face, 11, StudioTokens.TextPrimaryBrush);
+            y = InStrip(y, f.Height);
             double left = rightAligned ? x - f.Width : x;
             drawnText.Add(new Rect(left, y, f.Width, f.Height));
             ctx.FillRectangle(StudioTokens.SurfacePanelBrush, new Rect(left - 3, y - 1, f.Width + 6, f.Height + 2), 3);
@@ -676,6 +680,7 @@ namespace ReBuzz.Studio.Views.Audio
         void DrawText(DrawingContext ctx, string text, double x, double y, double size, IBrush brush)
         {
             var f = new FormattedText(text, Culture, FlowDirection.LeftToRight, Face, size, brush);
+            if (y >= HeadBand && y < TopBand) y = InStrip(y, f.Height);
             drawnText.Add(new Rect(x, y, f.Width, f.Height));
             ctx.DrawText(f, new Point(x, y));
         }
