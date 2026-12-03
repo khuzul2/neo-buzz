@@ -38,6 +38,8 @@ namespace NeoBuzz.VoiceToMidi
 
         internal override UIElement BuildBody(EditorContext ctx)
         {
+            // Params.def's `label` lines (UX33): a lane's toggle names it, so its knobs read Controller, Min, Max and Channel.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoVoiceToMidiMachine;
             var engine = machine?.Engine;
 
@@ -130,11 +132,14 @@ namespace NeoBuzz.VoiceToMidi
 
         static UIElement Lane(EditorContext ctx, string name, int on, int cc, int min, int max, int ch, Func<float> level)
         {
+            // The toggle names the lane, so the knobs read Controller, Channel, Min and Max, in two rows with the meter beside them.
             return Layout.Column(
                 new ParamChoice(ctx, on, name, 40),
-                Layout.Row(Fit(ctx, cc, null, 34), new Meter("", level, AccentColor, 70)),
-                Layout.Row(Fit(ctx, min, null, 34), Fit(ctx, max, null, 34)),
-                Fit(ctx, ch, null, 34));
+                Layout.Row(
+                    Layout.Column(
+                        Layout.Row(Fit(ctx, cc, null, 34), Fit(ctx, ch, null, 34)),
+                        Layout.Row(Fit(ctx, min, null, 34), Fit(ctx, max, null, 34))),
+                    new Meter("", level, AccentColor, 120)));
         }
 
         // ------------------------------------------------------------------------------------------------------------ drawing

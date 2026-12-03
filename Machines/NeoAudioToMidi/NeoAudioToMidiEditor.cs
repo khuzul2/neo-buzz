@@ -29,6 +29,9 @@ namespace NeoBuzz.AudioToMidi
         /// <summary>The widest a knob's label goes on a line (a knob cell is 64 wide: 8 pt between neighbours); a longer label takes a second line.</summary>
         const double LabelMax = 56;
 
+        /// <summary>A knob cell's width.</summary>
+        const int LabelCell = 64;
+
         static ParamKnob Fit(EditorContext ctx, int index, string label = null, double diameter = 46)
             => new ParamKnob(ctx, index, label, diameter) { MaxLabelWidth = LabelMax };
         readonly List<(long At, int Cls)> hits = new List<(long, int)>();
@@ -73,7 +76,7 @@ namespace NeoBuzz.AudioToMidi
 
             // ---- drums
             var pads = new InteractiveGraph(3 * PadW, 52, (g, r) => DrawPads(g, r, machine), new ClickInput((x, y, fine) => ClickPad(x)), animate: true);
-            var status = new GraphView(3 * PadW + 60, 18, (g, r) => DrawStatus(g, r, machine), animate: true);
+            var status = new GraphView(3 * PadW + 110, 18, (g, r) => DrawStatus(g, r, machine), animate: true);
             var cal = new ActionButton("Calibrate", AccentColor, 80) { ToolTip = "Records five hits of the chosen drum in Drums mode: hit it five times, and it stops by itself." };
             var done = new ActionButton("Done", AccentColor, 56) { ToolTip = "Ends the pass and trains the drums." };
             var forget = new ActionButton("Forget", AccentColor, 62) { ToolTip = "Forgets the chosen drum's examples." };
@@ -86,6 +89,9 @@ namespace NeoBuzz.AudioToMidi
             AppliesDim.Follow(cal, ctx, P.Length);
             AppliesDim.Follow(done, ctx, P.Length);
             AppliesDim.Follow(forget, ctx, P.Length);
+            // The pads are the column headers of the knobs under them, so they stand at the panel's left edge.
+            pads.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+            status.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
             var perDrum = new UIElement[3];
             for (int i = 0; i < 3; i++)
             {
@@ -250,7 +256,7 @@ namespace NeoBuzz.AudioToMidi
             return true;
         }
 
-        const int PadW = 80;
+        const int PadW = LabelCell;   // a pad is as wide as a knob cell: the pads are the column headers (Kick, Snare, Hat) of the knobs under them
 
         void DrawPads(INeoCanvas g, NeoRect r, NeoAudioToMidiMachine m)
         {

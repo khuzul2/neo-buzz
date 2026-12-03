@@ -73,7 +73,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo De-esser", "NeoDeEsserEditor", "neo-deesser-editor", 833, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (833 x 300 before)
             ("Neo Gate", "NeoGateEditor", "neo-gate-editor", 1000, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1000 x 277 before)
             ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1004, 300),
-            ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1190, 886),   // UX33: 1200 x 836 before | the live view, key, pitch, triggers with the Train panel, chords and expression
+            ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1190, 779),   // UX33: 1200 x 836 before (the lanes are two rows of knobs: Controller, Channel, Min, Max) | the live view, key, pitch, triggers with the Train panel, chords and expression
             ("Neo Lo-Fi", "NeoLoFiEditor", "neo-lofi-editor", 1041, 241),   // LF2: Amount and Mix over Tone and Output (1000 x 330 with the three knobs in a column)
             ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 794, 463),   // SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
             ("Neo Looper", "NeoLooperEditor", "neo-looper-editor", 1095, 533),   // LOO1: the loop, the state banner, the pads, then Timing, Loop, Memory and Output (read from the headless run)
@@ -85,7 +85,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1189, 331),   // AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output (size from the Mac gallery shot, 2378 x 662 px at 2x)
             ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1122, 482),   // UX33: 1364 x 381 before | FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
             ("Neo Harmony", "NeoHarmonyEditor", "neo-harmony-editor", 1252, 527),   // HAR1: the sections and the keyboard over the four voices (read from the local run)
-            ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 948),   // UX33: 883 tall before | the live roll, key, melody, drums with the Calibrate panel
+            ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // UX33: 883 tall before (the per-drum knobs read Note, Velocity, Sensitivity, Interval under the pads) | the live roll, key, melody, drums with the Calibrate panel
             ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 667, 277),
             ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 675),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
             ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 1127, 526),   // UX33: 598 tall before; the tempo control costs +24 px, not +48 | SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)

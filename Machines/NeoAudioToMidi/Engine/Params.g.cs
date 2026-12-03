@@ -313,6 +313,19 @@ namespace NeoBuzz.AudioToMidi
         {
             switch (param)
             {
+                case P.DrumCh: return "Channel";
+                case P.KickNote: return "Note";
+                case P.KickVel: return "Velocity";
+                case P.KickSens: return "Sensitivity";
+                case P.KickGap: return "Interval";
+                case P.SnareNote: return "Note";
+                case P.SnareVel: return "Velocity";
+                case P.SnareSens: return "Sensitivity";
+                case P.SnareGap: return "Interval";
+                case P.HatNote: return "Note";
+                case P.HatVel: return "Velocity";
+                case P.HatSens: return "Sensitivity";
+                case P.HatGap: return "Interval";
                 default: return null;
             }
         }

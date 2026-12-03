@@ -109,54 +109,67 @@ DrumCh "Drum channel" 0 15 9 int 1 | MIDI channel of the drum notes (10 is the d
     how Sets the MIDI channel of the drum notes, from 1 to 16.
     sound Channel 10 is the drum channel of most drum machines.
     when Mode in Drums
+    label Channel
 KickNote "Kick note" 0 127 36 int 0 | MIDI note of the kick
     how Sets the MIDI note the kick plays, from 0 to 127.
     sound Choose the drum you want the kick to play; the default follows the usual drum map.
     when Mode in Drums
+    label Note
 KickVel "Kick velocity" 0 127 0 int 0 | 0: from how hard the hit was. 1 to 127: always this velocity
     how Sets the kick's velocity from 1 to 127, or 0 to take it from how hard the hit was.
     sound Zero makes harder hits play louder; a number makes every hit the same.
     when Mode in Drums
+    label Velocity
 KickSens "Kick sensitivity" 0 100 50 pct 0 | How readily a hit counts as a kick: higher plays more of the doubtful hits
     how Sets how readily a hit counts as a kick, from 0 to 100%.
     sound Higher values play more kicks but let other drums through as one; lower ones play only clear kicks.
     when Mode in Drums
+    label Sensitivity
 KickGap "Kick interval" 0 290 50 lin 10 300 ms 0 | The shortest time between two kicks
     how Sets the shortest time between two kicks, from 10 to 300 ms.
     sound A kick's tail can look like a second hit; a longer interval ignores it, a short one lets double kicks through.
     when Mode in Drums
+    label Interval
 SnareNote "Snare note" 0 127 38 int 0 | MIDI note of the snare
     how Sets the MIDI note the snare plays, from 0 to 127.
     sound Choose the drum you want the snare to play; the default follows the usual drum map.
     when Mode in Drums
+    label Note
 SnareVel "Snare velocity" 0 127 0 int 0 | 0: from how hard the hit was. 1 to 127: always this velocity
     how Sets the snare's velocity from 1 to 127, or 0 to take it from how hard the hit was.
     sound Zero makes harder hits play louder, ghost notes included; a number makes every hit the same.
     when Mode in Drums
+    label Velocity
 SnareSens "Snare sensitivity" 0 100 50 pct 0 | How readily a hit counts as a snare: higher plays more of the doubtful hits
     how Sets how readily a hit counts as a snare, from 0 to 100%.
     sound Higher values play more snares and ghost notes but let other drums through as one.
     when Mode in Drums
+    label Sensitivity
 SnareGap "Snare interval" 0 290 30 lin 10 300 ms 0 | The shortest time between two snare hits
     how Sets the shortest time between two snare hits, from 10 to 300 ms.
     sound Long enough to ignore a rim's ring, short enough for rolls and ghost notes.
     when Mode in Drums
+    label Interval
 HatNote "Hat note" 0 127 42 int 0 | MIDI note of the hat
     how Sets the MIDI note the hat plays, from 0 to 127.
     sound Choose the drum you want the hat to play; the default is the closed hat.
     when Mode in Drums
+    label Note
 HatVel "Hat velocity" 0 127 0 int 0 | 0: from how hard the hit was. 1 to 127: always this velocity
     how Sets the hat's velocity from 1 to 127, or 0 to take it from how hard the hit was.
     sound Zero makes harder hits play louder; a number makes every hit the same.
     when Mode in Drums
+    label Velocity
 HatSens "Hat sensitivity" 0 100 50 pct 0 | How readily a hit counts as a hat: higher plays more of the doubtful hits
     how Sets how readily a hit counts as a hat, from 0 to 100%.
     sound Higher values play more hat hits but let the snare's wires and cymbals through as one.
     when Mode in Drums
+    label Sensitivity
 HatGap "Hat interval" 0 290 15 lin 10 300 ms 0 | The shortest time between two hat hits
     how Sets the shortest time between two hat hits, from 10 to 300 ms.
     sound Hats run fast: a short interval lets sixteenths and thirty-seconds through.
     when Mode in Drums
+    label Interval
 group Recording
 Attack "Record at attack" 0 1 1 switch | An armed track that records from this machine places each note at its attack, not at the moment it was sent; the sound you hear and what the target plays are unchanged
     how Switches recording at the attack on or off.
