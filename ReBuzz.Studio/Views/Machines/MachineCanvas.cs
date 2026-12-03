@@ -624,7 +624,7 @@ namespace ReBuzz.Studio.Views.Machines
             if (size.Width <= 0 || size.Height <= 0) return;
             var middle = map.PositionAt(ToLogical(new Point(e.PreviousSize.Width / 2, e.PreviousSize.Height / 2)));
             map = CanvasMap.ForView(size);
-            if (!userView) FitToView();
+            if (!userView && drag == Drag.None) FitToView();
             else
             {
                 var at = map.PointAt(middle.X, middle.Y);
@@ -700,7 +700,7 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>A machine came or went: until the person zooms or scrolls, the view follows (a song opening, a new song, a machine put far out).</summary>
         void RefitAfterChange()
         {
-            if (!userView && Bounds.Width > 0 && (zoomLevel < 0 || !ContentFits())) FitToView();
+            if (!userView && drag == Drag.None && Bounds.Width > 0 && (zoomLevel < 0 || !ContentFits())) FitToView();
         }
 
         /// <summary>The scroll offset, without that counting as the person's own (FitToView and a resize use it).</summary>

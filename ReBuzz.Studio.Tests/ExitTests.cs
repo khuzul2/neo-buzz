@@ -253,6 +253,8 @@ namespace ReBuzz.Studio.Tests
                                                 + "; " + string.Join("; ", new[] { $"{poly.Name}→Master", $"{bass.Name}→Master" }.OrderBy(n => n, StringComparer.Ordinal))));
 
                 // Master to the right, by drag; then the chain by Shift-drag: synths → Chorus → Verb → Master.
+                // The view is the person's from here (a scroll to where it is): the fit that follows machines coming and going does not move it under the drag.
+                view.Canvas.ScrollTo(view.Canvas.Offset);
                 var masterAt = view.PointOf(master, window);
                 // 0.5, not 0.65: the view is fitted to the machines now, so 0.65 is at the very edge of the canvas (a drop there scrolls it).
                 Drag(window, masterAt, view.PointOf(0.5, 0, window));
