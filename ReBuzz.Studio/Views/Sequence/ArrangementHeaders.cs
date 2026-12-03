@@ -102,10 +102,17 @@ namespace ReBuzz.Studio.Views.Sequence
         internal static void Label(ReBuzz.Studio.Views.Mixer.MixerStripView strip)
         {
             if (strip.Fader is { } fader && fader.ValueText is { Length: > 0 } text && char.IsDigit(text[^1])) fader.ValueText = text + " dB";
-            if (strip.PanBar is { } pan && pan.Caption != "Pan")
+            if (strip.PanBar is { } pan)
             {
-                pan.Caption = "Pan";
-                pan.InvalidateVisual();
+                // UX55 (A-033): the bar's own caption sat across the centre tick ("Pa|n"), so the word is written beside the bar and the bar keeps only its tick.
+                if (pan.Caption != "") { pan.Caption = ""; pan.InvalidateVisual(); }
+                if (pan.Parent is StackPanel row && !row.Children.OfType<TextBlock>().Any(t => (t.Tag as string) == PanLabelTag))
+                {
+                    var word = new TextBlock { Text = "Pan", Tag = PanLabelTag, FontSize = 10, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center };
+                    row.Children.Insert(row.Children.IndexOf(pan), word);
+                    pan.Width = 24;         // the bar no longer holds the word
+                    row.Spacing = 2;        // the row (fader, meter, "Pan", pan, two sends) stays inside the 160 pt header
+                }
             }
             for (int i = 0; i < strip.Sends.Count; i++)
             {
@@ -116,6 +123,9 @@ namespace ReBuzz.Studio.Views.Sequence
             }
             if (strip.Meter is { } meter && ToolTip.GetTip(meter) == null) ToolTip.SetTip(meter, "Level: the track's output meter");
         }
+
+        /// <summary>The Tag of the word "Pan" written beside a header's pan bar (tests, the gallery).</summary>
+        internal const string PanLabelTag = "pan-label";
 
         /// <summary>The gap before the arm switch, in points.</summary>
         internal const double ArmGap = 6;
