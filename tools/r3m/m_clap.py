@@ -122,7 +122,7 @@ def tag(threads):
     res["output_per_clip"] = "527 class probabilities (AudioSet ontology), top-5 returned by the API; no text query: a text query is a label match"
     res["output_bytes_per_clip_fp32"] = 527 * 4
     res["peak_rss_mb"] = peak_rss_mb()
-    save(f"tag-t{threads}.json", res)
+    save(f"tag-{'ced' if is_ced else 'zipformer'}-t{threads}.json", res)
 
 
 if __name__ == "__main__":

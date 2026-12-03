@@ -83,7 +83,9 @@ for M in ${MODELS//,/ }; do
   tag)
     PY=$(venv tag)
     step pip "$PY" -m pip install -q sherpa-onnx soundfile numpy requests soxr
-    for T in 1 $NT; do step tag-$T "$PY" m_clap.py tag --threads $T; done ;;
+    for TM in sherpa-onnx-ced-mini-audio-tagging-2024-04-19.tar.bz2 sherpa-onnx-zipformer-small-audio-tagging-2024-04-15.tar.bz2; do
+      for T in 1 $NT; do TAG_MODEL=$TM step tag-$T "$PY" m_clap.py tag --threads $T; done
+    done ;;
   midigen)
     PY=$(venv midigen)
     step pip-torch "$PY" -m pip install -q torch $TORCH_CPU
