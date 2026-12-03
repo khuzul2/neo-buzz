@@ -535,6 +535,45 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
+        public void TheTrackCardsArmKeepsTheRecordColourWithASelectionOutlineAndItsMeterIsNotATrackWithoutAThumb()
+        {
+            var (window, view) = OpenDemo(1280, 800);
+            try
+            {
+                MachineTracksPreference.On = true;
+                var lead = Machine("Lead");
+                view.Canvas.Pin(TrackTarget.Entry(lead));
+                Settle();
+                var card = view.Card;
+                Assert.That(card.IsVisible, Is.True);
+                Assert.That(card.ArmButton.IsEnabled, Is.True, "a generator can be armed");
+                Assert.That(card.ArmButton.Background, Is.Not.SameAs(StudioTokens.RecordBrush), "not armed: the plain button");
+                Assert.That(card.ArmButton.BorderThickness.Left, Is.EqualTo(1));
+
+                Core.SessionLayout.SetMachineArmed(lead, true);
+                card.Refresh();
+                Settle();
+                Assert.That(card.ArmButton.Background, Is.SameAs(StudioTokens.RecordBrush), "armed: the record colour, not the selection's blue fill");
+                Assert.That(card.ArmButton.BorderBrush, Is.SameAs(StudioTokens.AccentBrush), "with the selection's outline");
+                Assert.That(card.ArmButton.BorderThickness.Left, Is.EqualTo(2));
+                Assert.That(card.ArmButton.Foreground, Is.SameAs(StudioTokens.White));
+
+                // Silent: the meter says so in words (it read "−∞ dB" beside a track with no thumb), and it has an outline of its own.
+                Assert.That(card.Meter.Height, Is.EqualTo(8));
+                Assert.That(card.Meter.Level, Is.EqualTo(0));
+                var db = card.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "silent");
+                Assert.That(db.IsVisible, Is.True);
+                Studio.Screenshot(window, "machines-ux22-track-card");
+            }
+            finally
+            {
+                Core.SessionLayout.SetMachineArmed(Machine("Lead"), false);
+                MachineTracksPreference.On = false;
+                Close(window);
+            }
+        }
+
+        [AvaloniaTest]
         public void NoBoxIsPastTheEdgeOfTheCanvasAndAZoomedViewIsKeptOnAResize()
         {
             var (window, view) = OpenEmpty();
