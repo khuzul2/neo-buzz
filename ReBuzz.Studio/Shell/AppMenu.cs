@@ -41,6 +41,15 @@ namespace ReBuzz.Studio.Shell
         /// <summary>The key is written in <see cref="Header"/> ("Record (R)", the Mac's way for a key the menu bar mustn't take): not shown again beside it.</summary>
         public bool KeyInText { get; init; }
 
+        /// <summary>
+        /// What <see cref="KeyInText"/> added to <see cref="Header"/> (" (R)"). The macOS menu bar has no right-aligned hint, so it keeps
+        /// the key in the text; the window's own menu (and the gallery's drawing of the Mac's) shows it right-aligned and leaves it out of the text.
+        /// </summary>
+        public string KeySuffix { get; init; }
+
+        /// <summary>The header as the window's own menu shows it: without the key written into it, which sits right-aligned instead.</summary>
+        public string DisplayHeader => KeyInText && !string.IsNullOrEmpty(KeySuffix) && Header != null && Header.EndsWith(KeySuffix) ? Header.Substring(0, Header.Length - KeySuffix.Length) : Header;
+
         /// <summary>The macOS Services submenu (the system fills it).</summary>
         public bool IsServices { get; init; }
 
@@ -63,7 +72,7 @@ namespace ReBuzz.Studio.Shell
         static object ToItem(MenuEntry entry)
         {
             if (entry.IsSeparator) return new Separator();
-            var item = new MenuItem { Header = entry.Header, InputGesture = entry.KeyInText ? null : entry.Gesture, Tag = entry.Text };
+            var item = new MenuItem { Header = entry.DisplayHeader, InputGesture = entry.Gesture, Tag = entry.Text };
             if (entry.Items != null)
             {
                 Fill(item, entry);
@@ -154,6 +163,45 @@ namespace ReBuzz.Studio.Shell
                 items = found.Items?.Invoke();
             }
             return found;
+        }
+    }
+}
+
+namespace ReBuzz.Studio.Shell
+{
+    /// <summary>Help ▸ the guide, Report a Problem… and Show Log Folder (UX44, A-072): what they open, with the launchers tests replace.</summary>
+    internal static class HelpActions
+    {
+        /// <summary>The guide to the studio, the machines and the agent.</summary>
+        public const string GuideUrl = "https://github.com/khuzul2/neo-buzz#readme";
+
+        /// <summary>Where a new problem report starts.</summary>
+        public const string ReportUrl = "https://github.com/khuzul2/neo-buzz/issues/new";
+
+        /// <summary>Opens a link (the window's launcher); tests replace it.</summary>
+        public static Action<TopLevel, Uri> LaunchLink { get; set; } = (top, uri) => _ = top?.Launcher.LaunchUriAsync(uri);
+
+        /// <summary>Opens a folder in the system's file manager; tests replace it.</summary>
+        public static Action<TopLevel, string> LaunchFolder { get; set; } = (top, folder) => _ = top?.Launcher.LaunchUriAsync(new Uri(System.IO.Path.GetFullPath(folder) + System.IO.Path.DirectorySeparatorChar));
+
+        /// <summary>The new report's address: this version and system in its text, nothing about the person.</summary>
+        public static Uri ReportLink()
+        {
+            string version = typeof(HelpActions).Assembly.GetName().Version?.ToString() ?? "unknown";
+            string body = $"What happened:\n\n\nWhat I expected:\n\n\n{Product.Name} {version}\n{System.Runtime.InteropServices.RuntimeInformation.OSDescription}\n";
+            return new Uri($"{ReportUrl}?title={Uri.EscapeDataString("Problem: ")}&body={Uri.EscapeDataString(body)}");
+        }
+
+        public static void OpenGuide(TopLevel top) => LaunchLink(top, new Uri(GuideUrl));
+
+        public static void ReportProblem(TopLevel top) => LaunchLink(top, ReportLink());
+
+        /// <summary>Whether there is a folder to show (the agent's log folder exists once the studio has started).</summary>
+        public static bool HasLogFolder(string folder) => !string.IsNullOrEmpty(folder) && System.IO.Directory.Exists(folder);
+
+        public static void ShowLogFolder(TopLevel top, string folder)
+        {
+            if (HasLogFolder(folder)) LaunchFolder(top, folder);
         }
     }
 }

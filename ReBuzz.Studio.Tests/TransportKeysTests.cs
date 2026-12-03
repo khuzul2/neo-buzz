@@ -274,10 +274,10 @@ namespace ReBuzz.Studio.Tests
                 var transportMenu = AppMenu.ToNativeMenu(mac).Items.OfType<NativeMenuItem>().Single(i => i.Header == "Transport").Menu;
                 var items = transportMenu.Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).ToList();
                 // Fork (ux-overhaul.md §4): Loop, Metronome and Go to Start; the single keys in the text, as Space.
-                Assert.That(items.Select(i => i.Header), Is.EqualTo(new[] { "Play or Stop (Space)", "Play", "Stop", "Record (R)", "Loop (C)", "Metronome (K)", "Go to Start (Home)", "Restart Audio" }));
+                Assert.That(items.Select(i => i.Header), Is.EqualTo(new[] { "Play or Stop (Space)", "Record (R)", "Loop (C)", "Metronome (K)", "Go to Start (Home)", "Restart Audio" }));
                 Assert.That(items.Any(i => i.Gesture?.Key == Key.Space), Is.False, "no Space key equivalent");
-                Assert.That(items.Single(i => i.Header == "Play").Gesture, Is.EqualTo(new KeyGesture(Key.F5)));
-                Assert.That(items.Single(i => i.Header == "Stop").Gesture, Is.EqualTo(new KeyGesture(Key.F8)));
+                // UX44 (A-071): one Play or Stop item; F5 and F8 stay the window's keys (no menu item).
+                Assert.That(items.Any(i => i.Gesture?.Key is Key.F5 or Key.F8), Is.False);
 
                 // Elsewhere the window's menu shows it beside the item (a gesture shown, not a hot key).
                 var other = window.MenuModel(mac: false).ToList();
@@ -295,7 +295,7 @@ namespace ReBuzz.Studio.Tests
                 entry.Run();
                 Assert.That(Core.PlayRequested, Is.False, "and stops");
 
-                Assert.That(MainWindow.ShortcutsText(mac: false), Does.Contain("Space\tPlay or Stop").And.Contain("Shift+Space\tplay the clip"));
+                Assert.That(MainWindow.ShortcutsText(mac: false), Does.Contain("Space\tPlay or Stop").And.Contain("Shift+Space\tPlay the clip"));
                 Assert.That(MainWindow.ShortcutsText(mac: true), Does.Contain("⇧Space"));
                 // Fork (ux-overhaul.md §4): the tooltips from the keymap: the button's keys, and Space.
                 var buttons = window.Transport.GetVisualDescendants().OfType<Button>().ToList();

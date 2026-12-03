@@ -183,7 +183,7 @@ One keymap for the whole app, generated into the menus, the shortcuts window and
 | Rename | ⌘R | Ctrl+R | F2 in the Session View | the selection |
 | Settings | ⌘, | Ctrl+, | | |
 | Keyboard Shortcuts (searchable) | ⌘/ | Ctrl+/ | | |
-| Play or stop | Space | Space | F5 play, F8 stop (twice: silence) | everywhere but text boxes |
+| Play or Stop (the one Transport menu item) | Space | Space | F5 play, F8 stop (twice: silence); both stay keys, with no menu item of their own | everywhere but text boxes |
 | Play the pattern from the cursor | ⇧Space | Shift+Space | | Pattern |
 | Record | R | R | F7 | where the view doesn't type letters (below) |
 | Loop | C | C | | as Record |
@@ -191,10 +191,15 @@ One keymap for the whole app, generated into the menus, the shortcuts window and
 | Go to start | Home (fn ←) | Home | | as Record |
 | Restart audio | – | – | F12 | Transport menu |
 | Views (tab order: Arrangement, Session, Machines, Pattern, Song Notes) | ⌘1 … ⌘5 | Ctrl+1 … Ctrl+5 | F4, Ctrl+Tab, F3, F2, F10 | everywhere |
-| Show Mixer | ⌥⌘M | Ctrl+Alt+M | | Session |
+| Detail panel: Tracker, Piano Roll, Device, Audio, Mixer (View ▸ Detail, in the panel's tab order; UX44) | ⌥⌘1 … ⌥⌘5 | Ctrl+Alt+1 … 5 | ⌘4 is the Tracker's place in the view list | everywhere |
+| Show or hide the Detail panel | ⌥⌘D | Ctrl+Alt+D | | everywhere |
+| Show the Session View's mixer (not a menu item: View has the one Mixer, the Detail page's) | ⌥⌘M | Ctrl+Alt+M | | Session |
+| Guide, Report a Problem…, Show Log Folder | – | – | | Help |
 | Mute, Solo, Bypass the selected machines | M, S, B | M, S, B | Ctrl+M (Windows) | Machines |
 | Minimize | ⌘M | – | | Window |
 | Show or hide the keyboard under a machine's window | ⌘K | Ctrl+K | | machine windows (for that machine type) |
+
+The single keys show right-aligned beside their menu items where the menu can draw a hint (the window's own menu); the macOS menu bar can't, and keeps the key in the item's text. The shortcuts window (a tool window with the one header) has one short line per command and calls its sections by the views' names (Arrangement, Session, Machines, Piano Roll, Mixer, Audio…). The Window menu lists the song by its name, "Night Drive", or "Night Drive — edited" once it has changed; Open Recent shows the name and its folder shortened in the middle ("~/Music/…/Songs").
 
 Single-key transport keys (R, C, K, Home) act where the view doesn't take letters: Machines, Session, Song Notes outside its editor. The Arrangement types pattern letters and the Pattern editor types notes, so there the F-keys and the buttons do it; the shortcuts window says so. They are not macOS key equivalents (those would take the key from text boxes and the tracker), so the menu shows them in the item's text, as it shows Space.
 
