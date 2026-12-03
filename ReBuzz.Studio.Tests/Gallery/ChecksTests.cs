@@ -57,11 +57,10 @@ namespace ReBuzz.Studio.Tests
             var texts = new[] { "Convert to MIDI ▾", "Choose a parameter ▾", "▾", "∿", "M" };
             var natural = texts.Select(x => new Button { Content = x, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left }).ToArray();
             var w = Show(natural);
+            double naturalWidth = natural[0].Bounds.Width;
             try { Assert.That(GalleryTests.TrimmedTexts(w), Is.Empty, "buttons at their natural width"); }
             finally { w.Close(); }
-            var probe = new Button { Content = "Convert to MIDI ▾" };
-            probe.Measure(Size.Infinity);
-            var tight = new Button { Content = "Convert to MIDI ▾", Width = probe.DesiredSize.Width - 14, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
+            var tight = new Button { Content = "Convert to MIDI ▾", Width = naturalWidth - 14, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
             w = Show(tight);
             try { Assert.That(GalleryTests.TrimmedTexts(w), Has.Some.StartsWith("Button 'Convert to MIDI"), "14 points too narrow is reported"); }
             finally { w.Close(); }
@@ -79,7 +78,7 @@ namespace ReBuzz.Studio.Tests
             }
             var canvas = new NeoBuzz.Editor.AvaloniaCanvas(new Border());
             double wide = canvas.MeasureText("Accent level", NeoBuzz.Editor.KnobModel.LabelSize);
-            var old = Make("Accent level", wide + 1, wide + 2);            // the old rule: wraps only above the width, draws cut at two points less
+            var old = Make("Accent level", wide + 1, wide + 1);            // the old rule: wraps only above the width, draws cut at two points less
             var fixedKnob = Make("Accent level", wide - 1, wide + 1);       // the rule now: wraps before it would be cut
             var shortOne = Make("Gain", 62, 64);
             var w = Show(old, fixedKnob, shortOne);

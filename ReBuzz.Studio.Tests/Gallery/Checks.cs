@@ -124,7 +124,7 @@ namespace ReBuzz.Studio.Tests
             double cut = System.Math.Max(1, System.Math.Min(knob.MaxLabelWidth, knob.Bounds.Width - 2));
             var canvas = new NeoBuzz.Editor.AvaloniaCanvas(knob);
             var lines = knob.LabelLines.Length > 1 || knob.LabelLines[0] == knob.Label ? knob.LabelLines : new[] { knob.Label ?? "" };
-            return lines.Any(l => canvas.MeasureText(l, NeoBuzz.Editor.KnobModel.LabelSize) > cut + 0.5) ? knob.Label : null;
+            return lines.Any(l => canvas.MeasureText(l, NeoBuzz.Editor.KnobModel.LabelSize) > cut + 0.05) ? knob.Label : null;       // no wider tolerance: the draw cuts at the width itself, even by a fraction of a point
         }
 
         /// <summary>How many pixels of the frame are exactly #0078D7 (opaque), and where the first is.</summary>

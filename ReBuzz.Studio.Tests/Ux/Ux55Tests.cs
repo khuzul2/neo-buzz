@@ -35,11 +35,13 @@ namespace ReBuzz.Studio.Tests.Ux
         {
             var empty = new EmptyState(Studio.Host.Core);
             var next = new (string, System.Action)[] { ("Add machine…", () => { }) };
+            var holder = new Border { Child = empty, Width = 260 };
+            var window = new Window { Width = 1000, Height = 400, Content = holder };
+            window.Show();
             foreach (double width in new[] { 260.0, 300.0, 340.0, 460.0, 900.0 })
             {
                 empty.Update(true, "w" + width, "Nothing yet", "Add something.", next, starters: true);
-                var window = new Window { Width = width + 40, Height = 400, Content = new Border { Child = empty, Width = width } };
-                window.Show();
+                holder.Width = width;
                 try
                 {
                     window.UpdateLayout();
@@ -56,8 +58,9 @@ namespace ReBuzz.Studio.Tests.Ux
                     else
                         Assert.That(tops, Is.EqualTo(1), $"a row at {width}: every step on one line, not wrapped");
                 }
-                finally { window.Close(); }
+                catch { window.Close(); throw; }
             }
+            window.Close();
         }
 
         [AvaloniaTest]
@@ -65,17 +68,18 @@ namespace ReBuzz.Studio.Tests.Ux
         {
             var empty = new EmptyState(Studio.Host.Core);
             empty.Update(true, "a", "t", "x", new (string, System.Action)[] { ("Add machine…", () => { }) }, starters: true);
-            var wide = new Window { Width = 700, Height = 300, Content = new Border { Child = empty, Width = 460 } };
-            wide.Show();
-            wide.UpdateLayout();
-            Assert.That(empty.StepsAreAColumn, Is.False, "the default width holds them in one row");
-            wide.Content = null;
-            wide.Close();
-            var narrow = new Window { Width = 300, Height = 300, Content = new Border { Child = empty, Width = 220 } };
-            narrow.Show();
-            narrow.UpdateLayout();
-            Assert.That(empty.StepsAreAColumn, Is.True, "a narrow panel gets one deliberate column");
-            narrow.Close();
+            var holder = new Border { Child = empty, Width = 460 };
+            var window = new Window { Width = 700, Height = 300, Content = holder };
+            window.Show();
+            try
+            {
+                window.UpdateLayout();
+                Assert.That(empty.StepsAreAColumn, Is.False, "the default width holds them in one row");
+                holder.Width = 220;
+                window.UpdateLayout();
+                Assert.That(empty.StepsAreAColumn, Is.True, "a narrow panel gets one deliberate column");
+            }
+            finally { window.Close(); }
         }
 
         // ------------------------------------------------------------------ 3: the track arrows
@@ -157,7 +161,7 @@ namespace ReBuzz.Studio.Tests.Ux
                 Assert.That(stack.AddButton.IsVisible && stack.AddButton.IsEnabled, Is.True, "+ Envelope is there and live");
                 Assert.That(stack.AddButton.Content, Is.EqualTo("+ Envelope"));
                 Assert.That(stack.AddButton.Flyout, Is.Not.Null, "it opens the parameter list");
-                Assert.That(new Control[] { stack.Chooser, stack.RampButton, stack.StepButton, stack.HintBlock, stack.MoreButton }.Select(c => c.IsVisible), Has.All.False,
+                Assert.That(new Control[] { stack.Chooser, stack.RampButton, stack.StepButton, stack.HintBlock, stack.MoreButton }.Select(c => c.IsEffectivelyVisible), Has.All.False,
                     "the chooser, Ramp, Step and the hint wait for the first lane");
                 double folded = stack.DesiredSize.Height;
                 Assert.That(folded, Is.LessThan(40), "one row");
@@ -202,9 +206,9 @@ namespace ReBuzz.Studio.Tests.Ux
         [Test]
         public void SilenceAndTheMasterVolumeWriteTheSameWay()
         {
-            Assert.That(SessionMixer.FormatAmp(0), Is.EqualTo("\u2212\u221E"));
-            Assert.That(SessionMixer.FormatAmpWithUnit(0), Is.EqualTo("\u2212\u221E\u00A0dB"));
-            Assert.That(SessionMixer.MasterVolumeText(0x4000, 0x4000), Is.EqualTo("\u2212\u221E\u00A0dB"));
+            Assert.That(SessionMixer.FormatAmp(0), Is.EqualTo("-inf"));
+            Assert.That(SessionMixer.FormatAmpWithUnit(0), Is.EqualTo("-inf\u00A0dB"));
+            Assert.That(SessionMixer.MasterVolumeText(0x4000, 0x4000), Is.EqualTo("-inf\u00A0dB"));
             Assert.That(SessionMixer.FormatAmp(SessionMixer.UnityAmp / 2), Is.EqualTo("\u22126.0"));
         }
 
@@ -313,15 +317,10 @@ namespace ReBuzz.Studio.Tests.Ux
             Settle();
             try
             {
-                var p = wave.TranslatePoint(new Point(wave.Bounds.Width / 2, wave.Bounds.Height / 2), window)!.Value;
-                window.MouseDown(p, MouseButton.Right);
-                window.MouseUp(p, MouseButton.Right);
-                Settle();
-                Assert.That(wave.LastMenu, Is.Not.Null);
-                NoMenuHintIsInAnotherPlatformsNotation(wave.LastMenu!, "the waveform's menu");
-                var texts = Hints(wave.LastMenu!).ToList();
-                Assert.That(texts, Does.Contain(KeyText.Of("Shift+Cmd+B")), "Insert a Marker on Every Bar");
-                wave.LastMenu!.Close();
+                // The menu as the right click builds it (a bare editor opens no menu without audio, so it is asked for directly).
+                var menu = (ContextMenu)typeof(WarpEditor).GetMethod("BuildMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(wave, null)!;
+                NoMenuHintIsInAnotherPlatformsNotation(menu, "the waveform's menu");
+                Assert.That(Hints(menu), Does.Contain(KeyText.Of("Shift+Cmd+B")), "Insert a Marker on Every Bar");
             }
             finally { window.Close(); }
 

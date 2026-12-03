@@ -63,9 +63,9 @@ namespace ReBuzz.Core.Session
         public const string DbUnit = "\u00A0dB";
         const string Minus = "\u2212";
 
-        /// <summary>An amp as dB without the unit: minus-3.3, "+1.2", "0.0", minus-infinity for silence.</summary>
+        /// <summary>An amp as dB without the unit: minus-3.3, "+1.2", "0.0", "-inf" for silence.</summary>
         public static string FormatAmp(int amp) =>
-            amp <= 0 ? Minus + "\u221E" : FormatDb(Decibel.FromAmplitude((double)amp / UnityAmp));
+            amp <= 0 ? "-inf" : FormatDb(Decibel.FromAmplitude((double)amp / UnityAmp));
 
         /// <summary>A level as dB without the unit: minus-3.3, "+1.2", "0.0" (the true minus, U+2212).</summary>
         public static string FormatDb(double db) =>
@@ -74,7 +74,7 @@ namespace ReBuzz.Core.Session
         /// <summary>A level with its unit as written in the interface: minus-3.3, a no-break space, "dB".</summary>
         public static string FormatDbWithUnit(double db) => FormatDb(db) + DbUnit;
 
-        /// <summary>An amp with its unit: as FormatDbWithUnit; silence is minus-infinity and "dB".</summary>
+        /// <summary>An amp with its unit: as FormatDbWithUnit; silence is "-inf" and "dB".</summary>
         public static string FormatAmpWithUnit(int amp) => FormatAmp(amp) + DbUnit;
 
         /// <summary>Pan as -1 (left) .. 1 (right).</summary>
@@ -99,7 +99,7 @@ namespace ReBuzz.Core.Session
         public static string MasterVolumeText(int value, int max)
         {
             double gain = max <= 0 ? 1 : 1 - Math.Clamp(value, 0, max) / (double)max;
-            return gain <= 0 ? Minus + "\u221E" + DbUnit : FormatDbWithUnit(Decibel.FromAmplitude(gain));
+            return gain <= 0 ? "-inf" + DbUnit : FormatDbWithUnit(Decibel.FromAmplitude(gain));
         }
 
         /// <summary>Meter level (0..1 over <see cref="MeterFloorDb"/>..<see cref="MeterTopDb"/>) of a peak in sample units.</summary>

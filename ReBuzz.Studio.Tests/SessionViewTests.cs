@@ -672,7 +672,7 @@ namespace ReBuzz.Studio.Tests
             rig.Drag(Strip(lead).Fader, 0, 30);
             Assert.That(toMaster.Amp, Is.LessThan(0x4000));
             Assert.That(toMaster.Amp, Is.EqualTo(SessionMixer.AmpOf(Strip(lead).Fader.Value)).Within(1));
-            Assert.That(Strip(lead).DbText, Does.StartWith("-"));
+            Assert.That(Strip(lead).DbText, Does.StartWith("\u2212"));
             rig.DoubleClick(Strip(lead).Fader);
             Assert.That(toMaster.Amp, Is.EqualTo(0x4000), "double-click: 0 dB");
 
