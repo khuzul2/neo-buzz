@@ -319,9 +319,12 @@ namespace ReBuzz.Studio.Tests
                 {
                     var page = (ReBuzz.Studio.Views.Audio.AudioClipPage)window.Detail.AudioPage;
                     var wave = page.Wave;
+                    CloseAllPopups();   // UX42: no flyout of an earlier shot is left open under this menu
                     Click(window, Centre(wave, window, 0, 0.6) + new Vector(wave.X(6.4), 0), MouseButton.Right);
                     menus.Add(wave.LastMenu!);
                     Settle();
+                    MenuFits(wave.LastMenu!, window, "464");
+                    Assert.That(wave.LastMenu!.Items.OfType<MenuItem>().Select(i => i.Header as string), Does.Contain("Convert to MIDI"), "the waveform's menu has the Convert to MIDI submenu");
                     Shot(window, "464-warp-context-menu", "Warp markers (WM1): the waveform's menu (Set bar 1 here, Warp from here (auto-warp from that moment: it follows the tempo changes, AW1), Warp from here, straight (one tempo), Warp as a loop of N bars, markers at the transients or on every bar, Delete, Remove all, Quantize), each one undo step with its key beside it.", "Right-click the waveform.");
                     CloseMenus();
                 });
@@ -411,8 +414,10 @@ namespace ReBuzz.Studio.Tests
                     double rx = Enumerable.Range((int)wave.X(2.0), (int)(wave.X(5.0) - wave.X(2.0))).Select(x => (double)x).Where(x => busy.All(m => Math.Abs(m - x) > 8)).DefaultIfEmpty(wave.X(3.0)).First();
                     Point Px(double x) => Centre(wave, window, 0, 0.6) + new Vector(x, 0);
                     Assert.That(wave.Range, Is.Not.Null, "a range is selected");
+                    CloseAllPopups();   // UX42: no flyout of an earlier shot is left open under this menu
                     Click(window, Px(rx), MouseButton.Right);
                     menus.Add(wave.LastMenu!);
+                    MenuFits(wave.LastMenu!, window, "469");
                     Hover(ItemOf(wave.LastMenu!, "Auto-warp selection"));
                     Shot(window, "469-autowarp-range-menu", "A range selected on the waveform (AW5): the menu reads Auto-warp selection ▸ Follow the beat, To grid, Options…; only the markers inside the range change, its two ends are pinned, one undo step. The toolbar hint says what the selection offers.", "Drag on the waveform to select a range, then right-click it.");
                     CloseAllPopups();

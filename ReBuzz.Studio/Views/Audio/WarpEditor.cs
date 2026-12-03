@@ -103,6 +103,7 @@ namespace ReBuzz.Studio.Views.Audio
             Focusable = true;
             ClipToBounds = true;
             Cursor = Arrow;
+            ContextRequested += (s, e) => e.Handled = true;   // UX42: the waveform opens its own menu (OnPointerPressed); the page's behind it stays shut
             Avalonia.Automation.AutomationProperties.SetName(this, "Waveform");
             ToolTip.SetTip(this,
                 "The audio along the clip's beats.\n" +
@@ -841,6 +842,8 @@ namespace ReBuzz.Studio.Views.Audio
             m.Items.Add(Item("Warp from here, straight", null, WarpStraightHere, any && !reverse));
             m.Items.Add(Item($"Warp as a loop of {(any ? LoopBarsNow() : 1)} bar{(any && LoopBarsNow() == 1 ? "" : "s")}", "Cmd+L", WarpAsLoop, any));
             if (AutoWarpMenu?.Invoke() is { } autoWarp) { autoWarp.IsEnabled = any && !reverse; m.Items.Add(autoWarp); }
+            // UX42 (A-041): the same "Convert to MIDI ▸" as every other clip menu, not the page's three bare entries behind this menu.
+            if (ReBuzz.Studio.Shell.ConvertFlow.MenuFor(this) is { } convert) { convert.IsEnabled = source != null; m.Items.Add(convert); }
             m.Items.Add(new Separator());
             m.Items.Add(Item(hasRange ? "Insert markers at the transients in the selection" : "Insert markers at the transients", "Cmd+T", InsertAtTransients, any));
             m.Items.Add(Item("Insert a marker on every bar", "Shift+Cmd+B", InsertEveryBar, any));
@@ -854,6 +857,7 @@ namespace ReBuzz.Studio.Views.Audio
 
         void OpenMenu(double x)
         {
+            menu?.Close();      // one menu at a time (its Closed clears menuX, so before it is set)
             menuX = x;
             menu = BuildMenu();
             menu.Closed += (s, e) => menuX = double.NaN;
