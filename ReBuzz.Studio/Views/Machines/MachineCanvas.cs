@@ -1064,6 +1064,51 @@ namespace ReBuzz.Studio.Views.Machines
             song != null && song.MachineToGroupDict.TryGetValue(c.Source, out var a) && a.IsGrouped
             && song.MachineToGroupDict.TryGetValue(c.Destination, out var b) && a == b;
 
+        /// <summary>Gap kept round a folded group's box when it is placed (UX43, A-076), in canvas pixels.</summary>
+        public const double FoldGap = 12;
+
+        /// <summary>
+        /// Folds an open group or opens a folded one (one undo step). A group that folds onto a place where its box would touch or cover a machine
+        /// or another folded group goes to the nearest free place instead; the places its machines return to are kept.
+        /// </summary>
+        public void ToggleFold(IMachineGroup group)
+        {
+            using (MachineEdits.Group(core))
+            {
+                MachineEdits.ToggleFold(core, group, this);
+                if (group.IsGrouped) PlaceFolded(group);
+            }
+            Redraw();
+        }
+
+        void PlaceFolded(IMachineGroup g)
+        {
+            if (song == null) return;
+            var obstacles = Machines.Where(m => !IsFolded(m)).Select(BoxOf).ToList();
+            obstacles.AddRange(song.MachineGroups.Where(o => o != g && o.IsGrouped).Select(FoldedBoxOf));
+            var box = FoldedBoxOf(g);
+            bool Free(Rect r) => !obstacles.Any(o => o.Inflate(FoldGap).Intersects(r));
+            if (Free(box)) return;
+            var start = new Point(g.Position.Item1, g.Position.Item2);
+            double sx = (box.Width + FoldGap) / 2, sy = (box.Height + FoldGap) / 2;
+            for (int ring = 1; ring <= 12; ring++)
+            {
+                var candidates = new List<Vector>();
+                for (int dx = -ring; dx <= ring; dx++)
+                    for (int dy = -ring; dy <= ring; dy++)
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == ring) candidates.Add(new Vector(dx * sx, dy * sy));
+                foreach (var v in candidates.OrderBy(v => v.X * v.X + v.Y * v.Y).ThenBy(v => v.Y).ThenBy(v => v.X))
+                {
+                    var to = start + map.PositionDelta(v);
+                    if (CanvasMap.Clamp(to) != to || !Free(box.Translate(v))) continue;
+                    var members = g.Machines.ToList();
+                    song.MoveMachineGroups(new[] { Tuple.Create(g, Tuple.Create((float)to.X, (float)to.Y)) });
+                    MachineEdits.Move(core, members.Select(m => (m, (float)to.X, (float)to.Y)));
+                    return;
+                }
+            }
+        }
+
         /// <summary>A folded group's position now (the box follows a drag).</summary>
         Point GroupPositionOf(IMachineGroup g) =>
             groupDragging == g ? groupDragPosition : CanvasMap.Clamp(new Point(g.Position.Item1, g.Position.Item2));
@@ -1708,7 +1753,7 @@ namespace ReBuzz.Studio.Views.Machines
                 // P6c: a double click folds an open group to one box and opens a folded one; a drag moves the group with its machines.
                 if (e.ClickCount == 2 && mods == KeyModifiers.None)
                 {
-                    MachineEdits.ToggleFold(core, group, this);
+                    ToggleFold(group);
                     return;
                 }
                 BeginGroupMove(group, p, e);
@@ -1797,7 +1842,7 @@ namespace ReBuzz.Studio.Views.Machines
         public string HoverTip => NoteTip() ?? (hoverPort != null
             ? (HasOutput(hoverPort) && OverOutputDot(hoverPort)
                 ? OutputsOf(hoverPort) > 1
-                    ? $"{OutputNameOf(hoverPort, hoverPortOutput)}, output {hoverPortOutput + 1} of {OutputsOf(hoverPort)} of {hoverPort.Name}: drag to another machine's input to connect (Shift-drag from the box uses output 1)"
+                    ? $"{hoverPort.Name} · {OutputNameOf(hoverPort, hoverPortOutput)} (output {hoverPortOutput + 1} of {OutputsOf(hoverPort)}): drag to another machine's input to connect (Shift-drag from the box uses output 1)"
                     : "Output of " + hoverPort.Name + ": drag to another machine's input to connect (Shift-drag from the box does the same)"
                 : "Input of " + hoverPort.Name + ": drop a wire from another machine's output here")
             : hoverMod != null
