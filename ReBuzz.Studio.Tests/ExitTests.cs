@@ -254,8 +254,9 @@ namespace ReBuzz.Studio.Tests
 
                 // Master to the right, by drag; then the chain by Shift-drag: synths → Chorus → Verb → Master.
                 var masterAt = view.PointOf(master, window);
-                Drag(window, masterAt, view.PointOf(0.65, 0, window));
-                Assert.That(master.Position.Item1, Is.EqualTo(0.65).Within(0.01), "Master moved");
+                // 0.5, not 0.65: the view is fitted to the machines now, so 0.65 is at the very edge of the canvas (a drop there scrolls it).
+                Drag(window, masterAt, view.PointOf(0.5, 0, window));
+                Assert.That(master.Position.Item1, Is.EqualTo(0.5).Within(0.01), "Master moved");
                 Drag(window, view.PointOf(poly, window), view.PointOf(chorus, window), mods: RawInputModifiers.Shift);
                 Drag(window, view.PointOf(bass, window), view.PointOf(chorus, window), mods: RawInputModifiers.Shift);
                 Drag(window, view.PointOf(chorus, window), view.PointOf(verb, window), mods: RawInputModifiers.Shift);
