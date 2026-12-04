@@ -101,7 +101,7 @@ for M in ${MODELS//,/ }; do
   midigen)
     PY=$(venv midigen)
     step pip-torch "$PY" -m pip install -q torch $TORCH_CPU
-    step pip "$PY" -m pip install -q numpy onnxruntime tqdm mido transformers huggingface_hub safetensors requests
+    step pip "$PY" -m pip install -q numpy onnxruntime tqdm mido transformers huggingface_hub safetensors requests pillow
     step clone-amt git clone -q https://github.com/jthickstun/anticipation "$R3M_WORK/anticipation"; heads anticipation "$R3M_WORK/anticipation"
     step pip-amt "$PY" -m pip install -q "$R3M_WORK/anticipation"
     step pip-versions "$PY" -m pip freeze
