@@ -551,6 +551,28 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void DeleteStandsApartAtTheRightOfDuplicateAndTheSelectionOutlineIsTheAccent()
+        {
+            // UX37 (B-059): Delete (red text) sat beside Duplicate at the same size; the selected node's outline was the app's blue.
+            var rig = new Rig(PatchTemplates.Core8());
+            var f = rig.G.Nodes.First(n => n.Kind == NodeKind.Filter);
+            rig.Surface.Fit();
+            rig.ClickNode(f);
+            rig.Draw();
+            var dup = rig.Surface.PanelItems.Single(i => i.Id == "duplicate");
+            var del = rig.Surface.PanelItems.Single(i => i.Id == "delete");
+            Assert.That(del.Rect.X - dup.Rect.Right, Is.GreaterThanOrEqualTo(40), "a clear gap between them");
+            Assert.That(del.Rect.Width, Is.LessThan(dup.Rect.Width));
+            Assert.That(del.Rect.Right, Is.EqualTo(rig.Surface.PanelRect.Right - 12).Within(0.5), "Delete is at the panel's right edge");
+            Assert.That(del.Rect.Y, Is.EqualTo(dup.Rect.Y));
+            var box = rig.Surface.NodeRect(f);
+            var outline = rig.Canvas.Of(NeoDrawKind.Rect).First(c => c.Bounds.X == box.X && c.Bounds.Y == box.Y && c.Bounds.Width == box.Width);
+            Assert.That(outline.Stroke.Color, Is.EqualTo(rig.Surface.Accent), "the selected node is outlined in the machine's accent");
+            Assert.That(outline.Stroke.Color, Is.Not.EqualTo(Tokens.Accent));
+            Measure.Report("Neo Patch editor: Delete apart at the right; the selection outline in the accent");
+        }
+
+        [Test]
         public void TheRefusedLoopBannerIsShortAndItsCrossPutsItAway()
         {
             // UX37 (B-058): the banner had three lines and no close button.

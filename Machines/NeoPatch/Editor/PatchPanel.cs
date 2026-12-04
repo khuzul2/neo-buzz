@@ -524,8 +524,9 @@ namespace NeoBuzz.Patch
             {
                 y = limit - 30;
                 if (cv != null) cv.Line(P.X + 8, y - 5, P.Right - 8, y - 5, new NeoStroke(Palette.PanelEdge, 1));
-                Btn("duplicate", "Duplicate", x0, (wi - 6) / 2);
-                Btn("delete", "Delete", x0 + (wi + 6) / 2, (wi - 6) / 2, true);
+                // UX37 (B-059): Delete stands apart at the right, smaller, so the destructive button is not the neighbour of the common one.
+                Btn("duplicate", "Duplicate", x0, 120);
+                Btn("delete", "Delete", x0 + wi - 76, 76, true);
             }
             ExplainBox(cv, new NeoRect(P.X + 8, P.Bottom - explainH, P.Width - 16, explainH - 8));
         }
