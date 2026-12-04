@@ -18,7 +18,7 @@ namespace NeoBuzz.Grain
     {
         // Fork (ux-overhaul.md P2a): the Synth identity in the studio, its own colour in the classic app.
         static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.Synth, NeoColor.FromRgb(0x5F, 0xB8, 0x9A));
-        const double D = 44, SourceWidth = 546, SourceHeight = 138;
+        const double D = 44, SourceWidth = 546, SourceHeight = 138, CaptionHeight = 18;   // the picture is the wave's height under a caption strip
 
         protected override string Title => "Neo Grain";
         protected override NeoColor Accent => AccentColor;
@@ -31,19 +31,15 @@ namespace NeoBuzz.Grain
         readonly float[] dotPos = new float[GrainEngine.MaxGrains], dotWeight = new float[GrainEngine.MaxGrains];
         readonly float[] liveOverview = new float[LiveBuffer.OverviewColumns];
 
-        /// <summary>A control that does not apply in the mode: dimmed and out of reach.</summary>
-        static void Apply(UIElement e, bool applies)
-        {
-            e.Opacity = applies ? 1 : Tokens.DimmedOpacity;
-            e.IsHitTestVisible = applies;
-        }
-
         internal override UIElement BuildBody(EditorContext ctx)
         {
+            // Params.def's `when` lines (UX13, UX28): the wave's controls apply when the grains come from a wave, the Live ones when they come from the input;
+            // each stands dimmed (still editable, its tooltip says when it applies) in the other mode.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoGrainMachine;
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
 
-            var source = new GraphView(SourceWidth, SourceHeight, (g, r) => DrawSource(g, r, ctx, machine), animate: true);
+            var source = new GraphView(SourceWidth, SourceHeight + CaptionHeight, (g, r) => DrawSource(g, r, ctx, machine), animate: true) { Stretch = true };
             ctx.Changed += source.InvalidateVisual;
 
             var waveControls = Layout.Row(new ParamDropdown(ctx, P.Source, width: 130), Layout.Gap(10), new ParamKnob(ctx, P.Wave, diameter: D));
@@ -51,6 +47,7 @@ namespace NeoBuzz.Grain
                 Layout.Row(new ParamDropdown(ctx, P.Origin, "Grains from", 90), Layout.Gap(14), waveControls),
                 Layout.Gap(1, 4),
                 source));
+            src.Stretch = true;
 
             var scanAlign = Build.Knobs(ctx, 2, D, P.Scan, P.Align);
             var grain = S("Grain", Layout.Column(
@@ -59,21 +56,12 @@ namespace NeoBuzz.Grain
                 Layout.Gap(1, 2),
                 new ParamDropdown(ctx, P.Window, width: 130)));
 
-            // Live input: Freeze, Live stereo, Mix, Amount and Bloom act only when the grains are cut from the input, so they stand dimmed in Wave mode.
+            // Live input: Freeze, Live stereo, Amount, Mix and Bloom act only when the grains are cut from the input, so they stand dimmed in Wave mode.
             var liveControls = Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.Freeze, "Freeze", 56), Layout.Gap(8), new ParamDropdown(ctx, P.LiveStereo, "Live stereo", 78)),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.Mix, diameter: D), new ParamKnob(ctx, P.Amount, diameter: D), new ParamKnob(ctx, P.Bloom, diameter: D)));
+                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: D), new ParamKnob(ctx, P.Mix, diameter: D), new ParamKnob(ctx, P.Bloom, diameter: D)));
             var liveSection = S("Live input", liveControls);
-            void ShowMode()
-            {
-                bool live = ctx.Raw(P.Origin) == 1;
-                Apply(waveControls, !live);
-                Apply(scanAlign, !live);
-                Apply(liveControls, live);
-            }
-            ctx.Changed += ShowMode;
-            ShowMode();
 
             var pitch = S("Pitch", Layout.Column(
                 Build.Knobs(ctx, 2, D, P.Pitch, P.PitchSpray),
@@ -89,7 +77,7 @@ namespace NeoBuzz.Grain
                 Layout.Gap(6),
                 meter));
 
-            return Layout.Column(
+            return Layout.Rows(
                 Layout.Row(src, grain),
                 Layout.Row(pitch, envelope, liveSection, output));
         }
@@ -130,17 +118,22 @@ namespace NeoBuzz.Grain
                 double y = top + 6 + (bottom - top - 12) * (((i * 0.6180339887) % 1.0));
                 g.Ellipse(new NeoPoint(x0 + width * dotPos[i], y), 2 + 3 * w, 2 + 3 * w, Palette.Text.WithAlpha((byte)(70 + 160 * w)), NeoStroke.None);
             }
-            g.Text(frozen ? "Live input, frozen" : "Live input: the last 4 s", x0 + 2, top - 2, 10.5, Palette.DimText);
+            Caption(g, r, frozen ? "Live input, frozen" : "Live input: the last 4 s");
             g.Text("now", x1 - 2, bottom - 10, 10.5, Palette.DimText, false, NeoAlign.Right);
             if (machine != null && machine.Engine.Live.Edge == 0) g.Text("Wire audio into Neo Grain to fill it", r.X + 0.5 * r.Width, mid - 7, 13, Palette.DimText, false, NeoAlign.Center);
         }
 
+        /// <summary>The caption strip above the wave: what it shows (a built-in source's name, the song wave, the live input).</summary>
+        static void Caption(INeoCanvas g, NeoRect r, string text) =>
+            g.Text(text, r.X + 8, r.Y + 2, 10.5, Palette.DimText, false, NeoAlign.Left, Math.Max(1, r.Width - 16));
+
         /// <summary>The source's outline, the Position and Spray on it, and a dot for every grain sounding.</summary>
         void DrawSource(INeoCanvas g, NeoRect r, EditorContext ctx, NeoGrainMachine machine)
         {
-            double x0 = r.X + 6, x1 = r.X + r.Width - 6, top = r.Y + 6, bottom = r.Y + r.Height - 6, mid = 0.5 * (top + bottom), half = 0.5 * (bottom - top);
+            // The picture sits on the kit's graph background; the source's name has a strip of its own above the wave (UX28), not the wave's first peak.
+            double x0 = r.X + 6, x1 = r.X + r.Width - 6, top = r.Y + CaptionHeight + 6, bottom = r.Y + r.Height - 6, mid = 0.5 * (top + bottom), half = 0.5 * (bottom - top);
             double width = x1 - x0;
-            g.Rect(new NeoRect(r.X, r.Y, r.Width, r.Height), Palette.Track, new NeoStroke(Palette.PanelEdge, 1), 4);
+            g.Line(new NeoPoint(r.X + 1, r.Y + CaptionHeight), new NeoPoint(r.X + r.Width - 1, r.Y + CaptionHeight), new NeoStroke(Palette.Grid, 1, false));
             // The hint of an empty live buffer sits on the middle, so no centre line there.
             bool emptyLive = ctx.Raw(P.Origin) == 1 && machine != null && machine.Engine.Live.Edge == 0;
             if (!emptyLive) g.Line(new NeoPoint(x0, mid), new NeoPoint(x1, mid), new NeoStroke(Palette.Grid, 1, false));
@@ -191,7 +184,7 @@ namespace NeoBuzz.Grain
                 double y = top + 6 + (bottom - top - 12) * (((i * 0.6180339887) % 1.0));
                 g.Ellipse(new NeoPoint(x0 + width * dotPos[i], y), 2 + 3 * w, 2 + 3 * w, Palette.Text.WithAlpha((byte)(70 + 160 * w)), NeoStroke.None);
             }
-            g.Text(GrainSource.Label(kind, src.Name), x0 + 2, top - 2, 10.5, Palette.DimText);
+            Caption(g, r, GrainSource.Label(kind, src.Name));
         }
     }
 }
