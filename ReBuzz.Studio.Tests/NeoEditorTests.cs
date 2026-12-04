@@ -46,7 +46,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Mutate", "NeoMutateEditor", "neo-mutate-editor", 1002, 599),   // TUR1: the ring and the last notes on top, then Clock, Loop and Pitch, Rhythm and Output
             ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 994, 662),   // UX33: 710 tall before; the tempo control costs +24 px, not +48 | SYN1: +38 px for the tempo-time control (624 before); NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
             ("Neo Groove", "NeoGrooveEditor", "neo-groove-editor", 1044, 543),   // GRV1: the source and grid on top, the template as a bar of steps, then the amounts (the size the editor draws at, measured by this test)
-            ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 963, 875),   // P5a: two pages in the studio; AC1: the Accent and Slide row adds 68; AC3: the Full | Acid switch and the four limits add 104
+            ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 1005, 721),   // UX26: the Synth page in three rows under one strip and a segmented switch (875 tall before: two strips, a 90 pt blank band, Accent and Slide cut by the keyboard)
             ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 1146, 1010),
             ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1386, 725),   // P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
             ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 880, 315),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (880 x 294 before)
@@ -2348,32 +2348,34 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void NeoPolysTwoPagesSwitchByPointerAndKeyboardAndKeepEveryControl()
         {
+            // UX26: one strip holds the views (Full | Acid); inside Full a segmented switch holds the pages (Synth | Modulation).
             var m = Add("Neo Poly", "P5a Poly", 0, 0);
-            Control pages = null;
+            Control views = null;
             try
             {
                 var window = OpenEditor(m);
-                pages = Controls(window, "Pages").Last();
-                var tabs = Controls(window, "PageTabs").Last();
-                Assert.That((IReadOnlyList<string>)Get(pages, "Names"), Is.EqualTo(new[] { "Synth", "Modulation" }));
-                Assert.That(AutomationProperties.GetName(tabs), Is.EqualTo("Page tabs"));
-                int Shown() => (int)Get(pages, "Selected");
-                pages.GetType().GetProperty("Selected")!.SetValue(pages, 0);   // the page shown last comes back; start on Synth
+                views = Controls(window, "Pages").Single();
+                var switcher = Controls(window, "PageSwitch").Single();
+                Assert.That((IReadOnlyList<string>)Get(views, "Names"), Is.EqualTo(new[] { "Full", "Acid" }));
+                Assert.That((IReadOnlyList<string>)Get(switcher, "Names"), Is.EqualTo(new[] { "Synth", "Modulation" }));
+                Assert.That(AutomationProperties.GetName(Controls(window, "PageTabs").Single()), Is.EqualTo("Page tabs"));
+                int Shown() => (int)Get(switcher, "Selected");
+                views.GetType().GetProperty("Selected")!.SetValue(views, 0);   // the Full view
                 Dispatcher.UIThread.RunJobs();
                 IEnumerable<string> Visible() => Controls(window, "ParamKnob").Concat(Controls(window, "TimingKnob")).Where(k => k.IsEffectivelyVisible).Select(k => AutomationProperties.GetName(k));
 
-                Assert.That(Visible(), Does.Contain("F1 cutoff").And.Not.Contain("amount"), "the Synth page: the filter, not the matrix's amounts");
+                Assert.That(Visible(), Does.Contain("Cutoff").And.Not.Contain("Slot 1 amount"), "the Synth page: the filter, not the matrix's amounts");
                 Studio.Screenshot(window, "neo-poly-p5a-synth");
 
-                // The pointer: the second tab.
-                Click(window, At(tabs, window, 120, 12));
+                // The pointer: the second segment.
+                Click(window, At(switcher, window, 130, 10));
                 Assert.That(Shown(), Is.EqualTo(1), "a click on Modulation");
-                Assert.That(Visible(), Does.Contain("amount").And.Contain("LFO1 rate").And.Not.Contain("F1 cutoff"), "the Modulation page: the LFOs and the matrix, not the filter");
+                Assert.That(Visible(), Does.Contain("Slot 1 amount").And.Contain("Rate").And.Not.Contain("Cutoff"), "the Modulation page: the LFOs and the matrix, not the filter");
                 Studio.Screenshot(window, "neo-poly-p5a-modulation");
 
-                // The keyboard: the tabs take the focus; Left and Right switch, Home and End go to the ends.
-                ((Control)tabs).Focus(NavigationMethod.Tab);
-                Assert.That(tabs.IsFocused && tabs.Focusable, Is.True, "the tabs are a tab stop");
+                // The keyboard: the switch takes the focus; Left and Right switch, Home and End go to the ends.
+                ((Control)switcher).Focus(NavigationMethod.Tab);
+                Assert.That(switcher.IsFocused && switcher.Focusable, Is.True, "the switch is a tab stop");
                 Press(window, PhysicalKey.ArrowLeft);
                 Assert.That(Shown(), Is.EqualTo(0), "Left: Synth");
                 Press(window, PhysicalKey.ArrowRight);
@@ -2384,14 +2386,12 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(Shown(), Is.EqualTo(1), "End");
                 Studio.Screenshot(window, "neo-poly-p5a-tabs-focus");
 
-                // Every parameter the classic layout had has its control, across the two pages, and the page change moves no value.
+                // Every parameter the classic layout had has its control, across the pages, and the page change moves no value.
                 Assert.That(GlobalsOf(m).Except(BoundGlobals(window)), Is.EquivalentTo(NotShown["Neo Poly"]), "every global parameter has its control, as before");
                 AssertNamed(window, "Neo Poly");
             }
             finally
             {
-                // The page shown last comes back in the next Neo Poly editor (a static in the kit): the other tests expect the Synth page.
-                pages?.GetType().GetProperty("Selected")!.SetValue(pages, 0);
                 Remove(m);
             }
         }
