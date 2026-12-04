@@ -91,7 +91,7 @@ Keys, Osc, Envelope, Filter and VCA default to per voice. LFO, Random and Macro 
 - Copy, paste and duplicate; one undo step per edit, on the song's stack; zoom and pan.
 - Node controls appear in a side panel when a node is selected, with Explain.
 - A macro strip is always visible.
-- A "Learn" overlay names each wire's signal on hover.
+- An "Explain" overlay names each wire's signal on hover.
 - A CPU readout per patch.
 - It matches the main canvas's look (tokens, identity colours by node group, type scale) but is built on the Neo kit.
 

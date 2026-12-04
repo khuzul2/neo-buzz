@@ -70,7 +70,7 @@ namespace ReBuzz.Studio.Tests
                     "File: New, Open…, Open Recent ▸, Save, Save As… (no Exit: Quit is in the app menu).",
                     "Edit: Undo, Redo, Cut, Copy, Paste (Preferences is in the app menu).",
                     "Transport: one Play or Stop item (Space), then Record, Loop, Metronome and Go to Start with their single keys as right-aligned hints, then Restart Audio.",
-                    "View: the five views on ⌘1 to ⌘5, the shown one checked, then Browser, Inspector, the Detail group (its five pages follow, 108), Maximise Tracker and the tool windows; one Mixer item, in the Detail group.",
+                    "View: the five views on ⌘1 to ⌘5, the shown one checked, then Browser, Inspector, the Detail group (its five pages follow, 108), Maximize Detail Panel and the tool windows; one Mixer item, in the Detail group.",
                     "Window: Minimize, Zoom, the song by its name (\"Night Drive\", \"Night Drive — edited\" once changed), Agent Connection….",
                     "Help: the guide, Keyboard Shortcuts…, Report a Problem…, Show Log Folder (About is in the app menu).",
                 };

@@ -141,7 +141,7 @@ namespace ReBuzz.Studio.Views.Browser
 
             swapText.Foreground = StudioTokens.TextPrimaryBrush;
             swapBanner = new Border { Background = StudioTokens.SelectionFillBrush, BorderBrush = StudioTokens.AccentBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Margin = new Thickness(8, 0, 8, 6), Padding = new Thickness(8, 4), IsVisible = false, Child = swapText };
-            AutomationProperties.SetName(swapBanner, "Hot-swap");
+            AutomationProperties.SetName(swapBanner, "Replace");
             DockPanel.SetDock(swapBanner, Dock.Top);
 
             strip = new PreviewStrip(() => core);
@@ -435,7 +435,7 @@ namespace ReBuzz.Studio.Views.Browser
             swapBanner.IsVisible = target != null;
             if (target != null)
             {
-                swapText.Text = $"Hot-swap {target.Name}: double-click a machine, plug-in or preset to put it in its place (Esc cancels).";
+                swapText.Text = $"Replace {target.Name}: double-click a machine, plug-in or preset to put it in its place (Esc cancels).";
                 Open();
                 lastStamp = null;
             }
