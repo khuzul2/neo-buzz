@@ -77,7 +77,7 @@ namespace NeoBuzz.Transient
             {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
-                new Meter("Gain", () => (float)DspMath.DbToGain(-Math.Abs(machine?.Engine.GainDb ?? 0)), AccentColor, 196, reduction: true, caption: "Gain"),
+                new Meter("Gain", () => (float)DspMath.DbToGain(-Math.Abs(machine?.Engine.GainDb ?? 0)), AccentColor, 196, reduction: true),
             });
 
             return Layout.Rows(

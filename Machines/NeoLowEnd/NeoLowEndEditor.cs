@@ -29,7 +29,7 @@ namespace NeoBuzz.LowEnd
 
             var band = Layout.Column(
                 new ParamKnob(ctx, P.Xo, "Crossover", 58),
-                new ParamChoice(ctx, P.Phase, "Phase", 40));
+                new ParamChoice(ctx, P.Phase, "Phase", 62));
 
             var graph = new GraphView(220, 196, (g, r) => DrawBand(g, r, ctx, machine), animate: true) { Stretch = true };
 

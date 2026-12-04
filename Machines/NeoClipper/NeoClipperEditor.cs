@@ -77,7 +77,7 @@ namespace NeoBuzz.Clipper
             {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
-                new Meter("Clipped", () => (float)DspMath.DbToGain(-(machine?.Engine.ClipDb ?? 0)), AccentColor, 196, reduction: true, caption: "Clip"),
+                new Meter("Clipped", () => (float)DspMath.DbToGain(-(machine?.Engine.ClipDb ?? 0)), AccentColor, 196, reduction: true),
             });
 
             return Layout.Rows(
