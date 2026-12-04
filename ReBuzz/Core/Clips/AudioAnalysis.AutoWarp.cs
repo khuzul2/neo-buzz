@@ -208,8 +208,8 @@ namespace ReBuzz.Core.Clips
                 // Today's line, with beat 0 where the chosen bar 1 is on it (whole beats from today's: the line and so every beat time stay what they were).
                 double s0 = a0 + spb * (i1 - i0);
                 // A bar 1 before today's (AW4d: found on the AW4c numbers): the same bar lines, with bar 1 the first of them that is not before the start of the audio.
-                while (s0 < 0 && i1 + bpb < n) { i1 += bpb; s0 += spb * bpb; }
-                if (i1 != i0 && s0 >= 0) { var moved = new double[n - i1]; Array.Copy(beats, i1, moved, 0, moved.Length); result.Beats = moved; }
+                while (i1 != i0 && s0 < 0 && i1 + bpb < n) { i1 += bpb; s0 += spb * bpb; }
+                if (i1 != i0 && s0 >= 0 && i1 > 0) { var moved = new double[n - i1]; Array.Copy(beats, i1, moved, 0, moved.Length); result.Beats = moved; }
                 if (s0 < 0) { s0 = a0; result.Phase = todayPhase; result.PhaseFromNetwork = false; result.Beats = b; result.FirstDownbeat = b[0]; i1 = i0; }
                 int last = Math.Max(1, (int)Math.Floor((source.Length - s0) / spb));
                 if (i1 == i0 && Math.Abs(s0) < 0.005 * rate && from <= 0 && Math.Abs(spb - per) < 0.0005 * spb) return result;       // already as the straight map has it
@@ -235,9 +235,9 @@ namespace ReBuzz.Core.Clips
         internal const double OctaveTolerance = 0.04;
         /// <summary>
         /// AW4d: how much of the network's beats (weighted by its confidence in each) have to land on the beats of the other level (<see cref="VoteSnap"/>) for the level to change. Above 1: never. Set on the
-        /// validation halves (tools/aw2/aw4cscore.py tune), never on a test half.
+        /// validation halves (tools/aw2/aw4cscore.py tune: the mean of the sets is 0.905 from 0.80 to 0.96 on the 124 validation files, 0.900 with the level never changed, so the middle, 0.88), never on a test half.
         /// </summary>
-        internal static double OctaveMin = 0.9;
+        internal static double OctaveMin = 0.88;
 
         static double MedianGap(double[] b)
         {
