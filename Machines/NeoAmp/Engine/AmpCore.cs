@@ -30,9 +30,15 @@ namespace NeoBuzz.Amp
     internal struct AmpSettings
     {
         public double Bass, Mid, Treble, Sag, Presence, Resonance;
+        /// <summary>The cabinet the speaker is that of (1 to 6): the Circuit engine's output stage drives that speaker's electrical impedance. Classic ignores it.</summary>
+        public int Speaker;
+        /// <summary>The Tube preamp's live parameters, raw 0 ... 1000 (Bias, Supply, Coupling, Stage high cut). AmpCore ignores them.</summary>
+        public double TubeBias, TubeSupply, TubeCoupling, TubeCut;
+        /// <summary>The speaker's electrical load the Push-pull stage drives (resonance Hz, Q, voice-coil inductance H); 0 = the cabinet's own, from the speaker index.</summary>
+        public double SpkFc, SpkQ, SpkLe;
     }
 
-    internal sealed class AmpCore
+    internal sealed class AmpCore : IAmpCore
     {
         public const int MaxBlock = 256;
         const int Chunk = 32;
@@ -89,7 +95,7 @@ namespace NeoBuzz.Amp
         public int Latency => os.Latency;
 
         /// <summary>Sets the voicing and the oversampling factor and clears every state: the sound starts from rest.</summary>
-        public void Configure(int voicing, int oversampling, double sampleRate)
+        public void Configure(int voicing, int oversampling, double sampleRate, int speaker = 3)
         {
             voicingIndex = Math.Clamp(voicing, 0, Voicing.All.Length - 1);
             v = Voicing.All[voicingIndex];
@@ -159,6 +165,8 @@ namespace NeoBuzz.Amp
         public double ToneMakeup => toneComp;
 
         public ToneFilter ToneFilter => tone;
+
+        public void Configure(int voicing, int oversampling, double sampleRate, int speaker, in CoreSetup setup) => Configure(voicing, oversampling, sampleRate, speaker);
 
         public void Reset()
         {

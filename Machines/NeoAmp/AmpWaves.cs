@@ -8,7 +8,8 @@
 //   200 ms, and at once when ReBuzz says a wave changed or the engine wants another slot) compares what the slot holds with what
 //   was read (by buffer, length, format, rate), makes room for a copy, and Work copies up to 16 384 frames a block into it (no
 //   allocation); the timer then publishes the clip, with a version, to the engine, which builds the response in the background.
-// One slot at a time: the one the engine says it wants (Cabinet = Wave); the first layer of a wave with layers, at most 250 ms of it.
+// Two slots (AMP2a): the one the engine says it wants (Cabinet = Wave) and the second wave's; each is read the same way, on its own channel.
+// The first layer of a wave with layers, at most 250 ms of it.
 
 using System;
 using System.Linq;
@@ -61,17 +62,23 @@ namespace NeoBuzz.Amp
             public volatile bool Copied, Failed;
         }
 
+        /// <summary>One wanted slot and what has been read of it.</summary>
+        sealed class Chan
+        {
+            public volatile int Wanted;
+            public Load Pending;
+            public Signature Published;
+            public AmpClip Clip;
+            public int ClipSlot, MissingSlot;
+        }
+
         readonly Func<IWavetable> wavetable;
         readonly object gate = new object(), scan = new object();
-        volatile int wanted;
+        readonly Chan[] chans = { new Chan(), new Chan() };
         int generation, version, pumping;
         IWavetable subscribed;
         Timer timer;
         volatile bool disposed;
-        Load pending;
-        Signature published;
-        AmpClip clip;
-        int clipSlot, missingSlot;
 
         /// <param name="wavetable">The song's wavetable (null while there is none).</param>
         public AmpWaves(Func<IWavetable> wavetable)
@@ -81,12 +88,19 @@ namespace NeoBuzz.Amp
         }
 
         /// <summary>Copies are waiting for Work (or <see cref="Synchronise"/>).</summary>
-        public bool Pending => Volatile.Read(ref pending) != null;
+        public bool Pending => Volatile.Read(ref chans[0].Pending) != null || Volatile.Read(ref chans[1].Pending) != null;
 
-        public void Want(int slot)
+        /// <summary>The slot (1 to 200, 0 = none) of the first wave.</summary>
+        public void Want(int slot) => WantOn(0, slot);
+
+        /// <summary>The slot (1 to 200, 0 = none) of the second wave.</summary>
+        public void WantSecond(int slot) => WantOn(1, slot);
+
+        void WantOn(int channel, int slot)
         {
-            if (slot == wanted) return;
-            wanted = slot;
+            var c = chans[channel];
+            if (slot == c.Wanted) return;
+            c.Wanted = slot;
             try { timer?.Change(0, 200); } catch (ObjectDisposedException) { }
         }
 
@@ -94,15 +108,23 @@ namespace NeoBuzz.Amp
         {
             lock (gate)
             {
-                if (clip != null && clipSlot == slot) return AmpWaveState.Ready;
-                if (missingSlot == slot) return AmpWaveState.Missing;
+                foreach (var c in chans)
+                {
+                    if (c.Clip != null && c.ClipSlot == slot) return AmpWaveState.Ready;
+                    if (c.MissingSlot == slot) return AmpWaveState.Missing;
+                }
             }
             return AmpWaveState.Loading;
         }
 
         public AmpClip Get(int slot)
         {
-            lock (gate) return clip != null && clipSlot == slot ? clip : null;
+            lock (gate)
+            {
+                foreach (var c in chans)
+                    if (c.Clip != null && c.ClipSlot == slot) return c.Clip;
+                return null;
+            }
         }
 
         /// <summary>The name of a slot's wave, or null (the song's own thread: the editor).</summary>
@@ -143,7 +165,7 @@ namespace NeoBuzz.Amp
             try { timer?.Change(0, 200); } catch (ObjectDisposedException) { }
         }
 
-        /// <summary>Compares the wanted slot with what was read and makes room for what changed.</summary>
+        /// <summary>Compares the wanted slots with what was read and makes room for what changed.</summary>
         void Scan()
         {
             var wt = wavetable();
@@ -153,15 +175,20 @@ namespace NeoBuzz.Amp
                 subscribed = wt;
                 if (wt != null) wt.WaveChanged += OnWaveChanged;
             }
-            int slot = wanted;
+            foreach (var c in chans) ScanChannel(c, wt);
+        }
+
+        void ScanChannel(Chan c, IWavetable wt)
+        {
+            int slot = c.Wanted;
             if (slot < 1)
             {
-                // Not the cabinet: let the samples go (a Cabinet that comes back to Wave reads them again).
+                // Not wanted: let the samples go (a Cabinet that comes back to Wave reads them again).
                 lock (gate)
                 {
-                    clip = null; clipSlot = 0; missingSlot = 0;
-                    published = null;
-                    Volatile.Write(ref pending, null);
+                    c.Clip = null; c.ClipSlot = 0; c.MissingSlot = 0;
+                    c.Published = null;
+                    Volatile.Write(ref c.Pending, null);
                 }
                 return;
             }
@@ -172,77 +199,83 @@ namespace NeoBuzz.Amp
             {
                 lock (gate)
                 {
-                    clip = null; clipSlot = 0; published = null;
-                    Volatile.Write(ref pending, null);
-                    missingSlot = slot;
+                    c.Clip = null; c.ClipSlot = 0; c.Published = null;
+                    Volatile.Write(ref c.Pending, null);
+                    c.MissingSlot = slot;
                 }
                 return;
             }
             lock (gate)
             {
-                missingSlot = 0;
-                var p = Volatile.Read(ref pending);
+                c.MissingSlot = 0;
+                var p = Volatile.Read(ref c.Pending);
                 if (p != null && p.Slot == slot && p.Sig.Same(sig) && !p.Failed) return;
-                if (p == null && clipSlot == slot && sig.Same(published)) return;
+                if (p == null && c.ClipSlot == slot && sig.Same(c.Published)) return;
             }
-            // At most 10 s of it, as the response will be (resampled to the host's rate later: a little more for the margin).
+            // At most 250 ms of it, as the response will be (resampled to the host's rate later: a little more for the margin).
             int frames = (int)Math.Min((long)sig.Frames, (long)(AmpCabs.MaxWaveSeconds * sig.Rate) + 64);
             var load = new Load { Sig = sig, Slot = slot, Count = frames, Left = new float[frames], Right = sig.Channels > 1 ? new float[frames] : null };
-            lock (gate) Volatile.Write(ref pending, load);
+            lock (gate) Volatile.Write(ref c.Pending, load);
         }
 
         /// <summary>Copies waiting samples, up to <paramref name="budget"/> frames: in Work (under the audio lock) or on the song's thread. Allocates nothing.</summary>
         public void Pump(int budget)
         {
-            var load = Volatile.Read(ref pending);
-            if (load == null || load.Copied || load.Failed) return;
-            if (Interlocked.CompareExchange(ref pumping, 1, 0) != 0) return;
-            try
+            foreach (var c in chans)
             {
-                var sig = load.Sig;
-                if (!sig.Holds())
+                var load = Volatile.Read(ref c.Pending);
+                if (load == null || load.Copied || load.Failed) continue;
+                if (Interlocked.CompareExchange(ref pumping, 1, 0) != 0) return;
+                try
                 {
-                    load.Failed = true;   // replaced meanwhile: the timer reads it again
-                    return;
+                    var sig = load.Sig;
+                    if (!sig.Holds())
+                    {
+                        load.Failed = true;   // replaced meanwhile: the timer reads it again
+                        continue;
+                    }
+                    int n = Math.Min(budget, load.Count - load.Frame);
+                    if (n > 0)
+                    {
+                        sig.Layer.GetDataAsFloat(load.Left, load.Frame, 1, 0, load.Frame, n);
+                        if (load.Right != null) sig.Layer.GetDataAsFloat(load.Right, load.Frame, 1, 1, load.Frame, n);
+                        load.Frame += n;
+                    }
+                    if (load.Frame >= load.Count) load.Copied = true;
                 }
-                int n = Math.Min(budget, load.Count - load.Frame);
-                if (n > 0)
+                catch (Exception)
                 {
-                    sig.Layer.GetDataAsFloat(load.Left, load.Frame, 1, 0, load.Frame, n);
-                    if (load.Right != null) sig.Layer.GetDataAsFloat(load.Right, load.Frame, 1, 1, load.Frame, n);
-                    load.Frame += n;
+                    // A wave gone from under the copy: read again on the next tick.
                 }
-                if (load.Frame >= load.Count) load.Copied = true;
-            }
-            catch (Exception)
-            {
-                // A wave gone from under the copy: read again on the next tick.
-            }
-            finally
-            {
-                Volatile.Write(ref pumping, 0);
+                finally
+                {
+                    Volatile.Write(ref pumping, 0);
+                }
             }
         }
 
-        /// <summary>Publishes a copied wave to the engine.</summary>
+        /// <summary>Publishes the copied waves to the engine.</summary>
         void Build()
         {
-            var load = Volatile.Read(ref pending);
-            if (load == null || !load.Copied) return;
-            var made = new AmpClip(load.Sig.Name, load.Left, load.Right, load.Sig.Rate, Interlocked.Increment(ref version));
-            lock (gate)
+            foreach (var c in chans)
             {
-                if (!ReferenceEquals(pending, load)) return;
-                clip = made;
-                clipSlot = load.Slot;
-                published = load.Sig;
-                missingSlot = 0;
-                Volatile.Write(ref pending, null);
+                var load = Volatile.Read(ref c.Pending);
+                if (load == null || !load.Copied) continue;
+                var made = new AmpClip(load.Sig.Name, load.Left, load.Right, load.Sig.Rate, Interlocked.Increment(ref version));
+                lock (gate)
+                {
+                    if (!ReferenceEquals(c.Pending, load)) continue;
+                    c.Clip = made;
+                    c.ClipSlot = load.Slot;
+                    c.Published = load.Sig;
+                    c.MissingSlot = 0;
+                    Volatile.Write(ref c.Pending, null);
+                }
             }
         }
 
         /// <summary>
-        /// The song's own thread (a render asks first): reads the wanted slot, copies and publishes it, now. Whether anything is
+        /// The song's own thread (a render asks first): reads the wanted slots, copies and publishes them, now. Whether anything is
         /// still waiting afterwards.
         /// </summary>
         public bool Synchronise()
