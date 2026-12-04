@@ -53,7 +53,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "836-neo-harmony-editor", "Neo Harmony: Harmonies (Mode, Key, Scale, No chord, Note channel), Tracker (Range, Lowest, Highest) and Output (Glide, Expression, Dry level, Amount, Mix) over a four-octave keyboard that shows the sung note and each voice's note, and the four voice columns (On, Interval, Octave, Level, Pan, Detune, Delay, Formant).", "Double-click the machine in the Machine View.");
+                Shot(editor!, "836-neo-harmony-editor", "Neo Harmony: Harmonies (Mode, Key, Scale, No chord, Note channel), Tracker (Range, Lowest, Highest) and Output (Amount, Mix, Glide, Expression, Dry level) over a four-octave keyboard, as wide as the editor, that shows the sung note and each voice's note, and the four voice panels, each with a dot in its voice's color that the keyboard repeats (On, Interval, Octave, Level, Pan, Detune, Delay, Formant).", "Double-click the machine in the Machine View.");
                 Core.UiHost.CloseWindows(m);
             });
         }
