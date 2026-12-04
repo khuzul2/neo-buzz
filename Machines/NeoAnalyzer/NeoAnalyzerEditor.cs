@@ -71,7 +71,7 @@ namespace NeoBuzz.Analyzer
                 string label = $"{Params.Table[P.Smoothing].Describe(ctx.Raw(P.Smoothing))} · {Params.Table[P.Speed].Describe(ctx.Raw(P.Speed))}" +
                     (tilt > 0 ? $" · tilt +{tilt.ToString("0.#", ci)} dB/oct" : "");
                 g.Text(label, r.Right - 8, r.Y + 6, 10, Palette.DimText, align: NeoAlign.Right);
-            }, animate: true);
+            }, animate: true) { Stretch = true };
             var spectrumControls = Layout.Row(
                 new ParamDropdown(ctx, P.Smoothing, width: 96),
                 Layout.Gap(8),
@@ -123,10 +123,12 @@ namespace NeoBuzz.Analyzer
             gonio.ToolTip = "Goniometer: mid up, side across (left channel up-left, right up-right), scaled to the loudest point";
             correlation.ToolTip = "Correlation over 400 ms (bar) and 3 s (marker): +1 mono, 0 unrelated, −1 opposed";
 
-            return Layout.Row(
-                new Section("Spectrum", AccentColor, Layout.Column(spectrum, Layout.Gap(1, 6), spectrumControls)),
-                new Section("Loudness", AccentColor, Layout.Column(loudness, Layout.Gap(1, 6), loudnessControls)),
-                new Section("Stereo", AccentColor, Layout.Column(gonio, Layout.Gap(1, 6), correlation, Layout.Gap(1, 4), stereoText)));
+            // The spectrum takes the room the window gives (the picture grows with it); the other two keep their size.
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Spectrum", AccentColor, Layout.Column(spectrum, Layout.Gap(1, 6), spectrumControls)) { Stretch = true },
+                    new Section("Loudness", AccentColor, Layout.Column(loudness, Layout.Gap(1, 6), loudnessControls)),
+                    new Section("Stereo", AccentColor, Layout.Column(gonio, Layout.Gap(1, 6), correlation, Layout.Gap(1, 4), stereoText))));
         }
     }
 }
