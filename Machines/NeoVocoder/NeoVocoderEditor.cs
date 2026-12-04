@@ -1,6 +1,6 @@
 #nullable disable
-// Neo Vocoder's editor (docs/specs/neo-vocoder.md): the carrier (the choice, the synth's tone and envelope), the bands with a live picture of
-// the modulator's and the output's level in every band, the followers, the voice controls and the output. One source for WPF and Avalonia (the
+// Neo Vocoder's editor (docs/specs/neo-vocoder.md): the carrier (the choice and the synth's tone), the synth's envelope, the followers and the voice
+// controls on top; the bands with a live picture of the modulator's and the output's level in every band, and the output below. One source for WPF and Avalonia (the
 // Neo editor kit); the picture draws on the kit's canvas (INeoCanvas).
 
 using System;
@@ -25,39 +25,41 @@ namespace NeoBuzz.Vocoder
         internal override UIElement BuildBody(EditorContext ctx)
         {
             var machine = ctx.Machine?.ManagedMachine as NeoVocoderMachine;
+            // Params.def's `when` and `label` lines (UX32, B-040): the synth's controls dim under another carrier (they keep the pointer and say when they apply),
+            // and the envelope's knobs read Attack, Decay, Sustain and Release under their section's title.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
 
+            // The carrier: the choice and the synth's tone. The synth's envelope is a section of its own.
             var carrier = Layout.Column(
                 new ParamDropdown(ctx, P.Carrier, width: 130),
-                Layout.Row(new ParamKnob(ctx, P.Wave), new ParamKnob(ctx, P.Noise), new ParamKnob(ctx, P.Detune), new ParamKnob(ctx, P.Glide)),
-                Layout.Row(new ParamKnob(ctx, P.SynAttack), new ParamKnob(ctx, P.SynDecay), new ParamKnob(ctx, P.SynSustain), new ParamKnob(ctx, P.SynRelease)));
+                Layout.Row(new ParamKnob(ctx, P.Wave), new ParamKnob(ctx, P.Noise), new ParamKnob(ctx, P.Detune), new ParamKnob(ctx, P.Glide)));
+            var envelope = Layout.Row(new ParamKnob(ctx, P.SynAttack), new ParamKnob(ctx, P.SynDecay), new ParamKnob(ctx, P.SynSustain), new ParamKnob(ctx, P.SynRelease));
 
-            var picture = new GraphView(420, 170, (g, r) => DrawBands(g, r, ctx, machine), animate: true);
+            var picture = new GraphView(420, 170, (g, r) => DrawBands(g, r, ctx, machine), animate: true) { Stretch = true };
             ctx.Changed += picture.InvalidateVisual;
             var bands = Layout.Column(
                 picture,
                 Layout.Row(new ParamKnob(ctx, P.Bands), new ParamKnob(ctx, P.Low), new ParamKnob(ctx, P.High), new ParamKnob(ctx, P.Width)));
 
-            var voice = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Attack), new ParamKnob(ctx, P.Release)),
-                Layout.Row(new ParamKnob(ctx, P.Formant), new ParamKnob(ctx, P.Sibilance), new ParamKnob(ctx, P.Spread)),
-                new ParamChoice(ctx, P.Freeze, "Freeze", 40));
+            var followers = Layout.Row(new ParamKnob(ctx, P.Attack), new ParamKnob(ctx, P.Release));
+            var voice = Layout.Row(new ParamKnob(ctx, P.Formant), new ParamKnob(ctx, P.Sibilance), new ParamKnob(ctx, P.Spread), new ParamChoice(ctx, P.Freeze, "Freeze", 40));
 
-            // Amount (the strength of the effect) and Mix (dry/wet) side by side, Amount first, the same size as on every Neo effect
-            // (machines.md, "Mix and Amount"); the level of the vocoded sound under them.
-            var output = Layout.Row(
-                Layout.Column(
-                    Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                    new ParamKnob(ctx, P.Output)),
-                Layout.Gap(6),
+            // Amount (the strength of the effect), Mix (dry/wet) and the level of the vocoded sound, in the kit's Output section; the meters at its right edge.
+            var output = OutputSection.Create(ctx, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 140),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 140));
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 140),
+            });
 
-            return Layout.Row(
-                new Section("Carrier", AccentColor, carrier),
-                new Section("Bands", AccentColor, bands),
-                new Section("Voice", AccentColor, voice),
-                new Section("Output", AccentColor, output));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Carrier", AccentColor, carrier),
+                    new Section("Synth envelope", AccentColor, envelope),
+                    new Section("Followers", AccentColor, followers),
+                    new Section("Voice", AccentColor, voice)),
+                Layout.Row(
+                    new Section("Bands", AccentColor, bands) { Stretch = true },
+                    output));
         }
 
         /// <summary>

@@ -17,6 +17,7 @@ Wave        "Wave"            0 199 0  int 1 wave                             | 
     id wave
     how Picks the slot of the song's wavetable whose timing and accents become the template, from 1 to 200.
     sound The notes take the push, pull and accents of that recording.
+    when Source in Wave
 GridFrom    "Grid from"       0 1 0    enum Loop Beats                        | How the wave's grid is found: Loop (the wave is whole bars of a steady loop) or Beats (the beat model follows a recording that drifts)
     id grid_from
     how Loop reads the wave as the chosen number of bars of one steady loop; Beats finds the beats and bars in the audio with the auto-warp beat model.

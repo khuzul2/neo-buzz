@@ -4,6 +4,7 @@
 // kit); the response draws on the kit's canvas (INeoCanvas).
 
 using System;
+using System.Linq;
 #if !AVALONIA   // the studio's flavour takes these names from its kit (NeoBuzz.Editor.Avalonia/WpfNames.cs)
 using System.Windows;
 #endif
@@ -26,11 +27,13 @@ namespace NeoBuzz.Space
         {
             var machine = ctx.Machine?.ManagedMachine as NeoSpaceMachine;
 
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);   // Wave dims unless the room (the source) is a wave (Params.def `when`)
+            var wave = WaveKnob(ctx, machine, out var updateWave);
             var room = Layout.Column(
                 new ParamDropdown(ctx, P.Room, width: 130),
-                Layout.Row(new ParamKnob(ctx, P.Wave), ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.PreSync, Feel = P.PreFeel, Rate = P.PreDelay, MaxSeconds = SpaceEngine.MaxPreDelayMs / 1000.0 }), new ParamKnob(ctx, P.Length)));
+                Layout.Row(wave, ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.PreSync, Feel = P.PreFeel, Rate = P.PreDelay, MaxSeconds = SpaceEngine.MaxPreDelayMs / 1000.0 }), new ParamKnob(ctx, P.Length)));
 
-            var picture = new GraphView(330, 170, (g, r) => DrawResponse(g, r, ctx, machine), animate: true);
+            var picture = new GraphView(330, 170, (g, r) => { updateWave(); DrawResponse(g, r, ctx, machine); }, animate: true);
             ctx.Changed += picture.InvalidateVisual;
 
             var tone = Layout.Column(
@@ -53,6 +56,48 @@ namespace NeoBuzz.Space
                 new Section("Response", AccentColor, picture),
                 new Section("Tone", AccentColor, tone),
                 new Section("Output", AccentColor, output));
+        }
+
+        /// <summary>
+        /// UX32: the Wave knob reads the slot and the wave's name ("01 Bells"), or "None" when the slot holds no wave, in place of "1 wave".
+        /// The readout follows the song's wavetable: <paramref name="update"/> is called whenever the picture redraws.
+        /// </summary>
+        static ParamKnob WaveKnob(EditorContext ctx, NeoSpaceMachine machine, out Action update, double diameter = 46)
+        {
+            var knob = new ParamKnob(ctx, P.Wave, diameter: diameter);
+            string shown = null;
+            void Update()
+            {
+                string text = WaveReadout(machine, ctx.Raw(P.Wave) + 1);
+                if (text == shown) return;
+                shown = text;
+                knob.ValueText = text;
+                knob.Refresh();
+            }
+            ctx.Changed += Update;
+            Update();
+            update = Update;
+            return knob;
+        }
+
+        /// <summary>The slot (two digits) and the name of the wave in it, cut to fit the knob, or "None" for an empty slot.</summary>
+        internal static string WaveReadout(NeoSpaceMachine machine, int slot)
+        {
+            string name = null;
+            bool found = false;
+            try
+            {
+                var waves = machine?.Wavetable?.Waves;
+                var w = waves != null && slot >= 1 && slot <= waves.Count ? waves[slot - 1] : null;
+                var layer = w?.Layers?.FirstOrDefault(l => l != null && l.SampleCount > 0);
+                if (layer != null) { found = true; name = w.Name; }
+            }
+            catch (Exception) { }
+            if (!found) return "None";
+            string number = slot.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+            name = (name ?? "").Trim();
+            if (name.Length > 8) name = name.Substring(0, 7).TrimEnd() + "…";
+            return name.Length == 0 ? number : number + " " + name;
         }
 
         /// <summary>

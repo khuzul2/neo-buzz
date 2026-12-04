@@ -42,4 +42,45 @@ namespace NeoBuzz.Groove
             new ParamDef(P.Lookahead, "lookahead", "Lookahead", 0, 60, 20, MapKind.Linear, a: 0, b: 60, unit: "ms", digits: 0, group: "Amounts", description: "Every note leaves this long after it arrives, so notes can be pushed earlier than they came (the track is compensated; live MIDI through it is this late)", how: "Delays every note by this many milliseconds so that early shifts are possible; the engine compensates the track by the same amount.", sound: "The track sounds as it did; live MIDI played through it is this late. 0 turns the delay off and lets only on-time and late shifts through."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.Wave:
+                {
+                    int v0 = raw(P.Source);
+                    return v0 == 1;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Wave: return "Applies when Source is Wave";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                default: return null;
+            }
+        }
+    }
 }
