@@ -67,8 +67,9 @@ def speed(threads, engine):
         t0 = time.perf_counter(); st = ort_session(tp, threads); res["load_transcriber_s"] = round(time.perf_counter() - t0, 3)
         t0 = time.perf_counter(); sd = ort_session(dp, threads); res["load_drums_s"] = round(time.perf_counter() - t0, 3)
         x16 = data.speed_clip(16000); x44 = data.speed_clip(44100)
+        rep = int(os.environ.get("R3M_REPEATS", "2")); wu = 0 if rep == 1 else 1
         for hop in (2.0, 4.0):
-            ts = bench(lambda: onnx_maps(st, x16, hop), repeats=2, warmup=1)
+            ts = bench(lambda: onnx_maps(st, x16, hop), repeats=rep, warmup=wu)
             res[f"transcriber_hop{int(hop)}s_s"] = [round(t, 2) for t in ts]
             res[f"transcriber_rtf_hop{int(hop)}s"] = round(median(ts) / 60, 3)
         import soxr
@@ -77,7 +78,7 @@ def speed(threads, engine):
             N, M = len(x44), len(a16)
             fr = np.array(min(M // 160, (N - 1) // 441 + 1), np.int64)
             return sd.run(None, {"audio44": x44[None], "audio16": a16[None], "frames": fr})
-        ts = bench(drums, repeats=2, warmup=1)
+        ts = bench(drums, repeats=rep, warmup=wu)
         res["drums_s"] = [round(t, 2) for t in ts]; res["drums_rtf"] = round(median(ts) / 60, 3)
         res["both_rtf_hop2s"] = round(res["transcriber_rtf_hop2s"] + res["drums_rtf"], 3)
         res["both_rtf_hop4s"] = round(res["transcriber_rtf_hop4s"] + res["drums_rtf"], 3)
@@ -92,9 +93,10 @@ def speed(threads, engine):
         t0 = time.perf_counter(); t = Transcriber.from_pretrained("cpu"); res["load_transcriber_s"] = round(time.perf_counter() - t0, 3)
         t0 = time.perf_counter(); d = DrumTranscriber.from_pretrained("cpu"); res["load_drums_s"] = round(time.perf_counter() - t0, 3)
         x16 = data.speed_clip(16000); x44 = data.speed_clip(44100)
-        ts = bench(lambda: t.run(x16), repeats=2, warmup=0)
+        rep = int(os.environ.get("R3M_REPEATS", "2"))
+        ts = bench(lambda: t.run(x16), repeats=rep, warmup=0)
         res["transcriber_s"] = [round(v, 2) for v in ts]; res["transcriber_rtf"] = round(median(ts) / 60, 3)
-        ts = bench(lambda: d.transcribe(x44, 44100), repeats=2, warmup=0)
+        ts = bench(lambda: d.transcribe(x44, 44100), repeats=rep, warmup=0)
         res["drums_s"] = [round(v, 2) for v in ts]; res["drums_rtf"] = round(median(ts) / 60, 3)
     res["peak_rss_mb"] = peak_rss_mb()
     save(f"dettato-speed-{engine}-t{threads}.json", res)
@@ -111,7 +113,7 @@ def midi_notes_basic_pitch(files, out_json):
     return json.load(open(out_json))
 
 
-def quality():
+def quality(parts):
     import torch
     torch.set_num_threads(os.cpu_count())
     weights_dir()
@@ -128,8 +130,8 @@ def quality():
         return np.stack([n["onset"], n["offset"], n["pitch"].astype(float)], 1) if len(n["onset"]) else np.zeros((0, 3))
 
     # ---- GuitarSet mic takes (CC BY 4.0) ----
-    takes, lic = data.guitarset(int(os.environ.get("R3M_GS_TAKES", "24")), os.path.join(WORK, "gs"))
-    bp = midi_notes_basic_pitch(takes, os.path.join(WORK, "bp-gs.json"))
+    takes, lic = data.guitarset(int(os.environ.get("R3M_GS_TAKES", "24")), os.path.join(WORK, "gs")) if "guitarset" in parts else ([], None)
+    bp = midi_notes_basic_pitch(takes, os.path.join(WORK, "bp-gs.json")) if takes else {}
     accs = {k: Acc() for k in ("dettato_onset", "dettato_onset_offset", "basicpitch_onset", "basicpitch_onset_offset")}
     secs = 0.0; tw = 0.0
     for p in takes:
@@ -139,17 +141,19 @@ def quality():
         b = np.array([[s, e, pp] for s, e, pp, a in bp[os.path.basename(p)]], float).reshape(-1, 3)
         accs["dettato_onset"].add(ref, est); accs["dettato_onset_offset"].add(ref, est, offset_ratio=0.2)
         accs["basicpitch_onset"].add(ref, b); accs["basicpitch_onset_offset"].add(ref, b, offset_ratio=0.2)
-    res["guitarset"] = {"licence": str(lic), "takes": len(takes), "audio_minutes": round(secs / 60, 1), "dettato_torch_wall_s": round(tw, 1),
+    if takes:
+      res["guitarset"] = {"licence": str(lic), "takes": len(takes), "audio_minutes": round(secs / 60, 1), "dettato_torch_wall_s": round(tw, 1),
                         "metric": "mir_eval note match, onset within 50 ms, pitch within 50 cents; _offset adds offset within max(50 ms, 20% of the note); all six strings' notes (JAMS note_midi) against mono mic audio",
                         **{k: v.summary() for k, v in accs.items()}}
-    save("dettato-quality.json", res)
+    if takes:
+        save("dettato-quality-guitarset.json", res)
 
     # ---- MAESTRO excerpts and Groove drums via the project's own fetcher ----
     root = os.environ["R3M_REPO"]
     gm = os.path.join(WORK, "gmd"); ms = os.path.join(WORK, "maestro")
-    sh([sys.executable, "-I", os.path.join(root, "tools/convert/fetch_data.py"), "--gmd", gm, "--gmd-per-drummer", "2", "--maestro", ms, "--maestro-count", "10"], timeout=3000)
-    mfiles = sorted(glob.glob(os.path.join(ms, "*.wav")))
-    bpm = midi_notes_basic_pitch(mfiles, os.path.join(WORK, "bp-ms.json"))
+    sh([sys.executable, "-I", os.path.join(root, "tools/convert/fetch_data.py"), "--gmd", gm, "--gmd-per-drummer", "2", "--maestro", ms, "--maestro-count", os.environ.get("R3M_MAESTRO_N", "10")], timeout=3000)
+    mfiles = sorted(glob.glob(os.path.join(ms, "*.wav"))) if "maestro" in parts else []
+    bpm = midi_notes_basic_pitch(mfiles, os.path.join(WORK, "bp-ms.json")) if mfiles else {}
     ma = {k: Acc() for k in ("dettato_onset", "basicpitch_onset")}
     secs = 0.0
     for p in mfiles:
@@ -158,11 +162,13 @@ def quality():
         est = dettato_notes(p)
         b = np.array([[s, e, pp] for s, e, pp, a in bpm[os.path.basename(p)]], float).reshape(-1, 3)
         ma["dettato_onset"].add(ref, est, pitch_cents=50.0); ma["basicpitch_onset"].add(ref, b, pitch_cents=50.0)
-    res["maestro"] = {"licence": "CC BY-NC-SA 4.0 (evaluation only, nothing kept; the project's convert job uses the same excerpts)", "excerpts": len(mfiles), "audio_minutes": round(secs / 60, 1),
+    if mfiles:
+      res["maestro"] = {"licence": "CC BY-NC-SA 4.0 (evaluation only, nothing kept; the project's convert job uses the same excerpts)", "excerpts": len(mfiles), "audio_minutes": round(secs / 60, 1),
                       "metric": "onset within 50 ms, same pitch (50 cents), as docs/specs/pitch.md section 9.6", **{k: v.summary() for k, v in ma.items()}}
-    save("dettato-quality.json", res)
+    if mfiles:
+        save("dettato-quality-maestro.json", res)
 
-    gfiles = sorted(glob.glob(os.path.join(gm, "*.wav")))
+    gfiles = sorted(glob.glob(os.path.join(gm, "*.wav"))) if "drums" in parts else []
     classes = ["kick", "snare", "closed hat", "open hat", "tom", "cymbal"]
     cnt = {c: [0, 0, 0] for c in classes}; allc = [0, 0, 0]; ons = [0, 0, 0]
     secs = 0.0; tw = 0.0; routers = []
@@ -182,10 +188,11 @@ def quality():
         tp, ne, nr = c
         p = tp / ne if ne else 0.0; r = tp / nr if nr else 0.0
         return {"precision": round(p, 4), "recall": round(r, 4), "F": round(2 * p * r / (p + r), 4) if p + r else 0.0, "ref": nr, "found": ne}
-    res["gmd_drums"] = {"licence": "Groove MIDI Dataset v1.0.0, CC BY 4.0", "recordings": len(gfiles), "audio_minutes": round(secs / 60, 1), "dettato_drums_wall_s": round(tw, 1), "routed": routers,
+    if gfiles:
+      res["gmd_drums"] = {"licence": "Groove MIDI Dataset v1.0.0, CC BY 4.0", "recordings": len(gfiles), "audio_minutes": round(secs / 60, 1), "dettato_drums_wall_s": round(tw, 1), "routed": routers,
                         "metric": "onset within 50 ms on the same class (kick 36; snare 37/38/40; closed hat 22/42/44; open hat 26/46; toms; cymbals; as tools/ConvertEval), reference hits of velocity 20 and up",
                         "per_class": {c: prf(cnt[c]) for c in classes}, "all_classes": prf(allc), "onsets_only": prf(ons)}
-    save("dettato-quality.json", res)
+      save("dettato-quality-drums.json", res)
 
 
 if __name__ == "__main__":
@@ -193,4 +200,4 @@ if __name__ == "__main__":
         eng = sys.argv[sys.argv.index("--engine") + 1] if "--engine" in sys.argv else "onnx"
         speed(threads_arg(sys.argv), eng)
     else:
-        quality()
+        quality(sys.argv[sys.argv.index("--part") + 1].split(",") if "--part" in sys.argv else ["guitarset", "maestro", "drums"])

@@ -52,7 +52,7 @@ for M in ${MODELS//,/ }; do
       D=$(cat "$R3M_OUT/set-$SET.txt")
       step ours-$SET dotnet run -c Release --no-build --project "$ROOT/tools/PitchEval" -- --mdb "$D" --out "$R3M_OUT/pitcheval-$SET.md" --csv "$R3M_OUT/pitcheval-$SET.csv"
     done ;;
-  dettato)
+  dettato|dettq)
     PY=$(venv dettato)
     step pip-torch "$PY" -m pip install -q torch $TORCH_CPU
     step pip "$PY" -m pip install -q numpy scipy soundfile soxr pretty_midi huggingface_hub safetensors onnxruntime mir_eval remotezip requests librosa resampy typing_extensions mido
@@ -61,9 +61,12 @@ for M in ${MODELS//,/ }; do
     step clone-bp git clone -q https://github.com/spotify/basic-pitch "$R3M_WORK/basic-pitch"; heads basic-pitch "$R3M_WORK/basic-pitch"
     export R3M_BASICPITCH="$R3M_WORK/basic-pitch"; cmp "$R3M_BASICPITCH/basic_pitch/saved_models/icassp_2022/nmp.onnx" "$ROOT/3rdParty/basic-pitch/nmp.onnx" && echo "nmp.onnx identical to the app's"
     step pip-versions "$PY" -m pip freeze
-    for T in 1 $NT; do step speed-onnx-$T "$PY" m_dettato.py speed --engine onnx --threads $T; done
-    for T in 1 $NT; do step speed-torch-$T "$PY" m_dettato.py speed --engine torch --threads $T; done
-    [ "$OS" = linux ] && step quality "$PY" m_dettato.py quality ;;
+    if [ "$M" = dettq ]; then
+      step quality "$PY" m_dettato.py quality --part "${R3M_PART:-maestro,drums}"
+    else
+      for T in 1 $NT; do step speed-onnx-$T "$PY" m_dettato.py speed --engine onnx --threads $T; done
+      for T in 1 $NT; do step speed-torch-$T "$PY" m_dettato.py speed --engine torch --threads $T; done
+    fi ;;
   beat)
     PY=$(venv beat)
     step pip-torch "$PY" -m pip install -q torch==2.11.0 torchaudio==2.11.0 $TORCH_CPU
