@@ -204,4 +204,55 @@ namespace NeoBuzz.VoiceToMidi
             new ParamDef(P.Attack, "Attack", "Record at attack", 0, 1, 1, MapKind.Switch, group: "Recording", description: "An armed track that records from this machine places each note at its attack, not at the moment it was sent; the sound you hear and what the target plays are unchanged", how: "Switches recording at the attack on or off.", sound: "On, a recorded take lines up with the playing even when the note was sent a few tens of milliseconds after the attack; off records each note when it was sent."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                case P.LvlCC: return "Controller";
+                case P.LvlMin: return "Min";
+                case P.LvlMax: return "Max";
+                case P.LvlCh: return "Channel";
+                case P.AaCC: return "Controller";
+                case P.AaMin: return "Min";
+                case P.AaMax: return "Max";
+                case P.AaCh: return "Channel";
+                case P.OoCC: return "Controller";
+                case P.OoMin: return "Min";
+                case P.OoMax: return "Max";
+                case P.OoCh: return "Channel";
+                case P.EeCC: return "Controller";
+                case P.EeMin: return "Min";
+                case P.EeMax: return "Max";
+                case P.EeCh: return "Channel";
+                default: return null;
+            }
+        }
+    }
 }
