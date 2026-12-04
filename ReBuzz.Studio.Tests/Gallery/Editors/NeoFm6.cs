@@ -45,7 +45,7 @@ namespace ReBuzz.Studio.Tests
             P5aShot(demo, made, "830-editor-neo-fm6-operator-4", "Neo FM6", (w, m) =>
             {
                 var tiles = EditorPart(w, "InteractiveGraph", "Operator overview");
-                ClickIn(w, tiles, 3 * 196 + 98, 32);
+                ClickIn(w, tiles, 3.5 * tiles.Bounds.Width / 6, 32);   // UX27: the tiles share the row's width
             }, "Neo FM6's editor with operator 4 open (P5a): the six operators as tiles (role in the algorithm, frequency, level now), one open below.", "Double-click Neo FM6, then a tile (or the digits 1 to 6).");
         }
     }

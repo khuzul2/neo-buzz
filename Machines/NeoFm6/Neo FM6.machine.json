@@ -372,8 +372,8 @@
    "kind": "percent",
    "unit": "%",
    "description": "Stereo spread of unison voices",
-   "how": "Sets how widely the unison voices are spread across the stereo field, from 0 to 100 %.",
-   "sound": "More spread makes the note wider, and zero keeps it centred."
+   "how": "Sets how widely the unison voices are spread across the stereo field, from 0 to 100%.",
+   "sound": "More spread makes the note wider, and zero keeps it centered."
   },
   {
    "index": 24,
@@ -528,7 +528,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Output level",
-   "how": "Sets the output level of the synth, from -40 to +6 dB, or off.",
+   "how": "Sets the output level of the synth, from −40 to +6 dB, or off.",
    "sound": "Use it to place the instrument in the mix without changing its tone."
   },
   {
@@ -604,8 +604,8 @@
    "kind": "int",
    "a": 0.0,
    "description": "Ratio +0 … +99% (Fixed: ×1 … ×9.77)",
-   "how": "Adds a fine amount to the frequency ratio of operator 1, from 0 to 99 %.",
-   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."
+   "how": "Adds a fine amount to the frequency ratio of operator 1, from 0 to 99%.",
+   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."
   },
   {
    "index": 39,
@@ -948,8 +948,8 @@
    "kind": "int",
    "a": 0.0,
    "description": "Ratio +0 … +99% (Fixed: ×1 … ×9.77)",
-   "how": "Adds a fine amount to the frequency ratio of operator 2, from 0 to 99 %.",
-   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."
+   "how": "Adds a fine amount to the frequency ratio of operator 2, from 0 to 99%.",
+   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."
   },
   {
    "index": 62,
@@ -1292,8 +1292,8 @@
    "kind": "int",
    "a": 0.0,
    "description": "Ratio +0 … +99% (Fixed: ×1 … ×9.77)",
-   "how": "Adds a fine amount to the frequency ratio of operator 3, from 0 to 99 %.",
-   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."
+   "how": "Adds a fine amount to the frequency ratio of operator 3, from 0 to 99%.",
+   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."
   },
   {
    "index": 85,
@@ -1636,8 +1636,8 @@
    "kind": "int",
    "a": 0.0,
    "description": "Ratio +0 … +99% (Fixed: ×1 … ×9.77)",
-   "how": "Adds a fine amount to the frequency ratio of operator 4, from 0 to 99 %.",
-   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."
+   "how": "Adds a fine amount to the frequency ratio of operator 4, from 0 to 99%.",
+   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."
   },
   {
    "index": 108,
@@ -1980,8 +1980,8 @@
    "kind": "int",
    "a": 0.0,
    "description": "Ratio +0 … +99% (Fixed: ×1 … ×9.77)",
-   "how": "Adds a fine amount to the frequency ratio of operator 5, from 0 to 99 %.",
-   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."
+   "how": "Adds a fine amount to the frequency ratio of operator 5, from 0 to 99%.",
+   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."
   },
   {
    "index": 131,
@@ -2324,8 +2324,8 @@
    "kind": "int",
    "a": 0.0,
    "description": "Ratio +0 … +99% (Fixed: ×1 … ×9.77)",
-   "how": "Adds a fine amount to the frequency ratio of operator 6, from 0 to 99 %.",
-   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."
+   "how": "Adds a fine amount to the frequency ratio of operator 6, from 0 to 99%.",
+   "sound": "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."
   },
   {
    "index": 154,
