@@ -95,10 +95,14 @@ namespace NeoBuzz.AutoWarpEval
                 if (clicky.Contains(c.Name)) return false;
                 // Each version at its own tempo, the one it found, with no fold: the music plays at its natural speed and the level shows only as the click's rate and the bar length.
                 double tT = RenderTempo(c.Today, c.Song), tH = RenderTempo(c.Hyb, c.Song);
-                var (yT, cT) = Pack5.Render(c.W, c.Rate, Markers(c.W, c.Rate, c.Today, tT), tT, warp);
-                var (yH, cH) = Pack5.Render(c.W, c.Rate, Markers(c.W, c.Rate, c.Hyb, tH), tH, warp);
+                // Both over the same source span: from the later of the two first bar lines to the end of the excerpt. Each keeps its own tempo; a click may start mid-bar in one of them.
+                var mT = Markers(c.W, c.Rate, c.Today, tT); var mH = Markers(c.W, c.Rate, c.Hyb, tH);
+                double from = Math.Max(FirstBar(mT), FirstBar(mH));
+                var (yT, cT) = Pack5.Render(c.W, c.Rate, From(mT, from), tT, warp);
+                var (yH, cH) = Pack5.Render(c.W, c.Rate, From(mH, from), tH, warp);
                 int kt = Pack5.Clicks(yT, c.Rate), kh = Pack5.Clicks(yH, c.Rate);
-                if (Math.Abs(yT.Length / (double)yH.Length - 1) > 0.05) { clicky.Add(c.Name); log.Add($"set aside, the two renders differ in length by more than 5% ({yT.Length / (double)c.Rate:0.00} s against {yH.Length / (double)c.Rate:0.00} s): {c.Name} ({c.Set})"); return false; }
+                // A check, not a filter: a pair whose two lengths differ by more than 5% is reported (the pack's log and KEY), not set aside.
+                if (Math.Abs(yT.Length / (double)yH.Length - 1) > 0.05) log.Add($"LENGTH CHECK FAILED (not set aside): {c.Name} ({c.Set}), {yT.Length / (double)c.Rate:0.00} s against {yH.Length / (double)c.Rate:0.00} s");
                 if (kh > kt) { clicky.Add(c.Name); log.Add($"set aside, clicks (today {kt}, hybrid {kh}): {c.Name} ({c.Set})"); return false; }
                 done[c] = (cT, cH, kt, kh, tT, tH);
                 return true;
@@ -124,6 +128,25 @@ namespace NeoBuzz.AutoWarpEval
             File.WriteAllLines(Path.Combine(outDir, "pack-log.txt"), log);
             Console.WriteLine(string.Join("\n", log));
             return 0;
+        }
+
+        /// <summary>The sample of the first marker at or after beat 0 (where Pack5.Render starts).</summary>
+        static double FirstBar(List<(double Sample, double Beat)> m)
+        {
+            int i = m.FindIndex(x => x.Beat >= -0.01);
+            return m[i < 0 || i + 1 >= m.Count ? 0 : i].Sample;
+        }
+
+        /// <summary>The markers from a source sample on: one at that sample (its beat on the map) and the markers after it.</summary>
+        static List<(double Sample, double Beat)> From(List<(double Sample, double Beat)> m, double sample)
+        {
+            int i = 0;
+            while (i + 2 < m.Count && m[i + 1].Sample <= sample) i++;
+            var a = m[i]; var b = m[i + 1];
+            double beat = a.Beat + (sample - a.Sample) * (b.Beat - a.Beat) / (b.Sample - a.Sample);
+            var r = new List<(double Sample, double Beat)> { (sample, beat) };
+            foreach (var x in m) if (x.Sample > sample + 1e-6) r.Add(x);
+            return r;
         }
 
         /// <summary>The tempo a version is rendered at: the one it found (AW4d: no fold to 80..160, so a version at the annotated level is not stretched against one at another).</summary>

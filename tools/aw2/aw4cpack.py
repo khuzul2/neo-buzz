@@ -54,6 +54,7 @@ def main():
     order = list(clips); rng.shuffle(order)
     hyb_in_a = set(rng.sample(range(len(order)), len(order) // 2))
     os.makedirs(a.out, exist_ok=True)
+    failed = []
     rows, loud = [], ["item\tLUFS A before\tLUFS B before\tgain applied to B (dB)\tcommon gain (dB)\tLUFS A after\tLUFS B after\tdifference (LU)\tpeak A (dBFS)\tpeak B (dBFS)\tlength A (s)\tlength B (s)\tlength ratio"]
     for i, clip in enumerate(order, 1):
         src = {k: glob.glob(os.path.join(a.render, f"*-{clip}--{k}.wav"))[0] for k in ("hyb", "today")}
@@ -72,7 +73,9 @@ def main():
         fa, fb = lufs(ra), lufs(rb)
         assert abs(fa - fb) < 0.1, f"item {i}: {fa:.3f} against {fb:.3f} LU"
         loud.append(f"{i:02d}\t{la:.2f}\t{lb:.2f}\t{la - lb:+.2f}\t{20 * np.log10(common):+.2f}\t{fa:.2f}\t{fb:.2f}\t{abs(fa - fb):.3f}\t{20 * np.log10(np.abs(ra).max()):.2f}\t{20 * np.log10(np.abs(rb).max()):.2f}\t{len(ra) / 48000:.2f}\t{len(rb) / 48000:.2f}\t{len(ra) / len(rb):.3f}")
-        assert abs(len(ra) / len(rb) - 1) <= 0.05, f"item {i}: the two lengths differ by more than 5%"
+        if abs(len(ra) / len(rb) - 1) > 0.05:
+            print(f"LENGTH CHECK FAILED, item {i} ({clip}): {len(ra) / 48000:.2f} s against {len(rb) / 48000:.2f} s")
+            failed.append(f"{i:02d} {clip}")
         m = info[clip]
         rows.append((i, f"A={'the hybrid (network bar lines)' if first == 'hyb' else 'today' + chr(39) + 's auto-warp'}", clip, m))
     assert sum("hybrid" in r[1] for r in rows) == len(rows) // 2
@@ -80,6 +83,7 @@ def main():
         fh.write("NN\tslot A\tclip\tset\trender tempo today / hybrid (BPM)\tlength today / hybrid (s)\ttoday's bar 1 (beat)\thybrid's bar 1 (beat)\tmetrical level (hybrid vs today: +1 double, -1 half, 0 same)\ttoday's level right\thybrid's level right\tvote strength\ttoday's bar 1 right\thybrid's bar 1 right\tclicks today\tclicks hybrid\n")
         for i, who, clip, m in rows:
             fh.write(f"{i:02d}\t{who}\t{clip}\t{m['set']}\t{m['render_today']} / {m['render_hyb']}\t{m['secs_today']} / {m['secs_hyb']}\t{m['today_phase']}\t{m['hyb_phase']}\t{m['oct_kind']}\t{m['today_level_right']}\t{m['hyb_level_right']}\t{m['strength']}\t{m['today_right']}\t{m['hyb_right']}\t{m['clicks_today']}\t{m['clicks_hyb']}\n")
+        fh.write("\nLength check (5%): " + ("passed on every pair" if not failed else "FAILED on " + ", ".join(failed)) + "\n")
         fh.write(f"\nbar 1 right: the first annotated downbeat of the excerpt (from 1 s on) has a bar line of the grid within 70 ms.\nSeed {a.seed}; the hybrid is in slot A in {len(rows) // 2} of {len(rows)} items.\n")
     with open(os.path.join(a.out, "SOURCES.txt"), "w") as fh:
         fh.write("Each item is a 15 s excerpt of a recording of a CC BY or CC0 dataset, starting 10 s into it (or a quarter of it).\n\n")
