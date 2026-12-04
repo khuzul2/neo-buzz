@@ -67,7 +67,7 @@ namespace NeoBuzz.Patch
         Refusal ActiveRefusal()
         {
             var rf = model.LastRefusal;
-            if (rf == null) return null;
+            if (rf == null || rf.At == dismissedRefusalAt) return null;
             return clock() - rf.At <= RefusalMs ? rf : null;
         }
 
@@ -90,22 +90,56 @@ namespace NeoBuzz.Patch
             cv.Text("Add a basic voice", s.X + s.Width / 2, s.Y + 7, Tokens.FontBody, Palette.Text, true, NeoAlign.Center);
         }
 
+        long dismissedRefusalAt = -1, dismissedNoticeAt = -1;
+        int bannerSource;
+        NeoRect bannerClose;
+
+        /// <summary>The banner's ✕ (empty while no banner with a close button is up), for tests and clicks.</summary>
+        public NeoRect BannerClose => bannerClose;
+
+        /// <summary>
+        /// UX37 (B-058): the loop refusal in two short sentences ("That wire would make a loop (Osc 2 → VCA 4 → Osc 2). Add a Feedback node to loop."); the model's own
+        /// message (a patch that must also be read in the agent API and the log) keeps its longer words.
+        /// </summary>
+        public static string ShortBanner(string message)
+        {
+            const string head = "That wire would make a loop (";
+            if (message == null || !message.StartsWith(head, StringComparison.Ordinal)) return message;
+            int end = message.IndexOf(")", head.Length, StringComparison.Ordinal);
+            if (end < 0) return message;
+            return head + message.Substring(head.Length, end - head.Length).Replace(" to ", " → ") + "). Add a Feedback node to loop.";
+        }
+
         void DrawBanner(INeoCanvas cv, Refusal refusal)
         {
             string text = null;
             NeoColor col = Tokens.Error;
-            if (drag == Drag.Wire && !string.IsNullOrEmpty(HoverVerdict)) text = HoverVerdict;
-            else if (refusal != null) text = refusal.Message;
-            else if (model.Notice != null && clock() - model.NoticeAt < 5000) { text = model.Notice; col = Tokens.Warning; }
+            bannerClose = default;
+            bannerSource = 0;
+            if (drag == Drag.Wire && !string.IsNullOrEmpty(HoverVerdict)) text = ShortBanner(HoverVerdict);
+            else if (refusal != null) { text = ShortBanner(refusal.Message); bannerSource = 1; }
+            else if (model.Notice != null && model.NoticeAt != dismissedNoticeAt && clock() - model.NoticeAt < 5000) { text = model.Notice; col = Tokens.Warning; bannerSource = 2; }
             if (text == null) return;
             var c = CanvasRect;
             double wi = Math.Min(c.Width - 32, 620);
-            var lines = Wrap(cv, text, 12, wi - 28).Take(3).ToList();
+            bool closable = bannerSource != 0;
+            // At most two lines (B-058), with room at the right for the ✕.
+            var lines = Wrap(cv, text, 12, wi - (closable ? 58 : 28)).Take(2).ToList();
             double hh = 16 + lines.Count * 16;
             var box = new NeoRect(c.X + (c.Width - wi) / 2, c.Y + 12, wi, hh);
             cv.Rect(box, Tokens.SurfacePanel, new NeoStroke(col, 1.5), 8);
             cv.Rect(new NeoRect(box.X + 10, box.Y + 8, 3, hh - 16), col, NeoStroke.None, 1.5);
             for (int i = 0; i < lines.Count; i++) cv.Text(lines[i], box.X + 22, box.Y + 8 + i * 16, 12, Palette.Text);
+            if (closable)
+            {
+                bannerClose = new NeoRect(box.Right - 30, box.Y + 6, 24, 24);
+                bool hot = pointerX >= 0 && bannerClose.Contains(pointerX, pointerY);
+                if (hot) cv.Rect(bannerClose, Tokens.SurfaceControl, NeoStroke.None, 4);
+                var st = new NeoStroke(hot ? Palette.Text : Palette.DimText, 1.6);
+                double cx = bannerClose.X + 12, cy = bannerClose.Y + 12;
+                cv.Line(cx - 4, cy - 4, cx + 4, cy + 4, st);
+                cv.Line(cx - 4, cy + 4, cx + 4, cy - 4, st);
+            }
         }
 
         void DrawNode(INeoCanvas cv, Node n, bool inLoop)

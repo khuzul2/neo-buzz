@@ -342,6 +342,14 @@ namespace NeoBuzz.Patch
             pointerX = x; pointerY = y;
             downX = x; downY = y; dragX = x; dragY = y; moved = false;
             if (Menu != null) return MenuDown(x, y);
+            if (bannerClose.Width > 0 && bannerClose.Contains(x, y))
+            {
+                // The ✕ puts the banner away (UX37, B-058).
+                if (bannerSource == 1 && model.LastRefusal != null) dismissedRefusalAt = model.LastRefusal.At;
+                else if (bannerSource == 2) dismissedNoticeAt = model.NoticeAt;
+                bannerClose = default;
+                return true;
+            }
             if (ToolbarRect.Contains(x, y)) return ToolbarDown(x, y);
             if (MacroRect.Contains(x, y)) return MacroDown(x, y);
             if (PanelRect.Contains(x, y)) return PanelDown(x, y, clicks);

@@ -543,11 +543,47 @@ namespace NeoBuzz.MachineTests
             rig.Surface.Up();
             Assert.That(rig.G.Wires.Count, Is.EqualTo(1));
             var after = rig.Texts();
-            Assert.That(after, Has.Some.Contain("Filter " + f.Id + " to VCA " + v.Id + " to Filter " + f.Id), "the banner names the loop");
+            Assert.That(after, Has.Some.Contain("Filter " + f.Id + " → VCA " + v.Id + " → Filter " + f.Id), "the banner names the loop");
             Assert.That(after, Has.Some.Contain("Feedback"));
             // It goes away.
             rig.Clock += PatchSurface.RefusalMs + 1;
             Assert.That(rig.Texts(), Has.None.Contain("would make a loop"));
+        }
+
+        [Test]
+        public void TheRefusedLoopBannerIsShortAndItsCrossPutsItAway()
+        {
+            // UX37 (B-058): the banner had three lines and no close button.
+            var rig = new Rig();
+            var f = rig.Add(NodeKind.Filter, 0, 0);
+            var v = rig.Add(NodeKind.Vca, 256, 0);
+            rig.Model.Connect(f.Id, 0, v.Id, NodeInfo.VcaInAudio);
+            rig.Surface.Fit();
+            void Refuse()
+            {
+                var a = rig.Surface.PortPos(v, 0, true);
+                var b = rig.Surface.PortPos(f, NodeInfo.FilterInAudio, false);
+                rig.Surface.Down(a.X, a.Y, 1, false);
+                rig.Surface.Move(b.X, b.Y, false);
+                rig.Surface.Up();
+            }
+            Refuse();
+            string loop = "Filter " + f.Id + " → VCA " + v.Id + " → Filter " + f.Id;
+            Assert.That(PatchSurface.ShortBanner(rig.Model.LastRefusal.Message), Is.EqualTo("That wire would make a loop (" + loop + "). Add a Feedback node to loop."));
+            var texts = rig.Texts();
+            Assert.That(texts.Count(t => t.Contains("loop")), Is.LessThanOrEqualTo(2), "two lines at most: " + string.Join("|", texts.Where(t => t.Contains("loop"))));
+            var box = rig.Canvas.Of(NeoDrawKind.Rect).First(c => c.Stroke.Width == 1.5 && c.Stroke.Color.Argb == Tokens.Error.Argb && c.Bounds.Width > 400);
+            Assert.That(box.Bounds.Height, Is.LessThanOrEqualTo(16 + 2 * 16));
+            var x = rig.Surface.BannerClose;
+            Assert.That(x.Width, Is.GreaterThan(0), "a close button");
+            Assert.That(x.Right, Is.LessThanOrEqualTo(box.Bounds.Right));
+            rig.Click(x.X + x.Width / 2, x.Y + x.Height / 2);
+            Assert.That(rig.Texts(), Has.None.Contain("would make a loop"), "the cross put it away");
+            Assert.That(rig.Surface.BannerClose.Width, Is.EqualTo(0));
+            rig.Clock += 50;
+            Refuse();
+            Assert.That(rig.Texts(), Has.Some.Contain("would make a loop"), "a new refusal shows again");
+            Measure.Report("Neo Patch editor: the loop banner is two short lines with a cross");
         }
 
         [Test]
