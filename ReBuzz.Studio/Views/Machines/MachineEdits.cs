@@ -44,12 +44,19 @@ namespace ReBuzz.Studio.Views.Machines
         }
 
         /// <summary>
+        /// Machines the browser and the menus leave out (UX43): null shows every installed machine. The UI gallery sets it to keep the tests' own
+        /// machines out of its pictures; they stay installed, so a test reaches one by its DLL name.
+        /// </summary>
+        internal static Func<IInstrument, bool> HideFromBrowser { get; set; }
+
+        /// <summary>
         /// The installed machines by kind, as the machine list's Generator / Effect / Control
         /// filters show them, sorted by name. Not Master, nor clip editors.
         /// </summary>
         public static IReadOnlyList<(string Kind, IReadOnlyList<GearItem> Items)> GearByKind(ReBuzzCore core)
         {
             var usable = core.Instruments.Where(i => i.MachineDLL?.Info != null
+                                                     && !(HideFromBrowser?.Invoke(i) ?? false)
                                                      && i.MachineDLL.Info.Type != MachineType.Master
                                                      && !i.MachineDLL.Info.Flags.HasFlag(MachineInfoFlags.PATTERN_EDITOR));
             IReadOnlyList<GearItem> Of(InstrumentType t) =>

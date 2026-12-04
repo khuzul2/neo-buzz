@@ -65,7 +65,7 @@ namespace ReBuzz.Studio.Tests
                 var view = Tab<MachineView>(window, "Machines");
                 Click(window, view.PointOf(demo.Lead, window), MouseButton.Right);
                 menus.Add(view.Canvas.OpenMenu!);
-                var rename = ItemOf(view.Canvas.OpenMenu!, "Rename...");
+                var rename = ItemOf(view.Canvas.OpenMenu!, "Rename…");
                 DialogOnOpen(window, () => Click(window, Centre(rename, window)), "333-rename-machine", "Rename a machine (the studio's text prompt).", "Right-click a machine ▸ Rename….");
             });
             Try("334-session-insert-arrangement", () =>
