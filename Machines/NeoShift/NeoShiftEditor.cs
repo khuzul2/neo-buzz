@@ -23,7 +23,7 @@ namespace NeoBuzz.Shift
         static readonly string[] DbLabels = { ValueFormat.Number(0, 0), ValueFormat.Number(-30, 0), ValueFormat.Number(-60, 0), ValueFormat.Number(-90, 0) };
         static readonly double[] HzLines = { 100.0, 1000.0, 10000.0 };
         static readonly string[] HzLabels = { ValueFormat.Hz(100, 0, 0), ValueFormat.Hz(1000, 0, 0), ValueFormat.Hz(10000, 0, 0) };
-        const string InWord = "In", ShiftedWord = "Shifted", CarrierWord = "Carrier", OutWord = "Out", Dot = " · ";
+        const string InWord = "In", ShiftedWord = "Shifted", CarrierWord = "Carrier", OutWord = "Out", Dot = "·";
         // The picture's label, rebuilt only when its numbers change (the picture is drawn 30 times a second).
         static int labelMode = -1;
         static double labelValue = double.NaN;
@@ -189,7 +189,7 @@ namespace NeoBuzz.Shift
             void Word(string text, NeoColor color)
             {
                 g.Text(text, lx, ly, 9, color);
-                lx += g.MeasureText(text, 9);
+                lx += g.MeasureText(text, 9) + 4;
             }
             Word(InWord, Palette.DimText);
             Word(Dot, Palette.DimText);
