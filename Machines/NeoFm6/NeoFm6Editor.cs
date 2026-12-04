@@ -38,9 +38,9 @@ namespace NeoBuzz.Fm6
 
             // Algorithm.
             var algorithm = S("Algorithm", Layout.Column(
-                new AlgorithmView(ctx, machine, 214, 132),
+                new AlgorithmView(ctx, machine, 214, 132) { Stretch = true },
                 Layout.Row(new ParamKnob(ctx, P.Algorithm, diameter: D), new ParamKnob(ctx, P.Feedback, diameter: D),
-                           Layout.Gap(4), new ParamChoice(ctx, P.OscSync, "Key sync", 34))));
+                           Layout.Gap(4), new ParamChoice(ctx, P.OscSync, cellWidth: 34))));
 
             // Pitch envelope.
             var pegLevels = Compact(ctx, 4, P.PegL1, P.PegL2, P.PegL3, P.PegL4);
@@ -57,7 +57,7 @@ namespace NeoBuzz.Fm6
             var lfoKnobs = Compact(ctx, 2, P.LfoDelay, P.PitchSens, P.LfoPmd, P.LfoAmd);
             Real(ctx, (ParamKnob)lfoKnobs.Children[0], P.LfoDelay, LfoDelay);
             var lfo = S("LFO", Layout.Column(
-                Layout.Row(new ParamDropdown(ctx, P.LfoWave, width: 96), Layout.Gap(6), new ParamChoice(ctx, P.LfoSync, "Key sync", 34)),
+                Layout.Row(new ParamDropdown(ctx, P.LfoWave, width: 96), Layout.Gap(6), new ParamChoice(ctx, P.LfoSync, cellWidth: 34)),
                 Layout.Row(speed, Layout.Gap(4), lfoKnobs),
                 Compact(ctx, 4, P.WheelPitch, P.WheelAmp, P.AtPitch, P.AtAmp)));
 
@@ -602,8 +602,15 @@ namespace NeoBuzz.Fm6
                 return new OperatorDiagram(alg.Number, Algorithms.Layout(alg), alg.Carriers, alg.Modulators, alg.FeedbackFrom, alg.FeedbackTo);
             }
 
+            /// <summary>
+            /// UX27 (B-015): the diagram writes "Algorithm 5" over itself, and the Algorithm knob under it says it again. The kit's diagram sits on
+            /// the bottom of the rectangle it is given, so drawing it on one that starts higher than the picture moves nothing; the picture's clip
+            /// cuts the title off.
+            /// </summary>
+            const double TitleRoom = 20;
+
             static void Draw(INeoCanvas c, NeoRect r, EditorContext ctx, NeoFm6Machine machine) =>
-                Diagram(ctx.Raw(P.Algorithm) + 1).Draw(c, r, ctx.Accent, ctx.Raw(P.Feedback),
+                Diagram(ctx.Raw(P.Algorithm) + 1).Draw(c, new NeoRect(r.X, r.Y - TitleRoom, r.Width, r.Height + TitleRoom), ctx.Accent, ctx.Raw(P.Feedback),
                     op => ctx.Raw(Op(op, P.O1On)) != 0,
                     op => machine?.Engine.OpLevel(op) ?? 0);
         }
