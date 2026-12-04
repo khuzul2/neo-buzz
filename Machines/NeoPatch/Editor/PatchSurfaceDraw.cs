@@ -161,9 +161,9 @@ namespace NeoBuzz.Patch
             var info = n.Info;
             if (info.Controls.Length == 0) return "";
             var parts = new List<string>();
-            for (int i = 0; i < Math.Min(2, info.Controls.Length); i++) parts.Add(ControlScale.Format(info.Controls[i], n.Controls[i]));
-            if (n.Kind == NodeKind.Envelope) parts[1] = "R " + ControlScale.Format(info.Controls[NodeInfo.EnvR], n.Controls[NodeInfo.EnvR]);
-            if (n.Kind == NodeKind.Out) parts[1] = "pan " + ControlScale.Format(info.Controls[1], n.Controls[1]);
+            for (int i = 0; i < Math.Min(2, info.Controls.Length); i++) parts.Add(PatchValueText.Format(info.Controls[i], n.Controls[i]));
+            if (n.Kind == NodeKind.Envelope) parts[1] = "R " + PatchValueText.Format(info.Controls[NodeInfo.EnvR], n.Controls[NodeInfo.EnvR]);
+            if (n.Kind == NodeKind.Out) parts[1] = "pan " + PatchValueText.Format(info.Controls[1], n.Controls[1]);
             if (n.Kind == NodeKind.Mixer) return "4 gains";
             return string.Join("  ·  ", parts);
         }

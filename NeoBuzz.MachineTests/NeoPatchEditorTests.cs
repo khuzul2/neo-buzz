@@ -716,7 +716,7 @@ namespace NeoBuzz.MachineTests
             rig.ClickNode(f);
             var texts = rig.Texts();
             Assert.That(texts, Has.Some.EqualTo("Filter"));
-            Assert.That(texts, Has.Some.EqualTo("1.2 kHz"), "Cutoff in real units: " + string.Join("|", texts));
+            Assert.That(texts, Has.Some.EqualTo("1.20\u00A0kHz"), "Cutoff in real units: " + string.Join("|", texts));
             Assert.That(texts, Has.Some.EqualTo("Q 1.2"));
             Assert.That(texts, Has.Some.StartsWith("Touch a control to see what it does"));
             var item = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.Slider && i.Control == NodeInfo.FilterCutoff);
@@ -744,7 +744,7 @@ namespace NeoBuzz.MachineTests
             var mode = rig.Surface.PanelItems.First(i => i.Control == NodeInfo.FilterMode && i.Kind != PatchSurface.PK.Scope && i.Kind != PatchSurface.PK.MapChip);
             Assert.That(mode.Kind, Is.EqualTo(PatchSurface.PK.Dropdown));
             rig.Click(mode.Rect.X + 20, mode.Rect.Y + 6);
-            Assert.That(rig.Surface.Menu.Visible.Select(i => i.Label), Is.EqualTo(new[] { "low-pass 12", "band-pass", "high-pass", "notch", "ladder 24", "ladder 12" }));
+            Assert.That(rig.Surface.Menu.Visible.Select(i => i.Label), Is.EqualTo(new[] { "Low-Pass 12", "Band-Pass", "High-Pass", "Notch", "Ladder 24", "Ladder 12" }));
             rig.Surface.Key("Down", false, false); rig.Surface.Key("Down", false, false); rig.Surface.Key("Return", false, false);
             Assert.That(rig.G.Find(f.Id).Controls[NodeInfo.FilterMode], Is.EqualTo(2));
             // Few choices: chips.
@@ -776,7 +776,7 @@ namespace NeoBuzz.MachineTests
                         Assert.That(it.Rect.Bottom, Is.LessThanOrEqualTo(rig.Surface.PanelRect.Bottom - 124 - 34 + 12), $"{kind} control {it.Control} is above the bar");
                         rig.Surface.Move(it.Rect.X + 4, it.Rect.Y + it.Rect.Height / 2, false);
                         var texts = rig.Texts();
-                        Assert.That(texts, Has.Some.EqualTo(info.Name + " · " + info.Controls[it.Control].Name), $"{kind}.{it.Control}");
+                        Assert.That(texts, Has.Some.EqualTo(info.Name + " · " + PatchValueText.Name(info.Controls[it.Control])), $"{kind}.{it.Control}");
                         Assert.That(texts.Any(t => t.StartsWith("How ")), Is.True);
                         Assert.That(texts.Any(t => t.StartsWith("Sound ")), Is.True);
                         if (seen.Add(it.Control)) shown++;
@@ -860,7 +860,10 @@ namespace NeoBuzz.MachineTests
             rig.Surface.Key("Return", false, false);
             Assert.That(rig.Model.MappingOf(f.Id, NodeInfo.FilterCutoff).Value.Macro, Is.EqualTo(2));
             texts = rig.Texts();
-            Assert.That(texts, Has.Some.EqualTo("M3"));
+            var mapped = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.MapChip && i.Control == NodeInfo.FilterCutoff);
+            Assert.That(mapped.Rect.Width, Is.GreaterThan(30), "a mapped chip has room for the macro's number beside the icon");
+            rig.Surface.Move(mapped.Rect.X + 4, mapped.Rect.Y + 4, false);
+            Assert.That(rig.Surface.Tooltip, Does.StartWith("Moved by Macro 3"));
             Assert.That(texts, Has.Some.EqualTo("1 control"));
             Assert.That(texts.Count(t => t == "Cutoff"), Is.GreaterThanOrEqualTo(1), "the macro is labelled by its control");
             // Dragging on the macro's bar sets its value (the machine's parameter), and selects the macro: the panel lists the mapping.
@@ -893,6 +896,53 @@ namespace NeoBuzz.MachineTests
             var remove = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.MapRemove);
             rig.Click(remove.Rect.X + 4, remove.Rect.Y + 4);
             Assert.That(rig.G.Macros, Is.Empty);
+        }
+
+        [Test]
+        public void NodeControlsReadInRealUnitsAndTitleCaseAndTheTimingPickerIsTheDivision()
+        {
+            // UX37 (B-054): "Level 1.00", "Pulse 0.50", "Mix 1.00", "Feedback +0.50", "FM index 0", lower-case choices, an "M" on every row, "Time" twice on a Delay.
+            string F(NodeKind k, int c, float v) => PatchValueText.Format(NodeInfo.For(k).Controls[c], v);
+            Assert.That(F(NodeKind.Osc, NodeInfo.OscLevel, 1f), Is.EqualTo("100%"));
+            Assert.That(F(NodeKind.Osc, NodeInfo.OscPulse, 0.5f), Is.EqualTo("50%"));
+            Assert.That(F(NodeKind.Delay, NodeInfo.DelayMix, 1f), Is.EqualTo("100%"));
+            Assert.That(F(NodeKind.Delay, NodeInfo.DelayFeedback, 0.5f), Is.EqualTo("+50%"));
+            Assert.That(F(NodeKind.Delay, NodeInfo.DelayFeedback, -0.5f), Is.EqualTo("\u221250%"));
+            Assert.That(F(NodeKind.Osc, NodeInfo.OscTune, 7), Is.EqualTo("+7.0\u00A0st"));
+            Assert.That(F(NodeKind.Osc, NodeInfo.OscFine, -12), Is.EqualTo("\u221212\u00A0cents"));
+            Assert.That(F(NodeKind.Filter, NodeInfo.FilterCutoff, 440), Is.EqualTo("440\u00A0Hz"));
+            Assert.That(F(NodeKind.Filter, NodeInfo.FilterCutoff, 1200), Is.EqualTo("1.20\u00A0kHz"));
+            Assert.That(F(NodeKind.Delay, NodeInfo.DelayTime, 250), Is.EqualTo("250.00\u00A0ms"), "one precision for the whole 0.05 ms to 2 s range (ValueFormat.AutoDigits)");
+            Assert.That(F(NodeKind.Filter, NodeInfo.FilterMode, 4), Is.EqualTo("Ladder 24"));
+            Assert.That(PatchValueText.Name(NodeInfo.For(NodeKind.Osc).Controls[NodeInfo.OscFm]), Is.EqualTo("FM Index"));
+            Assert.That(PatchValueText.Name(NodeInfo.For(NodeKind.Filter).Controls[NodeInfo.FilterMod]), Is.EqualTo("Cutoff Mod"));
+            // The engine's own text (the agent API, the saved text) is untouched.
+            Assert.That(ControlScale.Format(NodeInfo.For(NodeKind.Filter).Controls[NodeInfo.FilterMode], 4), Is.EqualTo("ladder 24"));
+            // On every node of the 20-node patch: every control reads with a unit or a name, never a bare 0.00 for a level.
+            foreach (NodeKind k in Enum.GetValues(typeof(NodeKind)))
+                foreach (var c in NodeInfo.For(k).Controls)
+                {
+                    string s = PatchValueText.Format(c, c.Default);
+                    Assert.That(s, Is.Not.Empty, k + " " + c.Name);
+                    if (c.Choices == null) Assert.That(s, Does.Not.Contain("-"), k + " " + c.Name + ": the minus is U+2212");
+                    if (PatchValueText.IsPercent(c)) Assert.That(s, Does.EndWith("%"), k + " " + c.Name);
+                    if (c.Choices != null) Assert.That(s[0], Is.EqualTo(char.ToUpperInvariant(s[0])), k + " " + c.Name + ": Title Case");
+                }
+            // The panel: a Delay in Sync has a "Division" picker, not a second "Time"; the macro icon has no letter M on it.
+            var rig = new Rig();
+            var d = rig.Add(NodeKind.Delay, 0, 0);
+            rig.ClickNode(d);
+            rig.Draw();
+            var sync = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.TimeMode && i.Index == 1);
+            rig.Click(sync.Rect.X + 4, sync.Rect.Y + 4);
+            var texts = rig.Texts();
+            Assert.That(texts, Has.Some.EqualTo("Division"));
+            Assert.That(texts.SkipWhile(t => t != "Timing").Skip(1), Has.None.EqualTo("Time"), "under Timing the picker is the Division, not a second Time");
+            Assert.That(texts, Has.None.EqualTo("M"));
+            var chip = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.MapChip);
+            rig.Surface.Move(chip.Rect.X + 4, chip.Rect.Y + 4, false);
+            Assert.That(rig.Surface.Tooltip, Does.StartWith("Move this control with a macro"));
+            Measure.Report("Neo Patch editor: node controls in real units and Title Case; the macro icon; the Division picker");
         }
 
         [Test]
