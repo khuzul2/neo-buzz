@@ -46,6 +46,8 @@ namespace NeoBuzz.Amp
         AmpWaveState State(int slot);
         AmpClip Get(int slot);
         void Want(int slot);
+        /// <summary>The second wave's slot (0 = none).</summary>
+        void WantSecond(int slot);
     }
 
     internal enum AmpCabStatus
@@ -60,13 +62,28 @@ namespace NeoBuzz.Amp
         WaveMissing,
     }
 
+    /// <summary>
+    /// What a cabinet is made from. Classic: the cabinet (and, for a wave, its slot and version). Circuit: also the microphones' settings (raw
+    /// values packed into <see cref="MicA"/> and <see cref="MicB"/>); a wave as the cabinet takes no microphone. Two waves: the second's slot and
+    /// version and the blend. <see cref="Flags"/>: bit 0, the first wave is not in the song; bit 1, the second is not.
+    /// </summary>
     internal readonly struct CabKey : IEquatable<CabKey>
     {
-        public readonly int Rate, Cab, Slot, WaveVersion;
-        public CabKey(int rate, int cab, int slot, int version) { Rate = rate; Cab = cab; Slot = slot; WaveVersion = version; }
-        public bool Equals(CabKey o) => Rate == o.Rate && Cab == o.Cab && Slot == o.Slot && WaveVersion == o.WaveVersion;
+        public readonly int Rate, Cab, Slot, WaveVersion, Engine, Slot2, WaveVersion2, Blend, Flags;
+        public readonly long MicA, MicB;
+        /// <summary>AMP2d: the speaker parameters (<see cref="AmpCircuit.SpeakerSetting.Pack"/> with bit 50 set), 0 for the cabinet's own.</summary>
+        public readonly long Spk;
+
+        public CabKey(int rate, int cab, int slot, int version, int engine = 0, int slot2 = 0, int version2 = 0, int blend = 0, int flags = 0, long micA = 0, long micB = 0, long spk = 0)
+        {
+            Rate = rate; Cab = cab; Slot = slot; WaveVersion = version; Engine = engine; Slot2 = slot2; WaveVersion2 = version2; Blend = blend; Flags = flags;
+            MicA = micA; MicB = micB; Spk = spk;
+        }
+
+        public bool Equals(CabKey o) => Rate == o.Rate && Cab == o.Cab && Slot == o.Slot && WaveVersion == o.WaveVersion && Engine == o.Engine && Slot2 == o.Slot2
+            && WaveVersion2 == o.WaveVersion2 && Blend == o.Blend && Flags == o.Flags && MicA == o.MicA && MicB == o.MicB && Spk == o.Spk;
         public override bool Equals(object o) => o is CabKey k && Equals(k);
-        public override int GetHashCode() => HashCode.Combine(Rate, Cab, Slot, WaveVersion);
+        public override int GetHashCode() => HashCode.Combine(HashCode.Combine(Rate, Cab, Slot, WaveVersion, Engine, Slot2, WaveVersion2, Blend), Flags, MicA, MicB, Spk);
     }
 
     /// <summary>A cabinet's convolver and what describes it.</summary>
@@ -112,6 +129,10 @@ namespace NeoBuzz.Amp
 
         // ---- the amp cores
         readonly AmpCore[] cores = { new AmpCore(), new AmpCore() };
+        // AMP2b: each slot is a Classic core or a Circuit core (the engine switch); both are made once, none on the audio thread.
+        readonly IAmpCore[] circ;
+        readonly int[] kind = new int[2];
+        IAmpCore Core(int slot) => kind[slot] == 1 ? circ[slot] : cores[slot];
         readonly DelayLineF[] pads = { new DelayLineF(FastOversampler.MaxLatency + 2), new DelayLineF(FastOversampler.MaxLatency + 2) };
         readonly float[] coreOut = new float[MaxBlock], coreOld = new float[MaxBlock];
         readonly float[] gainArr = new float[MaxBlock], powerArr = new float[MaxBlock];
@@ -127,11 +148,15 @@ namespace NeoBuzz.Amp
         CabBuilt incoming;
         volatile CabBuilt currentPublished;
         CabBuilt cabCur, cabOld;
+
+        /// <summary>The cabinet that plays now (tests: which model it was made by and how long it is).</summary>
+        internal CabBuilt Cabinet => cabCur;
         bool directCur = true;       // the cabinet playing is "Off"
         int cabFade;
         bool cabStale;
         readonly float[] wetL = new float[MaxBlock], wetR = new float[MaxBlock], oldL = new float[MaxBlock], oldR = new float[MaxBlock];
         volatile AmpCabStatus status;
+        volatile int missingWaves;   // bit 0: the first wave is not in the song, bit 1: the second is not
 
         // ---- mic, cuts, output
         Biquad micShelf, micLow, lowCut, highCut;
@@ -139,6 +164,7 @@ namespace NeoBuzz.Amp
         bool shelvesStarted;
         double micApplied = double.NaN, lowApplied = double.NaN, highApplied = double.NaN;
         bool lowOn, highOn;
+        float shelfW = 1f, shelfStep;   // the weight of the Classic mic shelf: 1 on Classic, 0 on Circuit (its microphones are in the cabinet), crossfaded between
         SmoothRamp outGain;
         bool outStarted;
         float muteGain = 1f;
@@ -147,11 +173,16 @@ namespace NeoBuzz.Amp
         // ---- tuner
         AmpTuner tuner;
 
-        public AmpEngine(ParamValues values, IAmpWaves waves = null)
+        public AmpEngine(ParamValues values, IAmpWaves waves = null) : this(values, waves, null) { }
+
+        /// <summary>Tests: the Circuit cores come from <paramref name="circuitCore"/> (the null test renders the wave-80 solvers beside the product's).</summary>
+        internal AmpEngine(ParamValues values, IAmpWaves waves, Func<IAmpCore> circuitCore)
         {
+            circ = circuitCore == null ? new IAmpCore[] { new CircuitCore(), new CircuitCore() } : new[] { circuitCore(), circuitCore() };
             this.values = values;
             this.waves = waves;
             AmpBuilder.Register(this);
+            TubeTables.Ensure();
             fx = new FxStage(values, P.Amount, P.Mix, AmountRules, maxLatency: Latency, maxBlock: MaxBlock);
             eff = fx.Effective;
             SetSampleRate(48000);
@@ -175,6 +206,7 @@ namespace NeoBuzz.Amp
             InMeter.SetSampleRate(sr);
             OutMeter.SetSampleRate(sr);
             fadeLength = Math.Max(1, (int)Math.Round(FadeSeconds * rate));
+            shelfStep = 1f / fadeLength;
             trim.Setup(0.02, sr); gainRamp.Setup(0.02, sr); powerRamps[0].Setup(0.02, sr); powerRamps[1].Setup(0.02, sr); outGain.Setup(0.02, sr);
             gateAtt = 1.0 - PortableMath.Exp(-1.0 / (0.002 * rate));
             envFall = PortableMath.Exp(-1.0 / (0.02 * rate));
@@ -196,6 +228,7 @@ namespace NeoBuzz.Amp
             fade = 0;
             coresConfigured = false;
             cabStale = true;
+            shelfW = 1f;
             micShelf.Reset(); micLow.Reset(); lowCut.Reset(); highCut.Reset();
             micApplied = lowApplied = highApplied = double.NaN;
             muteGain = values.On(P.Tuner) ? 0f : 1f;
@@ -210,6 +243,9 @@ namespace NeoBuzz.Amp
 
         public AmpCabStatus Status => status;
 
+        /// <summary>Which waves the cabinet asks for are not in the song: bit 0 the first, bit 1 the second (the editor says which).</summary>
+        public int MissingWaves => missingWaves;
+
         /// <summary>The tuner's reading (any thread, no lock).</summary>
         public TunerReading Tuner => tuner.Read();
 
@@ -220,7 +256,8 @@ namespace NeoBuzz.Amp
             {
                 int s = Volatile.Read(ref cabState);
                 if (s == 1 || s == 2 || s == 4) return true;
-                return waves != null && values[P.Cabinet] == AmpCabs.WaveCab && waves.State(values[P.CabWave] + 1) == AmpWaveState.Loading;
+                if (waves == null || values[P.Cabinet] != AmpCabs.WaveCab) return false;
+                return waves.State(values[P.CabWave] + 1) == AmpWaveState.Loading || (values[P.Wave2] > 0 && waves.State(values[P.Wave2]) == AmpWaveState.Loading);
             }
         }
 
@@ -254,12 +291,14 @@ namespace NeoBuzz.Amp
         void Ask(int[] v)
         {
             int cab = v[P.Cabinet];
-            int slot = 0, version = 0;
+            int engine = v[P.CabModel] == 1 && cab != AmpCabs.Off ? 1 : 0;   // AMP2d: the cabinet model (Designed or Physical); Engine is only read when a state loads
+            int slot = 0, version = 0, slot2 = 0, version2 = 0, blend = 0, flags = 0;
             bool fell = false;
             if (cab == AmpCabs.WaveCab)
             {
                 slot = v[P.CabWave] + 1;
-                if (waves != null) waves.Want(slot);
+                slot2 = v[P.Wave2];
+                if (waves != null) { waves.Want(slot); waves.WantSecond(slot2); }
                 var st = waves == null ? AmpWaveState.Missing : waves.State(slot);
                 if (st == AmpWaveState.Ready)
                 {
@@ -267,20 +306,48 @@ namespace NeoBuzz.Amp
                     if (clip != null) version = clip.Version;
                     else st = AmpWaveState.Loading;
                 }
-                if (st == AmpWaveState.Loading)
+                var st2 = slot2 == 0 ? AmpWaveState.Ready : waves == null ? AmpWaveState.Missing : waves.State(slot2);
+                if (slot2 != 0 && st2 == AmpWaveState.Ready)
+                {
+                    var clip = waves.Get(slot2);
+                    if (clip != null) version2 = clip.Version;
+                    else st2 = AmpWaveState.Loading;
+                }
+                if (st == AmpWaveState.Loading || st2 == AmpWaveState.Loading)
                 {
                     status = AmpCabStatus.WaveLoading;
-                    return;   // keep what plays until the wave is in
+                    return;   // keep what plays until the waves are in
                 }
-                if (st == AmpWaveState.Missing)
+                if (slot2 == 0)
                 {
-                    cab = AmpCabs.Fallback;
-                    slot = 0;
-                    fell = true;
+                    if (st == AmpWaveState.Missing)
+                    {
+                        cab = AmpCabs.Fallback;
+                        slot = 0;
+                        fell = true;
+                    }
+                }
+                else
+                {
+                    blend = v[P.WaveBlend];
+                    if (st == AmpWaveState.Missing) flags |= 1;
+                    if (st2 == AmpWaveState.Missing) flags |= 2;
+                    fell = flags != 0;
                 }
             }
-            else waves?.Want(0);
-            var key = new CabKey(rate, cab, slot, version);
+            else if (waves != null) { waves.Want(0); waves.WantSecond(0); }
+            missingWaves = fell ? (flags != 0 ? flags : 1) : 0;
+            long micA = 0, micB = 0, spk = 0;
+            if (engine == 1 && cab >= AmpCabs.FirstBuiltIn && cab <= AmpCabs.LastBuiltIn)
+                spk = new AmpCircuit.SpeakerSetting(v[P.SpkSize], v[P.SpkCount], v[P.SpkBack], v[P.BoxFreq], v[P.BoxQ], v[P.BrkAmount], v[P.BrkTone]).Pack() | (1L << 50);
+            if (engine == 1 && ((cab >= AmpCabs.FirstBuiltIn && cab <= AmpCabs.LastBuiltIn) || (cab == AmpCabs.WaveCab && flags != 0)))
+            {
+                micA = v[P.MicPos] | ((long)v[P.MicDist] << 10) | ((long)v[P.MicAngle] << 20) | ((long)v[P.MicType] << 30);
+                if (v[P.Mic2] != 0)
+                    micB = 1 | ((long)v[P.Mic2Pos] << 1) | ((long)v[P.Mic2Dist] << 11) | ((long)v[P.Mic2Angle] << 21) | ((long)v[P.Mic2Type] << 31)
+                        | ((long)v[P.MicBlend] << 33) | ((long)v[P.Mic2Align] << 43);
+            }
+            var key = new CabKey(rate, cab, slot, version, engine, slot2, version2, blend, flags, micA, micB, spk);
             if (haveWanted && key.Equals(wanted))
             {
                 status = fell ? AmpCabStatus.WaveMissing : (Volatile.Read(ref cabState) == 0 && (cab == AmpCabs.Off ? directCur : cabCur != null && cabCur.Key.Equals(key)) ? AmpCabStatus.Ready : AmpCabStatus.Preparing);
@@ -325,14 +392,11 @@ namespace NeoBuzz.Amp
                 string name;
                 if (key.Cab == AmpCabs.WaveCab)
                 {
-                    var clip = waves?.Get(key.Slot);
-                    if (clip == null || clip.Left == null || clip.Left.Length < 16) throw new InvalidOperationException("no wave");
-                    ir = AmpCabs.FromWave(clip.Left, clip.Right, clip.Rate, key.Rate);
-                    name = clip.Name;
+                    ir = BuildWaves(key, out name);
                 }
                 else
                 {
-                    ir = AmpCabs.Build(key.Cab, key.Rate);
+                    ir = key.Engine == 1 ? CircuitIr(key, key.Cab) : AmpCabs.Build(key.Cab, key.Rate);
                     name = AmpCabs.Names[key.Cab];
                 }
                 var built = new CabBuilt
@@ -349,6 +413,57 @@ namespace NeoBuzz.Amp
                 Volatile.Write(ref cabState, 0);
                 haveWanted = false;
             }
+        }
+
+        static MicSetting MicOf(long packed, int shift)
+        {
+            double pos = (int)((packed >> shift) & 1023) / 1000.0;
+            double cm = Params.Table[P.MicDist].Value((int)((packed >> (shift + 10)) & 1023));
+            double angle = Params.Table[P.MicAngle].Value((int)((packed >> (shift + 20)) & 1023));
+            return new MicSetting(pos, cm / 100.0, angle, (int)((packed >> (shift + 30)) & 3));
+        }
+
+        static MicSetting Mic2Of(long b)
+        {
+            double pos = (int)((b >> 1) & 1023) / 1000.0;
+            double cm = Params.Table[P.Mic2Dist].Value((int)((b >> 11) & 1023));
+            double angle = Params.Table[P.Mic2Angle].Value((int)((b >> 21) & 1023));
+            return new MicSetting(pos, cm / 100.0, angle, (int)((b >> 31) & 3));
+        }
+
+        /// <summary>A built-in cabinet of the Circuit engine with the key's microphones.</summary>
+        static float[] CircuitIr(CabKey key, int cab)
+        {
+            var m1 = MicOf(key.MicA, 0);
+            bool two = (key.MicB & 1) != 0;
+            var m2 = two ? Mic2Of(key.MicB) : m1;
+            double blend = two ? (int)((key.MicB >> 33) & 1023) / 1000.0 : 0;
+            bool align = two && ((key.MicB >> 43) & 1) != 0;
+            if ((key.Spk & (1L << 50)) != 0 && cab == key.Cab)
+                return AmpCircuit.Build(cab, AmpCircuit.SpeakerSetting.Unpack(key.Spk), m1, two, m2, blend, align, key.Rate);
+            return AmpCircuit.Build(cab, m1, two, m2, blend, align, key.Rate);
+        }
+
+        /// <summary>The cabinet of one or two waves of the song (one that is not in the song is the closed 4x12 in its place); the name of what plays.</summary>
+        float[] BuildWaves(CabKey key, out string name)
+        {
+            float[] One(int slot, int missingBit, out string n)
+            {
+                if ((key.Flags & missingBit) != 0 || (key.Slot2 == 0 && key.Flags != 0))
+                {
+                    n = AmpCabs.Names[AmpCabs.Fallback];
+                    return key.Engine == 1 ? CircuitIr(key, AmpCabs.Fallback) : AmpCabs.Build(AmpCabs.Fallback, key.Rate);
+                }
+                var clip = waves?.Get(slot);
+                if (clip == null || clip.Left == null || clip.Left.Length < 16) throw new InvalidOperationException("no wave");
+                n = clip.Name;
+                return AmpCabs.FromWave(clip.Left, clip.Right, clip.Rate, key.Rate);
+            }
+            var a = One(key.Slot, 1, out name);
+            if (key.Slot2 == 0) return a;
+            var b = One(key.Slot2, 2, out string name2);
+            name = name + " + " + name2;
+            return AmpCabs.BlendWaves(a, b, key.Blend / 1000.0, key.Rate);
         }
 
         /// <summary>For tests (one thread): asks for the cabinet the parameters name and has it made and taken, here and now.</summary>
@@ -397,7 +512,7 @@ namespace NeoBuzz.Amp
         }
 
         /// <summary>The machine did not run for a while (the input was silent for longer than the tail): the states are cleared at the next block.</summary>
-        public void Skipped() { cabStale = true; for (int i = 0; i < 2; i++) cores[i].Reset(); }
+        public void Skipped() { cabStale = true; for (int i = 0; i < 2; i++) Core(i).Reset(); }
 
         // ---- the audio
 
@@ -415,6 +530,7 @@ namespace NeoBuzz.Amp
                 cabCur?.Convolver.Reset();
                 cabOld = null; cabFade = 0;
                 cabStale = false;
+                shelfW = cabCur != null && cabCur.Key.Engine == 1 ? 0f : 1f;
             }
 
             // Input channel and trim.
@@ -441,7 +557,7 @@ namespace NeoBuzz.Amp
             RunTone(n);
 
             // Output level.
-            float outTarget = (float)DspMath.DbToGain(eff.Value(P.Output));
+            float outTarget = (float)(DspMath.DbToGain(eff.Value(P.Output)) * mixLin);
             if (!outStarted) { outGain.Reset(outTarget); outStarted = true; } else outGain.SetTarget(outTarget);
             for (int i = 0; i < n; i++)
             {
@@ -501,20 +617,40 @@ namespace NeoBuzz.Amp
         {
             int wantVoicing = eff.Choice(P.Voicing);
             int wantFactor = 2 << eff.Choice(P.Quality);   // 2, 4, 8
+            // AMP2d: a switch per section. Shaped + Simple is the Classic core; any other mix is a Circuit core that runs the Shaped preamp and/or the Simple power
+            // stage. The Push-pull stage drives the speaker of the cabinet that plays (Off and Wave: the closed 4x12's), with the speaker parameters when the
+            // cabinet is Physical.
+            int pre = eff.Choice(P.Preamp), pow = eff.Choice(P.PowerAmp);
+            int wantKind = pre == 0 && pow == 0 ? 0 : 1;
+            int cabChoice = eff.Choice(P.Cabinet);
+            bool builtIn = cabChoice >= AmpCabs.FirstBuiltIn && cabChoice <= AmpCabs.LastBuiltIn;
+            int wantSpeaker = wantKind == 0 ? 0 : builtIn ? cabChoice : AmpCabs.Fallback;
+            var tubeNow = TubeSetting.FromValues(eff);
+            bool physical = builtIn && eff.Choice(P.CabModel) == 1;
+            double spkFc = 0, spkQ = 0, spkLe = 0;
+            if (wantKind == 1 && pow == 1)
+            {
+                if (physical) AmpCircuit.LoadOf(wantSpeaker, SpeakerOwn.FromValues(eff), out spkFc, out spkQ, out spkLe);
+                else CircuitCore.SpeakerParts(wantSpeaker, out spkFc, out spkQ, out spkLe);
+            }
+            mixLin = MixLevels.Db(wantVoicing, MixLevels.Index(pre, pow, eff.Choice(P.CabModel))) is double mdb && mdb != 0 ? DspMath.DbToGain(mdb) : 1.0;
+            var wantKey = new CoreKey(wantVoicing, wantFactor, wantKind, pre, pow, pre == 1 ? tubeNow : default, wantSpeaker);
             if (!coresConfigured)
             {
-                cores[active].Configure(wantVoicing, wantFactor, rate);
+                kind[active] = wantKind;
+                ConfigureCore(active, wantKey, tubeNow, spkFc, spkQ, spkLe);
                 powerStarted[0] = powerStarted[1] = false;
-                cores[1 - active].Reset();
+                Core(1 - active).Reset();
                 fade = 0;
                 pads[0].Reset(); pads[1].Reset();
                 coresConfigured = true;
             }
-            else if (fade == 0 && (cores[active].VoicingIndex != wantVoicing || cores[active].Factor != wantFactor))
+            else if (fade == 0 && !wantKey.Equals(keys[active]))
             {
-                // Start the other core from rest on the new voicing; the playing one fades out under it.
+                // Start the other core from rest on the new voicing (or section, or speaker); the playing one fades out under it.
                 int spare = 1 - active;
-                cores[spare].Configure(wantVoicing, wantFactor, rate);
+                kind[spare] = wantKind;
+                ConfigureCore(spare, wantKey, tubeNow, spkFc, spkQ, spkLe);
                 powerStarted[spare] = false;
                 pads[spare].Reset();
                 active = spare;
@@ -535,19 +671,21 @@ namespace NeoBuzz.Amp
             // The power drive depends on the voicing; the old core's own range is used for its output (set per core below).
             var s = new AmpSettings
             {
-                Bass = eff.F(P.Bass), Mid = eff.F(P.Mid), Treble = eff.F(P.Treble), Sag = eff.F(P.Sag), Presence = eff.F(P.Presence), Resonance = eff.F(P.Resonance),
+                Bass = eff.F(P.Bass), Mid = eff.F(P.Mid), Treble = eff.F(P.Treble), Sag = eff.F(P.Sag), Presence = eff.F(P.Presence), Resonance = eff.F(P.Resonance), Speaker = wantSpeaker,
+                TubeBias = tubeNow.Bias, TubeSupply = tubeNow.Supply, TubeCoupling = tubeNow.Coupling, TubeCut = tubeNow.Cut,
+                SpkFc = spkFc, SpkQ = spkQ, SpkLe = spkLe,
             };
             double gainNorm = Math.Clamp(gainDb / 40.0, 0, 1);
 
-            FillPower(active, powerArr, n, cores[active].Definition, master);
-            cores[active].Process(gated, coreOut, n, s, gainArr, powerArr, gainNorm);
+            FillPower(active, powerArr, n, Core(active).Definition, master);
+            Core(active).Process(gated, coreOut, n, s, gainArr, powerArr, gainNorm);
             Pad(active, coreOut, n);
             if (fade > 0)
             {
                 int old = 1 - active;
                 // The outgoing core, on the same input, with its own power range.
-                FillPower(old, powerArr, n, cores[old].Definition, master);
-                cores[old].Process(gated, coreOld, n, s, gainArr, powerArr, gainNorm);
+                FillPower(old, powerArr, n, Core(old).Definition, master);
+                Core(old).Process(gated, coreOld, n, s, gainArr, powerArr, gainNorm);
                 Pad(old, coreOld, n);
                 for (int i = 0; i < n; i++)
                 {
@@ -560,9 +698,40 @@ namespace NeoBuzz.Amp
             Array.Copy(coreOut, mono, n);
         }
 
+        /// <summary>What a core was made with: a change of any of it makes a new core (30 ms crossfade). The Tube preamp's continuous parameters and the speaker's values are live inside the core.</summary>
+        readonly struct CoreKey : IEquatable<CoreKey>
+        {
+            readonly int voicing, factor, kind, pre, pow, speaker;
+            readonly TubeSetting tube;
+
+            public CoreKey(int voicing, int factor, int kind, int pre, int pow, TubeSetting tube, int speaker)
+            {
+                this.voicing = voicing; this.factor = factor; this.kind = kind; this.pre = pre; this.pow = pow; this.speaker = speaker;
+                this.tube = tube;
+            }
+
+            public bool Equals(CoreKey o) => voicing == o.voicing && factor == o.factor && kind == o.kind && pre == o.pre && pow == o.pow && speaker == o.speaker
+                && tube.SameCircuit(o.tube);
+        }
+
+        readonly CoreKey[] keys = new CoreKey[2];
+        double mixLin = 1.0;
+
+        void ConfigureCore(int slot, in CoreKey key, in TubeSetting tubeNow, double spkFc, double spkQ, double spkLe)
+        {
+            keys[slot] = key;
+            int wantVoicing = eff.Choice(P.Voicing);
+            int wantFactor = 2 << eff.Choice(P.Quality);
+            if (kind[slot] == 0) { cores[slot].Configure(wantVoicing, wantFactor, rate, 0); return; }
+            int cabChoice = eff.Choice(P.Cabinet);
+            int spk = cabChoice >= AmpCabs.FirstBuiltIn && cabChoice <= AmpCabs.LastBuiltIn ? cabChoice : AmpCabs.Fallback;
+            int pre = eff.Choice(P.Preamp), pow = eff.Choice(P.PowerAmp);
+            circ[slot].Configure(wantVoicing, wantFactor, rate, spk, new CoreSetup(pre == 0, pow == 0, tubeNow, spkFc, spkQ, spkLe));
+        }
+
         void Pad(int core, float[] x, int n)
         {
-            int pad = Latency - cores[core].Latency;
+            int pad = Latency - Core(core).Latency;
             if (pad <= 0) return;
             var pl = pads[core];
             for (int i = 0; i < n; i++)
@@ -631,6 +800,10 @@ namespace NeoBuzz.Amp
             double lowHz = lowIsOff ? 20 : eff.Value(P.LowCut);
             double highHz = highIsOff ? 20000 : eff.Value(P.HighCut);
             bool cabOn = cabCur != null || cabOld != null || cabFade > 0;
+            // AMP2a: the mic position's shelf is the Classic engine's; the Circuit engine has its microphones inside the cabinet.
+            float shelfTarget = cabCur != null && cabCur.Key.Engine == 1 ? 0f : 1f;
+            bool classicPure = shelfW == 1f && shelfTarget == 1f;
+            bool shelfIdle = shelfW == 0f && shelfTarget == 0f;
             if (!shelvesStarted) { smPos = pos; smLow = lowHz; smHigh = highHz; shelvesStarted = true; }
             for (int c0 = 0; c0 < n; c0 += 32)
             {
@@ -653,7 +826,16 @@ namespace NeoBuzz.Amp
                 for (int i = c0; i < c0 + m; i++)
                 {
                     float x = mono[i];
-                    if (cabOn) { x = micShelf.Process(x); x = micLow.Process(x); }
+                    if (classicPure) { if (cabOn) { x = micShelf.Process(x); x = micLow.Process(x); } }
+                    else if (!shelfIdle)
+                    {
+                        // Classic and Circuit meet in a fade: the Classic mic shelf is faded in or out with the cabinets.
+                        if (shelfW < shelfTarget) shelfW = Math.Min(shelfTarget, shelfW + shelfStep);
+                        else if (shelfW > shelfTarget) shelfW = Math.Max(shelfTarget, shelfW - shelfStep);
+                        float xf = x;
+                        if (cabOn) { xf = micShelf.Process(xf); xf = micLow.Process(xf); }
+                        x += shelfW * (xf - x);
+                    }
                     if (!lowIsOff) x = lowCut.Process(x);
                     if (!highIsOff) x = highCut.Process(x);
                     mono[i] = x;
@@ -662,7 +844,7 @@ namespace NeoBuzz.Amp
             micShelf.Flush(); micLow.Flush(); lowCut.Flush(); highCut.Flush();
             if (lowIsOff) lowCut.Reset();
             if (highIsOff) highCut.Reset();
-            if (!cabOn) { micShelf.Reset(); micLow.Reset(); }
+            if (!cabOn || shelfIdle) { micShelf.Reset(); micLow.Reset(); }
         }
 
         /// <summary>The first AmpCore in play (tests read its tone stack and makeup).</summary>

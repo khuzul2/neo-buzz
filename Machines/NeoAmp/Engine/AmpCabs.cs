@@ -61,6 +61,23 @@ namespace NeoBuzz.Amp
                 Peaks = new[] { 62.0, 4.5, 1.2,   310, -3.5, 1.4,   1500, 3.0, 1.6,   2700, 3.5, 2.2,   5200, -4.0, 3.0 } },
         };
 
+        /// <summary>
+        /// What the editor says under the cabinet's picture about the waves (null: nothing to say). <paramref name="missing"/> is the engine's
+        /// <c>MissingWaves</c> (bit 0 the first wave is not in the song, bit 1 the second); <paramref name="slot"/> counts from 1.
+        /// </summary>
+        public static string WaveNote(AmpCabStatus status, int missing, int slot, int slot2)
+        {
+            if (status == AmpCabStatus.WaveLoading) return "Reading the wave…";
+            if (status == AmpCabStatus.WaveMissing)
+            {
+                if ((missing & 3) == 3) return $"Waves {slot} and {slot2} are not in the song: the closed 4x12 plays in their place";
+                if ((missing & 2) != 0) return $"Wave 2 (slot {slot2}) is not in the song: the closed 4x12 plays in its place";
+                return slot2 > 0 ? $"Wave {slot} is not in the song: the closed 4x12 plays in its place" : $"Wave {slot} is not in the song: the closed 4x12 plays";
+            }
+            if (status == AmpCabStatus.Preparing) return "Preparing the cabinet…";
+            return null;
+        }
+
         /// <summary>The built-in cabinet's magnitude response (linear, not levelled) at <paramref name="hz"/>.</summary>
         public static double Magnitude(int cab, double hz)
         {
@@ -71,23 +88,23 @@ namespace NeoBuzz.Amp
             return g;
         }
 
-        static double HighPass2(double f, double f0, double q)
+        internal static double HighPass2(double f, double f0, double q)
         {
             double r = f / f0, r2 = r * r;
             double re = 1 - r2, im = r / q;   // |s² + s/Q + 1| in units of ω0 with s = jr: 1 − r² + j r/Q
             return r2 / Math.Sqrt(re * re + im * im);
         }
 
-        static double LowPass2(double f, double f0, double q)
+        internal static double LowPass2(double f, double f0, double q)
         {
             double r = f / f0, r2 = r * r;
             double re = 1 - r2, im = r / q;
             return 1.0 / Math.Sqrt(re * re + im * im);
         }
 
-        static double LowPass1(double f, double f0) => 1.0 / Math.Sqrt(1 + (f / f0) * (f / f0));
+        internal static double LowPass1(double f, double f0) => 1.0 / Math.Sqrt(1 + (f / f0) * (f / f0));
 
-        static double Peak(double f, double f0, double db, double q)
+        internal static double Peak(double f, double f0, double db, double q)
         {
             double a = PortableMath.Pow(10, db / 40);
             double r = f / f0, r2 = r * r;
@@ -97,7 +114,7 @@ namespace NeoBuzz.Amp
             return Math.Sqrt((re * re + nim * nim) / (re * re + dim * dim));
         }
 
-        static int GridSize(double rate) => rate > 100000 ? 32768 : rate > 50000 ? 16384 : 8192;
+        internal static int GridSize(double rate) => rate > 100000 ? 32768 : rate > 50000 ? 16384 : 8192;
 
         /// <summary>A built-in cabinet's impulse response at <paramref name="rate"/> (1 … 6), ≤ 50 ms, minimum phase, levelled.</summary>
         public static float[] Build(int cab, double rate)
@@ -138,6 +155,27 @@ namespace NeoBuzz.Amp
             return Finish(ir, rate, MaxWaveSeconds, fromWave: true);
         }
 
+        /// <summary>
+        /// Two levelled waves as one cabinet (AMP2a): (1 - blend) of the first and blend of the second, levelled again to the pink-spectrum gain of 1.
+        /// At 0 and at 1 it is the first or the second itself, bit for bit.
+        /// </summary>
+        public static float[] BlendWaves(float[] a, float[] b, double blend, double rate)
+        {
+            if (blend <= 0) return a;
+            if (blend >= 1) return b;
+            int len = Math.Max(a.Length, b.Length);
+            var ir = new float[len];
+            float wa = (float)(1 - blend), wb = (float)blend;
+            for (int i = 0; i < len; i++) ir[i] = wa * (i < a.Length ? a[i] : 0f) + wb * (i < b.Length ? b[i] : 0f);
+            double norm = PinkGain(ir, rate);
+            if (norm > 1e-12)
+            {
+                float g = (float)(1.0 / norm);
+                for (int i = 0; i < len; i++) ir[i] *= g;
+            }
+            return ir;
+        }
+
         static double[] MinimumPhase(double[] mag, int n)
         {
             var re = new double[n];
@@ -166,7 +204,7 @@ namespace NeoBuzz.Amp
             return fr;
         }
 
-        static float[] Finish(double[] h, double rate, double maxSeconds)
+        internal static float[] Finish(double[] h, double rate, double maxSeconds)
         {
             var f = new float[h.Length];
             for (int i = 0; i < h.Length; i++) f[i] = (float)h[i];
