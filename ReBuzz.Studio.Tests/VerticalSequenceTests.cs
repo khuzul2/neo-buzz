@@ -178,8 +178,8 @@ namespace ReBuzz.Studio.Tests
                 var menu = View.OpenMenu;
                 Assert.That(menu?.IsOpen, Is.True, "a menu opened");
                 ItemsControl level = menu!;
-                if (submenu != null) level = menu.Items.OfType<MenuItem>().Single(x => x.Header as string == submenu);
-                return level.Items.OfType<MenuItem>().Select(x => x.Header as string).ToList();
+                if (submenu != null) level = menu.Items.OfType<MenuItem>().Single(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header) == submenu);
+                return level.Items.OfType<MenuItem>().Select(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header)).ToList();
             }
 
             public string Screenshot(string name)
@@ -472,8 +472,8 @@ namespace ReBuzz.Studio.Tests
 
             // Quick Create Clips: two new clips from the cursor, down the column.
             rig.Click(rig.At(128, 1), MouseButton.Right);
-            var quick = rig.View.OpenMenu!.Items.OfType<MenuItem>().First(x => x.Header as string == "Clip").Items.OfType<MenuItem>().First(x => x.Header as string == "Quick Create Clips");
-            var two = quick.Items.OfType<MenuItem>().First(x => x.Header as string == "2");
+            var quick = rig.View.OpenMenu!.Items.OfType<MenuItem>().First(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header) == "Clip").Items.OfType<MenuItem>().First(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header) == "Quick Create Clips");
+            var two = quick.Items.OfType<MenuItem>().First(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header) == "2");
             two.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
             Settle();
             Assert.That(Events(1), Is.EqualTo("128:00 144:01"));

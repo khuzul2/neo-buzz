@@ -617,7 +617,7 @@ namespace ReBuzz.Studio.Tests
             var items = view.LastMenu.Items.OfType<MenuItem>().Select(i => i.Tag as string).ToList();
             Assert.That(items, Does.Contain("Convert to MIDI"));
             Assert.That(items.IndexOf("Slice to new MIDI track"), Is.EqualTo(items.IndexOf("Convert to MIDI") + 1), "next to Convert to MIDI");
-            Assert.That(view.LastMenu.Items.OfType<MenuItem>().Single(i => i.Tag as string == "Slice to new MIDI track").Header, Is.EqualTo("Slice to new MIDI track…"));
+            Assert.That(view.LastMenu.Items.OfType<MenuItem>().Single(i => i.Tag as string == "Slice to new MIDI track").Header, Is.EqualTo("Slice to New MIDI Track…"));
 
             // the dialog: six choices, the count of slices, the tooltip of a disabled one
             var source = layout.SliceSourceOfClip(clip, out string error);

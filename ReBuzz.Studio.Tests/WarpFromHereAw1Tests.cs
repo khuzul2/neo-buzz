@@ -78,7 +78,7 @@ namespace ReBuzz.Studio.Tests
             Open(rig, rig.SessionClip, page);
             var wave = page.Wave;
             rig.Click(rig.In(wave, 0, 0.6) + new Vector(wave.X(2.5), 0), MouseButton.Right);
-            var headers = wave.LastMenu!.Items.OfType<MenuItem>().Select(i => (string)i.Header!).ToList();
+            var headers = wave.LastMenu!.Items.OfType<MenuItem>().Select(i => (i.Tag as string ?? "")).ToList();
             int follow = headers.IndexOf("Warp from here"), straight = headers.IndexOf("Warp from here, straight");
             Assert.That(follow, Is.GreaterThanOrEqualTo(0), "Warp from here");
             Assert.That(straight, Is.EqualTo(follow + 1), "next to Warp from here, straight");
@@ -106,7 +106,7 @@ namespace ReBuzz.Studio.Tests
                 wave.ScrollTo(beat - 6);
                 Settle();
                 rig.Click(rig.In(wave, 0, 0.6) + new Vector(wave.X(beat), 0), MouseButton.Right);
-                var item = wave.LastMenu!.Items.OfType<MenuItem>().First(i => (string)i.Header! == "Warp from here");
+                var item = wave.LastMenu!.Items.OfType<MenuItem>().First(i => (i.Tag as string ?? "") == "Warp from here");
                 Assert.That(item.IsEnabled, Is.True);
                 Steps(rig, clip, () =>
                 {
@@ -143,7 +143,7 @@ namespace ReBuzz.Studio.Tests
             wave.ScrollTo(beat - 6);
             Settle();
             rig.Click(rig.In(wave, 0, 0.6) + new Vector(wave.X(beat), 0), MouseButton.Right);
-            wave.LastMenu!.Items.OfType<MenuItem>().First(i => (string)i.Header! == "Warp from here").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            wave.LastMenu!.Items.OfType<MenuItem>().First(i => (i.Tag as string ?? "") == "Warp from here").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
             wave.LastMenu.Close();
             Settle();
             var byPage = AudioOf(pageClip).Markers.OrderBy(m => m.Beat).ToList();

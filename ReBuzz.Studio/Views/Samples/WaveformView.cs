@@ -97,6 +97,9 @@ namespace ReBuzz.Studio.Views.Samples
             set { playhead = value; InvalidateVisual(); }
         }
 
+        /// <summary>The wave's color (UX55, A-102): the one the Audio page's wave draws in (<c>SessionPalette.Fader</c>, the theme's accent), not the text color: it was pure white on the dark theme.</summary>
+        internal static IBrush WaveBrush => StudioTokens.AccentBrush;
+
         public override void Render(DrawingContext context)
         {
             var b = new Rect(Bounds.Size);
@@ -122,9 +125,9 @@ namespace ReBuzz.Studio.Views.Samples
             {
                 int bin = Math.Min(lo.Length - 1, (int)((long)x * lo.Length / Math.Max(1, (int)b.Width)));
                 double top = mid - Math.Clamp(hi[bin], 0, 1) * half, bottom = mid - Math.Clamp(lo[bin], -1, 0) * half;
-                context.FillRectangle(StudioTokens.TextPrimaryBrush, new Rect(x, top, 1, Math.Max(1, bottom - top)));
+                context.FillRectangle(WaveBrush, new Rect(x, top, 1, Math.Max(1, bottom - top)));
             }
-            if (playhead >= 0) context.FillRectangle(StudioTokens.AccentBrush, new Rect(Math.Clamp(playhead, 0, 1) * b.Width, 0, 1.5, b.Height));
+            if (playhead >= 0) context.FillRectangle(StudioTokens.PlayBrush, new Rect(Math.Clamp(playhead, 0, 1) * b.Width, 0, 1.5, b.Height));
         }
     }
 }

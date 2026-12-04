@@ -34,7 +34,7 @@ namespace ReBuzz.Studio.Shell
         /// <summary>The outcome of the last slicing (tests).</summary>
         public static SliceOutcome LastOutcome { get; private set; }
 
-        public const string MenuLabel = "Slice to new MIDI track…";
+        public const string MenuLabel = "Slice to New MIDI Track…";
 
         static ReBuzzCore Core => StudioHost.Current?.Core;
 

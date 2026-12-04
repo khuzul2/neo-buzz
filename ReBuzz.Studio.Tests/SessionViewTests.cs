@@ -666,13 +666,13 @@ namespace ReBuzz.Studio.Tests
             // Edits rebuild the view: the strips are fetched again each time.
             MixerStripView Strip(IMachine m) => view.MixerStrips.Single(s => s.Kind == StripKind.Track && s.Machine == m);
             var toMaster = lead.Outputs.Single(o => o.Destination == rig.Master);
-            Assert.That(Strip(lead).DbText, Is.EqualTo("0.0 dB"));
+            Assert.That(Strip(lead).DbText, Is.EqualTo("0.0\u00A0dB"));
 
             // The fader is the connection's amp: drag it down.
             rig.Drag(Strip(lead).Fader, 0, 30);
             Assert.That(toMaster.Amp, Is.LessThan(0x4000));
             Assert.That(toMaster.Amp, Is.EqualTo(SessionMixer.AmpOf(Strip(lead).Fader.Value)).Within(1));
-            Assert.That(Strip(lead).DbText, Does.StartWith("-"));
+            Assert.That(Strip(lead).DbText, Does.StartWith("\u2212"));
             rig.DoubleClick(Strip(lead).Fader);
             Assert.That(toMaster.Amp, Is.EqualTo(0x4000), "double-click: 0 dB");
 
@@ -683,7 +683,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(Strip(lead).PanBar.ValueText, Does.EndWith("R"));
             toMaster.Amp = 0x2000;
             view.RefreshState();
-            Assert.That(Strip(lead).DbText, Is.EqualTo("-6.0 dB"));
+            Assert.That(Strip(lead).DbText, Is.EqualTo("\u22126.0\u00A0dB"));
 
             // A send raised from off connects the track to the return.
             Assert.That(SessionMixer.GetSend(lead, verb), Is.EqualTo(0));

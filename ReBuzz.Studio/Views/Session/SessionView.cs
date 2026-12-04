@@ -205,10 +205,10 @@ namespace ReBuzz.Studio.Views.Session
             left.Children.Add(backButton);
             // UX16 (A-026): named for what it does (the "Launch" beside the combo was the quantization: one word, two things).
             undoLaunchButton = new FlatButton("Undo launch", UndoLaunch, "");
-            OnRightClick(undoLaunchButton, () => ShowMidiOnlyMenu(undoLaunchButton, SessionTarget.UndoLaunch, 0, 0, "Undo the last launch"));
+            OnRightClick(undoLaunchButton, () => ShowMidiOnlyMenu(undoLaunchButton, SessionTarget.UndoLaunch, 0, 0, "Undo the Last Launch"));
             left.Children.Add(undoLaunchButton);
             followButton = new FlatButton("Follow", () => layout.SetFollowActionsEnabled(!(layout.Document?.FollowActionsEnabled ?? true)), "");
-            OnRightClick(followButton, () => ShowMidiOnlyMenu(followButton, SessionTarget.FollowActions, 0, 0, "Follow actions on/off"));
+            OnRightClick(followButton, () => ShowMidiOnlyMenu(followButton, SessionTarget.FollowActions, 0, 0, "Follow Actions On/Off"));
             left.Children.Add(followButton);
             quantizeBox = new ComboBox
             {
@@ -228,11 +228,11 @@ namespace ReBuzz.Studio.Views.Session
                 if (!syncingSettings && quantizeBox.SelectedIndex >= 0)
                     layout.SetLaunchQuantization(QuantizeChoices[quantizeBox.SelectedIndex].Value);
             };
-            OnRightClick(quantizeBox, () => ShowMidiOnlyMenu(quantizeBox, SessionTarget.Quantization, 0, 0, "launch quantization"));
+            OnRightClick(quantizeBox, () => ShowMidiOnlyMenu(quantizeBox, SessionTarget.Quantization, 0, 0, "Launch Quantization"));
             left.Children.Add(Labelled("Quantize", quantizeBox));      // a label wraps with its box
             // Tempo (0.6): nudge while held (Live's), MIDI-learnable. The tempo itself and Tap are the top bar's (P3g, decision 80).
-            nudgeDownButton = HoldButton("◀", -1, SessionTarget.NudgeDown, "Nudge down");
-            nudgeUpButton = HoldButton("▶", 1, SessionTarget.NudgeUp, "Nudge up");
+            nudgeDownButton = HoldButton("◀", -1, SessionTarget.NudgeDown, "Nudge Down");
+            nudgeUpButton = HoldButton("▶", 1, SessionTarget.NudgeUp, "Nudge Up");
             // Sync (0.8): Link or MIDI clock, when on; the tooltip says how far off the clock the session is.
             syncText = new TextBlock
             {
@@ -649,7 +649,7 @@ namespace ReBuzz.Studio.Views.Session
                     Margin = new Thickness(0, 6, Gap, 0),
                     HorizontalContentAlignment = HorizontalAlignment.Center
                 };
-                OnRightClick(stop, () => ShowMidiOnlyMenu(stop, SessionTarget.TrackStop, track, 0, "this track's stop button"));
+                OnRightClick(stop, () => ShowMidiOnlyMenu(stop, SessionTarget.TrackStop, track, 0, "This Track's Stop Button"));
                 trackStops.Add((t, stop));
                 PlaceStop(stop, c);
                 Place(new SpareSlots(this, t), sceneCount + 1, c);
@@ -672,7 +672,7 @@ namespace ReBuzz.Studio.Views.Session
                 Child = new TextBlock { Text = "Scenes", Foreground = SessionPalette.DimText, VerticalAlignment = VerticalAlignment.Center }
             }, 0);
             stopAllCell = new FlatButton("■  Stop all clips", () => session.StopAll(), Tip("Stop every clip", SessionTarget.StopAll, 0, 0)) { Margin = new Thickness(0, 6, 0, 0) };
-            OnRightClick(stopAllCell, () => ShowMidiOnlyMenu(stopAllCell, SessionTarget.StopAll, 0, 0, "Stop all clips"));
+            OnRightClick(stopAllCell, () => ShowMidiOnlyMenu(stopAllCell, SessionTarget.StopAll, 0, 0, "Stop All Clips"));
             stopAllHolder.Child = stopAllCell;
             PlaceScene(new SpareSlots(this, -1, scenesColumn: true), sceneCount + 1);
 

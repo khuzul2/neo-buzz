@@ -157,8 +157,12 @@ namespace ReBuzz.Studio.Tests
                         last = col;
                         bottoms[col] = at.Y + cards[i].Bounds.Height + cards[i].Margin.Bottom;
                     }
-                    double tallest = cards.Max(c => c.Bounds.Height);
-                    Assert.That(bottoms.Max() - bottoms.Min(), Is.LessThanOrEqualTo(bottoms.Max()), where);
+                    // UX55: the columns are balanced as UX39 cuts them (CardFlow.Cuts): the tallest column is never below what the best cut gives and is
+                    // within the quarter above it that lets the cuts fall between sections (DeviceCardsUx39Tests: CutsBalanceTheColumnsAndPreferTheBreaksBetweenSections).
+                    var heights = cards.Select(c => c.Bounds.Height + c.Margin.Top + c.Margin.Bottom).ToList();
+                    CardFlow.Cuts(heights, _ => true, colOf.Count, out double best);
+                    Assert.That(bottoms.Max(), Is.GreaterThanOrEqualTo(best - 1), $"{where}: the tallest column is not below the best balance (no card is lost)");
+                    Assert.That(bottoms.Max(), Is.LessThanOrEqualTo(best * 1.25 + 2), $"{where}: the tallest column stays within a quarter of the best balance");
                 }
             }
             finally { window.Close(); Remove(m); }

@@ -1106,9 +1106,23 @@ namespace ReBuzz.Studio.Views.Sequence
         /// <summary>Control (Command on a Mac) and a key, shown beside a menu item (InputGestureText).</summary>
         static KeyGesture Gesture(Key key) => new KeyGesture(key, IsMac ? KeyModifiers.Meta : KeyModifiers.Control);
 
+        /// <summary>
+        /// A menu item. Its shortcut is written beside it in the platform's notation, through the formatter the app menus use (KeyText.Of: "⇧⌘B" on a Mac,
+        /// "Ctrl+Shift+B" elsewhere), not by the control, which writes "Shift+Cmd+B" on a Mac (UX55). The keys themselves are the view's own.
+        /// </summary>
         static MenuItem Item(string header, Action run, KeyGesture gesture = null, bool enabled = true)
         {
-            var item = new MenuItem { Header = header, IsEnabled = enabled, InputGesture = gesture };
+            object content = header;
+            if (gesture != null)
+            {
+                var row = new DockPanel { LastChildFill = true };
+                var hint = new TextBlock { Text = ReBuzz.Studio.Shell.Commands.KeyText.Of(gesture), Foreground = StudioTokens.TextPlaceholderBrush, Margin = new Thickness(24, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                DockPanel.SetDock(hint, Dock.Right);
+                row.Children.Add(hint);
+                row.Children.Add(new TextBlock { Text = header, VerticalAlignment = VerticalAlignment.Center });
+                content = row;
+            }
+            var item = new MenuItem { Header = content, IsEnabled = enabled };
             item.Click += (s, e) => run();
             return item;
         }

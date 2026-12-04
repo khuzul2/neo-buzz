@@ -51,6 +51,50 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
+        public void AButtonWhoseTextHasGlyphsFromAnotherFontAndFitsItsOwnWidthIsNotReported_OneJustNarrowerIs()
+        {
+            // UX55 (shot 037): "Convert to MIDI ▾", "▾", "∿" and "M" are whole buttons. The check lays the text out as the control does.
+            var texts = new[] { "Convert to MIDI ▾", "Choose a parameter ▾", "▾", "∿", "M" };
+            var natural = texts.Select(x => new Button { Content = x, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left }).ToArray();
+            var w = Show(natural);
+            double naturalWidth = natural[0].Bounds.Width;
+            try { Assert.That(GalleryTests.TrimmedTexts(w), Is.Empty, "buttons at their natural width"); }
+            finally { w.Close(); }
+            var tight = new Button { Content = "Convert to MIDI ▾", Width = naturalWidth - 14, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
+            w = Show(tight);
+            try { Assert.That(GalleryTests.TrimmedTexts(w), Has.Some.StartsWith("Button 'Convert to MIDI"), "14 points too narrow is reported"); }
+            finally { w.Close(); }
+        }
+
+        [AvaloniaTest]
+        public void AKnobLabelDrawnCutIsReported_AWrappedOrFittingOneIsNot()
+        {
+            // UX55 (shot 450): "Accent level" at 63 of 64 points was kept on one line by the wrap and then cut by the draw ("Accent le…").
+            NeoBuzz.Editor.Knob Make(string label, double max, double width)
+            {
+                var k = new NeoBuzz.Editor.Knob(new NeoBuzz.Editor.NeoColor(0xFFFF8040)) { MaxLabelWidth = max, Label = label };
+                k.Width = width;
+                return k;
+            }
+            var canvas = new NeoBuzz.Editor.AvaloniaCanvas(new Border());
+            double wide = canvas.MeasureText("Accent level", NeoBuzz.Editor.KnobModel.LabelSize);
+            var old = Make("Accent level", wide + 1, wide + 1);            // the old rule: wraps only above the width, draws cut at two points less
+            var fixedKnob = Make("Accent level", wide - 1, wide + 1);       // the rule now: wraps before it would be cut
+            var shortOne = Make("Gain", 62, 64);
+            var w = Show(old, fixedKnob, shortOne);
+            try
+            {
+                var found = GalleryTests.TrimmedTexts(w);
+                Assert.That(GalleryTests.CutKnobLabel(old), Is.EqualTo("Accent level"), "cut on one line");
+                Assert.That(found, Has.Some.EqualTo("Knob 'Accent level'"));
+                Assert.That(fixedKnob.LabelLines, Has.Length.EqualTo(2), "it wraps instead");
+                Assert.That(GalleryTests.CutKnobLabel(fixedKnob), Is.Null);
+                Assert.That(GalleryTests.CutKnobLabel(shortOne), Is.Null);
+            }
+            finally { w.Close(); }
+        }
+
+        [AvaloniaTest]
         public void TheDefaultAccentPixelIsFound_OtherBluesAreNot()
         {
             var accent = Show(new Border { Width = 40, Height = 40, Background = new SolidColorBrush(Color.FromRgb(0x00, 0x78, 0xD7)) });

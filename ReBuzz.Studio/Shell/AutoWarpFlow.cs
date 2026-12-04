@@ -62,10 +62,10 @@ namespace ReBuzz.Studio.Shell
             string grid = audio?.AutoGrid ?? SessionDocument.AudioSettings.DefaultAutoGrid;
             int strength = layout?.QuantizeStrength ?? 100;
             string title = r != null ? "Auto-warp selection" : "Auto-warp";
-            var root = new MenuItem { Header = title, Tag = title, IsEnabled = enabled && list.Count > 0 };
-            var follow = Entry("Follow the beat", null, "Beats and bars on the grid", "Auto-warp: Follow the beat");
+            var root = new MenuItem { Header = r != null ? "Auto-warp Selection" : "Auto-warp", Tag = title, IsEnabled = enabled && list.Count > 0 };
+            var follow = Entry("Follow the Beat", null, "Beats and bars on the grid", "Auto-warp: Follow the beat");
             follow.Click += (_, _) => Run(clips(), false, r);
-            var toGrid = Entry("To grid", $"· {grid} · {strength} %", "Also snap every attack to the grid", "Auto-warp: To grid");
+            var toGrid = Entry("To Grid", $"· {grid} · {strength}%", "Also snap every attack to the grid", "Auto-warp: To grid");
             toGrid.Click += (_, _) => Run(clips(), true, r);
             var options = new MenuItem { Header = "Options…", Tag = "Auto-warp: Options" };
             options.Click += (_, _) => _ = ShowOptions(clips(), r);

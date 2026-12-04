@@ -56,7 +56,9 @@ namespace ReBuzz.Studio.Views.Device
             p = param;
             this.core = core;
             valueCanvas = new AvaloniaCanvas(this);
-            MaxLabelWidth = DeviceCell.CellWidth - 4;
+            // UX55: the knob draws a label cut at two points less than its width, so the label wraps at that width: a label that needed 63 of the 64
+            // points ("Accent level") was kept on one line by the wrap rule and then cut by the draw rule ("Accent le…"). Wrapped, it is two whole lines.
+            MaxLabelWidth = DeviceCell.CellWidth - 4 - 2;
             Label = p.Label;
             Width = DeviceCell.CellWidth - 4;      // one knob-cell width everywhere, whatever the label's length
             Height = FaceHeight;

@@ -47,7 +47,7 @@ What the streaming targets do (`analyze(source=…, metrics=["loudness", "peaks"
 | Streaming, loud | −11 LUFS | turned down | raised all the way, into a limiter (from −1 dBFS, 5 ms attack, 100 ms release) | published |
 | Streaming, quiet | −19 LUFS | turned down | raised, as normal | published |
 | Streaming with sound check | −16 LUFS | turned down | as it is | observed |
-| Video streaming; lossless streaming; streaming, turn-down only (−14) | −14 LUFS | turned down | as it is | observed |
+| Video streaming; streaming, turn-down only (−14) | −14 LUFS | turned down | as it is | observed |
 | Streaming, turn-down only (−15) | −15 LUFS | turned down | as it is | observed |
 
 The published example: a −20 LUFS master with a −5 dBTP true peak plays at −16 LUFS (raised 4 dB, to −1 dBTP). For streaming, loud without its limiter: −11 LUFS at −2 dBTP or lower. "Observed" values are what listeners measure, not a published rule, and change.

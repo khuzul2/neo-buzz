@@ -713,10 +713,14 @@ namespace ReBuzz.Studio.Views.Sequence
             {
                 DrawPreview(ctx, e, w, h);
                 // A-006: a block that starts left of the tracks' edge (under the headers) writes its name from the visible part.
-                double shift = geo.Vertical ? 0 : Math.Max(0, Math.Min(geo.LeadX - r.X, w - 24));
-                ctx.DrawRectangle(NameBackBrush, NameBackPen, new Rect(4.5 + shift, 2.5, Math.Max(0, w - 8 - shift), 15));
-                var ft = new FormattedText(text, Culture, FlowDirection.LeftToRight, Font, 12, textBrush) { MaxTextWidth = Math.Max(1, w - 10 - shift), MaxLineCount = 1, Trimming = TextTrimming.None };
-                ctx.DrawText(ft, new Point(6 + shift, 1));
+                double shift = NameShift(r);
+                // UX55 (UX41's rule, A-035): a name with room for fewer than 3 characters is not drawn ("Bea"); the clip's tooltip says it (TipAt).
+                if (ArrangementCanvas.LabelFits(NameRoom(r)))
+                {
+                    ctx.DrawRectangle(NameBackBrush, NameBackPen, new Rect(4.5 + shift, 2.5, Math.Max(0, w - 8 - shift), 15));
+                    var ft = new FormattedText(text, Culture, FlowDirection.LeftToRight, Font, 12, textBrush) { MaxTextWidth = Math.Max(1, w - 10 - shift), MaxLineCount = 1, Trimming = TextTrimming.None };
+                    ctx.DrawText(ft, new Point(6 + shift, 1));
+                }
             }
             else
             {
@@ -736,6 +740,15 @@ namespace ReBuzz.Studio.Views.Sequence
                 }
             }
         }
+
+        /// <summary>How far a block that starts left of the tracks' edge (under the headers) moves its name to the visible part (A-006).</summary>
+        double NameShift(Rect r) => geo.Vertical ? 0 : Math.Max(0, Math.Min(geo.LeadX - r.X, r.Width - 24));
+
+        /// <summary>The width a clip block's name has (UX41's rule: the name is drawn when at least 3 characters fit).</summary>
+        double NameRoom(Rect r) => r.Width - 10 - NameShift(r);
+
+        /// <summary>Whether a clip block's name is too narrow to be drawn (its tooltip names the clip then).</summary>
+        internal bool NameIsHidden(Rect r) => !ArrangementCanvas.LabelFits(NameRoom(r));
 
         /// <summary>
         /// A block's fill. A clip keeps the colour the song gave it (§3.4); one with none wears its machine's identity colour (P3h, decision 86;
@@ -1091,6 +1104,9 @@ namespace ReBuzz.Studio.Views.Sequence
         internal string TipAt(Point p)
         {
             if (geo.OverRuler(p)) return RulerTip(Math.Max(0, geo.TimeAtPoint(p)));
+            if (geo.OverTracks(p) && BlockAt(p) is (int brow, int btime, { Type: SequenceEventType.PlayClip, Clip: { } named } be, _) && brow >= 0
+                && NameIsHidden(geo.BlockRect(btime, brow, be)))
+                return named.Name;          // UX55: the name the narrow block has no room to draw
             if (!geo.OverHeaders(p)) return null;
             int row = geo.RawRowAtPoint(p);
             if (row < 0 || row >= Rows) return null;

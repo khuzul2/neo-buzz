@@ -831,27 +831,39 @@ namespace ReBuzz.Studio.Views.Audio
             var sel = SelectedIndices;
             bool deletable = sel.Any(i => i > 0 && i < markers.Count - 1);
             bool hasRange = range != null || sel.Count > 0;
-            MenuItem Item(string header, string keys, Action run, bool enabled = true)
+            // UX55: Title Case headers (terms.md section 2); the Tag keeps the item's name as it was, so lookups by name still find it.
+            MenuItem Item(string header, string keys, Action run, bool enabled = true, string tag = null)
             {
-                var item = new MenuItem { Header = header, IsEnabled = enabled, InputGesture = keys == null ? null : KeyText.Parse(keys) };
+                // The shortcut is written beside the item in the platform's notation, by the formatter the app menus use (not the control's "Cmd+B").
+                object content = header;
+                if (keys != null)
+                {
+                    var row = new DockPanel { LastChildFill = true };
+                    var hint = new TextBlock { Text = KeyText.Of(keys), Foreground = StudioTokens.TextPlaceholderBrush, Margin = new Thickness(24, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                    DockPanel.SetDock(hint, Dock.Right);
+                    row.Children.Add(hint);
+                    row.Children.Add(new TextBlock { Text = header, VerticalAlignment = VerticalAlignment.Center });
+                    content = row;
+                }
+                var item = new MenuItem { Header = content, Tag = tag ?? header, IsEnabled = enabled };
                 item.Click += (s, e) => run();
                 return item;
             }
-            m.Items.Add(Item("Set bar 1 here", "Cmd+B", SetBarOneHere, any && !reverse));
-            m.Items.Add(Item("Warp from here", null, WarpFollowHere, any && !reverse));
-            m.Items.Add(Item("Warp from here, straight", null, WarpStraightHere, any && !reverse));
-            m.Items.Add(Item($"Warp as a loop of {(any ? LoopBarsNow() : 1)} bar{(any && LoopBarsNow() == 1 ? "" : "s")}", "Cmd+L", WarpAsLoop, any));
+            m.Items.Add(Item("Set Bar 1 Here", "Cmd+B", SetBarOneHere, any && !reverse, "Set bar 1 here"));
+            m.Items.Add(Item("Warp From Here", null, WarpFollowHere, any && !reverse, "Warp from here"));
+            m.Items.Add(Item("Warp From Here, Straight", null, WarpStraightHere, any && !reverse, "Warp from here, straight"));
+            m.Items.Add(Item($"Warp as a Loop of {(any ? LoopBarsNow() : 1)} Bar{(any && LoopBarsNow() == 1 ? "" : "s")}", "Cmd+L", WarpAsLoop, any, $"Warp as a loop of {(any ? LoopBarsNow() : 1)} bar{(any && LoopBarsNow() == 1 ? "" : "s")}"));
             if (AutoWarpMenu?.Invoke() is { } autoWarp) { autoWarp.IsEnabled = any && !reverse; m.Items.Add(autoWarp); }
             // UX42 (A-041): the same "Convert to MIDI ▸" as every other clip menu, not the page's three bare entries behind this menu.
             if (ReBuzz.Studio.Shell.ConvertFlow.MenuFor(this) is { } convert) { convert.IsEnabled = source != null; m.Items.Add(convert); }
             m.Items.Add(new Separator());
-            m.Items.Add(Item(hasRange ? "Insert markers at the transients in the selection" : "Insert markers at the transients", "Cmd+T", InsertAtTransients, any));
-            m.Items.Add(Item("Insert a marker on every bar", "Shift+Cmd+B", InsertEveryBar, any));
+            m.Items.Add(Item(hasRange ? "Insert Markers at the Transients in the Selection" : "Insert Markers at the Transients", "Cmd+T", InsertAtTransients, any, hasRange ? "Insert markers at the transients in the selection" : "Insert markers at the transients"));
+            m.Items.Add(Item("Insert a Marker on Every Bar", "Shift+Cmd+B", InsertEveryBar, any, "Insert a marker on every bar"));
             m.Items.Add(new Separator());
-            m.Items.Add(Item("Delete the selected markers", "Delete", DeleteSelected, deletable));
-            m.Items.Add(Item("Remove all markers (straight)", null, RemoveAll, any && markers.Count >= 2));
+            m.Items.Add(Item("Delete the Selected Markers", "Delete", DeleteSelected, deletable, "Delete the selected markers"));
+            m.Items.Add(Item("Remove All Markers (Straight)", null, RemoveAll, any && markers.Count >= 2, "Remove all markers (straight)"));
             m.Items.Add(new Separator());
-            m.Items.Add(Item("Quantize to the grid", "Cmd+U", Quantize, any && hasRange));
+            m.Items.Add(Item("Quantize to the Grid", "Cmd+U", Quantize, any && hasRange, "Quantize to the grid"));
             return m;
         }
 

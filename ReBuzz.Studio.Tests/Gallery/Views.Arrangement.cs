@@ -196,7 +196,10 @@ namespace ReBuzz.Studio.Tests
                 strip.Refresh();
                 ArrangementHeaders.Label(strip);
                 Assert.That(strip.Fader.ValueText, Does.EndWith(" dB"), "the header's volume has its unit");
-                Assert.That(strip.PanBar.Caption, Is.EqualTo("Pan"));
+                Assert.That(strip.PanBar.Caption, Is.Empty, "UX55: the bar holds no word, so the centre tick does not run through it");
+                var word = ((StackPanel)strip.PanBar.Parent!).Children.OfType<TextBlock>().Single(t => (t.Tag as string) == ArrangementHeaders.PanLabelTag);
+                Assert.That(word.Text, Is.EqualTo("Pan"), "the word is beside the bar");
+                Assert.That(((StackPanel)strip.PanBar.Parent!).Children.IndexOf(word), Is.EqualTo(((StackPanel)strip.PanBar.Parent!).Children.IndexOf(strip.PanBar) - 1));
                 foreach (var send in strip.Sends) Assert.That(send.Caption, Is.Not.Empty, "a send names its return");
                 seq.SetArrangementMode(false);
             }
@@ -216,6 +219,41 @@ namespace ReBuzz.Studio.Tests
             Assert.That(ArrangementCanvas.LabelFits(10), Is.False, "room for about one");
             Assert.That(ArrangementCanvas.LabelFits(30), Is.True, "room for a few");
             Assert.That(ArrangementCanvas.LabelFits(200), Is.True);
+
+            // UX55: the same rule in the tracker mode (SequenceCanvas, shot 346: "Bea"): a narrow clip writes no name and its tooltip names it; a wide one writes it.
+            var core = Studio.Host.Core;
+            core.ExecuteCommand(BuzzCommand.Stop);
+            core.Modified = false;
+            core.ExecuteCommand(BuzzCommand.NewFile);
+            var song = core.SongCore;
+            var master = song.MachinesList.First(m => m.DLL.Info.Type == MachineType.Master);
+            song.CreateMachine("Neo Poly", null, "Lead", null, null, null, -1, -0.1f, 0.3f);
+            var lead = song.MachinesList.Last(m => m.Name == "Lead");
+            song.ConnectMachines(lead, master, new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
+            song.AddSequence(lead, song.SequencesList.Count);
+            var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
+            window.Show();
+            try
+            {
+                window.ShowView("Sequence");
+                var seq = Tab<SequenceView>(window, "Arrangement");
+                seq.SetArrangementMode(false);
+                Dispatcher.UIThread.RunJobs();
+                var canvas = seq.Canvas;
+                var narrow = canvas.Edits.NewClipAt(0, 0, 1);
+                var wide = canvas.Edits.NewClipAt(0, 64, 64);
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                var geo = canvas.Geometry;
+                var seqOfLead = core.Song.Sequences.First(q => q.Machine.Name == "Lead");
+                var narrowRect = geo.BlockRect(0, 0, seqOfLead.Events[0]);
+                var wideRect = geo.BlockRect(64, 0, seqOfLead.Events[64]);
+                Assert.That(canvas.NameIsHidden(narrowRect), Is.True, "a one-tick clip has no room for 3 characters");
+                Assert.That(canvas.NameIsHidden(wideRect), Is.False, "a 64-tick clip writes its name");
+                Assert.That(canvas.TipAt(narrowRect.Center), Is.EqualTo(narrow.Name), "the tooltip names the clip whose label is hidden");
+                Assert.That(canvas.TipAt(wideRect.Center), Is.Null, "no tooltip for a clip that shows its name");
+            }
+            finally { window.Close(); }
         }
 
         static void ArrangementShots(MainWindow window)

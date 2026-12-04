@@ -1135,7 +1135,7 @@ namespace ReBuzz.Studio.Shell
             // Without an output the audio-health badge before it says so (it was said twice, ux-overhaul.md P1).
             // UX23 (A-087): "48 kHz · 256 frames · CPU 7%" through ValueFormat, and one dropout count: the status line's (the badge says that it dropped out, amber, without a number).
             health.Refresh();
-            string audio = device != null ? device.Name + " · " + AudioStatusText(core.SelectedAudioDriverSampleRate, core.AudioEngine.CurrentDriver?.BufferSize ?? 0, cpu) + " · " : "";
+            string audio = device != null ? DeviceNames.Display(device.Name) + " · " + AudioStatusText(core.SelectedAudioDriverSampleRate, core.AudioEngine.CurrentDriver?.BufferSize ?? 0, cpu) + " · " : "";
             string dropouts = $"dropouts {ReBuzzCore.DeadlineMisses} · ";
             string agent = host.Agent?.Status;
             status.Text = $"{audio}{dropouts}{MachineCountText(core)}" + SafetyText(core) + (string.IsNullOrEmpty(agent) ? "" : " · " + agent)
