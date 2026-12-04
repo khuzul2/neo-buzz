@@ -22,6 +22,18 @@ namespace NeoBuzz.AudioToMidi
         const double WindowSeconds = 3.0;
 
         int selected;
+
+        /// <summary>One shared hint for the key and scale keyboard of both MIDI editors (UX33): the hint style, drawn at the smallest text size.</summary>
+        const string KeysHint = "Click a key to turn it off or on.";
+
+        /// <summary>The widest a knob's label goes on a line (a knob cell is 64 wide: 8 pt between neighbours); a longer label takes a second line.</summary>
+        const double LabelMax = 56;
+
+        /// <summary>A knob cell's width.</summary>
+        const int LabelCell = 64;
+
+        static ParamKnob Fit(EditorContext ctx, int index, string label = null, double diameter = 46)
+            => new ParamKnob(ctx, index, label, diameter) { MaxLabelWidth = LabelMax };
         readonly List<(long At, int Cls)> hits = new List<(long, int)>();
         int seenSerial;
         bool drumModeShown;
@@ -32,6 +44,8 @@ namespace NeoBuzz.AudioToMidi
 
         internal override UIElement BuildBody(EditorContext ctx)
         {
+            // Params.def's `when` lines (UX33): the Melody and Drums panels and Calibrate dim where the Mode does not use them (still editable).
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoAudioToMidiMachine;
             var engine = machine?.Engine;
 
@@ -41,14 +55,14 @@ namespace NeoBuzz.AudioToMidi
 
             // ---- input
             var input = new Section("Input", AccentColor, Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Monitor), new ParamKnob(ctx, P.Level), new ParamKnob(ctx, P.Sensitivity)),
+                Layout.Row(Fit(ctx, P.Monitor), Fit(ctx, P.Level), Fit(ctx, P.Sensitivity)),
                 Layout.Gap(1, 6),
                 new ParamChoice(ctx, P.Mode, "Mode", 66),
                 new ParamChoice(ctx, P.Range, "Range", 66),
                 new ParamChoice(ctx, P.Response, "Response", 66)));
 
             // ---- key and scale
-            var keys = new InteractiveGraph(260, 70, (g, r) => DrawKeys(g, r, ctx, engine), new ClickInput((x, y, fine) => ClickKey(x, ctx)), animate: true);
+            var keys = new InteractiveGraph(260, 70, (g, r) => DrawKeys(g, r, ctx, engine), new ClickInput((x, y, fine) => ClickKey(x, ctx)), animate: true) { ToolTip = "Click a key to switch it in or out of the Custom scale." };
             var key = new Section("Key", AccentColor, Layout.Column(
                 new ParamChoice(ctx, P.Lock, "Lock", 54),
                 Layout.Row(new ParamDropdown(ctx, P.Root, "Root", 70), new ParamDropdown(ctx, P.Scale, "Scale", 120)),
@@ -57,18 +71,27 @@ namespace NeoBuzz.AudioToMidi
             // ---- melody
             var melody = new Section("Melody", AccentColor, Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.Retrigger, "Retrigger", 40), new ParamChoice(ctx, P.Legato, "Legato", 40), new ParamChoice(ctx, P.VelMode, "Velocity", 56), new ParamChoice(ctx, P.BendMode, "Bend", 70)),
-                Layout.Row(new ParamKnob(ctx, P.Octave), new ParamKnob(ctx, P.Stick), new ParamKnob(ctx, P.Settle), new ParamKnob(ctx, P.MinNote), new ParamKnob(ctx, P.Release)),
-                Layout.Row(new ParamKnob(ctx, P.Bend), new ParamKnob(ctx, P.Anchor), new ParamKnob(ctx, P.Fixed), new ParamKnob(ctx, P.NoteCh))));
+                Layout.Row(Fit(ctx, P.Octave), Fit(ctx, P.Stick), Fit(ctx, P.Settle), Fit(ctx, P.MinNote), Fit(ctx, P.Release)),
+                Layout.Row(Fit(ctx, P.Bend), Fit(ctx, P.Anchor), Fit(ctx, P.Fixed), Fit(ctx, P.NoteCh))));
 
             // ---- drums
             var pads = new InteractiveGraph(3 * PadW, 52, (g, r) => DrawPads(g, r, machine), new ClickInput((x, y, fine) => ClickPad(x)), animate: true);
-            var status = new GraphView(3 * PadW + 60, 18, (g, r) => DrawStatus(g, r, machine), animate: true);
-            var cal = new ActionButton("Calibrate", AccentColor, 80) { ToolTip = "Records five hits of the chosen drum (in Drums mode): hit it five times; it stops by itself" };
-            var done = new ActionButton("Done", AccentColor, 56) { ToolTip = "Ends the pass and trains" };
-            var forget = new ActionButton("Forget", AccentColor, 62) { ToolTip = "Forgets the chosen drum's examples" };
+            var status = new GraphView(3 * PadW + 110, 18, (g, r) => DrawStatus(g, r, machine), animate: true);
+            var cal = new ActionButton("Calibrate", AccentColor, 80) { ToolTip = "Records five hits of the chosen drum in Drums mode: hit it five times, and it stops by itself." };
+            var done = new ActionButton("Done", AccentColor, 56) { ToolTip = "Ends the pass and trains the drums." };
+            var forget = new ActionButton("Forget", AccentColor, 62) { ToolTip = "Forgets the chosen drum's examples." };
             cal.Click += () => machine?.StartCalibration(selected);
             done.Click += () => machine?.StopCalibration();
             forget.Click += () => machine?.ClearDrum(selected);
+            // The Drums panel's own pieces (the pads, the status line, Calibrate, Done, Forget) follow its `when` line.
+            AppliesDim.Follow(pads, ctx, P.Length);
+            AppliesDim.Follow(status, ctx, P.Length);
+            AppliesDim.Follow(cal, ctx, P.Length);
+            AppliesDim.Follow(done, ctx, P.Length);
+            AppliesDim.Follow(forget, ctx, P.Length);
+            // The pads are the column headers of the knobs under them, so they stand at the panel's left edge.
+            pads.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+            status.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
             var perDrum = new UIElement[3];
             for (int i = 0; i < 3; i++)
             {
@@ -76,14 +99,14 @@ namespace NeoBuzz.AudioToMidi
                 def.Describer = v => v == 0 ? "Dynamic" : v.ToString();
             }
             for (int i = 0; i < 3; i++)
-                perDrum[i] = Layout.Column(new ParamKnob(ctx, P.KickNote + 4 * i, null, 40), new ParamKnob(ctx, P.KickVel + 4 * i, null, 40), new ParamKnob(ctx, P.KickSens + 4 * i, null, 40), new ParamKnob(ctx, P.KickGap + 4 * i, null, 40));
+                perDrum[i] = Layout.Column(Fit(ctx, P.KickNote + 4 * i, null, 40), Fit(ctx, P.KickVel + 4 * i, null, 40), Fit(ctx, P.KickSens + 4 * i, null, 40), Fit(ctx, P.KickGap + 4 * i, null, 40));
             var drums = new Section("Drums", AccentColor, Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Length, null, 36), new ParamKnob(ctx, P.DrumCh, null, 36)),
+                Layout.Row(Fit(ctx, P.Length, null, 36), Fit(ctx, P.DrumCh, null, 36)),
                 pads, status, Layout.Row(cal, done, forget), Layout.Row(perDrum)));
 
             // ---- where the MIDI goes
-            var to = new ActionButton(ToText(machine), AccentColor, 170) { ToolTip = "The machine the notes go to (click to change; the Commands menu lists them)" };
-            var dev = new ActionButton(DevText(machine), AccentColor, 170) { ToolTip = "The external MIDI device the notes go to" };
+            var to = new ActionButton(ToText(machine), AccentColor, 170) { ToolTip = "The machine the notes go to; click to change it, or pick one from the Commands menu." };
+            var dev = new ActionButton(DevText(machine), AccentColor, 170) { ToolTip = "The external MIDI device the notes go to." };
             to.Click += () => { machine?.SetTarget(Next(machine.TargetNames(), machine.TargetName)); to.Text = ToText(machine); to.InvalidateVisual(); };
             dev.Click += () => { machine?.SetDevice(Next(machine.DeviceNames(), machine.DeviceName)); dev.Text = DevText(machine); dev.InvalidateVisual(); };
             Poll.Every(to, 0.5, () =>
@@ -92,9 +115,13 @@ namespace NeoBuzz.AudioToMidi
                 if (a != to.Text) { to.Text = a; to.InvalidateVisual(); }
                 if (b != dev.Text) { dev.Text = b; dev.InvalidateVisual(); }
             });
+            // The Mode can change without a gesture here (a preset, automation, a MIDI map): tell the dimming (`when`) to look again.
+            int modeShown = ctx.Raw(P.Mode);
+            Poll.Every(to, 0.25, () => { int now = ctx.Raw(P.Mode); if (now != modeShown) { modeShown = now; ctx.RaiseChanged(); } });
             var output = new Section("MIDI to", AccentColor, Layout.Column(to, dev));
 
-            return Layout.Column(
+            // UX33: both rows end together (Layout.Rows: the last panel of a row takes what is left).
+            return Layout.Rows(
                 Layout.Row(live, Layout.Column(input, output), key),
                 Layout.Row(melody, drums));
         }
@@ -177,7 +204,7 @@ namespace NeoBuzz.AudioToMidi
                 }
                 if (m.Sounding) g.Text(NoteText.Name(m.CurrentNote), r.Right - 4, r.Y + 3, 12, Palette.Text, true, NeoAlign.Right);
             }
-            g.Text("line: input pitch   bars: notes sent", r.Right - 4, r.Bottom - 12, 8, Palette.DimText, false, NeoAlign.Right);
+            g.Text("Line: input pitch. Bars: notes sent.", r.Right - 4, r.Bottom - 15, Tokens.FontCaption, Palette.DimText, false, NeoAlign.Right);
         }
 
         void DrawDrumLanes(INeoCanvas g, NeoRect r, AudioMidiEngine e)
@@ -217,7 +244,7 @@ namespace NeoBuzz.AudioToMidi
                 g.Rect(cell, fill, new NeoStroke(Palette.PanelEdge, 1, false), 2);
                 g.Text(Scales.NoteNames[pc], cell.X + cell.Width / 2, cell.Bottom - 14, 8, inScale ? Palette.Text : Palette.DimText, false, NeoAlign.Center);
             }
-            g.Text("click: flip a note of the Custom scale", r.X, r.Bottom - 12, 8, Palette.DimText);
+            g.Text(KeysHint, r.X, r.Bottom - 15, Tokens.FontCaption, Palette.DimText);
         }
 
         bool ClickKey(double x, EditorContext ctx)
@@ -229,7 +256,7 @@ namespace NeoBuzz.AudioToMidi
             return true;
         }
 
-        const int PadW = 80;
+        const int PadW = LabelCell;   // a pad is as wide as a knob cell: the pads are the column headers (Kick, Snare, Hat) of the knobs under them
 
         void DrawPads(INeoCanvas g, NeoRect r, NeoAudioToMidiMachine m)
         {
@@ -256,9 +283,9 @@ namespace NeoBuzz.AudioToMidi
             var e = m?.Engine;
             if (e == null) return;
             string text = e.Learning >= 0
-                ? $"Calibrating {NeoAudioToMidiMachine.DrumNames[e.Learning]}: {e.LearnedThisPass} of {AudioMidiEngine.CalibrationHits} heard"
-                : !drumModeShown ? "Set Mode to Drums to calibrate"
-                : e.Classifier.ClassesTrained >= 3 ? "Calibrated: the kit is recognised from your hits" : "Built in rules; choose a drum, press Calibrate, hit it five times";
+                ? $"Calibrating {NeoAudioToMidiMachine.DrumNames[e.Learning]}: {e.LearnedThisPass} of {AudioMidiEngine.CalibrationHits} heard."
+                : !drumModeShown ? "Set Mode to Drums to calibrate."
+                : e.Classifier.ClassesTrained >= 3 ? "Calibrated: the kit is recognised from your hits." : "Press Calibrate, then hit the drum five times.";
             g.Text(text, r.X + 2, r.Y + 3, 10, Palette.DimText, false, NeoAlign.Left, r.Width - 4);
         }
     }
