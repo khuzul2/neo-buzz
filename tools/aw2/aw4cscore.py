@@ -30,7 +30,7 @@ def metrics(it, key):
         return (0.0, 0.0, 0.0, 0.0)
     est = sorted(set(r["beats"])); dn = sorted(set(r["downbeats"]))
     f25, f70, d, b1 = s3.fscore(gt, est, 0.025), s3.fscore(gt, est, 0.07), s3.fscore(gd, dn, 0.07), s4.bar1(gd, dn)
-    return tuple(v for v in (f25, f70, d, b1))
+    return tuple(float('nan') if v is None else v for v in (f25, f70, d, b1))
 
 
 def pick(it, tau):
@@ -47,7 +47,7 @@ def load(paths, halves):
 
 
 def mean(xs):
-    xs = [x for x in xs if x is not None]
+    xs = [x for x in xs if x is not None and x == x]
     return float(np.mean(xs)) if xs else float("nan")
 
 
@@ -64,15 +64,15 @@ def tune(a):
     for t in taus:
         per = []
         for s in sets:
-            sc = [(lambda m: (m[2] + m[3]) / 2)(metrics(i, pick(i, t))) for i in items if i["set"] == s]
+            sc = [(lambda m: mean([m[2], m[3]]))(metrics(i, pick(i, t))) for i in items if i["set"] == s]
             per.append(mean(sc))
         moved = mean([1.0 if pick(i, t) == "hyb0" else 0.0 for i in items])
         m = mean(per)
         rows.append((t, per, m, moved))
         if best is None or m >= best[1] - 1e-12:
             best = (t, m)
-    today = [mean([(lambda m: (m[2] + m[3]) / 2)(metrics(i, "aw2")) for i in items if i["set"] == s]) for s in sets]
-    net = [mean([(lambda m: (m[2] + m[3]) / 2)(metrics(i, "aw4")) for i in items if i["set"] == s]) for s in sets]
+    today = [mean([(lambda m: mean([m[2], m[3]]))(metrics(i, "aw2")) for i in items if i["set"] == s]) for s in sets]
+    net = [mean([(lambda m: mean([m[2], m[3]]))(metrics(i, "aw4")) for i in items if i["set"] == s]) for s in sets]
     for t, per, m, moved in rows:
         out.append(f"| {t:.2f}{' <- chosen' if t == best[0] else ''} | " + " | ".join(f"{v:.3f}" for v in per) + f" | {m:.3f} | {moved:.2f} |")
     out.append("| today's (aw2) | " + " | ".join(f"{v:.3f}" for v in today) + f" | {mean(today):.3f} | 0 |")
@@ -106,7 +106,7 @@ def score(a):
         if s in AW4B:
             r = AW4B[s]
             out.append(f"| {s}{'*' if s in SEEN else ''} | AW4b report | | {r[0]:.3f} | {r[1]:.3f} | {r[2]:.3f} | {r[3]:.3f} | | |")
-        h, t, n = res["hybrid"], res["aw2"], res["aw4"]
+        h, t, n = res["hybrid"], res["aw2"], (AW4B[s] if s in AW4B else res["aw4"])      # the gate is against the AW4b report's figures
         okd = h[2] >= n[2] - 0.02 - 1e-9 and h[2] >= t[2] - 1e-9
         okb = h[3] >= n[3] - 0.02 - 1e-9 and h[3] >= t[3] - 1e-9
         allok &= okd and okb

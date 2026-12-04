@@ -208,9 +208,9 @@ namespace ReBuzz.Core.Clips
         internal const double VoteSnap = 0.25;
         /// <summary>
         /// AW4c: how strong the network's vote has to be (<see cref="VoteBarPhase"/>'s strength, 0 to 1) for the bar lines to follow it; a weaker vote keeps today's bar 1. Set on the validation half of the
-        /// sets (tools/aw2/aw4cscore.py), never on a test half.
+        /// sets (tools/aw2/aw4cscore.py tune: the best mean is flat from 0.26 to 0.42 on the 124 validation files, so the middle, 0.34), never on a test half.
         /// </summary>
-        internal static double BarVoteMin = 0;
+        internal static double BarVoteMin = 0.34;
 
         /// <summary>
         /// AW4c: the bar phase the pretrained network's downbeats vote for, among the tracker's <paramref name="beats"/> (bar phase p: beats p, p+bpb, p+2bpb...). Each network downbeat is snapped to the nearest
