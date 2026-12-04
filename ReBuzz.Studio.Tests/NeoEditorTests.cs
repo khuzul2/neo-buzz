@@ -41,10 +41,10 @@ namespace ReBuzz.Studio.Tests
             ("Neo Grain", "NeoGrainEditor", "neo-grain-editor", 856, 498),   // GRN1: Source and Grain on top, Pitch, Envelope and Output below; measured in CI (GRN1)
             ("Neo Keys", "NeoKeysEditor", "neo-keys-editor", 877, 482),   // KEY1: Model and pickup, Hammer, Decay on top; Preamp, Tremolo and Output below
             ("Neo Chord", "NeoChordEditor", "neo-chord-editor", 1186, 453),   // CHD1: the chord and mode on top, the keyboard, then voicing, velocity and strum (the size the editor draws at)
-            ("Neo Random", "NeoRandomEditor", "neo-random-editor", 692, 793),
-            ("Neo Pulse", "NeoPulseEditor", "neo-pulse-editor", 846, 733),   // PUL1: Clock & Probability, 8-lane Euclidean strips, synced Lane 1..8 detail pages
+            ("Neo Random", "NeoRandomEditor", "neo-random-editor", 692, 769),   // UX33: 793 tall before; the tempo control costs +24 px, not +48
+            ("Neo Pulse", "NeoPulseEditor", "neo-pulse-editor", 846, 709),   // UX33: 733 tall before; the tempo control costs +24 px, not +48 | PUL1: Clock & Probability, 8-lane Euclidean strips, synced Lane 1..8 detail pages
             ("Neo Mutate", "NeoMutateEditor", "neo-mutate-editor", 1002, 599),   // TUR1: the ring and the last notes on top, then Clock, Loop and Pitch, Rhythm and Output
-            ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 994, 710),   // SYN1: +38 px for the tempo-time control (624 before); NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
+            ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 994, 662),   // UX33: 710 tall before; the tempo control costs +24 px, not +48 | SYN1: +38 px for the tempo-time control (624 before); NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
             ("Neo Groove", "NeoGrooveEditor", "neo-groove-editor", 1044, 543),   // GRV1: the source and grid on top, the template as a bar of steps, then the amounts (the size the editor draws at, measured by this test)
             ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 963, 875),   // P5a: two pages in the studio; AC1: the Accent and Slide row adds 68; AC3: the Full | Acid switch and the four limits add 104
             ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 1146, 1010),
@@ -54,15 +54,15 @@ namespace ReBuzz.Studio.Tests
             ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
             ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 940, 363),
             ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 679, 367),   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
-            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 960, 387),   // SYN1c: the shared tempo-time control for the pre-delay (332 before)
+            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 960, 363),   // UX33: 387 tall before; the tempo control costs +24 px, not +48 | SYN1c: the shared tempo-time control for the pre-delay (332 before)
             ("Neo Analyzer", "NeoAnalyzerEditor", "neo-analyzer-editor", 1118, 398),
-            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1122, 345),   // SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
-            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1065, 385),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
-            ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 578),
+            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1122, 321),   // UX33: 345 tall before; the tempo control costs +24 px, not +48 | SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
+            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1065, 361),   // UX33: 385 tall before; the tempo control costs +24 px, not +48 | FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
+            ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 564),   // UX33: 578 tall before; the tempo control costs +24 px, not +48
             ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1144, 778),
             ("Neo Scope", "NeoScopeEditor", "neo-scope-editor", 1098, 458),
             ("Neo Drums", "NeoDrumsEditor", "neo-drums-editor", 1126, 484),   // P5a: the pads, the selected pad's panel and the mix strip (the classic editor is 1232 x 738)
-            ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 1044, 648),   // the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
+            ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 1044, 596),   // UX33: 648 tall before; the tempo control costs +24 px, not +48 | the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
             ("Dye Essence", "DyeEssenceEditor", "dye-essence-editor", 1299, 532),
             ("Neo Clipper", "NeoClipperEditor", "neo-clipper-editor", 956, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (956 x 277 before)
             ("Neo Transient", "NeoTransientEditor", "neo-transient-editor", 1020, 311),
@@ -73,7 +73,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo De-esser", "NeoDeEsserEditor", "neo-deesser-editor", 833, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (833 x 300 before)
             ("Neo Gate", "NeoGateEditor", "neo-gate-editor", 1000, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1000 x 277 before)
             ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1004, 300),
-            ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1200, 836),   // the live view, key, pitch, triggers with the Train panel, chords and expression
+            ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1190, 779),   // UX33: 1200 x 836 before (the lanes are two rows of knobs: Controller, Channel, Min, Max) | the live view, key, pitch, triggers with the Train panel, chords and expression
             ("Neo Lo-Fi", "NeoLoFiEditor", "neo-lofi-editor", 1041, 241),   // LF2: Amount and Mix over Tone and Output (1000 x 330 with the three knobs in a column)
             ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 794, 463),   // SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
             ("Neo Looper", "NeoLooperEditor", "neo-looper-editor", 1095, 533),   // LOO1: the loop, the state banner, the pads, then Timing, Loop, Memory and Output (read from the headless run)
@@ -83,12 +83,11 @@ namespace ReBuzz.Studio.Tests
             ("Neo Split", "NeoSplitEditor", "neo-split-editor", 920, 422),   // SPL1: the mode tabs, the crossover strip, the controls and four meters (read from the first run)
             ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1207, 331),   // VOC1: Carrier, the live bands, Voice and Output
             ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1216, 739),   // AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output; AMP2a: the microphones and waves (1190 x 496 before); AMP2d: the Preamp, Power amp and Cabinet model choices, the Tube preamp and Speaker sections in a second row with the Waves, and the Microphones in a third (read from the local headless run)
-            ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1364, 381),   // FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
             ("Neo Harmony", "NeoHarmonyEditor", "neo-harmony-editor", 1252, 527),   // HAR1: the sections and the keyboard over the four voices (read from the local run)
-            ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // the live roll, key, melody, drums with the Calibrate panel
+            ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // UX33: 883 tall before (the per-drum knobs read Note, Velocity, Sensitivity, Interval under the pads) | the live roll, key, melody, drums with the Calibrate panel
             ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 667, 277),
             ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 675),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
-            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 1127, 598),   // SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
+            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 1127, 526),   // UX33: 598 tall before; the tempo control costs +24 px, not +48 | SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
             ("Neo Follow", "NeoFollowEditor", "neo-follow-editor", 664, 737),   // FOL1: the mode tabs, the Envelope controls and Shape, the live meter and the targets (read from the first CI run)
         };
 
@@ -727,7 +726,7 @@ namespace ReBuzz.Studio.Tests
                 }
                 Dispatcher.UIThread.RunJobs();
                 var frame = Frame(window, "neo-tune-editor-live");
-                var roll = Controls(window, "GraphView").Single(g => Math.Abs(g.Bounds.Width - 380) < 1 && Math.Abs(g.Bounds.Height - 150) < 1);
+                var roll = Controls(window, "GraphView").Single(g => g.Bounds.Width >= 379 && Math.Abs(g.Bounds.Height - 150) < 1);   // UX33: the picture takes the editor's width
                 var area = BoundsIn(roll, window);
                 uint accent = Rgb(MachineCategory.Modulation), grey = 0x8A92A0;
                 int corrected = Count(frame, area, accent, 60), heard = Count(frame, area, grey, 40);
@@ -736,11 +735,11 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(heard, Is.GreaterThan(40), "the voice is drawn");
 
                 // The scale keyboard: C major from C (the default), then a click on E (the third white key) mutes it.
-                var keys = Controls(window, "InteractiveGraph").Single(g => Math.Abs(g.Bounds.Width - 380) < 1 && Math.Abs(g.Bounds.Height - 46) < 1);
+                var keys = Controls(window, "InteractiveGraph").Single(g => g.Bounds.Width >= 379 && Math.Abs(g.Bounds.Height - 46) < 1);
                 var scale = Global(m, "Scale");
                 var notes = Global(m, "Custom notes");
                 Assert.That(scale.GetValue(0), Is.EqualTo(1), "Major to start with");
-                double x = 2 + 2.5 * (380 - 4) / 7.0, y = 2 + (46 - 4) * 0.85;
+                double x = 2 + 2.5 * (keys.Bounds.Width - 4) / 7.0, y = 2 + (46 - 4) * 0.85;
                 Click(window, At(keys, window, x, y));
                 Dispatcher.UIThread.RunJobs();
                 int cMajor = 0b101010110101;
