@@ -247,7 +247,7 @@ namespace ReBuzz.Studio.Tests
             Dialogs.Responder = null;
             Dialogs.TextResponder = null;
             ArrangementInsertDialog.Responder = null;
-            foreach (var w in PianoRollWindow.OpenWindows) w.Close();
+            foreach (var w in ReBuzz.Studio.Views.Detail.FloatingRoll.OpenWindows) w.Close();
             Layout.SetSessionRecord(false);
             Core.MasterVolume = masterVolume;
             Core.Looping = looping;                 // the tests after this one start as they would have

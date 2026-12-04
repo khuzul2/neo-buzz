@@ -151,13 +151,7 @@ namespace ReBuzz.Studio.Tests
                 Core.SessionLayout.Undo();
                 Settle();
             });
-            Try("047-session-piano-roll", () =>
-            {
-                var piano = PianoRollWindow.Show(window, Core, Core.SessionLayout, Core.SessionLayout.SequenceOf(session.Headers.ToList().FindIndex(h => h.Machine == demo.Lead)), demo.Hook);
-                Settle();
-                Shot(piano, "047-session-piano-roll", "The piano roll of Lead's Hook clip (a window of its own): notes, velocities, the grid.", "⌘ + double-click a clip in the Session View.");
-                piano.Close();
-            });
+            // 047-session-piano-roll moved to Views.Roll.cs (UX45): the Session's own roll window is gone, the one roll floats.
         }
     }
 }

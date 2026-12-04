@@ -845,6 +845,193 @@ namespace ReBuzz.Studio.Tests
             Assert.That(second, Is.EqualTo(first), "and the render is the same bits");
         }
 
+        // ------------------------------------------------------------------ UX45: one piano roll (the Session's own roll window is gone)
+
+        /// <summary>The studio window on its Session tab with a clip in the first slot (made by a double click on the empty slot).</summary>
+        sealed class SessionRoll : IDisposable
+        {
+            public MainWindow Window { get; }
+            public SessionView View { get; }
+            public IClip Clip { get; }
+            readonly bool looping;
+
+            public SessionRoll()
+            {
+                Dialogs.Responder = (m, c, b) => UserAnswer.No;
+                looping = Core.Looping;
+                Core.ExecuteCommand(BuzzCommand.Stop);
+                Core.Modified = false;
+                Core.ExecuteCommand(BuzzCommand.NewFile);
+                Settle();
+                Rig.Machine("Neo Poly", "Lead");
+                Core.SessionLayout.Ensure();
+                Window = new MainWindow(Studio.Host) { Width = 1280, Height = 900 };
+                ToolTip.SetServiceEnabled(Window, false);
+                Window.Show();
+                var tab = Window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Session");
+                tab.IsSelected = true;
+                Settle();
+                View = (SessionView)tab.Content!;
+                MachineViewTests.DoubleClick(Window, Of(View.SlotAt(0, 0), 0.85));      // an empty slot (not its ■): a new clip
+                Settle();
+                Clip = Core.SessionLayout.ClipAt(0, 0);
+                Assert.That(Clip, Is.Not.Null);
+            }
+
+            public Point Of(Avalonia.Controls.Control c, double fx = 0.5) => c.TranslatePoint(new Point(c.Bounds.Width * fx, c.Bounds.Height / 2), Window)!.Value;
+
+            /// <summary>⌘ + double-click on the clip's slot: its notes.</summary>
+            public void OpenNotes()
+            {
+                MachineViewTests.DoubleClick(Window, Of(View.SlotAt(0, 0)), MouseButton.Left, Cmd);
+                Settle();
+            }
+
+            public void Dispose()
+            {
+                foreach (var w in FloatingRoll.OpenWindows) w.Close();
+                Core.ExecuteCommand(BuzzCommand.Stop);
+                Window.Close();
+                Settle();
+                Dialogs.Responder = null;
+                Core.Looping = looping;
+                Core.Modified = false;
+                Core.ExecuteCommand(BuzzCommand.NewFile);
+                Settle();
+            }
+        }
+
+        [AvaloniaTest]
+        public void CommandDoubleClickOnASessionClipOpensTheDetailPanelsRollNotAWindowOfItsOwn()
+        {
+            using var rig = new SessionRoll();
+            var detail = rig.Window.Detail;
+            Assert.That(detail.IsPianoRoll, Is.False, "the Tracker is the page before");
+            rig.OpenNotes();
+            Assert.That(detail.IsOpen && detail.IsPianoRoll, Is.True, "the detail panel is open on its Piano Roll page");
+            Assert.That(ClipView.Page!.Clip, Is.SameAs(rig.Clip), "on the clip that was double-clicked");
+            Assert.That(ClipView.Page.Roll.Roll?.Clip, Is.SameAs(rig.Clip));
+            Assert.That(FloatingRoll.OpenWindows, Is.Empty, "no second roll in a window of its own");
+
+            // The slot's menu and the clip panel's button go the same way.
+            detail.SetPage(false);
+            rig.View.EditNotes(Core.SessionLayout.SequenceOf(0), rig.Clip);
+            Assert.That(detail.IsPianoRoll, Is.True, "Edit Notes… opens the same page");
+            Assert.That(FloatingRoll.OpenWindows, Is.Empty);
+        }
+
+        [AvaloniaTest]
+        public void TheRollOfTheDetailPanelFloatsInAWindowAndBothFollowTheSameNotes()
+        {
+            using var rig = new SessionRoll();
+            var detail = rig.Window.Detail;
+            Assert.That(detail.FloatButton.IsVisible, Is.False, "the Float button belongs to the Piano Roll page");
+            rig.OpenNotes();
+            Assert.That(detail.FloatButton.IsVisible, Is.True);
+            Assert.That(detail.FloatButton.IsEffectivelyEnabled, Is.True);
+
+            var floated = detail.FloatRoll();
+            Settle();
+            Assert.That(floated, Is.Not.Null);
+            Assert.That(FloatingRoll.OpenWindows.Single(), Is.SameAs(floated));
+            Assert.That(floated.Roll.Roll!.Clip, Is.SameAs(rig.Clip));
+            Assert.That(floated.Title, Does.Contain(rig.Clip.Name));
+            Assert.That(detail.FloatRoll(), Is.SameAs(floated), "one window per clip: a second Float brings it forward");
+
+            floated.Roll.Roll.AddNote(8 * TB, 72);
+            Settle();
+            ClipView.Page!.Roll.Poll();
+            Assert.That(Core.SessionLayout.NotesOf(rig.Clip).Select(n => n.Note), Is.EqualTo(new[] { 72 }));
+            Assert.That(ClipView.Page.Roll.Roll!.Notes.Select(n => n.Note), Is.EqualTo(new[] { 72 }), "the docked roll shows what the floated one wrote");
+
+            floated.Close();
+            Settle();
+            Assert.That(FloatingRoll.OpenWindows, Is.Empty);
+        }
+
+        [AvaloniaTest]
+        public void EveryEditTheSessionsOldRollWindowOfferedWorksInTheOneRollAndIsOneUndoStep()
+        {
+            using var rig = new SessionRoll();
+            var clip = rig.Clip;
+            rig.OpenNotes();
+            var roll = ClipView.Page!.Roll;
+            var notes = roll.Roll!;
+            string State() => string.Join(";", Core.SessionLayout.NotesOf(clip).Select(n => $"{n.Time}.{n.Duration}.{n.Note}.{n.Velocity}"));
+
+            // An edit changes the Session's clip and takes one step of the song's history; one undo puts it back, one redo again.
+            void Step(string what, Action edit)
+            {
+                string before = State();
+                int undos = Undos;
+                var selected = notes.Selection.ToArray();
+                edit();
+                Settle();
+                string after = State();
+                Assert.That(after, Is.Not.EqualTo(before), what + ": it changed the clip");
+                Assert.That(Undos, Is.EqualTo(undos + 1), what + ": one step");
+                notes.Source.Undo();
+                roll.Poll();
+                Assert.That(State(), Is.EqualTo(before), what + ": one undo takes all of it back");
+                Assert.That(Core.SongCore.ActionStack.CanRedo, Is.True, what + ": and it is redoable");
+                notes.Source.Redo();
+                roll.Poll();
+                Assert.That(State(), Is.EqualTo(after), what + ": redo brings it back");
+                notes.SelectOnly(selected.Where(i => i < notes.Notes.Count));       // an undo or redo leaves nothing selected: the next step goes on with what this one had
+            }
+
+            Step("draw a note", () => notes.AddNote(0, 60));
+            Step("draw another", () => notes.AddNote(4 * TB, 64));
+            Step("draw one off the grid", () => notes.AddNote(8 * TB + 37, 67, grid: 1));
+            Assert.That(notes.Notes.Count, Is.EqualTo(3));
+
+            notes.SelectAll();
+            Assert.That(notes.Selection.Count, Is.EqualTo(3), "Select all");
+            Step("softer", () => notes.ChangeVelocity(-8));
+            Step("louder", () => notes.ChangeVelocity(8));
+            Step("move", () => notes.MoveSelected(TB, 2));
+            Step("resize", () => notes.ResizeSelected(TB));
+            Step("arrow keys move the selection", () => Assert.That(notes.HandleKey(Key.Up, KeyModifiers.None), Is.True));
+            Step("duplicate", () => notes.DuplicateSelected());
+            notes.SelectOnly(new[] { notes.Notes.ToList().FindIndex(n => n.Time % TB != 0) });       // the note drawn off the grid
+            Step("quantize", () => { notes.Grid = TB; notes.Quantize(); });
+            Step("delete", () => notes.DeleteSelected());
+            notes.SelectAll();
+            Step("cut", () => Assert.That(notes.CutSelected(), Is.True));
+            notes.DeselectAll();
+            Assert.That(notes.Selection, Is.Empty, "Deselect all");
+
+            // Keys: Ctrl+Z (Command on macOS) in the roll is that one step too.
+            string pre = State();
+            notes.AddNote(12 * TB, 70);
+            Settle();
+            Assert.That(notes.HandleKey(Key.Z, KeyModifiers.Control), Is.True);
+            roll.Poll();
+            Assert.That(State(), Is.EqualTo(pre));
+        }
+
+        [AvaloniaTest]
+        public void TheOneRollHasTheFineGridStepsAndSelectAllOfTheOldWindow()
+        {
+            using var rig = new SessionRoll();
+            rig.OpenNotes();
+            var roll = ClipView.Page!.Roll;
+            var labels = roll.GridBox.Items.Cast<object>().Select(o => o.ToString()).ToList();
+            Assert.That(labels.Take(4), Is.EqualTo(new[] { "Grid: row", "Grid: beat", "Grid: bar", "Grid: off" }), "the first four are where they were");
+            foreach (var (label, divisor) in new[] { ("Grid: 1/8", 2), ("Grid: 1/16", 4), ("Grid: 1/32", 8) })
+            {
+                roll.GridBox.SelectedIndex = labels.IndexOf(label);
+                Settle();
+                Assert.That(roll.Roll!.Grid, Is.EqualTo(4 * TB / divisor), label);
+            }
+            var all = roll.Toolbar.Overflow.Concat(roll.Toolbar.Main).OfType<Button>().Single(b => Equals(b.Content, "Select All"));
+            roll.Roll!.AddNote(0, 60);
+            roll.Roll.AddNote(4 * TB, 64);
+            roll.Roll.DeselectAll();
+            all.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.That(roll.Roll.Selection.Count, Is.EqualTo(2), "Select All (⌘A) is under More");
+        }
+
         static string Snapshot(IClip clip) =>
             string.Join(";", clip.Columns.Select(c => c.Parameter?.Name + "/" + c.Track + ":" + string.Join(",", c.GetEvents(int.MinValue, int.MaxValue).Select(e => $"{e.Time}.{e.Value}.{e.Duration}"))));
     }

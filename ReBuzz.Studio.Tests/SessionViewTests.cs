@@ -14,6 +14,7 @@ using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Core.Session;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Views.Detail;
 using ReBuzz.Studio.Views.Mixer;
 using ReBuzz.Studio.Views.Session;
 using static ReBuzz.Studio.Tests.SessionRig;
@@ -520,13 +521,13 @@ namespace ReBuzz.Studio.Tests
             Assert.That(view.Selected, Is.EqualTo((0, 0)));
             Assert.That(view.ClipPanelView.TitleText, Is.EqualTo(clip.Name), "the clip panel shows it");
 
-            // Ctrl+double-click (Command on macOS): its notes in the piano roll.
+            // Ctrl+double-click (Command on macOS): its notes in the one piano roll. This window has no detail panel, so the roll floats (UX45).
             rig.DoubleClick(view.SlotAt(0, 0), RawInputModifiers.Control);
-            var piano = PianoRollWindow.OpenWindows.Single();
+            var piano = FloatingRoll.OpenWindows.Single();
             Quiet(piano);
-            var roll = piano.Roll;
+            var roll = piano.Roll.Roll;
             Assert.That(roll.Clip, Is.SameAs(clip));
-            Assert.That(piano.SummaryText, Does.Contain("No notes yet"));
+            Assert.That(piano.Roll.SummaryText, Does.Contain("No notes yet"));
 
             void At(int time, int note, Action<Avalonia.Point> act)
             {
@@ -559,7 +560,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Layout.NotesOf(clip).Last().Note, Is.EqualTo(68));
             rig.Key(PhysicalKey.Z, RawInputModifiers.Control, piano);
             Assert.That(rig.Layout.NotesOf(clip).Last().Note, Is.EqualTo(67), "each edit is one undo step of the session");
-            Assert.That(piano.SummaryText, Is.EqualTo("2 notes"), "the undone move's note isn't selected any more");
+            Assert.That(piano.Roll.SummaryText, Is.EqualTo("2 notes"), "the undone move's note isn't selected any more");
             rig.Screenshot("session-piano-roll", piano);
 
             // The clip panel counts them, and the engine plays the clip.
@@ -568,7 +569,7 @@ namespace ReBuzz.Studio.Tests
             rig.Click(view.SlotAt(0, 0).LaunchArea);
             rig.RunTicks(3);
             Assert.That(StateOf(rig, 0, clip), Is.EqualTo(ClipState.Playing));
-            piano.Poll();
+            piano.Roll.Poll();
             rig.Screenshot("session-piano-roll-playing", piano);
         }
 

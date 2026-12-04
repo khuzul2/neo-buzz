@@ -178,9 +178,21 @@ namespace ReBuzz.Studio.Views.Session
             RefreshState();
         }
 
-        /// <summary>The clip's notes in the piano roll (0.7.1).</summary>
-        internal PianoRollWindow EditNotes(ISequence track, IClip clip) =>
-            PianoRollWindow.Show(TopLevel.GetTopLevel(this) as Window, buzz, layout, track, clip);
+        /// <summary>
+        /// The clip's notes in the piano roll (UX45: the one roll, the detail panel's, which floats from its bar). In a window without a detail panel
+        /// the roll opens floated.
+        /// </summary>
+        internal void EditNotes(ISequence track, IClip clip)
+        {
+            if (clip == null) return;
+            if (TopLevel.GetTopLevel(this) is Shell.MainWindow main && main.Detail != null)
+            {
+                main.ShowPianoRoll();
+                Views.ClipView.Edit(clip);
+                return;
+            }
+            Views.Detail.FloatingRoll.Show(TopLevel.GetTopLevel(this) as Window, buzz, clip);
+        }
 
         // ------------------------------------------------------------------ recording (0.7)
 
