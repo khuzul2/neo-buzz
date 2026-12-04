@@ -204,12 +204,15 @@ LvlOn "Level on" 0 1 0 switch | Level plays a controller
 LvlCC "Level controller" 0 126 10 int 1 | The controller number of Level
     how Sets the controller number for the voice level, from 1 to 127.
     sound Pick the number the synth's target is mapped to (74 is often the filter cutoff).
+    label Controller
 LvlMin "Level min" 0 100 0 pct 0 | Level at or under this gives the low end of the range (share of -60 to 0 dB)
     how Sets the amount of the voice level, from 0 to 100%, that gives the low end of the range.
     sound Raising it makes the controller reach its low value sooner.
+    label Min
 LvlMax "Level max" 0 100 100 pct 0 | Level at or over this gives the high end of the range (share of -60 to 0 dB)
     how Sets the amount of the voice level, from 0 to 100%, that gives the high end of the range.
     sound Lowering it makes the controller reach its high value sooner.
+    label Max
 LvlLo "Level low value" 0 127 0 int 0 | The controller value at the min
     how Sets the controller value sent at the low end of the voice level, from 0 to 127.
     sound Swap it with the high value to turn the control upside down.
@@ -219,18 +222,22 @@ LvlHi "Level high value" 0 127 127 int 0 | The controller value at the max
 LvlCh "Level channel" 0 15 0 int 1 | MIDI channel of Level
     how Sets the MIDI channel of the controller for the voice level, from 1 to 16.
     sound It selects which synth or part the control moves.
+    label Channel
 AaOn "Vowel aa on" 0 1 0 switch | Vowel aa plays a controller
     how Switches the vowel aa playing a MIDI controller on or off.
     sound On, the vowel aa moves the controller's target, such as a filter or volume.
 AaCC "Vowel aa controller" 0 126 73 int 1 | The controller number of Vowel aa
     how Sets the controller number for the vowel aa, from 1 to 127.
     sound Pick the number the synth's target is mapped to (74 is often the filter cutoff).
+    label Controller
 AaMin "Vowel aa min" 0 100 0 pct 0 | Vowel aa at or under this gives the low end of the range
     how Sets the amount of the vowel aa, from 0 to 100%, that gives the low end of the range.
     sound Raising it makes the controller reach its low value sooner.
+    label Min
 AaMax "Vowel aa max" 0 100 100 pct 0 | Vowel aa at or over this gives the high end of the range
     how Sets the amount of the vowel aa, from 0 to 100%, that gives the high end of the range.
     sound Lowering it makes the controller reach its high value sooner.
+    label Max
 AaLo "Vowel aa low value" 0 127 0 int 0 | The controller value at the min
     how Sets the controller value sent at the low end of the vowel aa, from 0 to 127.
     sound Swap it with the high value to turn the control upside down.
@@ -240,18 +247,22 @@ AaHi "Vowel aa high value" 0 127 127 int 0 | The controller value at the max
 AaCh "Vowel aa channel" 0 15 0 int 1 | MIDI channel of Vowel aa
     how Sets the MIDI channel of the controller for the vowel aa, from 1 to 16.
     sound It selects which synth or part the control moves.
+    label Channel
 OoOn "Vowel oo on" 0 1 0 switch | Vowel oo plays a controller
     how Switches the vowel oo playing a MIDI controller on or off.
     sound On, the vowel oo moves the controller's target, such as a filter or volume.
 OoCC "Vowel oo controller" 0 126 70 int 1 | The controller number of Vowel oo
     how Sets the controller number for the vowel oo, from 1 to 127.
     sound Pick the number the synth's target is mapped to (74 is often the filter cutoff).
+    label Controller
 OoMin "Vowel oo min" 0 100 0 pct 0 | Vowel oo at or under this gives the low end of the range
     how Sets the amount of the vowel oo, from 0 to 100%, that gives the low end of the range.
     sound Raising it makes the controller reach its low value sooner.
+    label Min
 OoMax "Vowel oo max" 0 100 100 pct 0 | Vowel oo at or over this gives the high end of the range
     how Sets the amount of the vowel oo, from 0 to 100%, that gives the high end of the range.
     sound Lowering it makes the controller reach its high value sooner.
+    label Max
 OoLo "Vowel oo low value" 0 127 0 int 0 | The controller value at the min
     how Sets the controller value sent at the low end of the vowel oo, from 0 to 127.
     sound Swap it with the high value to turn the control upside down.
@@ -261,18 +272,22 @@ OoHi "Vowel oo high value" 0 127 127 int 0 | The controller value at the max
 OoCh "Vowel oo channel" 0 15 0 int 1 | MIDI channel of Vowel oo
     how Sets the MIDI channel of the controller for the vowel oo, from 1 to 16.
     sound It selects which synth or part the control moves.
+    label Channel
 EeOn "Vowel ee on" 0 1 0 switch | Vowel ee plays a controller
     how Switches the vowel ee playing a MIDI controller on or off.
     sound On, the vowel ee moves the controller's target, such as a filter or volume.
 EeCC "Vowel ee controller" 0 126 0 int 1 | The controller number of Vowel ee
     how Sets the controller number for the vowel ee, from 1 to 127.
     sound Pick the number the synth's target is mapped to (74 is often the filter cutoff).
+    label Controller
 EeMin "Vowel ee min" 0 100 0 pct 0 | Vowel ee at or under this gives the low end of the range
     how Sets the amount of the vowel ee, from 0 to 100%, that gives the low end of the range.
     sound Raising it makes the controller reach its low value sooner.
+    label Min
 EeMax "Vowel ee max" 0 100 100 pct 0 | Vowel ee at or over this gives the high end of the range
     how Sets the amount of the vowel ee, from 0 to 100%, that gives the high end of the range.
     sound Lowering it makes the controller reach its high value sooner.
+    label Max
 EeLo "Vowel ee low value" 0 127 0 int 0 | The controller value at the min
     how Sets the controller value sent at the low end of the vowel ee, from 0 to 127.
     sound Swap it with the high value to turn the control upside down.
@@ -282,6 +297,7 @@ EeHi "Vowel ee high value" 0 127 127 int 0 | The controller value at the max
 EeCh "Vowel ee channel" 0 15 0 int 1 | MIDI channel of Vowel ee
     how Sets the MIDI channel of the controller for the vowel ee, from 1 to 16.
     sound It selects which synth or part the control moves.
+    label Channel
 group Recording
 Attack "Record at attack" 0 1 1 switch | An armed track that records from this machine places each note at its attack, not at the moment it was sent; the sound you hear and what the target plays are unchanged
     how Switches recording at the attack on or off.
