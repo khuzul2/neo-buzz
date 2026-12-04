@@ -899,6 +899,36 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void AtFitTheTwentyNodePatchShowsADistinctCaptionForEveryNodeAndAShapeForEveryPortKind()
+        {
+            // UX37 (B-055): at Fit (about 46%) six "Osc", four "Envelope", three "Filter" and three "VCA" could not be told apart.
+            var g = PatchTemplates.Big20();
+            var rig = new Rig(g);
+            rig.Surface.Fit();
+            Assert.That(rig.Surface.Zoom, Is.LessThan(0.6), "a small zoom: " + rig.Surface.Zoom);
+            Assert.That(g.Nodes.Count, Is.EqualTo(20));
+            var texts = rig.Texts();
+            var captions = g.Nodes.Select(PatchSurface.Caption).ToList();
+            Assert.That(captions.Distinct().Count(), Is.EqualTo(20), "a distinct caption for each node");
+            foreach (string c in captions) Assert.That(texts, Has.Some.EqualTo(c), c + " is drawn at Fit");
+            // The summary line stays.
+            foreach (var n in g.Nodes.Where(n => PatchSurface.Summary(n).Length > 0))
+                Assert.That(texts, Has.Some.EqualTo(PatchSurface.Summary(n)), "the summary of " + PatchSurface.Caption(n));
+            // A shape for each kind: a circle (Audio), a diamond (Control, 4 points), a square (Gate) and a triangle (Pitch, 3 points) on the legend.
+            rig.Draw();
+            var paths = rig.Canvas.Of(NeoDrawKind.Path).Where(c => c.Path != null && c.Points.Length >= 3 && c.Points.Length <= 5).ToList();
+            Assert.That(paths.Any(p => p.Points.Length == 4), Is.True, "a diamond");
+            Assert.That(paths.Any(p => p.Points.Length == 3), Is.True, "a triangle");
+            // Nodes are opaque, so a wire behind one never shows through it.
+            foreach (var n in g.Nodes)
+            {
+                var box = rig.Surface.NodeRect(n);
+                Assert.That(rig.Canvas.Of(NeoDrawKind.Rect).Any(c => c.Bounds.X == box.X && c.Bounds.Y == box.Y && c.Bounds.Width == box.Width && c.Fill.Color.A == 255), Is.True, PatchSurface.Caption(n) + " has an opaque body");
+            }
+            Measure.Report("Neo Patch editor: at Fit the 20 nodes have 20 distinct captions and the summary line; a shape for each port kind");
+        }
+
+        [Test]
         public void NodeControlsReadInRealUnitsAndTitleCaseAndTheTimingPickerIsTheDivision()
         {
             // UX37 (B-054): "Level 1.00", "Pulse 0.50", "Mix 1.00", "Feedback +0.50", "FM index 0", lower-case choices, an "M" on every row, "Time" twice on a Delay.

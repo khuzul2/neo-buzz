@@ -56,7 +56,7 @@ namespace NeoBuzz.Patch
             if (drag == Drag.Marquee && moved)
             {
                 var box = new NeoRect(Math.Min(downX, pointerX), Math.Min(downY, pointerY), Math.Abs(pointerX - downX), Math.Abs(pointerY - downY));
-                cv.Rect(box, Tokens.Accent.WithAlpha(0x20), new NeoStroke(Tokens.Accent, 1));
+                cv.Rect(box, accent.WithAlpha(0x20), new NeoStroke(accent, 1));
             }
             if (g.Nodes.Count == 0) DrawEmpty(cv);
             DrawBanner(cv, refusal);
@@ -118,20 +118,28 @@ namespace NeoBuzz.Patch
             bool selected = model.Selection.Contains(n.Id), heard = model.IsHeard(n.Id), global = model.IsGlobal(n.Id);
             double z = Zoom;
             byte alpha = heard ? (byte)0xFF : (byte)0x70;
-            // A node that runs for each voice is a stack of cards: two edges show behind it.
+            // A node that runs for each voice is a stack of cards: two edges show behind it. UX37 (B-055): every card is opaque (a node that is not heard is dimmed by a veil, not by
+            // a see-through body), so a wire passing behind a node never shows through it.
             if (!global)
             {
                 for (int k = 2; k >= 1; k--)
-                    cv.Rect(new NeoRect(r.X + 3.5 * k * z, r.Y + 3.5 * k * z, r.Width, r.Height), Tokens.SurfacePanel.WithAlpha(alpha), new NeoStroke(Tokens.SurfaceBorder.WithAlpha(alpha), 1), 6 * z);
+                {
+                    var card = new NeoRect(r.X + 3.5 * k * z, r.Y + 3.5 * k * z, r.Width, r.Height);
+                    cv.Rect(card, Tokens.SurfacePanel, new NeoStroke(Tokens.SurfaceBorder.WithAlpha(alpha), 1), 6 * z);
+                    if (!heard) cv.Rect(card, Tokens.SurfaceBase.WithAlpha(0x60), NeoStroke.None, 6 * z);
+                }
             }
-            var stroke = inLoop ? new NeoStroke(Tokens.Error, 2.5) : selected ? new NeoStroke(Tokens.Accent, 2) : new NeoStroke(Tokens.SurfaceBorder, 1);
-            cv.Rect(r, Tokens.SurfacePanel.WithAlpha(heard ? (byte)0xFF : (byte)0xC0), stroke, 6 * z);
+            // UX37 (B-059): the selected node's outline is in the machine's accent, not the app's blue.
+            var stroke = inLoop ? new NeoStroke(Tokens.Error, 2.5) : selected ? new NeoStroke(accent, 2) : new NeoStroke(Tokens.SurfaceBorder, 1);
+            cv.Rect(r, Tokens.SurfacePanel, stroke, 6 * z);
+            if (!heard) cv.Rect(r, Tokens.SurfaceBase.WithAlpha(0x40), NeoStroke.None, 6 * z);
             // The identity band, as on the machine boxes.
             cv.Rect(new NeoRect(r.X + 1, r.Y + 1, r.Width - 2, Math.Max(2, 3 * z)), col.WithAlpha(alpha), NeoStroke.None, 2);
             double titleSize = Math.Max(8, Tokens.FontBody * z);
-            if (z >= 0.45)
+            if (z >= 0.6)
                 cv.Text(info.Name, r.X + 10 * z, r.Y + 6 * z, titleSize, Palette.Text.WithAlpha(alpha), true, maxWidth: r.Width - 40 * z);
-            else cv.Text(info.Name, r.X + 6 * z, r.Y + 5 * z, Math.Max(7, 12 * z * 1.4), Palette.Text.WithAlpha(alpha), true, maxWidth: r.Width - 8 * z);
+            // UX37 (B-055): at a small zoom the caption keeps the node's number ("Osc #3"), so the six Oscs of a 20-node patch can be told apart.
+            else cv.Text(Caption(n), r.X + 6 * z, r.Y + 5 * z, Math.Max(7, 12 * z * 1.4), Palette.Text.WithAlpha(alpha), true, maxWidth: r.Width - 8 * z);
             if (z >= 0.6) cv.Text("#" + n.Id, r.Right - 8 * z, r.Y + 8 * z, Math.Max(8, 10 * z), Palette.DimText.WithAlpha(alpha), align: NeoAlign.Right);
 
             double labelSize = Math.Max(8, Tokens.FontCaption * z);
@@ -147,12 +155,38 @@ namespace NeoBuzz.Patch
                 DrawPort(cv, n, p, true, pos);
                 if (z >= 0.6) cv.Text(info.Outs[p].Name, pos.X - 10 * z, pos.Y - labelSize * 0.62, labelSize, Palette.DimText.WithAlpha(alpha), align: NeoAlign.Right, maxWidth: (NodeW / 2 - 14) * z);
             }
-            if (z >= 0.6)
+            if (z >= 0.35)
             {
+                // The summary line stays at a small zoom (B-055), in the smallest size that reads.
                 string sum = Summary(n);
-                if (sum.Length > 0) cv.Text(sum, r.X + 10 * z, r.Bottom - (FooterH - 5) * z, Math.Max(8, 10.5 * z), Palette.DimText.WithAlpha(alpha), maxWidth: r.Width - 18 * z);
+                if (sum.Length > 0) cv.Text(sum, r.X + (z >= 0.6 ? 10 : 6) * z, r.Bottom - (FooterH - 5) * z, Math.Max(z >= 0.6 ? 8 : 7, 10.5 * z), Palette.DimText.WithAlpha(alpha), maxWidth: r.Width - (z >= 0.6 ? 18 : 10) * z);
             }
             if (!heard && z >= 0.6) cv.Text("not heard", r.Right - 8 * z, r.Bottom - (FooterH - 5) * z, Math.Max(8, 10 * z), Tokens.Warning, align: NeoAlign.Right);
+        }
+
+        /// <summary>A node's caption at a small zoom: its name and its number, which is distinct for every node ("Osc #3").</summary>
+        public static string Caption(Node n) => n.Info.Name + " #" + n.Id;
+
+        /// <summary>
+        /// UX37 (B-055): a shape for each kind of signal, so the kinds do not rest on colour alone: Audio a circle, Control a diamond, Gate a square, Pitch a triangle.
+        /// </summary>
+        static void PortShape(INeoCanvas cv, PortType type, NeoPoint c, double r, NeoFill fill, NeoStroke stroke)
+        {
+            switch (type)
+            {
+                case PortType.Audio:
+                    cv.Ellipse(c, r, r, fill, stroke);
+                    break;
+                case PortType.Control:
+                    cv.Path(new NeoPath().MoveTo(c.X, c.Y - r * 1.3).LineTo(c.X + r * 1.3, c.Y).LineTo(c.X, c.Y + r * 1.3).LineTo(c.X - r * 1.3, c.Y).Close(), fill, stroke);
+                    break;
+                case PortType.Gate:
+                    cv.Rect(new NeoRect(c.X - r * 0.95, c.Y - r * 0.95, r * 1.9, r * 1.9), fill, stroke, Math.Max(0.5, r * 0.15));
+                    break;
+                default:
+                    cv.Path(new NeoPath().MoveTo(c.X, c.Y - r * 1.3).LineTo(c.X + r * 1.2, c.Y + r * 0.95).LineTo(c.X - r * 1.2, c.Y + r * 0.95).Close(), fill, stroke);
+                    break;
+            }
         }
 
         /// <summary>The line at the foot of a node: its first controls in their units.</summary>
@@ -172,13 +206,13 @@ namespace NeoBuzz.Patch
         {
             var info = output ? n.Info.Outs[port] : n.Info.Ins[port];
             var col = PortColour(info.Type);
-            double r = PortR * Math.Max(0.7, Zoom);
+            double r = PortR * Math.Max(0.85, Zoom);
             bool wired = model.Graph.Wires.Any(wi => output ? wi.FromNode == n.Id && wi.FromPort == port : wi.ToNode == n.Id && wi.ToPort == port);
             bool hot = HoverPort is PortHit hp && hp.Node == n && hp.Port == port && hp.Output == output;
             bool target = drag == Drag.Wire && dragFrom.Output != output && HoverPort is PortHit h2 && h2.Node == n && h2.Port == port && h2.Output == output;
             if (target) col = string.IsNullOrEmpty(HoverVerdict) ? Tokens.Play : Tokens.Error;
             if (hot) r *= 1.35;
-            cv.Ellipse(pos, r, r, wired || hot ? (NeoFill)col : (NeoFill)Tokens.SurfaceBase, new NeoStroke(col, 1.5));
+            PortShape(cv, info.Type, pos, r, wired || hot ? (NeoFill)col : (NeoFill)Tokens.SurfaceBase, new NeoStroke(col, 1.5));
         }
 
         void DrawWire(INeoCanvas cv, Wire wire, bool inLoop)
@@ -309,7 +343,7 @@ namespace NeoBuzz.Patch
             double x = 584;
             foreach (PortType pt in new[] { PortType.Audio, PortType.Control, PortType.Gate, PortType.Pitch })
             {
-                cv.Ellipse(new NeoPoint(x, 18), 5, 5, PortColour(pt), NeoStroke.None);
+                PortShape(cv, pt, new NeoPoint(x, 18), 4.5, PortColour(pt), NeoStroke.None);
                 cv.Text(pt.ToString(), x + 10, 11, 11, Palette.DimText);
                 x += 18 + cv.MeasureText(pt.ToString(), 11) + 10;
             }
@@ -335,7 +369,7 @@ namespace NeoBuzz.Patch
                 var c = MacroCell(i);
                 bool sel = model.SelectedMacro == i;
                 int maps = g.Macros.Count(q => q.Macro == i);
-                cv.Rect(c, Tokens.SurfaceBase, new NeoStroke(sel ? Tokens.Accent : hoverMacro == i ? Tokens.SurfaceBorder : Palette.PanelEdge, sel ? 2 : 1), 6);
+                cv.Rect(c, Tokens.SurfaceBase, new NeoStroke(sel ? accent : hoverMacro == i ? Tokens.SurfaceBorder : Palette.PanelEdge, sel ? 2 : 1), 6);
                 // UX37 (B-053): the number only until the macro is named (by the user or by the control it moves): the default "Macro 7" said the number twice and was cut in the narrow cells.
                 if (MacroIsNamed(g, i))
                 {

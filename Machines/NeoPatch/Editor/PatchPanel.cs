@@ -782,7 +782,7 @@ namespace NeoBuzz.Patch
             y += 28;
             if (from == null || to == null) return;
             var type = from.Info.Outs[wk.FromPort].Type;
-            cv?.Ellipse(new NeoPoint(x0 + 4, y + 7), 5, 5, PortColour(type), NeoStroke.None);
+            if (cv != null) PortShape(cv, type, new NeoPoint(x0 + 5, y + 7), 4.5, PortColour(type), NeoStroke.None);
             Text(cv, from.Info.Name + " " + from.Id + " · " + from.Info.Outs[wk.FromPort].Name, x0 + 16, y, 12, Palette.Text, true, max: wi - 16);
             y += 18;
             Text(cv, "to " + to.Info.Name + " " + to.Id + " · " + to.Info.Ins[wk.ToPort].Name, x0 + 16, y, 12, Palette.Text, true, max: wi - 16);
