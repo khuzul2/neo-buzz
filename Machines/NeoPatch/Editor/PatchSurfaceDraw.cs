@@ -25,7 +25,7 @@ namespace NeoBuzz.Patch
             DrawToolbar(cv);
             DrawCallout(cv);
             DrawTooltip(cv);
-            Menu?.Draw(cv, w, h);
+            Menu?.Draw(cv, w, h, accent);
         }
 
         // ------------------------------------------------------------------ canvas

@@ -14,6 +14,8 @@ namespace NeoBuzz.Patch
     internal sealed class MenuItemModel
     {
         public string Label, Detail;
+        /// <summary>UX37 (B-057): the long words of the row (a node's summary): searched like the label, and shown in full under the list while the row is highlighted.</summary>
+        public string Description;
         public NeoColor Colour;
         public Action Pick;
         /// <summary>A heading: shown, never picked.</summary>
@@ -25,7 +27,7 @@ namespace NeoBuzz.Patch
 
     internal sealed class PatchMenu
     {
-        public const int RowHeight = 24, MaxRows = 10, Width = 312, SearchHeight = 32;
+        public const int RowHeight = 24, MaxRows = 10, Width = 360, SearchHeight = 32, DescriptionHeight = 44;
 
         readonly List<MenuItemModel> all;
 
@@ -55,7 +57,17 @@ namespace NeoBuzz.Patch
         public bool WantsText => Search || Prompt != null;
 
         public int Rows => Math.Min(MaxRows, Visible.Count);
-        public double Height => 26 + (Search || Prompt != null ? SearchHeight : 0) + (Prompt != null ? 0 : Rows * RowHeight + 6);
+        /// <summary>True when a row has a description: the menu keeps a two-line place for the highlighted row's under the list.</summary>
+        public bool HasDescriptions => Prompt == null && all.Any(i => !string.IsNullOrEmpty(i.Description));
+
+        public double Height => 26 + (Search || Prompt != null ? SearchHeight : 0) + (Prompt != null ? 0 : Rows * RowHeight + 6) + (HasDescriptions ? DescriptionHeight : 0);
+
+        /// <summary>The pointer is over a row (-1: none): it is the highlighted one.</summary>
+        public void Hover(int row)
+        {
+            if (row < 0 || row >= Visible.Count || Visible[row].Header || Visible[row].Disabled) return;
+            Selected = row;
+        }
 
         void Refilter()
         {
@@ -65,7 +77,7 @@ namespace NeoBuzz.Patch
             {
                 if (terms.Length == 0) { Visible.Add(it); continue; }
                 if (it.Header) continue;
-                string hay = (it.Label + " " + it.Detail).ToLowerInvariant();
+                string hay = (it.Label + " " + it.Detail + " " + it.Description).ToLowerInvariant();
                 if (terms.All(t => hay.Contains(t))) Visible.Add(it);
             }
             if (terms.Length > 0)
@@ -137,9 +149,10 @@ namespace NeoBuzz.Patch
             return row >= 0 && row < Rows && i < Visible.Count ? i : -1;
         }
 
-        public void Draw(INeoCanvas cv, double w, double h)
+        public void Draw(INeoCanvas cv, double w, double h, NeoColor accent = default)
         {
             var b = Box(w, h);
+            if (!accent.IsVisible) accent = Tokens.Accent;
             for (int i = 3; i >= 1; i--) cv.Rect(new NeoRect(b.X - i, b.Y - i + 3, b.Width + 2 * i, b.Height + 2 * i), NeoColor.FromArgb((byte)(14 * (4 - i)), 0, 0, 0), NeoStroke.None, 8 + i);
             cv.Rect(b, Tokens.SurfacePanel, new NeoStroke(Tokens.SurfaceBorder, 1), 8);
             cv.Text(Title, b.X + 12, b.Y + 6, Tokens.FontCaption, Palette.DimText, true, maxWidth: b.Width - 24);
@@ -147,7 +160,7 @@ namespace NeoBuzz.Patch
             if (Search || Prompt != null)
             {
                 var box = new NeoRect(b.X + 8, y, b.Width - 16, 24);
-                cv.Rect(box, Tokens.SurfaceBase, new NeoStroke(Tokens.Accent, 1), 4);
+                cv.Rect(box, Tokens.SurfaceBase, new NeoStroke(accent, 1), 4);
                 string shown = Text.Length == 0 ? (Prompt != null ? "type a name, Return to accept" : "type to search") : Text;
                 cv.Text(shown, box.X + 8, box.Y + 5, Tokens.FontBody, Text.Length == 0 ? Tokens.TextPlaceholder : Palette.Text, maxWidth: box.Width - 24);
                 double cx = box.X + 8 + (Text.Length == 0 ? 0 : cv.MeasureText(Text, Tokens.FontBody));
@@ -166,14 +179,36 @@ namespace NeoBuzz.Patch
                     cv.Text(it.Label.ToUpperInvariant(), row.X + 8, row.Y + 7, 10, it.Colour.IsVisible ? it.Colour : Palette.DimText, true);
                     continue;
                 }
-                if (i == Selected) cv.Rect(row, Tokens.SelectionFill, NeoStroke.None, 4);
+                // UX37 (B-057): the highlighted row is in the machine's accent tint, not the app's blue, and keeps the normal text colours.
+                if (i == Selected) cv.Rect(row, accent.WithAlpha(0x55), new NeoStroke(accent.WithAlpha(0xB0), 1), 4);
                 if (it.Colour.IsVisible) cv.Ellipse(new NeoPoint(row.X + 12, row.Y + 12), 4, 4, it.Colour, NeoStroke.None);
-                cv.Text((it.Checked ? "✓ " : "") + it.Label, row.X + 24, row.Y + 4, Tokens.FontBody, it.Disabled ? Palette.DimText : i == Selected ? NeoColor.FromRgb(255, 255, 255) : Palette.Text, maxWidth: row.Width - 36 - (it.Detail != null ? 110 : 0));
+                cv.Text((it.Checked ? "✓ " : "") + it.Label, row.X + 24, row.Y + 4, Tokens.FontBody, it.Disabled ? Palette.DimText : Palette.Text, maxWidth: row.Width - 36 - (it.Detail != null ? 110 : 0));
                 if (!string.IsNullOrEmpty(it.Detail))
-                    cv.Text(it.Detail, row.Right - 8, row.Y + 6, 11, i == Selected ? NeoColor.FromRgb(0xD0, 0xE0, 0xF8) : Palette.DimText, align: NeoAlign.Right, maxWidth: 104);
+                    cv.Text(it.Detail, row.Right - 8, row.Y + 6, 11, Palette.DimText, align: NeoAlign.Right, maxWidth: 104);
             }
             cv.PopClip();
             if (Visible.Count == 0) cv.Text("Nothing matches.", b.X + 12, y + 6, Tokens.FontBody, Palette.DimText);
+            if (HasDescriptions)
+            {
+                // The highlighted row's description, whole, on up to two lines.
+                double fy = y + Rows * RowHeight + 6;
+                cv.Line(b.X + 8, fy, b.Right - 8, fy, new NeoStroke(Palette.PanelEdge, 1));
+                string d = Selected >= 0 && Selected < Visible.Count ? Visible[Selected].Description : null;
+                if (!string.IsNullOrEmpty(d))
+                {
+                    var lines = new List<string>();
+                    string line = "";
+                    foreach (string word in d.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        string t = line.Length == 0 ? word : line + " " + word;
+                        if (line.Length > 0 && cv.MeasureText(t, 11) > b.Width - 24) { lines.Add(line); line = word; }
+                        else line = t;
+                    }
+                    if (line.Length > 0) lines.Add(line);
+                    for (int k = 0; k < Math.Min(2, lines.Count); k++)
+                        cv.Text(k == 1 && lines.Count > 2 ? lines[k] + "…" : lines[k], b.X + 12, fy + 6 + k * 15, 11, Palette.DimText, maxWidth: b.Width - 24);
+                }
+            }
             if (Visible.Count > MaxRows)
             {
                 double th = Rows * RowHeight, bh = Math.Max(16, th * MaxRows / Visible.Count);

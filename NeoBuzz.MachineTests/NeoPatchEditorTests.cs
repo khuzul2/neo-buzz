@@ -593,6 +593,37 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void TheNodeMenuShowsTheWholeDescriptionOfTheHighlightedRowInTheAccentTint()
+        {
+            // UX37 (B-057): the result's description was cut ("3 in · 1 out  A reso…") and the highlight was the app's blue in a pink editor.
+            var rig = new Rig();
+            var c = rig.Surface.CanvasRect;
+            rig.Surface.RightDown(c.X + 50, c.Y + 50);
+            rig.Surface.Text("filter");
+            var menu = rig.Surface.Menu;
+            Assert.That(menu.Visible[0].Label, Is.EqualTo("Filter"));
+            Assert.That(menu.Visible[0].Detail, Is.EqualTo("3 in · 1 out"), "the row's own detail is short");
+            string summary = NodeHelp.For(NodeKind.Filter).Summary;
+            var texts = rig.Texts();
+            Assert.That(texts, Has.Some.EqualTo("3 in · 1 out"));
+            string first = texts.First(t => summary.StartsWith(t.TrimEnd('…')) && t.Length > 20);
+            Assert.That(summary, Does.StartWith(first), "the first line of the description is whole");
+            Assert.That(menu.Box(PatchSurface.Width, PatchSurface.Height).Width, Is.GreaterThanOrEqualTo(340));
+            var fills = rig.Canvas.Of(NeoDrawKind.Rect).Select(r => r.Fill.Color.Argb).ToList();
+            Assert.That(fills, Does.Contain(rig.Surface.Accent.WithAlpha(0x55).Argb), "the highlight is the machine's accent");
+            Assert.That(fills, Does.Not.Contain(Tokens.SelectionFill.Argb), "not the app's blue");
+            // The pointer highlights a row.
+            rig.Surface.Key("Escape", false, false);
+            rig.Surface.RightDown(c.X + 50, c.Y + 50);
+            menu = rig.Surface.Menu;
+            int row = menu.Visible.FindIndex(2, i => !i.Header);
+            var at = menu.Box(PatchSurface.Width, PatchSurface.Height);
+            rig.Surface.Move(at.X + 40, at.Y + 26 + PatchMenu.SearchHeight + (row - menu.Scroll) * PatchMenu.RowHeight + 8, false);
+            Assert.That(menu.Visible[menu.Selected].Label, Is.EqualTo(menu.Visible[row].Label), "the pointer highlights the row under it");
+            Measure.Report("Neo Patch editor: the node menu is 360 px wide, the highlighted row's description is whole under the list, in the accent tint");
+        }
+
+        [Test]
         public void AMenuRowPickedByTheMouseAddsThatNode()
         {
             var rig = new Rig();

@@ -274,17 +274,12 @@ namespace NeoBuzz.Patch
                     var kind = (NodeKind)k;
                     items.Add(new MenuItemModel
                     {
-                        Label = info.Name, Detail = info.Ins.Length + " in · " + info.Outs.Length + " out", Colour = GroupColour(group),
+                        Label = info.Name, Detail = info.Ins.Length + " in · " + info.Outs.Length + " out", Colour = GroupColour(group), Description = NodeHelp.For((NodeKind)k).Summary,
                         Pick = () => model.AddNode(kind, (float)at.X, (float)at.Y),
                     });
                 }
             }
-            // The words of the summary are searchable too ("filter" finds Filter and the Shaper's "bend").
-            foreach (var it in items.Where(i => !i.Header))
-            {
-                var kind = Enum.GetValues(typeof(NodeKind)).Cast<NodeKind>().First(kk => NodeInfo.For(kk).Name == it.Label);
-                it.Detail = it.Detail + " " + NodeHelp.For(kind).Summary;
-            }
+            // The words of the summary are searchable too ("filter" finds Filter and the Shaper's "bend"), and shown whole under the list for the highlighted row (UX37, B-057).
             Menu = new PatchMenu("Add a node", items, true, x, y);
         }
 
@@ -387,7 +382,12 @@ namespace NeoBuzz.Patch
         public bool Move(double x, double y, bool fine)
         {
             pointerX = x; pointerY = y;
-            if (drag == Drag.None) { UpdateHover(x, y); return true; }
+            if (drag == Drag.None)
+            {
+                if (Menu != null) Menu.Hover(Menu.RowAt(x, y, w, h));
+                UpdateHover(x, y);
+                return true;
+            }
             if (Math.Abs(x - downX) + Math.Abs(y - downY) > 3) moved = true;
             switch (drag)
             {
