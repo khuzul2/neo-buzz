@@ -1,5 +1,5 @@
-// UX8 (#247, BP-5): the one tempo-time layout. The knob stands where a plain knob stands in the same row, one compact line hangs under
-// it (the Free | Sync switch and, in Sync, the Feel), and the line has the same room whether the Feel shows or not, so the knob never
+// UX8 (#247, BP-5): the one tempo-time layout (UX33: the line's room only under the knob, +24 px). One compact line hangs under
+// the knob (the Free | Sync switch and, in Sync, the Feel), and the line has the same room whether the Feel shows or not, so the knob never
 // moves. The geometry is the toolkit-free TempoTimeLayout (Core/TimingModel.cs), which the control lays itself out by.
 
 using NeoBuzz.Editor;
@@ -9,34 +9,23 @@ namespace NeoBuzz.MachineTests
 {
     public class TempoTimeLayoutTests
     {
-        // A row of controls gives each the row's height (the tallest's) and centres a plain control in it.
-        static double PlainCentre(double rowHeight, double plainHeight) => (rowHeight - plainHeight) / 2 + plainHeight / 2;
-
-        [TestCase(54.0, 46.0)]
-        [TestCase(54.0, 40.0)]
-        [TestCase(52.0, 46.0)]
-        [TestCase(46.0, 46.0)]
-        public void ATempoTimeKnobCentreIsAtTheSameYAsAPlainKnobsInOneRow(double tempoDiameter, double plainDiameter)
+        [Test]
+        public void TheControlCostsTheLineUnderTheKnobAndNothingAbove()
         {
-            double knob = new KnobModel(tempoDiameter).Height;
-            double plain = new KnobModel(plainDiameter).Height;
-            foreach (bool hasFeel in new[] { false, true })
-            {
-                double tempo = TempoTimeLayout.Height(knob);
-                double row = System.Math.Max(tempo, plain);
-                double centre = TempoTimeLayout.KnobTop(row, knob) + knob / 2;
-                Assert.That(centre, Is.EqualTo(PlainCentre(row, plain)).Within(1e-9), $"feel {hasFeel}");
-                // The tempo-time control is the tallest of a row of knobs, so its own knob is centred in it.
-                Assert.That(centre, Is.EqualTo(tempo / 2).Within(1e-9));
-            }
+            // UX33: +24 px of height over a plain knob (it was +48 with the line's room reserved above the knob as well).
+            double knob = new KnobModel(54).Height;
+            Assert.That(TempoTimeLayout.Height(knob) - knob, Is.EqualTo(24).Within(1e-9));
+            Assert.That(TempoTimeLayout.KnobTop(TempoTimeLayout.Height(knob), knob), Is.EqualTo(0).Within(1e-9), "the knob stands at the top");
         }
 
         [Test]
-        public void ATallerNeighbourDoesNotMoveTheKnobOffTheRowsCentre()
+        public void ATallerNeighbourKeepsTheKnobAndItsLineTogetherAndCentred()
         {
             double knob = new KnobModel(54).Height;
             double row = TempoTimeLayout.Height(knob) + 40;
-            Assert.That(TempoTimeLayout.KnobTop(row, knob) + knob / 2, Is.EqualTo(row / 2).Within(1e-9));
+            double top = TempoTimeLayout.KnobTop(row, knob);
+            Assert.That(top, Is.EqualTo(20).Within(1e-9));
+            Assert.That(TempoTimeLayout.LineTop(row, knob) + TempoTimeLayout.LineHeight, Is.EqualTo(row - 20).Within(1e-9));
         }
 
         [Test]
