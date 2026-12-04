@@ -22,7 +22,7 @@ namespace NeoBuzz.StepMachine
         {
             var machine = ctx.Machine?.ManagedMachine as NeoStepMachine;
             var bars = new StepBars(ctx, () => machine?.Engine.Current ?? -1);
-            var view = new InteractiveGraph(StepBars.Width, StepBars.Height, (g, r) => bars.Draw(g, r), bars, animate: true);
+            var view = new InteractiveGraph(StepBars.Width, StepBars.Height, (g, r) => bars.Draw(g, r), bars, animate: true) { Stretch = true };   // UX38: the picture fills its panel
             return Layout.Row(
                 new Section("Pattern", AccentColor, Layout.Column(
                     view,
@@ -32,15 +32,17 @@ namespace NeoBuzz.StepMachine
         }
     }
 
-    /// <summary>The 32 step levels as bars: a click or a drag across them sets the levels (one undo gesture); the step playing is lit.</summary>
+    /// <summary>The step levels as bars, as many as Steps says, across the whole picture (UX38: each bar is the picture's width divided by Steps): a click or a drag across them sets the levels (one undo gesture); the step playing is lit.</summary>
     internal sealed class StepBars : IGraphInput
     {
+        /// <summary>The picture's size at least; it fills the panel it is in, and the bars follow.</summary>
         public const double Width = 420, Height = 74;
-        const double Left = 4, Top = 4, Bottom = 70;
+        const double Left = 4, Top = 4, Pad = 4;
 
         readonly EditorContext ctx;
         readonly Func<int> current;
         bool dragging;
+        double width = Width, height = Height;   // as last drawn
 
         public StepBars(EditorContext ctx, Func<int> current)
         {
@@ -50,7 +52,12 @@ namespace NeoBuzz.StepMachine
 
         public bool Capturing => dragging;
 
-        static double Slot => (Width - 2 * Left) / 32.0;
+        int Steps => Math.Clamp((int)ctx.Value(P.Steps), 1, 32);
+
+        /// <summary>The width of one step: the picture's width over the number of steps.</summary>
+        double Slot => (width - 2 * Left) / Steps;
+
+        double Bottom => height - Pad;
 
         public bool Down(double x, double y, int clicks, bool fine)
         {
@@ -87,7 +94,7 @@ namespace NeoBuzz.StepMachine
         public bool Wheel(double x, double y, int delta, bool fine) => false;
         public bool Leave() => false;
 
-        static int StepAt(double x) => Math.Clamp((int)((x - Left) / Slot), 0, 31);
+        int StepAt(double x) => Math.Clamp((int)((x - Left) / Slot), 0, Steps - 1);
 
         void Write(double x, double y)
         {
@@ -99,15 +106,15 @@ namespace NeoBuzz.StepMachine
 
         public void Draw(INeoCanvas g, NeoRect r)
         {
-            int steps = Math.Clamp((int)ctx.Value(P.Steps), 1, 32);
+            width = r.Width;
+            height = r.Height;
+            int steps = Steps;
             int now = current();
-            for (int i = 0; i < 32; i++)
+            for (int i = 0; i < steps; i++)
             {
                 double x = r.X + Left + i * Slot;
-                bool on = i < steps;
                 double level = ParamMapping.Normalized(ctx.Table[P.S1 + i], ctx.Raw(P.S1 + i));
-                g.Rect(new NeoRect(x + 1, r.Y + Top, Slot - 2, Bottom - Top), on ? Palette.Panel : Palette.Background, NeoStroke.None, 2);
-                if (!on) continue;
+                g.Rect(new NeoRect(x + 1, r.Y + Top, Slot - 2, Bottom - Top), Palette.Panel, NeoStroke.None, 2);
                 double h = level * (Bottom - Top);
                 g.Rect(new NeoRect(x + 1, r.Y + Bottom - h, Slot - 2, Math.Max(1, h)), i == now ? AccentColor.Tint(0.35) : AccentColor.WithAlpha(0xB0), NeoStroke.None, 2);
                 if (i % 4 == 0) g.Line(x, r.Y + Top, x, r.Y + Top + 3, new NeoStroke(Palette.DimText, 1, false));

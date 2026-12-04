@@ -41,7 +41,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Grain", "NeoGrainEditor", "neo-grain-editor", 856, 498),   // GRN1: Source and Grain on top, Pitch, Envelope and Output below; measured in CI (GRN1)
             ("Neo Keys", "NeoKeysEditor", "neo-keys-editor", 877, 482),   // KEY1: Model and pickup, Hammer, Decay on top; Preamp, Tremolo and Output below
             ("Neo Chord", "NeoChordEditor", "neo-chord-editor", 1186, 453),   // CHD1: the chord and mode on top, the keyboard, then voicing, velocity and strum (the size the editor draws at)
-            ("Neo Random", "NeoRandomEditor", "neo-random-editor", 692, 769),   // UX33: 793 tall before; the tempo control costs +24 px, not +48
+            ("Neo Random", "NeoRandomEditor", "neo-random-editor", 694, 769),   // UX33: 793 tall before; the tempo control costs +24 px, not +48 | UX38: 692 wide before (the table is 656 px at least)
             ("Neo Pulse", "NeoPulseEditor", "neo-pulse-editor", 846, 709),   // UX33: 733 tall before; the tempo control costs +24 px, not +48 | PUL1: Clock & Probability, 8-lane Euclidean strips, synced Lane 1..8 detail pages
             ("Neo Mutate", "NeoMutateEditor", "neo-mutate-editor", 1002, 599),   // TUR1: the ring and the last notes on top, then Clock, Loop and Pitch, Rhythm and Output
             ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 994, 662),   // UX33: 710 tall before; the tempo control costs +24 px, not +48 | SYN1: +38 px for the tempo-time control (624 before); NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
@@ -89,7 +89,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 667, 277),
             ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 675),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
             ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 1127, 526),   // UX33: 598 tall before; the tempo control costs +24 px, not +48 | SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
-            ("Neo Follow", "NeoFollowEditor", "neo-follow-editor", 664, 737),   // FOL1: the mode tabs, the Envelope controls and Shape, the live meter and the targets (read from the first CI run)
+            ("Neo Follow", "NeoFollowEditor", "neo-follow-editor", 694, 737),   // FOL1: the mode tabs, the Envelope controls and Shape, the live meter and the targets (read from the first CI run)
         };
 
         static ReBuzzCore Core => Studio.Host.Core;

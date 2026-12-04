@@ -22,9 +22,6 @@ namespace NeoBuzz.Modulator
 {
     internal abstract class ModulatorEditor : NeoEditor, IModTargetHost
     {
-        /// <summary>The narrowest the Targets table is drawn (its panel is as wide as the widest row of the editor; the table fills it).</summary>
-        public const double BodyWidth = ModTable.Width + 24;
-
         IModulator mod;
         EditorContext context;
         InteractiveGraph tableView;
