@@ -115,6 +115,18 @@ namespace NeoBuzz.Patch
             return new NeoRect(12 + i * cw, MacroRect.Y + 24, cw - 4, MacroH - 32);
         }
 
+        /// <summary>UX37 (B-053): a macro is named when the user gave it a label or it moves a control (that control's name); otherwise it is only its number.</summary>
+        static bool MacroIsNamed(PatchGraph g, int macro) => !string.IsNullOrEmpty(g.MacroLabels[macro]) || g.Macros.Any(m => m.Macro == macro && g.Find(m.NodeId) != null);
+
+        /// <summary>The tooltip of a macro cell: its number, its name when it has one, what it moves, and what the pointer does there.</summary>
+        string MacroTip(int i)
+        {
+            var g = model.Graph;
+            int maps = g.Macros.Count(q => q.Macro == i);
+            string head = "Macro " + (i + 1) + (MacroIsNamed(g, i) ? ": " + PatchEditModel.MacroName(g, i) : "");
+            return head + ". " + (maps == 0 ? "Nothing is mapped to it yet." : maps == 1 ? "It moves 1 control." : "It moves " + maps + " controls.") + " Drag to set it, click to see its mappings, right-click to name it.";
+        }
+
         int MacroAt(double x, double y)
         {
             for (int i = 0; i < 16; i++) if (MacroCell(i).Contains(x, y)) return i;
@@ -142,7 +154,7 @@ namespace NeoBuzz.Patch
             {
                 new MenuItemModel { Label = "Name…", Pick = () => OpenMacroRename(i) },
                 new MenuItemModel { Label = "Clear its mappings", Pick = () => { foreach (var m in model.Graph.Macros.Where(m => m.Macro == i).ToArray()) model.UnmapControl(m.NodeId, m.Control); } },
-                new MenuItemModel { Label = "Reset to 50 %", Pick = () => { host.BeginMacro(); host.SetMacro(i, 0.5f); host.EndMacro(); } },
+                new MenuItemModel { Label = "Reset to 50%", Pick = () => { host.BeginMacro(); host.SetMacro(i, 0.5f); host.EndMacro(); } },
             };
             Menu = new PatchMenu("Macro " + (i + 1), items, false, x, y - 90);
             return true;
@@ -219,7 +231,7 @@ namespace NeoBuzz.Patch
                         int mm = m;
                         items.Add(new MenuItemModel
                         {
-                            Label = "Macro " + (m + 1) + "  " + PatchEditModel.MacroName(g, m), Checked = cur != null && cur.Value.Macro == m,
+                            Label = "Macro " + (m + 1) + (MacroIsNamed(g, m) ? "  " + PatchEditModel.MacroName(g, m) : ""), Checked = cur != null && cur.Value.Macro == m,
                             Pick = () => model.MapMacro(mm, it.Node, it.Control),
                         });
                     }

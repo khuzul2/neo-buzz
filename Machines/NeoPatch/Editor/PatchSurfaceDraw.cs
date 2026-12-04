@@ -24,6 +24,7 @@ namespace NeoBuzz.Patch
             DrawMacros(cv);
             DrawToolbar(cv);
             DrawCallout(cv);
+            DrawTooltip(cv);
             Menu?.Draw(cv, w, h);
         }
 
@@ -271,6 +272,21 @@ namespace NeoBuzz.Patch
             for (int i = 0; i < lines.Count; i++) cv.Text(lines[i].Item1, bx + 10, by + 8 + i * 15, lines[i].Item3 ? 12 : 11, lines[i].Item2, lines[i].Item3, maxWidth: wi - 20);
         }
 
+        /// <summary>UX37: the tooltip beside the pointer (see <see cref="Tooltip"/>), above it when it would run off the foot.</summary>
+        void DrawTooltip(INeoCanvas cv)
+        {
+            string tip = Tooltip;
+            if (string.IsNullOrEmpty(tip) || (HoverNode != null && Learn) || (HoverWire != null && Learn)) return;
+            double wi = 260;
+            var lines = Wrap(cv, tip, 11, wi - 16).ToList();
+            double wmax = lines.Count == 0 ? 40 : lines.Max(l => cv.MeasureText(l, 11)) + 16;
+            double hh = 10 + lines.Count * 15;
+            double bx = Math.Clamp(pointerX + 12, 4, Math.Max(4, w - wmax - 4)), by = pointerY + 20;
+            if (by + hh > h - 4) by = pointerY - hh - 10;
+            cv.Rect(new NeoRect(bx, by, wmax, hh), Tokens.SurfacePanel, new NeoStroke(Tokens.SurfaceBorder, 1), 6);
+            for (int i = 0; i < lines.Count; i++) cv.Text(lines[i], bx + 8, by + 6 + i * 15, 11, Palette.Text);
+        }
+
         // ------------------------------------------------------------------ toolbar and macro strip
 
         void DrawToolbar(INeoCanvas cv)
@@ -320,8 +336,13 @@ namespace NeoBuzz.Patch
                 bool sel = model.SelectedMacro == i;
                 int maps = g.Macros.Count(q => q.Macro == i);
                 cv.Rect(c, Tokens.SurfaceBase, new NeoStroke(sel ? Tokens.Accent : hoverMacro == i ? Tokens.SurfaceBorder : Palette.PanelEdge, sel ? 2 : 1), 6);
-                cv.Text((i + 1).ToString(), c.X + 7, c.Y + 5, 10, maps > 0 ? accent : Palette.DimText, true);
-                cv.Text(PatchEditModel.MacroName(g, i), c.X + 20, c.Y + 4, 11, maps > 0 ? Palette.Text : Palette.DimText, maps > 0, maxWidth: c.Width - 26);
+                // UX37 (B-053): the number only until the macro is named (by the user or by the control it moves): the default "Macro 7" said the number twice and was cut in the narrow cells.
+                if (MacroIsNamed(g, i))
+                {
+                    cv.Text((i + 1).ToString(), c.X + 7, c.Y + 5, 10, maps > 0 ? accent : Palette.DimText, true);
+                    cv.Text(PatchEditModel.MacroName(g, i), c.X + 20, c.Y + 4, 11, maps > 0 ? Palette.Text : Palette.DimText, maps > 0, maxWidth: c.Width - 26);
+                }
+                else cv.Text((i + 1).ToString(), c.X + 7, c.Y + 3, 13, Palette.DimText, true);
                 var bar = new NeoRect(c.X + 6, c.Y + 24, c.Width - 12, 6);
                 cv.Rect(bar, Tokens.SurfaceBorder, NeoStroke.None, 3);
                 float v = host.Macro(i);

@@ -468,7 +468,7 @@ namespace NeoBuzz.Patch
         void UpdateHover(double x, double y)
         {
             HoverPort = null; HoverNode = null; HoverWire = null; HoverVerdict = null;
-            hoverHit = null;
+            hoverHit = null; hoverMacro = -1; hoverButton = null;
             if (Menu != null) return;
             if (CanvasRect.Contains(x, y))
             {
@@ -488,6 +488,33 @@ namespace NeoBuzz.Patch
             }
             else if (PanelRect.Contains(x, y)) HoverPanel(x, y);
             else if (MacroRect.Contains(x, y)) HoverMacro(x, y);
+            else if (ToolbarRect.Contains(x, y)) hoverButton = Buttons().Where(b => b.Rect.Contains(x, y)).Select(b => b.Id).FirstOrDefault();
+        }
+
+        string hoverButton;
+
+        /// <summary>UX37: the tooltip of what the pointer rests on (a macro cell, the macro icon beside a control, a toolbar button), or null. Drawn beside the pointer.</summary>
+        public string Tooltip
+        {
+            get
+            {
+                if (Menu != null || drag != Drag.None || pointerX < 0) return null;
+                if (hoverMacro >= 0) return MacroTip(hoverMacro);
+                if (hoverHit != null && hoverHit.Kind == PK.MapChip)
+                {
+                    var n = model.Graph.Find(hoverHit.Node);
+                    var map = n == null ? null : model.MappingOf(hoverHit.Node, hoverHit.Control);
+                    return map == null ? "Move this control with a macro. Click to pick one." : "Moved by Macro " + (map.Value.Macro + 1) + ". Click to change or remove it.";
+                }
+                return hoverButton switch
+                {
+                    "fit" => "Zoom and pan to show every node.",
+                    "tidy" => "Lay the nodes out in columns, signal flowing left to right.",
+                    "learn" => "Explain: label every wire with the signal it carries, and describe a node, a dot or a wire when you point at it.",
+                    "templates" => "Replace the patch with one of the lessons, one for each step of building a synth.",
+                    _ => null,
+                };
+            }
         }
 
         public bool Wheel(double x, double y, int delta, bool fine)
@@ -513,7 +540,7 @@ namespace NeoBuzz.Patch
 
         public bool Leave()
         {
-            if (drag == Drag.None) { HoverPort = null; HoverNode = null; HoverWire = null; hoverHit = null; }
+            if (drag == Drag.None) { HoverPort = null; HoverNode = null; HoverWire = null; hoverHit = null; hoverMacro = -1; hoverButton = null; }
             return true;
         }
 

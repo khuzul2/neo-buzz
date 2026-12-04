@@ -896,6 +896,27 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void AMacroCellShowsOnlyItsNumberUntilItIsNamedAndItsTooltipSaysTheRest()
+        {
+            // UX37 (B-053): "Macro 7" in a cell that is 60 px wide was cut and said the number twice.
+            var rig = new Rig(PatchTemplates.Core8());
+            rig.Surface.Fit();
+            var texts = rig.Texts();
+            for (int i = 1; i <= 16; i++) Assert.That(texts, Has.Some.EqualTo(i.ToString()), "macro " + i);
+            Assert.That(texts.Where(t => t.StartsWith("Macro ")), Is.Empty, "no default name is drawn in the cells");
+            var cell = rig.Surface.MacroCell(9);
+            rig.Surface.Move(cell.X + 10, cell.Y + 10, false);
+            Assert.That(rig.Surface.Tooltip, Does.StartWith("Macro 10.").And.Contain("Nothing is mapped"));
+            rig.Model.SetMacroLabel(9, "Bright");
+            rig.Surface.Move(cell.X + 11, cell.Y + 10, false);
+            Assert.That(rig.Surface.Tooltip, Does.StartWith("Macro 10: Bright."));
+            Assert.That(rig.Texts(), Has.Some.EqualTo("Bright"));
+            rig.Surface.Move(20, 200, false);
+            Assert.That(rig.Surface.Tooltip, Is.Null, "off the cell the tooltip goes");
+            Measure.Report("Neo Patch editor: a macro cell is its number until named; the tooltip has the rest");
+        }
+
+        [Test]
         public void TheLearnOverlayNamesAWiresSignalOnHover()
         {
             var rig = BasicVoice();
