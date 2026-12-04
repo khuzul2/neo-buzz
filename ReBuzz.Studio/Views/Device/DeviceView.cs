@@ -35,6 +35,9 @@ namespace ReBuzz.Studio.Views.Device
         readonly TextBlock explainTitle, explainValue, explainHow, explainSound, count;
         readonly HashSet<string> collapsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         readonly DispatcherTimer poll = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        readonly IBrush chipBrush;
+        readonly Dictionary<Button, DeviceSection> chipSections = new();
+        DeviceSection lit;
         DeviceMode mode;
         bool docked, changedOnly, showHidden, filling;
         DeviceParam explained;
@@ -44,6 +47,7 @@ namespace ReBuzz.Studio.Views.Device
         public DeviceView(IMachine machine)
         {
             this.machine = machine;
+            chipBrush = StudioTokens.Themed(() => DeviceColour.Of(machine));
             layout = DeviceLayout.Build(machine);
             signature = Signature();
             Background = StudioTokens.SurfacePanelBrush;
@@ -185,16 +189,35 @@ namespace ReBuzz.Studio.Views.Device
         static Button Option(string text, string tip)
         {
             var b = StudioButtons.KeepFocus(new Button { Content = text, BorderThickness = new Thickness(1) });
+            Face(b, false);
             ToolTip.SetTip(b, tip);
             Avalonia.Automation.AutomationProperties.SetName(b, text);
             return b;
         }
 
-        static void Mark(Button b, bool on)
+        static void Mark(Button b, bool on) => Face(b, on);
+
+        /// <summary>
+        /// The one face of the header's buttons (UX47, B-051): the same outline whether on or off, neutral (the app's blue is not used: the
+        /// machine's colour is on the cards). On is a raised fill with the primary text and a stronger edge.
+        /// </summary>
+        internal static void Face(Button b, bool on)
         {
-            b.Background = on ? StudioTokens.SelectionFillBrush : Brushes.Transparent;
-            b.BorderBrush = on ? StudioTokens.AccentBrush : Brushes.Transparent;
+            b.Background = on ? StudioTokens.SurfaceControlBrush : Brushes.Transparent;
+            b.BorderBrush = on ? StudioTokens.TextSecondaryBrush : StudioTokens.SurfaceBorderBrush;
             b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+        }
+
+        /// <summary>A chip: lit in the machine's colour while its section is the one in view.</summary>
+        void LightChip(Button chip, bool current)
+        {
+            if (current)
+            {
+                chip.Background = Brushes.Transparent;
+                chip.BorderBrush = chipBrush;
+                chip.Foreground = chipBrush;
+            }
+            else Face(chip, false);
         }
 
         public DeviceMode Mode => mode;
@@ -395,10 +418,13 @@ namespace ReBuzz.Studio.Views.Device
         void FillChips()
         {
             var made = new List<Button>();
+            chipSections.Clear();
+            lit = null;
             foreach (var s in layout.Chips(Query, changedOnly))
             {
                 var section = s;
                 var chip = StudioButtons.KeepFocus(new Button { Content = section.Name, BorderThickness = new Thickness(1), BorderBrush = StudioTokens.SurfaceBorderBrush, Background = Brushes.Transparent, Foreground = StudioTokens.TextSecondaryBrush });
+                chipSections[chip] = section;
                 ToolTip.SetTip(chip, "Jump to " + section.Name);
                 Avalonia.Automation.AutomationProperties.SetName(chip, section.Name);
                 chip.Click += (a, b) => JumpTo(section);
@@ -406,6 +432,30 @@ namespace ReBuzz.Studio.Views.Device
             }
             chips.SetChips(made, name => layout.Sections.FirstOrDefault(x => x.Name == name) is { } sec ? JumpTo(sec) : false);
             chips.IsVisible = made.Count > 1;
+            LightChips();
+        }
+
+        /// <summary>The section in view: the card or the header at the leading edge of the scrolled content.</summary>
+        public DeviceSection SectionInView()
+        {
+            if (mode == DeviceMode.Knobs) return cards.LeadingCard()?.Section ?? layout.Sections.FirstOrDefault();
+            double edge = docked ? scroller.Offset.X : scroller.Offset.Y;
+            DeviceSection found = null;
+            foreach (var s in layout.Sections)
+                if (list.HeaderBounds(s) is { } r && (docked ? r.X : r.Y) <= edge + 4) found = s;
+            return found ?? layout.Sections.FirstOrDefault();
+        }
+
+        /// <summary>The chip of the section in view (null: none is lit).</summary>
+        public Button LitChip => chipSections.FirstOrDefault(kv => ReferenceEquals(kv.Value, lit)).Key;
+
+        /// <summary>Lights the chip of the section in view, in the machine's colour.</summary>
+        public void LightChips()
+        {
+            var now = chipSections.Count > 1 ? SectionInView() : null;
+            if (ReferenceEquals(now, lit) && lit != null) return;
+            lit = now;
+            foreach (var (chip, section) in chipSections) LightChip(chip, ReferenceEquals(section, lit));
         }
 
         string ChangedSignature() => (changedOnly ? string.Join(",", layout.All.Where(p => p.IsChanged).Select(p => p.FullName)) : "");
@@ -536,6 +586,7 @@ namespace ReBuzz.Studio.Views.Device
         void Tick(object sender, EventArgs e)
         {
             Refresh();
+            LightChips();
             if (mode == DeviceMode.List) list.Poll();
             else cards.Poll();
             if (ExplainFocused && explained is { } p) explainValue.Text = p.Describe(p.Value);
@@ -571,9 +622,7 @@ namespace ReBuzz.Studio.Views.Device
         {
             ClipToBounds = true;
             StudioButtons.KeepFocus(more);
-            more.Background = Brushes.Transparent;
-            more.BorderBrush = StudioTokens.SurfaceBorderBrush;
-            more.Foreground = StudioTokens.TextSecondaryBrush;
+            DeviceView.Face(more, false);
             Avalonia.Automation.AutomationProperties.SetName(more, "More sections");
             ToolTip.SetTip(more, "More sections");
             more.Click += (s, e) => OpenMenu();

@@ -183,6 +183,7 @@ namespace ReBuzz.Studio.Views.Device
         static Button Tab(string text, string tip)
         {
             var b = StudioButtons.KeepFocus(new Button { Content = text, BorderThickness = new Thickness(1) });
+            DeviceView.Face(b, false);        // one face for every button of the header
             ToolTip.SetTip(b, tip);
             AutomationProperties.SetName(b, text);
             return b;
@@ -216,12 +217,7 @@ namespace ReBuzz.Studio.Views.Device
             RefreshKeys();
         }
 
-        static void Mark(Button b, bool on)
-        {
-            b.Background = on ? StudioTokens.SelectionFillBrush : Brushes.Transparent;
-            b.BorderBrush = on ? StudioTokens.AccentBrush : Brushes.Transparent;
-            b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
-        }
+        static void Mark(Button b, bool on) => DeviceView.Face(b, on);
 
         static Avalonia.Controls.Control Note(string text, string action, Action run)
         {
