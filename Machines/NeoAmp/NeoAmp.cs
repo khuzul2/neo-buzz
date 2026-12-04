@@ -30,9 +30,11 @@ namespace NeoBuzz.Amp
             low.Describer = raw => raw <= low.Min ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(low.Value(raw));
             var high = Params.Table[P.HighCut];
             high.Describer = raw => raw >= high.Max ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(high.Value(raw));
-            // The second wave: slot 0 is none.
+            // The waves read as slots (UX57): the first wave's raw 0 is slot 1; the second wave's 0 is none.
+            var wave1 = Params.Table[P.CabWave];
+            wave1.Describer = raw => "Slot " + (raw + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             var wave2 = Params.Table[P.Wave2];
-            wave2.Describer = raw => raw <= 0 ? "None" : raw.ToString();
+            wave2.Describer = raw => raw <= 0 ? "None" : "Slot " + raw.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         public NeoAmpMachine(IBuzzMachineHost host) : base(host, Params.Table)

@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 #if !AVALONIA   // the studio's flavour takes these names from its kit (NeoBuzz.Editor.Avalonia/WpfNames.cs)
 using System.Windows;
+using System.Windows.Controls;
 #endif
 using NeoBuzz.Dsp;
 using NeoBuzz.Editor;
@@ -32,7 +33,7 @@ namespace NeoBuzz.Amp
 
             var input = Layout.Row(
                 Layout.Column(
-                    new ParamChoice(ctx, P.InputCh, "Input", 40),
+                    new ParamChoice(ctx, P.InputCh, "Channel", 40),
                     Layout.Row(new ParamKnob(ctx, P.Trim), new ParamKnob(ctx, P.GateThresh)),
                     new ParamKnob(ctx, P.GateRelease)),
                 Layout.Gap(4),
@@ -68,7 +69,7 @@ namespace NeoBuzz.Amp
                 Layout.Row(tubeStages, Layout.Gap(10), tubeTriode),
                 Layout.Row(tubeBypass, Layout.Gap(10), tubeBright),
                 Layout.Row(tubeKnobs));
-            var tubeSection = new Section("Tube preamp", AccentColor, tube);
+            var tubeSection = new Section("Tube preamp", AccentColor, tube) { Stretch = true };
 
             // The speaker (AMP2d): the cabinet's own values when it is picked, then bent. Dimmed on the Designed cabinets.
             var spkSize = new ParamChoice(ctx, P.SpkSize, "Size", 40);
@@ -81,37 +82,46 @@ namespace NeoBuzz.Amp
                 Layout.Row(spkSize, Layout.Gap(10), spkCount),
                 Layout.Row(spkBack),
                 Layout.Row(spkKnobs));
-            var speakerSection = new Section("Speaker", AccentColor, speaker);
+            var speakerSection = new Section("Speaker", AccentColor, speaker) { Stretch = true };
 
-            // The microphones (AMP2a, AMP2d): Mics (one or two), then one row per microphone: its type and its place. Position also works on the Designed
-            // cabinets (a tone shelf); the rest belongs to the Physical cabinet (dimmed for Designed, Off and a wave: a recording has its microphone in it).
+            // The microphones (AMP2a, AMP2d, UX57): the Mics choice with the blend and Align, then one row per microphone under its caption (Mic 1, Mic 2) with the same
+            // short labels. Position also works on the Designed cabinets (a tone shelf); the rest belongs to the Physical cabinet (dimmed for Designed, Off and a wave:
+            // a recording has its microphone in it).
+            UIElement RowCaption(string text) => new TextBlock
+            {
+                Text = text,
+                Foreground = Theme.DimText,
+                FontFamily = Theme.FontFamily,
+                FontSize = 10.5,
+                FontWeight = FontWeights.SemiBold,
+                Width = 44,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
             var mics = new ParamChoice(ctx, P.Mic2, "Mics", 30);
-            var micType = new ParamDropdown(ctx, P.MicType, "Mic 1", 130);
-            var micPos = new ParamKnob(ctx, P.MicPos);
-            var micDist = new ParamKnob(ctx, P.MicDist);
-            var micAngle = new ParamKnob(ctx, P.MicAngle);
-            var mic2Type = new ParamDropdown(ctx, P.Mic2Type, "Mic 2", 130);
+            var micBlend = new ParamKnob(ctx, P.MicBlend, "Blend");
+            var mic2Align = new ParamChoice(ctx, P.Mic2Align, "Align", 54);
+            var micType = new ParamDropdown(ctx, P.MicType, "Type", 130);
+            var micPos = new ParamKnob(ctx, P.MicPos, "Position");
+            var micDist = new ParamKnob(ctx, P.MicDist, "Distance");
+            var micAngle = new ParamKnob(ctx, P.MicAngle, "Angle");
+            var mic2Type = new ParamDropdown(ctx, P.Mic2Type, "Type", 130);
             var mic2Pos = new ParamKnob(ctx, P.Mic2Pos, "Position");
             var mic2Dist = new ParamKnob(ctx, P.Mic2Dist, "Distance");
             var mic2Angle = new ParamKnob(ctx, P.Mic2Angle, "Angle");
-            var micBlend = new ParamKnob(ctx, P.MicBlend);
-            var mic2Align = new ParamChoice(ctx, P.Mic2Align, "Align", 54);
             var mic2Rest = new UIElement[] { mic2Type, mic2Pos, mic2Dist, mic2Angle, micBlend, mic2Align };
             var microphones = Layout.Column(
-                Layout.Row(mics, Layout.Gap(18), micType, micPos, micDist, micAngle),
-                Layout.Row(Layout.Gap(78), mic2Type, mic2Pos, mic2Dist, mic2Angle, micBlend, Layout.Gap(8), mic2Align));
-            var micSection = new Section("Microphones", AccentColor, microphones);
+                Layout.Row(Layout.Gap(44), mics, Layout.Gap(14), micBlend, Layout.Gap(8), mic2Align),
+                Layout.Row(RowCaption("Mic 1"), micType, micPos, micDist, micAngle),
+                Layout.Row(RowCaption("Mic 2"), mic2Type, mic2Pos, mic2Dist, mic2Angle));
+            var micSection = new Section("Microphones", AccentColor, microphones) { Stretch = true };
 
             var wave1 = new ParamKnob(ctx, P.CabWave);
             var wave2 = new ParamKnob(ctx, P.Wave2);
             var waveBlend = new ParamKnob(ctx, P.WaveBlend);
-            var wavesSection = new Section("Waves", AccentColor, Layout.Row(wave1, wave2, waveBlend));
+            var wavesSection = new Section("Waves", AccentColor, Layout.Column(wave1, wave2, waveBlend));
 
-            void Dim(UIElement e, bool on)
-            {
-                e.Opacity = on ? 1 : 0.38;
-                e.IsHitTestVisible = on;
-            }
+            // Dim only (the kit's rule): the control keeps its pointer and its tooltip, and its text stays at 3:1 in both themes (Tokens.DimmedOpacity).
+            void Dim(UIElement e, bool on) => AppliesDim.Apply(e, on);
             void ShowMics()
             {
                 bool tubePre = ctx.Raw(P.Preamp) == 1;
@@ -173,8 +183,7 @@ namespace NeoBuzz.Amp
                     new Section("Cabinet", AccentColor, cabinet),
                     new Section("Tuner", AccentColor, tuner),
                     output),
-                Layout.Row(tubeSection, speakerSection, wavesSection),
-                micSection);
+                Layout.Row(tubeSection, speakerSection, micSection, wavesSection));
         }
 
         // ---- the tuner
@@ -195,32 +204,33 @@ namespace NeoBuzz.Amp
             {
                 double len = c == 0 ? plot.Height - 12 : (c % 50 == 0 ? 20 : 12);
                 g.Line(X(c), plot.Top, X(c), plot.Top + len, c == 0 ? new NeoStroke(Palette.DimText, 1.5) : grid);
-                if (c % 50 == 0 || c == 0) g.Text(c == 0 ? "0" : (c > 0 ? "+50" : "-50"), X(c), plot.Bottom - 11, 9, Palette.DimText, align: NeoAlign.Center);
+                if (c % 50 == 0 || c == 0) g.Text(c == 0 ? "0" : ValueFormat.Number(c, 0, signed: true), X(c), plot.Bottom - 11, 9, Palette.DimText, align: NeoAlign.Center);
             }
             if (!on)
             {
                 g.Text("Tuner off", r.X + r.Width / 2, r.Y + 30, 14, Palette.DimText, align: NeoAlign.Center);
-                g.Text("Switch it on to mute the output and read the pitch", r.X + r.Width / 2, r.Y + 54, 9, Palette.DimText, align: NeoAlign.Center, maxWidth: r.Width - 12);
-                g.Text($"A4 = {ref0:0} Hz", r.X + r.Width / 2, r.Bottom - 16, 10, Palette.DimText, align: NeoAlign.Center);
+                g.Text("Switch it on to mute the output", r.X + r.Width / 2, r.Y + 52, 9, Palette.DimText, align: NeoAlign.Center, maxWidth: r.Width - 12);
+                g.Text("and read the pitch", r.X + r.Width / 2, r.Y + 64, 9, Palette.DimText, align: NeoAlign.Center, maxWidth: r.Width - 12);
+                g.Text("A4 = " + ValueFormat.Hz(ref0, 0), r.X + r.Width / 2, r.Bottom - 16, 10, Palette.DimText, align: NeoAlign.Center);
                 return;
             }
             if (!valid)
             {
                 g.Text("-", r.X + r.Width / 2, r.Y + 14, 40, Palette.DimText, align: NeoAlign.Center);
                 g.Text("Play a note", r.X + r.Width / 2, r.Y + 62, 10, Palette.DimText, align: NeoAlign.Center);
-                g.Text($"A4 = {ref0:0} Hz", r.X + r.Width / 2, r.Bottom - 16, 10, Palette.DimText, align: NeoAlign.Center);
+                g.Text("A4 = " + ValueFormat.Hz(ref0, 0), r.X + r.Width / 2, r.Bottom - 16, 10, Palette.DimText, align: NeoAlign.Center);
                 return;
             }
             bool inTune = Math.Abs(reading.Cents) <= 5;
             var colour = inTune ? GoodColor : Math.Abs(reading.Cents) <= 20 ? AccentColor : WarnColor;
             g.Text(reading.NoteName, r.X + r.Width / 2, r.Y + 8, 40, colour, bold: true, align: NeoAlign.Center);
-            g.Text($"{reading.Cents:+0;-0;0} cents    {reading.Hz:0.0} Hz", r.X + r.Width / 2, r.Y + 58, 11, Palette.Text, align: NeoAlign.Center);
+            g.Text(ValueFormat.Join(ValueFormat.Number(reading.Cents, 0, signed: true), "cents") + "    " + ValueFormat.Hz(reading.Hz, 1), r.X + r.Width / 2, r.Y + 58, 11, Palette.Text, align: NeoAlign.Center);
             // The needle.
             double nx = X(reading.Cents);
             g.Line(nx, plot.Top - 2, nx, plot.Bottom - 12, new NeoStroke(colour, 3));
             g.Ellipse(new NeoPoint(nx, plot.Top - 2), 3.5, 3.5, new NeoFill(colour, default, false), NeoStroke.None);
             g.Text(reading.Cents < -5 ? "flat" : reading.Cents > 5 ? "sharp" : "in tune", r.X + r.Width / 2, r.Bottom - 16, 10, colour, align: NeoAlign.Center);
-            g.Text($"A4 = {ref0:0} Hz", r.X + 8, r.Bottom - 16, 9, Palette.DimText);
+            g.Text("A4 = " + ValueFormat.Hz(ref0, 0), r.X + 8, r.Bottom - 16, 9, Palette.DimText);
         }
 
         // ---- the cabinet
@@ -274,7 +284,13 @@ namespace NeoBuzz.Amp
                 var built = machine?.Engine.CurrentCab;
                 var status = machine?.Engine.Status ?? AmpCabStatus.Preparing;
                 if (!ReferenceEquals(built, shown)) Measure(built);
-                var plot = new NeoRect(r.X + 8, r.Y + 22, r.Width - 16, r.Height - 40);
+                bool classic = built == null || built.Key.Engine == 0;
+                string note = AmpCabs.WaveNote(status, machine?.Engine.MissingWaves ?? 0, ctx.Raw(P.CabWave) + 1, ctx.Raw(P.Wave2));
+                if (note == null && !classic && ctx.Raw(P.Cabinet) == AmpCabs.WaveCab) note = "A wave is a recording: its microphone is in it";
+                // A long note ("Waves 5 and 6 are not in the song: the closed 4x12 plays") is two lines, cut after the colon, never cut off.
+                string note2 = null;
+                if (note != null && note.Length > 38 && note.IndexOf(": ", StringComparison.Ordinal) is int colon and > 0) { note2 = note.Substring(colon + 2); note = note.Substring(0, colon + 1); }
+                var plot = new NeoRect(r.X + 8, r.Y + 10, r.Width - 16, r.Height - (note2 != null ? 40 : 28));
                 double X(double hz) => plot.Left + Math.Log(hz / 40.0) / Math.Log(400.0) * plot.Width;
                 double Y(double db) => plot.Top + (12 - Math.Clamp(db, -30, 12)) / 42.0 * plot.Height;
                 var grid = new NeoStroke(Palette.Grid, 1, false);
@@ -282,7 +298,6 @@ namespace NeoBuzz.Amp
                 foreach (double f in new[] { 100.0, 1000.0, 10000.0 }) g.Line(X(f), plot.Top, X(f), plot.Bottom, grid);
                 // Mic position and cuts, as the signal gets them (the same shapes the engine uses). On Circuit the microphones are in the
                 // response itself: only the cuts are drawn on top.
-                bool classic = built == null || built.Key.Engine == 0;
                 double pos = ctx.Value(P.MicPos) / 100.0;
                 bool lowOn = ctx.Raw(P.LowCut) > Params.Table[P.LowCut].Min, highOn = ctx.Raw(P.HighCut) < Params.Table[P.HighCut].Max;
                 double low = ctx.Value(P.LowCut), high = ctx.Value(P.HighCut);
@@ -305,14 +320,13 @@ namespace NeoBuzz.Amp
                     if (i == 0) path.MoveTo(X(hz), Y(db)); else path.LineTo(X(hz), Y(db));
                 }
                 g.Path(path, NeoFill.None, new NeoStroke(AccentColor, 2));
-                string name = built?.Name ?? (ctx.Raw(P.Cabinet) == AmpCabs.Off ? "Off" : "…");
-                g.Text(name, r.X + 8, r.Y + 3, 11, AccentColor, maxWidth: r.Width - 90);
-                if (ctx.Raw(P.Cabinet) == AmpCabs.Off) g.Text("the amp direct", r.Right - 8, r.Y + 3, 10, Palette.DimText, align: NeoAlign.Right);
-                else g.Text(built == null ? "" : classic ? "Designed" : "Physical", r.Right - 8, r.Y + 3, 10, Palette.DimText, align: NeoAlign.Right);
-                string note = AmpCabs.WaveNote(status, machine?.Engine.MissingWaves ?? 0, ctx.Raw(P.CabWave) + 1, ctx.Raw(P.Wave2));
-                if (note == null && !classic && ctx.Raw(P.Cabinet) == AmpCabs.WaveCab) note = "A wave is a recording: its microphone is in it";
                 bool warn = status == AmpCabStatus.WaveMissing;
-                if (note != null) g.Text(note, r.X + 8, r.Bottom - 15, 10, warn ? WarnColor : Palette.DimText, maxWidth: r.Width - 12);
+                if (note2 != null)
+                {
+                    g.Text(note, r.X + 8, r.Bottom - 27, 10, warn ? WarnColor : Palette.DimText, maxWidth: r.Width - 12);
+                    g.Text(note2, r.X + 8, r.Bottom - 15, 10, warn ? WarnColor : Palette.DimText, maxWidth: r.Width - 12);
+                }
+                else if (note != null) g.Text(note, r.X + 8, r.Bottom - 15, 10, warn ? WarnColor : Palette.DimText, maxWidth: r.Width - 12);
                 else g.Text("40 Hz", plot.Left, r.Bottom - 15, 9, Palette.DimText);
                 if (note == null) g.Text("16 kHz", plot.Right, r.Bottom - 15, 9, Palette.DimText, align: NeoAlign.Right);
             }
