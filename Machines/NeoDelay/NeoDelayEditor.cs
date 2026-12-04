@@ -63,7 +63,7 @@ namespace NeoBuzz.Delay
                 new Meter("Ducking", () => 1 - (machine?.Engine.DuckMeter.Peak ?? 0), AccentColor, 240, reduction: true));
 
             // Amount, Mix and Output, then Width, and the meters at the edge, each captioned (UX6).
-            var output = OutputSection.Create(ctx, extra: new UIElement[] { new ParamKnob(ctx, P.Width) }, meters: new UIElement[]
+            var output = OutputSection.Create(ctx, columns: 2, extra: new UIElement[] { new ParamKnob(ctx, P.Width) }, meters: new UIElement[]
             {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 240),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 240),

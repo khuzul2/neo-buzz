@@ -57,7 +57,7 @@ namespace NeoBuzz.Verb
                 Layout.Row(new ParamKnob(ctx, P.Shimmer), new ParamKnob(ctx, P.Width)),
                 new ParamChoice(ctx, P.Freeze, "Freeze", 36));
 
-            var output = OutputSection.Create(ctx, extra: new UIElement[] { new ParamKnob(ctx, P.LowCut), new ParamKnob(ctx, P.HighCut) }, meters: new UIElement[]
+            var output = OutputSection.Create(ctx, columns: 2, extra: new UIElement[] { new ParamKnob(ctx, P.LowCut), new ParamKnob(ctx, P.HighCut) }, meters: new UIElement[]
             {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 250),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 250),

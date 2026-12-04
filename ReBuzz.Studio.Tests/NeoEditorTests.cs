@@ -54,10 +54,10 @@ namespace ReBuzz.Studio.Tests
             ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
             ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 940, 363),
             ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 679, 367),   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
-            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 1094, 363),   // UX31: Early and Late under the response, Low cut and High cut in the Output section (960 wide before) | UX33: 387 tall before; the tempo control costs +24 px, not +48 | SYN1c: the shared tempo-time control for the pre-delay (332 before)
+            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 966, 363),   // UX31: Early and Late under the response, the Output section in two columns (960 x 363 before) | UX33: 387 tall before; the tempo control costs +24 px, not +48 | SYN1c: the shared tempo-time control for the pre-delay (332 before)
             ("Neo Analyzer", "NeoAnalyzerEditor", "neo-analyzer-editor", 1118, 398),
             ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1122, 321),   // UX33: 345 tall before; the tempo control costs +24 px, not +48 | SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
-            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1199, 363),   // UX31: Width joins Amount, Mix and Output in one row of the Output section; the page strip under the title (1065 x 361 before) | UX33: 385 tall before; the tempo control costs +24 px, not +48 | FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
+            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1071, 363),   // UX31: Width joins Amount, Mix and Output in two columns of the Output section; the page strip under the title (1065 x 361 before) | UX33: 385 tall before; the tempo control costs +24 px, not +48 | FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
             ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 564),   // UX33: 578 tall before; the tempo control costs +24 px, not +48
             ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1144, 778),
             ("Neo Scope", "NeoScopeEditor", "neo-scope-editor", 1098, 458),
