@@ -49,11 +49,11 @@ namespace ReBuzz.Studio.Tests
             ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 963, 875),   // P5a: two pages in the studio; AC1: the Accent and Slide row adds 68; AC3: the Full | Acid switch and the four limits add 104
             ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 1146, 1010),
             ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1386, 725),   // P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
-            ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 880, 315),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (880 x 294 before)
-            ("Neo Drive", "NeoDriveEditor", "neo-drive-editor", 810, 322),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (746 x 322 before)
-            ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
+            ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 911, 303),   // UX34: 880 x 315 before   // FX1: Amount and Mix, two 40 px knobs, in its Output section (880 x 294 before)
+            ("Neo Drive", "NeoDriveEditor", "neo-drive-editor", 810, 319),   // UX34: 810 x 322 before   // FX1: Amount and Mix, two 40 px knobs, in its Output section (746 x 322 before)
+            ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 924, 604),   // UX34: 892 x 598 before
             ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 940, 363),
-            ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 679, 367),   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
+            ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 850, 295),   // UX34: 679 x 367 before   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
             ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 960, 363),   // UX33: 387 tall before; the tempo control costs +24 px, not +48 | SYN1c: the shared tempo-time control for the pre-delay (332 before)
             ("Neo Analyzer", "NeoAnalyzerEditor", "neo-analyzer-editor", 1118, 398),
             ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1122, 321),   // UX33: 345 tall before; the tempo control costs +24 px, not +48 | SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
@@ -76,7 +76,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1190, 779),   // UX33: 1200 x 836 before (the lanes are two rows of knobs: Controller, Channel, Min, Max) | the live view, key, pitch, triggers with the Train panel, chords and expression
             ("Neo Lo-Fi", "NeoLoFiEditor", "neo-lofi-editor", 1041, 241),   // LF2: Amount and Mix over Tone and Output (1000 x 330 with the three knobs in a column)
             ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 794, 463),   // SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
-            ("Neo Looper", "NeoLooperEditor", "neo-looper-editor", 1095, 533),   // LOO1: the loop, the state banner, the pads, then Timing, Loop, Memory and Output (read from the headless run)
+            ("Neo Looper", "NeoLooperEditor", "neo-looper-editor", 1071, 517),   // UX34: 1095 x 533 before   // LOO1: the loop, the state banner, the pads, then Timing, Loop, Memory and Output (read from the headless run)
             ("Neo Prism", "NeoPrismEditor", "neo-prism-editor", 558, 531),   // PRI1: the spectrum, the section lights, the section page and Output (the size is read from the first CI run)
             ("Neo Shift", "NeoShiftEditor", "neo-shift-editor", 558, 652),   // SHF1: the spectrum with the shift, the mode tabs and page, Notes and Output (read from the first CI run)
             ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 1064, 257),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
