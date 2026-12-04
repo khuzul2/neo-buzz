@@ -111,12 +111,13 @@ namespace NeoBuzz.MachineTests
                 string t = cutoff.Describe(raw);
                 Assert.That(t, Does.Match(@"^\d+" + N + "Hz$").Or.Match(@"^\d+\.\d{1,2}" + N + "kHz$"), t);
             }
-            // A time in ms (1 … 2000 ms) is one decimal below 1 s and two of seconds above; no value breaks it.
+            // A time in ms (1 … 2000 ms) reads by the one rule (UX49): at most three significant digits, one decimal at the most below 100 ms, none above, then seconds with two.
             var time = new ParamDef(1, "t", "Time", 0, 1000, 500, MapKind.Time, a: 0.001, b: 2.0);
             for (int raw = 0; raw <= 1000; raw += 7)
             {
                 string t = time.Describe(raw);
-                Assert.That(t, Does.Match(@"^\d+\.\d" + N + "ms$").Or.Match(@"^\d+\.\d{1,2}" + N + "s$"), t);
+                Assert.That(t, Does.Match(@"^\d+(\.\d)?" + N + "ms$").Or.Match(@"^\d+\.\d{1,2}" + N + "s$"), t);
+                Assert.That(SignificantDigits(t), Is.LessThanOrEqualTo(3), t);
             }
             // A linear value in ms that passes 1000 reads in seconds: "1503 ms" is "1.50 s".
             var rel = new ParamDef(2, "rel", "Release", 0, 1000, 0, MapKind.Linear, a: 0, b: 2000, unit: "ms", digits: 0);
@@ -124,6 +125,80 @@ namespace NeoBuzz.MachineTests
             Assert.That(rel.Describe(751), Is.EqualTo("1.50" + N + "s"));
             Assert.That(rel.Describe(500), Is.EqualTo("1.00" + N + "s"));
             Assert.That(rel.Describe(250), Is.EqualTo("500" + N + "ms"));
+        }
+
+        /// <summary>The significant digits of a readout's number: its digits without the leading zeros ("0.25" has 2, "300" has 3, "1.22" has 3).</summary>
+        static int SignificantDigits(string text)
+        {
+            var m = Regex.Match(text, @"^[+−]?(\d+)(?:\.(\d+))?");
+            string digits = (m.Groups[1].Value + m.Groups[2].Value).TrimStart('0');
+            return digits.Length;
+        }
+
+        // UX49: one precision rule for readouts. At most 3 significant digits, never more decimals than the step can produce, zero without decimals.
+        [TestCase(0.0, -1, "0")]
+        [TestCase(2.8, 1, "2.8")]
+        [TestCase(2.84, 3, "2.84")]
+        [TestCase(2.8431, 3, "2.84")]            // three significant digits
+        [TestCase(16.0, 1, "16")]                // no trailing zero
+        [TestCase(16.3, 0, "16")]                // never more decimals than the step gives
+        [TestCase(300.04, 1, "300")]
+        [TestCase(99.96, 1, "100")]              // a carry into the next decade keeps no zeros
+        [TestCase(0.25, 2, "0.25")]
+        [TestCase(0.5, 3, "0.5")]
+        [TestCase(0.0123, 5, "0.0123")]
+        [TestCase(-0.04, 1, "0")]                // never "−0"
+        [TestCase(-12.5, 1, M + "12.5")]
+        public void ThePrecisionRule(double v, int maxDecimals, string expect) => Assert.That(ValueFormat.Precise(v, maxDecimals), Is.EqualTo(expect));
+
+        [Test]
+        public void TimesReadWithAtMostThreeSignificantDigitsAndWholeMilliseconds()
+        {
+            Assert.That(ValueFormat.Seconds(0.0028, 1), Is.EqualTo("2.8" + N + "ms"));
+            Assert.That(ValueFormat.Seconds(0.016, 1), Is.EqualTo("16" + N + "ms"));
+            Assert.That(ValueFormat.Seconds(0.3, 1), Is.EqualTo("300" + N + "ms"));
+            Assert.That(ValueFormat.Seconds(0.05, 2), Is.EqualTo("50" + N + "ms"), "no 50.00 ms");
+            Assert.That(ValueFormat.Seconds(0.005, 2), Is.EqualTo("5" + N + "ms"), "no 5.00 ms next to 300.0 ms");
+            Assert.That(ValueFormat.Seconds(0.0, 2), Is.EqualTo("0" + N + "ms"));
+            Assert.That(ValueFormat.Seconds(1.22, 0), Is.EqualTo("1.22" + N + "s"));
+            Assert.That(ValueFormat.Seconds(0.9997, 1), Is.EqualTo("1.00" + N + "s"), "999.7 ms reads as seconds, never 1000 ms");
+        }
+
+        [Test]
+        public void ATimeParameterReadsLikeThat()
+        {
+            // Dye Essence's Glide: seconds, three decimals declared: "100.00 ms", "0.000 s" and "0.016 s" became "100 ms", "0 ms" and "16 ms".
+            var glide = new ParamDef(0, "g", "Glide", 0, 1000, 0, MapKind.Linear, a: 0, b: 2, unit: "s", digits: 3);
+            Assert.That(glide.Describe(0), Is.EqualTo("0" + N + "ms"));
+            Assert.That(glide.Describe(8), Is.EqualTo("16" + N + "ms"));
+            Assert.That(glide.Describe(50), Is.EqualTo("100" + N + "ms"));
+            Assert.That(glide.Describe(500), Is.EqualTo("1.00" + N + "s"));
+            Assert.That(glide.Describe(611), Is.EqualTo("1.22" + N + "s"));
+            // A linear time in ms whose step is 0.1 ms: "2.8 ms", and a step of 1 ms never shows a decimal.
+            var fine = new ParamDef(1, "f", "Fine", 0, 100, 0, MapKind.Linear, a: 0, b: 10, unit: "ms", digits: 3);
+            Assert.That(fine.Describe(28), Is.EqualTo("2.8" + N + "ms"));
+            Assert.That(fine.Describe(0), Is.EqualTo("0" + N + "ms"));
+            var whole = new ParamDef(2, "w", "Whole", 0, 300, 0, MapKind.Linear, a: 0, b: 300, unit: "ms", digits: 3);
+            Assert.That(whole.Describe(16), Is.EqualTo("16" + N + "ms"));
+            Assert.That(whole.Describe(300), Is.EqualTo("300" + N + "ms"));
+            // A range with 5 … 300 ms in it: no value has more than three significant digits.
+            var range = new ParamDef(3, "r", "R", 0, 1000, 0, MapKind.Time, a: 0.0005, b: 0.3);
+            for (int raw = 0; raw <= 1000; raw += 5)
+                Assert.That(SignificantDigits(range.Describe(raw)), Is.LessThanOrEqualTo(3), range.Describe(raw));
+        }
+
+        [Test]
+        public void OctavesAndCentsReadZeroWithoutDecimals()
+        {
+            // Neo Amp's Breakup tone: -1 … +1 oct, two decimals declared: "0.00 oct" became "0 oct".
+            var tone = new ParamDef(0, "t", "Tone", 0, 1000, 500, MapKind.Linear, a: -1, b: 1, unit: "oct", digits: 2);
+            Assert.That(tone.Describe(500), Is.EqualTo("0" + N + "oct"));
+            Assert.That(tone.Describe(625), Is.EqualTo("0.25" + N + "oct"));
+            Assert.That(tone.Describe(1000), Is.EqualTo("1" + N + "oct"));
+            Assert.That(tone.Describe(0), Is.EqualTo(M + "1" + N + "oct"));
+            var cents = new ParamDef(1, "c", "Detune", 0, 100, 50, MapKind.Linear, a: -50, b: 50, unit: "ct", digits: 1);
+            Assert.That(cents.Describe(50), Is.EqualTo("0" + N + "cents"));
+            Assert.That(cents.Describe(100), Is.EqualTo("50" + N + "cents"));
         }
 
         [Test]
@@ -235,9 +310,10 @@ namespace NeoBuzz.MachineTests
                     if (!decimals.TryGetValue(unit, out var set)) decimals[unit] = set = new HashSet<int>();
                     set.Add(m.Groups[1].Value.Length);
                 }
-                // kHz and s are decided per value (two decimals below 10, one from 10), and a whole percentage drops its decimals (D2).
+                // kHz and s are decided per value (two decimals below 10, one from 10), and a whole percentage drops its decimals (D2); ms, oct and cents read by the
+                // one rule of UX49 (three significant digits, no trailing zero), which TimesReadWithAtMostThreeSignificantDigits and the others test.
                 foreach (var (unit, set) in decimals)
-                    if (set.Count > 1 && unit != "" && unit != "kHz" && unit != "s" && unit != "%") problems.Add($"{machine}.{d.Id} ({unit}): decimals {string.Join("/", set.OrderBy(x => x))}");
+                    if (set.Count > 1 && unit != "" && unit != "kHz" && unit != "s" && unit != "%" && unit != "ms" && unit != "oct" && unit != "cents") problems.Add($"{machine}.{d.Id} ({unit}): decimals {string.Join("/", set.OrderBy(x => x))}");
             }
             Assert.That(problems.Take(20), Is.Empty, $"{problems.Count} parameters");
         }

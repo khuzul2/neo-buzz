@@ -197,7 +197,7 @@ namespace NeoBuzz.Dsp
                     return ValueFormat.Ratio(v);
                 default:
                     if (Unit == "note") return NoteText.Name((int)Math.Round(v));
-                    return ValueFormat.Value(v, Unit, Digits, false, Value(Min), Value(Max));
+                    return ValueFormat.Value(v, Unit, Digits, false, Value(Min), Value(Max), Kind == MapKind.Linear && Max > Min ? Math.Abs(B - A) / (Max - Min) : 0);
             }
         }
 
