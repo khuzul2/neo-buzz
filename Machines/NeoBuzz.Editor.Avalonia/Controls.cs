@@ -109,10 +109,30 @@ namespace NeoBuzz.Editor
 
         public ParamBinding Binding { get; }
 
+        /// <summary>
+        /// UX49: the knob's own text for a raw value (null from it: the parameter's, as ever); for a value that reads by something else while another setting
+        /// is on (Neo Prism's Low time and High time in Sync read as notes). Call <see cref="Reshow"/> when what it depends on changes.
+        /// </summary>
+        public Func<int, string> ValueTextOf { get; set; }
+
+        /// <summary>Reads the value text again (see <see cref="ValueTextOf"/>).</summary>
+        public void Reshow() => Show(Binding.Value);
+
+        /// <summary>
+        /// UX49: a knob for a table's cell, with no label line (the table's header names the column): the knob and its value. The parameter's label
+        /// stays its accessible name.
+        /// </summary>
+        public static ParamKnob Cell(EditorContext ctx, int index, double diameter = 30, string name = null)
+        {
+            var k = new ParamKnob(ctx, index, name, diameter);
+            k.ShowLabel = false;
+            return k;
+        }
+
         void Show(int raw)
         {
             Value = Binding.Normalized(raw);
-            ValueText = Binding.Def.Describe(raw);
+            ValueText = ValueTextOf?.Invoke(raw) ?? Binding.Def.Describe(raw);
             Refresh();
         }
     }
@@ -132,7 +152,8 @@ namespace NeoBuzz.Editor
         int selected;
         int hover = -1;
 
-        public ParamChoice(EditorContext ctx, int index, string label = null, double cellWidth = 0, bool vertical = false, string[] names = null, int[] raws = null)
+        /// <param name="compact">UX49: an Off/On switch drawn as its button alone, with no label line over it (a Section's header slot).</param>
+        public ParamChoice(EditorContext ctx, int index, string label = null, double cellWidth = 0, bool vertical = false, string[] names = null, int[] raws = null, bool compact = false)
         {
             this.ctx = ctx;
             this.raws = raws;   // for a parameter that is not an enum: names and the raw value each button sets; the button nearest the value is lit
@@ -140,7 +161,7 @@ namespace NeoBuzz.Editor
             gesture = new EditGesture(this);
             var def = ctx.Table[index];
             strip = new ChoiceStrip(label ?? ctx.LabelOf(index), names ?? ParamMapping.ChoiceNames(def), cellWidth, vertical, canvas);
-            if (names == null && ParamMapping.IsToggle(def)) toggle = new ToggleFace(strip.Label, strip.Width, canvas);
+            if (names == null && ParamMapping.IsToggle(def)) toggle = new ToggleFace(strip.Label, strip.Width, canvas, compact);
             Width = toggle?.Width ?? strip.Width;
             Height = toggle?.Height ?? strip.Height;
             Binding = ctx.Bind(index, Show);
@@ -235,7 +256,11 @@ namespace NeoBuzz.Editor
     /// </summary>
     internal sealed class Section : Border, IStretch
     {
-        public Section(string title, NeoColor accent, Control content)
+        /// <param name="header">
+        /// UX49: a control in the title's line at the right, the Section's On switch (<see cref="ParamChoice"/> with <c>compact</c>) and/or a
+        /// <see cref="ColorDot"/>. The title stays at the left; the line is as tall as the control needs.
+        /// </param>
+        public Section(string title, NeoColor accent, Control content, Control header = null)
         {
             Title = title;
             Background = KitTheme.Panel;
@@ -255,14 +280,62 @@ namespace NeoBuzz.Editor
                 FontWeight = FontWeight.SemiBold,
                 Margin = new Thickness(0, 0, 0, 4),
             });
+            if (header != null) body.Children.Add(header);
             body.Children.Add(content);
+            body.HasHeader = header != null;
+            Header = header;
             Child = body;
         }
 
         public string Title { get; }
 
+        /// <summary>The control in the title's line, or null.</summary>
+        public Control Header { get; }
+
         /// <summary>Marks the Section that takes the slack of its row, in place of the last one (several marked ones share it).</summary>
         public bool Stretch { get; set; }
+    }
+
+    /// <summary>
+    /// UX49: a small filled dot in a color a panel or voice goes by (Neo Harmony's voices, whose keyboard markers wear the same color). It is a mark, not a
+    /// control: it takes no input, has a tooltip and an accessible name, and is the size of a text line so it sits in a Section's header slot.
+    /// </summary>
+    internal sealed class ColorDot : NeoElement
+    {
+        readonly AvaloniaCanvas canvas;
+        NeoColor color;
+
+        public ColorDot(NeoColor color, string tooltip = null, double size = 16)
+        {
+            this.color = color;
+            canvas = new AvaloniaCanvas(this);
+            Width = size;
+            Height = size;
+            IsHitTestVisible = tooltip != null;
+            if (tooltip != null)
+            {
+                ToolTip = tooltip;
+                AutomationProperties.SetName(this, tooltip);
+            }
+        }
+
+        /// <summary>The dot's color.</summary>
+        public NeoColor Color
+        {
+            get => color;
+            set
+            {
+                color = value;
+                InvalidateVisual();
+            }
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            double w = Bounds.Width > 0 ? Bounds.Width : Width, h = Bounds.Height > 0 ? Bounds.Height : Height;
+            double r = Math.Min(w, h) * 0.34;
+            canvas.On(dc).Ellipse(new NeoPoint(w / 2, h / 2), r, r, color, NeoStroke.None);
+        }
     }
 
     /// <summary>
@@ -271,23 +344,60 @@ namespace NeoBuzz.Editor
     /// </summary>
     internal sealed class SectionBody : Panel
     {
+        /// <summary>The line the title stands on has a control at its right (the second child); the content is the last.</summary>
+        public bool HasHeader { get; set; }
+
+        /// <summary>The least gap between the title and its header control.</summary>
+        const double HeaderGap = 12;
+
+        /// <summary>The space under a header control (the title's own margin is 4).</summary>
+        const double HeaderBelow = 2;
+
         protected override Size MeasureOverride(Size availableSize)
         {
             double w = 0, h = 0;
-            foreach (var c in Children)
+            int first = HasHeader ? 2 : 1;
+            for (int i = first; i < Children.Count; i++)
             {
+                var c = Children[i];
                 c.Measure(new Size(availableSize.Width, double.PositiveInfinity));
                 w = Math.Max(w, c.DesiredSize.Width);
-                h += c.DesiredSize.Height;
             }
+            var title = Children[0];
+            title.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+            double line = title.DesiredSize.Height;
+            double titleWidth = title.DesiredSize.Width;
+            if (HasHeader)
+            {
+                var header = Children[1];
+                header.Measure(Size.Infinity);
+                line = Math.Max(line, header.DesiredSize.Height + HeaderBelow);
+                titleWidth += HeaderGap + header.DesiredSize.Width;
+            }
+            w = Math.Max(w, titleWidth);
+            h = line;
+            for (int i = first; i < Children.Count; i++) h += Children[i].DesiredSize.Height;
             return new Size(w, h);
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            double y = 0;
+            var title = Children[0];
+            double line = title.DesiredSize.Height;
+            if (HasHeader)
+            {
+                var header = Children[1];
+                line = Math.Max(line, header.DesiredSize.Height + HeaderBelow);
+                // The title's text is centred on the control's height (its own bottom margin is not part of the text).
+                double text = title.DesiredSize.Height - 4;
+                title.Arrange(new Rect(0, Math.Max(0, (line - HeaderBelow - text) / 2), title.DesiredSize.Width, title.DesiredSize.Height));
+                header.Arrange(new Rect(Math.Max(title.DesiredSize.Width + HeaderGap, finalSize.Width - header.DesiredSize.Width), 0, header.DesiredSize.Width, header.DesiredSize.Height));
+            }
+            else title.Arrange(new Rect(0, 0, title.DesiredSize.Width, line));
+            double y = line;
             bool justified = GetValue(JustifiedRows.JustifiedProperty);
-            for (int i = 0; i < Children.Count; i++)
+            int first = HasHeader ? 2 : 1;
+            for (int i = first; i < Children.Count; i++)
             {
                 var c = Children[i];
                 double h = c.DesiredSize.Height;
@@ -357,15 +467,20 @@ namespace NeoBuzz.Editor
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            if (!GetValue(JustifiedRows.JustifiedProperty)) return base.ArrangeOverride(finalSize);
+            bool justified = GetValue(JustifiedRows.JustifiedProperty);
+            // UX49: a row with a tempo-time control in it stands its knobs on one line. The control is the row's tallest child (its Free | Sync line hangs under
+            // its knob), so the knobs beside it, centred in the row, stood 12 pt lower than its own; they all stand at the row's top instead.
+            bool align = Children.Any(c => c.IsVisible && c is ParamTempoTime);
+            if (!justified && !align) return base.ArrangeOverride(finalSize);
             var kids = Children.Where(c => c.IsVisible).ToList();
-            double slack = Math.Max(0, finalSize.Width - kids.Sum(c => c.DesiredSize.Width + Spacing) + (kids.Count > 0 ? Spacing : 0));
-            var takers = Layout.SlackTakers(kids);
+            double slack = justified ? Math.Max(0, finalSize.Width - kids.Sum(c => c.DesiredSize.Width + Spacing) + (kids.Count > 0 ? Spacing : 0)) : 0;
+            var takers = justified ? Layout.SlackTakers(kids) : new List<Control>();
             double x = 0;
             foreach (var c in kids)
             {
                 double w = c.DesiredSize.Width + (takers.Contains(c) ? slack / takers.Count : 0);
-                c.Arrange(new Rect(x, 0, w, Math.Max(finalSize.Height, c.DesiredSize.Height)));
+                bool onTheLine = align && c is Knob or ParamTempoTime;
+                c.Arrange(new Rect(x, 0, w, onTheLine ? c.DesiredSize.Height : Math.Max(finalSize.Height, c.DesiredSize.Height)));
                 x += w + Spacing;
             }
             return finalSize;
@@ -606,11 +721,12 @@ namespace NeoBuzz.Editor
         readonly EditGesture gesture;
         int selected;
 
-        public ParamDropdown(EditorContext ctx, int index, string label = null, double width = 110)
+        /// <param name="names">UX49: the words to show for the choices, in the parameter's order, where its own names are not the editor's (Neo Pulse's "1x" reads "1×"); null: the parameter's.</param>
+        public ParamDropdown(EditorContext ctx, int index, string label = null, double width = 110, string[] names = null)
         {
             this.ctx = ctx;
             var def = ctx.Table[index];
-            names = def.Names ?? new[] { "Off", "On" };
+            this.names = names ?? def.Names ?? new[] { "Off", "On" };
             Label = label ?? ctx.LabelOf(index);
             Width = width;
             Height = DropdownFace.Height;
