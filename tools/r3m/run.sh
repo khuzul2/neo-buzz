@@ -129,7 +129,7 @@ for M in ${MODELS//,/ }; do
   kong)
     PY=$(venv kong)
     step pip-torch "$PY" -m pip install -q torch $TORCH_CPU
-    step pip "$PY" -m pip install -q numpy scipy soundfile soxr librosa resampy mido mir_eval remotezip requests piano_transcription_inference
+    step pip "$PY" -m pip install -q numpy scipy soundfile soxr librosa resampy mido mir_eval remotezip requests audioread matplotlib h5py torchlibrosa piano_transcription_inference
     step pip-versions "$PY" -m pip freeze
     for T in 1 $NT; do step speed-$T "$PY" m_kong.py speed --threads $T; done
     [ "$OS" = linux ] && step quality "$PY" m_kong.py quality ;;
