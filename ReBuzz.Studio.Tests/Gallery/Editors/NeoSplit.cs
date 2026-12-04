@@ -87,11 +87,11 @@ namespace ReBuzz.Studio.Tests
                 });
             }
             SplitShot("872-neo-split-bands", "Split", new[] { 0, 2, 1, 2330, 5340, 8257, 500, 589, 100 },
-                "Neo Split in Bands mode with four bands at 100 Hz, 800 Hz and 6 kHz and the steeper slope: the mode tabs, the frequency strip with the three crossover handles and the four bands drawn on it, the Bands and Slope choices and the three crossover knobs, and four meters on the right, each labelled with the band its output carries (Out 1 Low to Out 4 High).");
+                "Neo Split in Bands mode with four bands at 100 Hz, 800 Hz and 6 kHz and the steeper slope: the mode tabs, the frequency strip with the three crossover handles and the four bands drawn on it, the band names (Low, Low Mid, High Mid, High) in a strip under the plot in the bands' colours, the Bands and Slope choices and the three crossover knobs, and four meters on the right, each labelled with the band its output carries (Out 1 Low to Out 4 High).");
             SplitShot("873-neo-split-transient", "Split 2", new[] { 1, 2, 0, 2594, 5663, 8257, 700, 589, 100 },
                 "Neo Split in Transient / Body mode: Sensitivity, Transient length and Body smoothing, and the four meters; Out 1 is labelled Transient, Out 2 Body, Out 3 and 4 are shown as unused.");
             SplitShot("874-neo-split-midside", "Split 3", new[] { 2, 2, 0, 2594, 5663, 8257, 500, 589, 100 },
-                "Neo Split in Mid / Side mode: a note that there is nothing to set, Out 1 labelled Mid and Out 2 Side, and the four meters.");
+                "Neo Split in Mid / Side mode: a note, centred in a panel as tall as the Bands page, that there is nothing to set, Out 1 labelled Mid and Out 2 Side, and the four meters (levels as \u221220.8 dB, \u2212\u221e dB).");
         }
     }
 }

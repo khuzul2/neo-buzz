@@ -143,5 +143,125 @@ namespace ReBuzz.Studio.Tests.Ux
             var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
             return group.Parameters.ToList().FindIndex(p => p.Name == "Wave");
         }
+
+        // ------------------------------------------------------------------ B-039, B-067: Neo Split
+
+        static (uint[] Pixels, int Width, int Height) Frame(Window window)
+        {
+            foreach (var v in window.GetVisualDescendants()) v.InvalidateVisual();
+            Dispatcher.UIThread.RunJobs();
+            var bitmap = window.CaptureRenderedFrame();
+            Assert.That(bitmap, Is.Not.Null);
+            using var fb = bitmap!.Lock();
+            int w = fb.Size.Width, h = fb.Size.Height;
+            bool rgba = fb.Format == Avalonia.Platform.PixelFormat.Rgba8888;
+            var pixels = new uint[w * h];
+            var row = new int[w];
+            for (int y = 0; y < h; y++)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(fb.Address + y * fb.RowBytes, row, 0, w);
+                for (int x = 0; x < w; x++)
+                {
+                    uint p = (uint)row[x];
+                    pixels[y * w + x] = rgba ? ((p & 0xFF) << 16) | (p & 0xFF00) | ((p >> 16) & 0xFF) : p & 0xFFFFFF;
+                }
+            }
+            return (pixels, w, h);
+        }
+
+        static Control Strip(Window window) => window.GetVisualDescendants().OfType<Control>().Single(c => Word(c) == "InteractiveGraph");
+
+        [AvaloniaTest]
+        public void NeoSplitsMetersWriteTheTrueMinusAndTheUnitRules()
+        {
+            var m = Add("Neo Split", "Fit Split");
+            try
+            {
+                var text = m.ManagedMachine.GetType().Assembly.GetTypes().First(t => t.Name == "NeoSplitEditor").GetMethod("LevelText", Any)!;
+                string At(double db) => (string)text.Invoke(null, new object[] { db })!;
+                Assert.That(At(-20.8), Is.EqualTo("\u221220.8\u00a0dB"), "the true minus, a no-break space before the unit");
+                Assert.That(At(-120), Is.EqualTo("\u2212\u221e\u00a0dB"), "silence is minus infinity, not \"-inf\"");
+                Assert.That(At(0), Is.EqualTo("0.0\u00a0dB"));
+                var window = Open(m);
+                var strip = Strip(window);
+                Assert.That(strip.Bounds.Height, Is.GreaterThan(176), "the strip has room for the names under the plot");
+            }
+            finally { Remove(m); }
+        }
+
+        [AvaloniaTest]
+        public void NeoSplitsAccentIsNotTheUtilityGrey()
+        {
+            var m = Add("Neo Split", "Fit Split accent");
+            try
+            {
+                var field = m.ManagedMachine.GetType().Assembly.GetTypes().First(t => t.Name == "NeoSplitEditor").GetField("AccentColor", Any)!.GetValue(null)!;
+                uint Rgb(object c) => (Convert.ToUInt32(c.GetType().GetField("R")?.GetValue(c) ?? c.GetType().GetProperty("R")!.GetValue(c)) << 16)
+                    | (Convert.ToUInt32(c.GetType().GetField("G")?.GetValue(c) ?? c.GetType().GetProperty("G")!.GetValue(c)) << 8)
+                    | Convert.ToUInt32(c.GetType().GetField("B")?.GetValue(c) ?? c.GetType().GetProperty("B")!.GetValue(c));
+                var utility = NeoBuzz.Editor.Tokens.Dark.Identity[(int)NeoBuzz.Editor.MachineCategory.Utility];
+                var identity = NeoBuzz.Editor.Tokens.Dark.Identity[(int)NeoBuzz.Editor.MachineCategory.Control];
+                uint accent = Rgb(field);
+                Assert.That(accent, Is.Not.EqualTo(((uint)utility.R << 16) | ((uint)utility.G << 8) | utility.B), "not the Utility grey, which reads as disabled");
+                Assert.That(accent, Is.EqualTo(((uint)identity.R << 16) | ((uint)identity.G << 8) | identity.B), "an identity colour");
+            }
+            finally { Remove(m); }
+        }
+
+        [AvaloniaTest]
+        public void NeoSplitNamesItsBandsInAStripUnderThePlotInTheirColours()
+        {
+            var m = Add("Neo Split", "Fit Split names");
+            try
+            {
+                Set(m, "Mode", 0);
+                Set(m, "Bands", 2);
+                var window = Open(m);
+                var strip = Strip(window);
+                var at = strip.TranslatePoint(new Point(0, 0), window)!.Value;
+                var f = Frame(window);
+                int top = (int)at.Y, bottom = (int)(at.Y + strip.Bounds.Height), left = (int)at.X, right = (int)(at.X + strip.Bounds.Width);
+                int NamesTop = bottom - 22;
+                for (int b = 0; b < 4; b++)
+                {
+                    var c = NeoBuzz.Editor.Tokens.Series[b];
+                    uint rgb = ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
+                    int inStrip = 0, onPlot = 0;
+                    for (int y = top; y < bottom; y++)
+                        for (int x = left; x < right; x++)
+                        {
+                            uint p = f.Pixels[y * f.Width + x];
+                            if (p != rgb) continue;
+                            if (y >= NamesTop) inStrip++; else onPlot++;
+                        }
+                    Assert.That(inStrip, Is.GreaterThan(30), $"band {b + 1}: its swatch and name in the strip under the plot");
+                }
+            }
+            finally { Remove(m); }
+        }
+
+        [AvaloniaTest]
+        public void NeoSplitsMidSidePanelIsAsTallAsTheBandsPage()
+        {
+            var m = Add("Neo Split", "Fit Split page");
+            try
+            {
+                Set(m, "Mode", 0);
+                var strip = Strip(Open(m));
+                double bandsPage = strip.GetVisualParent()!.Bounds.Height;
+                Core.UiHost.CloseWindows(m);
+                var side = Add("Neo Split", "Fit Split side");
+                try
+                {
+                    Set(side, "Mode", 2);
+                    var window = Open(side);
+                    var notes = window.GetVisualDescendants().OfType<Control>().Where(c => Word(c) == "GraphView" && c.IsEffectivelyVisible && c.Bounds.Width > 400).ToList();
+                    Assert.That(notes, Has.Count.EqualTo(1), "the one note of the Mid / Side page");
+                    Assert.That(notes[0].Bounds.Height, Is.EqualTo(bandsPage).Within(2), "as tall as the Bands page, not a half-height box over a blank area");
+                }
+                finally { Remove(side); }
+            }
+            finally { Remove(m); }
+        }
     }
 }
