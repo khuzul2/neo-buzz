@@ -16,7 +16,7 @@ namespace NeoBuzz.Pulse
 {
     internal sealed class PulseLaneGrid : IGraphInput
     {
-        public const double Width = 800;
+        public const double Width = 832;
         public const double HeaderHeight = 18;
         public const double RowHeight = 32;
         public const double Height = HeaderHeight + PulseEngine.LaneCount * RowHeight + 4;
@@ -26,10 +26,11 @@ namespace NeoBuzz.Pulse
         public static readonly (double X, double W) ColStrip = (62, 444);
         public static readonly (double X, double W) ColSteps = (512, 42);
         public static readonly (double X, double W) ColPulses = (558, 44);
-        public static readonly (double X, double W) ColRot = (606, 36);
-        public static readonly (double X, double W) ColChance = (646, 52);
-        public static readonly (double X, double W) ColNote = (702, 56);
-        public static readonly (double X, double W) ColDiv = (762, 34);
+        // UX29 (B-032): the headers are full words ("Rotation", "Divider"), so those two columns are wider than their numbers need.
+        public static readonly (double X, double W) ColRot = (606, 54);
+        public static readonly (double X, double W) ColChance = (664, 52);
+        public static readonly (double X, double W) ColNote = (720, 56);
+        public static readonly (double X, double W) ColDiv = (780, 48);
 
         enum Zone { None, Lane, Mute, Strip, Steps, Pulses, Rot, Chance, Note, Div }
 
@@ -57,6 +58,9 @@ namespace NeoBuzz.Pulse
         }
 
         public bool Capturing => dragLane >= 0;
+
+        /// <summary>The border of a step cell that has no hit: the knob-track colour, 3:1 or more against the cell and against the row behind it, in both themes.</summary>
+        internal static NeoColor EmptyStepEdge => Palette.KnobTrack;
 
         static bool In(double x, (double X, double W) c) => x >= c.X && x < c.X + c.W;
 
@@ -203,10 +207,10 @@ namespace NeoBuzz.Pulse
             g.Text("Euclidean step ring (hits · accents · live step)", r.X + ColStrip.X + 2, r.Y + 3, 10, dim);
             g.Text("Steps", r.X + ColSteps.X + ColSteps.W / 2, r.Y + 3, 10, dim, false, NeoAlign.Center);
             g.Text("Pulses", r.X + ColPulses.X + ColPulses.W / 2, r.Y + 3, 10, dim, false, NeoAlign.Center);
-            g.Text("Rot", r.X + ColRot.X + ColRot.W / 2, r.Y + 3, 10, dim, false, NeoAlign.Center);
+            g.Text("Rotation", r.X + ColRot.X + ColRot.W / 2, r.Y + 3, 10, dim, false, NeoAlign.Center);
             g.Text("Chance", r.X + ColChance.X + ColChance.W / 2, r.Y + 3, 10, dim, false, NeoAlign.Center);
             g.Text("Note", r.X + ColNote.X + ColNote.W / 2, r.Y + 3, 10, dim, false, NeoAlign.Center);
-            g.Text("Div", r.X + ColDiv.X + ColDiv.W / 2, r.Y + 3, 10, dim, false, NeoAlign.Center);
+            g.Text("Divider", r.X + ColDiv.X + ColDiv.W / 2, r.Y + 3, 10, dim, false, NeoAlign.Center);
 
             for (int l = 0; l < PulseEngine.LaneCount; l++)
             {
@@ -277,9 +281,11 @@ namespace NeoBuzz.Pulse
                         fill = lit ? accent.WithAlpha(0x30) : Palette.Background;
                     }
 
+                    // An empty cell's border is 3:1 against its fill and the row (UX29, B-032); a beat's is a little heavier.
                     var stroke = lit
                         ? new NeoStroke(accent.Tint(0.55), 1.5)
-                        : new NeoStroke(s % 4 == 0 ? Palette.Grid : Palette.PanelEdge, 1);
+                        : hit ? new NeoStroke(s % 4 == 0 ? Palette.Grid : Palette.PanelEdge, 1)
+                        : new NeoStroke(EmptyStepEdge, s % 4 == 0 ? 1.5 : 1);
                     g.Rect(cr, fill, stroke, 2.5);
 
                     if (hit && acc && !muted)
@@ -336,9 +342,9 @@ namespace NeoBuzz.Pulse
                 ParamTempoTime.Create(ctx, new TempoTimeSpec { Mode = P.Sync, Division = P.Rate, Feel = P.Feel, Rate = P.FreeMs, KnobDiameter = D, Wide = true, MaxSeconds = 2 }),
                 Layout.Gap(12),
                 new ParamKnob(ctx, P.Swing, "Swing", D),
-                new ParamKnob(ctx, P.Fill, "Fill", D),
-                new ParamKnob(ctx, P.HumTime, "Hum time", D),
-                new ParamKnob(ctx, P.HumVel, "Hum vel", D),
+                new ParamKnob(ctx, P.Fill, "Fill chance", D),
+                new ParamKnob(ctx, P.HumTime, "Humanize time", D),
+                new ParamKnob(ctx, P.HumVel, "Humanize velocity", D),
                 new ParamKnob(ctx, P.Seed, "Seed", D));
 
             // Lane 1..8 detail pages below, kept in sync with clicking any row in the Lanes overview.
@@ -353,15 +359,15 @@ namespace NeoBuzz.Pulse
                     new ParamKnob(ctx, b + PulseEngine.FPulses, "Pulses", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FRot, "Rotation", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FChance, "Chance", SmallD),
-                    new ParamKnob(ctx, b + PulseEngine.FAccPulses, "Acc pulses", SmallD),
-                    new ParamKnob(ctx, b + PulseEngine.FAccRot, "Acc rot", SmallD),
+                    new ParamKnob(ctx, b + PulseEngine.FAccPulses, "Accent pulses", SmallD),
+                    new ParamKnob(ctx, b + PulseEngine.FAccRot, "Accent rotation", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FNote, "Note", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FVel, "Velocity", SmallD),
-                    new ParamKnob(ctx, b + PulseEngine.FAccVel, "Acc vel", SmallD),
+                    new ParamKnob(ctx, b + PulseEngine.FAccVel, "Accent velocity", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FGate, "Gate", SmallD));
                 var rowB = Layout.Row(
                     new ParamKnob(ctx, b + PulseEngine.FRatchet, "Ratchet", SmallD),
-                    new ParamKnob(ctx, b + PulseEngine.FRatchetCh, "Ratchet %", SmallD),
+                    new ParamKnob(ctx, b + PulseEngine.FRatchetCh, "Ratchet chance", SmallD),
                     Layout.Gap(10),
                     new ParamDropdown(ctx, b + PulseEngine.FDiv, "Divider", 66),
                     Layout.Gap(10),
