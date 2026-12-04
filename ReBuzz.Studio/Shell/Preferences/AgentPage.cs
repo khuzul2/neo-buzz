@@ -32,13 +32,13 @@ namespace ReBuzz.Studio.Shell.Preferences
         public AgentPage(AgentServer agent, PrefsModel model) : base(model)
         {
             this.agent = agent;
-            Heading("Agents");
-            Row("", allow, $"AI agents (Claude Code or any MCP client) can then work in this {Product.Name} over a local connection: 127.0.0.1 only, with a token. " +
+            Heading("Connection");
+            Row("", allow, $"AI agents can then work in this {Product.Name} over a local connection: 127.0.0.1 only, with a token. " +
                            "They see and change the open song as you do, and hear it through your audio output; each change is one undo step.");
             Row("Port", port, $"The local port agents connect to (default {AgentServer.DefaultPort}).");
             Row("Now", state);
 
-            Heading("Connect Claude Code");
+            Heading("Connect an Agent");
             Note("Run this in a terminal:");
             Body.Children.Add(command);
             Body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { copy, renew } });

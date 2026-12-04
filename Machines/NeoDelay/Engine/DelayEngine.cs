@@ -18,6 +18,7 @@
 // SetSampleRate.
 
 using System;
+using System.Linq;
 using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Delay
@@ -107,7 +108,10 @@ namespace NeoBuzz.Delay
         }
 
         readonly ParamValues values;
+        readonly FxStage fx;
         readonly Line[] lines = { new Line(), new Line() };
+        /// <summary>The taps, one for each track of the machine (TapBank).</summary>
+        internal readonly TapBank Taps = new TapBank();
         float sampleRate = 48000;
 
         /// <summary>Beats per minute, for Sync (the machine sets it every block).</summary>
@@ -128,9 +132,23 @@ namespace NeoBuzz.Delay
         float lastPeak;
         int quietSamples;
 
+        /// <summary>What Amount scales (docs/specs/machines.md, "Mix and Amount").</summary>
+        public static readonly AmountRule[] AmountRules =
+        {
+            AmountRule.Lin(P.Feedback, 0), AmountRule.Lin(P.Mix, 0),
+        };
+
+        /// <summary>
+        /// State version 1 (EXT2, the taps): the machine's tracks are its taps, and their values are the song's track parameters (appended
+        /// after everything a song saved). The globals are unchanged, so the step has no operation: a song saved before has no tracks, so no taps.
+        /// </summary>
+        public static readonly StateMigrations Migrations = new StateMigrations(Params.Table)
+            .Step(Params.Table.Select(p => p.Id).ToArray(), null);
+
         public DelayEngine(ParamValues values)
         {
-            this.values = values;
+            fx = new FxStage(values, P.Amount, -1, AmountRules);
+            this.values = fx.Effective;
             SetSampleRate(48000);
         }
 
@@ -144,9 +162,11 @@ namespace NeoBuzz.Delay
 
         public void SetSampleRate(float sr)
         {
+            fx.SetSampleRate(sr);
             sampleRate = sr;
             int max = DelayDesign.LineSamples(sr);
             foreach (var l in lines) l.Data = new DelayLine(max);
+            Taps.SetSampleRate(sr);
             feedback.Setup(SmoothSeconds, sr);
             mix.Setup(SmoothSeconds, sr);
             gain.Setup(SmoothSeconds, sr);
@@ -172,7 +192,9 @@ namespace NeoBuzz.Delay
 
         public void Reset()
         {
+            fx.Reset();
             foreach (var l in lines) l.Clear();
+            Taps.Reset();
             env = 0;
             quietSamples = 0;
         }
@@ -291,10 +313,20 @@ namespace NeoBuzz.Delay
         /// <summary>Processes a stereo block in place.</summary>
         public void Process(float[] left, float[] right, int n)
         {
+            fx.Begin(left, right, n);
+            ProcessCore(left, right, n);
+            fx.End(left, right, n, Latency);
+        }
+
+        void ProcessCore(float[] left, float[] right, int n)
+        {
             if (n > MaxBlock) throw new ArgumentOutOfRangeException(nameof(n));
             Update(false);
             InMeter.Feed(left, right, n);
             bool dryOnly = mix.At(0f) && gain.At(1f);
+            // The taps run over the dry input first (their echoes are added to the wet signal below); with no track they do nothing.
+            bool tapsOn = Taps.Process(left, right, n, Tempo, fx.Amount);
+            float[] tapL = Taps.Left, tapR = Taps.Right;
             var L = lines[0];
             var R = lines[1];
             float peak = 0;
@@ -352,6 +384,11 @@ namespace NeoBuzz.Delay
                     el = mid + side;
                     er = mid - side;
                 }
+                if (tapsOn)
+                {
+                    el += tapL[i];
+                    er += tapR[i];
+                }
                 float dg = duckGain.Next();
                 el *= dg;
                 er *= dg;
@@ -363,6 +400,7 @@ namespace NeoBuzz.Delay
             L.Flush();
             R.Flush();
             env = DspMath.Flush(env);
+            if (Taps.Peak > peak) peak = Taps.Peak;
             lastPeak = peak;
             quietSamples = peak < 1e-7f ? Math.Min(quietSamples + n, int.MaxValue / 2) : 0;
             DuckMeter.FeedValue(1 - duckGain.Value, n);
@@ -435,6 +473,7 @@ namespace NeoBuzz.Delay
             {
                 double longest = 0;
                 foreach (var l in lines) longest = Math.Max(longest, Math.Max(l.Tau, l.TauB) + Math.Abs(l.Mod));
+                longest = Math.Max(longest, Taps.Longest);
                 return quietSamples > longest + 0.1 * sampleRate;
             }
         }

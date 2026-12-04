@@ -29,6 +29,8 @@ namespace NeoBuzz.Patch
         StealFade fade;
         int quiet, releaseBlocks;
         float lastPress, lastSlide, lastBend;
+        // The velocity gain of the last block (the machine's Vel -> level, 1 - a (1 - velocity)): a change of the setting ramps across a block like the voice's other gain.
+        float lastVelGain = float.NaN;
 
         public PatchVoice(float sampleRate, PatchRuntime runtime) { sr = sampleRate; rt = runtime; }
 
@@ -53,6 +55,7 @@ namespace NeoBuzz.Patch
             quiet = 0; releaseBlocks = 0; GainEnd = 1f;
             pending = false;
             lastPress = lastSlide = float.NaN;
+            lastVelGain = float.NaN;
             fade.Cancel();
         }
 
@@ -75,8 +78,11 @@ namespace NeoBuzz.Patch
                 }
                 GainEnd = g;
             }
-            c.Gain0[v] = g0;
-            c.Gain1[v] = Sounding ? GainEnd : 0f;
+            float vg = 1f - rt.VelLevel * (1f - Vel);
+            float vg0 = float.IsNaN(lastVelGain) ? vg : lastVelGain;
+            lastVelGain = vg;
+            c.Gain0[v] = g0 * vg0;
+            c.Gain1[v] = Sounding ? GainEnd * vg : 0f;
             float bend = rt.BendFor(Channel);
             c.Pitch0[v] = Cur + (float.IsNaN(lastBend) ? bend : lastBend);
             Cur += (Target - Cur) * glideK;
@@ -125,6 +131,10 @@ namespace NeoBuzz.Patch
         readonly float[] macroTarget = new float[16];
         float macroK;
 
+        // The transport (SYN1c, tempo sync): the song's tempo, whether it plays and the song position, in beats, of the next block's first sample.
+        double clockBpm = 120, clockBeat;
+        bool clockPlaying;
+
         // Notes and controllers.
         internal int NoteChannel;
         readonly float[] chBend = new float[16], chPress = new float[16], chSlide = new float[16];
@@ -170,6 +180,9 @@ namespace NeoBuzz.Patch
                 if (alloc.Polyphony > ctx.VoiceSlots && lastGraph != null) RequestRecompile();
             }
         }
+        /// <summary>How much velocity sets a note's level (0 … 1): the gain is 1 - VelLevel (1 - velocity), applied to the voice's output.</summary>
+        public float VelLevel { get; set; }
+
         public float Glide { get => glideSeconds; set { glideSeconds = Math.Max(0f, value); alloc.GlideAlways = glideSeconds > 0f; } }
         public VoiceMode Mode { get => alloc.Mode; set => alloc.Mode = value; }
         /// <summary>The patch's "audio-rate modulation" switch: control ports are read for every sample, not every control interval.</summary>
@@ -180,6 +193,9 @@ namespace NeoBuzz.Patch
         public SampleLayer UserSample { get => ctx.UserSample; set => ctx.UserSample = value; }
         /// <summary>Samples the guard has had to zero (NaN, infinities, runaway) at the output.</summary>
         public long NonFinite => nonFinite;
+        /// <summary>Notes held now (gate on), for the note contract tests (docs/specs/notes.md).</summary>
+        public int HeldNotes => alloc.HeldNotes;
+
         public int ActiveVoices { get { int n = 0; for (int i = 0; i < voices.Length; i++) if (voices[i].Sounding) n++; return n; } }
         /// <summary>Nodes that took their state over from the patch before, at the last compile.</summary>
         public int LastAdopted => lastPublished?.Adopted ?? 0;
@@ -199,6 +215,20 @@ namespace NeoBuzz.Patch
             dcL.Set(sr); dcR.Set(sr);
             macroK = (float)(1.0 - PortableMath.Exp(-Block / (0.02 * sr)));
             if (lastGraph != null) RequestRecompile();
+        }
+
+        /// <summary>
+        /// The song's clock for a host buffer (the audio thread, before the buffer's first sample): the tempo, whether the transport runs and the
+        /// song position, in beats, of the buffer's first sample. A synced LFO node locks its phase to that position while it plays and runs free
+        /// at the tempo while it is stopped; a synced Delay or Sample and hold node needs only the tempo. Each block of 64 samples then takes its
+        /// position from the buffer's, so nothing drifts, and a host that never calls this runs free at 120 BPM.
+        /// </summary>
+        public void SetTransport(double bpm, bool playing, double beat)
+        {
+            clockBpm = bpm > 0 ? bpm : 120;
+            clockPlaying = playing;
+            // The samples the ring still holds play first: the next block to be made starts after them.
+            clockBeat = beat + (Block - ringPos) * clockBpm / (60.0 * sampleRate);
         }
 
         /// <summary>A macro, 0 … 1 (smoothed over about 20 ms).</summary>
@@ -386,6 +416,10 @@ namespace NeoBuzz.Patch
             ctx.GPitch0 = gCur;
             gCur += (gTarget - gCur) * glideK;
             ctx.GPitch1 = gCur;
+            ctx.Bpm = clockBpm;
+            ctx.Playing = clockPlaying;
+            ctx.BlockBeat = clockBeat;
+            if (clockPlaying) clockBeat += Block * clockBpm / (60.0 * sampleRate);
             ctx.GGate = heldCount > 0 ? 1f : 0f;
             ctx.GVel = heldCount > 0 ? heldVel[heldCount - 1] : lastVel;
             for (int m = 0; m < 16; m++) ctx.Macros[m] += (macroTarget[m] - ctx.Macros[m]) * macroK;

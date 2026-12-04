@@ -45,7 +45,7 @@ namespace ReBuzz.Studio.Shell
         };
 
         /// <summary>"Convert to MIDI ▸ Melody / Harmony / Drums" for the audio clip <paramref name="clip"/> gives (menus of the Session, the Arrangement and the Audio page).</summary>
-        public static MenuItem Menu(Func<IPattern> clip, bool enabled = true)
+        public static MenuItem Menu(Func<IClip> clip, bool enabled = true)
         {
             var root = new MenuItem { Header = "Convert to MIDI", Tag = "Convert to MIDI", IsEnabled = enabled };
             foreach (var (label, mode) in Modes)
@@ -59,7 +59,7 @@ namespace ReBuzz.Studio.Shell
         }
 
         /// <summary>The menu's items for a button's menu (the Audio page).</summary>
-        public static ContextMenu ButtonMenu(Func<IPattern> clip)
+        public static ContextMenu ButtonMenu(Func<IClip> clip)
         {
             var menu = new ContextMenu();
             foreach (var (label, mode) in Modes)
@@ -72,7 +72,7 @@ namespace ReBuzz.Studio.Shell
             return menu;
         }
 
-        public static async Task ConvertClip(IPattern clip, ConvertMode mode)
+        public static async Task ConvertClip(IClip clip, ConvertMode mode)
         {
             var layout = Core?.SessionLayout;
             if (layout == null || clip == null) return;
@@ -169,7 +169,8 @@ namespace ReBuzz.Studio.Shell
                     ConvertMode.Harmony => "the notes (chords, piano, guitar: several at once)",
                     _ => "the drum hits (kick, snare, hats, toms, cymbals)",
                 };
-                Title = "Convert to MIDI: " + mode;
+                string title = $"Convert \u201C{source.Name}\u201D to MIDI: {mode}";
+                Title = title;
                 SizeToContent = SizeToContent.WidthAndHeight;
                 CanResize = false;
                 ShowInTaskbar = false;
@@ -190,8 +191,7 @@ namespace ReBuzz.Studio.Shell
                 bar.IsVisible = false;
                 rows.Add(status);
                 rows.Add(bar);
-                rows.Add(StudioDialog.Buttons(go, cancel));
-                Content = StudioDialog.Body(rows.ToArray());
+                Content = StudioDialog.Compose(title, rows, go, cancel);
                 go.Click += (_, _) => _ = Start();
                 cancel.Click += (_, _) =>
                 {

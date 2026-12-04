@@ -1,7 +1,7 @@
 using NeoBuzz.Dsp;
 using NeoBuzz.Editor;
 using NeoBuzz.Patch;
-using ReBuzzTests.Automation;
+using NeoBuzz.TestSupport;
 
 namespace NeoBuzz.MachineTests
 {
@@ -771,10 +771,10 @@ namespace NeoBuzz.MachineTests
                 for (int page = 0; page < 12 && seen.Count < info.Controls.Length; page++)
                 {
                     rig.Draw();
-                    foreach (var it in rig.Surface.PanelItems.Where(i => i.Kind == PatchSurface.PK.Slider || i.Kind == PatchSurface.PK.Chip || i.Kind == PatchSurface.PK.Dropdown).GroupBy(i => i.Control).Select(g => g.First()))
+                    foreach (var it in rig.Surface.PanelItems.Where(i => i.Kind == PatchSurface.PK.Slider || i.Kind == PatchSurface.PK.Chip || i.Kind == PatchSurface.PK.Dropdown || i.Kind == PatchSurface.PK.TimeMode).GroupBy(i => i.Control).Select(g => g.First()))
                     {
                         Assert.That(it.Rect.Bottom, Is.LessThanOrEqualTo(rig.Surface.PanelRect.Bottom - 124 - 34 + 12), $"{kind} control {it.Control} is above the bar");
-                        rig.Surface.Move(it.Rect.X + 4, it.Rect.Y + 4, false);
+                        rig.Surface.Move(it.Rect.X + 4, it.Rect.Y + it.Rect.Height / 2, false);
                         var texts = rig.Texts();
                         Assert.That(texts, Has.Some.EqualTo(info.Name + " · " + info.Controls[it.Control].Name), $"{kind}.{it.Control}");
                         Assert.That(texts.Any(t => t.StartsWith("How ")), Is.True);
@@ -789,6 +789,55 @@ namespace NeoBuzz.MachineTests
                 Assert.That(rig.Surface.PanelItems.Any(i => i.Id == "duplicate") && rig.Surface.PanelItems.Any(i => i.Id == "delete"), Is.True, kind + ": the bar stays");
             }
             Measure.Report($"Neo Patch editor: all {shown} controls of all node kinds are reachable in the side panel, each with How and Sound");
+        }
+
+        [Test]
+        public void TheTimingBlockSwitchesFreeAndSyncPicksADivisionAndGreysOutWhatCannotFit()
+        {
+            var rig = new Rig();
+            var d = rig.Add(NodeKind.Delay, 0, 0);
+            rig.ClickNode(d);
+            rig.Draw();
+            Assert.That(rig.Surface.PanelItems.Any(i => i.Kind == PatchSurface.PK.TimeDivision), Is.False, "Free shows no division");
+            var rate = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.Slider && i.Control == NodeInfo.DelayTime);
+            Assert.That(rate.Disabled, Is.False);
+            var sync = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.TimeMode && i.Index == 1);
+            rig.Click(sync.Rect.X + 4, sync.Rect.Y + 4);
+            Assert.That(rig.G.Find(d.Id).Controls[NodeInfo.DelaySync], Is.EqualTo(6), "back to a quarter note, the first time");
+            rig.Draw();
+            Assert.That(rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.Slider && i.Control == NodeInfo.DelayTime).Disabled, Is.True, "the Time slider rests in Sync");
+            Assert.That(rig.Texts().Any(t => t.StartsWith("1/4 = 500")), Is.True, "the readout: " + string.Join("|", rig.Texts().Where(t => t.Contains("BPM"))));
+            var div = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.TimeDivision);
+            rig.Click(div.Rect.X + 4, div.Rect.Y + 4);
+            Assert.That(rig.Surface.Menu.Visible.Select(i => i.Label), Is.EqualTo(new[] { "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64" }));
+            Assert.That(rig.Surface.Menu.Visible.Where(i => i.Disabled).Select(i => i.Label), Is.EqualTo(new[] { "8 bars", "4 bars", "2 bars" }), "longer than the 2 s the Delay runs at 120 BPM");
+            // A greyed-out entry is not picked; a good one is.
+            rig.Click(rig.Surface.Menu.Box(PatchSurface.Width, PatchSurface.Height).X + 20, rig.Surface.Menu.Box(PatchSurface.Width, PatchSurface.Height).Y + 20);
+            Assert.That(rig.G.Find(d.Id).Controls[NodeInfo.DelaySync], Is.EqualTo(6));
+            rig.Surface.Key("Escape", false, false);
+            rig.Draw();
+            rig.Click(div.Rect.X + 4, div.Rect.Y + 4);
+            for (int k = 0; k < 7; k++) rig.Surface.Menu.Move(1);
+            rig.Surface.Key("Return", false, false);
+            Assert.That(rig.G.Find(d.Id).Controls[NodeInfo.DelaySync], Is.EqualTo(8), "1/16");
+            // Feel is dimmed in Free and picks in Sync; Free again remembers the division for the next Sync.
+            rig.Draw();
+            var panel = rig.Surface.PanelRect;
+            for (int k = 0; k < 3; k++) rig.Surface.Wheel(panel.X + 20, panel.Y + 20, -120, false);
+            rig.Draw();
+            var dotted = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.Chip && i.Control == NodeInfo.DelayFeel && i.Index == 1);
+            rig.Click(dotted.Rect.X + 4, dotted.Rect.Y + 4);
+            Assert.That(rig.G.Find(d.Id).Controls[NodeInfo.DelayFeel], Is.EqualTo(1));
+            for (int k = 0; k < 8; k++) rig.Surface.Wheel(panel.X + 20, panel.Y + 20, 120, false);
+            rig.Draw();
+            var free = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.TimeMode && i.Index == 0);
+            rig.Click(free.Rect.X + 4, free.Rect.Y + 4);
+            Assert.That(rig.G.Find(d.Id).Controls[NodeInfo.DelaySync], Is.EqualTo(0));
+            rig.Draw();
+            sync = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.TimeMode && i.Index == 1);
+            rig.Click(sync.Rect.X + 4, sync.Rect.Y + 4);
+            Assert.That(rig.G.Find(d.Id).Controls[NodeInfo.DelaySync], Is.EqualTo(8), "the last division");
+            Assert.That(rig.Model.Undo(), Is.True, "one gesture undoes");
         }
 
         [Test]

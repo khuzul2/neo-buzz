@@ -18,13 +18,32 @@ Time changes glide (small ones bend the pitch like tape) or crossfade (large one
 
 | Parameter | Value | Why |
 |---|---|---|
-| Sync | 1/8 | a note value of the song's tempo; Free uses `Time` |
-| Feel | Dotted | the classic dotted eighth; Straight is square, Triplet swings |
+| Sync | 1/8 | a note value of the song's tempo, 1/64 to 8 bars (longer than 10 s clamps); Free uses `Time` |
+| Feel | Dotted | the classic dotted eighth; Straight is square, Triplet swings, Quintuplet skips (x 4/5) |
 | Feedback | 35% | three or four audible repeats; 75 % for long dub tails |
 | Low cut | 250 Hz | each repeat thinner, clear of the voice's body |
 | High cut | 5 kHz | each repeat darker, so the echoes sit behind the dry sound |
 | Duck | 12 dB | echoes step aside while the input plays |
 | Mix | 100% | on a send; 15-35 % as an insert |
+
+`Amount` (default 100 %) scales feedback and wet level: 0 % is the bypassed dry, 200 % exaggerates. `Mix` stays its own dry/wet.
+
+## Taps (tracks)
+
+Each track of the machine is an extra tap: a mono delay of the dry input with its own time, level, pan, feedback and tone, added to the echoes before `Mix`, so `Mix`, `Amount` and `Duck` cover it. A new Neo Delay has no track, so it is the delay above, bit for bit. Add taps with `machine_set(machine="Echo", tracks=3)` (up to 8), then set each with `param_set` and `track` (from 0):
+
+| Parameter | Range | Default |
+|---|---|---|
+| Tap sync | Free, 1/64 to 8 bars | 1/8 |
+| Tap feel | Straight, Dotted, Triplet, Quintuplet | Dotted |
+| Tap time | 1 ms to 5 s (used when Tap sync is Free) | 375 ms |
+| Tap level | Off, then -60 to 0 dB | -6 dB |
+| Tap pan | -100% to +100% | 0% |
+| Tap feedback | 0 to 95 % (its own loop; it cannot run away) | 0% |
+| Tap tone | 200 Hz to 20 kHz low-pass in the loop (20 kHz is open) | 20 kHz |
+| Tap on | off or on | on |
+
+`param_set(machine="Echo", changes=[{"param": "Tap sync", "track": 0, "value": "1/8 dotted"}, {"param": "Tap level", "track": 0, "value": "-4 dB"}])` sets a tap's note value and its feel together. Taps save with the song and in presets: the Taps presets add their own taps (applying any other preset removes them), for example "Taps — Dotted Cascade", "Taps — Ping-pong Ladder", "Taps — Rhythmic Three", "Taps — Wide Slapback Pair".
 
 ## Starting points
 
@@ -34,7 +53,8 @@ Time changes glide (small ones bend the pitch like tape) or crossfade (large one
 
 ## Pitfalls
 
-- `Time` is ignored while `Sync` is not Free; `Feel` only applies with `Sync`.
+- `Time` is ignored while `Sync` is not Free; `Feel` only applies with `Sync`. The same holds for each tap's `Tap time` and `Tap feel`.
+- A tap is silent at `Tap level` Off, with `Tap on` off, or when its track does not exist: `param_set` with `track` 2 needs `tracks` of at least 3.
 - Ping-pong sums the input to mono: a sound panned hard left enters at half level. Use Cross to keep the image.
 - `Low cut` at its bottom (20 Hz) is off, and `High cut` at its top (20 kHz) is open.
 - `Mix` is a straight crossfade: an insert at 30 % puts the dry sound 3 dB down. For full dry level use a send at 100 %.
@@ -43,10 +63,6 @@ Time changes glide (small ones bend the pitch like tape) or crossfade (large one
 ## Pairs well with
 
 - Neo Verb after it (a short plate on the echoes) or on a parallel send; Neo EQ to shape the return; Neo Comp on the dry source, so the ducked echoes stay clear. For wobble, Neo Tape before it, or Neo Ensemble for a modulated repeat.
-
-## Successor
-
-Neo Delay replaces Jeskola Delay, Jeskola Cross Delay, Jeskola NiNjA dElaY and FSM PanzerDelay: `machine_replace(machine="Delay")` carries the settings over in their units.
 
 ## Checklist
 

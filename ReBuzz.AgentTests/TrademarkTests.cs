@@ -92,7 +92,7 @@ namespace ReBuzz.AgentTests
             "ReBuzz", "ReBuzz.Studio", "ReBuzz.Host", "ReBuzz.Headless", "ReBuzz.Agent", "ReBuzz.Engine", "ReBuzzGUI", "Machines", "ModernPatternEditor",
         };
 
-        static IEnumerable<(string File, IEnumerable<(int Line, string Text)> Texts)> UserFacingTexts(string root)
+        internal static IEnumerable<(string File, IEnumerable<(int Line, string Text)> Texts)> UserFacingTexts(string root)
         {
             string sep = Path.DirectorySeparatorChar.ToString();
             bool Skip(string f) => f.Contains(sep + "obj" + sep) || f.Contains(sep + "bin" + sep) || f.Contains("Tests" + sep) || f.Contains(".Tests" + sep);
@@ -110,8 +110,6 @@ namespace ReBuzz.AgentTests
                         yield return (file, Lines(File.ReadAllText(file)));
                 }
             }
-            foreach (var file in Directory.GetFiles(Path.Combine(root, "Other", "Templates"), "*.xml", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
-                yield return (file, Lines(File.ReadAllText(file)));
             foreach (var rel in new[] { "README.md", "build.ps1", Path.Combine("tools", "mac-bundle.sh"), Path.Combine("tools", "mac-dmg.sh") })
             {
                 string file = Path.Combine(root, rel);

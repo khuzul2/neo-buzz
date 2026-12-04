@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Dsp;
 using NeoBuzz.Machine;
 
 namespace NeoBuzz.Poly
@@ -24,6 +25,9 @@ namespace NeoBuzz.Poly
         }
 
         internal PolyEngine Engine { get; private set; }
+
+        // State versions 1 (acid) and 3 (SYN1, tempo sync): see PolyMigrations.
+        internal override StateMigrations Migrations => PolyMigrations.Chain;
 
         internal override void Restart()
         {
@@ -55,15 +59,17 @@ namespace NeoBuzz.Poly
                     CanExecuteDelegate = _ => true,
                     ExecuteDelegate = _ => NeoBuzz.Machine.NeoAbout.Show(
                         "Neo Poly — polyphonic virtual analog: three band-limited oscillators with sync, FM and " +
-                        "ring, ladder and state-variable filters, three envelopes, two LFOs and an 8-slot " +
+                        "ring, ladder, diode and state-variable filters, three envelopes, two LFOs and an 8-slot " +
                         "modulation matrix. 16 tracks (Note, Velocity) and MIDI (mod wheel, pitch bend, " +
-                        "sustain, aftertouch).\n\nPart of neo-buzz (docs/specs/machines.md).", "Neo Poly"),
+                        "sustain, aftertouch).\n\nAcid: the Diode 18 filter, Accent (hard notes open the filter further, " +
+                        "close faster and play louder; a run of accents swells) and Slide (an overlapping note glides " +
+                        "without retriggering, in Mono or Legato mode).\n\nPart of neo-buzz (docs/specs/machines.md).", "Neo Poly"),
                 },
             },
         };
     }
 
-#if WINDOWS || AVALONIA   // fork: the editor on WPF, or Avalonia in the studio (studio-mvp.md S1); none headless
+#if AVALONIA   // fork: the editor: Avalonia in the studio (studio-mvp.md S1); none headless
     [MachineGUIFactoryDecl(PreferWindowedGUI = true, IsGUIResizable = false, UseThemeStyles = false)]
     public class MachineGUIFactory : IMachineGUIFactory
     {

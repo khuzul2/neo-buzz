@@ -187,7 +187,7 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(ClosePrefs);
             var prefs = OpenPrefs("General");
             var titles = prefs.Pages.Select(p => p.Title).ToList();
-            Assert.That(titles.Where(t => t != "Sync"), Is.EqualTo(new[] { "General", "Audio", "MIDI", "Appearance", "Agent", "Safety", "Plug-ins", "Stems", "Advanced" }));
+            Assert.That(titles.Where(t => t != "Sync"), Is.EqualTo(new[] { "General", "Audio", "MIDI", "Controllers", "Appearance", "Agent", "Safety", "Plug-ins", "Stems", "Advanced" }));
             Assert.That(PreferencesWindow.Open(Host), Is.SameAs(prefs), "one window");
             Assert.That(prefs.RestoreButton.IsVisible, Is.True);
             foreach (var page in prefs.Pages)
@@ -313,7 +313,7 @@ namespace ReBuzz.Studio.Tests
             {
                 SettingsService.Apply(App, threads, was == "2" ? "3" : "2");
                 Settle(prefs);
-                Assert.That(prefs.RestartText, Does.Contain("Restart").And.Contain("Audio threads"));
+                Assert.That(prefs.RestartText, Does.Contain("Restart").And.Contain("Render Threads"));
                 Assert.That(LastHistory("audio.AudioThreads")!["restart_required"]!.GetValue<bool>(), Is.True);
                 SettingsService.Apply(App, threads, was);       // back to what it was at the start: nothing waits
                 Settle(prefs);

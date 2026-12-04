@@ -1,7 +1,7 @@
 #nullable disable
 // Agent server (docs/specs/mcp-server.md §5.5): notes as the agent writes and reads them (pitch,
-// start and length in beats, velocity) and as a pattern's engine MIDI column holds them (events in
-// pattern time, 1/240 tick, whose value is the note-on: 0x90 | note << 8 | velocity << 16).
+// start and length in beats, velocity) and as a clip's engine MIDI column holds them (events in
+// clip time, 1/240 tick, whose value is the note-on: 0x90 | note << 8 | velocity << 16).
 
 using System;
 using System.Collections.Generic;
@@ -12,13 +12,17 @@ using ReBuzz.Agent.Mcp;
 
 namespace ReBuzz.Agent.Model
 {
-    /// <summary>A note in pattern time (1/240 tick).</summary>
-    public readonly record struct NoteEvent(int Time, int Duration, int Pitch, int Velocity, int Channel = 0)
+    /// <summary>
+    /// A note in clip time (1/240 tick). A machine that plays a sample per note (Neo Sampler's Tracker mode) has three more: the sample's number
+    /// (0: none), where in it the note starts (frames of the sample) and its tune (cents). <see cref="Slide"/> is the per-note Slide flag (FU2b: the note glides
+    /// into its pitch; Neo Poly at its Slide time) and <see cref="Fine"/> the note's fine start (Slice to new MIDI track; kept as it is, not written by the agent).
+    /// </summary>
+    public readonly record struct NoteEvent(int Time, int Duration, int Pitch, int Velocity, int Channel = 0, int Sample = 0, int Offset = 0, int Tune = 0, bool Slide = false, int Fine = 0)
     {
         public int End => Time + Duration;
 
-        /// <summary>The MIDI column event value: its note-on (channel 0 = MIDI channel 1).</summary>
-        public int Value => 0x90 | (Channel & 0x0F) | ((Pitch & 0x7F) << 8) | ((Velocity & 0x7F) << 16);
+        /// <summary>The MIDI column event value: its note-on (channel 0 = MIDI channel 1), with the Slide flag in bit 23 and the fine start in bits 24-31.</summary>
+        public int Value => 0x90 | (Channel & 0x0F) | ((Pitch & 0x7F) << 8) | ((Velocity & 0x7F) << 16) | (Slide ? 1 << 23 : 0) | ((Fine & 0xFF) << 24);
 
         /// <summary>The note a MIDI column event is, if it is a note-on.</summary>
         public static bool TryFrom(int time, int value, int duration, out NoteEvent note)
@@ -29,7 +33,7 @@ namespace ReBuzz.Agent.Model
                 note = default;
                 return false;
             }
-            note = new NoteEvent(time, duration, (value >> 8) & 0x7F, velocity, status & 0x0F);
+            note = new NoteEvent(time, duration, (value >> 8) & 0x7F, velocity, status & 0x0F, Slide: (value & (1 << 23)) != 0, Fine: (int)((uint)value >> 24));
             return true;
         }
     }
@@ -39,29 +43,29 @@ namespace ReBuzz.Agent.Model
         public const int TimeBase = 240;
         public const int DefaultVelocity = 100;
 
-        /// <summary>Pattern time for a position in beats.</summary>
+        /// <summary>Clip time for a position in beats.</summary>
         public static int Time(double beats, int ticksPerBeat) => (int)Math.Round(beats * ticksPerBeat * TimeBase);
 
-        /// <summary>Beats for a position in pattern time (rounded to a millionth).</summary>
+        /// <summary>Beats for a position in clip time (rounded to a millionth).</summary>
         public static double Beats(int time, int ticksPerBeat) => Math.Round(time / (double)(ticksPerBeat * TimeBase), 6);
 
         /// <summary>
         /// The notes an agent wrote, checked: each needs a pitch (MIDI number or name), a start
-        /// (beats from the pattern start, or "bar.beat" in it) and a length in beats; velocity is
-        /// 1–127 (100 when absent). Notes running past the pattern's end are shortened, with a warning.
+        /// (beats from the clip start, or "bar.beat" in it) and a length in beats; velocity is
+        /// 1–127 (100 when absent). Notes running past the clip's end are shortened, with a warning.
         /// </summary>
-        public static List<NoteEvent> Parse(JsonArray notes, int ticksPerBeat, int beatsPerBar, int patternTicks, List<string> warnings)
+        public static List<NoteEvent> Parse(JsonArray notes, int ticksPerBeat, int beatsPerBar, int clipTicks, List<string> warnings)
         {
             var list = new List<NoteEvent>();
-            int patternTime = patternTicks * TimeBase;
-            double patternBeats = patternTicks / (double)ticksPerBeat;
+            int clipTime = clipTicks * TimeBase;
+            double clipBeats = clipTicks / (double)ticksPerBeat;
             for (int i = 0; i < notes.Count; i++)
             {
                 string at = $"notes[{i}]";
                 if (notes[i] is not JsonObject n) throw new ToolError($"{at}: each note is an object like {{\"pitch\": \"C4\", \"start\": 0, \"length\": 1, \"velocity\": 100}}.");
                 int pitch = ParsePitch(n["pitch"], at + ".pitch");
-                if (n["start"] == null) throw new ToolError($"{at}.start: missing (beats from the pattern start, e.g. 0 or 1.5).");
-                double start = SongTime.ParseBeats(n["start"], beatsPerBar, at + ".start", "the pattern start");
+                if (n["start"] == null) throw new ToolError($"{at}.start: missing (beats from the clip start, e.g. 0 or 1.5).");
+                double start = SongTime.ParseBeats(n["start"], beatsPerBar, at + ".start", "the clip start");
                 if (!Schema.TryNumber(n["length"], out double length) || length <= 0)
                     throw new ToolError($"{at}.length: give the note's length in beats, more than 0 (0.25 = a 16th note at 4 ticks per beat).");
                 int velocity = DefaultVelocity;
@@ -71,17 +75,45 @@ namespace ReBuzz.Agent.Model
                         throw new ToolError($"{at}.velocity: a whole number from 1 to 127.");
                     velocity = (int)v;
                 }
-                int time = Time(start, ticksPerBeat);
-                if (time >= patternTime)
-                    throw new ToolError($"{at}: starts at beat {Fmt(start)}, but the pattern is {Fmt(patternBeats)} beats long. " +
-                                        "Make the pattern longer (pattern_create with length_beats) or use another pattern.");
-                int duration = Math.Max(1, Time(start + length, ticksPerBeat) - time);
-                if (time + duration > patternTime)
+                int sample = 0, offset = 0, tune = 0;
+                if (n["sample"] != null)
                 {
-                    duration = patternTime - time;
-                    warnings.Add($"{at} ({Pitch.Name(pitch)} at beat {Fmt(start)}) ran past the pattern's end; shortened to {Fmt(Beats(duration, ticksPerBeat))} beats.");
+                    if (!Schema.TryNumber(n["sample"], out double sn) || sn < 1 || sn > 254 || sn != Math.Floor(sn))
+                        throw new ToolError($"{at}.sample: a whole number from 1 to 254 (the song's waves are 1–200, the built-in samples 201 and up).");
+                    sample = (int)sn;
                 }
-                list.Add(new NoteEvent(time, duration, pitch, velocity));
+                if (n["offset"] != null)
+                {
+                    if (!Schema.TryNumber(n["offset"], out double on) || on < 0 || on > 8_000_000 || on != Math.Floor(on))
+                        throw new ToolError($"{at}.offset: a whole number of frames of the sample, 0 to 8,000,000.");
+                    offset = (int)on;
+                }
+                if (n["tune"] != null)
+                {
+                    if (!Schema.TryNumber(n["tune"], out double tn) || tn < -2400 || tn > 2400 || tn != Math.Floor(tn))
+                        throw new ToolError($"{at}.tune: a whole number of cents, -2400 to 2400 (100 is a semitone).");
+                    tune = (int)tn;
+                }
+                if (sample == 0 && (offset != 0 || tune != 0))
+                    throw new ToolError($"{at}: offset and tune belong to a sample; give the note a sample too.");
+                bool slide = false;
+                if (n["slide"] != null)
+                {
+                    if (n["slide"] is not JsonValue sv || !sv.TryGetValue(out bool flag))
+                        throw new ToolError($"{at}.slide: true or false (true: the note glides into its pitch from the note before it; Neo Poly glides at its Slide time).");
+                    slide = flag;
+                }
+                int time = Time(start, ticksPerBeat);
+                if (time >= clipTime)
+                    throw new ToolError($"{at}: starts at beat {Fmt(start)}, but the clip is {Fmt(clipBeats)} beats long. " +
+                                        "Make the clip longer (clip_create with length_beats) or use another clip.");
+                int duration = Math.Max(1, Time(start + length, ticksPerBeat) - time);
+                if (time + duration > clipTime)
+                {
+                    duration = clipTime - time;
+                    warnings.Add($"{at} ({Pitch.Name(pitch)} at beat {Fmt(start)}) ran past the clip's end; shortened to {Fmt(Beats(duration, ticksPerBeat))} beats.");
+                }
+                list.Add(new NoteEvent(time, duration, pitch, velocity, 0, sample, offset, tune, slide));
             }
             list.Sort(Order);
             return list;
@@ -126,6 +158,13 @@ namespace ReBuzz.Agent.Model
                 ["velocity"] = n.Velocity,
             };
             if (n.Channel != 0) o["midi_channel"] = n.Channel + 1;   // recorded on another channel
+            if (n.Slide) o["slide"] = true;                          // the note glides into its pitch (FU2b)
+            if (n.Sample > 0)
+            {
+                o["sample"] = n.Sample;
+                if (n.Offset != 0) o["offset"] = n.Offset;
+                if (n.Tune != 0) o["tune"] = n.Tune;
+            }
             return o;
         }
 

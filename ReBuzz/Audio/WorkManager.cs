@@ -5,6 +5,7 @@ using BuzzGUI.Interfaces;
 using ReBuzz.Audio.Engine;
 using ReBuzz.Common;
 using ReBuzz.Core;
+using ReBuzz.Core.Session;
 using ReBuzz.MachineManagement;
 using System;
 using System.Collections.Generic;
@@ -61,15 +62,15 @@ namespace ReBuzz.Audio
         readonly bool SpeedAdjustLinear = false;
 
         float[] playWaveBuffer = new float[256 * 2];
-        // Audio-thread-owned reusable buffer for PlayPatternColumnEvents (zero-alloc
+        // Audio-thread-owned reusable buffer for PlayClipColumnEvents (zero-alloc
         // GetEventsInto). Single audio thread, fully consumed each column iteration.
         // Fork (follow-ups): sized ahead, so the transport's first play doesn't grow them on the audio thread.
-        readonly List<PatternEvent> playColumnEvents = new List<PatternEvent>(256);
+        readonly List<ClipEvent> playColumnEvents = new List<ClipEvent>(256);
 
-        // Fork (Session View): patterns given a play position by the last UpdatePatternPositions
-        // call, each once - session clips and arranged patterns. Audio thread only.
-        readonly List<PatternCore> activePatterns = new List<PatternCore>(256);
-        readonly HashSet<PatternCore> activePatternSet = new HashSet<PatternCore>(256);
+        // Fork (Session View): clips given a play position by the last UpdateClipPositions
+        // call, each once - session clips and arranged clips. Audio thread only.
+        readonly List<ClipCore> activeClips = new List<ClipCore>(256);
+        readonly HashSet<ClipCore> activeClipSet = new HashSet<ClipCore>(256);
 
         public WorkManager(ReBuzzCore buzzCore, WorkThreadEngine workEngine, int algorithm, EngineSettings settings)
         {
@@ -97,11 +98,9 @@ namespace ReBuzz.Audio
         internal static volatile bool MasterInfoCopied;
 
         /// <summary>
-        /// The engine's master info (tempo, rate, tick length, position) into what native machines are sent: each tick, and,
-        /// Fork, for a native machine's Init before the engine has ticked (UIMessage.UIInit). Without it a machine set up
-        /// before the first tick computed its state for 0 Hz: Jeskola Delay's and Cross Delay's lines were 0 samples long, and
-        /// their first Work looped for ever (its host stopped answering, the UI gallery's "Jeskola Delay stopped working"), and
-        /// FSM Infector played silence until the song was opened again (a process's first render, native-songs' warm-up).
+        /// The engine's master info (tempo, rate, tick length, position) into what machines are sent: each tick, and,
+        /// Fork, for a machine's Init before the engine has ticked. Without it a machine set up
+        /// before the first tick computed its state for 0 Hz (delay lines 0 samples long, whose first Work looped for ever).
         /// </summary>
         internal static void CopyEngineMasterInfo()
         {
@@ -199,6 +198,7 @@ namespace ReBuzz.Audio
 
                     if (masterInfo.PosInTick == 0)
                     {
+                        tickCarryAtStart = tickRemainder;       // fork (FU2b): the fraction of a sample this tick starts after its whole sample (a fine note's place)
                         var grooveMul = GetGrooveMul();
                         // Fork (0.6): a held tempo nudge shortens or stretches the tick.
                         float nudge = buzzCore.TempoNudge;
@@ -253,15 +253,18 @@ namespace ReBuzz.Audio
                             return 0;
                     }
 
+                    // Fork (FU2b): a block ends where a note on an exact sample starts, so the next one begins on it.
+                    framesToProcess = EndAtFineNote(framesToProcess);
+
                     // Fork (history-snapshots.md HS3): a live restore's parameter glide moves where machines take values.
                     var restore = buzzCore.ActiveRestore;
                     if (restore != null)
                         restore.OnBlock(framesToProcess, masterInfo.PosInTick == 0 || (engineSettings.SubTickTiming && subTickInfo.PosInSubTick == 0));
 
                     Mark("tick setup");
-                    // Call Pattern Column Events
-                    UpdatePatternColumnEvents(framesToProcess);
-                    Mark("pattern column events");
+                    // Call Clip Column Events
+                    UpdateClipColumnEvents(framesToProcess);
+                    Mark("clip column events");
 
                     // Update Managed Machine host info
                     buzzCore.MachineManager.UpdateMasterAndSubTickInfoToHost();
@@ -345,7 +348,7 @@ namespace ReBuzz.Audio
                         // a clock waits for the tick that ends on its bar line.
                         if (!(sync.StartDue && buzzCore.StartPlaying()))
                         {
-                            if (buzzCore.Playing && buzzCore.SoloPattern == null)
+                            if (buzzCore.Playing && buzzCore.SoloClip == null)
                             {
                                 buzzCore.SongCore.UpdatePlayPosition(1);
 
@@ -355,7 +358,7 @@ namespace ReBuzz.Audio
                                     buzzCore.SessionCore.OnTick(transportJustStarted: false);
                             }
                         }
-                        else if (buzzCore.SoloPattern == null)
+                        else if (buzzCore.SoloClip == null)
                         {
                             // Session View (fork): the session clock starts with the transport.
                             buzzCore.SessionCore.OnTick(transportJustStarted: true);
@@ -363,9 +366,9 @@ namespace ReBuzz.Audio
                     }
 
                     Mark("tick end (position, session OnTick)");
-                    // Update position info in patterns
-                    UpdatePatternPositions(framesToProcess);
-                    Mark("pattern positions");
+                    // Update position info in clips
+                    UpdateClipPositions(framesToProcess);
+                    Mark("clip positions");
 
                     // Update frame count
                     unchecked { ReBuzzCore.GlobalState.AudioFrame += framesToProcess; }
@@ -422,13 +425,13 @@ namespace ReBuzz.Audio
 
             if (masterInfo.GrooveSize > 0 && masterInfo.GrooveData != IntPtr.Zero)
             {
-                if (buzzCore.SoloPattern == null)
+                if (buzzCore.SoloClip == null)
                 {
                     masterInfo.PosInGroove = buzzCore.SongCore.PlayPosition % masterInfo.GrooveSize;
                 }
                 else
                 {
-                    masterInfo.PosInGroove = (buzzCore.SoloPattern.PlayPosition / PatternEvent.TimeBase) % masterInfo.GrooveSize;
+                    masterInfo.PosInGroove = (buzzCore.SoloClip.PlayPosition / ClipEvent.TimeBase) % masterInfo.GrooveSize;
                 }
                 int gi = masterInfo.PosInGroove;
 
@@ -460,7 +463,6 @@ namespace ReBuzz.Audio
                 buzzCore.BPM = bpm;
                 buzzCore.TPB = tpb;
                 buzzCore.UpdateMasterInfo();
-                buzzCore.MachineManager.RefreshMachineParams();
             }
         }
         internal void UpdateSubTickLength()
@@ -507,25 +509,25 @@ namespace ReBuzz.Audio
             }
         }
 
-        void AddActivePattern(PatternCore pattern)
+        void AddActiveClip(ClipCore clip)
         {
-            if (activePatternSet.Add(pattern))
+            if (activeClipSet.Add(clip))
             {
-                activePatterns.Add(pattern);
-                buzzCore.SongCore.PositionedPatterns.Add(pattern);
+                activeClips.Add(clip);
+                buzzCore.SongCore.PositionedClips.Add(clip);
             }
         }
 
-        internal void UpdatePatternPositions(int sampleCount)
+        internal void UpdateClipPositions(int sampleCount)
         {
-            activePatterns.Clear();
-            activePatternSet.Clear();
+            activeClips.Clear();
+            activeClipSet.Clear();
 
-            // Clear the play positions set last time. Fork (0.4.1): only those patterns, not every
-            // pattern of every machine (that was O(song size) per 256-sample block; the result is
-            // the same, since only this method and solo playback give patterns a position, and
+            // Clear the play positions set last time. Fork (0.4.1): only those clips, not every
+            // clip of every machine (that was O(song size) per 256-sample block; the result is
+            // the same, since only this method and solo playback give clips a position, and
             // both add them to the list).
-            var positioned = buzzCore.SongCore.PositionedPatterns;
+            var positioned = buzzCore.SongCore.PositionedClips;
             for (int i = 0; i < positioned.Count; i++)
             {
                 positioned[i].PlayPosition = int.MinValue;
@@ -540,23 +542,23 @@ namespace ReBuzz.Audio
 
             var masterInfo = ReBuzzCore.masterInfo;
 
-            if (buzzCore.SoloPattern != null)
+            if (buzzCore.SoloClip != null)
             {
-                var pattern = buzzCore.SoloPattern;
-                pattern.UpdateSoloPlayPosition(sampleCount);
-                AddActivePattern(pattern);
+                var clip = buzzCore.SoloClip;
+                clip.UpdateSoloPlayPosition(sampleCount);
+                AddActiveClip(clip);
             }
             else
             {
                 var song = buzzCore.SongCore;
                 var session = buzzCore.SessionCore;
                 int songPlayPosition = song.PlayPosition;
-                int posInTickOffset = masterInfo.PosInTick * PatternEvent.TimeBase / masterInfo.SamplesPerTick;
+                int posInTickOffset = masterInfo.PosInTick * ClipEvent.TimeBase / masterInfo.SamplesPerTick;
                 var sequences = buzzCore.SongCore.SequencesList;
 
                 // Session View (fork): a launched clip plays from where it was launched (not
-                // songPosition % length). Session clips go first: a pattern has one play position,
-                // and when the arrangement of another track holds the same pattern, the session
+                // songPosition % length). Session clips go first: a clip has one play position,
+                // and when the arrangement of another track holds the same clip, the session
                 // clip keeps it (0.4.1; before, whichever track came last won).
                 for (int s = 0; s < sequences.Count; s++)
                 {
@@ -566,9 +568,9 @@ namespace ReBuzz.Audio
                     int clipTick = session.GetClipPosition(seq);
                     if (clipTick >= 0)
                     {
-                        clip.PlayPosition = clipTick * PatternEvent.TimeBase + posInTickOffset;
+                        clip.PlayPosition = clipTick * ClipEvent.TimeBase + posInTickOffset;
                         clip.SessionTrack = seq;
-                        AddActivePattern(clip);
+                        AddActiveClip(clip);
                     }
                 }
 
@@ -590,36 +592,36 @@ namespace ReBuzz.Audio
                     {
                         int eventTime = arranged.Times[index];
                         var seqEvent = arranged.Events[index];
-                        var pc = (seqEvent.Pattern as PatternCore);
+                        var pc = (seqEvent.Clip as ClipCore);
 
                         if (songPlayPosition >= eventTime && songPlayPosition < eventTime + seqEvent.Span &&
                             (pc == null || pc.SessionTrack == null))
                         {
                             // Event is playing in sequece
-                            if (seqEvent.Type == SequenceEventType.PlayPattern &&
-                                seqEvent.Pattern != null)
+                            if (seqEvent.Type == SequenceEventType.PlayClip &&
+                                seqEvent.Clip != null)
                             {
-                                int timeBase = PatternEvent.TimeBase;
-                                int newPatternPos = int.MinValue;
-                                // Fork (0.5.1): an event can start partway into its pattern.
+                                int timeBase = ClipEvent.TimeBase;
+                                int newClipPos = int.MinValue;
+                                // Fork (0.5.1): an event can start partway into its clip.
                                 int startTick = songPlayPosition - eventTime + seqEvent.PlayedOffset;
 
-                                // Hack. Pattern editor needs to get adjusted position if play position moved by user or control machine
+                                // Hack. Clip editor needs to get adjusted position if play position moved by user or control machine
                                 if (song.AdjustPositionOnTick && masterInfo.PosInTick == 0)
                                 {
-                                    newPatternPos = startTick * timeBase +
+                                    newClipPos = startTick * timeBase +
                                         (ReBuzzCore.masterInfo.PosInTick - 1) * timeBase / masterInfo.SamplesPerTick;
 
-                                    if (newPatternPos < 0)
-                                        newPatternPos = int.MinValue;
+                                    if (newClipPos < 0)
+                                        newClipPos = int.MinValue;
                                 }
                                 else
                                 {
-                                    newPatternPos = startTick * timeBase +
+                                    newClipPos = startTick * timeBase +
                                         (masterInfo.PosInTick * timeBase / masterInfo.SamplesPerTick);
                                 }
-                                pc.PlayPosition = newPatternPos;
-                                if (newPatternPos != int.MinValue)
+                                pc.PlayPosition = newClipPos;
+                                if (newClipPos != int.MinValue)
                                 {
                                     // Fork (neo-audio.md NA2): an audio clip with fades is told where it is in its clip.
                                     if (pc.SessionAudio?.Params is { } audio && audio.Fades.Active)
@@ -628,7 +630,7 @@ namespace ReBuzz.Audio
                                         pc.ArrangementSinceClipStart = songPlayPosition - clipStart;
                                         pc.ArrangementUntilClipEnd = clipEnd - songPlayPosition;
                                     }
-                                    AddActivePattern(pc);
+                                    AddActiveClip(pc);
                                 }
                             }
                         }
@@ -676,12 +678,12 @@ namespace ReBuzz.Audio
             public MachineCore Machine { get; internal set; }
             public int Channel { get; internal set; }
             public int MidiNote { get; internal set; }
-            internal PatternEvent Pe { get; set; }
-            internal IPattern Pattern { get; set; }
+            internal ClipEvent Pe { get; set; }
+            internal IClip Clip { get; set; }
         }
 
         readonly List<PlayingEventsStruct> playingEvents = new List<PlayingEventsStruct>(256);   // fork (follow-ups): sized ahead
-        internal void UpdatePatternColumnEvents(int sampleCount)
+        internal void UpdateClipColumnEvents(int sampleCount)
         {
             if (!buzzCore.Playing)
             {
@@ -693,7 +695,7 @@ namespace ReBuzz.Audio
                     {
                         var pes = playingEvents[i];
                         var machine = pes.Machine;
-                        buzzCore.MachineManager.SendMIDINote(machine, pes.Channel, pes.MidiNote, 0);
+                        buzzCore.MachineManager.SendTrackNoteOff(machine, pes.Channel, pes.MidiNote);
                         playingEvents.RemoveAt(i);
                     }
                 }
@@ -715,56 +717,56 @@ namespace ReBuzz.Audio
                 var pe = pes.Pe;
                 var machine = pes.Machine;
 
-                // Fork: also release notes whose pattern stopped (clip stopped or switched, span
+                // Fork: also release notes whose clip stopped (clip stopped or switched, span
                 // ended) or jumped back before the note started (loop wrap, relaunch). Upstream
                 // only released notes the play position had passed, so those hung.
-                int pos = pes.Pattern.PlayPosition;
+                int pos = pes.Clip.PlayPosition;
                 if (pos == int.MinValue || pe.Time > pos + windowTicks || pe.Time + pe.Duration < pos + windowTicks)
                 {
-                    buzzCore.MachineManager.SendMIDINote(machine, pes.Channel, pes.MidiNote, 0);
+                    buzzCore.MachineManager.SendTrackNoteOff(machine, pes.Channel, pes.MidiNote);
                     playingEvents.RemoveAt(i);
                 }
             }
 
-            if (buzzCore.SoloPattern != null)
+            if (buzzCore.SoloClip != null)
             {
-                PlayPatternColumnEvents(buzzCore.SoloPattern, sampleCount);
+                PlayClipColumnEvents(buzzCore.SoloClip, sampleCount);
             }
             else
             {
-                // Fork: play each pattern that has a position once - session clips included (G5).
-                // Upstream called this for every arranged event, so a pattern arranged N times
+                // Fork: play each clip that has a position once - session clips included (G5).
+                // Upstream called this for every arranged event, so a clip arranged N times
                 // in one sequence sent its MIDI column events N times.
-                for (int i = 0; i < activePatterns.Count; i++)
+                for (int i = 0; i < activeClips.Count; i++)
                 {
-                    PlayPatternColumnEvents(activePatterns[i], sampleCount);
+                    PlayClipColumnEvents(activeClips[i], sampleCount);
                 }
             }
         }
 
         /// <summary>
-        /// Fork (0.6.3): length of the block starting at PosInTick, in pattern time (1/240 tick),
-        /// as the difference of the positions UpdatePatternPositions gives its start and end.
+        /// Fork (0.6.3): length of the block starting at PosInTick, in clip time (1/240 tick),
+        /// as the difference of the positions UpdateClipPositions gives its start and end.
         /// </summary>
         static int BlockLength(MasterInfoExtended masterInfo, int sampleCount)
         {
             int spt = Math.Max(1, masterInfo.SamplesPerTick);
-            return (masterInfo.PosInTick + sampleCount) * PatternEvent.TimeBase / spt
-                 - masterInfo.PosInTick * PatternEvent.TimeBase / spt;
+            return (masterInfo.PosInTick + sampleCount) * ClipEvent.TimeBase / spt
+                 - masterInfo.PosInTick * ClipEvent.TimeBase / spt;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        void PlayPatternColumnEvents(IPattern pattern, int sampleCount)
+        void PlayClipColumnEvents(IClip clip, int sampleCount)
         {
-            if (pattern != null)
+            if (clip != null)
             {
                 var masterInfo = ReBuzzCore.masterInfo;
                 // Fork (0.6.3): the window is this block, [PlayPosition, PlayPosition + its length).
                 // PlayPosition already includes the part of the tick before the block; adding
                 // PosInTick again made windows overlap, so events late in a tick were sent up to
-                // a dozen times. Ends are computed as UpdatePatternPositions computes starts, so
+                // a dozen times. Ends are computed as UpdateClipPositions computes starts, so
                 // one block's end is the next block's start: every position is sent exactly once.
-                int from = pattern.PlayPosition;
+                int from = clip.PlayPosition;
                 int to = from + BlockLength(masterInfo, sampleCount);
 
                 // Fork (docs/specs/daw-modes.md S3): ramps in engine automation columns move on each
@@ -772,9 +774,9 @@ namespace ReBuzz.Audio
                 // (every song before them) skip this, so they play exactly as before.
                 bool rampPoint = masterInfo.PosInTick == 0 || (engineSettings.SubTickTiming && ReBuzzCore.subTickInfo.PosInSubTick == 0);
 
-                // Fork (0.4.1): the list itself; pattern.Columns wraps it in a new read-only
-                // collection on every call (per pattern per block, on the audio thread).
-                IList<IPatternColumn> columns = pattern is PatternCore core ? core.ColumnsList : pattern.Columns;
+                // Fork (0.4.1): the list itself; clip.Columns wraps it in a new read-only
+                // collection on every call (per clip per block, on the audio thread).
+                IList<IClipColumn> columns = clip is ClipCore core ? core.ColumnsList : clip.Columns;
 
                 for (int i = 0; i < columns.Count; i++)
                 {
@@ -783,10 +785,10 @@ namespace ReBuzz.Audio
                         continue;
 
                     // Fork (0.7): session automation, recorded into a parameter column the engine plays
-                    // (pattern editors play their own parameter data). Never recorded again.
-                    if (column.Type == PatternColumnType.Parameter)
+                    // (clip editors play their own parameter data). Never recorded again.
+                    if (column.Type == ClipColumnType.Parameter)
                     {
-                        if (column is not PatternColumnCore automation || !automation.EnginePlays || column.Parameter == null)
+                        if (column is not ClipColumnCore automation || !automation.EnginePlays || column.Parameter == null)
                             continue;
                         // A ramp sets its value where it changed: a machine isn't told the same value again.
                         if (rampPoint && automation.HasRamps && automation.TryRampValue(from, out int ramped) && column.Parameter.GetValue(column.Track) != ramped)
@@ -798,12 +800,15 @@ namespace ReBuzz.Audio
                     }
 
                     column.GetEventsInto(from, to, playColumnEvents);
+                    bool fineColumn = column.Type == ClipColumnType.MIDI && column is ClipColumnCore { HasFineNotes: true };
                     foreach (var pe in playColumnEvents)
                     {
-                        if (column.Type == PatternColumnType.MIDI)
+                        if (column.Type == ClipColumnType.MIDI)
                         {
                             var data = pe.Value;
-                            buzzCore.MachineManager.SendMidiInput(column.Machine, data, false);
+                            // Fork (FU2b): a note on an exact sample is sent by the block that starts on it (below), not by the block that holds its time unit.
+                            if (fineColumn && IsFineNote(data)) continue;
+                            SendClipMidi(column.Machine, data);
 
                             int b = MIDI.DecodeStatus(data);
                             int data1 = MIDI.DecodeData1(data);
@@ -827,7 +832,7 @@ namespace ReBuzz.Audio
                                 playingEvents.Add(new PlayingEventsStruct()
                                 {
                                     Pe = pe,
-                                    Pattern = pattern,
+                                    Clip = clip,
                                     Machine = column.Machine as MachineCore,
                                     Channel = channel,
                                     MidiNote = data1
@@ -835,7 +840,110 @@ namespace ReBuzz.Audio
                             }
                         }
                     }
+                    if (fineColumn) PlayFineNotes(clip, column, from, sampleCount);
                 }
+            }
+        }
+
+        // ------------------------------------------------------------------ Fork (FU2b): notes on an exact sample
+
+        /// <summary>The fraction of a sample the current tick starts after its whole sample (the carry the tick length keeps), 0 when the tick length was not the tempo's.</summary>
+        double tickCarryAtStart;
+
+        static bool IsFineNote(int value) => (value & 0xF0) == 0x90 && NoteBits.FineOf(value) != 0;
+
+        /// <summary>
+        /// A note of a clip's MIDI column to a machine: a note's Slide flag and fine start (<see cref="NoteBits"/>) are taken off the message, so a machine
+        /// is sent the MIDI note it always was, and a machine that knows the flag (<see cref="INoteFlags"/>) is told of it first. Events without either bit
+        /// go through unchanged.
+        /// </summary>
+        void SendClipMidi(IMachine machine, int data)
+        {
+            if ((data >> 23) != 0 && (data & 0xF0) == 0x90)
+            {
+                buzzCore.MachineManager.SendMidiInput(machine, NoteBits.Strip(data), false, NoteBits.IsSlide(data));
+                return;
+            }
+            buzzCore.MachineManager.SendMidiInput(machine, data, false);
+        }
+
+        /// <summary>
+        /// The sample of the current tick a note on an exact sample starts at: its time unit and fine part into the tick, at the tempo's tick length with
+        /// the carry the engine's ticks keep (so a note at the beat of a clip sample S sounds at S, not up to a sample before it). A tick that was not the
+        /// tempo's (a groove, a nudge, a clock) maps by its own length.
+        /// </summary>
+        int FineSampleOf(int time, int fine, int tickBase)
+        {
+            var masterInfo = ReBuzzCore.masterInfo;
+            int spt = Math.Max(1, masterInfo.SamplesPerTick);
+            double inTick = (time - tickBase) + NoteBits.FractionOf(fine);
+            double average = masterInfo.AverageSamplesPerTick;
+            double pos = Math.Abs(spt - average) <= 1.0 ? tickCarryAtStart + inTick * average / ClipEvent.TimeBase : inTick * spt / ClipEvent.TimeBase;
+            return Math.Clamp((int)Math.Floor(pos + 0.5), 0, spt - 1);
+        }
+
+        readonly List<ClipEvent> fineEvents = new List<ClipEvent>(64);
+
+        /// <summary>The block ends where the next note on an exact sample of a playing clip starts, when that is inside it. Audio thread: allocates nothing.</summary>
+        int EndAtFineNote(int frames)
+        {
+            if (!buzzCore.Playing) return frames;
+            if (buzzCore.SoloClip != null) return EndAtFineNote(buzzCore.SoloClip, frames);
+            for (int i = 0; i < activeClips.Count; i++) frames = EndAtFineNote(activeClips[i], frames);
+            return frames;
+        }
+
+        int EndAtFineNote(IClip clip, int frames)
+        {
+            int from = clip.PlayPosition;
+            if (from == int.MinValue || frames <= 1) return frames;
+            IList<IClipColumn> columns = clip is ClipCore core ? core.ColumnsList : clip.Columns;
+            var masterInfo = ReBuzzCore.masterInfo;
+            int pos = masterInfo.PosInTick;
+            int tickBase = from - pos * ClipEvent.TimeBase / Math.Max(1, masterInfo.SamplesPerTick);
+            for (int i = 0; i < columns.Count; i++)
+            {
+                if (columns[i] is not ClipColumnCore { HasFineNotes: true } column || column.Machine == null) continue;
+                column.GetEventsInto(tickBase, tickBase + ClipEvent.TimeBase, fineEvents);
+                for (int e = 0; e < fineEvents.Count; e++)
+                {
+                    var pe = fineEvents[e];
+                    if (!IsFineNote(pe.Value)) continue;
+                    int at = FineSampleOf(pe.Time, NoteBits.FineOf(pe.Value), tickBase);
+                    if (at > pos && at < pos + frames) frames = at - pos;
+                }
+            }
+            return frames;
+        }
+
+        /// <summary>Sends the notes on an exact sample that start in this block (on its first sample, as the block was ended there).</summary>
+        void PlayFineNotes(IClip clip, IClipColumn column, int from, int sampleCount)
+        {
+            var masterInfo = ReBuzzCore.masterInfo;
+            int pos = masterInfo.PosInTick;
+            int tickBase = from - pos * ClipEvent.TimeBase / Math.Max(1, masterInfo.SamplesPerTick);
+            ((ClipColumnCore)column).GetEventsInto(tickBase, tickBase + ClipEvent.TimeBase, fineEvents);
+            for (int e = 0; e < fineEvents.Count; e++)
+            {
+                var pe = fineEvents[e];
+                if (!IsFineNote(pe.Value)) continue;
+                int at = FineSampleOf(pe.Time, NoteBits.FineOf(pe.Value), tickBase);
+                if (at < pos || at >= pos + sampleCount) continue;
+                SendClipMidi(column.Machine, pe.Value);
+                // The note's end is kept by its Time as the player sees it: a block that starts a hair before the note's own unit must not read it as not started.
+                var started = pe;
+                if (pe.Time > from)
+                {
+                    started = new ClipEvent(from, pe.Value, pe.Duration + (pe.Time - from));
+                }
+                playingEvents.Add(new PlayingEventsStruct()
+                {
+                    Pe = started,
+                    Clip = clip,
+                    Machine = column.Machine as MachineCore,
+                    Channel = MIDI.DecodeStatus(pe.Value) & 0x0F,
+                    MidiNote = MIDI.DecodeData1(pe.Value)
+                });
             }
         }
 
@@ -986,7 +1094,7 @@ namespace ReBuzz.Audio
             var machines = buzzCore.SongCore.MachinesList;
             int n = machines.Count + 1;
             for (int i = 0; i < machines.Count; i++)
-                n += machines[i].AllInputs.Count;
+                n += machines[i].AllInputs.Count + (machines[i].NoteNode?.Sources.Length ?? 0);
             return n;
         }
 
@@ -1096,7 +1204,9 @@ namespace ReBuzz.Audio
                 // was). Fork (audio hygiene): into the machine's own scratch, each input's branch
                 // a job made once (RenderJobs), not a Task, a closure and LINQ's sorter per input.
                 var inputs = machine.AllInputs;
-                int count = inputs.Count;
+                int audioCount = inputs.Count;
+                var noteSources = machine.NoteNode?.Sources ?? ReBuzz.Core.NoteWires.NoteNode.None;     // fork (note-wires.md): a note source works before its targets
+                int count = audioCount + noteSources.Length;
                 if (machine.workInputs.Length < count)
                 {
                     int size = Math.Max(count, machine.workInputs.Length * 2);
@@ -1108,7 +1218,7 @@ namespace ReBuzz.Audio
                 var keys = machine.workInputKeys;
                 for (int i = 0; i < count; i++)
                 {
-                    var source = inputs[i].Source as MachineCore;
+                    var source = i < audioCount ? inputs[i].Source as MachineCore : noteSources[i - audioCount];
                     long key = source.performanceBranchCount;
                     int b = i - 1;
                     while (b >= 0 && keys[b] < key)
@@ -1157,6 +1267,8 @@ namespace ReBuzz.Audio
                 {
                     machine.performanceBranchCount += (input.Source as MachineCore).performanceBranchCount;
                 }
+                for (int i = 0; i < noteSources.Length; i++)
+                    machine.performanceBranchCount += noteSources[i].performanceBranchCount;
 
                 machine.workDone = true;
             }
@@ -1552,6 +1664,19 @@ namespace ReBuzz.Audio
                     CollectMachinesThatCanWork(sourceMachine);
                 }
             }
+
+            // Fork (note-wires.md): the machines that send it notes work first, whatever the audio graph alone says.
+            var noteSources = machine.NoteNode?.Sources;
+            if (noteSources != null)
+                for (int i = 0; i < noteSources.Length; i++)
+                {
+                    var src = noteSources[i];
+                    if (!src.workDone)
+                    {
+                        machineCanWork = false;
+                        CollectMachinesThatCanWork(src);
+                    }
+                }
 
             if (machineCanWork)
             {

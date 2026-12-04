@@ -15,17 +15,19 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using NUnit.Framework;
 using ReBuzz.Agent;
 using ReBuzz.Agent.Mcp;
 using ReBuzz.Core;
+using ReBuzz.Core.Clips;
 using ReBuzz.Core.Session;
 using ReBuzz.Studio.Shell;
 using ReBuzz.Studio.Views.Audio;
 using ReBuzz.Studio.Views.Sequence;
 using ReBuzz.Studio.Views.Session;
-using ReBuzzTests.Automation;
+using NeoBuzz.TestSupport;
 
 namespace ReBuzz.Studio.Tests
 {
@@ -58,8 +60,8 @@ namespace ReBuzz.Studio.Tests
             public IMachine A { get; }
             public IMachine B { get; }
             public ISequence LaneB { get; }
-            public IPattern SessionClip { get; }
-            public IPattern ArrangedClip { get; }
+            public IClip SessionClip { get; }
+            public IClip ArrangedClip { get; }
             public ClipEditor Editor { get; } = new ClipEditor(Core);
             readonly bool looping;
 
@@ -79,7 +81,7 @@ namespace ReBuzz.Studio.Tests
                 file ??= NeoAudioArrangementTests.Tones("page-tones.wav");
                 SessionClip = Layout.ImportAudio(Layout.FirstTrackOf(A), 0, file, out string error);
                 Assert.That(SessionClip, Is.Not.Null, error);
-                // The Arrangement's clip is in no slot: its pattern is made in a slot and the slot emptied (as audio_import with at_beats does).
+                // The Arrangement's clip is in no slot: its clip is made in a slot and the slot emptied (as audio_import with at_beats does).
                 ArrangedClip = Layout.ImportAudio(Layout.FirstTrackOf(B), 0, file, out error);
                 Assert.That(ArrangedClip, Is.Not.Null, error);
                 Layout.SetSlot(Layout.FirstTrackOf(B), 0, null);
@@ -170,7 +172,7 @@ namespace ReBuzz.Studio.Tests
             }
 
             /// <summary>Waits for the background peak cache of the clip's audio, then redraws.</summary>
-            public void WaitPeaks(IPattern clip)
+            public void WaitPeaks(IClip clip)
             {
                 var asset = Layout.ViewOf(clip)!.Asset;
                 for (int i = 0; i < 500 && asset.Peaks == null; i++)
@@ -201,10 +203,10 @@ namespace ReBuzz.Studio.Tests
         }
 
         /// <summary>A clip's settings as text, found by name (it survives a reopened song): audio, loop and region, length.</summary>
-        internal static string State(string machine, string pattern)
+        internal static string State(string machine, string clip)
         {
             var m = Core.SongCore.MachinesList.First(x => x.Name == machine);
-            var p = m.PatternsList.First(x => x.Name == pattern);
+            var p = m.ClipsList.First(x => x.Name == clip);
             var c = Layout.ClipOf(p);
             string arranged = string.Join(",", new ClipEditor(Core).ClipsOf(p).Select(i => $"{i.Time}+{i.Spec.Length}@{i.Spec.Start}/{i.Spec.LoopStart}-{i.Spec.LoopEnd}{(i.Spec.Loop ? "L" : "")}"));
             return $"{c.Audio?.ToXml()}|loop {c.Loop} {c.Start} {c.LoopStart} {c.LoopEnd}|len {p.Length}|{arranged}";
@@ -219,17 +221,17 @@ namespace ReBuzz.Studio.Tests
             Settle();
         }
 
-        internal static string Saved(string machine, string pattern)
+        internal static string Saved(string machine, string clip)
         {
             string file = Work("saved.nbl");
             if (File.Exists(file)) File.Delete(file);
             Core.SaveSongCopy(file);
             Reopen(file);
-            return State(machine, pattern);
+            return State(machine, clip);
         }
 
         /// <summary>The control's change: it did something, one undo takes it all back, redo does it again, and the saved song keeps it.</summary>
-        internal static string Steps(Rig rig, IPattern clip, Action gesture, bool save = true, Action<string> check = null)
+        internal static string Steps(Rig rig, IClip clip, Action gesture, bool save = true, Action<string> check = null)
         {
             string machine = clip.Machine.Name, name = clip.Name;
             string before = State(machine, name);
@@ -279,7 +281,7 @@ namespace ReBuzz.Studio.Tests
             foreach (float f in stereo) w.Write(f);
         }
 
-        internal static SessionDocument.AudioSettings Audio(IPattern p) => Layout.AudioOf(p);
+        internal static SessionDocument.AudioSettings Audio(IClip p) => Layout.AudioOf(p);
 
         // ------------------------------------------------------------------ the page follows the selection
 
@@ -288,11 +290,11 @@ namespace ReBuzz.Studio.Tests
         {
             using var rig = new Rig();
             var page = rig.OpenPage();
-            Assert.That(page.Pattern, Is.Null, "nothing selected: no clip");
+            Assert.That(page.Clip, Is.Null, "nothing selected: no clip");
             Assert.That(page.EmptyShown, Is.True);
 
             rig.SelectInSession();
-            Assert.That(page.Pattern, Is.SameAs(rig.SessionClip), "a Session slot's clip");
+            Assert.That(page.Clip, Is.SameAs(rig.SessionClip), "a Session slot's clip");
             Assert.That(page.Context, Is.EqualTo(AudioClipPage.Where.Session));
             Assert.That(page.EmptyShown, Is.False);
             Assert.That(page.TitleText, Is.EqualTo(rig.SessionClip.Name));
@@ -300,7 +302,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Window.Detail.IsAudio, Is.True);
 
             rig.SelectInArrangement();
-            Assert.That(page.Pattern, Is.SameAs(rig.ArrangedClip), "an Arrangement clip");
+            Assert.That(page.Clip, Is.SameAs(rig.ArrangedClip), "an Arrangement clip");
             Assert.That(page.Context, Is.EqualTo(AudioClipPage.Where.Arrangement));
             Assert.That(page.Arranged, Is.Not.Null);
             Assert.That(page.InfoText, Does.Contain("Arrangement"));
@@ -329,7 +331,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Window.Detail.IsOpen, Is.False, "a click only selects it");
             rig.DoubleClick(rig.In(rig.Session.SlotAt(Layout.FirstTrackOf(rig.A), 0), 0.6, 0.5));
             Assert.That(rig.Window.Detail.IsOpen && rig.Window.Detail.IsAudio, Is.True, "a double click on a Session audio clip");
-            Assert.That(rig.Page.Pattern, Is.SameAs(rig.SessionClip));
+            Assert.That(rig.Page.Clip, Is.SameAs(rig.SessionClip));
 
             rig.Window.Detail.Close();
             rig.Show("Arrangement");
@@ -337,7 +339,7 @@ namespace ReBuzz.Studio.Tests
             var r = rig.Sequence.Arrangement.ClipRect(item);
             rig.DoubleClick(rig.Sequence.Arrangement.TranslatePoint(new Point(r.X + r.Width * 0.5, r.Y + r.Height * 0.8), rig.Window)!.Value);
             Assert.That(rig.Window.Detail.IsOpen && rig.Window.Detail.IsAudio, Is.True, "a double click on an Arrangement audio clip");
-            Assert.That(rig.Page.Pattern, Is.SameAs(rig.ArrangedClip));
+            Assert.That(rig.Page.Clip, Is.SameAs(rig.ArrangedClip));
         }
 
         [AvaloniaTest]
@@ -351,7 +353,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(inspector.ClipPanel.IsVisible, Is.False, "an Arrangement audio clip has no launch settings, and no 'Select a clip' card");
             Assert.That(inspector.Facts.Select(f => f.Label), Does.Contain("Warp").And.Contain("Tempo"));
             Assert.That(inspector.Facts.First(f => f.Label == "Warp").Value, Is.EqualTo("Pro"), "the Inspector shows the default a new clip starts in");
-            Assert.That(inspector.PatternButton.IsVisible, Is.False, "the Tracker has nothing for an audio clip");
+            Assert.That(inspector.ClipButton.IsVisible, Is.False, "the Tracker has nothing for an audio clip");
 
             rig.SelectInSession();
             Assert.That(inspector.SubtitleText, Is.EqualTo("Generator"));
@@ -455,9 +457,17 @@ namespace ReBuzz.Studio.Tests
             using var rig = new Rig();
             rig.SelectInSession();
             var page = rig.OpenPage();
-            Assert.That(page.FadeInBox.IsEnabled, Is.False, "fades play on the Arrangement, not in a slot");
+            // UX21 (A-046, UX13's rule): in a slot the fades are dimmed, not hidden or disabled, and their tooltip says when they apply.
+            Assert.That(page.FadeInBox.IsVisible && page.FadeOutBox.IsVisible, Is.True, "not hidden");
+            Assert.That(page.FadeInBox.Opacity, Is.EqualTo(AudioClipPage.DimmedOpacity).Within(1e-6), "dimmed in a slot");
+            Assert.That(page.FadeOutBox.Opacity, Is.EqualTo(AudioClipPage.DimmedOpacity).Within(1e-6));
+            Assert.That(page.FadeInBox.IsEnabled && page.FadeOutBox.IsEnabled, Is.True, "still editable: the value is kept with the clip");
+            Assert.That(ToolTip.GetTip(page.FadeInBox) as string, Does.Contain("Applies when the clip is on the Arrangement"));
+            Assert.That(ToolTip.GetTip(page.FadeOutBox) as string, Does.Contain("Applies when the clip is on the Arrangement"));
             rig.SelectInArrangement();
             Assert.That(page.FadeInBox.IsEnabled && page.FadeOutBox.IsEnabled, Is.True);
+            Assert.That(page.FadeInBox.Opacity + page.FadeOutBox.Opacity, Is.EqualTo(2).Within(1e-6), "lit on the Arrangement");
+            Assert.That(ToolTip.GetTip(page.FadeInBox) as string, Does.Not.Contain("Applies when"));
             var clip = rig.ArrangedClip;
             Steps(rig, clip, () => page.Type(page.FadeInBox, "1.5"), save: false, check: _ => Assert.That(Audio(clip).FadeIn, Is.EqualTo(1.5).Within(1e-9)));
             Steps(rig, clip, () => page.Type(page.FadeOutBox, "2"), save: true, check: _ => Assert.That(Audio(clip).FadeOut, Is.EqualTo(2).Within(1e-9)));
@@ -480,7 +490,7 @@ namespace ReBuzz.Studio.Tests
 
             // The loop switch is the arranged clip's, as the L key on the canvas.
             Steps(rig, clip, () => rig.Click(rig.Of(page.LoopBox)), save: false, check: _ => Assert.That(rig.Editor.ClipsOf(clip).Single().Spec.Loop, Is.Not.EqualTo(arrangedLoop)));
-            Assert.That(Layout.ClipOf(clip).Loop, Is.EqualTo(slotLoop), "and the pattern's own loop stays as it was");
+            Assert.That(Layout.ClipOf(clip).Loop, Is.EqualTo(slotLoop), "and the clip's own loop stays as it was");
             // Its region: where in the audio the clip starts.
             Steps(rig, clip, () => page.Type(page.StartBox, "1.2.1"), save: true, check: _ =>
             {
@@ -548,12 +558,12 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(now, Is.GreaterThan(was + 1.5), "it moved along the beats");
                 Assert.That(Math.Abs(now / 0.5 - Math.Round(now / 0.5)), Is.LessThan(1e-9), "on the half beat grid, got " + now);
             });
-            // Shift: free.
+            // Alt (Option on a Mac): free. (Shift slides the audio under the marker since AW5.)
             double before = Audio(clip).Markers.OrderBy(m => m.Beat).ElementAt(1).Beat;
-            Steps(rig, clip, () => rig.Drag(WaveAt(rig, before, 0.3), WaveAt(rig, before + 0.13, 0.3), RawInputModifiers.Shift), save: false, check: _ =>
+            Steps(rig, clip, () => rig.Drag(WaveAt(rig, before, 0.3), WaveAt(rig, before + 0.13, 0.3), RawInputModifiers.Alt), save: false, check: _ =>
             {
                 double now = Audio(clip).Markers.OrderBy(m => m.Beat).ElementAt(1).Beat;
-                Assert.That(Math.Abs(now / 0.5 - Math.Round(now / 0.5)), Is.GreaterThan(0.05), "Shift: no snap, got " + now);
+                Assert.That(Math.Abs(now / 0.5 - Math.Round(now / 0.5)), Is.GreaterThan(0.05), "Alt: no snap, got " + now);
             });
             // The clip's length follows its markers (warp stretches the audio between them).
             // Double-click a marker: it goes.
@@ -673,7 +683,7 @@ namespace ReBuzz.Studio.Tests
             // The agent, on the other clip, the same four changes.
             Ok(Tool("audio_clip_set", new JsonObject
             {
-                ["machine"] = "B", ["pattern"] = rig.ArrangedClip.Name, ["warp"] = "Complex", ["tempo_bpm"] = 100, ["transpose"] = 3, ["gain_db"] = -4,
+                ["machine"] = "B", ["clip"] = rig.ArrangedClip.Name, ["warp"] = "Complex", ["tempo_bpm"] = 100, ["transpose"] = 3, ["gain_db"] = -4,
             }));
             var a = Audio(clip);
             var b = Audio(rig.ArrangedClip);
@@ -746,6 +756,106 @@ namespace ReBuzz.Studio.Tests
             var r = rig.Sequence.Arrangement.ClipRect(item);
             string tip = rig.Sequence.Arrangement.TipAt(new Point(r.X + r.Width / 2, r.Y + r.Height * 0.8));
             Assert.That(tip, Does.StartWith(rig.ArrangedClip.Name + "\n"), "the whole name, on its own line");
+        }
+
+        // ------------------------------------------------------------------ UX21: the warp block, the marker strip, the hint, the empty state, the fades
+
+        /// <summary>The page with a clip whose warp has a marker in the middle, selected, and the wave drawn once.</summary>
+        static (AudioClipPage Page, IClip Clip) WithMarker(Rig rig, bool reverse = false)
+        {
+            rig.SelectInSession();
+            var page = rig.OpenPage();
+            var clip = rig.SessionClip;
+            rig.WaitPeaks(clip);
+            var src = Layout.AudioSourceOf(clip)!;
+            var audio = Layout.AudioOf(clip)!;
+            var m = WarpMath.Effective(audio.Markers, src.Length, src.SampleRate, audio.Bpm);
+            var r = WarpMath.Add(m, src.Length / 2.0);
+            Assert.That(r.Ok, Is.True, r.Error);
+            Assert.That(Layout.EditAudio(clip, new AudioClipEdit { Markers = r.Markers, Reverse = reverse ? true : null }, rig.Editor, "seed"), Is.Null);
+            Settle();
+            page.Refresh(force: true);
+            Settle();
+            page.Wave.SelectIndices(new[] { 1 });
+            Settle();
+            return (page, clip);
+        }
+
+        [AvaloniaTest]
+        public void NoTextIsDrawnInsideTheWavesRectangleTheSegmentTemposAndTheNotesSitInTheMarkerStrip()
+        {
+            foreach (bool reverse in new[] { false, true })
+            {
+                using var rig = new Rig();
+                var (page, _) = WithMarker(rig, reverse);
+                Assert.That(page.Wave.Selected, Is.EqualTo(1), "a marker is selected");
+                Assert.That(rig.Window.CaptureRenderedFrame(), Is.Not.Null);
+                var text = page.Wave.DrawnText;
+                Assert.That(text.Count, Is.GreaterThanOrEqualTo(reverse ? 3 : 2), "the two segment tempos (and 'reversed') are drawn");
+                foreach (var r in text)
+                    Assert.That(r.Bottom, Is.LessThanOrEqualTo(WarpEditor.WaveTopY + 0.5), $"text at y {r.Top:0.#}..{r.Bottom:0.#} is in the strip above the wave (which starts at {WarpEditor.WaveTopY})");
+            }
+        }
+
+        [AvaloniaTest]
+        public void TheEmptyAudioPageIsAnEmptyStateWithTheNextStepsAndTheEnvelopeHintIsShortWithTheRestInAPopover()
+        {
+            using var rig = new Rig();
+            var page = rig.OpenPage();
+            Assert.That(page.Clip, Is.Null);
+            Assert.That(page.EmptyShown, Is.True);
+            var empty = page.EmptyState;
+            Assert.That(empty.Title, Is.EqualTo("No audio clip selected"));
+            Assert.That(empty.HorizontalAlignment, Is.EqualTo(Avalonia.Layout.HorizontalAlignment.Center), "centred like the other detail pages");
+            Assert.That(empty.Step("Show Session"), Is.Not.Null, "a next step");
+            Assert.That(empty.Step("Show Arrangement"), Is.Not.Null);
+            rig.Click(rig.Of(empty.Step("Show Arrangement")!));
+            Assert.That(((rig.Window.Tabs.SelectedItem as TabItem)?.Header as string), Is.EqualTo("Arrangement"));
+            rig.Click(rig.Of(page.EmptyState.Step("Show Session")!));
+            Assert.That(((rig.Window.Tabs.SelectedItem as TabItem)?.Header as string), Is.EqualTo("Session"));
+            rig.SelectInSession();
+            Assert.That(page.EmptyShown, Is.False);
+
+            var env = page.Envelopes;
+            Assert.That(env.HintText, Is.EqualTo(ReBuzz.Studio.Views.Detail.EnvelopeStack.Hint));
+            Assert.That(env.HintText.Length, Is.LessThan(80), "short enough not to be cut");
+            Assert.That(env.HintText, Does.Contain("Alt"));
+            Assert.That(env.MoreButton.Flyout, Is.Not.Null, "the rest is in a popover");
+            Assert.That(((Avalonia.Controls.TextBlock)((Avalonia.Controls.Flyout)env.MoreButton.Flyout!).Content!).Text, Does.Contain("drag on empty space: select"));
+            Assert.That(page.LegendHeight, Is.InRange(1, 24), "the legend is one row");
+        }
+
+        [AvaloniaTest]
+        public void NegativeNumbersAreShownWithARealMinusAndTheTempoHasItsUnit()
+        {
+            using var rig = new Rig();
+            rig.SelectInSession();
+            var page = rig.OpenPage();
+            var clip = rig.SessionClip;
+            page.Type(page.DetuneBox, "-20");
+            page.Type(page.GainBox, "-6.5");
+            Assert.That(page.DetuneBox.Text, Is.EqualTo("\u221220"));
+            Assert.That(page.GainBox.Text, Is.EqualTo("\u22126.5"));
+            Assert.That(Audio(clip).Detune, Is.EqualTo(-20));
+            page.Type(page.DetuneBox, "\u221230");      // typed with a real minus too
+            Assert.That(Audio(clip).Detune, Is.EqualTo(-30));
+            Assert.That(((Avalonia.Visual)page.TempoBox.Parent!).GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text), Does.Contain("BPM"), "the tempo says its unit");
+        }
+
+        [AvaloniaTest]
+        public void TheWarpFormsRowsShareOneLabelColumnAndOneControlColumn()
+        {
+            using var rig = new Rig();
+            var (page, _) = WithMarker(rig);
+            Assert.That(page.FormRows.Count, Is.EqualTo(4));
+            double X(Avalonia.Controls.Control c) => c.TranslatePoint(new Point(0, 0), page)!.Value.X;
+            var labels = page.FormRows.Select(r => Math.Round(X(r.Label))).Distinct().ToList();
+            var cells = page.FormRows.Select(r => Math.Round(X(r.Content))).Distinct().ToList();
+            Assert.That(labels.Count, Is.EqualTo(1), "every label starts at the same x: " + string.Join(", ", labels));
+            Assert.That(cells.Count, Is.EqualTo(1), "every control starts at the same x: " + string.Join(", ", cells));
+            Assert.That(page.FormRows.Take(3).Select(r => ((Avalonia.Controls.TextBlock)r.Label).Text), Is.EqualTo(new[] { "Auto-warp", "Markers", "Segment" }), "the fourth row is the live hint, labelled by what the pointer does");
+            Assert.That(page.ChipText, Does.Contain("reach"), "the summary is plain text of the row");
+            Assert.That(page.SummaryIsPlainText, Is.True, "no border and no field look");
         }
     }
 }

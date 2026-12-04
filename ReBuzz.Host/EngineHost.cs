@@ -41,8 +41,7 @@ namespace ReBuzz.Host
         public IKeyboard Keyboard { get; init; } = new NoKeyboard();
 
         /// <summary>
-        /// Windows' native machine hosts (bin32, bin64) take a window of the app as their parent (step 2); the studio gives its
-        /// main window's handle once the window exists. Null or zero: none, as in a headless host.
+        /// The studio's main window handle (step 2), given once the window exists. Null or zero: none, as in a headless host.
         /// </summary>
         public Func<IntPtr> ParentWindow { get; set; }
     }
@@ -95,7 +94,7 @@ namespace ReBuzz.Host
         public static void PrepareProcess(Action<string> log)
         {
             // docs/specs/clips.md §5.6 (CU3): one store, one engine. The Studio and rebuzz-headless play every lane of a clip from the engine
-            // and keep a song's clips in the pattern columns; Classic's WPF app does not come here, and keeps its editor's playing.
+            // and keep a song's clips in the clip columns; Classic's WPF app does not come here, and keeps its editor's playing.
             ClipStore.UseDirectEngine();
             NativeLibraries.Register();
             NativeLibraries.Register(typeof(Global).Assembly);  // BuzzGUI.Common: libsndfile
@@ -137,6 +136,12 @@ namespace ReBuzz.Host
             registry.Write("SampleRate", audio.Rate ?? 0, PortAudioDriver.Section);
         }
 
+        /// <summary>Presets (docs/specs/machines.md §3.4): the user's live in the settings folder (the registry file's); the factory ones in Gear are never written.</summary>
+        static void UsePresetFolder(JsonRegistry registry)
+        {
+            if (registry?.FilePath != null) BuzzGUI.Common.Presets.PresetStore.RootFolder = Path.GetDirectoryName(Path.GetFullPath(registry.FilePath));
+        }
+
         /// <summary>
         /// What BuzzGUIStartup.PreInit does for ReBuzz.exe, minus its settings window: unobserved
         /// task exceptions are logged, and machines' dependencies resolve from the gear folders
@@ -173,6 +178,7 @@ namespace ReBuzz.Host
             string buzzPath = Global.BuzzPath;
 
             PreInit(buzzPath, log);
+            UsePresetFolder(registry);
             var core = new ReBuzzCore(
                 Global.GeneralSettings,
                 engineSettings,
@@ -189,7 +195,7 @@ namespace ReBuzz.Host
             step("engine step 1");
             init.StartReBuzzEngineStep1((s, e) => { });
             step("engine step 2");
-            init.StartReBuzzEngineStep2(services.ParentWindow?.Invoke() ?? IntPtr.Zero);       // no HWND off Windows: native machines have no parent for their GUIs
+            init.StartReBuzzEngineStep2(services.ParentWindow?.Invoke() ?? IntPtr.Zero);       // no HWND off Windows
             step("engine step 3 (gear scan)");
             init.StartReBuzzEngineStep3(engineSettings, new Observer());
             var machineDb = new MachineDatabase(core, buzzPath, services.Dispatcher, engineSettings);

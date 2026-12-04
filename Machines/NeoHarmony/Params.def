@@ -1,0 +1,158 @@
+# Neo Harmony parameters (docs/specs/neo-harmony.md). The order changes only with a version (machines.md section 3.2): songs and presets
+# store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoHarmony
+namespace NeoBuzz.Harmony
+class NeoHarmonyMachine
+summary Live vocal harmonies: a sung line in, the voice plus one to four harmony voices out, in key. The voice is followed by the shared real-time pitch tracker; each harmony voice is the singer's own sound moved to a note by pitch-synchronous overlap-add, so the vowel colour stays (Formant Keep) or moves with the pitch (Follow). In Scale mode a voice is an Interval in steps of the key and scale (a third is +2, a fifth +4, an octave +7 in a seven-note scale) plus a whole-octave shift; in Chords mode the voices take chord tones from the notes held on the note input (from Neo Chord, a clip or a keyboard): the nearest above or below the sung note, moving as little as they can. Each voice has On, Interval, Octave, Level, Pan, Detune, Delay (up to 50 ms, a looser ensemble) and Formant. Glide sets how fast a voice moves to a new note, Expression how much of the singer's vibrato, scoops and glides the voices carry, Dry level the lead in the output (Off for harmonies only), Lowest and Highest note the range the tracker accepts. Range picks Low latency (voices above 100 Hz, 10 ms, for singing through it) or Quality (voices down to 70 Hz, 28 ms); the latency is reported to NeoBuzz Live and Mix is latency-compensated. Consonants and breaths fade the harmonies out quickly; the lead always passes. Amount scales the harmonies against the dry; 0 percent is the input, delayed, bit for bit. Use it on one sung line, not on a chord or a mix.
+
+group Key
+Mode       "Mode"           0 1     0     enum Scale Chords | Scale: the voices follow the key and scale. Chords: they take chord tones from the notes held on the note input
+    how Chooses what the harmony voices are built on: the key and scale below, or the chord arriving on the note input.
+    sound Scale mode always stays in key; Chords mode follows the chord changes of a song.
+Key        "Key"            0 11    0     enum C "C#" D "D#" E F "F#" G "G#" A "A#" B | The root note of the scale (ignored for Chromatic)
+    how Sets the root note of the scale, C to B.
+    sound Moves the notes the voices may land on up or down so they fit the song's key.
+Scale      "Scale"          0 11    1     enum Chromatic Major Natural_minor Harmonic_minor Melodic_minor Dorian Phrygian Lydian Mixolydian Locrian Major_pentatonic Minor_pentatonic | Which notes the Interval steps count through
+    how Chooses the scale the Interval counts in: seven-note scales have seven steps to the octave, the pentatonics five, Chromatic twelve (semitones).
+    sound Major gives bright thirds, a minor scale dark ones; Chromatic makes every Interval a plain number of semitones.
+NoChord    "No chord"       0 1     1     enum Use_scale Hold_last | When no note is held in Chords mode: use the key and scale, or keep the last chord
+    how Decides what the voices do in Chords mode while no note is held: follow the scale, or stay on the last chord that was held.
+    sound Hold last keeps a harmony going through the gaps between chords; Use scale never leaves the key.
+Channel    "Note channel"   0 16    0     enum Any 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 | Which MIDI channel of the note input counts as the chord (Any: all)
+    how Picks the channel of the note input that is read as the chord, or all of them.
+    sound Lets one keyboard or clip carry the chords and other channels play something else.
+group Voice tracking
+Range      "Range"          0 1     0     enum Low_latency Quality | Low latency: voices above 100 Hz, 10 ms, for singing through it. Quality: voices down to 70 Hz, 28 ms. The latency is reported to the app
+    how Picks the pitch tracker and the grain length, and with them the latency: 10 or 28 ms.
+    sound Low latency is for playing live; choose Quality for a low voice (a bass or baritone below about G2) or for a recording.
+LowNote    "Lowest note"    24 84   45    int 0 note                          | The lowest sung note the tracker accepts. Notes below count as unvoiced
+    how Sets the lowest sung note the harmonies follow, shown as a note name.
+    sound Keeps a rumble or a low breath from starting a harmony.
+HighNote   "Highest note"   48 96   84    int 0 note                          | The highest sung note the tracker accepts. Notes above count as unvoiced
+    how Sets the highest sung note the harmonies follow, shown as a note name.
+    sound Keeps a whistle or a squeal from starting a harmony.
+Glide      "Glide"          0 1000  200   lin 0 200 ms 0                      | How long a voice takes to move to its new note (0 ms: at once)
+    how Sets the time a harmony voice takes to slide from one note to the next, from 0 to 200 ms.
+    sound Short is tight and choir-like; long slides between notes like a second singer finding the note.
+Expression "Expression"     0 1000  1000  pct                                 | How much of the singer's vibrato, scoops and glides the voices follow: 0 % sits flat on the notes, 100 % moves as the singer does
+    how Adds that share of how far the sung pitch is from its note centre to every harmony voice.
+    sound At 100 % the harmonies breathe and shake with the lead; at 0 % they are steady, like an organ.
+DryLevel   "Dry level"      0 1100  1000  db -60 6 inf                        | The lead voice in the output, dB (Off: harmonies only)
+    how Sets the level of the sung line (delayed to match the harmonies), from off to +6 dB.
+    sound Off leaves only the harmonies, for use beside the lead on another track.
+group Voice 1
+V1On        "V1 on"        0 1     1     switch                              | Voice 1 on or off
+    how Switches harmony voice 1 on or off.
+    sound An off voice makes no sound and costs nothing.
+V1Step      "V1 interval"  0 14    9     int -7 signed                       | Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, -2 a third below). Chords mode: chord tones from the sung note (+1 the next above, -1 the next below, 0 the nearest)
+    how Moves voice 1 up or down by that many steps of the scale (or chord tones) from the sung note, -7 to +7.
+    sound Two steps up is a third, four a fifth; negative values sing below the lead.
+V1Oct       "V1 octave"    0 4     2     int -2 signed                       | Moves the voice by whole octaves on top of its interval (-2 … +2)
+    how Moves voice 1 by whole octaves, -2 to +2, after the interval.
+    sound An octave double thickens the lead without changing the harmony; two octaves down is a sub voice.
+V1Level     "V1 level"     0 1100  900   db -60 6                           | Voice level, dB
+    how Sets how loud voice 1 is, from -60 to +6 dB.
+    sound Harmonies sit well at 4 to 8 dB under the lead.
+V1Pan       "V1 pan"       0 1000  350   bip                                | Voice position in the stereo field
+    how Places voice 1 between left and right.
+    sound Spreading the voices makes a wide choir; centred they stack on the lead.
+V1Detune    "V1 detune"    0 1000  500   lin -50 50 cents 0                  | Fine tuning of the voice, cents
+    how Moves voice 1 sharp or flat by up to 50 cents.
+    sound A few cents of detune make a voice sound like another singer.
+V1Delay     "V1 delay"     0 1000  0     lin 0 50 ms 1                       | How late the voice sings after the lead (a looser ensemble)
+    how Delays voice 1 by up to 50 ms. The reported latency does not include it.
+    sound A few milliseconds loosen the timing like real singers; tens of milliseconds are an echo.
+V1Formant   "V1 formant"   0 1     0     enum Keep Follow                    | Keep: the vowel colour stays the singer's. Follow: the vowel colour moves with the pitch
+    how Keeps the spectral envelope of the voice where it was (Keep) or lets it ride the pitch shift (Follow).
+    sound Keep sounds like other singers of the same size; Follow makes smaller voices above and larger voices below.
+group Voice 2
+V2On        "V2 on"        0 1     0     switch                              | Voice 2 on or off
+    how Switches harmony voice 2 on or off.
+    sound An off voice makes no sound and costs nothing.
+V2Step      "V2 interval"  0 14    11     int -7 signed                       | Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, -2 a third below). Chords mode: chord tones from the sung note (+1 the next above, -1 the next below, 0 the nearest)
+    how Moves voice 2 up or down by that many steps of the scale (or chord tones) from the sung note, -7 to +7.
+    sound Two steps up is a third, four a fifth; negative values sing below the lead.
+V2Oct       "V2 octave"    0 4     2     int -2 signed                       | Moves the voice by whole octaves on top of its interval (-2 … +2)
+    how Moves voice 2 by whole octaves, -2 to +2, after the interval.
+    sound An octave double thickens the lead without changing the harmony; two octaves down is a sub voice.
+V2Level     "V2 level"     0 1100  900   db -60 6                           | Voice level, dB
+    how Sets how loud voice 2 is, from -60 to +6 dB.
+    sound Harmonies sit well at 4 to 8 dB under the lead.
+V2Pan       "V2 pan"       0 1000  650   bip                                | Voice position in the stereo field
+    how Places voice 2 between left and right.
+    sound Spreading the voices makes a wide choir; centred they stack on the lead.
+V2Detune    "V2 detune"    0 1000  500   lin -50 50 cents 0                  | Fine tuning of the voice, cents
+    how Moves voice 2 sharp or flat by up to 50 cents.
+    sound A few cents of detune make a voice sound like another singer.
+V2Delay     "V2 delay"     0 1000  0     lin 0 50 ms 1                       | How late the voice sings after the lead (a looser ensemble)
+    how Delays voice 2 by up to 50 ms. The reported latency does not include it.
+    sound A few milliseconds loosen the timing like real singers; tens of milliseconds are an echo.
+V2Formant   "V2 formant"   0 1     0     enum Keep Follow                    | Keep: the vowel colour stays the singer's. Follow: the vowel colour moves with the pitch
+    how Keeps the spectral envelope of the voice where it was (Keep) or lets it ride the pitch shift (Follow).
+    sound Keep sounds like other singers of the same size; Follow makes smaller voices above and larger voices below.
+group Voice 3
+V3On        "V3 on"        0 1     0     switch                              | Voice 3 on or off
+    how Switches harmony voice 3 on or off.
+    sound An off voice makes no sound and costs nothing.
+V3Step      "V3 interval"  0 14    5     int -7 signed                       | Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, -2 a third below). Chords mode: chord tones from the sung note (+1 the next above, -1 the next below, 0 the nearest)
+    how Moves voice 3 up or down by that many steps of the scale (or chord tones) from the sung note, -7 to +7.
+    sound Two steps up is a third, four a fifth; negative values sing below the lead.
+V3Oct       "V3 octave"    0 4     2     int -2 signed                       | Moves the voice by whole octaves on top of its interval (-2 … +2)
+    how Moves voice 3 by whole octaves, -2 to +2, after the interval.
+    sound An octave double thickens the lead without changing the harmony; two octaves down is a sub voice.
+V3Level     "V3 level"     0 1100  900   db -60 6                           | Voice level, dB
+    how Sets how loud voice 3 is, from -60 to +6 dB.
+    sound Harmonies sit well at 4 to 8 dB under the lead.
+V3Pan       "V3 pan"       0 1000  200   bip                                | Voice position in the stereo field
+    how Places voice 3 between left and right.
+    sound Spreading the voices makes a wide choir; centred they stack on the lead.
+V3Detune    "V3 detune"    0 1000  500   lin -50 50 cents 0                  | Fine tuning of the voice, cents
+    how Moves voice 3 sharp or flat by up to 50 cents.
+    sound A few cents of detune make a voice sound like another singer.
+V3Delay     "V3 delay"     0 1000  0     lin 0 50 ms 1                       | How late the voice sings after the lead (a looser ensemble)
+    how Delays voice 3 by up to 50 ms. The reported latency does not include it.
+    sound A few milliseconds loosen the timing like real singers; tens of milliseconds are an echo.
+V3Formant   "V3 formant"   0 1     0     enum Keep Follow                    | Keep: the vowel colour stays the singer's. Follow: the vowel colour moves with the pitch
+    how Keeps the spectral envelope of the voice where it was (Keep) or lets it ride the pitch shift (Follow).
+    sound Keep sounds like other singers of the same size; Follow makes smaller voices above and larger voices below.
+group Voice 4
+V4On        "V4 on"        0 1     0     switch                              | Voice 4 on or off
+    how Switches harmony voice 4 on or off.
+    sound An off voice makes no sound and costs nothing.
+V4Step      "V4 interval"  0 14    0     int -7 signed                       | Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, -2 a third below). Chords mode: chord tones from the sung note (+1 the next above, -1 the next below, 0 the nearest)
+    how Moves voice 4 up or down by that many steps of the scale (or chord tones) from the sung note, -7 to +7.
+    sound Two steps up is a third, four a fifth; negative values sing below the lead.
+V4Oct       "V4 octave"    0 4     2     int -2 signed                       | Moves the voice by whole octaves on top of its interval (-2 … +2)
+    how Moves voice 4 by whole octaves, -2 to +2, after the interval.
+    sound An octave double thickens the lead without changing the harmony; two octaves down is a sub voice.
+V4Level     "V4 level"     0 1100  900   db -60 6                           | Voice level, dB
+    how Sets how loud voice 4 is, from -60 to +6 dB.
+    sound Harmonies sit well at 4 to 8 dB under the lead.
+V4Pan       "V4 pan"       0 1000  800   bip                                | Voice position in the stereo field
+    how Places voice 4 between left and right.
+    sound Spreading the voices makes a wide choir; centred they stack on the lead.
+V4Detune    "V4 detune"    0 1000  500   lin -50 50 cents 0                  | Fine tuning of the voice, cents
+    how Moves voice 4 sharp or flat by up to 50 cents.
+    sound A few cents of detune make a voice sound like another singer.
+V4Delay     "V4 delay"     0 1000  0     lin 0 50 ms 1                       | How late the voice sings after the lead (a looser ensemble)
+    how Delays voice 4 by up to 50 ms. The reported latency does not include it.
+    sound A few milliseconds loosen the timing like real singers; tens of milliseconds are an echo.
+V4Formant   "V4 formant"   0 1     0     enum Keep Follow                    | Keep: the vowel colour stays the singer's. Follow: the vowel colour moves with the pitch
+    how Keeps the spectral envelope of the voice where it was (Keep) or lets it ride the pitch shift (Follow).
+    sound Keep sounds like other singers of the same size; Follow makes smaller voices above and larger voices below.
+
+# What the machine measures (NeoHarmonyMachine.Readings, machine_readings).
+reading sung_note       note    | The note of the sung line now, as a MIDI number (0 when not voiced)
+reading voice1_note     note    | The note voice 1 sings now, as a MIDI number (0 when off or not voiced)
+reading voice2_note     note    | The note voice 2 sings now, as a MIDI number (0 when off or not voiced)
+reading voice3_note     note    | The note voice 3 sings now, as a MIDI number (0 when off or not voiced)
+reading voice4_note     note    | The note voice 4 sings now, as a MIDI number (0 when off or not voiced)
+reading voiced          flag    | 1 while a sung pitch is found, 0 for consonants, breaths and silence
+reading held_notes      count   | How many notes are held on the note input now
+reading latency_samples samples | The delay of the machine, reported to NeoBuzz Live
+group Output
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
+    how Scales the level of every harmony voice against the dry. 0 % is bypass, 100 % your settings, 200 % twice the level (up to +6 dB).
+    sound Turn it down to tuck the harmonies behind the lead, up to push them forward.
+Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)
+    how Blends the processed signal with the dry signal, which is delayed to match the effect's latency.
+    sound Lower values keep more of the original sound, so the effect works as a parallel layer.

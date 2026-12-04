@@ -154,27 +154,27 @@ CHORD = [{"pitch": "C3", "start": 0, "length": 4}, {"pitch": "G3", "start": 0, "
          {"pitch": "A#3", "start": 4, "length": 3}, {"pitch": "F4", "start": 4, "length": 3}]
 
 
-def pattern(machine):
-    call("pattern_create", machine=machine, name="A", length_beats=8)
-    check(call("notes_write", machine=machine, pattern="A", notes=CHORD)[0], f"notes on {machine}")
-    call("arrangement_place", machine=machine, pattern="A", at=[0])
+def make_clip(machine):
+    call("clip_create", machine=machine, name="A", length_beats=8)
+    check(call("notes_write", machine=machine, clip="A", notes=CHORD)[0], f"notes on {machine}")
+    call("arrangement_place", machine=machine, clip="A", at=[0])
 
 
 NATIVE = "Native"
 outs = [NATIVE]          # the machines whose output is probed
 if INSTR:
     check(call("machine_add", gear=spec.get("gear", args.plugin), name=NATIVE)[0], f"native {args.plugin}")
-    pattern(NATIVE)
+    make_clip(NATIVE)
     call("connect", **{"from": NATIVE, "to": "Master"})
     for nm, plugin in (("ClapP", clap), ("VstP", vst3)):
         if not plugin: continue
         ok, _, _ = call("machine_add", gear=host_gear, plugin=plugin, name=nm)
         check(ok, f"machine_add {nm} ({plugin})")
         if ok:
-            pattern(nm); call("connect", **{"from": nm, "to": "Master"}); outs.append(nm)
+            make_clip(nm); call("connect", **{"from": nm, "to": "Master"}); outs.append(nm)
 else:
     check(call("machine_add", gear="Neo Poly", name="Src")[0], "Neo Poly source")
-    pattern("Src")
+    make_clip("Src")
     check(call("machine_add", gear=spec.get("gear", args.plugin), name=NATIVE, insert_after="Src")[0], f"native {args.plugin} after the source")
     for nm, plugin in (("ClapF", clap), ("VstF", vst3)):
         if not plugin: continue
@@ -243,7 +243,8 @@ def param_check(tag):
     check(len(nat) >= spec["paramCount"], f"{tag}: {NATIVE} describes {len(nat)} parameters (the table has {spec['paramCount']})")
     for nm in outs[1:]:
         got = describe(nm)
-        named = [g for g in got if g[0] and not str(g[0]).startswith("Slot ")]
+        # the slots only: Neo Plug FX adds its own Mix after the 64 slots (wave 60), which is the host's, not the machine's
+        named = [g for g in got[:slots] if g[0] and not str(g[0]).startswith("Slot ")]
         nat_names = [n[0] for n in nat]
         diffs = [(a, b) for a, b in zip(nat, named) if a[0] != b[0] or a[1] != b[1]]
         print(f"     {tag}: {nm}: {len(named)} named parameters; differing from the native machine's names/texts: {diffs[:6] if diffs else 'none'}")
@@ -260,7 +261,7 @@ compare(render("defaults"), "defaults")
 
 # 2. the same changed parameters on all. The song of the defaults is saved and opened first: every machine, the native one too, starts fresh
 # (a native machine that has just rendered carries its random streams, drift and tails into the next render; docs/specs/plugin-export.md §7).
-defaults_song = os.path.join(work, "px2-defaults.bmxml")
+defaults_song = os.path.join(work, "px2-defaults.nbl")
 check(call("song_save", path=defaults_song, overwrite=True)[0], "song_save (defaults)")
 check(call("song_open", path=defaults_song, discard_unsaved=True)[0], "song_open (defaults): fresh instances")
 time.sleep(3)
@@ -272,7 +273,7 @@ if spec["test"]["changes"]:
     param_check("changed")
     compare(render("changed"), "changed", skip=spec["test"].get("settle", 0.5))
 
-song = os.path.join(work, "px1.bmxml")
+song = os.path.join(work, "px1.nbl")
 check(call("song_save", path=song, overwrite=True)[0], "song_save")
 check(call("song_open", path=song, discard_unsaved=True)[0], "song_open")
 param_check("after reopen")
@@ -314,7 +315,7 @@ def write_automation(auto, N, per_beat, clear):
     for nm in outs:
         slot = nm != NATIVE
         first[nm] = []
-        if not INSTR and clear: call("pattern_create", machine=nm, name="A", length_beats=8); call("arrangement_place", machine=nm, pattern="A", at=[0])
+        if not INSTR and clear: call("clip_create", machine=nm, name="A", length_beats=8); call("arrangement_place", machine=nm, clip="A", at=[0])
         for j, (n, lo, hi, df) in enumerate(auto):
             pts = []
             for i in range(N):
@@ -322,7 +323,7 @@ def write_automation(auto, N, per_beat, clear):
                 k = lo + round(frac * (hi - lo))
                 pts.append({"at": i / per_beat, "value": "raw:%d" % (round(65534 * (k - lo) / (hi - lo)) if slot else k)})
                 if i == 0: first[nm].append({"param": n, "value": pts[-1]["value"]})
-            check(call("automation_write", machine=nm, pattern="A", param=n, points=pts, shape="step", clear=True)[0], f"automation: {nm}.{n}: {N} steps")
+            check(call("automation_write", machine=nm, clip="A", param=n, points=pts, shape="step", clear=True)[0], f"automation: {nm}.{n}: {N} steps")
     return first
 
 
@@ -338,7 +339,7 @@ if cont and len(outs) > 1:
         time.sleep(1)
         # Like with like: every machine loads the song with its automation as a fresh instance (a native machine that has played carries
         # filter states, random streams and tails that a plug-in instance does not share; docs/specs/plugin-export.md section 7).
-        ap = os.path.join(work, f"px2-{label}.bmxml")
+        ap = os.path.join(work, f"px2-{label}.nbl")
         check(call("song_save", path=ap, overwrite=True)[0], f"{label}: song_save")
         check(call("song_open", path=ap, discard_unsaved=True)[0], f"{label}: song_open (fresh instances)")
         time.sleep(3)
@@ -352,16 +353,16 @@ if cont and len(outs) > 1:
         # one of "changed": a native machine loaded from a song glides from its defaults to the loaded values, a plug-in starts settled.
         compare(pf, label, skip=spec["test"].get("settle", 0.0), tol=spec["test"].get("automationTolerance", None))
 
-# 6. save and reopen as .nbl and as .bmx: every slot value and the plug-in's state come back. Compared like with like: a render of a fresh
-# instance before saving (the song written as bmxml and opened, so nothing has played) against a render of a fresh instance after saving
-# in the format and opening it. The two nulls at the tolerances of the plug-in's other renders.
+# 6. save and reopen as .nbl: every slot value and the plug-in's state come back. Compared like with like: a render of a fresh
+# instance before saving (the song written and opened, so nothing has played) against a render of a fresh instance after saving
+# it again and opening it. The two nulls at the tolerances of the plug-in's other renders.
 if len(outs) > 1:
     plug_outs = outs[1:]
     tol6 = spec["test"].get("tolerance", args.tolerance)
     skip6 = spec["test"].get("settle", 0.0)
-    for ext in (".nbl", ".bmx"):
-        base = os.path.join(work, "px2-before" + ext.replace(".", "-") + ".bmxml")
-        check(call("song_save", path=base, overwrite=True)[0], f"{ext}: song_save (bmxml, the fresh instance before)")
+    for ext in (".nbl",):
+        base = os.path.join(work, "px2-before" + ext.replace(".", "-") + ".nbl")
+        check(call("song_save", path=base, overwrite=True)[0], f"{ext}: song_save (the fresh instance before)")
         check(call("song_open", path=base, discard_unsaved=True)[0], f"{ext}: song_open (fresh instance before)")
         time.sleep(3)
         before = {nm: describe(nm) for nm in outs}

@@ -366,7 +366,7 @@ namespace NeoBuzz.MachineTests
             Assert.That(off.Where(x => x.Kind == NeoDrawKind.Text).Select(x => x.Text), Is.EqualTo(new[] { "Auto makeup" }), "named for its function: no Off, no On");
             Assert.That(off.Any(Lit), Is.False, "off: nothing in the accent");
             Assert.That(on.Single(x => x.Kind == NeoDrawKind.Rect).Fill.Color, Is.EqualTo(Accent.WithAlpha(0x38)), "on: lit");
-            Assert.That(on.Single(x => x.Kind == NeoDrawKind.Text).Color, Is.EqualTo(Accent));
+            Assert.That(on.Single(x => x.Kind == NeoDrawKind.Text).Color, Is.EqualTo(Palette.Text), "the theme's text on the accent tint (UX7)");
             Assert.That(on.Single(x => x.Kind == NeoDrawKind.Ellipse).Fill.Color, Is.EqualTo(Accent), "its lamp on");
             Assert.That(off.Single(x => x.Kind == NeoDrawKind.Ellipse).Fill.IsNone, Is.True, "and off");
         }

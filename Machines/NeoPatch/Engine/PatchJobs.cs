@@ -44,6 +44,9 @@ namespace NeoBuzz.Patch
         public float GPitch0, GPitch1, GGate, GVel;
         /// <summary>The 16 macros, 0 … 1, smoothed.</summary>
         public readonly float[] Macros = new float[16];
+        /// <summary>The song's tempo (beats per minute), whether the transport runs, and the song position in beats at this block's first sample (SYN1c: synced LFO, Delay and Sample and hold nodes).</summary>
+        public double Bpm = 120, BlockBeat;
+        public bool Playing;
         /// <summary>The user's own sample (the Sample node's source 5), or null.</summary>
         public volatile SampleLayer UserSample;
         public readonly float[] OutL = new float[Block], OutR = new float[Block];

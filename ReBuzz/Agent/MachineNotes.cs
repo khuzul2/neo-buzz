@@ -1,18 +1,22 @@
 // Fork (docs/specs/mcp-server.md §12.2, U1): how a machine takes notes, as the agent's note tools
 // see it. Most machines play the engine's MIDI column; machines whose profiled manifest says
 // "tracks" (trackers; the Pedal synths until §12.15 gave them MIDI) play their Note track parameter
-// only, so their notes go into the pattern's engine-played Note columns, a voice per track. Either way the manifest's pitch
+// only, so their notes go into the clip's engine-played Note columns, a voice per track. Either way the manifest's pitch
 // offset is applied on the way in and taken off on the way out: the agent writes and reads the
 // pitch heard (A4 = 440 Hz). What the song saves is what the machine gets, as before.
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Nodes;
+using BuzzGUI.Common;
+using BuzzGUI.Common.Actions.ClipActions;
 using BuzzGUI.Common.Actions.MachineActions;
 using BuzzGUI.Interfaces;
 using ReBuzz.Agent.Mcp;
 using ReBuzz.Agent.Model;
 using ReBuzz.Core;
+using ReBuzz.Core.Notes;
 using ReBuzz.Core.Session;
 
 namespace ReBuzz.Agent
@@ -34,7 +38,9 @@ namespace ReBuzz.Agent
         {
             var notes = SongModel.Manifest(m)?.Notes;
             var noteParameter = m.ParameterGroups.Count > 2 ? m.ParameterGroups[2].Parameters.FirstOrDefault(p => p.Type == ParameterType.Note) : null;
-            string mode = requested ?? (notes?.Input == "tracks" && noteParameter != null ? "tracks" : "midi");
+            // A machine that plays a sample per note (Neo Sampler's Tracker mode) keeps its notes in its tracks, with their sample, offset and tune.
+            bool perNote = noteParameter != null && m.ManagedMachine is Buzz.MachineInterface.INoteSampleProvider { PlaysSamplePerNote: true };
+            string mode = requested ?? (perNote || (notes?.Input == "tracks" && noteParameter != null) ? "tracks" : "midi");
             if (mode == "tracks" && noteParameter == null)
                 throw new ToolError($"{m.Name} ({m.DLL?.Name}) has no Note track parameter, so it takes notes as MIDI only; leave input out.");
             int offset = applyOffset && notes != null && notes.Pitched ? notes.PitchOffset : 0;
@@ -43,81 +49,88 @@ namespace ReBuzz.Agent
             return new NoteInput(mode, offset, noteParameter, velocity, m.Name);
         }
 
-        /// <summary>The pattern's notes as the agent reads them (pitches as heard).</summary>
-        public static List<NoteEvent> Read(IPattern p, NoteInput input)
+        /// <summary>The clip's notes as the agent reads them (pitches as heard): SongNotes reads every lane of the clip.</summary>
+        public static List<NoteEvent> Read(IClip p, NoteInput input)
         {
-            var stored = input.Tracks ? ReadTracks(p, input) : SongModel.MidiColumnNotes(p);
+            var stored = Source(p, input)?.Notes().Select(n => new NoteEvent(n.Time, n.Duration, n.Note, n.Velocity, n.Channel, n.Sample, n.Offset, n.Tune, n.Slide, n.Fine)).ToList() ?? new List<NoteEvent>();
             if (input.Offset == 0) return stored;
             return stored.Select(n => n with { Pitch = n.Pitch - input.Offset }).Where(n => n.Pitch >= 0 && n.Pitch <= 127).ToList();
         }
 
-        static int PatternTime(IPattern p) => p.Length * NoteList.TimeBase;
-
-        static ColumnKey NoteKey(NoteInput input, int track) => new(2, input.NoteParameter.IndexInGroup, track);
-
-        static ColumnKey VelocityKey(NoteInput input, int track) => new(2, input.VelocityParameter.IndexInGroup, track);
-
-        static List<NoteEvent> ReadTracks(IPattern p, NoteInput input)
-        {
-            var events = new List<(int Track, int Time, int Value)>();
-            var velocities = new Dictionary<(int Track, int Time), int>();
-            int tracks = Math.Max(1, p.Machine.TrackCount);
-            for (int t = 0; t < tracks; t++)
-            {
-                foreach (var e in SessionLayout.ColumnFor(p, NoteKey(input, t), create: false)?.GetEvents(int.MinValue, int.MaxValue) ?? Enumerable.Empty<PatternEvent>())
-                    events.Add((t, e.Time, e.Value));
-                if (input.VelocityParameter != null)
-                    foreach (var e in SessionLayout.ColumnFor(p, VelocityKey(input, t), create: false)?.GetEvents(int.MinValue, int.MaxValue) ?? Enumerable.Empty<PatternEvent>())
-                        velocities[(t, e.Time)] = e.Value;
-            }
-            var range = input.VelocityParameter is { } v ? (v.MinValue, v.MaxValue) : ((int, int)?)null;
-            return TrackNotes.Read(events, PatternTime(p), NoteList.TimeBase, velocities, range);
-        }
+        /// <summary>The note source the input names, from the clip's own machine (null for a clip that is not in a song).</summary>
+        static INoteSource Source(IClip p, NoteInput input) =>
+            (p?.Machine as MachineCore)?.Graph?.Buzz is ReBuzzCore core ? SongNotes.For(core, p, input.Mode) : null;
 
         /// <summary>
         /// Replaces notes (as the agent reads them): <paramref name="removed"/> go, <paramref name="added"/> come,
-        /// in one undo step with the call. Track input rewrites the Note columns, raising the track count when a chord needs more voices.
+        /// in one undo step with the call, through SongNotes. Track input rewrites the Note columns, raising the track count when a chord needs more voices.
         /// </summary>
-        public static void Replace(ReBuzzCore core, IPattern p, NoteInput input, IReadOnlyList<NoteEvent> removed, IReadOnlyList<NoteEvent> added, List<string> problems)
+        public static void Replace(ReBuzzCore core, IClip p, NoteInput input, IReadOnlyList<NoteEvent> removed, IReadOnlyList<NoteEvent> added, List<string> problems)
         {
             NoteEvent Sent(NoteEvent n) => input.Offset == 0 && n.Pitch <= input.Highest ? n : n with { Pitch = TrackNotes.Sent(n.Pitch, input.Offset, input.Highest, input.Machine) };
-            if (!input.Tracks)
-            {
-                AgentActions.ReplaceNotes(core, p, removed.Select(Sent).ToList(), added.Select(Sent).ToList());
-                return;
-            }
-            var before = Read(p, input);
-            var after = before.Except(removed).Concat(added).Select(Sent).ToList();
-            after.Sort(NoteList.Order);
-            var m = (MachineCore)p.Machine;
-            var (tracks, needed) = TrackNotes.Allocate(after);
-            int most = Math.Max(m.DLL.Info.MinTracks, m.DLL.Info.MaxTracks);
-            if (needed > most)
-                throw new ToolError($"{m.Name} ({m.DLL.Name}) plays a note per track and has at most {most} tracks, but these notes need {needed} at once. " +
-                                    "Write fewer notes at once (shorter notes, or a chord split across two machines).");
-            if (needed > m.TrackCount)
-            {
-                problems.Add($"{m.Name} plays a note per track: raised its tracks from {m.TrackCount} to {needed} for the chords.");
-                AgentActions.Do(core, new SetTrackCountAction(m, needed));
-            }
-            var range = input.VelocityParameter is { } v ? (v.MinValue, v.MaxValue) : ((int, int)?)null;
-            var events = TrackNotes.Events(after, tracks, PatternTime(p), NoteList.TimeBase, range);
-            for (int t = 0; t < Math.Max(needed, m.TrackCount); t++)
-            {
-                var noteKey = NoteKey(input, t);
-                var old = SessionLayout.ColumnFor(p, noteKey, create: false)?.GetEvents(int.MinValue, int.MaxValue).ToList() ?? new List<PatternEvent>();
-                var put = events.Where(e => e.Track == t).Select(e => new PatternEvent(e.Time, e.Note, 0)).ToList();
-                if (old.Count > 0 || put.Count > 0) AgentActions.ReplaceColumnEvents(core, p, noteKey, old, put);
-                if (input.VelocityParameter == null) continue;
-                var velocityKey = VelocityKey(input, t);
-                var oldVelocity = SessionLayout.ColumnFor(p, velocityKey, create: false)?.GetEvents(int.MinValue, int.MaxValue).ToList() ?? new List<PatternEvent>();
-                var putVelocity = events.Where(e => e.Track == t && e.Velocity.HasValue).Select(e => new PatternEvent(e.Time, e.Velocity.Value, 0)).ToList();
-                if (oldVelocity.Count > 0 || putVelocity.Count > 0) AgentActions.ReplaceColumnEvents(core, p, velocityKey, oldVelocity, putVelocity);
-            }
+            var source = SongNotes.For(core, p, input.Mode) ?? throw new ToolError($"{p.Machine?.Name} takes no notes.");
+            if (source is TrackerColumnNotes tracker) tracker.AllowMoreTracks(problems);
+            ClipNote Note(NoteEvent n) => new ClipNote(n.Time, n.Duration, n.Pitch, n.Velocity, n.Channel, n.Sample, n.Offset, n.Tune, n.Slide, n.Fine);
+            string refused = source.Edit(removed.Select(Sent).Select(Note).ToList(), added.Select(Sent).Select(Note).ToList());
+            if (refused != null) throw new ToolError(refused);
         }
 
-        /// <summary>Whether a pattern column holds a machine's track notes (not automation).</summary>
-        public static bool IsNoteColumn(IPatternColumn column)
+        // ---------------------------------------------------------------- the tracker's note columns (CU6b, chords)
+
+        /// <summary>The clip's Notes lane laid out as the tracker lays it out: a note on the lowest column pair free at its time (rows from the lane's Grid, else 4 a beat).</summary>
+        public static NoteLanes Lanes(IClip p)
+        {
+            var events = NoteColumnsAction.FindColumn(p)?.GetEvents(int.MinValue, int.MaxValue).Select(e => new LaneEvent(e.Time, e.Value, e.Duration)) ?? Enumerable.Empty<LaneEvent>();
+            int rpb = 4;
+            foreach (var c in p.Columns)
+                if (c.Metadata.TryGetValue(ClipMeta.Grid, out var grid) && ClipGrid.TryParse(grid, out int g, out _) && g > 0) { rpb = g; break; }
+            return new NoteLanes(events, RowGrid.Beats(new[] { rpb }), Math.Max(1, p.Length) * ClipEvent.TimeBase);
+        }
+
+        /// <summary>The note+velocity column pairs the tracker shows for a clip: how many it shows, the count stored with the clip (absent: none), how many its notes need.</summary>
+        public static JsonObject ColumnsOf(IClip p)
+        {
+            var lanes = Lanes(p);
+            int? stored = NoteColumnsAction.StoredOf(p);
+            var o = new JsonObject { ["shown"] = NoteColumns.Shown(stored, lanes.Voices, lanes.NoteCount > 0), ["needed"] = lanes.Voices };
+            if (stored is int s) o["stored"] = s;
+            return o;
+        }
+
+        /// <summary>Gives each note of a MIDI-route read the column pair (from 1) the tracker shows it in. <paramref name="json"/> holds the notes in the order of <paramref name="notes"/>.</summary>
+        public static void AddColumns(JsonArray json, IReadOnlyList<NoteEvent> notes, IClip p, NoteInput input)
+        {
+            if (input.Tracks || json.Count != notes.Count) return;
+            var lanes = Lanes(p);
+            var at = new Dictionary<(int, int), int>();
+            foreach (var c in lanes.Cells)
+                if (!c.IsOff) at[(lanes.Events[c.Source].Time, lanes.Events[c.Source].Midi)] = c.Voice + 1;
+            for (int i = 0; i < notes.Count; i++)
+                if (at.TryGetValue((notes[i].Time, notes[i].Pitch + input.Offset), out int column)) json[i]!.AsObject()["column"] = column;
+        }
+
+        /// <summary>
+        /// Sets the count of column pairs the tracker shows for the clip, one undo step; refused (with the reason) while it would hide a note.
+        /// Null when done.
+        /// </summary>
+        public static string SetColumns(ReBuzzCore core, IClip p, int count)
+        {
+            if (count < 1 || count > NoteColumns.Max) return $"columns is 1 to {NoteColumns.Max}.";
+            var lanes = Lanes(p);
+            if (count < lanes.Voices)
+                return $"{lanes.NotesBeyond(count)} note{(lanes.NotesBeyond(count) == 1 ? "" : "s")} would not be shown; keep at least {lanes.Voices} columns.";
+            int? stored = NoteColumnsAction.StoredOf(p);
+            if (stored == count) return null;
+            core.SongCore.ActionStack.Do(new NoteColumnsAction(p, stored, count));
+            core.SetModifiedFlag();
+            return null;
+        }
+
+        /// <summary>Whether the machine plays a sample per note now (its notes then carry a sample, an offset and a tune).</summary>
+        public static bool PerNoteSamples(MachineCore m) => m.ManagedMachine is Buzz.MachineInterface.INoteSampleProvider { PlaysSamplePerNote: true };
+
+        /// <summary>Whether a clip column holds a machine's track notes (not automation).</summary>
+        public static bool IsNoteColumn(IClipColumn column)
         {
             var parameter = column.Parameter;
             if (parameter == null || parameter.Group.Type != ParameterGroupType.Track) return false;

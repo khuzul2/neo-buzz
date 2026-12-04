@@ -3,6 +3,7 @@
 
     python3 tools/gen-machine-presets.py Machines/NeoDrive [...]
     python3 tools/gen-machine-presets.py --all
+    python3 tools/gen-machine-presets.py --all --check    (CI: writes nothing; fails if a .prs.xml is out of date)
 
 Reads Params.def and Presets.txt in the machine folder and writes "<Display Name>.prs.xml", the
 file ReBuzz loads presets from (next to the machine DLL). Presets.txt:
@@ -98,16 +99,25 @@ def machine_data(state_class, state):
 
 
 def build(folder):
-    params = genparams.parse(os.path.join(folder, 'Params.def'))['params']
+    parsed = genparams.parse(os.path.join(folder, 'Params.def'))
+    params = parsed['params']
+    tap_params = parsed['tap_params']
+    tap_by_name = {}
+    for i, p in enumerate(tap_params):
+        p['index'] = i
+        tap_by_name[p['name'].lower()] = p
+        tap_by_name[p['id'].lower()] = p
     by_name = {}
     for i, p in enumerate(params):
         p['index'] = i
-        by_name[p['id'].lower()] = p
         by_name[p['name'].lower()] = p
+    for p in params:   # an id wins over a name (Neo Tune: the id Amount is shown as "Correction", the id FxAmount as "Amount")
+        by_name[p['id'].lower()] = p
     machine = None
     state_class = None
     presets = []
     cur = None
+    tap = None
     with open(os.path.join(folder, 'Presets.txt'), encoding='utf-8') as f:
         for lineno, line in enumerate(f, 1):
             s = line.strip()
@@ -117,8 +127,18 @@ def build(folder):
                 machine = shlex.split(s)[1]
                 continue
             if s.startswith('preset '):
-                cur = {'name': shlex.split(s)[1], 'values': {}, 'state': {}, 'comment': ''}
+                cur = {'name': shlex.split(s)[1], 'values': {}, 'state': {}, 'comment': '', 'taps': []}
+                tap = None
                 presets.append(cur)
+                continue
+            if s.startswith('tap ') and cur is not None:
+                if not tap_params:
+                    sys.exit(f'{folder}/Presets.txt:{lineno}: this machine has no tap parameters')
+                n = s.split()[1]
+                if not n.isdigit() or int(n) != len(cur['taps']) + 1:
+                    sys.exit(f'{folder}/Presets.txt:{lineno}: taps are numbered 1, 2, 3 ... in order (this is tap {len(cur["taps"]) + 1})')
+                tap = {}
+                cur['taps'].append(tap)
                 continue
             if s.startswith('comment ') and cur is not None:
                 cur['comment'] = shlex.split(s)[1]
@@ -140,11 +160,11 @@ def build(folder):
             if '=' not in s or cur is None:
                 sys.exit(f'{folder}/Presets.txt:{lineno}: expected "Param = value"')
             k, v = (x.strip() for x in s.split('=', 1))
-            p = by_name.get(k.lower())
+            p = (tap_by_name if tap is not None else by_name).get(k.lower())
             if p is None:
-                sys.exit(f'{folder}/Presets.txt:{lineno}: no parameter "{k}"')
+                sys.exit(f'{folder}/Presets.txt:{lineno}: no {"tap " if tap is not None else ""}parameter "{k}"')
             try:
-                cur['values'][p['index']] = to_raw(p, v)
+                (tap if tap is not None else cur['values'])[p['index']] = to_raw(p, v)
             except ValueError as e:
                 sys.exit(f'{folder}/Presets.txt:{lineno}: {e}')
     if not machine:
@@ -157,11 +177,16 @@ def build(folder):
     out = ['<?xml version="1.0" encoding="utf-8"?>', '<PresetDictionary>']
     for pr in presets:
         out.append(f'  <Item Key={quoteattr(pr["name"])}>')
-        out.append(f'    <Preset Machine={quoteattr(machine)}>')
+        # A machine with taps keeps its track count in its presets (BuzzGUI.Common's Preset.Apply sets it): the Tracks attribute, 0 for a preset with none.
+        out.append(f'    <Preset Machine={quoteattr(machine)}' + (f' Tracks="{len(pr["taps"])}"' if tap_params else '') + '>')
         out.append('      <Parameters>')
         for i, p in enumerate(params):
             raw = pr['values'].get(i, p['def'])
             out.append(f'        <Parameter Name={quoteattr(p["name"])} Group="1" Index="{i}" Track="0" Value="{raw}" />')
+        for t, values in enumerate(pr['taps']):
+            for i, p in enumerate(tap_params):
+                raw = values.get(i, p['def'])
+                out.append(f'        <Parameter Name={quoteattr(p["name"])} Group="2" Index="{i}" Track="{t}" Value="{raw}" />')
         out.append('      </Parameters>')
         out.append('      <Attributes />')
         out.append(f'      <Comment>{escape(pr["comment"])}</Comment>' if pr['comment'] else '      <Comment></Comment>')
@@ -171,20 +196,43 @@ def build(folder):
         out.append('  </Item>')
     out.append('</PresetDictionary>')
     path = os.path.join(folder, f'{machine}.prs.xml')
+    text = '\n'.join(out) + '\n'
+    if CHECK:
+        try:
+            with open(path, 'rb') as f:
+                same = f.read() == ('\ufeff' + text.replace('\n', '\r\n')).encode('utf-8')
+        except FileNotFoundError:
+            same = False
+        if not same:
+            STALE.append(path)
+        return
     with open(path, 'w', encoding='utf-8-sig', newline='\r\n') as f:
-        f.write('\n'.join(out) + '\n')
+        f.write(text)
     print(f'wrote {path} ({len(presets)} presets)')
 
 
+CHECK = False          # --check: compare instead of writing
+STALE = []             # files --check found out of date
+
+
 def main(argv):
+    global CHECK
     root = os.path.join(HERE, '..')
-    folders = argv
+    CHECK = '--check' in argv
+    folders = [a for a in argv if a != '--check']
     if not folders or folders == ['--all']:
         mroot = os.path.join(root, 'Machines')
         folders = [os.path.join(mroot, d) for d in sorted(os.listdir(mroot))
                    if os.path.exists(os.path.join(mroot, d, 'Presets.txt'))]
     for folder in folders:
         build(folder)
+    if CHECK:
+        if STALE:
+            print('out of date (run python3 tools/gen-machine-presets.py on its folder and commit the result):')
+            for path in STALE:
+                print('  ' + os.path.relpath(path, root).replace('\\', '/'))
+            sys.exit(1)
+        print(f'{len(folders)} machines: every .prs.xml is up to date')
 
 
 if __name__ == '__main__':

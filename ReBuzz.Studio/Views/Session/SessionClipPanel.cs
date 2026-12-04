@@ -77,7 +77,7 @@ namespace ReBuzz.Studio.Views.Session
 
             (int Track, int Scene)? shownSlot;
             ISequence shownSequence;
-            IPattern shownPattern;
+            IClip shownClip;
             int shownLength;
             int shownNotes;              // 0.7: notes recorded into the clip's engine MIDI column
 
@@ -94,7 +94,7 @@ namespace ReBuzz.Studio.Views.Session
                 info = new TextBlock { Foreground = SessionPalette.DimText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
                 // Wraps: "▶ playing 21/1024 follow in 12 ● recording" is wider than the panel (gallery mac-046).
                 status = new TextBlock { Foreground = SessionPalette.DimText, Margin = new Thickness(0, 2, 0, 6), FontFamily = Mono, TextWrapping = TextWrapping.Wrap };
-                hint = new TextBlock { Foreground = SessionPalette.DimText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+                hint = new TextBlock { Foreground = SessionPalette.DimText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
 
                 mode = Combo(Modes, () => Commit(c => c.Mode = Modes[mode.SelectedIndex].Value),
                     "What pressing and releasing the clip's launch button (mouse, Enter, MIDI note) does:\n" +
@@ -153,8 +153,8 @@ namespace ReBuzz.Studio.Views.Session
                     HorizontalAlignment = HorizontalAlignment.Left
                 };
 
-                // The piano roll: until the pattern editor comes (S6), where the studio writes notes.
-                notesButton = new FlatButton("Notes…", () => { if (shownPattern != null) view.EditNotes(shownSequence, shownPattern); },
+                // The piano roll: until the clip editor comes (S6), where the studio writes notes.
+                notesButton = new FlatButton("Notes…", () => { if (shownClip != null) view.EditNotes(shownSequence, shownClip); },
                     $"Edit the clip's notes in the piano roll ({ModName}+double-click the slot)")
                 {
                     Margin = new Thickness(0, 4, 0, 2),
@@ -189,6 +189,9 @@ namespace ReBuzz.Studio.Views.Session
                 sceneTitle = Section("Scene");
                 sceneTempo = NumberBox("Tempo (BPM, 16–500) set when the scene launches, on its launch beat; empty for none.", CommitScene);
                 sceneBeats = NumberBox("Beats per bar (1–64) set when the scene launches; bars count from there. Empty for none.", CommitScene);
+                // UX18: an empty field is a setting, not a gap: it says what empty means.
+                sceneTempo.Watermark = "unchanged";
+                sceneBeats.Watermark = "unchanged";
                 sceneFollow = new FollowEditor(false, change => CommitSceneFollow(change));
                 sceneBody = new StackPanel
                 {
@@ -207,7 +210,7 @@ namespace ReBuzz.Studio.Views.Session
             }
 
             /// <summary>The clip shown, or null.</summary>
-            public IPattern Pattern => shownPattern;
+            public IClip Clip => shownClip;
 
             /// <summary>
             /// Fork (ux-overhaul.md P3a): in the window's inspector the panel takes the inspector's width and surface, and
@@ -253,13 +256,13 @@ namespace ReBuzz.Studio.Views.Session
             {
                 var layout = view.layout;
                 var seq = slot is { } s ? layout.SequenceOf(s.Track) : null;
-                var pattern = slot is { } p && seq != null ? layout.PatternAt(p.Track, p.Scene) : null;
-                if (force || slot != shownSlot || !ReferenceEquals(seq, shownSequence) || !ReferenceEquals(pattern, shownPattern) ||
-                    (pattern != null && (pattern.Length != shownLength || layout.RecordedNoteCount(pattern) != shownNotes)))
+                var clip = slot is { } p && seq != null ? layout.ClipAt(p.Track, p.Scene) : null;
+                if (force || slot != shownSlot || !ReferenceEquals(seq, shownSequence) || !ReferenceEquals(clip, shownClip) ||
+                    (clip != null && (clip.Length != shownLength || layout.RecordedNoteCount(clip) != shownNotes)))
                 {
                     shownSlot = slot;
                     shownSequence = seq;
-                    shownPattern = pattern;
+                    shownClip = clip;
                     Load();
                 }
                 UpdateStatus();
@@ -271,11 +274,14 @@ namespace ReBuzz.Studio.Views.Session
                 try
                 {
                     LoadScene();
-                    if (shownPattern == null)
+                    if (shownClip == null)
                     {
                         title.Text = "Clip";
+                        // UX18: nothing to say about a clip that is not there: no empty lines, which took about 40 pt, between "Clip" and the hint.
                         info.Text = "";
+                        info.IsVisible = false;
                         status.Text = "";
+                        status.IsVisible = false;
                         hint.Text = shownSlot == null
                             ? "Select a clip to see how it launches: mode, quantization, legato, loop region, velocity."
                             : "Empty slot. Double-click it to create a clip.";
@@ -284,12 +290,13 @@ namespace ReBuzz.Studio.Views.Session
                         return;
                     }
 
-                    var c = view.layout.ClipOf(shownPattern);
-                    shownLength = Math.Max(1, shownPattern.Length);
-                    shownNotes = view.layout.RecordedNoteCount(shownPattern);
-                    int moves = view.layout.RecordedAutomationCount(shownPattern);
-                    title.Text = shownPattern.Name;
-                    info.Text = $"{shownPattern.Machine?.Name} · {Describe(shownLength)}" +
+                    var c = view.layout.ClipOf(shownClip);
+                    shownLength = Math.Max(1, shownClip.Length);
+                    shownNotes = view.layout.RecordedNoteCount(shownClip);
+                    int moves = view.layout.RecordedAutomationCount(shownClip);
+                    title.Text = shownClip.Name;
+                    info.IsVisible = true;
+                    info.Text = $"{shownClip.Machine?.Name} · {Describe(shownLength)}" +
                                 (shownNotes > 0 ? $" · {shownNotes} recorded note{(shownNotes == 1 ? "" : "s")}" : "") +
                                 (moves > 0 ? $" · {moves} automation point{(moves == 1 ? "" : "s")}" : "");
                     ToolTip.SetTip(info, shownNotes > 0 || moves > 0
@@ -298,7 +305,7 @@ namespace ReBuzz.Studio.Views.Session
                         : null);
                     hint.IsVisible = false;
                     body.IsVisible = true;
-                    bool audioClip = view.layout.IsAudioClip(shownPattern);
+                    bool audioClip = view.layout.IsAudioClip(shownClip);
                     foreach (var part in regionParts) part.IsVisible = !audioClip;
                     notesButton.IsVisible = !audioClip;
 
@@ -311,7 +318,7 @@ namespace ReBuzz.Studio.Views.Session
                     start.Text = Place(c.Start);
                     loopStart.Text = Place(c.LoopStart);
                     // The end it plays to, the clip's own end when the setting is 0 (as the text below says);
-                    // committed unchanged, the clip's end stays 0 and follows the pattern's length.
+                    // committed unchanged, the clip's end stays 0 and follows the clip's length.
                     var (s, ls, end) = new ClipShape(c.Start, c.LoopStart, c.LoopEnd, c.Loop).Resolve(shownLength);
                     loopEnd.Text = Place(end);
                     loopStartLabel.Opacity = c.Loop ? 1 : 0.4;
@@ -386,13 +393,14 @@ namespace ReBuzz.Studio.Views.Session
             /// <summary>Playing state and position (called on every refresh).</summary>
             public void UpdateStatus()
             {
-                if (shownPattern == null || shownSequence == null)
+                if (shownClip == null || shownSequence == null)
                 {
                     status.Text = "";
+                    status.IsVisible = false;
                     return;
                 }
                 var session = view.session;
-                var state = shownSlot is { } at ? view.layout.SlotState(shownSequence, shownPattern, at.Track, at.Scene) : session.GetState(shownSequence, shownPattern);
+                var state = shownSlot is { } at ? view.layout.SlotState(shownSequence, shownClip, at.Track, at.Scene) : session.GetState(shownSequence, shownClip);
                 string text = state switch
                 {
                     ClipState.Playing => "▶ playing",
@@ -411,16 +419,17 @@ namespace ReBuzz.Studio.Views.Session
                         if (followAt >= 0 && session.Clock >= 0) text += $"  follow in {Length((int)Math.Max(0, followAt - session.Clock))}";
                     }
                 }
-                if (view.layout.IsRecordingInto(shownSequence, shownPattern)) text += "  ● recording";
+                if (view.layout.IsRecordingInto(shownSequence, shownClip)) text += "  ● recording";
                 if (status.Text != text) status.Text = text;
+                status.IsVisible = true;
             }
 
             void Commit(Action<SessionDocument.ClipSettings> change)
             {
-                if (loading || shownPattern == null) return;
-                var c = view.layout.ClipOf(shownPattern);
+                if (loading || shownClip == null) return;
+                var c = view.layout.ClipOf(shownClip);
                 change(c);
-                view.layout.SetClipSettings(shownPattern, c);
+                view.layout.SetClipSettings(shownClip, c);
                 // The layout's Changed event rebuilds the view, which reloads the panel.
             }
 
@@ -428,7 +437,7 @@ namespace ReBuzz.Studio.Views.Session
 
             void CommitMarkers()
             {
-                if (loading || shownPattern == null) return;
+                if (loading || shownClip == null) return;
                 if (!TryPlace(start.Text, out int s) || !TryPlace(loopStart.Text, out int ls) || !TryPlace(loopEnd.Text, out int le))
                 {
                     Load();       // not a number: back to what it was

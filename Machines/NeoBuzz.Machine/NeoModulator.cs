@@ -17,33 +17,6 @@ using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Machine
 {
-    /// <summary>One target as the song keeps it.</summary>
-    public class ModTargetState
-    {
-        public int Slot { get; set; }
-        public string Machine { get; set; } = "";
-        public string Param { get; set; } = "";
-        public int ParamIndex { get; set; } = -1;
-        public bool IsTrack { get; set; }
-        public int Track { get; set; }
-        public int Depth { get; set; } = 100;
-        public bool Bipolar { get; set; }
-        public int RangeMin { get; set; } = int.MinValue;
-        public int RangeMax { get; set; } = int.MinValue;
-        public int Curve { get; set; }
-        /// <summary>The value the person set and the one written last: a reload resumes the modulation from them.</summary>
-        public int Base { get; set; } = int.MinValue;
-        public int Applied { get; set; } = int.MinValue;
-    }
-
-    /// <summary>What a modulator keeps with the song besides its parameters.</summary>
-    public class ModulatorState
-    {
-        public string ListenMachine { get; set; } = "";
-        public int ListenTrack { get; set; } = -1;
-        public List<ModTargetState> Targets { get; set; } = new List<ModTargetState>();
-    }
-
     /// <summary>A host parameter as a bank port.</summary>
     internal sealed class ParamPort : IModPort
     {
@@ -60,7 +33,16 @@ namespace NeoBuzz.Machine
             Max = parameter.MaxValue;
             SafeMin = Math.Max(Min, safeMin);
             SafeMax = Math.Min(Max, safeMax);
+            SpanMax = LegacyMax(machine, parameter) is int legacy ? Math.Min(Max, legacy) : Max;
         }
+
+        /// <summary>
+        /// Choice lists that grew after songs saved depths on them: a depth is a percentage of the old span, so the song moves what it did.
+        /// A target that names its own range (RangeMin and RangeMax) reaches the new choices.
+        /// </summary>
+        internal static int? LegacyMax(IMachine machine, IParameter parameter) => LegacyChoiceSpans.OldMax(machine?.DLL?.Name, parameter?.Name);
+
+        public int SpanMax { get; }
 
         public int Min { get; }
         public int Max { get; }
@@ -76,7 +58,7 @@ namespace NeoBuzz.Machine
         }
     }
 
-    public abstract class NeoModulatorBase : NeoMachineBase, IModulator, IDisposable
+    public abstract class NeoModulatorBase : NeoMachineBase, IModulator, INoteTap, IDisposable
     {
         /// <summary>The smallest block a write is made for (docs/specs/neo-patch.md decision 8).</summary>
         internal const int SubBlock = 64;
@@ -100,6 +82,9 @@ namespace NeoBuzz.Machine
 
         // Notes heard on the listened machine (counted where the host raises them, taken by Work).
         int noteOns, noteOffs;
+        // The velocity of the last note heard through the machine's notes (INoteTap), 0 when the note came as a Note parameter (no velocity there: full).
+        int noteVelocity;
+        INoteTapSource tapped;
         readonly List<(IParameter Parameter, int Track, Action<IParameter, int> Handler)> watched = new List<(IParameter, int, Action<IParameter, int>)>();
         IMachine watchedMachine;
         int watchedTrack = -2;
@@ -125,6 +110,9 @@ namespace NeoBuzz.Machine
 
         /// <summary>The machine heard a note on the listened machine (or the follower started): its own reaction.</summary>
         protected virtual void NoteOn() { }
+
+        /// <summary>The same with the velocity (1 ... 127) of the note, when the machine heard it as a note (a clip, the roll, Session, MIDI, a wire); the default is <see cref="NoteOn()"/>.</summary>
+        protected virtual void NoteOn(int velocity) => NoteOn();
         protected virtual void NoteOff() { }
 
         /// <summary>Whether the machine wants the listened machine's output level (the Envelope's follower).</summary>
@@ -161,7 +149,7 @@ namespace NeoBuzz.Machine
             }
             catch (Exception ex)
             {
-                // A control machine's fault must not stop the engine (as the Pedal control machines do): kept for the editor.
+                // A control machine's fault must not stop the engine: kept for the editor.
                 Fault = ex.GetType().Name + ": " + ex.Message;
             }
         }
@@ -215,7 +203,8 @@ namespace NeoBuzz.Machine
             int offs = Interlocked.Exchange(ref noteOffs, 0);
             int ons = Interlocked.Exchange(ref noteOns, 0);
             if (offs > 0 && ons == 0) NoteOff();
-            if (ons > 0) NoteOn();
+            int vel = Interlocked.Exchange(ref noteVelocity, 0);
+            if (ons > 0) { if (vel > 0) NoteOn(vel); else NoteOn(); }
 
             float u = Advance(samples, dt);
             if (!(u >= 0f)) u = 0f;
@@ -247,7 +236,7 @@ namespace NeoBuzz.Machine
         {
             get
             {
-                var s = new ModulatorState { ListenMachine = listenMachine, ListenTrack = listenTrack };
+                var s = new ModulatorState { Format = ModulatorState.CurrentFormat, ListenMachine = listenMachine, ListenTrack = listenTrack };
                 lock (Bank.Gate)
                     for (int i = 0; i < ModBank.Max; i++)
                     {
@@ -257,6 +246,7 @@ namespace NeoBuzz.Machine
                         {
                             Slot = i, Machine = t.Machine, Param = t.Param, ParamIndex = t.ParamIndex, IsTrack = t.IsTrack, Track = t.Track,
                             Depth = t.Depth, Bipolar = t.Bipolar, RangeMin = t.RangeMin, RangeMax = t.RangeMax, Curve = t.Curve,
+                            ParamMin = t.ParamMin, ParamMax = t.ParamMax,
                             // Only a target that is being driven has a base worth keeping.
                             Base = t.Has ? t.Base : t.SavedBase, Applied = t.Has ? t.Applied : t.SavedApplied,
                         });
@@ -278,7 +268,7 @@ namespace NeoBuzz.Machine
                         {
                             Used = true, Machine = t.Machine ?? "", Param = t.Param ?? "", ParamIndex = t.ParamIndex, IsTrack = t.IsTrack, Track = t.Track,
                             Depth = Math.Clamp(t.Depth, -100, 100), Bipolar = t.Bipolar, RangeMin = t.RangeMin, RangeMax = t.RangeMax,
-                            Curve = Math.Clamp(t.Curve, -100, 100), SavedBase = t.Base, SavedApplied = t.Applied,
+                            Curve = Math.Clamp(t.Curve, -100, 100), ParamMin = t.ParamMin, ParamMax = t.ParamMax, SavedBase = t.Base, SavedApplied = t.Applied,
                             State = (int)ModulationState.MachineMissing,
                         };
                     }
@@ -393,7 +383,8 @@ namespace NeoBuzz.Machine
                 }
                 else
                 {
-                    if (!same) s.Port = port;
+                    if (!same) { s.Port = port; s.SetParamRange(port); }
+                    else s.PinParamRange(port);
                     s.State = (int)ModulationState.Active;
                 }
                 placed = slot;
@@ -516,6 +507,7 @@ namespace NeoBuzz.Machine
                 s.ParamIndex = found.IndexInGroup;
                 var port = ModResolver.Port(m, found, s.Track, out _);
                 s.Port = port;
+                s.PinParamRange(port);   // a song saved before song format 1: what it reaches today is kept from now on
                 s.State = (int)(port == null ? ModulationState.Refused : ModulationState.Active);
             }
             return before.State != s.State || before.Machine != s.Machine || !ReferenceEquals(before.Port, s.Port);
@@ -534,9 +526,14 @@ namespace NeoBuzz.Machine
                 {
                     foreach (var (p, t, h) in watched) { try { p.UnsubscribeEvents(t, h, null); } catch (Exception) { } }
                     watched.Clear();
+                    try { tapped?.RemoveNoteTap(this); } catch (Exception) { }
+                    tapped = null;
                     watchedMachine = m;
                     watchedTrack = listenTrack;
                     if (m != null) WatchNotes(m);
+                    // The notes the machine is given as notes (clips, the roll, Session, live MIDI, wires: docs/specs/notes.md G1). They carry no track:
+                    // listening to one track hears its Note parameter only.
+                    if (m is INoteTapSource source && listenTrack < 0) { source.AddNoteTap(this); tapped = source; }
                 }
             }
 
@@ -557,6 +554,15 @@ namespace NeoBuzz.Machine
                 if (want) ModulationBoard.FollowerStarted(); else ModulationBoard.FollowerStopped();
             }
         }
+
+        // INoteTap: the machine's own notes (any thread; counts only, as the Note-parameter handler does).
+        void INoteTap.TapNoteOn(int note, int velocity)
+        {
+            Volatile.Write(ref noteVelocity, Math.Clamp(velocity, 1, 127));
+            Interlocked.Increment(ref noteOns);
+        }
+
+        void INoteTap.TapNoteOff(int note) => Interlocked.Increment(ref noteOffs);
 
         void WatchNotes(IMachine m)
         {
@@ -602,6 +608,8 @@ namespace NeoBuzz.Machine
                     try { p.UnsubscribeEvents(t, h, null); } catch (Exception) { }
                 }
                 watched.Clear();
+                try { tapped?.RemoveNoteTap(this); } catch (Exception) { }
+                tapped = null;
             }
             if (following)
             {

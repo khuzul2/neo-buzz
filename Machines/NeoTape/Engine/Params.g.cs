@@ -23,7 +23,8 @@ namespace NeoBuzz.Tape
         public const int Mix = 12;
         public const int Output = 13;
         public const int Delta = 14;
-        public const int Count = 15;
+        public const int Amount = 15;
+        public const int Count = 16;
     }
 
     internal static class Params
@@ -41,13 +42,14 @@ namespace NeoBuzz.Tape
             new ParamDef(P.Loss, "Loss", "HF loss", 0, 120, 30, MapKind.Linear, a: 0, b: 12, unit: "dB", digits: 1, group: "Head", description: "The high-frequency loss at the speed's corner (a high shelf cut)", how: "Sets the loss of high frequencies, from 0 to 12 dB.", sound: "More loss dulls the top end like worn or slow tape."),
             new ParamDef(P.Electronics, "Electronics", "Electronics", 0, 1000, 200, MapKind.Percent, group: "Character", description: "An even-harmonic stage after the tape (second harmonic, with its DC removed)", how: "Adds an even-harmonic stage after the tape, from 0 to 100 %.", sound: "It adds a smooth, warm sweetness on top of the tape's own colour."),
             new ParamDef(P.Noise, "Noise", "Hiss", 0, 400, 0, MapKind.Db, a: -80, b: -40, flag: true, group: "Character", description: "Tape hiss in dBFS (shaped, per speed); off at its minimum", how: "Adds tape hiss from -80 to -40 dB, or turns it off at the minimum.", sound: "A little hiss gives a vintage feel, and too much simply covers quiet passages."),
-            new ParamDef(P.Wow, "Wow", "Wow", 0, 250, 0, MapKind.Linear, a: 0, b: 25, unit: "ct", digits: 1, group: "Motion", description: "Slow pitch variation: peak deviation in cents (adds the 5.2 ms the modulated read needs as latency)", how: "Sets a slow pitch wobble of up to 25 cents.", sound: "It gives a worn, unstable tape feel, with slow bending of long notes."),
-            new ParamDef(P.Flutter, "Flutter", "Flutter", 0, 120, 0, MapKind.Linear, a: 0, b: 12, unit: "ct", digits: 1, group: "Motion", description: "Fast pitch variation (8 and 14 Hz): peak deviation in cents", how: "Sets a fast pitch wobble of up to 12 cents.", sound: "It adds a fine, nervous shimmer to the pitch, like a tired transport."),
+            new ParamDef(P.Wow, "Wow", "Wow", 0, 250, 0, MapKind.Linear, a: 0, b: 25, unit: "cents", digits: 1, group: "Motion", description: "Slow pitch variation: peak deviation in cents (adds the 5.2 ms the modulated read needs as latency)", how: "Sets a slow pitch wobble of up to 25 cents.", sound: "It gives a worn, unstable tape feel, with slow bending of long notes."),
+            new ParamDef(P.Flutter, "Flutter", "Flutter", 0, 120, 0, MapKind.Linear, a: 0, b: 12, unit: "cents", digits: 1, group: "Motion", description: "Fast pitch variation (8 and 14 Hz): peak deviation in cents", how: "Sets a fast pitch wobble of up to 12 cents.", sound: "It adds a fine, nervous shimmer to the pitch, like a tired transport."),
             new ParamDef(P.WowRate, "WowRate", "Wow rate", 0, 1000, 200, MapKind.Linear, a: 0.5, b: 2, unit: "Hz", digits: 2, group: "Motion", description: "The wow's rate", how: "Sets the speed of the slow pitch wobble, from 0.5 to 2 Hz.", sound: "Slower rates drift lazily and faster ones sound like a warble."),
             new ParamDef(P.Quality, "Quality", "Quality", 0, 1, 1, MapKind.Enum, names: new[] { "Live", "High" }, group: "Output", description: "High: 4× oversampling (latency, constant). With Live, no oversampling and no droop compensation, zero latency, a little more aliasing and a softer top", how: "Chooses Live (no delay) or High (oversampling, with a small constant delay).", sound: "High sounds cleaner at the top, while Live keeps the machine instant for playing."),
             new ParamDef(P.Mix, "Mix", "Mix", 0, 1000, 1000, MapKind.Percent, group: "Output", description: "Dry/wet (parallel tape)", how: "Blends the dry sound with the taped sound from 0 to 100 %.", sound: "Lower values give parallel tape saturation that keeps the transients of the dry signal."),
             new ParamDef(P.Output, "Output", "Output", 0, 480, 240, MapKind.Db, a: -24, b: 24, group: "Output", description: "Gain after the tape, 0.1 dB steps (the editor's Match sets it from the gain-match reading)", how: "Sets the gain after the tape, from minus 24 to plus 24 dB.", sound: "Use it to match the level with the input so you judge the colour, not the loudness."),
             new ParamDef(P.Delta, "Delta", "Delta", 0, 1, 0, MapKind.Switch, group: "Output", description: "Hear only what the tape adds: the output minus the input, delayed to match (glides over 10 ms)", how: "Plays only what the tape adds to the signal.", sound: "It lets you hear the exact colour and distortion the tape is contributing."),
+            new ParamDef(P.Amount, "Amount", "Amount", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 1, group: "Output", description: "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", how: "Scales the saturation, emphasis, head bump, HF loss, electronics, wow and flutter. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.", sound: "Turn it down for a cleaner tape, up for more of its colour and wobble."),
         };
     }
 }

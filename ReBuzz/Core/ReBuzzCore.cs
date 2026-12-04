@@ -68,7 +68,7 @@ namespace ReBuzz.Core
     /// The class is large because it brings together many subsystems; comments
     /// are added to explain high-level responsibilities and key public methods.
     /// </summary>
-    public class ReBuzzCore : IBuzz, IMachineMidiBus, INotifyPropertyChanged, ISessionHost, UiEventQueue.ITarget
+    public class ReBuzzCore : IBuzz, IMachineMidiBus, INoteWireHost, INotifyPropertyChanged, ISessionHost, UiEventQueue.ITarget
     {
         // Build and runtime info
         public static int buildNumber = int.Parse(BuildInfo.Number);
@@ -134,6 +134,15 @@ namespace ReBuzz.Core
         internal SongMarkerStore MarkerStore { get; set; }
         internal MachinePinStore PinStore { get; set; }         // fork (ux-overhaul.md, the parameter panel): the Inspector's pinned parameters
         internal TrackColourStore TrackColours { get; set; }    // fork (ux-overhaul.md, MX1): a colour per track
+        internal EnvelopeLaneStore EnvelopeLanes { get; set; }    // fork (clips.md, FU2b): the envelope lanes each clip shows, saved with the song
+        internal MixerFoldStore MixerFolds { get; set; }          // fork (ux-overhaul.md, MX1): the groups the mixer shows folded, saved with the song
+        internal ReBuzz.Core.NoteWires.NoteWireStore NoteWires { get; set; }    // fork (note-wires.md): the note wires and insert chains
+
+        IReadOnlyList<string> INoteWireHost.NoteTargetsOf(IMachine source) => NoteWires?.NoteTargetsOf(source) ?? Array.Empty<string>();
+        IReadOnlyList<string> INoteWireHost.NoteTargetCandidates(IMachine source) => NoteWires?.NoteTargetCandidates(source) ?? Array.Empty<string>();
+        string INoteWireHost.ConnectNotes(IMachine source, string target) => NoteWires?.ConnectNotes(source, target) ?? "This song has no note wires.";
+        string INoteWireHost.SetNoteTarget(IMachine source, string target) => NoteWires?.SetNoteTarget(source, target) ?? "This song has no note wires.";
+        bool INoteWireHost.DisconnectNotes(IMachine source, string target) => NoteWires?.DisconnectNotes(source, target) ?? false;
 
         // Fork (daw-modes.md S5): the arrangement's lane roles and folds, saved in song files.
         internal ArrangementStore Arrangement { get; set; }
@@ -302,7 +311,7 @@ namespace ReBuzz.Core
 
         /// <summary>
         /// Fork (session-view.md 0.5): a scene's tempo, set from the audio thread on its launch
-        /// tick. Not recorded into the master's pattern, which would talk to the pattern editor
+        /// tick. Not recorded into the master's clip, which would talk to the clip editor
         /// from the audio thread.
         /// </summary>
         internal void SetBPMFromEngine(int value) => SetBPM(value, record: false);
@@ -468,7 +477,7 @@ namespace ReBuzz.Core
                         Recording = false;
                     }
 
-                    SoloPattern = null;
+                    SoloClip = null;
                     RaiseOutsideAudioLock("Playing");   // fork: also set from the audio thread at the song end
                 }
 
@@ -700,7 +709,6 @@ namespace ReBuzz.Core
                 {
                     masterInfo.SamplesPerSec = value;
                     UpdateMasterInfo();
-                    MachineManager.ResetMachines();         // Some machines need this?
                 }
                 PropertyChanged.Raise(this, "SelectedAudioDriverSampleRate");
             }
@@ -840,13 +848,13 @@ namespace ReBuzz.Core
                   PropertyChanged.Raise(this, "Modified"));
             }
         }
-        public IPattern PatternEditorPattern { get; private set; }
-        internal PatternCore SoloPattern { get; set; }
+        public IClip ClipEditorClip { get; private set; }
+        internal ClipCore SoloClip { get; set; }
 
         public event Action<IOpenSong> OpenSong;
         public event Action<ISaveSong> SaveSong;
         public event Action<int> MIDIInput;
-        public event Action PatternEditorActivated;
+        public event Action ClipEditorActivated;
         public event Action SequenceEditorActivated;
         public event Action<float[], bool, SongTime> MasterTap;
         public event Action<float[], int, SongTime> MasterTapMultiChannel;
@@ -907,6 +915,7 @@ namespace ReBuzz.Core
             this.machineDllScanner = machineDllScanner;
             this.dispatcher = dispatcher;
             this.userMessages = userMessages;
+            global::ReBuzz.Core.Notes.NoteMapSources.Install(dispatcher);      // fork (daw-modes.md §8.9, NM1): the note maps' manifest reader and UI thread
             SafeMaster.Load(registryEx);                // fork (machine-safety.md §3.3)
             ReBuzz.Agent.ModulationHost.Install();      // fork (neo-patch.md §3): the modulators' safe ranges
             ClearMasterOverCommand = new SimpleCommand { CanExecuteDelegate = _ => true, ExecuteDelegate = _ => ClearMasterOver() };
@@ -914,7 +923,7 @@ namespace ReBuzz.Core
             // Init process and thread priorities
             ProcessAndThreadProfile.SetProfile(engineSettings.PriorityProfile);
 
-            DefaultPatternEditor = "Modern Pattern Editor";
+            DefaultClipEditor = "Modern Pattern Editor";
 
             SessionCore = new SessionCore(this);
             global::ReBuzz.Core.Session.SessionClipEngine.Install();      // fork (1.0): audio tracks
@@ -1219,10 +1228,8 @@ namespace ReBuzz.Core
         internal void RaiseMachineDiverged(MachineCore machine) => MachineDiverged?.Invoke(machine);
 
         /// <summary>
-        /// Fork: a machine stopped working (a native machine's host process stopped answering or
-        /// exited): the apps tell the user (on the UI thread, once a machine), not only the debug
-        /// console, which said "Jeskola Delay crashed." and then a "Process hang" that named no
-        /// machine (gallery win-704).
+        /// Fork: a machine stopped working (its work stopped answering or failed): the apps tell the user (on the UI thread, once a machine), not only the debug
+        /// console, which named no machine (gallery win-704).
         /// </summary>
         internal event Action<MachineCore, string> MachineCrashed;
 
@@ -1284,18 +1291,18 @@ namespace ReBuzz.Core
             }
         }
 
-        public void ActivatePatternEditor()
+        public void ActivateClipEditor()
         {
             NewSequenceEditorActivate = false;
-            if (ActiveView != BuzzView.PatternView)
+            if (ActiveView != BuzzView.ClipView)
             {
-                ActiveView = BuzzView.PatternView;
+                ActiveView = BuzzView.ClipView;
             }
-            PatternEditorActivated?.Invoke();
+            ClipEditorActivated?.Invoke();
 
-            if (PatternEditorPattern != null)
+            if (ClipEditorClip != null)
             {
-                var mc = PatternEditorPattern.Machine as MachineCore;
+                var mc = ClipEditorClip.Machine as MachineCore;
                 var em = mc.EditorMachine;
                 MachineManager.ActivateEditor(em);
             }
@@ -1304,9 +1311,9 @@ namespace ReBuzz.Core
         public void ActivateSequenceEditor()
         {
             NewSequenceEditorActivate = true;
-            if (ActiveView != BuzzView.PatternView)
+            if (ActiveView != BuzzView.ClipView)
             {
-                ActiveView = BuzzView.PatternView;
+                ActiveView = BuzzView.ClipView;
             }
             SequenceEditorActivated?.Invoke();
         }
@@ -1417,9 +1424,9 @@ namespace ReBuzz.Core
                 //lock (AudioLock)
                 {
                     Playing = Recording = false;
-                    if (SoloPattern != null)
+                    if (SoloClip != null)
                     {
-                        SoloPattern.IsPlayingSolo = false;
+                        SoloClip.IsPlayingSolo = false;
                     }
                 }
             }
@@ -1491,6 +1498,7 @@ namespace ReBuzz.Core
             SessionSync?.Dispose();        // fork (0.8): the Link helper and the clock thread end
             SessionSync = null;
             SessionControllers?.Dispose(); // fork (0.8): controllers' lights off, their own modes back
+            MidiMapping?.ReleaseControllers(); // fork (midi-mapping.md, MM2): so do the controllers a profile runs
             SessionControllers = null;
 
             timerAutomaticBackups.Stop();
@@ -1597,16 +1605,14 @@ namespace ReBuzz.Core
         /// <summary>Fork (history-snapshots.md HS2): the song file's bytes (a snapshot's) replace the song, which keeps its name and its history folder, and is marked modified. UI thread, transport stopped.</summary>
         internal bool RestoreSongBytes(byte[] bmx, string songName)
         {
-            string temp = Path.Combine(Path.GetTempPath(), "NeoBuzz-restore-" + Guid.NewGuid().ToString("N") + ".bmx");
+            string temp = Path.Combine(Path.GetTempPath(), "NeoBuzz-restore-" + Guid.NewGuid().ToString("N") + NblCoreSections.SnapshotExtension);
             File.WriteAllBytes(temp, bmx);
             var carry = NativeCarry;
-            string legacy = LegacyOrigin;
             try
             {
                 restoringSnapshot = true;
                 bool ok = TryOpenSongFile(temp, songName ?? "", true);
                 NativeCarry = carry;        // a snapshot is core sections; what the file carries stays
-                LegacyOrigin = legacy;
                 return ok;
             }
             finally
@@ -1629,7 +1635,7 @@ namespace ReBuzz.Core
         /// <summary>Fork (history-snapshots.md HS2): the song as its file sections are, for a snapshot. UI thread; touches no file.</summary>
         internal List<(uint Magic, byte[] Data)> CaptureSongSections()
         {
-            var file = new BMXFile(this, buzzPath, dispatcher, keyboard, engineSettings);
+            var file = new NblCoreSections(this, buzzPath, dispatcher, keyboard, engineSettings);
             SaveSongCore ss = new SaveSongCore();
             ss.Song = songCore;
             SaveSong?.Invoke(ss);
@@ -1640,10 +1646,21 @@ namespace ReBuzz.Core
         /// <summary>Fork (history-snapshots.md HS2): the song's snapshots (a history folder beside the song).</summary>
         internal SongHistory.SongSnapshots Snapshots { get; private set; }
 
+        /// <summary>Fork (clean-break.md CB1): what the UI and the agent say when a file that is not a .nbl song is opened.</summary>
+        public const string OpenNblOnlyMessage = "NeoBuzz Live opens .nbl songs only.";
+        public const string SaveNblOnlyMessage = "NeoBuzz Live saves .nbl songs only.";
+
         internal bool TryOpenSongFile(string filename, string restoreAs, bool restore)
         {
             if (!File.Exists(filename))
                 return false;
+            if (!restore && !NblFile.IsNative(filename))
+            {
+                // Fork (clean-break.md CB1): NeoBuzz Live opens its own songs only.
+                userMessages.Error(OpenNblOnlyMessage, Product.Name, null);
+                DCWriteLine($"Not opened: {filename}: {OpenNblOnlyMessage}", DCLogLevel.Warning);
+                return false;
+            }
             bool outer = SongLoading;
             SongLoading = true;
             try
@@ -1699,14 +1716,13 @@ namespace ReBuzz.Core
                 }
 
                 // Fork (docs/specs/clips.md §7.1, CU3): after the machines and the engine columns, the clips of every machine move into the
-                // store, in memory (the file is never written), and each pattern editor is told to view it. Where the engine plays every lane.
-                if (PatternColumnCore.PlaysEveryLane)
-                    ClipOpen.Run(this, OpenedNativeVersion >= 3);
+                // store, in memory (the file is never written), and each clip editor is told to view it. Where the engine plays every lane.
+                if (ClipColumnCore.PlaysEveryLane)
+                    ClipOpen.Run(this, OpenedNativeVersion >= 3 || NblCoreSections.IsSnapshot(filename));       // a snapshot is cut from the live song: its lanes are in the store's columns
 
                 SongCore.SongName = restore ? (restoreAs.Length == 0 ? null : restoreAs) : filename;
                 if (!restore)
                 {
-                    LegacyOrigin = NblFile.IsNative(filename) ? null : filename;
                     UpdateRecentFilesList(filename);
                     Snapshots?.Bind(filename);          // fork (history-snapshots.md HS2)
                 }
@@ -1741,7 +1757,7 @@ namespace ReBuzz.Core
         internal static string OpenFailedMessage(string filename, Exception exception = null)
         {
             string name = $"\u201C{Path.GetFileName(filename)}\u201D";
-            const string Needs = "To load this song, you need to have following machine in your Gear forlder: ";     // BMXFile's
+            const string Needs = "To load this song, you need to have following machine in your Gear forlder: ";     // NblCoreSections'
             string message = exception?.InnerException?.Message ?? exception?.Message;
             if (message != null && message.StartsWith(Needs))
                 return $"{name} couldn't be opened: it uses {message.Substring(Needs.Length).Trim()}, a machine that isn't installed.";
@@ -1755,6 +1771,7 @@ namespace ReBuzz.Core
             if (chosen.HasValue)
             {
                 var filename = chosen.Value();
+                if (!NblFile.IsNative(filename)) { userMessages.Error(OpenNblOnlyMessage, Product.Name, null); return; }
                 Snapshots?.Auto("before importing " + Path.GetFileName(filename));     // fork (history-snapshots.md HS2)
                 IReBuzzFile rebuzzFile = GetReBuzzFile(filename);
 
@@ -1766,18 +1783,17 @@ namespace ReBuzz.Core
         IReBuzzFile GetReBuzzFile(string path)
         {
             IReBuzzFile file;
-            string extension = Path.GetExtension(path);
             if (NblFile.IsNative(path))
             {
                 file = new NblFile(this, buzzPath, dispatcher, keyboard, engineSettings);       // fork (native-format.md)
             }
-            else if (extension == ".bmx" || extension == ".bmw")
+            else if (NblCoreSections.IsSnapshot(path))
             {
-                file = new BMXFile(this, buzzPath, dispatcher, keyboard, engineSettings);
+                file = new NblCoreSections(this, buzzPath, dispatcher, keyboard, engineSettings);       // a snapshot: the core sections alone
             }
             else
             {
-                file = new BMXMLFile(this, buzzPath, dispatcher, engineSettings);
+                throw new InvalidDataException(OpenNblOnlyMessage);
             }
             return file;
         }
@@ -1815,13 +1831,19 @@ namespace ReBuzz.Core
                 if (Snapshots.Embed) Snapshots.Flush();
             }
 
+            // Fork (clean-break.md CB1): .nbl is the only song format.
+            if (Path.GetExtension(filename).Length == 0) filename += NblFile.Extension;
+            if (!NblFile.IsNative(filename))
+            {
+                userMessages.Error(SaveNblOnlyMessage, Product.Name, null);
+                return;
+            }
+
             // Do save
-            LegacyOrigin = null;        // fork (native-format.md): the song now has a file of its own
             IReBuzzFile file = GetReBuzzFile(filename);
 
             SaveSongCore ss = new SaveSongCore();
             ss.Song = songCore;
-            ss.Legacy = !NblFile.IsNative(filename);        // fork (neo-audio.md): audio clips go into waves
             SaveSong.Invoke(ss);
 
             file.SetSubSections(ss);
@@ -1833,10 +1855,6 @@ namespace ReBuzz.Core
             catch (Exception ex)
             {
                 userMessages.Error("Error saving file " + filename + "\n\n" + ex, "Error saving file.", ex);
-            }
-            finally
-            {
-                ss.RunCleanup();
             }
 
             Modified = false;
@@ -1854,63 +1872,9 @@ namespace ReBuzz.Core
             IReBuzzFile file = GetReBuzzFile(filename);
             SaveSongCore ss = new SaveSongCore();
             ss.Song = songCore;
-            ss.Legacy = !NblFile.IsNative(filename);
-            try
-            {
-                SaveSong?.Invoke(ss);
-                file.SetSubSections(ss);
-                file.Save(filename);
-            }
-            finally
-            {
-                ss.RunCleanup();
-            }
-        }
-
-        /// <summary>
-        /// Fork (native-format.md NF2): what "Export for Buzz/ReBuzz" would lose for this song. Touches nothing (no file, name,
-        /// modified flag, undo or history).
-        /// </summary>
-        internal FileOps.ExportReport PreviewBuzzExport()
-        {
-            using (FileOps.BuzzExport.Begin(this))
-            {
-                SaveSongCore ss = new SaveSongCore();
-                ss.Song = songCore;
-                ss.Legacy = true;
-                ss.DryRun = true;
-                SaveSong?.Invoke(ss);
-                return FileOps.BuzzExport.Analyze(this, ss.GetStreamsDict().Keys, ss);
-            }
-        }
-
-        /// <summary>
-        /// Fork (native-format.md NF2): writes the song as a .bmx upstream ReBuzz can read, atomically, and returns what that
-        /// lost. Like <see cref="SaveSongCopy"/> it changes nothing in the open song: not its name, recent files, backup,
-        /// modified flag, undo or history.
-        /// </summary>
-        internal FileOps.ExportReport ExportForBuzz(string filename)
-        {
-            using (FileOps.BuzzExport.Begin(this))
-            {
-                var file = new BMXFile(this, buzzPath, dispatcher, keyboard, engineSettings);
-                SaveSongCore ss = new SaveSongCore();
-                ss.Song = songCore;
-                ss.Legacy = true;
-                try
-                {
-                    SaveSong?.Invoke(ss);
-                    var report = FileOps.BuzzExport.Analyze(this, ss.GetStreamsDict().Keys, ss);
-                    file.SetSubSections(ss);
-                    byte[] bytes = BMXFile.Assemble(file.BuildSections(false));
-                    FileOps.BuzzExport.WriteAtomic(filename, bytes);
-                    return report;
-                }
-                finally
-                {
-                    ss.RunCleanup();
-                }
-            }
+            SaveSong?.Invoke(ss);
+            file.SetSubSections(ss);
+            file.Save(filename);
         }
 
         public int RenderAudio(float[] buffer, int nsamples, int samplerate)
@@ -2123,16 +2087,16 @@ namespace ReBuzz.Core
             MidiInOutEngine.SendMidiOut(device, data);
         }
 
-        /// <summary>The pattern editor's control (a WPF UserControl in the app), or null.</summary>
-        public event Action<object> SetPatternEditorControl;
-        public event Action<IPattern> SetPatternEditorPatternChanged;
+        /// <summary>The clip editor's control (a WPF UserControl in the app), or null.</summary>
+        public event Action<object> SetClipEditorControl;
+        public event Action<IClip> SetClipEditorClipChanged;
         public event Action<IMachine> SelectedMachineChanged;
 
 
-        public void SetPatternEditorMachine(IMachine m)
+        public void SetClipEditorMachine(IMachine m)
         {
-            PatternEditorMachine = m;
-            object patternEditorControl;
+            ClipEditorMachine = m;
+            object clipEditorControl;
             MachineCore mc;
             if (m != null)
             {
@@ -2145,11 +2109,11 @@ namespace ReBuzz.Core
 
 
             var em = mc.EditorMachine;
-            patternEditorControl = MachineManager.GetPatternEditorControl(em);
+            clipEditorControl = MachineManager.GetClipEditorControl(em);
 
-            if (SetPatternEditorControl != null)
+            if (SetClipEditorControl != null)
             {
-                SetPatternEditorControl.Invoke(patternEditorControl);
+                SetClipEditorControl.Invoke(clipEditorControl);
             }
 
             if (SelectedMachineChanged != null)
@@ -2159,16 +2123,16 @@ namespace ReBuzz.Core
         }
 
         /// <summary>
-        /// Fork (docs/specs/studio-mvp.md S6): a machine whose patterns a song loader is making, and
-        /// whose built-in contents go to an editor it makes next (BuiltInPattern.ToPXP). Making a
-        /// pattern doesn't give it an editor of its own meanwhile, which would stay in the song unused
+        /// Fork (docs/specs/studio-mvp.md S6): a machine whose clips a song loader is making, and
+        /// whose built-in contents go to an editor it makes next (BuiltInClip.ToPXP). Making a
+        /// clip doesn't give it an editor of its own meanwhile, which would stay in the song unused
         /// (a machine that is ready while it loads got one: a managed machine, or a placeholder).
         /// </summary>
-        internal MachineCore PatternsAwaitingEditor;
+        internal MachineCore ClipsAwaitingEditor;
 
-        public void SetPatternEditorPattern(IPattern p)
+        public void SetClipEditorClip(IClip p)
         {
-            PatternEditorPattern = p;
+            ClipEditorClip = p;
             if (p != null)
             {
                 var mc = p.Machine as MachineCore;
@@ -2177,34 +2141,34 @@ namespace ReBuzz.Core
                     return;
 
                 var em = mc.EditorMachine;
-                if (em == null && mc != PatternsAwaitingEditor)
+                if (em == null && mc != ClipsAwaitingEditor)
                 {
                     // Create editor
                     CreateEditor(mc, null, null);
                     em = mc.EditorMachine;
                 }
-                // Fork (mac-engine.md M2): no pattern editor machine in this host: nothing to link.
+                // Fork (mac-engine.md M2): no clip editor machine in this host: nothing to link.
                 if (em == null)
                 {
-                    SetPatternEditorPatternChanged?.Invoke(p);
+                    SetClipEditorClipChanged?.Invoke(p);
                     return;
                 }
 
-                object patternEditorControl = MachineManager.GetPatternEditorControl(em);
+                object clipEditorControl = MachineManager.GetClipEditorControl(em);
 
-                // Calling this first time will link editor machine to machine owning pattern p.
+                // Calling this first time will link editor machine to machine owning clip p.
                 // Make "AssingEditorToMachineMethod"?
-                MachineManager.SetPatternEditorPattern(em, p);
-                if (SetPatternEditorControl != null && patternEditorControl != null)
+                MachineManager.SetClipEditorClip(em, p);
+                if (SetClipEditorControl != null && clipEditorControl != null)
                 {
-                    SetPatternEditorControl.Invoke(patternEditorControl);
+                    SetClipEditorControl.Invoke(clipEditorControl);
                 }
             }
             else
             {
-                SetPatternEditorControl?.Invoke(null);
+                SetClipEditorControl?.Invoke(null);
             }
-            SetPatternEditorPatternChanged?.Invoke(p);
+            SetClipEditorClipChanged?.Invoke(p);
         }
 
 
@@ -2350,6 +2314,9 @@ namespace ReBuzz.Core
             return machine;
         }
 
+        /// <summary>Fork: a machine whose tracks are optional (an effect that can have none: Neo Delay's taps) is created with no track.</summary>
+        internal static bool OptionalTracks(IMachineInfo info) => info.Type == MachineType.Effect && info.MinTracks == 0 && info.MaxTracks > 0;
+
         internal MachineCore CreateMachine(int id, float x, float y)
         {
             MachineCore machine = null;
@@ -2370,7 +2337,7 @@ namespace ReBuzz.Core
         }
 
         internal MachineCore CreateMachine(string machine, string instrument, string name, byte[] data,
-            string patternEditor, byte[] patterneditordata, int trackcount, float x, float y, string editorName = null)
+            string clipEditor, byte[] clipeditordata, int trackcount, float x, float y, string editorName = null)
         {
             if (machine == "Master")
                 return null;
@@ -2385,19 +2352,19 @@ namespace ReBuzz.Core
                     trackcount = MachineDll.Info.MinTracks;
             }
 
-            if (trackcount <= 0)
+            // Fork (Neo Delay's taps): an effect whose tracks are optional extras (managed, MinTracks 0, MaxTracks above 0) starts with none.
+            if (trackcount <= 0 && !(MachineDLLs.ContainsKey(machine) && OptionalTracks(MachineDLLs[machine].Info)))
                 trackcount = 1;
 
             MachineCore machineCore = MachineManager.CreateMachine(machine, path, instrument, data, trackcount, x, y, false, name);
 
             //if (songCore.Importing)
             //{
-            //    songCore.DictInitData[machineCore] = new MachineInitData() { data = data, tracks = trackcount };
             //}
 
-            if (machineCore != null && patternEditor != null)
+            if (machineCore != null && clipEditor != null)
             {
-                CreateEditor(machineCore, patternEditor, patterneditordata, editorName);
+                CreateEditor(machineCore, clipEditor, clipeditordata, editorName);
             }
 
             MIDIFocusMachine = machineCore;
@@ -2406,52 +2373,52 @@ namespace ReBuzz.Core
             return machineCore;
         }
 
-        internal void CreateEditor(MachineCore machineToUseEditor, string patternEditor, byte[] patterneditordata, string editorName = null)
+        internal void CreateEditor(MachineCore machineToUseEditor, string clipEditor, byte[] clipeditordata, string editorName = null)
         {
-            // Create pattern editor but keep it hidden
+            // Create clip editor but keep it hidden
             MachineCore peMachine = null;
             IMachineDLL editorMachineDll = null;
 
-            // Fork (docs/specs/mac-engine.md M2): a host without the pattern editor machine (the Modern
-            // Pattern Editor is WPF; rebuzz-headless off Windows has none) gives machines no editor.
-            // Their patterns keep the engine-played note and automation columns, which play without one.
-            if (!(patternEditor != null && MachineDLLs.ContainsKey(patternEditor)) && !MachineDLLs.ContainsKey(DefaultPatternEditor))
+            // Fork (docs/specs/mac-engine.md M2): a host without the clip editor machine (the Modern
+            // Clip Editor is WPF; rebuzz-headless off Windows has none) gives machines no editor.
+            // Their clips keep the engine-played note and automation columns, which play without one.
+            if (!(clipEditor != null && MachineDLLs.ContainsKey(clipEditor)) && !MachineDLLs.ContainsKey(DefaultClipEditor))
                 return;
 
-            if (patternEditor != null)
+            if (clipEditor != null)
             {
-                if (MachineDLLs.ContainsKey(patternEditor))
+                if (MachineDLLs.ContainsKey(clipEditor))
                 {
-                    editorMachineDll = MachineDLLs[patternEditor];
+                    editorMachineDll = MachineDLLs[clipEditor];
                 }
                 else
                 {
-                    if (!Gear.HasSameDataFormat(patternEditor, DefaultPatternEditor))
+                    if (!Gear.HasSameDataFormat(clipEditor, DefaultClipEditor))
                     {
-                        // Clear pattern editor data if not compatible with MPE
-                        patterneditordata = null;
+                        // Clear clip editor data if not compatible with MPE
+                        clipeditordata = null;
                     }
-                    editorMachineDll = MachineDLLs[DefaultPatternEditor];
+                    editorMachineDll = MachineDLLs[DefaultClipEditor];
                 }
             }
             else
             {
-                editorMachineDll = MachineDLLs[DefaultPatternEditor];
+                editorMachineDll = MachineDLLs[DefaultClipEditor];
             }
             string name = editorName == null ? GetNewEditorName() : editorName;
-            peMachine = MachineManager.CreateMachine(editorMachineDll.Name, editorMachineDll.Path, null, patterneditordata, editorMachineDll.Info.MinTracks, 0, 0, true, name);
+            peMachine = MachineManager.CreateMachine(editorMachineDll.Name, editorMachineDll.Path, null, clipeditordata, editorMachineDll.Info.MinTracks, 0, 0, true, name);
 
             // Connect editor to master
             var master = SongCore.Machines.FirstOrDefault(m => m.DLL.Info.Type == MachineType.Master);
             new ConnectMachinesAction(this, peMachine, master, [0], [0], 0x4000, 0x4000, dispatcher, engineSettings).Do();
 
             // Link machine to editor. Maybe specific call?
-            MachineManager.SetPatternEditorPattern(peMachine, machineToUseEditor.Patterns.FirstOrDefault());
+            MachineManager.SetClipEditorClip(peMachine, machineToUseEditor.Clips.FirstOrDefault());
             machineToUseEditor.EditorMachine = peMachine;
 
             // Fork (clips.md §6, CU3): a machine made while no song is loading has no clips to move: its editor views the store from the start.
             // (A song's machines are attached by ClipOpen after the load.)
-            if (PatternColumnCore.PlaysEveryLane && !SongLoading && (patterneditordata == null || patterneditordata.Length == 0) && machineToUseEditor.PatternsList.Count <= 1 && machineToUseEditor.PatternsList.All(p => p.BuiltInData == null))
+            if (ClipColumnCore.PlaysEveryLane && !SongLoading && (clipeditordata == null || clipeditordata.Length == 0) && machineToUseEditor.ClipsList.Count <= 1 && machineToUseEditor.ClipsList.All(p => p.BuiltInData == null))
             {
                 peMachine.LoadedEditorData = null;
                 if (MachineManager.AttachClipStore(machineToUseEditor))
@@ -2534,7 +2501,7 @@ namespace ReBuzz.Core
             AddMachine(machine);
 
             // Create editor for Master
-            CreateEditor(machine, DefaultPatternEditor, null);
+            CreateEditor(machine, DefaultClipEditor, null);
 
             var masterGlobalParameters = machine.ParameterGroups[1].Parameters;
             masterGlobalParameters[0].SubscribeEvents(0, MasterVolumeChanged, null);
@@ -2578,6 +2545,9 @@ namespace ReBuzz.Core
                         PinStore?.Rename(oldName, machine.Name);     // fork (ux-overhaul.md): pins and locks follow a renamed machine
                         MidiMapping?.RenameMachine(oldName, machine.Name);     // fork (midi-mapping.md): so do its mappings and its track's pages
                         TrackColours?.Rename(oldName, machine.Name);   // fork (ux-overhaul.md, MX1): and so does its track colour
+                        EnvelopeLanes?.Rename(oldName, machine.Name);   // fork (clips.md, FU2b): and its clips their envelope lanes
+                        MixerFolds?.Rename(oldName, machine.Name);   // fork (ux-overhaul.md, MX1): and a group its fold
+                        NoteWires?.Rename(oldName, machine.Name);      // fork (note-wires.md): and its note wires and inserts
                     }
                     Modified = true;
 
@@ -2647,10 +2617,10 @@ namespace ReBuzz.Core
                     machine.EditorMachine.AllOutputs.Clear();
                 }
 
-                foreach (var pattern in machine.PatternsList.ToArray())
+                foreach (var clip in machine.ClipsList.ToArray())
                 {
-                    machine.DeletePattern(pattern);
-                    pattern.ClearEvents();
+                    machine.DeleteClip(clip);
+                    clip.ClearEvents();
                 }
             }
 
@@ -2669,29 +2639,29 @@ namespace ReBuzz.Core
 
             RemoveAndDeleteMachine(machine);
 
-            // If this is a pattern editor machine, then make sure the current pattern editor
+            // If this is a clip editor machine, then make sure the current clip editor
             // isn't the machine being removed.
             if (machine.DLL.Info.Flags.HasFlag(MachineInfoFlags.PATTERN_EDITOR))
             {
-                SetPatternEditorMachine(SongCore.Machines.Last());
+                SetClipEditorMachine(SongCore.Machines.Last());
             }
         }
 
-        internal void RemovePatternEditorMachine(MachineCore patEdMach, MachineCore newEditorMachine)
+        internal void RemoveClipEditorMachine(MachineCore patEdMach, MachineCore newEditorMachine)
         {
             if (patEdMach.DLL.Info.Type == MachineType.Master)
                 return;
 
             RemoveAndDeleteMachine(patEdMach);
 
-            // If this is a pattern editor machine, then make sure the current pattern editor
+            // If this is a clip editor machine, then make sure the current clip editor
             // isn't the machine being removed.
             if (patEdMach.DLL.Info.Flags.HasFlag(MachineInfoFlags.PATTERN_EDITOR))
             {
                 if (newEditorMachine == null)
-                    SetPatternEditorMachine(SongCore.Machines.Last());
+                    SetClipEditorMachine(SongCore.Machines.Last());
                 else
-                    SetPatternEditorMachine(newEditorMachine);
+                    SetClipEditorMachine(newEditorMachine);
             }
         }
 
@@ -2714,9 +2684,9 @@ namespace ReBuzz.Core
             }
         }
 
-        internal void PlayCurrentEditorPattern()
+        internal void PlayCurrentEditorClip()
         {
-            PatternEditorPattern.IsPlayingSolo = true;
+            ClipEditorClip.IsPlayingSolo = true;
             Playing = true;
         }
 
@@ -2730,17 +2700,10 @@ namespace ReBuzz.Core
         /// <summary>Fork: a snapshot is being restored (the song's audio assets stay: a snapshot holds the core sections, which name them).</summary>
         internal bool IsRestoringSnapshot => restoringSnapshot;
 
-        /// <summary>
-        /// Fork (native-format.md §7): the .bmx, .bmw or .bmxml this song was opened from, until it is saved under a name.
-        /// Save asks for a new .nbl name for such a song and never overwrites the original.
-        /// </summary>
-        internal string LegacyOrigin { get; private set; }
-
         internal void NewSong()
         {
             NativeCarry = null;
             if (!restoringSnapshot) AudioAssets.Clear();       // fork (neo-audio.md)
-            LegacyOrigin = null;
             bool outer = SongLoading;
             SongLoading = true;                 // fork (0.6.1)
             try
@@ -2764,6 +2727,9 @@ namespace ReBuzz.Core
             MarkerStore?.Clear();               // fork (mcp-server.md A3)
             PinStore?.Clear();                  // fork (ux-overhaul.md, the parameter panel)
             TrackColours?.Clear();              // fork (ux-overhaul.md, MX1)
+            EnvelopeLanes?.Clear();             // fork (clips.md, FU2b): envelope lanes of the clips
+            MixerFolds?.Clear();               // fork (ux-overhaul.md, MX1): groups folded in the mixer
+            NoteWires?.Clear();                 // fork (note-wires.md)
             MidiMapping?.Clear();               // fork (midi-mapping.md, MM1)
             Arrangement?.Clear();               // fork (daw-modes.md S5)
             Clips.Reset();                      // fork (daw-modes.md S2)
@@ -2815,8 +2781,8 @@ namespace ReBuzz.Core
                 else
                 {
                     // Master
-                    foreach (var pattern in machine.Patterns.ToArray())
-                        machine.DeletePattern(pattern);
+                    foreach (var clip in machine.Clips.ToArray())
+                        machine.DeleteClip(clip);
 
                     foreach (var seq in SongCore.Sequences.Where(s => s.Machine == machine).ToArray())
                     {
@@ -2837,9 +2803,9 @@ namespace ReBuzz.Core
                 }
             }
 
-            // Clear pattern and sequece
-            master.PatternsList.Clear();
-            SetPatternEditorPattern(null);
+            // Clear clip and sequece
+            master.ClipsList.Clear();
+            SetClipEditorClip(null);
 
             Speed = 0;
             FileEvent?.Invoke(FileEventType.Close, "Done.", null);
@@ -2923,8 +2889,8 @@ namespace ReBuzz.Core
         }
 
         public AudioEngine AudioEngine { get; internal set; }
-        public string DefaultPatternEditor { get; internal set; }
-        internal IMachine PatternEditorMachine { get; set; }
+        public string DefaultClipEditor { get; internal set; }
+        internal IMachine ClipEditorMachine { get; set; }
 
         /// <summary>Fork (audio hygiene): the audio thread's events on their way to the UI thread (UiEventQueue).</summary>
         internal UiEventQueue UiEvents { get; }
@@ -2944,11 +2910,11 @@ namespace ReBuzz.Core
             return songTime;
         }
 
-        internal void PatternEditorCommand(BuzzCommand cmd)
+        internal void ClipEditorCommand(BuzzCommand cmd)
         {
-            if (PatternEditorPattern != null)
+            if (ClipEditorClip != null)
             {
-                var machine = PatternEditorPattern.Machine as MachineCore;
+                var machine = ClipEditorClip.Machine as MachineCore;
 
                 MachineManager.Command(machine.EditorMachine, (int)cmd);
             }
@@ -2957,7 +2923,7 @@ namespace ReBuzz.Core
         public event Action<float[], int, int> AudioReceived;
         internal void AudioInputAvalable(float[] samples, int frames, int channels)
         {
-            // Fork (docs/specs/neo-audio.md "Inputs and arm"): the engine's own input, then the old event ("ReBuzz Audio In" still works).
+            // Fork (docs/specs/neo-audio.md "Inputs and arm"): the engine's own input, then the event.
             EngineInput.Push(samples, frames, channels);
             AudioReceived?.Invoke(samples, frames, channels);
         }
@@ -2975,10 +2941,10 @@ namespace ReBuzz.Core
         internal bool SetEditorMachineForCurrent(IMachineDLL editorMachine)
         {
             bool ret = false;
-            if (PatternEditorPattern != null && PatternEditorPattern.Machine.PatternEditorDLL != editorMachine)
+            if (ClipEditorClip != null && ClipEditorClip.Machine.ClipEditorDLL != editorMachine)
             {
                 ret = false;
-                var machine = PatternEditorPattern.Machine as MachineCore;
+                var machine = ClipEditorClip.Machine as MachineCore;
                 byte[] data = null;
                 var currentEditorMachine = machine.EditorMachine;
                 // Change it
@@ -2991,9 +2957,9 @@ namespace ReBuzz.Core
                     {
                         CreateEditor(machine, editorMachine.Name, data);
                         // Do we need to do this?
-                        foreach (var p in machine.Patterns)
+                        foreach (var p in machine.Clips)
                         {
-                            MachineManager.SetPatternEditorPattern(machine.EditorMachine, p);
+                            MachineManager.SetClipEditorClip(machine.EditorMachine, p);
                         }
 
                         // Remove connections
@@ -3002,8 +2968,8 @@ namespace ReBuzz.Core
                             new DisconnectMachinesAction(this, output, dispatcher, engineSettings).Do();
                         }
 
-                        //Remove and delete old pattern editor, and replace it with the new one
-                        RemovePatternEditorMachine(currentEditorMachine, machine);
+                        //Remove and delete old clip editor, and replace it with the new one
+                        RemoveClipEditorMachine(currentEditorMachine, machine);
                     }
                     catch (Exception)
                     {
@@ -3012,8 +2978,8 @@ namespace ReBuzz.Core
                     }
                 }
 
-                if (PatternEditorPattern != null)
-                    SetPatternEditorPattern(PatternEditorPattern);
+                if (ClipEditorClip != null)
+                    SetClipEditorClip(ClipEditorClip);
             }
             return ret;
         }
@@ -3060,6 +3026,10 @@ namespace ReBuzz.Core
         MachineCore[] latencyMachines = Array.Empty<MachineCore>();
         MachineConnectionCore[] latencyConnections = Array.Empty<MachineConnectionCore>();
         int[] latencyOwn = Array.Empty<int>(), latencyDelays = Array.Empty<int>();
+        // Note machines that hold notes back (GRV1, note-wires.md section 12): their latency counts for the machines the notes feed.
+        ReBuzz.Core.NoteWires.NoteLatencyPlan noteLatencyPlan = ReBuzz.Core.NoteWires.NoteLatencyPlan.Empty;
+        MachineCore[] noteLatencyMachines = Array.Empty<MachineCore>();
+        int[] noteLatencyOwn = Array.Empty<int>(), noteLatencyArrival = Array.Empty<int>(), latencyNoteIndex = Array.Empty<int>();
 
         /// <summary>A machine's latency changed on the audio thread: the plan is applied before the next block's work.</summary>
         internal volatile bool LatencyDirty;
@@ -3138,6 +3108,41 @@ namespace ReBuzz.Core
             latencyConnections = plan.Connections.Select(c => connections[c]).ToArray();
             latencyOwn = new int[plan.Count];
             latencyDelays = new int[latencyConnections.Length];
+            BuildNoteLatencyPlan();
+        }
+
+        /// <summary>The note wires' latency (a song with none has the plan it always had): each machine on a note wire, and for each machine of the plan its place in it.</summary>
+        void BuildNoteLatencyPlan()
+        {
+            noteLatencyPlan = ReBuzz.Core.NoteWires.NoteLatencyPlan.Empty;
+            noteLatencyMachines = Array.Empty<MachineCore>();
+            latencyNoteIndex = new int[latencyMachines.Length];
+            Array.Fill(latencyNoteIndex, -1);
+            var noteState = NoteWires?.State;
+            if (noteState == null || noteState.IsEmpty || songCore == null) return;
+            var index = new Dictionary<MachineCore, int>();
+            var list = new List<MachineCore>();
+            var edges = new List<(int, int)>();
+            int Of(string name)
+            {
+                MachineCore m = null;
+                foreach (var c in songCore.MachinesList) if (c.Name == name) { m = c; break; }
+                if (m == null) return -1;
+                if (!index.TryGetValue(m, out int i)) { i = list.Count; index[m] = i; list.Add(m); }
+                return i;
+            }
+            foreach (var e in noteState.AllEdges())
+            {
+                int f = Of(e.From), t = Of(e.To);
+                if (f >= 0 && t >= 0) edges.Add((f, t));
+            }
+            if (edges.Count == 0) return;
+            noteLatencyMachines = list.ToArray();
+            noteLatencyPlan = ReBuzz.Core.NoteWires.NoteLatencyPlan.Build(list.Count, edges);
+            noteLatencyOwn = new int[list.Count];
+            noteLatencyArrival = new int[list.Count];
+            for (int i = 0; i < latencyMachines.Length; i++)
+                if (index.TryGetValue(latencyMachines[i], out int k)) latencyNoteIndex[i] = k;
         }
 
         void ApplyLatencyPlan(bool onUiThread)
@@ -3147,6 +3152,14 @@ namespace ReBuzz.Core
             bool on = engineSettings.MachineDelayCompensation;
             for (int i = 0; i < latencyMachines.Length; i++)
                 latencyOwn[i] = on ? latencyMachines[i].LatencyCompensated : 0;
+            if (on && !noteLatencyPlan.IsEmpty)
+            {
+                // The notes a machine gets arrive that late (a note insert's lookahead): its sound is that late too, so the other paths wait for it.
+                for (int k = 0; k < noteLatencyMachines.Length; k++) noteLatencyOwn[k] = noteLatencyMachines[k].LatencyCompensated;
+                noteLatencyPlan.Apply(noteLatencyOwn, noteLatencyArrival);
+                for (int i = 0; i < latencyMachines.Length; i++)
+                    if (latencyNoteIndex[i] >= 0) latencyOwn[i] += noteLatencyArrival[latencyNoteIndex[i]];
+            }
             plan.Apply(latencyOwn, latencyDelays);
             int fade = LatencyFade;
             for (int j = 0; j < latencyConnections.Length; j++)

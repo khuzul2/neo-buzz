@@ -13,6 +13,7 @@ ReBuzz.Agent/Model/Values.cs
 ReBuzz.AgentTests/GuideTests.cs
 ReBuzz.AgentEval/Tasks/KnowledgeTasks.cs
 ReBuzz.Studio.Tests/GalleryTests.cs
+ReBuzz.Studio.Tests/Gallery/Editors/*.cs
 ReBuzz.Studio.Tests/NeoEditorTests.cs
 docs/agent-coverage.md
 docs/machine-health.md

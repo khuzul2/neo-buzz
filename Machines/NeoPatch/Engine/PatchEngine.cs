@@ -56,6 +56,9 @@ namespace NeoBuzz.Patch
             rt.SetSampleRate(sr);
         }
 
+        /// <summary>The song's clock for the next host buffer (see <see cref="PatchRuntime.SetTransport"/>).</summary>
+        public void SetTransport(double bpm, bool playing, double beat) => rt.SetTransport(bpm, playing, beat);
+
         public bool Process(float[] left, float[] right, int n)
         {
             ApplyParameters();
@@ -85,6 +88,7 @@ namespace NeoBuzz.Patch
             rt.Volume = double.IsNegativeInfinity(vol) ? 0f : (float)DspMath.DbToGain(vol);
             rt.Voices = (int)values.Value(P.Voices);
             rt.Glide = (float)values.Value(P.Glide);
+            rt.VelLevel = values.F(P.VelLevel);
             rt.AudioRateModulation = values.On(P.AudioMod);
             for (int m = 0; m < 16; m++) rt.SetMacro(m, values.F(P.Macro1 + m));
         }

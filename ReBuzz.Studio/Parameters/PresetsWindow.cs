@@ -1,8 +1,9 @@
 // Fork (docs/specs/studio-mvp.md S2): the parameter window's "Presets…" dialog, ported from the
 // WPF PresetsWindow and ParameterWindowVM's preset editor: the machine's presets (its .prs.xml
-// beside it in Gear, as BuzzGUI.Common's MachineExtensions read and write it) with a comment each;
-// a name and Add (or Update, for an existing name) saves the machine's state now; Delete removes
-// the selected one; Import… merges .prs.xml / .prs files in.
+// factory ones from Gear, read-only, and the user's own from the settings folder's Presets, as BuzzGUI.Common's
+// MachineExtensions list them together, the user's marked "User") with a comment each; a name and Add (or Update, for
+// one of the user's; Save copy, for a factory one) saves the machine's state now as a user preset; Delete removes
+// the selected user preset (a factory preset it stood in for comes back); Import… merges .prs.xml / .prs files in.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -11,6 +12,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
+using ReBuzz.Studio.Shell.Design;
 using BuzzGUI.Common.InterfaceExtensions;
 using BuzzGUI.Common.Presets;
 using BuzzGUI.Interfaces;
@@ -22,37 +24,65 @@ namespace ReBuzz.Studio.Parameters
     internal sealed class PresetsWindow : Window
     {
         readonly IMachine machine;
-        readonly ListBox list = new ListBox { Margin = new Thickness(8, 8, 4, 4) };
-        readonly TextBox comment = new TextBox { Margin = new Thickness(0, 8, 8, 4), AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
-        readonly TextBox nameBox = new TextBox { Margin = new Thickness(8, 0, 4, 8) };
-        readonly Button add = new Button { IsDefault = true };
-        readonly Button delete = new Button { Content = "Delete", Margin = new Thickness(8, 0, 0, 0) };
-        readonly Button import = new Button { Content = "Import…", Margin = new Thickness(8, 0, 0, 0) };
+        readonly ListBox list = new ListBox();
+        readonly TextBox comment = new TextBox { AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        // 24 pt like every other field (it was about 44 pt beside 24 pt buttons).
+        readonly TextBox nameBox = new TextBox { MinHeight = 0, Height = 24, Padding = new Thickness(8, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        readonly Button add = StudioDialog.Primary("Add");
+        readonly Button delete = StudioDialog.Secondary("Delete", cancel: false);
+        readonly Button import = StudioDialog.Secondary("Import…", cancel: false);
+        readonly Button close = StudioDialog.Secondary("Close");
 
         public PresetsWindow(IMachine machine)
         {
             this.machine = machine;
-            Title = "Presets";
-            Width = 560;
-            Height = 320;
-            foreach (var b in new[] { add, delete, import }) b.Classes.Add("dialog");
-            add.Classes.Add("accent");
+            string title = "Presets: " + machine.Name;
+            Title = title;
+            Width = 680;
+            Height = 420;
+            MinWidth = 520;
+            MinHeight = 320;
             ShowInTaskbar = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Avalonia.Automation.AutomationProperties.SetName(nameBox, "Preset name");
+            Avalonia.Automation.AutomationProperties.SetName(comment, "Comment");
+            Avalonia.Automation.AutomationProperties.SetName(list, "Presets");
+            close.Click += (s, e) => Close();
 
-            var grid = new Grid { RowDefinitions = new RowDefinitions("*,44"), ColumnDefinitions = new ColumnDefinitions("2*,3*") };
+            // The list is the wider column (names were cut at its edge); the name and Add sit under it, the comment beside it.
+            var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), ColumnDefinitions = new ColumnDefinitions("3*,2*"), ColumnSpacing = 12, RowSpacing = 6 };
             void Place(Control c, int row, int col)
             {
                 Grid.SetRow(c, row);
                 Grid.SetColumn(c, col);
                 grid.Children.Add(c);
             }
-            Place(list, 0, 0);
-            Place(comment, 0, 1);
-            Place(nameBox, 1, 0);
-            Place(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 8, 8), Children = { add, delete, import } }, 1, 1);
-            Content = grid;
+            Place(Caption("Presets"), 0, 0);
+            Place(Caption("Comment"), 0, 1);
+            Place(list, 1, 0);
+            Place(comment, 1, 1);
+            // Under them: the name to save as at the left, the buttons at the right (Add on Return, Close on Escape).
+            var buttons = StudioDialog.Buttons(add, delete, import, close);
+            buttons.Margin = new Thickness(12, 0, 0, 0);
+            DockPanel.SetDock(buttons, Dock.Right);
+            var bottom = new DockPanel { LastChildFill = true, Children = { buttons, nameBox } };
+            Content = StudioDialog.ComposeFill(title, grid, bottom);
 
+            // A long name is cut with an ellipsis, and its tooltip has all of it; "User" stays at the right.
+            list.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((name, _) =>
+            {
+                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 };
+                var text = new TextBlock { Text = name, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+                ToolTip.SetTip(text, name);
+                row.Children.Add(text);
+                if (name != null && machine.IsUserPreset(name))
+                {
+                    var user = new TextBlock { Text = "User", Opacity = 0.6, FontSize = StudioTokens.FontCaption, VerticalAlignment = VerticalAlignment.Center };
+                    Grid.SetColumn(user, 1);
+                    row.Children.Add(user);
+                }
+                return row;
+            });
             list.SelectionChanged += (s, e) => Select(list.SelectedItem as string);
             nameBox.TextChanged += (s, e) => UpdateButtons();
             add.Click += (s, e) => Add();
@@ -61,6 +91,8 @@ namespace ReBuzz.Studio.Parameters
             Opened += (s, e) => nameBox.Focus();
             Fill();
         }
+
+        static TextBlock Caption(string text) => new TextBlock { Text = text, FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush };
 
         /// <summary>Tests choose here instead of a file picker: the files to import.</summary>
         public static System.Func<IReadOnlyList<string>> ImportPicker { get; set; }
@@ -83,9 +115,9 @@ namespace ReBuzz.Studio.Parameters
         void UpdateButtons()
         {
             string n = nameBox.Text?.Trim() ?? "";
-            add.Content = machine.GetPresetNames().Contains(n) ? "Update" : "Add";
+            add.Content = machine.IsUserPreset(n) ? "Update" : machine.GetPresetNames().Contains(n) ? "Save copy" : "Add";
             add.IsEnabled = n.Length > 0;
-            delete.IsEnabled = list.SelectedItem is string;
+            delete.IsEnabled = list.SelectedItem is string sel && machine.IsUserPreset(sel);
         }
 
         /// <summary>A preset selected: its name and comment fill the boxes (PresetEditorSelectedValue).</summary>
@@ -114,8 +146,8 @@ namespace ReBuzz.Studio.Parameters
 
         public void Delete()
         {
-            if (list.SelectedItem is not string n) return;
-            machine.SetPreset(n, null);
+            if (list.SelectedItem is not string n || !machine.IsUserPreset(n)) return;   // a factory preset can't be deleted
+            machine.DeleteUserPreset(n);
             PresetsChanged?.Invoke();
             nameBox.Text = "";
             comment.Text = "";

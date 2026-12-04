@@ -3,7 +3,8 @@
 // its response, the envelope follower, the LFO and the output. The response is the design the engine
 // runs (FilterDesign, the same function): the curve at the knobs' setting, and over it the curve where
 // the envelope and the LFO have moved the cutoff now, each channel's, with a handle on the cutoff to
-// drag (across: cutoff, up: resonance; the wheel: resonance). WPF lays the editor out; the graphs draw
+// drag (across: cutoff, up: resonance; the wheel: resonance). The Vowel type (EXT1) draws the three formants' response the same way, and
+// its controls (Vowel, Voice, Vowel mod and a picture of where the vowel stands) are dimmed (still editable, the tooltip says when they apply) in the other types, as is Slope where the type has none: Params.def says when each applies (`when`, machines.md §3). The editor lays out in Layout.Rows; the graphs draw
 // on the kit's canvas (INeoCanvas), so the studio's Avalonia flavour draws the same.
 
 using System;
@@ -31,6 +32,8 @@ namespace NeoBuzz.Filter
 
         internal override UIElement BuildBody(EditorContext ctx)
         {
+            // Params.def's `when` and `label` lines (UX13): Slope and the Vowel controls dim where they do nothing, and the labels lose their prefixes.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoFilterMachine;
             var graph = new ResponseGraph(-42, 24, 6);
             var handle = new BandHandleInput(graph, new CutoffHandle(ctx));
@@ -38,6 +41,7 @@ namespace NeoBuzz.Filter
             {
                 ToolTip = "The filter's response at its setting (faint) and where the envelope and the LFO have moved it now (left, and right in blue). " +
                           "Drag the handle: across the cutoff, up the resonance (Shift: fine). Wheel: resonance.",
+                Stretch = true,
             };
             ctx.Changed += view.InvalidateVisual;
 
@@ -46,44 +50,56 @@ namespace NeoBuzz.Filter
                 Layout.Gap(1, 4),
                 new ParamChoice(ctx, P.Slope, cellWidth: 62),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.Cutoff, diameter: 60), new ParamKnob(ctx, P.Resonance, diameter: 52)),
-                new ParamKnob(ctx, P.Drive));
+                Layout.Row(new ParamKnob(ctx, P.Cutoff, diameter: 60), new ParamKnob(ctx, P.Resonance, diameter: 52), new ParamKnob(ctx, P.Drive, diameter: 52)));
 
             var envelope = Layout.Row(
                 Layout.Column(
-                    Layout.Row(new ParamKnob(ctx, P.EnvAmount, "Amount", 50), new ParamKnob(ctx, P.EnvSens, "Sensitivity")),
-                    Layout.Row(new ParamKnob(ctx, P.EnvAttack, "Attack"), new ParamKnob(ctx, P.EnvRelease, "Release"))),
+                    Layout.Row(new ParamKnob(ctx, P.EnvAmount, diameter: 50), new ParamKnob(ctx, P.EnvSens)),
+                    Layout.Row(new ParamKnob(ctx, P.EnvAttack), new ParamKnob(ctx, P.EnvRelease))),
                 Layout.Gap(4),
-                new Meter("Envelope", () => (float)(machine?.Engine.EnvelopeLevel ?? 0), AccentColor, 196));
+                new Meter("Envelope", () => (float)(machine?.Engine.EnvelopeLevel ?? 0), AccentColor, 196, caption: "Env"));
 
-            var lfoPicture = new GraphView(172, 64, (g, r) => DrawLfo(g, r, ctx, machine), animate: true)
+            var lfoPicture = new GraphView(172, 36, (g, r) => DrawLfo(g, r, ctx, machine), animate: true)
             {
                 ToolTip = "One cycle of the LFO and where each channel is in it (left, and right in blue)",
             };
             ctx.Changed += lfoPicture.InvalidateVisual;
             var lfo = Layout.Column(
-                Layout.Row(new ParamDropdown(ctx, P.LfoSync, "Sync", 84), Layout.Gap(6), new ParamDropdown(ctx, P.LfoShape, "Shape", 112)),
+                new ParamDropdown(ctx, P.LfoShape, width: 112),
                 Layout.Gap(1, 4),
-                new ParamChoice(ctx, P.LfoRetrig, "Retrig", 58),
+                new ParamChoice(ctx, P.LfoRetrig, cellWidth: 58),
                 Layout.Gap(1, 4),
                 lfoPicture,
-                Layout.Row(new ParamKnob(ctx, P.LfoRate, "Rate"), new ParamKnob(ctx, P.LfoDepth, "Depth"), new ParamKnob(ctx, P.LfoSpread, "Spread"), new ParamKnob(ctx, P.LfoPhase, "Phase")));
+                Layout.Row(ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.LfoSync, Feel = P.LfoFeel, Rate = P.LfoRate, Hz = true, RateLabel = ctx.LabelOf(P.LfoRate) }), new ParamKnob(ctx, P.LfoDepth), new ParamKnob(ctx, P.LfoSpread), new ParamKnob(ctx, P.LfoPhase)));
 
-            var output = Layout.Row(
-                Layout.Column(new ParamKnob(ctx, P.Mix, diameter: 56), new ParamKnob(ctx, P.Output)),
-                Layout.Gap(6),
+            var vowelPicture = new GraphView(172, 44, (g, r) => DrawVowel(g, r, ctx, machine), animate: true)
+            {
+                ToolTip = "The vowel: A, E, I, O, U along the line, and where each channel's vowel is now (left, and right in blue)",
+            };
+            ctx.Changed += vowelPicture.InvalidateVisual;
+            // Only the Vowel type uses these: each control (and the picture) follows its `when` line, dimmed, still editable, in the other types.
+            AppliesDim.Follow(vowelPicture, ctx, P.Vowel);
+            var vowel = Layout.Column(
+                new ParamChoice(ctx, P.Voice, cellWidth: 58),
+                Layout.Gap(1, 4),
+                vowelPicture,
+                Layout.Row(new ParamKnob(ctx, P.Vowel), new ParamKnob(ctx, P.VowelMod)));
+
+            var output = OutputSection.Create(ctx, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196));
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
+            });
 
-            return Layout.Column(
+            return Layout.Rows(
                 Layout.Row(
                     new Section("Filter", AccentColor, filter),
-                    new Section("Response", AccentColor, view)),
+                    new Section("Response", AccentColor, view) { Stretch = true }),
                 Layout.Row(
                     new Section("Envelope", AccentColor, envelope),
                     new Section("LFO", AccentColor, lfo),
-                    new Section("Output", AccentColor, output)));
+                    new Section("Vowel", AccentColor, vowel),
+                    output));
         }
 
         IirHalfbandDesign[] Stages(NeoFilterMachine machine, double rate)
@@ -99,8 +115,11 @@ namespace NeoBuzz.Filter
 
         static FilterSetting Setting(EditorContext ctx, double tempo)
         {
+            var rawValues = new ParamValues(Params.Table);
             var values = new ParamValues(Params.Table);
-            for (int i = 0; i < Params.Table.Length; i++) values.Set(i, ctx.Raw(i));
+            values.AllowPhysical();
+            for (int i = 0; i < Params.Table.Length; i++) rawValues.Set(i, ctx.Raw(i));
+            FxStage.Fill(rawValues, values, P.Amount, FilterEngine.AmountRules);
             return FilterDesign.From(values, tempo);
         }
 
@@ -113,6 +132,11 @@ namespace NeoBuzz.Filter
             var s = Setting(ctx, 120);
             var st = Stages(machine, rate);
             double osc = s.SelfOsc ? 1 : 0;
+            if (s.Type == FilterType.Vowel)
+            {
+                DrawVowelResponse(g, graph, handle, ctx, engine, s, rate, st);
+                return;
+            }
             double Curve(double cutoff, double hz) => FilterDesign.Db(s.Type, s.Steep, cutoff, s.Q, hz, rate, st, osc);
             // The setting's curve, faint and filled; then where the modulation has the cutoff now, each channel's:
             // inside the plot, never over the frequency labels.
@@ -134,6 +158,56 @@ namespace NeoBuzz.Filter
                 g.Text(FilterDesign.Summary(s), graph.Plot.Left + 4, graph.Plot.Top + 2, 10, Palette.DimText);
             });
             handle.Draw(g, new[] { AccentColor });
+        }
+
+        /// <summary>The Vowel type's response: the three formants' sum at the setting (faint), and where the modulation has each channel's vowel and shift now.</summary>
+        void DrawVowelResponse(INeoCanvas g, ResponseGraph graph, BandHandleInput handle, EditorContext ctx, FilterEngine engine, FilterSetting s, double rate, IirHalfbandDesign[] st)
+        {
+            double bw = VowelDesign.BandwidthScale(s.Q);
+            Func<double, double> Curve(double pos, double shift)
+            {
+                var f = new double[3]; var k = new double[3]; var a = new double[3];
+                VowelDesign.Design(pos, s.Voice, shift, bw, rate, f, k, a);
+                return hz => 20 * Math.Log10(Math.Max(1e-15, FilterDesign.ResamplingGain(st, hz, rate) * VowelDesign.Magnitude(f, k, a, hz, rate)));
+            }
+            graph.InPlot(g, () =>
+            {
+                var set = Curve(s.VowelPos, VowelDesign.CutoffShift(s.CutoffHz));
+                g.Path(Under(graph, set), AccentColor.WithAlpha(0x28), NeoStroke.None);
+                g.Path(graph.Curve(set), NeoFill.None, new NeoStroke(AccentColor.WithAlpha(0x80), 1.2));
+                if (engine != null)
+                {
+                    var l = Curve(engine.VowelPosition(0), engine.VowelShiftNow(0));
+                    var r = Curve(engine.VowelPosition(1), engine.VowelShiftNow(1));
+                    if (Math.Abs(engine.VowelPosition(1) - engine.VowelPosition(0)) > 1e-3 || Math.Abs(engine.VowelShiftNow(1) - engine.VowelShiftNow(0)) > 1e-3)
+                        g.Path(graph.Curve(r), NeoFill.None, new NeoStroke(RightColor, 1.6));
+                    g.Path(graph.Curve(l), NeoFill.None, new NeoStroke(AccentColor, 2));
+                }
+                g.Text(FilterDesign.Summary(s), graph.Plot.Left + 4, graph.Plot.Top + 2, 10, Palette.DimText);
+            });
+            handle.Draw(g, new[] { AccentColor });
+        }
+
+        /// <summary>The vowel line: A, E, I, O, U a quarter apart, a dot for each channel's vowel now, and the name of the nearest with its blend.</summary>
+        static void DrawVowel(INeoCanvas g, NeoRect r, EditorContext ctx, NeoFilterMachine machine)
+        {
+            var s = Setting(ctx, 120);
+            var area = new NeoRect(r.X + 10, r.Y + 4, r.Width - 20, r.Height - 8);
+            double lineY = area.Y + 22;
+            g.Line(area.Left, lineY, area.Right, lineY, new NeoStroke(Palette.Track, 1));
+            for (int i = 0; i < VowelDesign.Vowels; i++)
+            {
+                double x = area.X + area.Width * i / (VowelDesign.Vowels - 1.0);
+                g.Line(x, lineY - 3, x, lineY + 3, new NeoStroke(Palette.Track, 1));
+                g.Text(VowelDesign.VowelNames[i], x, lineY + 5, 10, Palette.DimText, align: NeoAlign.Center);
+            }
+            for (int c = 1; c >= 0; c--)
+            {
+                double pos = machine != null && s.Type == FilterType.Vowel ? machine.Engine.VowelPosition(c) : s.VowelPos;
+                if (c == 1 && Math.Abs(pos - s.VowelPos) < 1e-3 && (machine == null || Math.Abs(machine.Engine.VowelPosition(0) - pos) < 1e-3)) continue;
+                g.Ellipse(new NeoPoint(area.X + pos * area.Width, lineY), 3.5, 3.5, c == 0 ? AccentColor : RightColor, NeoStroke.None);
+            }
+            g.Text(VowelDesign.Describe(s.VowelPos), area.Left, area.Y - 2, 9, Palette.DimText);
         }
 
         /// <summary>The area under a curve, down to the plot's floor.</summary>

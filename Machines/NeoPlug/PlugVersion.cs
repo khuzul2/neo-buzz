@@ -4,6 +4,7 @@
 // Keys "slot1" … "slot64" are the slots' identity for the native song format; the plug-in's own parameter ids come with PlugState.
 // "output" is the global after them (which output bus feeds the machine; index 64, appended by H1b): appending needs no version (§3.2),
 // so a song saved without it (64 globals, or no "output" key in a .nbl) loads with Output at its default, 0.
+// Neo Plug FX has one more global, "mix" (index 65, UX52): its version is 1; the layout and its migration are PlugStateLayout.
 
 using System;
 using System.Collections.Generic;
@@ -14,29 +15,22 @@ namespace NeoBuzz.Plug
 {
     public partial class NeoPlugMachine : IVersionedMachine
     {
-        const string OutputKey = "output";
-        const int OutputDefault = 0;
+#if FX
+        static readonly PlugStateLayout layout = new PlugStateLayout(PlugCore.Slots, true);
+#else
+        static readonly PlugStateLayout layout = new PlugStateLayout(PlugCore.Slots, false);
+#endif
 
-        static readonly string[] slotKeys = Enumerable.Range(1, PlugCore.Slots).Select(i => "slot" + i).Append(OutputKey).ToArray();
+        public int StateVersion => layout.Version;
 
-        public int StateVersion => 0;
+        public IReadOnlyList<string> ParameterKeys => layout.Keys;
 
-        public IReadOnlyList<string> ParameterKeys => slotKeys;
+        public int[] MigrateGlobals(int fromVersion, int[] saved) => layout.MigrateGlobals(fromVersion, saved);
 
-        public int[] MigrateGlobals(int fromVersion, int[] saved)
-        {
-            if (fromVersion != 0) return null;
-            var r = new int[slotKeys.Length];
-            for (int i = 0; i < r.Length; i++)
-                r[i] = saved != null && i < saved.Length && saved[i] != int.MinValue ? saved[i] : i == PlugCore.Slots ? OutputDefault : 0;
-            return r;
-        }
+        public IReadOnlyDictionary<string, int> MigrateKeyed(int fromVersion, IReadOnlyDictionary<string, int> saved) => layout.MigrateKeyed(fromVersion, saved);
 
-        public IReadOnlyDictionary<string, int> MigrateKeyed(int fromVersion, IReadOnlyDictionary<string, int> saved) =>
-            fromVersion == 0 ? slotKeys.ToDictionary(k => k, k => saved != null && saved.TryGetValue(k, out int v) ? v : k == OutputKey ? OutputDefault : 0) : null;
+        public byte[] MigrateData(int fromVersion, byte[] data) => fromVersion >= 0 && fromVersion <= layout.Version ? data : null;
 
-        public byte[] MigrateData(int fromVersion, byte[] data) => fromVersion == 0 ? data : null;
-
-        public int MapParameterIndex(int fromVersion, int savedIndex) => fromVersion == 0 && savedIndex >= 0 && savedIndex < slotKeys.Length ? savedIndex : -1;
+        public int MapParameterIndex(int fromVersion, int savedIndex) => layout.MapParameterIndex(fromVersion, savedIndex);
     }
 }

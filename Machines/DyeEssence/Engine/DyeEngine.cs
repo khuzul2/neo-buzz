@@ -24,8 +24,19 @@ namespace NeoBuzz.DyeEssence
         static readonly int[] EnvBase = { P.E1Delay, P.E2Delay };
         static readonly int[] LfoBase = { P.L1Shape, P.L2Shape, P.L3Shape, P.L4Shape };
         static readonly int[] MacroParam = { P.M1, P.M2, P.M3, P.M4 };
-        /// <summary>The LFO sync choices' periods in beats (Free: 0).</summary>
-        static readonly float[] SyncBeats = { 0, 1f / 8, 1f / 6, 1f / 4, 1f / 3, 1f / 2, 2f / 3, 1, 2, 4, 8, 16 };
+        /// <summary>The LFO sync choices' periods in beats (Free: 0), read from the list's names (SYN1b): 1/32 to 4 bars with the inline triplets, then 1/64 and 8 bars.</summary>
+        static readonly float[] SyncBeats = BeatsOf(Params.Table[P.L1Sync].Names);
+
+        static float[] BeatsOf(string[] names)
+        {
+            var d = TempoSync.BeatsTable(names);
+            var r = new float[d.Length];
+            for (int i = 0; i < r.Length; i++) r[i] = (float)d[i];
+            return r;
+        }
+
+        /// <summary>The arpeggiator's and the sequencer's step lengths in beats, read from their lists' names: 1/32 to 1 bar, then 1/64 and 2 to 8 bars; Free: 0.</summary>
+        static readonly double[] StepRateBeats = TempoSync.BeatsTable(Params.Table[P.ArpRate].Names);
         static readonly int[] FilterBase = { P.F1Type, P.F2Type };
 
         readonly ParamValues values;
@@ -155,6 +166,9 @@ namespace NeoBuzz.DyeEssence
 
         /// <summary>The table slot <paramref name="osc"/> plays now (null while a built-in one is still being built).</summary>
         public TableArena TableFor(int osc) => Bank.S.Osc[osc].Table;
+
+        /// <summary>Notes held now (gate on), for the note contract tests (docs/specs/notes.md).</summary>
+        public int HeldNotes => alloc.HeldNotes;
 
         public int ActiveNotes => Bank.ActiveNotes;
 
@@ -339,7 +353,7 @@ namespace NeoBuzz.DyeEssence
                 int b = LfoBase[l];
                 lfo.Shape = (WaveShape)values.Choice(b);
                 lfo.Rate = values.F(b + (P.L1Rate - P.L1Shape));
-                lfo.Beats = SyncBeats[Math.Clamp(values.Choice(b + (P.L1Sync - P.L1Shape)), 0, SyncBeats.Length - 1)];
+                lfo.Beats = LfoBeats(SyncBeats[Math.Clamp(values.Choice(b + (P.L1Sync - P.L1Shape)), 0, SyncBeats.Length - 1)], values.Choice(P.L1Feel + l));
                 lfo.Retrig = values.On(b + (P.L1Retrig - P.L1Shape));
                 lfo.Phase = values.F(b + (P.L1Phase - P.L1Shape)) / 360f;
                 lfo.Fade = values.F(b + (P.L1Fade - P.L1Shape));
@@ -383,11 +397,21 @@ namespace NeoBuzz.DyeEssence
             return any || OutMeter.Peak > 1e-6f;
         }
 
-        /// <summary>The step length in beats: a rate (1/32 … a bar) and a feel (straight, dotted, triplet).</summary>
+        /// <summary>An LFO's cycle in beats with its Feel (straight: untouched, so the old float is the same bits). A Free LFO (0) stays 0.</summary>
+        internal static float LfoBeats(float beats, int feel) => feel == 0 || beats <= 0 ? beats : (float)TempoSync.Beats(beats, feel);
+
+        /// <summary>The step length in beats: a rate (1/64 … 8 bars) and a feel (straight, dotted, triplet, quintuplet); a Free rate is 0 here (see the overload with the time).</summary>
         internal static double StepBeats(int rate, int feel)
         {
-            double b = rate switch { 0 => 0.125, 1 => 0.25, 2 => 0.5, 3 => 1, 4 => 2, _ => 4 };
-            return feel == 1 ? b * 1.5 : feel == 2 ? b * (2.0 / 3.0) : b;
+            double b = StepRateBeats[Math.Clamp(rate, 0, StepRateBeats.Length - 1)];
+            return TempoSync.Beats(b, feel);
+        }
+
+        /// <summary>The same, with a Free rate lasting <paramref name="freeMs"/> milliseconds at <paramref name="tempo"/> (whatever the tempo, the step lasts the same time).</summary>
+        internal static double StepBeats(int rate, int feel, double freeMs, double tempo)
+        {
+            double b = StepRateBeats[Math.Clamp(rate, 0, StepRateBeats.Length - 1)];
+            return b <= 0 ? freeMs * 0.001 * Math.Max(1.0, tempo) / 60.0 : TempoSync.Beats(b, feel);
         }
 
         void UpdateDriver()
@@ -397,9 +421,9 @@ namespace NeoBuzz.DyeEssence
             driver.ArpOctaves = (int)values.Value(P.ArpOct);
             driver.ArpGate = values.F(P.ArpGate);
             driver.ArpSwing = values.F(P.ArpSwing);
-            driver.ArpStep = StepBeats(values.Choice(P.ArpRate), values.Choice(P.ArpFeel));
+            driver.ArpStep = StepBeats(values.Choice(P.ArpRate), values.Choice(P.ArpFeel), values.Value(P.ArpFreeMs), Tempo);
             driver.SeqLength = (int)values.Value(P.SeqLength);
-            driver.SeqStep = StepBeats(values.Choice(P.SeqRate), values.Choice(P.SeqFeel));
+            driver.SeqStep = StepBeats(values.Choice(P.SeqRate), values.Choice(P.SeqFeel), values.Value(P.SeqFreeMs), Tempo);
             driver.SeqSwing = values.F(P.SeqSwing);
             driver.Seed = (uint)values.Value(P.ArpSeed);
             driver.Pattern = Volatile.Read(ref requestedPattern);

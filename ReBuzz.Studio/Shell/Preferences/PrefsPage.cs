@@ -14,6 +14,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using ReBuzz.Agent.App;
+using ReBuzz.Studio.Shell.Design;
 
 namespace ReBuzz.Studio.Shell.Preferences
 {
@@ -108,8 +109,19 @@ namespace ReBuzz.Studio.Shell.Preferences
         /// <summary>True while the page sets its controls from the settings.</summary>
         protected bool Filling { get; set; }
 
+        /// <summary>The page's title at the top: the sidebar's name for it (UX25); the headings under it are its sections.</summary>
+        internal TextBlock TitleBlock { get; private set; }
+
+        /// <summary>A section's title. The first call also puts the page's title (<see cref="Title"/>) above everything; a section named like the page is that title.</summary>
         protected TextBlock Heading(string text)
         {
+            if (TitleBlock == null)
+            {
+                TitleBlock = new TextBlock { Text = Title, FontWeight = FontWeight.SemiBold, FontSize = Design.StudioTokens.FontHeading, Tag = "page-title", Margin = new Thickness(0, 0, 0, 4) };
+                Avalonia.Automation.AutomationProperties.SetAutomationId(TitleBlock, "page-title");
+                Body.Children.Add(TitleBlock);
+            }
+            if (string.Equals(text, Title, StringComparison.OrdinalIgnoreCase)) return TitleBlock;
             var t = new TextBlock { Text = text, FontWeight = FontWeight.SemiBold, FontSize = Design.StudioTokens.FontTitle, Margin = new Thickness(0, Body.Children.Count == 0 ? 0 : 16, 0, 4) };
             Body.Children.Add(t);
             return t;
@@ -201,10 +213,59 @@ namespace ReBuzz.Studio.Shell.Preferences
                 AddEntry(entry);
         }
 
+        /// <summary>The settings that are whole numbers shown as number fields, with their smallest and largest value (a field takes nothing outside).</summary>
+        static readonly Dictionary<string, (decimal Min, decimal Max)> NumberRanges = new Dictionary<string, (decimal, decimal)>
+        {
+            ["general.ClipLength"] = (1, 512), ["advanced.HistoryMemoryMB"] = (0, 65536), ["advanced.SnapshotIntervalMinutes"] = (0, 1440),
+        };
+
+        readonly List<(SettingEntry Entry, StudioNumberField Field)> numbers = new List<(SettingEntry, StudioNumberField)>();
+
+        /// <summary>A whole-number setting as a number field with its unit after it (it shows the value the setting holds).</summary>
+        void AddNumberEntry(SettingEntry entry, decimal min, decimal max)
+        {
+            var field = new StudioNumberField { Minimum = min, Maximum = max, Increment = 1, ShowSteppers = true, Value = min };
+            string label = PrefsModel.Label(entry), unit = PrefsModel.Unit(entry);
+            var problem = new TextBlock { Foreground = Problem, FontSize = 12, TextWrapping = TextWrapping.Wrap, IsVisible = false };
+            Avalonia.Automation.AutomationProperties.SetName(field, label);
+            field.Edited += value =>
+            {
+                if (Filling) return;
+                try
+                {
+                    problem.IsVisible = false;
+                    Model.Apply(entry, ((long)value).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+                catch (Exception e)
+                {
+                    problem.Text = e.Message;
+                    problem.IsVisible = true;
+                    StudioHost.Current?.Log($"{entry.Key}: {e.Message}");
+                    RefreshSettings();
+                }
+            };
+            settingRefreshes.Add(() =>
+            {
+                if (!field.Busy && decimal.TryParse(SettingsService.Get(entry), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out decimal v))
+                    field.Value = v;
+            });
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { field } };
+            if (unit.Length > 0) line.Children.Add(new TextBlock { Text = unit, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center });
+            string hint = (PrefsModel.Help(entry) + (entry.RestartRequired && !(entry.Description ?? "").Contains("restart", StringComparison.OrdinalIgnoreCase) ? " Restart required." : "")).Trim();
+            Row(label, line, hint, problem);
+            numbers.Add((entry, field));
+            settingControls[entry.Key] = field;
+            if (decimal.TryParse(SettingsService.Get(entry), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out decimal now)) field.Value = now;
+        }
+
+        /// <summary>A number setting's field, by its key ("advanced.HistoryMemoryMB"), for tests.</summary>
+        internal StudioNumberField NumberField(string key) => numbers.FirstOrDefault(n => n.Entry.Key == key).Field;
+
         /// <summary>One setting's row (the key names its control for tests).</summary>
         protected void AddEntry(SettingEntry entry)
         {
-            string hint = entry.Description + (entry.RestartRequired && !entry.Description.Contains("restart", StringComparison.OrdinalIgnoreCase) ? " Restart required." : "");
+            if (NumberRanges.TryGetValue(entry.Key, out var range)) { AddNumberEntry(entry, range.Min, range.Max); return; }
+            string hint = (PrefsModel.Help(entry) + (entry.RestartRequired && !(entry.Description ?? "").Contains("restart", StringComparison.OrdinalIgnoreCase) ? " Restart required." : "")).Trim();
             var problem = new TextBlock { Foreground = Problem, FontSize = 12, TextWrapping = TextWrapping.Wrap, IsVisible = false };
             void Set(string value)
             {
@@ -222,7 +283,8 @@ namespace ReBuzz.Studio.Shell.Preferences
                     RefreshSettings();
                 }
             }
-            string name = Pretty(entry.Name);
+            string name = PrefsModel.Label(entry);
+            string unit = PrefsModel.Unit(entry);
             Control control;
             if (entry.Kind == SettingKind.Bool)
             {
@@ -258,7 +320,16 @@ namespace ReBuzz.Studio.Shell.Preferences
                 };
                 settingRefreshes.Add(() => text.Text = SettingsService.Get(entry));
                 Avalonia.Automation.AutomationProperties.SetName(text, name);
-                Row(name, text, hint, problem);
+                Control shown = text;
+                if (unit.Length > 0)
+                {
+                    var withUnit = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                    text.Width = 120;
+                    withUnit.Children.Add(text);
+                    withUnit.Children.Add(new TextBlock { Text = unit, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center });
+                    shown = withUnit;
+                }
+                Row(name, shown, hint, problem);
                 control = text;
             }
             settingControls[entry.Key] = control;

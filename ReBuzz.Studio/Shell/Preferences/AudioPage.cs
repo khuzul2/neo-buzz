@@ -14,6 +14,7 @@ using Avalonia.Layout;
 using ReBuzz.Audio;
 using ReBuzz.Core.AudioLibrary;
 using ReBuzz.Core.Clips;
+using ReBuzz.Core.Session;
 using ReBuzz.Host;
 using ReBuzz.Core;
 using ReBuzz.Platform;
@@ -47,7 +48,11 @@ namespace ReBuzz.Studio.Shell.Preferences
         readonly TextBlock cacheText = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 460, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
         readonly Button clearCache = new Button { Content = "Clear" };
         // Auto-warp (neo-audio.md, AW1): a file the app keeps beside the streaming settings, not a registry setting.
-        readonly CheckBox autoWarp = new CheckBox { Content = "Auto-warp long files on import" };
+        // AW5: what a long file gets on import: Off, Follow the beat (the default) or To grid.
+        readonly Avalonia.Controls.Primitives.ToggleButton[] autoWarpModes =
+        {
+            new Avalonia.Controls.Primitives.ToggleButton { Content = "Off" }, new Avalonia.Controls.Primitives.ToggleButton { Content = "Follow the beat" }, new Avalonia.Controls.Primitives.ToggleButton { Content = "To grid" },
+        };
         readonly TextBlock status = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         readonly TextBlock missing;
         Button asioPanel;
@@ -61,8 +66,10 @@ namespace ReBuzz.Studio.Shell.Preferences
             this.registry = registry;
 
             Heading("Output");
-            missing = Note("PortAudio isn't installed here (macOS: brew install portaudio; Linux: libportaudio2), so there are no devices.", Problem);
-            Row("Output device", output, "\"PortAudio: default\" follows the system's output device. On Windows the installed ASIO drivers come first (they use their own buffer size and rate: their control panel), then WASAPI, WDM-KS, DirectSound and MME.");
+            missing = Note("The audio library isn't installed here (macOS: brew install portaudio; Linux: libportaudio2), so there are no devices.", Problem);
+            Row("Output device", output, OperatingSystem.IsWindows()
+                ? "The default entry follows the system's output device. The installed ASIO drivers come first (they use their own buffer size and rate: see their control panel), then WASAPI and WDM-KS."
+                : "The default entry follows the system's output device.");
             if (OperatingSystem.IsWindows())
             {
                 // The user's choice for Windows (ux-overhaul.md P6, decision 3): ASIO first (the default when a driver is installed), WASAPI shared
@@ -84,12 +91,28 @@ namespace ReBuzz.Studio.Shell.Preferences
             asioPanel = panel;
 
             Heading("Rendering");
-            Row("Render threads", threads, "With Multithreading on (Advanced ▸ Engine flags). Takes effect after a restart.");
+            Row("Render Threads", threads, "With Multithreading on (Advanced ▸ Engine flags). Takes effect after a restart.");
             Row("Work algorithm", algorithm, $"The default is {Algorithms[DefaultAlgorithm]}. Takes effect after a restart.");
 
             Heading("Warping");
-            Row("Auto-warp", autoWarp, $"On: an audio file longer than {AutoWarpPolicy.LongBars} bars that has a tempo is warped by its beats when it is imported, so a recording whose tempo drifts or changes lands on the song's grid (a steady file keeps one tempo, a loop stays as it is). The Audio page's Auto-warp button does it for a clip at any time.");
-            autoWarp.IsCheckedChanged += (s, e) => { if (!Filling) { AutoWarpPolicy.Enabled = autoWarp.IsChecked == true; AutoWarpPolicy.Save(); } };
+            var modes = new Avalonia.Controls.Primitives.UniformGrid { Columns = 3, MinWidth = 400 };
+            for (int i = 0; i < autoWarpModes.Length; i++)
+            {
+                int mode = i;
+                var b = autoWarpModes[i];
+                b.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+                b.HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center;
+                Avalonia.Automation.AutomationProperties.SetName(b, "Auto-warp on import: " + b.Content);
+                b.Click += (s, e) => { if (Filling) return; AutoWarpPolicy.Mode = (AutoWarpMode)mode; AutoWarpPolicy.Save(); ShowAutoWarpMode(); };
+                modes.Children.Add(b);
+            }
+            Row("Auto-warp long files", modes, $"When an audio file longer than {AutoWarpPolicy.LongBars} bars that has a tempo is imported. Follow the beat (the default): warped by its beats, so a recording whose tempo drifts or changes lands on the song's grid (a steady file keeps one tempo, a loop stays as it is). To grid: the same, then a marker on every attack, snapped to the grid. Any clip can be auto-warped later: right-click it ▸ Auto-warp.");
+            // The defaults a clip starts with, one line each (they are fixed; a clip's own options are set in its Auto-warp ▸ Options…).
+            Row("To grid: grid", Value($"{SessionDocument.AudioSettings.DefaultAutoGrid} (quarter notes down to 32nds, and triplets)"));
+            Row("To grid: strength", Value("100%"));
+            Row("To grid: sensitivity", Value($"{SessionDocument.AudioSettings.DefaultAutoSensitivity}%"));
+            Row("To grid: reach", Value($"{SessionDocument.AudioSettings.DefaultAutoReach}% of a step"),
+                "New clips start with these; long notes and pauses are left alone. Change them for one clip: right-click it ▸ Auto-warp ▸ Options….");
 
             Heading("Disk streaming");
             Row("Audio cache", new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, Children = { cacheText, clearCache } },
@@ -114,13 +137,16 @@ namespace ReBuzz.Studio.Shell.Preferences
         public override void RestoreOwn()
         {
             Model?.Restore("audio");
-            AutoWarpPolicy.Enabled = true;
+            AutoWarpPolicy.Mode = AutoWarpMode.Beat;
             AutoWarpPolicy.Save();
             Refresh();
         }
 
+        static TextBlock Value(string text) => new TextBlock { Text = text, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Avalonia.Thickness(0, 8, 0, 0) };
+
         public ComboBox OutputBox => output;
-        public CheckBox AutoWarpBox => autoWarp;
+        public IReadOnlyList<Avalonia.Controls.Primitives.ToggleButton> AutoWarpButtons => autoWarpModes;
+        void ShowAutoWarpMode() { for (int i = 0; i < autoWarpModes.Length; i++) autoWarpModes[i].IsChecked = (int)AutoWarpPolicy.Mode == i; }
         public TextBlock CacheText => cacheText;
         public Button ClearCacheButton => clearCache;
         public ComboBox StreamThresholdBox => streamThreshold;
@@ -198,7 +224,7 @@ namespace ReBuzz.Studio.Shell.Preferences
                 cacheLimit.ItemsSource = CacheLimitsGb.Select(g => $"{g} GB").ToList();
                 cacheLimit.SelectedIndex = Math.Max(0, Array.IndexOf(CacheLimitsGb, (int)(StreamingPolicy.CacheLimitBytes >> 30)));
                 ShowCache();
-                autoWarp.IsChecked = AutoWarpPolicy.Enabled;
+                ShowAutoWarpMode();
 
                 threads.ItemsSource = Enumerable.Range(1, 8).Select(n => n.ToString()).ToList();
                 threads.SelectedIndex = Math.Clamp(registry.Read("AudioThreads", DefaultThreads, "Settings"), 1, 8) - 1;

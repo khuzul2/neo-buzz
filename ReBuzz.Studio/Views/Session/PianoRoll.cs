@@ -1,6 +1,6 @@
 // Fork (docs/specs/studio-mvp.md S5): the Session View's piano roll, ported from the WPF view's
 // PianoRoll.cs (session-view.md 0.7.1): a clip's notes, the note-ons of its engine MIDI column,
-// drawn and edited Live's way. Until the pattern editor comes (S6), this is where the studio
+// drawn and edited Live's way. Until the clip editor comes (S6), this is where the studio
 // writes notes. Double-click adds or deletes a note; drag moves, drag a note's end resizes it,
 // Alt+drag changes velocity, drag on empty space selects. Arrows move the selection (Shift: an
 // octave), Q quantizes, Del deletes, Ctrl+A selects all (Command on macOS). Every edit is one undo
@@ -30,6 +30,7 @@ namespace ReBuzz.Studio.Views.Session
 
     internal sealed class PianoRoll : Control
     {
+        /// <summary>The key column's width: a machine with named keys widens it (<see cref="KeyColumn"/>).</summary>
         public const double KeysWidth = 46;
         const double EdgeGrab = 6;
         const double DragDistance = 4;
@@ -50,17 +51,19 @@ namespace ReBuzz.Studio.Views.Session
         Rect? box;
         int lastVelocity = 100;
         int lastDuration;
+        int lastSample;
+        bool chipDown;
 
         static readonly Cursor SizeWE = new Cursor(StandardCursorType.SizeWestEast);
         static readonly Cursor SizeAll = new Cursor(StandardCursorType.SizeAll);
 
         /// <summary>A session clip's piano roll: its notes on the session's undo history.</summary>
-        public PianoRoll(ReBuzzCore buzz, SessionLayout layout, ISequence track, IPattern clip)
+        public PianoRoll(ReBuzzCore buzz, SessionLayout layout, ISequence track, IClip clip)
             : this(buzz, new SessionClipNotes(layout, clip), track)
         {
         }
 
-        /// <summary>A piano roll on any note source; the play position shows while <paramref name="track"/> plays the pattern in the session.</summary>
+        /// <summary>A piano roll on any note source; the play position shows while <paramref name="track"/> plays the clip in the session.</summary>
         public PianoRoll(ReBuzzCore buzz, INoteSource source, ISequence track)
         {
             this.buzz = buzz;
@@ -70,16 +73,103 @@ namespace ReBuzz.Studio.Views.Session
             Focusable = true;
             FocusAdorner = null;
             ClipToBounds = true;
+            map = NoteMaps.For(Machine);
+            UpdateKeyColumn();
             Reload();
         }
 
         public ISequence Track { get; }
 
+        // ---- TM1: a machine that plays a sample per note (Neo Sampler's Tracker mode): a chip on each note, a picker, the Sample lane, colour by sample
+
+        NoteSampleContext samples;
+
+        /// <summary>The samples the notes can name, when the machine plays a sample per note (the host sets it); null: notes are as they always were.</summary>
+        internal NoteSampleContext Samples
+        {
+            get => samples;
+            set
+            {
+                samples = value;
+                InvalidateVisual();
+            }
+        }
+
+        /// <summary>Whether the notes carry a sample (chips, the picker and the Sample lane are on).</summary>
+        internal bool PerNoteSamples => samples != null;
+
+        /// <summary>Raised when a chip is clicked or S is pressed: the picker should open for the selection, near this rectangle (in the control's coordinates).</summary>
+        internal event Action<Control, Rect> PickerRequested;
+
+        /// <summary>Opens the picker for the selected notes (S).</summary>
+        internal bool RequestPicker()
+        {
+            if (samples == null || selected.Count == 0) return false;
+            int first = selected.Min();
+            var anchor = ChipRect(notes[first]) ?? RectOf(notes[first]);
+            PickerRequested?.Invoke(this, anchor);
+            return true;
+        }
+
+        /// <summary>Opens the picker for one note (a click on its chip in the Sample lane): the note is selected.</summary>
+        internal void RequestPickerFor(int index, Control from, Rect anchor)
+        {
+            if (samples == null || index < 0 || index >= notes.Count) return;
+            if (!selected.Contains(index)) SelectOnly(new[] { index });
+            PickerRequested?.Invoke(from, anchor);
+        }
+
+        /// <summary>Gives the selected notes a sample (0: none, the machine's own zones play them): one undo step.</summary>
+        internal void SetSample(int number)
+        {
+            var from = SelectedNotes();
+            if (samples == null || from.Count == 0) return;
+            if (number > 0) lastSample = number;
+            var to = from.Select(n => n.Sample == number ? n : n with { Sample = number, Offset = number == 0 ? 0 : n.Offset, Tune = number == 0 ? 0 : n.Tune }).ToList();
+            if (!from.SequenceEqual(to)) Commit(from, to);
+        }
+
+        /// <summary>Steps each selected note's own sample by <paramref name="delta"/> in the machine's list (one undo step).</summary>
+        internal void StepSelected(int delta) => StepNotes(SelectedNotes(), delta);
+
+        /// <summary>Steps one note's sample (Alt+wheel), or the selection's when the note is in it.</summary>
+        internal void StepSample(int index, int delta)
+        {
+            if (index < 0 || index >= notes.Count) return;
+            StepNotes(selected.Contains(index) ? SelectedNotes() : new List<ClipNote> { notes[index] }, delta);
+        }
+
+        void StepNotes(List<ClipNote> from, int delta)
+        {
+            if (samples == null || from.Count == 0) return;
+            var to = from.Select(n => { int next = samples.Step(n.Sample, delta); return next == n.Sample ? n : n with { Sample = next }; }).ToList();
+            if (to.Count > 0) lastSample = to[0].Sample > 0 ? to[0].Sample : lastSample;
+            if (!from.SequenceEqual(to)) Commit(from, to);
+        }
+
+        /// <summary>The note's chip, or null when the note is too small for one (it keeps its colour).</summary>
+        internal Rect? ChipRect(ClipNote n)
+        {
+            if (samples == null) return null;
+            var r = RectOf(n);
+            double h = Math.Min(20, r.Height - 6);
+            if (h < 10) return null;
+            double w = Math.Max(22, SampleColours.Label(n.Sample).Length * (h * 0.6) + 8);
+            if (r.Width < w + 6) return null;
+            return new Rect(r.X + 4, r.Y + (r.Height - h) / 2, w, h);
+        }
+
+        /// <summary>What the tooltip over a note says: its sample's number and name, and how to change it.</summary>
+        internal string NoteTip(ClipNote n) =>
+            samples == null ? null
+            : n.Sample > 0 ? $"{SampleColours.Label(n.Sample)}  {samples.NameOf(n.Sample)}\nAlt+wheel: next sample · S: menu"
+            : "Key map: the sampler's zones play this note by its pitch\nAlt+wheel: first sample · S: menu";
+
         /// <summary>Where the notes come from and go to (daw-modes.md S4).</summary>
         internal INoteSource Source { get; }
 
         /// <summary>The clip, as it stands now: the session's undo may have made it again (0.7.1 hardening).</summary>
-        public IPattern Pattern => Source.Pattern;
+        public IClip Clip => Source.Clip;
 
         /// <summary>Whether the clip is in the song (not deleted, or brought back by an undo).</summary>
         public bool IsLive => Source.IsLive;
@@ -87,7 +177,7 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>Whether the clip can't be edited now though it is in the song: it records (edits wait until it stops).</summary>
         public bool IsRecording => Source.IsLive && Source.WhyNotEditable != null;
 
-        /// <summary>Snap grid in pattern time (1/240 tick); 1 for none.</summary>
+        /// <summary>Snap grid in clip time (1/240 tick); 1 for none.</summary>
         public int Grid { get; set; } = ClipNotes.TimeBase;
 
         /// <summary>Horizontal zoom: pixels per tick.</summary>
@@ -125,7 +215,7 @@ namespace ReBuzz.Studio.Views.Session
 
         /// <summary>
         /// Fork (ux-overhaul.md P3b2): the bar's length in ticks when the host knows the song's (the docked roll takes the
-        /// bar of the song's list where its pattern lies); 0: the Session View's beats a bar.
+        /// bar of the song's list where its clip lies); 0: the Session View's beats a bar.
         /// </summary>
         public int BarTicks { get; set; }
 
@@ -135,7 +225,7 @@ namespace ReBuzz.Studio.Views.Session
 
         // ------------------------------------------------------------------ geometry
 
-        internal double X(int time) => KeysWidth + time / (double)ClipNotes.TimeBase * TickWidth;
+        internal double X(int time) => KeyColumn + time / (double)ClipNotes.TimeBase * TickWidth;
 
         // Fork (daw-modes.md AR2): a fold keeps some pitches only (rows, highest first); without one every pitch has a row.
         int[] rows;
@@ -162,7 +252,7 @@ namespace ReBuzz.Studio.Views.Session
 
         internal double Y(int note) => RowOf(note) * RowHeight;
 
-        internal int TimeAt(double x) => (int)Math.Round(Math.Max(0, x - KeysWidth) / TickWidth * ClipNotes.TimeBase);
+        internal int TimeAt(double x) => (int)Math.Round(Math.Max(0, x - KeyColumn) / TickWidth * ClipNotes.TimeBase);
 
         int NoteAt(double y) => NoteOfRow(Math.Max(0, (int)Math.Floor(y / RowHeight)));
 
@@ -176,10 +266,13 @@ namespace ReBuzz.Studio.Views.Session
             new Size(X(Length) + 40, RowCount * RowHeight);
 
         /// <summary>Scrolls a viewer to the notes (or middle C).</summary>
-        public double FocusOffset()
+        public double FocusOffset() => FocusOffset(320);
+
+        /// <summary>The scroll offset that puts the notes' mean pitch in the middle of a viewport of this height (UX19: a short panel still shows its notes).</summary>
+        public double FocusOffset(double viewportHeight)
         {
             int note = notes.Count > 0 ? (int)notes.Average(n => n.Note) : 60;
-            return Math.Max(0, Y(note) - 160);
+            return Math.Max(0, Y(note) - viewportHeight / 2);
         }
 
         // ------------------------------------------------------------------ Fork (daw-modes.md AR2): scale, fold, ghosts, step input
@@ -215,15 +308,122 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>New notes and moved ones land on the scale's pitches.</summary>
         public bool SnapToScale { get; set; }
 
+        // ------------------------------------------------------------------ Fork (daw-modes.md §8.9, NM1): the machine's note map
+
+        NoteMap map = NoteMap.None;
+        double keyColumn = KeysWidth;
+        readonly DispatcherTimer mapTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
+
+        /// <summary>The machine the roll plays: the track's, else its clip's.</summary>
+        internal IMachine Machine => Track?.Machine ?? Source.Clip?.Machine;
+
+        /// <summary>The machine's keys: which make a sound and their names (<see cref="NoteMap.None"/> when it reports none).</summary>
+        internal NoteMap Map => map;
+
+        /// <summary>The key column's width: <see cref="KeysWidth"/>, or wider when the machine names its keys (the ruler and the lanes under the roll follow it).</summary>
+        public double KeyColumn => keyColumn;
+
+        /// <summary>Raised after the machine's note map changed and the rows were made again (the host updates its Fold choice).</summary>
+        internal event Action MapChanged;
+
+        /// <summary>
+        /// Takes the machine's note map as it is now (it checks the provider's version first): when it changed the key column and the rows
+        /// follow, with no reopening. The roll does this itself a few times a second while it is on screen; tests call it.
+        /// </summary>
+        internal bool SyncMap()
+        {
+            var fresh = NoteMaps.For(Machine);
+            if (ReferenceEquals(fresh, map)) return false;
+            map = fresh;
+            UpdateKeyColumn();
+            RefreshRows();
+            InvalidateMeasure();
+            InvalidateVisual();
+            MapChanged?.Invoke();
+            return true;
+        }
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            NoteMaps.Changed += OnNoteMapsChanged;
+            mapTimer.Tick += OnMapTick;
+            mapTimer.Start();
+            SyncMap();
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            NoteMaps.Changed -= OnNoteMapsChanged;
+            mapTimer.Stop();
+            mapTimer.Tick -= OnMapTick;
+            base.OnDetachedFromVisualTree(e);
+        }
+
+        void OnNoteMapsChanged(IMachine machine)
+        {
+            if (ReferenceEquals(machine, Machine)) SyncMap();
+        }
+
+        void OnMapTick(object sender, EventArgs e)
+        {
+            // Neo machines' maps follow their parameters and the song's waves, which raise no event: ask a few times a second.
+            NoteMaps.Poll(Machine);
+            SyncMap();
+        }
+
+        // The widest a name column grows, and what a note name next to a name takes.
+        const double MaxKeyColumn = 132, NoteNameWidth = 26;
+
+        void UpdateKeyColumn()
+        {
+            double want = KeysWidth;
+            if (map.HasNames)
+            {
+                double widest = 0;
+                foreach (int k in map.PlayableKeys)
+                    if (map.NameOf(k) is string name) widest = Math.Max(widest, KeyText(name, Brushes.Black).Width);
+                want = Math.Min(MaxKeyColumn, Math.Max(KeysWidth, widest + 10 + NoteNameWidth));
+            }
+            keyColumn = Math.Ceiling(want);
+        }
+
+        FormattedText KeyText(string text, IBrush brush) =>
+            new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, Math.Min(10, RowHeight - 1), brush);
+
+        // A key's tooltip: its name, its note and its group ("Kick · C2 · Drums"), while the pointer is over the key column.
+        string keyTip;
+
+        void UpdateKeyTip(Point p)
+        {
+            string tip = p.X >= KeysLeft && p.X < KeysLeft + KeyColumn && !map.IsEmpty ? KeyTip(NoteAt(p.Y)) : null;
+            if (tip == null && samples != null && p.X >= KeysLeft + KeyColumn && ClipNotes.HitTest(notes, TimeAt(p.X), NoteAt(p.Y)) is int under and >= 0)
+                tip = NoteTip(notes[under]);
+            if (tip == keyTip) return;
+            keyTip = tip;
+            ToolTip.SetTip(this, tip);
+        }
+
+        /// <summary>What the tooltip over a key says (tests).</summary>
+        internal string KeyTip(int note)
+        {
+            var parts = new List<string>();
+            if (map.NameOf(note) is string name) parts.Add(name);
+            parts.Add(ClipNotes.Name(note));
+            if (map.GroupOf(note) is string group && group != map.NameOf(note)) parts.Add(group);
+            if (!map.IsEmpty && !map.IsPlayable(note)) parts.Add("no sound");
+            return string.Join(" · ", parts);
+        }
+
         void RefreshRows()
         {
-            rows = NoteScale.Rows(fold, notes.Select(n => n.Note), scale);
+            rows = NoteScale.Rows(fold, notes.Select(n => n.Note), scale, map);
             InvalidateMeasure();
         }
 
         List<ClipNote> ghosts = new List<ClipNote>();
 
-        /// <summary>Other clips' notes in this pattern's time, drawn faintly behind the notes (the host sets them).</summary>
+        /// <summary>Other clips' notes in this clip's time, drawn faintly behind the notes (the host sets them).</summary>
         internal IReadOnlyList<ClipNote> Ghosts
         {
             get => ghosts;
@@ -252,7 +452,7 @@ namespace ReBuzz.Studio.Views.Session
         int stepChordTime = -1;
         readonly Dictionary<PhysicalKey, int> stepKeys = new Dictionary<PhysicalKey, int>();
 
-        /// <summary>Where the next step-input note goes (pattern time).</summary>
+        /// <summary>Where the next step-input note goes (clip time).</summary>
         public int StepTime
         {
             get => stepTime;
@@ -355,6 +555,7 @@ namespace ReBuzz.Studio.Views.Session
         {
             if (SnapToScale && scale != null) note = scale.Snap(note);
             var n = ClipNotes.Draw(time, note, lastVelocity, grid ?? Grid, Length, lastDuration);
+            if (samples != null) n = n with { Sample = lastSample > 0 ? lastSample : samples.Default };     // a new note plays the sample used last
             Commit(Array.Empty<ClipNote>(), new[] { n });
         }
 
@@ -369,7 +570,7 @@ namespace ReBuzz.Studio.Views.Session
             if (copies.Count > 0) Commit(Array.Empty<ClipNote>(), copies);
         }
 
-        // ---- Fork (P3b2): the clipboard of notes. One per app, so a copy can be pasted in another pattern; the notes keep their pitch
+        // ---- Fork (P3b2): the clipboard of notes. One per app, so a copy can be pasted in another clip; the notes keep their pitch
         // and their distances in time (the first one at the paste time).
 
         static List<ClipNote> clipboard = new List<ClipNote>();
@@ -382,10 +583,10 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>Where the keyboard's paste goes when the pointer is elsewhere: the last click on the roll or its ruler.</summary>
         public int InsertTime { get; set; }
 
-        /// <summary>Where the pointer is over the grid (pattern time), or -1.</summary>
+        /// <summary>Where the pointer is over the grid (clip time), or -1.</summary>
         int hoverTime = -1;
 
-        /// <summary>The pattern time the roll plays now (the host sets it), or -1: pasting goes there while it plays.</summary>
+        /// <summary>The clip time the roll plays now (the host sets it), or -1: pasting goes there while it plays.</summary>
         public int PlayheadTime { get; set; } = -1;
 
         /// <summary>Copies the selected notes to the clipboard; false when none is selected.</summary>
@@ -407,7 +608,7 @@ namespace ReBuzz.Studio.Views.Session
         }
 
         /// <summary>
-        /// Where a paste lands: under the pointer when it is over the grid, else at the playhead while the pattern plays, else at the
+        /// Where a paste lands: under the pointer when it is over the grid, else at the playhead while the clip plays, else at the
         /// last click; on the grid.
         /// </summary>
         internal int PasteTime()
@@ -484,6 +685,23 @@ namespace ReBuzz.Studio.Views.Session
             if (from.Count > 0) Commit(from, ClipNotes.Move(from, deltaTime, deltaNote, 1, Length));
         }
 
+        /// <summary>Whether this roll's notes can carry the Slide flag (the MIDI column's can; a sample-note column has no such flag).</summary>
+        internal bool CanSlide => ReBuzz.Core.Notes.SongNotes.IsMidi(Source);
+
+        /// <summary>
+        /// FU2b: sets the Slide flag on the selected notes, or clears it when all of them have it. A slide note glides into its pitch from the
+        /// note before it (Neo Poly, at its Slide time; other machines play it as a plain note). One undo step; false when nothing was selected.
+        /// </summary>
+        internal bool ToggleSlide()
+        {
+            var from = SelectedNotes();
+            if (!CanSlide || from.Count == 0) return false;
+            bool on = from.Any(n => !n.Slide);
+            var to = from.Select(n => n with { Slide = on }).ToList();
+            Commit(from, to);
+            return true;
+        }
+
         internal void ChangeVelocity(int delta)
         {
             var from = SelectedNotes();
@@ -520,6 +738,9 @@ namespace ReBuzz.Studio.Views.Session
         static readonly IPen BoxPen = SessionPalette.PairPen("#F0C24B", "#8F6200", 1, DashStyle.Dash);
         static readonly IPen PlayheadPen = SessionPalette.PairPen("#6FD98A", "#008A20", 1.5);
         static readonly IBrush ScaleRow = SessionPalette.Pair("#2A2A3A", "#E4E6F6");
+        // NM1: keys the machine's note map says make no sound are dimmed (their rows too); a key's colour hint is a stripe at its edge.
+        static readonly IBrush UnplayableRow = SessionPalette.Pair("#40000000", "#14000000");
+        static readonly IBrush UnplayableKey = SessionPalette.Pair("#99141417", "#99E8E8EE");
         static readonly IBrush ScaleRoot = SessionPalette.Pair("#35355A", "#D2D6F2");
         static readonly IBrush GhostFill = SessionPalette.Pair("#55E0457B", "#55C2185B");
         static readonly IPen GhostEdge = SessionPalette.PairPen("#80E0457B", "#80C2185B", 1);
@@ -538,7 +759,7 @@ namespace ReBuzz.Studio.Views.Session
             dc.FillRectangle(Back, new Rect(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top)));
             int rowFirst = Math.Clamp((int)Math.Floor(top / RowHeight), 0, RowCount - 1);
             int rowLast = Math.Clamp((int)Math.Floor((bottom - 0.01) / RowHeight), 0, RowCount - 1);
-            double gridLeft = Math.Max(left, KeysWidth);
+            double gridLeft = Math.Max(left, KeyColumn);
 
             // Rows: black-key rows darker, a line under each C; the scale's pitches lighter, its root marked.
             for (int row = rowFirst; row <= rowLast; row++)
@@ -549,6 +770,8 @@ namespace ReBuzz.Studio.Views.Session
                     dc.FillRectangle(BlackKeyRow, new Rect(gridLeft, y, Math.Max(0, right - gridLeft), RowHeight));
                 if (scale != null && scale.Contains(note))
                     dc.FillRectangle(scale.IsRoot(note) ? ScaleRoot : ScaleRow, new Rect(gridLeft, y, Math.Max(0, right - gridLeft), RowHeight));
+                if (!map.IsEmpty && !map.IsPlayable(note))
+                    dc.FillRectangle(UnplayableRow, new Rect(gridLeft, y, Math.Max(0, right - gridLeft), RowHeight));
                 if (note % 12 == 0 || rows != null)
                     dc.DrawLine(RowLine, new Point(gridLeft, y + RowHeight), new Point(right, y + RowHeight));
             }
@@ -560,8 +783,8 @@ namespace ReBuzz.Studio.Views.Session
 
             // Time lines: ticks when they are wide enough, beats, bars; those in view.
             int tickTime = ClipNotes.TimeBase;
-            int firstTick = Math.Max(0, (int)Math.Floor((gridLeft - KeysWidth) / TickWidth));
-            int lastTick = Math.Min(Length / tickTime, (int)Math.Ceiling((right - KeysWidth) / TickWidth));
+            int firstTick = Math.Max(0, (int)Math.Floor((gridLeft - KeyColumn) / TickWidth));
+            int lastTick = Math.Min(Length / tickTime, (int)Math.Ceiling((right - KeyColumn) / TickWidth));
             for (int k = firstTick; k <= lastTick; k++)
             {
                 int t = k * tickTime;
@@ -602,7 +825,7 @@ namespace ReBuzz.Studio.Views.Session
             }
 
             // The play position, while the clip plays on its track.
-            if (Track != null && Pattern != null && session.GetState(Track, Pattern) is ClipState.Playing or ClipState.Stopping)
+            if (Track != null && Clip != null && session.GetState(Track, Clip) is ClipState.Playing or ClipState.Stopping)
             {
                 int position = session.GetClipPosition(Track);
                 if (position >= 0)
@@ -612,20 +835,57 @@ namespace ReBuzz.Studio.Views.Session
                 }
             }
 
-            // Keys, at the viewer's left edge.
+            // Keys, at the viewer's left edge. A machine that names its keys: the name (and the note beside it when there is room); keys
+            // that make no sound are dimmed, and a colour hint is a stripe at the key's left edge.
             double keysX = KeysLeft;
+            bool mapped = !map.IsEmpty;
             for (int row = rowFirst; row <= rowLast; row++)
             {
                 int note = NoteOfRow(row);
                 double y = row * RowHeight;
                 bool black = IsBlack(note);
-                dc.DrawRectangle(black ? BlackKey : WhiteKey, NoteEdge, new Rect(keysX, y, KeysWidth, RowHeight));
-                if (note % 12 == 0 || note == keyNote || rows != null)
+                var keyRect = new Rect(keysX, y, KeyColumn, RowHeight);
+                dc.DrawRectangle(black ? BlackKey : WhiteKey, NoteEdge, keyRect);
+                var brush = black ? WhiteKey : BlackKey;
+                string name = mapped ? map.NameOf(note) : null;
+                if (mapped && map.ColorOf(note) is uint argb and not 0)
+                    dc.FillRectangle(StripeBrush(argb), new Rect(keysX + 1, y + 1, 3, Math.Max(0, RowHeight - 2)));
+                if (name != null)
                 {
-                    var text = new FormattedText(ClipNotes.Name(note), CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                        Typeface.Default, Math.Min(10, RowHeight - 1), black ? WhiteKey : BlackKey);
+                    double textLeft = keysX + (map.ColorOf(note) != 0 ? 7 : 3);
+                    var label = KeyText(name, brush);
+                    var pitch = KeyText(ClipNotes.Name(note), brush);
+                    bool both = label.Width + NoteNameWidth + 6 <= KeyColumn - (textLeft - keysX);
+                    if (!both && label.Width > KeyColumn - (textLeft - keysX) - 2)
+                    {
+                        label.MaxTextWidth = Math.Max(10, KeyColumn - (textLeft - keysX) - 2);
+                        label.MaxLineCount = 1;
+                        label.Trimming = TextTrimming.CharacterEllipsis;
+                    }
+                    dc.DrawText(label, new Point(textLeft, y + (RowHeight - label.Height) / 2));
+                    if (both)
+                    {
+                        dc.DrawText(pitch, new Point(keysX + KeyColumn - pitch.Width - 3, y + (RowHeight - pitch.Height) / 2));
+                    }
+                }
+                else if (note % 12 == 0 || note == keyNote || rows != null)
+                {
+                    var text = KeyText(ClipNotes.Name(note), brush);
                     dc.DrawText(text, new Point(keysX + 3, y + (RowHeight - text.Height) / 2));
                 }
+                if (mapped && !map.IsPlayable(note)) dc.FillRectangle(UnplayableKey, keyRect);
+            }
+        }
+
+        static readonly Dictionary<uint, IBrush> stripes = new Dictionary<uint, IBrush>();
+
+        static IBrush StripeBrush(uint argb)
+        {
+            lock (stripes)
+            {
+                if (!stripes.TryGetValue(argb, out var b))
+                    stripes[argb] = b = new ImmutableSolidColorBrush(Color.FromUInt32(argb));
+                return b;
             }
         }
 
@@ -638,13 +898,48 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>How many notes the last redraw would draw in the current view (tests: only the visible region is drawn).</summary>
         internal int NotesInView() => notes.Count(n => InView(n, Visible));
 
+        static readonly IPen SelectedRing = new Pen(Brushes.White, 2);
+        static readonly IBrush SelectedGlow = new ImmutableSolidColorBrush(Color.FromArgb(0x8C, 0x5B, 0x8D, 0xEF));
+        static readonly IBrush KeyMapInk = new ImmutableSolidColorBrush(Color.Parse("#8B929C"));
+
         void DrawNote(DrawingContext dc, ClipNote n, bool isSelected)
         {
             var r = RectOf(n);
-            var fill = isSelected ? NoteSelected : NoteFill;
-            using (dc.PushOpacity(0.45 + 0.55 * n.Velocity / 127.0))
-                dc.DrawRectangle(fill, NoteEdge, r);
+            // TM1: a note that names a sample takes its colour when the toolbar says so; a selected one keeps it, ringed.
+            bool coloured = samples != null && samples.ColourBySample && n.Sample > 0;
+            var fill = coloured ? SampleColours.BrushOf(n.Sample) : isSelected ? NoteSelected : NoteFill;
+            if (coloured && isSelected)
+            {
+                dc.DrawRectangle(SelectedGlow, null, r.Inflate(3), 6, 6);
+            }
+            using (dc.PushOpacity(coloured ? 0.55 + 0.45 * n.Velocity / 127.0 : 0.45 + 0.55 * n.Velocity / 127.0))
+                dc.DrawRectangle(fill, coloured ? null : NoteEdge, r, coloured ? 5 : 0, coloured ? 5 : 0);
+            if (coloured && isSelected) dc.DrawRectangle(null, SelectedRing, r.Inflate(1), 5, 5);
+            if (n.Slide)
+            {
+                // FU2b: the Slide flag: a rising wedge at the note's start (a glide into it), dark under light so it reads on any note colour.
+                double w = Math.Min(10, Math.Max(4, r.Width * 0.5));
+                var a = new Point(r.X + 1, r.Bottom - 1.5);
+                var b = new Point(r.X + w, r.Y + 1.5);
+                dc.DrawLine(new Pen(SlideHalo, 4, lineCap: PenLineCap.Round), a, b);
+                dc.DrawLine(new Pen(NoteTextInk, 2, lineCap: PenLineCap.Round), a, b);
+            }
+            if (samples == null || ChipRect(n) is not Rect chip) return;
+            dc.DrawRectangle(SampleColours.ChipBack, null, chip, 4, 4);
+            var label = SampleColours.Text(SampleColours.Label(n.Sample), Math.Min(11, chip.Height - 5), n.Sample > 0 ? SampleColours.BrushOf(n.Sample) : KeyMapInk);
+            dc.DrawText(label, new Point(chip.X + (chip.Width - label.Width) / 2, chip.Y + (chip.Height - label.Height) / 2));
+            if (n.Sample > 0 && r.Width - (chip.Right - r.X) > 60)
+            {
+                var name = SampleColours.Text(samples.ShortName(n.Sample), Math.Min(11, chip.Height - 5), coloured ? SampleColours.Ink : NoteTextInk);
+                name.MaxTextWidth = Math.Max(10, r.Right - chip.Right - 10);
+                name.MaxLineCount = 1;
+                name.Trimming = TextTrimming.CharacterEllipsis;
+                dc.DrawText(name, new Point(chip.Right + 6, chip.Y + (chip.Height - name.Height) / 2));
+            }
         }
+
+        static readonly IBrush NoteTextInk = Brushes.White;
+        static readonly IBrush SlideHalo = new SolidColorBrush(Color.FromArgb(190, 0, 0, 0));
 
         // ------------------------------------------------------------------ pointer
 
@@ -658,12 +953,12 @@ namespace ReBuzz.Studio.Views.Session
             var p = e.GetPosition(this);
             down = p;
             downTime = TimeAt(p.X);
-            if (p.X >= KeysLeft + KeysWidth) InsertTime = Math.Min(downTime, Math.Max(0, Length - 1));
+            if (p.X >= KeysLeft + KeyColumn) InsertTime = Math.Min(downTime, Math.Max(0, Length - 1));
             downNote = NoteAt(p.Y);
             var mods = e.KeyModifiers;
             bool additive = Additive(mods);
 
-            if (p.X < KeysLeft + KeysWidth && p.X >= KeysLeft)
+            if (p.X < KeysLeft + KeyColumn && p.X >= KeysLeft)
             {
                 keyNote = downNote;
                 Source.Preview(keyNote, lastVelocity, true);
@@ -704,6 +999,8 @@ namespace ReBuzz.Studio.Views.Session
                     selected.Add(hit);
                 }
                 var r = RectOf(notes[hit]);
+                chipDown = !additive && samples != null && ChipRect(notes[hit]) is Rect chip && chip.Contains(p);
+                if (notes[hit].Sample > 0) lastSample = notes[hit].Sample;
                 drag = mods.HasFlag(KeyModifiers.Alt) && !AltBypassesGrid ? Drag.Velocity
                      : p.X >= r.Right - EdgeGrab ? Drag.Resize
                      : Drag.Move;
@@ -733,10 +1030,11 @@ namespace ReBuzz.Studio.Views.Session
             base.OnPointerMoved(e);
             var p = e.GetPosition(this);
             var mods = e.KeyModifiers;
-            hoverTime = p.X >= KeysLeft + KeysWidth ? TimeAt(p.X) : -1;
+            hoverTime = p.X >= KeysLeft + KeyColumn ? TimeAt(p.X) : -1;
             if (drag == Drag.None)
             {
-                int hit = p.X >= KeysLeft + KeysWidth ? ClipNotes.HitTest(notes, TimeAt(p.X), NoteAt(p.Y)) : -1;
+                int hit = p.X >= KeysLeft + KeyColumn ? ClipNotes.HitTest(notes, TimeAt(p.X), NoteAt(p.Y)) : -1;
+                UpdateKeyTip(p);
                 Cursor = hit >= 0 && p.X >= RectOf(notes[hit]).Right - EdgeGrab ? SizeWE : hit >= 0 ? SizeAll : null;
                 return;
             }
@@ -809,6 +1107,8 @@ namespace ReBuzz.Studio.Views.Session
         {
             if (drag == Drag.None) return;
             var mode = drag;
+            bool clicked = !dragging && chipDown && commit && mode == Drag.Move;
+            chipDown = false;
             drag = Drag.None;
             dragging = false;
             if (keyNote >= 0 && (mode == Drag.Key || mode == Drag.Move))
@@ -819,6 +1119,14 @@ namespace ReBuzz.Studio.Views.Session
             dragFrom = null;
             dragTo = null;
             box = null;
+            if (clicked)
+            {
+                // A click on a chip (no drag): the picker, for the selection.
+                InvalidateVisual();
+                Changed?.Invoke();
+                RequestPicker();
+                return;
+            }
             if (commit && from != null && to != null && !from.SequenceEqual(to))
             {
                 if (mode == Drag.Velocity && to.Count > 0) lastVelocity = to[0].Velocity;
@@ -852,6 +1160,20 @@ namespace ReBuzz.Studio.Views.Session
             }
             if (HandleKey(e.Key, SessionView.Normalize(e.KeyModifiers)))
                 e.Handled = true;
+        }
+
+        protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+        {
+            base.OnPointerWheelChanged(e);
+            // TM1: Alt+wheel on a note steps its sample to the next (wheel up) or the previous.
+            if (samples == null || !e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
+            var p = e.GetPosition(this);
+            if (p.X < KeysLeft + KeyColumn) return;
+            int hit = ClipNotes.HitTest(notes, TimeAt(p.X), NoteAt(p.Y));
+            double d = e.Delta.Y != 0 ? e.Delta.Y : e.Delta.X;
+            if (hit < 0 || d == 0) return;
+            StepSample(hit, d > 0 ? 1 : -1);
+            e.Handled = true;
         }
 
         protected override void OnKeyUp(KeyEventArgs e)
@@ -919,6 +1241,13 @@ namespace ReBuzz.Studio.Views.Session
                 case Key.Q:
                     Quantize();
                     break;
+                case Key.L when mods == KeyModifiers.None && CanSlide:
+                    // FU2b: the Slide flag of the selected notes.
+                    ToggleSlide();
+                    break;
+                case Key.S when mods == KeyModifiers.None && samples != null:
+                    // TM1: the sample picker for the selected notes.
+                    return RequestPicker();
                 case Key.X when mods == KeyModifiers.Control:
                     CutSelected();
                     break;
@@ -952,10 +1281,11 @@ namespace ReBuzz.Studio.Views.Session
     /// <summary>A window with a clip's piano roll and its tools (0.7.1). One per clip.</summary>
     internal sealed class PianoRollWindow : Window
     {
-        static readonly Dictionary<IPattern, PianoRollWindow> open = new Dictionary<IPattern, PianoRollWindow>();
+        static readonly Dictionary<IClip, PianoRollWindow> open = new Dictionary<IClip, PianoRollWindow>();
 
         readonly PianoRoll roll;
         readonly TextBlock summary;
+        readonly Detail.RollToolbar toolbar;
         readonly ScrollViewer scroll;
         readonly ComboBox gridBox;
         readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(80) };
@@ -963,10 +1293,10 @@ namespace ReBuzz.Studio.Views.Session
         (int Count, long Sum) seen;
 
         /// <summary>Shows the clip's piano roll (bringing an open one to the front).</summary>
-        public static PianoRollWindow Show(Window owner, ReBuzzCore buzz, SessionLayout layout, ISequence track, IPattern clip)
+        public static PianoRollWindow Show(Window owner, ReBuzzCore buzz, SessionLayout layout, ISequence track, IClip clip)
         {
             if (clip == null) return null;
-            var existing = open.Values.FirstOrDefault(w => ReferenceEquals(w.roll.Pattern, layout.Current(clip)));
+            var existing = open.Values.FirstOrDefault(w => ReferenceEquals(w.roll.Clip, layout.Current(clip)));
             if (existing != null)
             {
                 existing.Activate();
@@ -985,7 +1315,7 @@ namespace ReBuzz.Studio.Views.Session
 
         internal static IEnumerable<PianoRollWindow> OpenWindows => open.Values.ToList();
 
-        internal PianoRollWindow(ReBuzzCore buzz, SessionLayout layout, ISequence track, IPattern clip)
+        internal PianoRollWindow(ReBuzzCore buzz, SessionLayout layout, ISequence track, IClip clip)
         {
             this.layout = layout;
             Title = $"Notes — {clip.Machine?.Name} · {clip.Name}";
@@ -1022,33 +1352,37 @@ namespace ReBuzz.Studio.Views.Session
             {
                 ("Grid: beat", beat), ("Grid: 1/8", beat / 2), ("Grid: 1/16", beat / 4), ("Grid: 1/32", beat / 8), ("Grid: tick", ClipNotes.TimeBase), ("Grid: off", 1)
             };
-            gridBox = new ComboBox { Width = 120, Margin = new Thickness(0, 0, 8, 0), FontSize = 12 };
+            gridBox = new ComboBox { FontSize = 12 };
             foreach (var g in grids) gridBox.Items.Add(g.Label);
+            Detail.RollToolbar.FitWidth(gridBox);
             gridBox.SelectedIndex = Math.Max(0, Array.FindIndex(grids, g => g.Value == ClipNotes.TimeBase));
             gridBox.SelectionChanged += (s, e) => { if (gridBox.SelectedIndex >= 0) roll.Grid = Math.Max(1, grids[gridBox.SelectedIndex].Value); roll.Focus(); };
             roll.Grid = Math.Max(1, grids[gridBox.SelectedIndex].Value);
 
-            Button Tool(string label, string tip, Action action)
+            Button Tool(string label, string tip, Action action, bool closeAfter = false)
             {
-                var b = new Button { Content = label, Margin = new Thickness(0, 0, 6, 0) };
+                var b = new Button { Content = label };
                 Avalonia.Automation.AutomationProperties.SetName(b, label == "−" ? "Zoom out" : label == "+" ? "Zoom in" : label);
                 ToolTip.SetTip(b, tip);
-                b.Click += (s, e) => { action(); roll.Focus(); };
+                b.Click += (s, e) => { action(); if (closeAfter) toolbar.CloseOverflow(); roll.Focus(); };
                 return b;
             }
 
+            // UX19: the same toolbar class as the other piano rolls (one fixed row, the rest under the overflow); this window has no ruler, so the
+            // status text takes the right end of the row.
             string mod = SessionView.ModName;
-            summary = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = SessionPalette.DimText, Margin = new Thickness(8, 0, 0, 0) };
-            var tools = new WrapPanel { Margin = new Thickness(8, 6, 8, 6) };
-            tools.Children.Add(gridBox);
-            tools.Children.Add(Tool("Quantize", "Quantize the selected notes (or all) to the grid (Q)", () => roll.Quantize()));
-            tools.Children.Add(Tool("Vel −", $"Softer ({mod}+Down)", () => roll.ChangeVelocity(-8)));
-            tools.Children.Add(Tool("Vel +", $"Louder ({mod}+Up)", () => roll.ChangeVelocity(8)));
-            tools.Children.Add(Tool("Select all", $"{mod}+A", roll.SelectAll));
-            tools.Children.Add(Tool("Delete", "Delete the selected notes (Del)", roll.DeleteSelected));
-            tools.Children.Add(Tool("−", $"Zoom out ({mod}+wheel)", () => Zoom(0.8)));
-            tools.Children.Add(Tool("+", $"Zoom in ({mod}+wheel)", () => Zoom(1.25)));
-            tools.Children.Add(summary);
+            toolbar = new Detail.RollToolbar(withStatus: true);
+            summary = toolbar.Status;
+            summary.Foreground = SessionPalette.DimText;
+            toolbar.Add(gridBox);
+            toolbar.Add(Tool("Quantize", "Quantize the selected notes (or all) to the grid (Q)", () => roll.Quantize()));
+            toolbar.AddMore(Tool("Vel −", $"Softer ({mod}+Down)", () => roll.ChangeVelocity(-8)));
+            toolbar.AddMore(Tool("Vel +", $"Louder ({mod}+Up)", () => roll.ChangeVelocity(8)));
+            toolbar.AddMore(Tool("Select all", $"{mod}+A", roll.SelectAll));
+            toolbar.AddMore(Tool("Delete", "Delete the selected notes (Del)", roll.DeleteSelected, closeAfter: true));
+            toolbar.AddMore(Tool("−", $"Zoom out ({mod}+wheel)", () => Zoom(0.8)));
+            toolbar.AddMore(Tool("+", $"Zoom in ({mod}+wheel)", () => Zoom(1.25)));
+            var tools = toolbar;
             var help = new TextBlock
             {
                 Margin = new Thickness(8, 0, 8, 6),

@@ -174,6 +174,15 @@ namespace NeoBuzz.Editor
     /// <summary>Names and pictures of the keyboard's keys.</summary>
     internal static class KeyboardFace
     {
+#if AVALONIA   // the studio only: the machine tests keep NoteText's own default naming
+        /// <summary>
+        /// The studio names the notes the Neo machines print (parameter values, editors) as Preferences name them: one naming
+        /// everywhere (UX15). Runs once, when the assembly loads; the editors redraw on NoteNames.Changed.
+        /// </summary>
+        [System.Runtime.CompilerServices.ModuleInitializer]
+        internal static void UseAppNoteNames() => NeoBuzz.Dsp.NoteText.Source = BuzzGUI.Common.NoteNames.Name;
+#endif
+
         /// <summary>
         /// A pitch's name as Preferences name notes (BuzzGUI.Common.NoteNames, docs/specs/ux-overhaul.md §3.5), as the pattern
         /// editor and the piano roll name it: MIDI 60 is "C3" by default, "C4" in scientific naming, "C-5" in Buzz's.

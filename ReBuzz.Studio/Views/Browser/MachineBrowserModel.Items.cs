@@ -1,6 +1,6 @@
 // Fork (docs/specs/browser.md, BR1): the machine browser's model grows past machines. It stays the one model (the panel on the left and the
 // popup on the canvas read it), and now also knows the other kinds a result can be: plug-ins (Neo Plug's scan, by vendor), presets, the
-// song's patterns, sample and MIDI files of the user's places (BrowserLibrary), the song's own waves; the sources the panel lists
+// song's clips, sample and MIDI files of the user's places (BrowserLibrary), the song's own waves; the sources the panel lists
 // (Collections, Categories, Places); one search over all of them; and hot-swap (a machine put in another's place).
 
 using System;
@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Xml;
 using BuzzGUI.Common.InterfaceExtensions;
+using BuzzGUI.Common.Presets;
 using BuzzGUI.Interfaces;
 using ReBuzz.Agent.Browser;
 using ReBuzz.Core;
@@ -18,9 +19,9 @@ using ReBuzz.Studio.Views.Machines;
 
 namespace ReBuzz.Studio.Views.Browser
 {
-    /// <summary>One result of any kind. <see cref="Tag"/> is the list row's tag: "gear:Name", "preset:Gear/Name", "pattern:Machine/Name", "audio:path", "midi:path", "wave:N".</summary>
+    /// <summary>One result of any kind. <see cref="Tag"/> is the list row's tag: "gear:Name", "preset:Gear/Name", "clip:Machine/Name", "audio:path", "midi:path", "wave:N".</summary>
     internal sealed record BrowserItem(BrowserKind Kind, string Id, string Name, string Group, string Detail, string Tag,
-        MachineEntry Machine = null, SampleEntry File = null, IPattern Pattern = null, string Preset = null)
+        MachineEntry Machine = null, SampleEntry File = null, IClip Clip = null, string Preset = null)
     {
         public BrowserDragData Drag => new(Kind, Id, Preset, Name);
 
@@ -135,55 +136,44 @@ namespace ReBuzz.Studio.Views.Browser
             }
         }
 
-        // ---- presets: the .prs.xml beside each machine in Gear (names read once, lazily)
+        // ---- presets: each machine's factory presets (its .prs.xml in Gear) and the user's own (the settings folder's Presets), together
 
-        Dictionary<string, List<string>> presetNames;
+        Dictionary<string, (string Dir, string Dll)> presetGears;
 
         static string GearFolder => Path.Combine(Path.GetDirectoryName(typeof(MachineExtensions).Assembly.Location) ?? "", "Gear");
 
-        /// <summary>The factory presets of each installed machine (plug-ins' presets are not in the scan, so they are not listed).</summary>
-        Dictionary<string, List<string>> PresetNames()
+        /// <summary>The installed machines that can have presets, by entry name (plug-ins' presets are not in the scan, so they are not listed). Found once.</summary>
+        Dictionary<string, (string Dir, string Dll)> PresetGears()
         {
-            if (presetNames != null) return presetNames;
-            var map = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            if (presetGears != null) return presetGears;
+            var map = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
             foreach (var e in Entries.Where(x => !x.IsPlugin))
             {
                 string dll = e.Gear.Instrument.MachineDLL?.Name;
                 if (string.IsNullOrEmpty(dll) || e.Gear.Instrument.Name.Length > 0) continue;
                 string dir = Path.Combine(GearFolder, e.Gear.Instrument.Type == InstrumentType.Generator ? "Generators" : e.Gear.Instrument.Type == InstrumentType.Effect ? "Effects" : "");
-                string file = Path.Combine(dir, dll + ".prs.xml");
-                if (!File.Exists(file)) continue;
-                var names = ReadPresetNames(file);
-                if (names.Count > 0) map[e.Name] = names;
+                map[e.Name] = (dir, dll);
             }
-            return presetNames = map;
-        }
-
-        static List<string> ReadPresetNames(string file)
-        {
-            var names = new List<string>();
-            try
-            {
-                using var r = XmlReader.Create(file, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, IgnoreComments = true });
-                while (r.Read())
-                    if (r.NodeType == XmlNodeType.Element && r.Name == "Item" && r.GetAttribute("Key") is { Length: > 0 } k && k != "<default>") names.Add(k);
-            }
-            catch (Exception e) when (e is XmlException or IOException or UnauthorizedAccessException) { }
-            return names;
+            return presetGears = map;
         }
 
         public IEnumerable<BrowserItem> PresetItems()
         {
-            foreach (var (gear, names) in PresetNames().OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
-                foreach (var n in names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
-                    yield return new BrowserItem(BrowserKind.Preset, gear, n, gear, "", "preset:" + gear + "/" + n, Preset: n, Machine: Find(gear));
+            foreach (var (gear, (dir, dll)) in PresetGears().OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                MachinePresets presets;
+                try { presets = PresetStore.For(dir, dll); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+                foreach (var n in presets.Names.Where(x => x != "<default>").OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                    yield return new BrowserItem(BrowserKind.Preset, gear, n, gear, presets.IsUser(n) ? "User" : "", "preset:" + gear + "/" + n, Preset: n, Machine: Find(gear));
+            }
         }
 
         public IEnumerable<BrowserItem> ClipItems()
         {
             foreach (var m in core.Song.Machines.Where(m => m.DLL.Info.Type != MachineType.Master))
-                foreach (var p in m.Patterns)
-                    yield return new BrowserItem(BrowserKind.Pattern, m.Name + "/" + p.Name, p.Name, m.Name, p.Length + " rows", "pattern:" + m.Name + "/" + p.Name, Pattern: p);
+                foreach (var p in m.Clips)
+                    yield return new BrowserItem(BrowserKind.Clip, m.Name + "/" + p.Name, p.Name, m.Name, p.Length + " rows", "clip:" + m.Name + "/" + p.Name, Clip: p);
         }
 
         public IEnumerable<BrowserItem> SongAudioItems()
@@ -303,7 +293,7 @@ namespace ReBuzz.Studio.Views.Browser
         IEnumerable<BrowserItem> MachineFavouriteItems() => FavouriteEntries.Select(MachineItem);
 
         /// <summary>
-        /// One search over everything: machines, plug-ins, presets, the song's patterns, sample and MIDI files and the song's waves, best first
+        /// One search over everything: machines, plug-ins, presets, the song's clips, sample and MIDI files and the song's waves, best first
         /// within each kind. <paramref name="kind"/> narrows it to one kind.
         /// </summary>
         public List<BrowserItem> SearchAll(string query, BrowserKind? kind = null, int perKind = 50)
@@ -317,7 +307,7 @@ namespace ReBuzz.Studio.Views.Browser
             var words = query.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
             bool Has(BrowserItem i) => words.All(w => (i.Name + " " + i.Group).Contains(w, StringComparison.OrdinalIgnoreCase));
             if (Want(BrowserKind.Preset)) result.AddRange(PresetItems().Where(Has).Take(perKind));
-            if (Want(BrowserKind.Pattern)) result.AddRange(ClipItems().Where(Has).Take(perKind));
+            if (Want(BrowserKind.Clip)) result.AddRange(ClipItems().Where(Has).Take(perKind));
             if (Want(BrowserKind.Audio) || Want(BrowserKind.Midi))
             {
                 result.AddRange(Library.Index.Search(query, perKind, kind switch { BrowserKind.Midi => IndexKind.Midi, BrowserKind.Audio => IndexKind.Audio, _ => null })
@@ -359,7 +349,7 @@ namespace ReBuzz.Studio.Views.Browser
             {
                 BrowserKind.Audio => "Audio goes on a track: drop it on the Arrangement or the Session.",
                 BrowserKind.Midi => "A MIDI file goes on a track: drop it on the Arrangement or the Session.",
-                _ => "A pattern goes on its machine's track: drop it on the Arrangement or the Session.",
+                _ => "A clip goes on its machine's track: drop it on the Arrangement or the Session.",
             };
             var e = Find(data.Id);
             if (e == null) return $"“{data.Id}” isn't installed.";
@@ -372,7 +362,7 @@ namespace ReBuzz.Studio.Views.Browser
         }
 
         /// <summary>
-        /// The machine replaced by the dropped item (the Machine View's "Replace with…" path: connections, position, patterns kept where they
+        /// The machine replaced by the dropped item (the Machine View's "Replace with…" path: connections, position, clips kept where they
         /// fit, one undo step). A preset of the machine's own type loads instead; a preset of another machine replaces it and loads the preset.
         /// Returns the machine now in its place, or null with <paramref name="why"/>.
         /// </summary>
@@ -418,7 +408,7 @@ namespace ReBuzz.Studio.Views.Browser
             why = null;
             if (!(data.IsGear || data.Kind == BrowserKind.Preset))
             {
-                why = "Drop audio, MIDI and patterns on the Arrangement or the Session.";
+                why = "Drop audio, MIDI and clips on the Arrangement or the Session.";
                 return null;
             }
             var e = Find(data.Id);

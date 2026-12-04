@@ -25,19 +25,20 @@ namespace NeoBuzz.Delay
         public const int Width = 14;
         public const int Mix = 15;
         public const int Output = 16;
-        public const int Count = 17;
+        public const int Amount = 17;
+        public const int Count = 18;
     }
 
     internal static class Params
     {
         /// <summary>Tracks with Note and Velocity (0 for effects).</summary>
-        public const int Tracks = 0;
+        public const int Tracks = 8;
 
         public static readonly ParamDef[] Table =
         {
             new ParamDef(P.Mode, "Mode", "Mode", 0, 2, 0, MapKind.Enum, names: new[] { "Stereo", "Ping-pong", "Cross" }, group: "Time", description: "Stereo: each channel echoes on its own side; Ping-pong: the input (mono) enters the left line and the echoes bounce left, right, left; Cross: each side's echo feeds the other side's line, so a left sound's echoes bounce and a centred one stays centred", how: "Chooses how the echoes travel: each side on its own, bouncing left and right, or crossing from side to side.", sound: "Stereo keeps a wide source wide, Ping-pong throws each echo across the picture, and Cross bounces off-centre sounds while centred ones stay put."),
-            new ParamDef(P.Sync, "Sync", "Sync", 0, 8, 4, MapKind.Enum, names: new[] { "Free", "1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars" }, group: "Time", description: "The delay as a note value of the song's tempo (Feel makes it dotted or triplet); Free: Time in ms", how: "Locks the delay time to a note length of the song tempo, or leaves it free in milliseconds.", sound: "Synced echoes sit in the groove of the track; Free lets the repeats drift against it for slapback or loose tape echoes."),
-            new ParamDef(P.Feel, "Feel", "Feel", 0, 2, 1, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet" }, group: "Time", description: "With Sync: the note value straight, dotted (× 1.5) or triplet (× 2/3)", how: "Makes the synced note straight, dotted (one and a half times as long) or a triplet (two thirds as long).", sound: "Dotted echoes give a skipping, rolling pattern and triplets a swung one, while straight ones stay square."),
+            new ParamDef(P.Sync, "Sync", "Sync", 0, 10, 4, MapKind.Enum, names: new[] { "Free", "1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars", "8 bars" }, group: "Time", description: "The delay as a note value of the song's tempo (Feel makes it dotted or triplet); Free: Time in ms", how: "Locks the delay time to a note length of the song tempo, or leaves it free in milliseconds.", sound: "Synced echoes sit in the groove of the track; Free lets the repeats drift against it for slapback or loose tape echoes."),
+            new ParamDef(P.Feel, "Feel", "Feel", 0, 3, 1, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "Time", description: "With Sync: the note value straight, dotted (× 1.5), triplet (× 2/3) or quintuplet (× 4/5)", how: "Makes the synced note straight, dotted (one and a half times as long) a triplet (two thirds as long) or a quintuplet (four fifths as long).", sound: "Dotted echoes give a skipping, rolling pattern and triplets a swung one, while straight ones stay square."),
             new ParamDef(P.Time, "Time", "Time", 0, 10000, 6959, MapKind.Time, a: 0.001, b: 5, group: "Time", description: "The delay when Sync is Free, 1 ms – 5 s", how: "Sets the delay from 1 ms to 5 s when Sync is Free.", sound: "Very short times thicken or double the sound, around 100 ms gives slapback, and long times give distinct echoes."),
             new ParamDef(P.Offset, "Offset", "Offset", 0, 1500, 500, MapKind.Linear, a: -50, b: 100, unit: "%", digits: 1, group: "Time", description: "The right line's time against the left's: −50 % half as long, +100 % twice as long (0: the same)", how: "Makes the right line shorter or longer than the left, from minus 50 % to plus 100 %.", sound: "An offset spreads the repeats into a wide, uneven pattern; zero keeps both sides in step."),
             new ParamDef(P.Feedback, "Feedback", "Feedback", 0, 1980, 1340, MapKind.Linear, a: -99, b: 99, unit: "%", digits: 1, group: "Feedback", description: "Echoes fed back into the line; negative inverts each repeat. Bounded to ±99 %, and the line saturates softly, so it can't run away", how: "Sets how much of the echo returns into the line, from minus 99 % to plus 99 %; negative values flip each repeat.", sound: "Low values give one or two repeats, high values a long fading trail, and negative values a hollower, more nasal repeat."),
@@ -52,6 +53,34 @@ namespace NeoBuzz.Delay
             new ParamDef(P.Width, "Width", "Width", 0, 200, 100, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Output", description: "The echoes' side signal × width: 0 % mono echoes, 100 % as they are, 200 % twice as wide", how: "Scales the stereo width of the echoes from 0 to 200 %.", sound: "At 0 % the echoes are mono and focused, and past 100 % they spread wider than the source."),
             new ParamDef(P.Mix, "Mix", "Mix", 0, 1000, 300, MapKind.Percent, group: "Output", description: "Dry against wet (a crossfade): 100 % for a send", how: "Blends the dry sound with the echoes from 0 to 100 %.", sound: "Use a low value as an insert for subtle depth, or 100 % when the delay sits on a send."),
             new ParamDef(P.Output, "Output", "Output", 0, 240, 120, MapKind.Db, a: -12, b: 12, group: "Output", description: "Output gain, −12 … +12 dB in 0.1 dB steps", how: "Sets the output gain, from minus 12 to plus 12 dB.", sound: "Use it to match the level of the delay to the track once the settings are right."),
+            new ParamDef(P.Amount, "Amount", "Amount", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 1, group: "Output", description: "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", how: "Scales the echoes: the feedback (within its own limit) and the wet level. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.", sound: "Turn it down for fewer, quieter repeats, up for more of them and a wetter sound."),
         };
+
+        /// <summary>The stateful track parameters, one set per track (a tap): the table of each track's values, in declaration order.</summary>
+        public static readonly ParamDef[] Taps =
+        {
+            new ParamDef(TapP.TapSync, "TapSync", "Tap sync", 0, 10, 4, MapKind.Enum, names: new[] { "Free", "1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars", "8 bars" }, group: "Taps", description: "This tap's delay as a note value of the song's tempo (Tap feel makes it dotted or triplet); Free: Tap time in ms", how: "Locks this tap's delay to a note length of the song tempo, or leaves it free in milliseconds.", sound: "Synced taps fall on the grid of the song; free ones drift against it."),
+            new ParamDef(TapP.TapFeel, "TapFeel", "Tap feel", 0, 3, 1, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "Taps", description: "With Tap sync: the note value straight, dotted (x 1.5), triplet (x 2/3) or quintuplet (x 4/5)", how: "Makes this tap's synced note straight, dotted, triplet or quintuplet.", sound: "Dotted and triplet taps give skipping and rolling patterns of repeats."),
+            new ParamDef(TapP.TapTime, "TapTime", "Tap time", 0, 10000, 6959, MapKind.Time, a: 0.001, b: 5, group: "Taps", description: "This tap's delay when Tap sync is Free, 1 ms - 5 s", how: "Sets this tap's delay from 1 ms to 5 s when Tap sync is Free.", sound: "Short times double or slap the sound, longer ones give separate echoes."),
+            new ParamDef(TapP.TapLevel, "TapLevel", "Tap level", 0, 120, 108, MapKind.Db, a: -60, b: 0, flag: true, digits: 1, group: "Taps", description: "This tap's level, -60 to 0 dB; at the bottom it is off", how: "Sets how loud this tap's echoes are, from off up to 0 dB.", sound: "Quieter taps sit behind the main delay; louder ones lead."),
+            new ParamDef(TapP.TapPan, "TapPan", "Tap pan", 0, 200, 100, MapKind.Bipolar, group: "Taps", description: "This tap's place in the stereo picture, -100 % (left) to +100 % (right)", how: "Places this tap's echoes from left to right.", sound: "Taps panned apart spread the repeats across the picture."),
+            new ParamDef(TapP.TapFeedback, "TapFeedback", "Tap feedback", 0, 95, 0, MapKind.Linear, a: 0, b: 95, unit: "%", digits: 0, group: "Taps", description: "How much of this tap's echo returns into its own line, 0-95 % (it cannot run away)", how: "Sets how much of this tap's echo feeds back into the same tap, up to 95 percent.", sound: "Higher values give this tap a longer tail of repeats."),
+            new ParamDef(TapP.TapTone, "TapTone", "Tap tone", 0, 200, 200, MapKind.Freq, a: 200, b: 20000, group: "Taps", description: "Low-pass in this tap's loop, 200 Hz - 20 kHz; at the top it is open", how: "Rolls off high frequencies of this tap's echoes in its loop.", sound: "Lowering it makes each repeat of this tap darker than the last."),
+            new ParamDef(TapP.TapOn, "TapOn", "Tap on", 0, 1, 1, MapKind.Switch, group: "Taps", description: "This tap on or off", how: "Switches this tap on or off, with a short fade.", sound: "Off silences this tap and its tail."),
+        };
+    }
+
+    /// <summary>Indices into <see cref="Params.Taps"/> (the order ReBuzz shows and saves a track's parameters in).</summary>
+    internal static class TapP
+    {
+        public const int TapSync = 0;
+        public const int TapFeel = 1;
+        public const int TapTime = 2;
+        public const int TapLevel = 3;
+        public const int TapPan = 4;
+        public const int TapFeedback = 5;
+        public const int TapTone = 6;
+        public const int TapOn = 7;
+        public const int Count = 8;
     }
 }

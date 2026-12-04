@@ -1,6 +1,6 @@
 // Fork (docs/specs/studio-mvp.md S5): the Session View on Avalonia, driven headless through its
 // controls with simulated mouse and keys, following the scenarios of the WPF view's tests
-// (ReBuzzTests: SessionViewTests, SessionPlayableTests, SessionClipTests, SessionMixerTests,
+// (ReBuzz.SessionTests: SessionViewTests, SessionPlayableTests, SessionClipTests, SessionMixerTests,
 // SessionRecordingTests, SessionPerformanceTests, PianoRollTests). Each saves screenshots.
 
 using Avalonia;
@@ -9,6 +9,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Core.Session;
@@ -23,7 +24,7 @@ namespace ReBuzz.Studio.Tests
 
     public class SessionViewTests
     {
-        static ClipState StateOf(SessionRig rig, int track, IPattern clip) => rig.Session.GetState(rig.Layout.SequenceOf(track), clip);
+        static ClipState StateOf(SessionRig rig, int track, IClip clip) => rig.Session.GetState(rig.Layout.SequenceOf(track), clip);
 
         // ------------------------------------------------------------------ the tab
 
@@ -31,8 +32,8 @@ namespace ReBuzz.Studio.Tests
         public void TheSessionTabIsTheSessionView()
         {
             using var rig = new SessionRig("Drums", "Bass");
-            rig.Pattern(rig.Machine("Drums"), "Beat", Bar);
-            rig.Pattern(rig.Machine("Bass"), "Line", 2 * Bar);
+            rig.Clip(rig.Machine("Drums"), "Beat", Bar);
+            rig.Clip(rig.Machine("Bass"), "Line", 2 * Bar);
             var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
             Quiet(window);
             window.Show();
@@ -44,8 +45,8 @@ namespace ReBuzz.Studio.Tests
                 window.UpdateLayout();
                 Assert.That(tab.Content, Is.InstanceOf<SessionView>());
                 var view = (SessionView)tab.Content;
-                Assert.That(view.Slots.Where(s => s.Pattern != null).Select(s => s.Pattern.Name), Is.EquivalentTo(new[] { "Beat", "Line" }),
-                    "a song without a layout fills the grid from its patterns");
+                Assert.That(view.Slots.Where(s => s.Clip != null).Select(s => s.Clip.Name), Is.EquivalentTo(new[] { "Beat", "Line" }),
+                    "a song without a layout fills the grid from its clips");
                 Assert.That(view.Headers.Select(h => h.Machine?.Name), Is.EqualTo(new[] { "Drums", "Bass" }));
                 Studio.Screenshot(window, "session-tab");
             }
@@ -61,13 +62,13 @@ namespace ReBuzz.Studio.Tests
         public void LaunchingASceneShowsItQueuedThenPlaying()
         {
             using var rig = new SessionRig("Drums", "Bass", "Lead");
-            var beat = rig.Pattern(rig.Machine("Drums"), "Beat", Bar, (0, 36), (4, 38), (8, 36), (12, 38));
-            var fill = rig.Pattern(rig.Machine("Drums"), "Fill", Bar, (0, 36), (2, 36), (4, 38));
-            rig.Pattern(rig.Machine("Drums"), "Break", 2 * Bar);
-            var line = rig.Pattern(rig.Machine("Bass"), "Line A", 2 * Bar, (0, 40), (8, 43));
-            var lineB = rig.Pattern(rig.Machine("Bass"), "Line B", 2 * Bar, (0, 45));
-            var hook = rig.Pattern(rig.Machine("Lead"), "Hook", Bar, (0, 72));
-            rig.Pattern(rig.Machine("Lead"), "Answer", Bar);
+            var beat = rig.Clip(rig.Machine("Drums"), "Beat", Bar, (0, 36), (4, 38), (8, 36), (12, 38));
+            var fill = rig.Clip(rig.Machine("Drums"), "Fill", Bar, (0, 36), (2, 36), (4, 38));
+            rig.Clip(rig.Machine("Drums"), "Break", 2 * Bar);
+            var line = rig.Clip(rig.Machine("Bass"), "Line A", 2 * Bar, (0, 40), (8, 43));
+            var lineB = rig.Clip(rig.Machine("Bass"), "Line B", 2 * Bar, (0, 45));
+            var hook = rig.Clip(rig.Machine("Lead"), "Hook", Bar, (0, 72));
+            rig.Clip(rig.Machine("Lead"), "Answer", Bar);
             var layout = rig.Layout;
             layout.Ensure();
             layout.RenameScene(0, "Intro");
@@ -131,11 +132,11 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void OnlyTheSlotAClipPlaysFromShowsItPlaying()
         {
-            // The demo song's case (gallery mac-042): one pattern in several slots of a track. A
+            // The demo song's case (gallery mac-042): one clip in several slots of a track. A
             // track plays one clip at a time, so only the slot it was launched from may light up.
             using var rig = new SessionRig("Drums", "Pad");
-            var beat = rig.Pattern(rig.Machine("Drums"), "Beat", Bar, (0, 36), (8, 38));
-            var chords = rig.Pattern(rig.Machine("Pad"), "Chords", Bar, (0, 60));
+            var beat = rig.Clip(rig.Machine("Drums"), "Beat", Bar, (0, 36), (8, 38));
+            var chords = rig.Clip(rig.Machine("Pad"), "Chords", Bar, (0, 60));
             var layout = rig.Layout;
             layout.Ensure();
             for (int s = 0; s < 3; s++) layout.SetSlot(1, s, chords);
@@ -146,7 +147,7 @@ namespace ReBuzz.Studio.Tests
 
             rig.Click(view.Scenes[2]);
             Assert.That(layout.SlotState(1, 2), Is.EqualTo(ClipState.Queued));
-            Assert.That(layout.SlotState(1, 0), Is.EqualTo(ClipState.Stopped), "the same pattern in another scene doesn't wait");
+            Assert.That(layout.SlotState(1, 0), Is.EqualTo(ClipState.Stopped), "the same clip in another scene doesn't wait");
             rig.RunTicks(6);
             view.RefreshState();
             Assert.That(layout.SlotState(1, 2), Is.EqualTo(ClipState.Playing));
@@ -154,10 +155,10 @@ namespace ReBuzz.Studio.Tests
             Assert.That(new[] { layout.SlotState(1, 0), layout.SlotState(1, 1), layout.SlotState(0, 1) }, Is.All.EqualTo(ClipState.Stopped));
             Assert.That(LitAsPlaying(view.SlotAt(1, 2)) && LitAsPlaying(view.SlotAt(0, 2)), Is.True, "the scene launched plays");
             Assert.That(new[] { view.SlotAt(1, 0), view.SlotAt(1, 1), view.SlotAt(0, 1) }.Where(LitAsPlaying).Select(c => $"{c.Track},{c.Scene}"), Is.Empty,
-                "slots sharing the playing pattern stay unlit");
+                "slots sharing the playing clip stay unlit");
             rig.Screenshot("session-one-slot-plays");
 
-            // Launching the same pattern from another slot: that slot waits, the playing one plays on.
+            // Launching the same clip from another slot: that slot waits, the playing one plays on.
             rig.Click(view.SlotAt(1, 0).LaunchArea);
             Assert.That(layout.SlotState(1, 0), Is.EqualTo(ClipState.Queued));
             Assert.That(layout.SlotState(1, 2), Is.EqualTo(ClipState.Playing), "until the bar line");
@@ -172,7 +173,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(layout.SlotState(0, 1), Is.EqualTo(ClipState.Playing));
             Assert.That(layout.SlotState(0, 2), Is.EqualTo(ClipState.Stopped));
 
-            // The clip panel of a slot sharing the playing pattern says it's stopped.
+            // The clip panel of a slot sharing the playing clip says it's stopped.
             rig.Click(view.SlotAt(1, 2), fx: 0.8);
             view.RefreshState();
             Assert.That(view.Selected, Is.EqualTo((1, 2)));
@@ -187,8 +188,8 @@ namespace ReBuzz.Studio.Tests
             using var rig = new SessionRig("Drums", "Lead");
             var verb = rig.Add("Neo Verb", "Verb", track: false);
             rig.Add("Neo Delay", "Delay", track: false);
-            var beat = rig.Pattern(rig.Machine("Drums"), "Beat", Bar, (0, 36), (8, 38));
-            rig.Pattern(rig.Machine("Lead"), "Hook", Bar, (0, 72));
+            var beat = rig.Clip(rig.Machine("Drums"), "Beat", Bar, (0, 36), (8, 38));
+            rig.Clip(rig.Machine("Lead"), "Hook", Bar, (0, 72));
             var layout = rig.Layout;
             layout.Ensure();
             layout.AddReturn(verb);
@@ -242,8 +243,8 @@ namespace ReBuzz.Studio.Tests
         public void HidingTheMixerGivesTheGridMoreRowsAndTheClipPanelIsFullHeight()
         {
             using var rig = new SessionRig("Drums", "Bass");
-            rig.Pattern(rig.Machine("Drums"), "Beat", Bar, (0, 36));
-            rig.Pattern(rig.Machine("Bass"), "Line", Bar, (0, 40));
+            rig.Clip(rig.Machine("Drums"), "Beat", Bar, (0, 36));
+            rig.Clip(rig.Machine("Bass"), "Line", Bar, (0, 40));
             var layout = rig.Layout;
             layout.Ensure();
             var view = rig.Show(1100, 760);
@@ -269,7 +270,7 @@ namespace ReBuzz.Studio.Tests
             var spare = view.SpareSlotsOf(1);
             rig.DoubleClick(spare, fy: (RowHeightForTests * 2.5) / spare.Bounds.Height);
             Assert.That(layout.SceneCount, Is.EqualTo(scenes + 3));
-            Assert.That(layout.PatternAt(1, scenes + 2), Is.Not.Null, "a clip in the row double-clicked");
+            Assert.That(layout.ClipAt(1, scenes + 2), Is.Not.Null, "a clip in the row double-clicked");
             Assert.That(view.Selected, Is.EqualTo((1, scenes + 2)));
             rig.Click(view.MixerButton);
         }
@@ -277,20 +278,194 @@ namespace ReBuzz.Studio.Tests
         const double RowHeightForTests = 28;          // a grid row: 26 and the 2 px gap
 
         [AvaloniaTest]
+        public void TheMixerGivesWayBeforeTheGridAndTheStopRowStaysWhole()
+        {
+            var names = new[] { "Drums", "Bass", "Lead" };
+            using var rig = new SessionRig(names);
+            foreach (var name in names)
+                for (int i = 1; i <= 8; i++) rig.Clip(rig.Machine(name), $"{name} {i}", Bar, (0, 60));
+            rig.Layout.Ensure();
+            var view = rig.Show(1100, 900);
+            rig.Settle();
+            Assert.That(view.MixerLevel, Is.EqualTo(SessionView.MixerFit.Full), "a tall view has all of the mixer");
+
+            // A short view (a detail page open at 900 pt): the Stop row whole and the mixer kept (it was asked for), compact; the scenes take the
+            // rest, two rows at least, and scroll. Five rows come back with the mixer off, or with the height.
+            rig.Window.Height = 470;
+            rig.Settle();
+            rig.Settle();
+            Assert.That(view.MixerLevel, Is.EqualTo(SessionView.MixerFit.Tight), "the mixer went compact, not away");
+            var scroll = InWindow(view.GridScroll);
+            Assert.That(InWindow(view.SlotAt(0, 1)).Bottom, Is.LessThanOrEqualTo(scroll.Bottom + 1), "two scene rows are visible");
+            Assert.That(InWindow(view.StopAllCell).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "the Stop row is whole");
+            foreach (var stop in view.TrackStops)
+            {
+                Assert.That(InWindow(stop).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "a track's stop is whole");
+                Assert.That(InWindow(stop).Top, Is.GreaterThanOrEqualTo(scroll.Bottom - 1), "under the grid, not in it");
+            }
+            rig.Screenshot("session-short-view");
+
+            // Scrolled to the last scene, the Stop row is still there.
+            view.GridScroll.Offset = new Vector(0, 10000);
+            rig.Settle();
+            Assert.That(InWindow(view.StopAllCell).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "pinned while the scenes scroll");
+
+            rig.Layout.SetShowMixer(false);
+            view.RefreshState();
+            rig.Settle();
+            rig.Settle();
+            Assert.That(InWindow(view.SlotAt(0, 4)).Bottom, Is.LessThanOrEqualTo(InWindow(view.GridScroll).Bottom + 1), "five scene rows without the mixer");
+            Assert.That(InWindow(view.StopAllCell).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "the Stop row is whole");
+            rig.Layout.SetShowMixer(true);
+            view.RefreshState();
+
+            rig.Window.Height = 900;
+            rig.Settle();
+            rig.Settle();
+            Assert.That(view.MixerLevel, Is.EqualTo(SessionView.MixerFit.Full), "and it comes back with the height");
+        }
+
+        [AvaloniaTest]
+        public void TracksScrollUnderThePinnedMasterAndScenesWithAScrollbarAndAnEdgeFade()
+        {
+            var names = new[] { "Drums", "Bass", "Lead", "Pad", "Keys", "Arp", "Pluck", "Strings" };
+            using var rig = new SessionRig(names);
+            foreach (var name in names) rig.Clip(rig.Machine(name), name + " 1", Bar, (0, 60));
+            rig.Layout.Ensure();
+            var view = rig.Show(960, 640);
+            Assert.That(view.ScenesFrozen, Is.True, "eight tracks don't fit beside the clip panel");
+            var scroll = view.GridScroll;
+            Assert.That(scroll.Bounds.Height - scroll.Viewport.Height, Is.GreaterThan(4), "a sideways scrollbar takes its own room: it is there, not hidden until the pointer comes");
+            Assert.That(view.Fades, Is.EqualTo((false, true)), "at the start: tracks are hidden to the right");
+
+            scroll.Offset = new Vector(150, 0);
+            rig.Settle();
+            Assert.That(view.Fades, Is.EqualTo((true, true)), "in the middle: both edges");
+
+            scroll.Offset = new Vector(100000, 0);
+            rig.Settle();
+            Assert.That(view.Fades, Is.EqualTo((true, false)), "at the end: only the left");
+            var master = InWindow(view.MixerStrips.Single(s => s.Kind == StripKind.Master));
+            var lastStrip = InWindow(view.MixerStrips.Last(s => s.Kind != StripKind.Master));
+            Assert.That(lastStrip.Right, Is.LessThanOrEqualTo(master.Left + 1), "the Master strip doesn't cover the last strip");
+            Assert.That(InWindow(view.Headers.Last()).Right, Is.LessThanOrEqualTo(InWindow(view.Scenes[0]).Left + 1), "nor the Scenes the last header");
+            Assert.That(InWindow(view.Headers.Last()).Right, Is.EqualTo(lastStrip.Right).Within(3), "the strips end with their columns");
+            rig.Screenshot("session-scrolled-to-the-end");
+        }
+
+        [AvaloniaTest]
+        public void TheEmptyStateIsCentredOverTheGridWithTheScenesAtTheRightEdge()
+        {
+            using var rig = new SessionRig();
+            rig.Layout.Ensure();
+            var view = rig.Show(1100, 640);
+            Assert.That(view.EmptyState.IsVisible, Is.True);
+            var hint = InWindow(view.EmptyState);
+            var scenes = InWindow(view.SceneColumn);
+            Assert.That(scenes.Left, Is.GreaterThan(400), "the scenes are at the right edge, not mid-window");
+            Assert.That(hint.Center.X, Is.EqualTo(scenes.Left / 2).Within(10), "centred in the room left of them");
+            Assert.That(hint.Top, Is.GreaterThan(InWindow(view.GridScroll).Top), "under the header row");
+            Assert.That(hint.Bottom, Is.LessThan(InWindow(view.StopAllCell).Top), "over the grid, above the Stop row");
+            Assert.That(hint.Center.Y, Is.EqualTo((InWindow(view.GridScroll).Top + InWindow(view.StopAllCell).Top) / 2).Within(60), "and about the middle of it");
+            rig.Screenshot("session-empty");
+        }
+
+        [AvaloniaTest]
+        public void TheToolbarIsOneRowAndNamesTheQuantizeComboAndTheUndoLaunchButton()
+        {
+            using var rig = new SessionRig("Drums");
+            rig.Clip(rig.Machine("Drums"), "Beat", Bar);
+            rig.Layout.Ensure();
+            var view = rig.Show(1440, 800);
+            Assert.That(view.TopBar.Bounds.Height, Is.LessThan(44), "one toolbar row at 1440 pt");
+            rig.Window.Width = 1112;      // the Session beside the inspector in a 1440 pt window (the Mac gallery)
+            rig.Settle();
+            Assert.That(view.TopBar.Bounds.Height, Is.LessThan(44), "and at 1112 pt");
+            rig.Window.Width = 1440;
+            rig.Settle();
+            var words = view.TopBar.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+            Assert.That(words, Does.Contain("Quantize"), "the combo is labelled for what it sets");
+            Assert.That(words, Does.Not.Contain("Launch"), "the word Launch is not both the combo's label and a button's");
+            Assert.That(view.UndoLaunchButton.Text, Is.EqualTo("Undo launch"));
+            Assert.That(view.TopBar.Bounds.Height, Is.LessThanOrEqualTo(InWindow(view.GridScroll).Top), "the grid is under it");
+        }
+
+        static readonly string[] EightTracks = { "Drum Kit", "Bass Guitar", "Lead Synth", "Pad Wash", "Keys Soft", "Arp Fast", "Pluck One", "String Bed" };
+
+        [AvaloniaTest]
+        public void NoTrackNameIsTrimmedAtEightTracksAndTheChipsSitUnderIt()
+        {
+            using var rig = new SessionRig(EightTracks);
+            foreach (var name in EightTracks) rig.Clip(rig.Machine(name), name + " 1", Bar, (0, 60));
+            rig.Layout.Ensure();
+            var view = rig.Show(1440, 900);
+            Assert.That(view.Headers, Has.Count.EqualTo(8));
+            foreach (var header in view.Headers)
+            {
+                var title = header.TitleText;
+                var probe = new TextBlock { Text = title.Text, FontWeight = title.FontWeight, FontSize = title.FontSize, FontFamily = title.FontFamily };
+                probe.Measure(Size.Infinity);
+                Assert.That(title.Bounds.Width, Is.GreaterThanOrEqualTo(probe.DesiredSize.Width - 0.5), $"{title.Text}: the whole name is drawn");
+                Assert.That(InWindow(header.Arm).Top, Is.GreaterThanOrEqualTo(InWindow(title).Bottom - 1), "the chips are on the row under the name");
+                Assert.That(InWindow(header.Solo).Right, Is.LessThanOrEqualTo(InWindow(header).Right + 0.5), "and inside the header");
+            }
+            rig.Screenshot("session-eight-tracks");
+        }
+
+        [AvaloniaTest]
+        public void TheColumnsShareTheWidthOfAWideView()
+        {
+            using var rig = new SessionRig("Drums", "Bass");
+            rig.Clip(rig.Machine("Drums"), "Beat", Bar);
+            rig.Clip(rig.Machine("Bass"), "Line", Bar);
+            rig.Layout.Ensure();
+            var view = rig.Show(1100, 640);
+            double first = InWindow(view.Headers[0]).Width;
+            Assert.That(first, Is.GreaterThan(150), "two tracks are wider than the least column (126 pt)");
+            var scene = InWindow(view.Scenes[0]);
+            Assert.That(InWindow(view.Headers[1]).Right + 14, Is.EqualTo(scene.Left).Within(4), "the tracks fill up to the scene column, a 12 pt gutter (where a drop makes a track) between");
+            rig.Window.Width = 1700;
+            rig.Settle();
+            Assert.That(InWindow(view.Headers[0]).Width, Is.LessThanOrEqualTo(260), "but not without limit");
+        }
+
+        [AvaloniaTest]
+        public void TheWholeEmptySlotStopsTheTrackAndItsSquareIsEightPoints()
+        {
+            using var rig = new SessionRig("Drums", "Bass");
+            rig.Clip(rig.Machine("Drums"), "Beat", Bar, (0, 36));
+            rig.Clip(rig.Machine("Bass"), "Line", Bar, (0, 40));
+            rig.Layout.Ensure();
+            var view = rig.Show();
+            rig.Click(view.Scenes[0]);
+            rig.RunTicks(6);
+            Assert.That(rig.Session.GetPlaying(rig.Layout.SequenceOf(1)), Is.Not.Null);
+
+            var empty = view.SlotAt(1, 3);
+            Assert.That(empty.StopTarget.Bounds.Width, Is.GreaterThanOrEqualTo(empty.Bounds.Width - 0.5), "the target is the whole slot, not a 13 pt box");
+            Assert.That(empty.StopTarget.Bounds.Height, Is.GreaterThanOrEqualTo(24 - 0.5), "and at least 24 pt tall");
+            Assert.That(empty.StopMark.Bounds.Size, Is.EqualTo(new Size(8, 8)), "the square is drawn 8 pt");
+            rig.Click(empty, fx: 0.06, fy: 0.2);                      // the corner, far from the square
+            rig.RunTicks(Bar);
+            Assert.That(rig.Session.GetPlaying(rig.Layout.SequenceOf(1)), Is.Null, "a press anywhere in the empty slot stopped the track");
+        }
+
+        [AvaloniaTest]
         public void InANarrowWindowTheSceneColumnStaysAtTheRightEdge()
         {
             using var rig = new SessionRig("Drums", "Bass", "Lead", "Pad", "Keys", "Arp", "Pluck");
             foreach (var name in new[] { "Drums", "Bass", "Lead", "Pad", "Keys", "Arp", "Pluck" })
-                rig.Pattern(rig.Machine(name), name + " 1", Bar, (0, 60));
+                rig.Clip(rig.Machine(name), name + " 1", Bar, (0, 60));
             var layout = rig.Layout;
             layout.Ensure();
             layout.RenameScene(0, "Intro");
-            var view = rig.Show(960, 520);
+            var view = rig.Show(960, 640);      // UX16: tall enough for the mixer beside five scene rows (a shorter view hides it)
             Assert.That(view.ScenesFrozen, Is.True, "seven tracks don't fit beside the clip panel");
             var scene = InWindow(view.Scenes[0]);
             var panel = InWindow(view.ClipPanelView);
             Assert.That(scene.Right, Is.LessThanOrEqualTo(panel.Left + 1), "the scene column is in view, left of the clip panel");
             Assert.That(scene.Left, Is.GreaterThan(0));
+            Assert.That(view.MixerStrips.Any(s => s.Kind == StripKind.Master), Is.True, view.MixerFitText);
             var master = InWindow(view.MixerStrips.Single(s => s.Kind == StripKind.Master));
             Assert.That(master.Left, Is.EqualTo(scene.Left).Within(1), "the master strip stays under the scenes");
 
@@ -311,14 +486,14 @@ namespace ReBuzz.Studio.Tests
             rig.Settle();
             Assert.That(view.ScenesFrozen, Is.False);
             var lastHeader = InWindow(view.Headers.Last());
-            Assert.That(InWindow(view.Scenes[0]).Left, Is.EqualTo(lastHeader.Right).Within(3));
+            Assert.That(InWindow(view.Scenes[0]).Left, Is.EqualTo(lastHeader.Right + 14).Within(3), "after the last track and the 12 pt gutter");
         }
 
         [AvaloniaTest]
         public void TheClipPanelStatusWrapsInsteadOfBeingCut()
         {
             using var rig = new SessionRig("Pad");
-            rig.Pattern(rig.Machine("Pad"), "00", 64 * Bar);
+            rig.Clip(rig.Machine("Pad"), "00", 64 * Bar);
             rig.Layout.Ensure();
             var view = rig.Show();
             rig.Click(view.SlotAt(0, 0), fx: 0.6);
@@ -339,7 +514,7 @@ namespace ReBuzz.Studio.Tests
             var view = rig.Show();
 
             rig.DoubleClick(view.SlotAt(0, 0), fx: 0.85);              // an empty slot (not its ■): a new clip
-            var clip = rig.Layout.PatternAt(0, 0);
+            var clip = rig.Layout.ClipAt(0, 0);
             Assert.That(clip, Is.Not.Null, "double-click creates a clip");
             Assert.That(clip.Length, Is.EqualTo(Bar), "one bar (⚙ New clip length)");
             Assert.That(view.Selected, Is.EqualTo((0, 0)));
@@ -350,7 +525,7 @@ namespace ReBuzz.Studio.Tests
             var piano = PianoRollWindow.OpenWindows.Single();
             Quiet(piano);
             var roll = piano.Roll;
-            Assert.That(roll.Pattern, Is.SameAs(clip));
+            Assert.That(roll.Clip, Is.SameAs(clip));
             Assert.That(piano.SummaryText, Does.Contain("No notes yet"));
 
             void At(int time, int note, Action<Avalonia.Point> act)
@@ -366,7 +541,7 @@ namespace ReBuzz.Studio.Tests
             DoubleClickNote(0, 60);                                     // double-click draws a note, a grid step long
             DoubleClickNote(4 * TB, 64);
             Assert.That(rig.Layout.NotesOf(clip), Is.EqualTo(new[] { new ClipNote(0, TB, 60, 100), new ClipNote(4 * TB, TB, 64, 100) }));
-            Assert.That(clip.Columns.Single().Type, Is.EqualTo(PatternColumnType.MIDI), "drawing gave the clip an engine MIDI column");
+            Assert.That(clip.Columns.Single().Type, Is.EqualTo(ClipColumnType.MIDI), "drawing gave the clip an engine MIDI column");
 
             // Drag the second note two ticks right and three semitones up.
             At(4 * TB, 64, p =>
@@ -422,9 +597,10 @@ namespace ReBuzz.Studio.Tests
             var empty = view.SlotAt(0, 0);
             Assert.That(empty.RecordButton.IsVisible, Is.True, "an armed track's empty slots record");
             rig.Click(empty.RecordButton);
-            var take = layout.PatternAt(0, 0);
+            var take = layout.ClipAt(0, 0);
             var track = layout.SequenceOf(0);
             Assert.That(take, Is.Not.Null, "a take in the slot");
+            Assert.That(take.Name, Is.EqualTo("Keys take 1"), "a recorded clip is named for its track, as an audio take is (UX16, A-109)");
             Assert.That(take.Length, Is.EqualTo(Bar));
             Assert.That(layout.IsRecordingInto(track, take), Is.True);
             Assert.That(StateOf(rig, 0, take), Is.EqualTo(ClipState.Queued), "it waits for the bar line");
@@ -450,9 +626,20 @@ namespace ReBuzz.Studio.Tests
             // The take is one undo step.
             string name = take.Name;
             rig.Click(view.UndoButton);
-            Assert.That(rig.Machine("Keys").Patterns.Any(p => p.Name == name), Is.False, "undo takes the whole take");
+            Assert.That(rig.Machine("Keys").Clips.Any(p => p.Name == name), Is.False, "undo takes the whole take");
             rig.Click(view.RedoButton);
-            Assert.That(layout.NotesOf(layout.PatternAt(0, 0)).Single().Note, Is.EqualTo(60), "redo brings it back with what it recorded");
+            Assert.That(layout.NotesOf(layout.ClipAt(0, 0)).Single().Note, Is.EqualTo(60), "redo brings it back with what it recorded");
+        }
+
+        [AvaloniaTest]
+        public void ARecordedClipTakesTheFirstFreeTakeNumberOfItsTrack()
+        {
+            using var rig = new SessionRig("Lead");
+            var lead = rig.Machine("Lead");
+            Assert.That(SessionLayout.TakeClipName(lead), Is.EqualTo("Lead take 1"));
+            rig.Clip(lead, "Lead take 1", Bar);
+            rig.Clip(lead, "Lead take 3", Bar);
+            Assert.That(SessionLayout.TakeClipName(lead), Is.EqualTo("Lead take 2"), "the first number not taken");
         }
 
         // ------------------------------------------------------------------ mixing (SessionMixerTests)
@@ -464,8 +651,8 @@ namespace ReBuzz.Studio.Tests
             var drums = rig.Machine("Drums");
             var lead = rig.Machine("Lead");
             var verb = rig.Add("Neo Verb", "Verb", track: false);
-            rig.Pattern(drums, "Beat", Bar, (0, 48), (4, 50), (8, 48), (12, 50));
-            rig.Pattern(lead, "Hook", Bar, (0, 72), (2, 76), (4, 79), (8, 84));
+            rig.Clip(drums, "Beat", Bar, (0, 48), (4, 50), (8, 48), (12, 50));
+            rig.Clip(lead, "Hook", Bar, (0, 72), (2, 76), (4, 79), (8, 84));
             var layout = rig.Layout;
             layout.Ensure();
             layout.RenameScene(0, "Intro");
@@ -547,7 +734,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void GroupsGetAColumnThatLaunchesTheirClipsAndFolds()
         {
-            // As ReBuzzTests' MixRig: Drums and Bass through a bus in the group Rhythm, Lead to the master.
+            // As MixRig: Drums and Bass through a bus in the group Rhythm, Lead to the master.
             using var rig = new SessionRig();
             var bus = rig.Add("Neo Utility", "Bus", track: false);
             var drums = rig.Add("Neo Poly", "Drums", to: bus);
@@ -560,9 +747,9 @@ namespace ReBuzz.Studio.Tests
             foreach (var m in new IMachine[] { drums, bass, bus })
                 song.AddMachineToGroup(m, group);
             group.MainOutputMachine = bus;
-            var beat = rig.Pattern(drums, "Beat", Bar, (0, 36));
-            var line = rig.Pattern(bass, "Line", Bar, (0, 40));
-            var hook = rig.Pattern(lead, "Hook", Bar, (0, 72));
+            var beat = rig.Clip(drums, "Beat", Bar, (0, 36));
+            var line = rig.Clip(bass, "Line", Bar, (0, 40));
+            var hook = rig.Clip(lead, "Hook", Bar, (0, 72));
             var layout = rig.Layout;
             layout.Ensure();
             var view = rig.Show(1100, 680);
@@ -599,8 +786,8 @@ namespace ReBuzz.Studio.Tests
         public void UndoInTheViewTakesBackGridAndClipEdits()
         {
             using var rig = new SessionRig("Drums", "Bass");
-            var beat = rig.Pattern(rig.Machine("Drums"), "Beat", Bar);
-            var line = rig.Pattern(rig.Machine("Bass"), "Line", Bar);
+            var beat = rig.Clip(rig.Machine("Drums"), "Beat", Bar);
+            var line = rig.Clip(rig.Machine("Bass"), "Line", Bar);
             var layout = rig.Layout;
             var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
             Quiet(window);
@@ -617,17 +804,17 @@ namespace ReBuzz.Studio.Tests
                 rig.Click(view.SlotAt(1, 0), fx: 0.6);                   // selects (not ▶)
                 Assert.That(view.Selected, Is.EqualTo((1, 0)));
                 rig.Key(PhysicalKey.D, RawInputModifiers.Control, window);
-                Assert.That(layout.PatternAt(1, 1)?.Name, Is.EqualTo("Line 2"), "Ctrl+D duplicates into the slot below");
+                Assert.That(layout.ClipAt(1, 1)?.Name, Is.EqualTo("Line 2"), "Ctrl+D duplicates into the slot below");
                 int applied = history.Steps.Count(s => s.Done);
                 rig.Key(PhysicalKey.Z, RawInputModifiers.Control, window);
-                Assert.That(layout.PatternAt(1, 1), Is.Null, "Ctrl+Z in the view: the session's undo");
+                Assert.That(layout.ClipAt(1, 1), Is.Null, "Ctrl+Z in the view: the session's undo");
                 Assert.That(history.Steps.Count(s => s.Done), Is.EqualTo(applied - 1), "one step of the song's one history");
                 rig.Key(PhysicalKey.Y, RawInputModifiers.Control, window);
-                Assert.That(layout.PatternAt(1, 1)?.Name, Is.EqualTo("Line 2"), "Ctrl+Y redoes");
+                Assert.That(layout.ClipAt(1, 1)?.Name, Is.EqualTo("Line 2"), "Ctrl+Y redoes");
 
                 // A clip panel edit, undone and redone with ↶ ↷.
                 rig.Click(view.SlotAt(0, 0), fx: 0.6);
-                Assert.That(view.ClipPanelView.Pattern, Is.SameAs(beat));
+                Assert.That(view.ClipPanelView.Clip, Is.SameAs(beat));
                 rig.Choose(view.ClipPanelView.ModeBox, 1);            // Gate
                 Assert.That(layout.ClipOf(beat).Mode, Is.EqualTo("Gate"));
                 rig.Click(view.UndoButton);
@@ -637,11 +824,11 @@ namespace ReBuzz.Studio.Tests
 
                 // Moving a clip by dragging it down its track (Ctrl copies), then undoing.
                 rig.Drag(view.SlotAt(1, 0), 0, 2 * 28, fx: 0.6);
-                Assert.That(layout.PatternAt(1, 2), Is.SameAs(line), "dragged two scenes down");
-                Assert.That(layout.PatternAt(1, 0), Is.Null);
+                Assert.That(layout.ClipAt(1, 2), Is.SameAs(line), "dragged two scenes down");
+                Assert.That(layout.ClipAt(1, 0), Is.Null);
                 rig.Key(PhysicalKey.Z, RawInputModifiers.Control, window);
-                Assert.That(layout.PatternAt(1, 0), Is.SameAs(line));
-                Assert.That(layout.PatternAt(1, 2), Is.Null);
+                Assert.That(layout.ClipAt(1, 0), Is.SameAs(line));
+                Assert.That(layout.ClipAt(1, 2), Is.Null);
                 Studio.Screenshot(window, "session-undo");
             }
             finally
@@ -656,8 +843,8 @@ namespace ReBuzz.Studio.Tests
         public void TheKeyboardDrivesTheGrid()
         {
             using var rig = new SessionRig("Drums", "Bass");
-            var beat = rig.Pattern(rig.Machine("Drums"), "Beat", Bar);
-            var line = rig.Pattern(rig.Machine("Bass"), "Line", Bar);
+            var beat = rig.Clip(rig.Machine("Drums"), "Beat", Bar);
+            var line = rig.Clip(rig.Machine("Bass"), "Line", Bar);
             var layout = rig.Layout;
             layout.Ensure();
             var view = rig.Show();
@@ -669,15 +856,15 @@ namespace ReBuzz.Studio.Tests
 
             rig.Key(PhysicalKey.ArrowRight);                             // (1,0): Line
             rig.Key(PhysicalKey.D, RawInputModifiers.Control);           // duplicate below
-            Assert.That(layout.PatternAt(1, 1)?.Name, Is.EqualTo("Line 2"));
+            Assert.That(layout.ClipAt(1, 1)?.Name, Is.EqualTo("Line 2"));
             rig.Key(PhysicalKey.Z, RawInputModifiers.Control);
-            Assert.That(layout.PatternAt(1, 1), Is.Null);
+            Assert.That(layout.ClipAt(1, 1), Is.Null);
 
             // The selection followed the copy to (1,1), now empty again.
             rig.Key(PhysicalKey.M, RawInputModifiers.Control | RawInputModifiers.Shift);   // create clip
-            Assert.That(layout.PatternAt(1, 1), Is.Not.Null);
+            Assert.That(layout.ClipAt(1, 1), Is.Not.Null);
             rig.Key(PhysicalKey.Delete);
-            Assert.That(layout.PatternAt(1, 1), Is.Null);
+            Assert.That(layout.ClipAt(1, 1), Is.Null);
 
             rig.Key(PhysicalKey.Digit1);                                  // scene 1
             Assert.That(StateOf(rig, 1, line), Is.EqualTo(ClipState.Queued));
@@ -711,7 +898,7 @@ namespace ReBuzz.Studio.Tests
         {
             // Gallery mac-041…046: the Loop end box was empty while the text below said where it loops.
             using var rig = new SessionRig("Lead");
-            var hook = rig.Pattern(rig.Machine("Lead"), "Hook", 2 * Bar, (0, 72));
+            var hook = rig.Clip(rig.Machine("Lead"), "Hook", 2 * Bar, (0, 72));
             var layout = rig.Layout;
             layout.Ensure();
             var view = rig.Show();
@@ -740,9 +927,9 @@ namespace ReBuzz.Studio.Tests
         public void TheClipPanelEditsClipAndSceneProperties()
         {
             using var rig = new SessionRig("Drums", "Bass");
-            var beat = rig.Pattern(rig.Machine("Drums"), "Beat", Bar, (0, 36));
-            rig.Pattern(rig.Machine("Drums"), "Fill", Bar);
-            rig.Pattern(rig.Machine("Bass"), "Line", 2 * Bar);
+            var beat = rig.Clip(rig.Machine("Drums"), "Beat", Bar, (0, 36));
+            rig.Clip(rig.Machine("Drums"), "Fill", Bar);
+            rig.Clip(rig.Machine("Bass"), "Line", 2 * Bar);
             var layout = rig.Layout;
             layout.Ensure();
             var view = rig.Show(1180, 760);
@@ -808,8 +995,8 @@ namespace ReBuzz.Studio.Tests
         public void FollowActionsAndTheTempoControls()
         {
             using var rig = new SessionRig("Drums");
-            var a = rig.Pattern(rig.Machine("Drums"), "A", 4, (0, 36));
-            var b = rig.Pattern(rig.Machine("Drums"), "B", 4, (0, 38));
+            var a = rig.Clip(rig.Machine("Drums"), "A", 4, (0, 36));
+            var b = rig.Clip(rig.Machine("Drums"), "B", 4, (0, 38));
             var layout = rig.Layout;
             layout.Ensure();
             var view = rig.Show();
@@ -850,7 +1037,7 @@ namespace ReBuzz.Studio.Tests
             view.RefreshState();
             rig.Click(view.UndoLaunchButton);
             rig.RunTicks(4);
-            Assert.That(StateOf(rig, 0, b), Is.EqualTo(ClipState.Playing), "↶ Launch gave the track back B");
+            Assert.That(StateOf(rig, 0, b), Is.EqualTo(ClipState.Playing), "Undo launch gave the track back B");
 
             // Nudge while held; the tempo shown.
             var nudge = view.NudgeUpButton;
@@ -870,18 +1057,18 @@ namespace ReBuzz.Studio.Tests
         public void SlotAndSceneMenusEditTheGrid()
         {
             using var rig = new SessionRig("Drums");
-            var beat = rig.Pattern(rig.Machine("Drums"), "Beat", Bar);
-            var fill = rig.Pattern(rig.Machine("Drums"), "Fill", Bar);
+            var beat = rig.Clip(rig.Machine("Drums"), "Beat", Bar);
+            var fill = rig.Clip(rig.Machine("Drums"), "Fill", Bar);
             var layout = rig.Layout;
             layout.Ensure();
             var view = rig.Show();
 
             rig.Click(view.SlotAt(0, 0), MouseButton.Right, fx: 0.6);
             rig.Menu("Colour/Lilac");                                   // fork (ux-overhaul.md §3.1): Red is the record state's, no longer offered
-            Assert.That(PatternColors.Get(beat), Is.EqualTo(8));
+            Assert.That(ClipColors.Get(beat), Is.EqualTo(8));
             rig.Click(view.SlotAt(0, 2), MouseButton.Right, fx: 0.6);
-            rig.Menu("Assign pattern/Fill");
-            Assert.That(layout.PatternAt(0, 2), Is.SameAs(fill));
+            rig.Menu("Assign clip/Fill");
+            Assert.That(layout.ClipAt(0, 2), Is.SameAs(fill));
 
             Dialogs.TextResponder = (title, current) => title == "Scene tempo" ? "128" : "Chorus";
             rig.Click(view.Scenes[1], MouseButton.Right);
@@ -895,13 +1082,13 @@ namespace ReBuzz.Studio.Tests
             ArrangementInsertDialog.Responder = (scene, bar, bars) => new ArrangementInsertDialog.Answer(1, 2, false);
             rig.Click(view.Scenes[0], MouseButton.Right);
             rig.Menu("Insert into arrangement…");
-            Assert.That(layout.SequenceOf(0).Events.Values.Select(e => e.Pattern), Does.Contain(beat), "the arrangement plays Beat");
+            Assert.That(layout.SequenceOf(0).Events.Values.Select(e => e.Clip), Does.Contain(beat), "the arrangement plays Beat");
 
             int scenes = layout.SceneCount;
             rig.Click(view.Scenes[0], MouseButton.Right);
             rig.Menu("Duplicate scene");
             Assert.That(layout.SceneCount, Is.EqualTo(scenes + 1));
-            Assert.That(layout.PatternAt(0, 1), Is.SameAs(beat), "the copy is below");
+            Assert.That(layout.ClipAt(0, 1), Is.SameAs(beat), "the copy is below");
             // MIDI learn from a slot's menu: the status line says what it waits for, Esc cancels.
             rig.Click(view.SlotAt(0, 1), MouseButton.Right, fx: 0.6);
             rig.Menu("MIDI learn…");
@@ -912,6 +1099,40 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Core.SessionMidi.IsLearning, Is.False);
             view.RefreshState();
             Assert.That(view.StatusLine, Is.Empty);
+        }
+
+        [AvaloniaTest]
+        public void AskingForTheMixerAndTheIORowsAlwaysShowsThemAndTheScenesScroll()
+        {
+            using var rig = new SessionRig("Lead");
+            using var cleanup = Studio.AfterTest(() => rig.Core.EngineInput.Close());
+            rig.Core.EngineInput.Configure(2, null, 44100, 0);
+            rig.Layout.Ensure();
+            var voice = (MachineCore)rig.Layout.NewAudioTrack("Voice")!;
+            rig.Layout.SetMachineArmed(voice, true);
+            for (int i = 1; i <= 8; i++) rig.Clip(rig.Machine("Lead"), $"Lead {i}", Bar, (0, 60));
+            rig.Layout.SetShowIO(true);
+            var view = rig.Show(1280, 800);
+            view.RefreshState();
+            rig.Settle();
+            rig.Settle();
+            // 800 pt is the whole window; a window that size leaves the Session view about 560 pt under the bars: both must show.
+            foreach (int height in new[] { 800, 560 })
+            {
+                rig.Window.Height = height;
+                rig.Settle();
+                rig.Settle();
+                string why = $"at {height} pt: {view.MixerFitText}";
+                Assert.That(view.MixerLevel, Is.Not.EqualTo(SessionView.MixerFit.Hidden), why);
+                Assert.That(view.MixerStrips.Any(s => s.Kind == StripKind.Master), Is.True, why);
+                var rows = view.GetVisualDescendants().OfType<TrackInputView>().Where(r => r.IsEffectivelyVisible).ToArray();
+                Assert.That(rows.Length, Is.EqualTo(2), "an input row for each track that can be armed, " + why);
+                foreach (var row in rows)
+                    Assert.That(InWindow(row).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "the input row is whole, " + why);
+                var scroll = InWindow(view.GridScroll);
+                Assert.That(InWindow(view.SlotAt(0, 1)).Bottom, Is.LessThanOrEqualTo(scroll.Bottom + 1), "two scene rows are visible, " + why);
+                Assert.That(InWindow(view.StopAllCell).Bottom, Is.LessThanOrEqualTo(rig.Window.Bounds.Height + 0.5), "the Stop row is whole, " + why);
+            }
         }
     }
 }

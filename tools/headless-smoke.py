@@ -21,7 +21,7 @@ exe = sys.argv[1]
 work = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix="rebuzz-smoke-")
 os.makedirs(work, exist_ok=True)
 settings = os.path.join(work, "settings")
-song = os.path.join(work, "smoke.bmxml")
+song = os.path.join(work, "smoke.nbl")
 failures = []
 
 
@@ -77,10 +77,10 @@ check(ok and "Neo Poly" in names and "Neo Verb" in names and "Neo Sampler" in na
 ok, _, _ = call("song_set", tempo_bpm=120, song_end_beats=8)
 check(ok, "song_set")
 check(call("machine_add", gear="Neo Poly", name="Keys")[0], "machine_add Neo Poly")
-check(call("pattern_create", machine="Keys", name="A", length_beats=8)[0], "pattern_create (with the Modern Pattern Editor, as on Windows)")
-check(call("notes_write", machine="Keys", pattern="A",
+check(call("clip_create", machine="Keys", name="A", length_beats=8)[0], "clip_create (with the Modern Pattern Editor, as on Windows)")
+check(call("notes_write", machine="Keys", clip="A",
            notes=[{"pitch": "C4", "start": 0, "length": 2}, {"pitch": "E4", "start": 2, "length": 2}, {"pitch": "G4", "start": 4, "length": 4}])[0], "notes_write")
-check(call("arrangement_place", machine="Keys", pattern="A", at=[0])[0], "arrangement_place")
+check(call("arrangement_place", machine="Keys", clip="A", at=[0])[0], "arrangement_place")
 check(call("machine_add", gear="Neo Verb", name="Room", insert_after="Keys")[0], "machine_add Neo Verb after it")
 
 ok, _, r1 = call("render", **{"from": 0, "to": 8, "tail_seconds": 1})
@@ -99,10 +99,10 @@ check(ok and "No measurable difference" in text, "compare: no measurable differe
 
 check(call("param_set", machine="Keys", changes=[{"param": "F1 cutoff", "value": "800 Hz"}])[0], "param_set in units")
 ok, text, _ = call("param_get", machine="Keys", params=["F1 cutoff"])
-check(ok and "800 Hz" in text, "param_get reads 800 Hz back")
+check(ok and "800 Hz" in text.replace("\u00a0", " "), "param_get reads 800 Hz back")
 check(call("undo")[0], "undo")
 ok, text, _ = call("param_get", machine="Keys", params=["F1 cutoff"])
-check(ok and "800 Hz" not in text, "undo restored the cutoff")
+check(ok and "800 Hz" not in text.replace("\u00a0", " "), "undo restored the cutoff")
 
 proc.stdin.close()
 try:

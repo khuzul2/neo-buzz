@@ -116,7 +116,7 @@ namespace ReBuzz.Studio.Views.Inspector
         }
 
         readonly ReBuzzCore core;
-        readonly TextBlock title = new TextBlock { Text = "MIDI PAGE", FontSize = StudioTokens.FontCaption, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(0, 0, 0, 4) };
+        readonly InspectorSection section;
         readonly TextBlock track = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(0, 0, 0, 4) };
         readonly Button previous = new Button { Content = "◀" };
         readonly Button next = new Button { Content = "▶" };
@@ -132,11 +132,11 @@ namespace ReBuzz.Studio.Views.Inspector
         string signature;
         bool updating;
 
-        public MidiPageSection(ReBuzzCore core)
+        public MidiPageSection(ReBuzzCore core, SectionState state = null)
         {
             this.core = core;
             foreach (var b in new[] { previous, next, add, remove }) b.Classes.Add("icon");
-            Margin = new Thickness(0, 10, 0, 0);
+            Margin = new Thickness(0, 4, 0, 0);
             IsVisible = false;
             AutomationProperties.SetName(this, "MIDI page");
             AutomationProperties.SetName(previous, "Previous page");
@@ -155,14 +155,17 @@ namespace ReBuzz.Studio.Views.Inspector
             pager.Children.Add(remove);
             var tools = new StackPanel { Orientation = Orientation.Horizontal };
             tools.Children.Add(teach);
-            Children.Add(title);
-            Children.Add(track);
-            Children.Add(pager);
-            Children.Add(slots);
-            Children.Add(status);
-            Children.Add(tools);
-            Children.Add(controllers);
-            Children.Add(autoArm);
+            // UX18: one line (the title and what is open) until a controller is open, or the person opens it; the page is in the body.
+            var body = new StackPanel();
+            body.Children.Add(track);
+            body.Children.Add(pager);
+            body.Children.Add(slots);
+            body.Children.Add(status);
+            body.Children.Add(tools);
+            body.Children.Add(controllers);
+            body.Children.Add(autoArm);
+            section = new InspectorSection("Midi", "MIDI PAGE", body, state, defaultOpen: false);
+            Children.Add(section);
             previous.Click += (s, e) => Page(-1);
             next.Click += (s, e) => Page(1);
             add.Click += (s, e) => { if (Mapping?.SelectedTrackId is { } id) Mapping.AddPage(id); };
@@ -203,6 +206,9 @@ namespace ReBuzz.Studio.Views.Inspector
 
         public string StatusText => status.Text;
 
+        /// <summary>The section's header: its line when it is folded (tests).</summary>
+        internal InspectorSection Section => section;
+
         public string PageText => pageName.Text;
 
         internal Button TeachButton => teach;
@@ -240,6 +246,8 @@ namespace ReBuzz.Studio.Views.Inspector
             IsVisible = true;
             int count = mm.KnobCount;
             var infos = mm.PageSlots(count);
+            var controllerList = mm.Controllers();
+            section.DefaultOpen = controllerList.Any(c => c.Connected);
             var pages = mm.PagesOf(entry.Id);
             string sig = entry.Id + "|" + (pages?.Current ?? 0) + "/" + (pages?.Pages.Count ?? 1) + "|" + string.Join(",", infos.Select(i => i.Target?.Text + (i.Fallback ? "*" : "") + i.Range + i.Takeover + i.Invert)) + "|" + mm.IsListening + "|" + string.Join(",", mm.Controllers().Select(c => c.Id + c.Knobs + c.Keys + c.Connected)) + "|" + mm.AutoArm;
             bool structure = sig != signature;
@@ -247,6 +255,7 @@ namespace ReBuzz.Studio.Views.Inspector
             if (structure)
             {
                 track.Text = entry.Name;
+                section.Summary = entry.Name + " · " + (controllerList.Count == 0 ? "no controller open" : controllerList.Count == 1 ? "1 controller" : controllerList.Count + " controllers");
                 int current = pages?.Current ?? 0, total = pages?.Pages.Count ?? 1;
                 pageName.Text = (pages?.Pages[Math.Clamp(current, 0, total - 1)].Name ?? "Page 1") + (total > 1 ? $" ({current + 1}/{total})" : "");
                 previous.IsEnabled = current > 0;
@@ -274,9 +283,9 @@ namespace ReBuzz.Studio.Views.Inspector
         static string StatusLine(MidiMapping mm)
         {
             var cs = mm.Controllers();
-            if (cs.Count == 0) return "No controller is open. Connect one, then teach its knobs.";
-            if (cs.All(c => c.Knobs == 0)) return "Teach a controller's knobs to drive these slots.";
-            return "Its knobs drive the slots above. A grey ring is the generator's pin of that number.";
+            if (cs.Count == 0) return "No controller is open. Connect one, then press Teach knobs and turn its knobs in order.";
+            if (cs.All(c => c.Knobs == 0)) return "Press Teach knobs, then turn the controller's knobs in order, so they drive these slots.";
+            return "Each knob drives the slot with its number. A grey outline means the slot follows the machine's pinned parameter; drop another parameter on it to replace that.";
         }
 
         static string ValueOf(MidiMapping mm, MapInfo info)

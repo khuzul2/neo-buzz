@@ -439,8 +439,8 @@ namespace ReBuzz.Studio.Views.Device
         public static int HiddenCount(IMachine machine) =>
             machine.ParameterGroups.Sum(g => g.Parameters.Count(IsHidden));
 
-        /// <summary>A machine whose parameters are hidden because nothing is loaded in it (Neo Plug before a plug-in is loaded): it has no value to show but its Output.</summary>
-        public bool NothingLoaded => HiddenCount(Machine) > 0 && All.All(p => p.IsTrack || p.Name == "Output");
+        /// <summary>A machine whose parameters are hidden because nothing is loaded in it (Neo Plug before a plug-in is loaded): it has no value to show but its Output (and Neo Plug FX's Mix).</summary>
+        public bool NothingLoaded => HiddenCount(Machine) > 0 && All.All(p => p.IsTrack || p.Name == "Output" || p.Name == "Mix");
 
         /// <summary>Words of a parameter's name that make it a macro without a manifest role, most wanted first.</summary>
         static readonly string[] MacroWords =

@@ -1,7 +1,7 @@
 // Fork (docs/specs/daw-modes.md AR0): the engine seams the arrangement, piano roll and tracker
 // views will use, on the studio's engine (Linux CI runs these): S1 the song meter, S2 clip ids on
 // sequence events, S3 automation ramps, S4 note sources; and the exit check, a song with clips,
-// loops, ramps and a meter that round-trips in .bmx and .bmxml with its core sections unchanged.
+// loops, ramps and a meter that round-trips in .nbl.
 
 using System;
 using System.Collections.Generic;
@@ -20,13 +20,13 @@ using ReBuzz.Core.Notes;
 using ReBuzz.Core.Session;
 using ReBuzz.Studio.Shell;
 using ReBuzz.Studio.Views.Sequence;
-using ReBuzzTests.Automation;
+using NeoBuzz.TestSupport;
 
 namespace ReBuzz.Studio.Tests
 {
     public class DawModesSeamTests
     {
-        const int TB = PatternEvent.TimeBase;
+        const int TB = ClipEvent.TimeBase;
 
         static string Work(string name)
         {
@@ -50,7 +50,7 @@ namespace ReBuzz.Studio.Tests
         // ------------------------------------------------------------------ S1: the song meter
 
         [AvaloniaTest]
-        public void TheSequenceEditorsBarsAreTheEnginesSongMeterAndSongFilesKeepThem([Values(".bmx", ".bmxml", ".nbl")] string extension)
+        public void TheSequenceEditorsBarsAreTheEnginesSongMeterAndSongFilesKeepThem([Values(".nbl")] string extension)
         {
             using var rig = new SessionRig("Lead");
             var meter = rig.Core.SongMeter;
@@ -81,7 +81,7 @@ namespace ReBuzz.Studio.Tests
             rig.Layout.SetBeatsPerBar(5);
             rig.Core.SongMeter.Set(0, 12);
             Assert.That(rig.Session.BeatsPerBar, Is.EqualTo(5), "the session's own bar, set in the Session View, stays");
-            SaveAndOpen(rig, Work("own-bar.bmx"));
+            SaveAndOpen(rig, Work("own-bar.nbl"));
             Assert.That(rig.Session.BeatsPerBar, Is.EqualTo(5));
             Assert.That(rig.Core.SongMeter.Entries[0], Is.EqualTo(12));
         }
@@ -105,48 +105,48 @@ namespace ReBuzz.Studio.Tests
         // ------------------------------------------------------------------ S2: clip ids on events
 
         [AvaloniaTest]
-        public void ClipIdsAndLoopsSurviveEditsUndoAndSongFiles([Values(".bmx", ".bmxml", ".nbl")] string extension)
+        public void ClipIdsAndLoopsSurviveEditsUndoAndSongFiles([Values(".nbl")] string extension)
         {
             using var rig = new SessionRig("Lead");
             var lead = rig.Machine("Lead");
-            var verse = rig.Pattern(lead, "Verse", 8, (0, 60), (4, 64));
+            var verse = rig.Clip(lead, "Verse", 8, (0, 60), (4, 64));
             var track = Track(rig, "Lead");
             var clips = rig.Core.Clips;
             int id = clips.NewId();
             clips.SetLoop(id, new ClipLoop(2, 6, true));
             // A clip: from tick 1 to the loop end, then the loop twice, the last repeat cut at 16.
-            track.SetEvent(0, new SequenceEvent(SequenceEventType.PlayPattern, verse) { Offset = 1, End = 6, Clip = id });
-            track.SetEvent(5, new SequenceEvent(SequenceEventType.PlayPattern, verse) { Offset = 2, End = 6, Clip = id });
-            track.SetEvent(9, new SequenceEvent(SequenceEventType.PlayPattern, verse) { Offset = 2, End = 6, Clip = id });
+            track.SetEvent(0, new SequenceEvent(SequenceEventType.PlayClip, verse) { Offset = 1, End = 6, PlacementId = id });
+            track.SetEvent(5, new SequenceEvent(SequenceEventType.PlayClip, verse) { Offset = 2, End = 6, PlacementId = id });
+            track.SetEvent(9, new SequenceEvent(SequenceEventType.PlayClip, verse) { Offset = 2, End = 6, PlacementId = id });
             track.SetEvent(12, new SequenceEvent(SequenceEventType.Break));
-            track.SetEvent(16, new SequenceEvent(SequenceEventType.PlayPattern, verse));          // a plain event: a clip of its own
+            track.SetEvent(16, new SequenceEvent(SequenceEventType.PlayClip, verse));          // a plain event: a clip of its own
 
             var read = clips.Of(track);
             Assert.That(read.Select(c => (c.Id, c.Time, c.Length, c.Offset, c.Events)), Is.EqualTo(new[] { (id, 0, 12, 1, 3), (0, 16, 8, 0, 1) }));
             Assert.That(read[0].Loop, Is.EqualTo(new ClipLoop(2, 6, true)));
-            Assert.That(new SequenceEvent(track.Events[5]).Clip, Is.EqualTo(id), "the copy constructor keeps it");
+            Assert.That(new SequenceEvent(track.Events[5]).PlacementId, Is.EqualTo(id), "the copy constructor keeps it");
 
             // The editors' actions keep it: BuzzGUI.Common's clear and its undo, the studio's move and its clipboard.
             var clear = new ClearAction(track, 0, 16);
             clear.Do();
             Assert.That(track.Events.Keys, Is.EqualTo(new[] { 16 }));
             clear.Undo();
-            Assert.That(track.Events.Where(e => e.Value.Type == SequenceEventType.PlayPattern && e.Key < 16).Select(e => e.Value.Clip), Is.All.EqualTo(id));
+            Assert.That(track.Events.Where(e => e.Value.Type == SequenceEventType.PlayClip && e.Key < 16).Select(e => e.Value.PlacementId), Is.All.EqualTo(id));
             var edits = new SequenceEditing(rig.Core.Song, rig.Core.SongCore.ActionStack, rig.Core.SongMeter, new SequenceClipboard());
             Assert.That(edits.MoveEvent(0, 16, 32, clone: false), Is.True);
-            Assert.That(track.Events[32].Clip, Is.EqualTo(0));
+            Assert.That(track.Events[32].PlacementId, Is.EqualTo(0));
             var board = new SequenceClipboard();
             board.Copy(rig.Core.Song, new SequenceRect(0, 0, 16, 1));
             board.Paste(rig.Core.Song, 48, 0);
-            Assert.That(track.Events[53].Clip, Is.EqualTo(id), "paste keeps the clip (AR1 gives copies their own)");
+            Assert.That(track.Events[53].PlacementId, Is.EqualTo(id), "paste keeps the clip (AR1 gives copies their own)");
             rig.Core.SongCore.ActionStack.Undo();
             Assert.That(track.Events.ContainsKey(16) && !track.Events.ContainsKey(32), Is.True, "undo of the move");
 
             SaveAndOpen(rig, Work("clips" + extension));
             track = Track(rig, "Lead");
             var e5 = track.Events[5];
-            Assert.That((e5.Offset, e5.End, e5.Clip), Is.EqualTo((2, 6, id)));
-            Assert.That(track.Events[16].Clip, Is.EqualTo(0));
+            Assert.That((e5.Offset, e5.End, e5.PlacementId), Is.EqualTo((2, 6, id)));
+            Assert.That(track.Events[16].PlacementId, Is.EqualTo(0));
             Assert.That(rig.Core.Clips.Of(track)[0].Loop, Is.EqualTo(new ClipLoop(2, 6, true)), "the loop comes back");
             Assert.That(rig.Core.Clips.NewId(), Is.GreaterThan(id), "new ids follow the song's");
         }
@@ -155,8 +155,8 @@ namespace ReBuzz.Studio.Tests
         public void PlainArrangementsStillSaveNoArrangementEvents()
         {
             using var rig = new SessionRig("Lead");
-            var verse = rig.Pattern(rig.Machine("Lead"), "Verse", 8);
-            Track(rig, "Lead").SetEvent(0, new SequenceEvent(SequenceEventType.PlayPattern, verse));
+            var verse = rig.Clip(rig.Machine("Lead"), "Verse", 8);
+            Track(rig, "Lead").SetEvent(0, new SequenceEvent(SequenceEventType.PlayClip, verse));
             Assert.That(ArrangementEventStore.ToXml(rig.Core.SongCore.Sequences, rig.Core.Clips), Is.Null);
         }
 
@@ -164,8 +164,8 @@ namespace ReBuzz.Studio.Tests
         public void SceneToArrangementWritesEachTracksClipWithItsLoop()
         {
             using var rig = new SessionRig("Lead", "Bass");
-            var a = rig.Pattern(rig.Machine("Lead"), "a", 8, (0, 60));
-            var b = rig.Pattern(rig.Machine("Bass"), "b", 12, (0, 40));
+            var a = rig.Clip(rig.Machine("Lead"), "a", 8, (0, 60));
+            var b = rig.Clip(rig.Machine("Bass"), "b", 12, (0, 40));
             var layout = rig.Layout;
             layout.Ensure();
             var c = layout.ClipOf(a);
@@ -185,7 +185,7 @@ namespace ReBuzz.Studio.Tests
             var bassClips = rig.Core.Clips.Of(bass);
             Assert.That(bassClips.Count, Is.EqualTo(1));
             Assert.That(bassClips[0].Id, Is.Not.EqualTo(leadClips[0].Id), "a clip id per track");
-            Assert.That(bassClips[0].Loop, Is.EqualTo(new ClipLoop(0, 0, true)), "the whole pattern loops");
+            Assert.That(bassClips[0].Loop, Is.EqualTo(new ClipLoop(0, 0, true)), "the whole clip loops");
 
             layout.Undo();
             Assert.That(lead.Events, Is.Empty);
@@ -195,7 +195,7 @@ namespace ReBuzz.Studio.Tests
         public void RecordingWritesALaunchAndItsLoopWrapsAsOneClip()
         {
             using var rig = new SessionRig("Lead");
-            var a = rig.Pattern(rig.Machine("Lead"), "a", 4, (0, 60));
+            var a = rig.Clip(rig.Machine("Lead"), "a", 4, (0, 60));
             var track = Track(rig, "Lead");
             rig.Session.LaunchQuantization = LaunchQuantization.None;
             rig.Core.Looping = false;
@@ -211,9 +211,9 @@ namespace ReBuzz.Studio.Tests
             rig.Core.Playing = false;
             rig.Settle();
 
-            var played = track.Events.OrderBy(e => e.Key).Where(e => e.Value.Type == SequenceEventType.PlayPattern).ToList();
-            Assert.That(played.Count, Is.GreaterThanOrEqualTo(5), string.Join(" ", track.Events.Select(e => $"{e.Key}:{e.Value.Type}/{e.Value.Clip}")));
-            Assert.That(played.All(e => e.Value.Clip != 0), Is.True, "recorded starts carry clip ids");
+            var played = track.Events.OrderBy(e => e.Key).Where(e => e.Value.Type == SequenceEventType.PlayClip).ToList();
+            Assert.That(played.Count, Is.GreaterThanOrEqualTo(5), string.Join(" ", track.Events.Select(e => $"{e.Key}:{e.Value.Type}/{e.Value.PlacementId}")));
+            Assert.That(played.All(e => e.Value.PlacementId != 0), Is.True, "recorded starts carry clip ids");
             var clips = rig.Core.Clips.Of(track);
             Assert.That(clips.Count, Is.EqualTo(2), "the launch with its wraps, then the relaunch: " + string.Join(", ", clips.Select(c => $"{c.Id}@{c.Time}x{c.Events}")));
             Assert.That(clips[0].Events, Is.GreaterThanOrEqualTo(3));
@@ -223,14 +223,14 @@ namespace ReBuzz.Studio.Tests
 
         // ------------------------------------------------------------------ S3: automation ramps
 
-        static (PatternCore Pattern, IParameter Parameter, IPatternColumn Column) RampSong(SessionRig rig, bool ramp, int at = 0)
+        static (ClipCore Clip, IParameter Parameter, IClipColumn Column) RampSong(SessionRig rig, bool ramp, int at = 0)
         {
             var lead = rig.Machine("Lead");
-            var p = rig.Pattern(lead, "Sweep", 16, (0, 48));
+            var p = rig.Clip(lead, "Sweep", 16, (0, 48));
             var parameter = lead.ParameterGroups[1].Parameters.First(x => x.Flags.HasFlag(ParameterFlags.State) && x.MaxValue - x.MinValue >= 64);
             var column = SessionLayout.ColumnFor(p, new ColumnKey(1, parameter.IndexInGroup, 0), create: true);
-            column.SetEvents(new[] { new PatternEvent(0, parameter.MinValue, ramp ? 8 * TB : 0), new PatternEvent(8 * TB, parameter.MinValue + 64, 0) }, true);
-            Track(rig, "Lead").SetEvent(at, new SequenceEvent(SequenceEventType.PlayPattern, p));
+            column.SetEvents(new[] { new ClipEvent(0, parameter.MinValue, ramp ? 8 * TB : 0), new ClipEvent(8 * TB, parameter.MinValue + 64, 0) }, true);
+            Track(rig, "Lead").SetEvent(at, new SequenceEvent(SequenceEventType.PlayClip, p));
             rig.Core.SongCore.SongEnd = at + 16;
             rig.Core.SongCore.LoopEnd = at + 16;
             return (p, parameter, column);
@@ -257,7 +257,7 @@ namespace ReBuzz.Studio.Tests
             using var rig = new SessionRig("Lead");
             var (_, parameter, column) = RampSong(rig, ramp: true);
             int lo = parameter.MinValue;
-            Assert.That(((PatternColumnCore)column).HasRamps, Is.True);
+            Assert.That(((ClipColumnCore)column).HasRamps, Is.True);
             var values = ValuesPerTick(rig, parameter, 12);
             TestContext.Out.WriteLine("ramp: " + string.Join(" ", values));
             for (int t = 1; t < values.Count; t++)
@@ -274,15 +274,15 @@ namespace ReBuzz.Studio.Tests
             using var rig = new SessionRig("Lead");
             var (_, parameter, column) = RampSong(rig, ramp: false);
             int lo = parameter.MinValue;
-            Assert.That(((PatternColumnCore)column).HasRamps, Is.False);
+            Assert.That(((ClipColumnCore)column).HasRamps, Is.False);
             var values = ValuesPerTick(rig, parameter, 12);
             TestContext.Out.WriteLine("steps: " + string.Join(" ", values));
             Assert.That(values.Distinct().ToArray(), Is.EqualTo(new[] { lo, lo + 64 }), "two steps: " + string.Join(" ", values));
-            Assert.That(PatternColumnCoreRamp(column, 4 * TB), Is.Null);
+            Assert.That(ClipColumnCoreRamp(column, 4 * TB), Is.Null);
         }
 
-        static int? PatternColumnCoreRamp(IPatternColumn column, int time) =>
-            ((PatternColumnCore)column).TryRampValue(time, out int v) ? v : null;
+        static int? ClipColumnCoreRamp(IClipColumn column, int time) =>
+            ((ClipColumnCore)column).TryRampValue(time, out int v) ? v : null;
 
         [AvaloniaTest]
         public void RampsAreExactOnTheLine()
@@ -290,13 +290,13 @@ namespace ReBuzz.Studio.Tests
             using var rig = new SessionRig("Lead");
             var (_, parameter, column) = RampSong(rig, ramp: true);
             int lo = parameter.MinValue;
-            Assert.That(PatternColumnCoreRamp(column, 0), Is.Null, "on the event itself the event plays");
-            Assert.That(PatternColumnCoreRamp(column, 4 * TB), Is.EqualTo(lo + 32));
-            Assert.That(PatternColumnCoreRamp(column, 2 * TB + TB / 2), Is.EqualTo(lo + 20));
-            Assert.That(PatternColumnCoreRamp(column, 9 * TB), Is.Null, "after the last event: nothing to ramp to");
+            Assert.That(ClipColumnCoreRamp(column, 0), Is.Null, "on the event itself the event plays");
+            Assert.That(ClipColumnCoreRamp(column, 4 * TB), Is.EqualTo(lo + 32));
+            Assert.That(ClipColumnCoreRamp(column, 2 * TB + TB / 2), Is.EqualTo(lo + 20));
+            Assert.That(ClipColumnCoreRamp(column, 9 * TB), Is.Null, "after the last event: nothing to ramp to");
         }
 
-        // Allocation: ReBuzzTests' DawModesSeamTests.PlayingRampsAllocatesNothing, in the release build CI tests
+        // Allocation: DawModesSeamTests.PlayingRampsAllocatesNothing, in the release build CI tests
         // (a debug build boxes enum flags on the audio path, ramps or not).
 
         // ------------------------------------------------------------------ S4: note sources
@@ -305,7 +305,7 @@ namespace ReBuzz.Studio.Tests
         public void MidiColumnNotesEditOnTheSongsHistory()
         {
             using var rig = new SessionRig("Lead");
-            var p = rig.Pattern(rig.Machine("Lead"), "Riff", 8, (0, 60));
+            var p = rig.Clip(rig.Machine("Lead"), "Riff", 8, (0, 60));
             var source = new MidiColumnNotes(rig.Core, p);
             int changed = 0;
             source.Changed += () => changed++;
@@ -323,7 +323,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(source.Notes().Select(n => n.Note), Is.EqualTo(new[] { 60, 67 }));
             Assert.That(changed, Is.EqualTo(3));
 
-            rig.Machine("Lead").DeletePattern(p);
+            rig.Machine("Lead").DeleteClip(p);
             Assert.That(source.IsLive, Is.False);
             Assert.That(source.Edit(null, new[] { new ClipNote(0, TB, 50, 90) }), Is.Not.Null);
         }
@@ -332,7 +332,7 @@ namespace ReBuzz.Studio.Tests
         public void SessionClipNotesAreWhatTheSessionsPianoRollEdits()
         {
             using var rig = new SessionRig("Lead");
-            var p = rig.Pattern(rig.Machine("Lead"), "Riff", 8, (0, 60));
+            var p = rig.Clip(rig.Machine("Lead"), "Riff", 8, (0, 60));
             var source = new SessionClipNotes(rig.Layout, p);
             Assert.That(source.Notes(), Is.EqualTo(rig.Layout.NotesOf(p)));
             int songUndo = rig.Core.SongCore.ActionStack.Actions.Count();
@@ -353,10 +353,10 @@ namespace ReBuzz.Studio.Tests
         public void TrackerColumnNotesFollowTrackerRules()
         {
             using var rig = new SessionRig();
-            var bass = rig.Add("Pedal SH101", "Bass");
-            var p = rig.Pattern(bass, "Line", 16);
+            var bass = rig.Add("Keys Test", "Bass");
+            var p = rig.Clip(bass, "Line", 16);
             var source = TrackerColumnNotes.For(rig.Core, p);
-            Assert.That(source, Is.Not.Null, "Pedal SH101 has a Note track parameter");
+            Assert.That(source, Is.Not.Null, "Keys Test has a Note track parameter");
             int tracks = Math.Max(1, bass.TrackCount);
 
             Assert.That(source.Edit(null, new[] { new ClipNote(0, 4 * TB, 36, 100), new ClipNote(4 * TB, 2 * TB, 43, 100) }), Is.Null);
@@ -385,87 +385,29 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void EditorPreviewNotesReadAnEditorsExportAndCannotBeEdited()
+        public void SongNotesChoosesTheRouteAMachineTakesItsNotesByAndTheAgentCanAskForTheOther()
         {
-            // (time in 1/960 tick, MIDI message): C4 from 0 to tick 1, E4 from tick 2 on (no off).
-            var pairs = new[] { 0, SessionRig.NoteOn(60, 100), 960, SessionRig.NoteOff(60), 1920, SessionRig.NoteOn(64, 80) };
-            var notes = EditorPreviewNotes.FromEditorEvents(pairs, 4 * TB);
-            Assert.That(notes, Is.EqualTo(new[] { new ClipNote(0, TB, 60, 100), new ClipNote(2 * TB, 2 * TB, 64, 80) }));
-
             using var rig = new SessionRig("Lead");
-            var p = rig.Pattern(rig.Machine("Lead"), "Riff", 4);
-            var source = new EditorPreviewNotes(rig.Core, p);
-            Assert.That(source.WhyNotEditable, Is.Not.Null);
-            Assert.That(source.Edit(null, new[] { new ClipNote(0, TB, 60, 100) }), Is.Not.Null);
+            var p = rig.Clip(rig.Machine("Lead"), "Riff", 4);
+            Assert.That(SongNotes.For(rig.Core, p), Is.InstanceOf<MidiColumnNotes>(), "a synth that takes MIDI: the Notes lane");
+            Assert.That(SongNotes.For(rig.Core, p, "midi"), Is.InstanceOf<MidiColumnNotes>());
+            Assert.That(SongNotes.For(rig.Core, p, "tracks"), Is.InstanceOf<TrackerColumnNotes>(), "its Note parameter's lanes, when asked");
+            var fx = rig.Add("Neo Delay", "Echo");
+            fx.CreateClip("00", 4);
+            Assert.That(SongNotes.For(rig.Core, fx.ClipsList.Single()), Is.Null, "an effect takes no notes");
+            Assert.That(SongNotes.For(rig.Core, null), Is.Null);
+            Assert.That(SongNotes.For(null, p), Is.Null);
         }
 
         // ------------------------------------------------------------------ the exit check (daw-modes.md §9, AR0)
 
-        /// <summary>BMX sections by name (as the file spells them), each section's bytes.</summary>
-        static Dictionary<string, byte[]> BmxSections(string path)
-        {
-            var data = File.ReadAllBytes(path);
-            using var r = new BinaryReader(new MemoryStream(data));
-            Assert.That(r.ReadUInt32(), Is.EqualTo(0x7A7A7542u), "a Buzz file");
-            uint count = r.ReadUInt32();
-            var sections = new Dictionary<string, byte[]>();
-            for (uint i = 0; i < count; i++)
-            {
-                string name = Encoding.ASCII.GetString(r.ReadBytes(4));
-                uint offset = r.ReadUInt32(), size = r.ReadUInt32();
-                sections[name] = data.AsSpan((int)offset, (int)size).ToArray();
-            }
-            return sections;
-        }
-
-        const string SubSections = "BGUI";      // SectionType.IUGB as the file spells it: where the subsections are
-
-        /// <summary>A BMXML file without its stamps (name, build, date) and, with <paramref name="core"/>, without its subsections.</summary>
-        static string Bmxml(string path, bool core)
-        {
-            string text = File.ReadAllText(path);
-            text = Regex.Replace(text, "<ReBuzzSong[^>]*>", m => Regex.Replace(m.Value, "\\s(Name|Build|BuildString)=\"[^\"]*\"", ""));
-            if (core) text = Regex.Replace(text, "<SubSenctions>.*</SubSenctions>", "", RegexOptions.Singleline);
-            return text;
-        }
-
-        static string Repo
-        {
-            get
-            {
-                string dir = AppContext.BaseDirectory;
-                while (dir != null && !File.Exists(Path.Combine(dir, "ReBuzz.sln"))) dir = Path.GetDirectoryName(dir);
-                return dir;
-            }
-        }
-
-        static (int Exit, string Output)? RoundTripTool(params string[] args)
-        {
-            if (Repo == null) return null;
-            var start = new ProcessStartInfo("python3") { RedirectStandardOutput = true, RedirectStandardError = true };
-            start.ArgumentList.Add("-I");
-            start.ArgumentList.Add(Path.Combine(Repo, "tools", "song-roundtrip.py"));
-            foreach (var a in args) start.ArgumentList.Add(a);
-            try
-            {
-                using var p = Process.Start(start)!;
-                string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
-                p.WaitForExit();
-                return (p.ExitCode, output.Trim());
-            }
-            catch (System.ComponentModel.Win32Exception)
-            {
-                return null;
-            }
-        }
-
         [AvaloniaTest]
-        public void ASongWithClipsLoopsRampsAndAMeterRoundTripsWithItsCoreSectionsUnchanged()
+        public void ASongWithClipsLoopsRampsAndAMeterRoundTripsInNbl()
         {
             using var rig = new SessionRig("Lead", "Bass");
             var layout = rig.Layout;
-            var a = rig.Pattern(rig.Machine("Lead"), "a", 8, (0, 60), (3, 63));
-            var b = rig.Pattern(rig.Machine("Bass"), "b", 12, (0, 40));
+            var a = rig.Clip(rig.Machine("Lead"), "a", 8, (0, 60), (3, 63));
+            var b = rig.Clip(rig.Machine("Bass"), "b", 12, (0, 40));
             layout.Ensure();
             var settings = layout.ClipOf(a);
             settings.Start = 2;
@@ -482,53 +424,26 @@ namespace ReBuzz.Studio.Tests
                 var lines = new List<string> { "meter " + string.Join(" ", rig.Core.SongMeter.Entries.Select(e => $"{e.Key}:{e.Value}")) };
                 foreach (var s in rig.Core.SongCore.SequencesList)
                 {
-                    lines.Add($"{s.Machine.Name}: " + string.Join(" ", s.Events.OrderBy(e => e.Key).Select(e => $"{e.Key}:{e.Value.Type}:{e.Value.Pattern?.Name}:{e.Value.Offset}-{e.Value.End}:c{e.Value.Clip}")));
+                    lines.Add($"{s.Machine.Name}: " + string.Join(" ", s.Events.OrderBy(e => e.Key).Select(e => $"{e.Key}:{e.Value.Type}:{e.Value.Clip?.Name}:{e.Value.Offset}-{e.Value.End}:c{e.Value.PlacementId}")));
                     lines.Add($"{s.Machine.Name} clips: " + string.Join(" ", rig.Core.Clips.Of(s).Select(c => $"{c.Time}+{c.Length}x{c.Events}:{c.Loop}")));
                 }
-                foreach (var c in rig.Machine("Lead").Patterns.First(p => p.Name == "Sweep").Columns)
+                foreach (var c in rig.Machine("Lead").Clips.First(p => p.Name == "Sweep").Columns)
                     lines.Add($"Sweep {c.Type} {c.Parameter?.Name}: " + string.Join(" ", c.GetEvents(0, int.MaxValue).Select(e => $"{e.Time}={e.Value}/{e.Duration}")));
                 return string.Join("\n", lines);
             }
             string song = Describe();
             Assert.That(song, Does.Contain(":c1").And.Contain("/" + 8 * TB), "the song has clips and a ramp:\n" + song);
 
-            string original = Work("song.bmx");
+            string original = Work("song.nbl");
             rig.Core.SaveSongCopy(original);
-            var problems = new List<string>();
-            foreach (var ext in new[] { ".bmx", ".bmxml" })
-            {
-                string fileA = Work("song.A" + ext), fileB = Work("song.B" + ext);
-                SaveAndOpen(rig, original);
-                rig.Core.SaveSongCopy(fileA);
-                SaveAndOpen(rig, fileA);
-                Assert.That(Describe(), Is.EqualTo(song), $"{ext}: everything comes back");
-                rig.Core.SaveSongCopy(fileB);
-                if (ext == ".bmx")
-                    Assert.That(File.ReadAllBytes(fileB), Is.EqualTo(File.ReadAllBytes(fileA)), "bmx: A and B are the same bytes");
-                else
-                    Assert.That(Bmxml(fileB, core: false), Is.EqualTo(Bmxml(fileA, core: false)), "bmxml: A and B are the same but for the stamps");
-                if (RoundTripTool("--compare", original, fileA, fileB) is (int exit, string output))
-                {
-                    TestContext.Out.WriteLine($"song-roundtrip.py --compare {ext}: {output}");
-                    if (exit != 0) problems.Add($"{ext}: {output}");
-                }
-            }
-            Assert.That(problems, Is.Empty, "tools/song-roundtrip.py --compare");
-
-            // The same song without the fork's arrangement data (clip ids, their loops, the meter): only subsections differ.
-            string plainBmx = Work("plain.bmx"), plainXml = Work("plain.bmxml"), forkXml = Work("song.A.bmxml");
-            foreach (var s in rig.Core.SongCore.SequencesList)
-                foreach (var e in s.Events.Values) e.Clip = 0;
-            rig.Core.SongMeter.Reset();
-            rig.Core.SaveSongCopy(plainBmx);
-            rig.Core.SaveSongCopy(plainXml);
-            var fork = BmxSections(Work("song.A.bmx"));
-            var plain = BmxSections(plainBmx);
-            Assert.That(fork.Keys.Where(k => k != SubSections), Is.EquivalentTo(plain.Keys.Where(k => k != SubSections)));
-            foreach (var name in fork.Keys.Where(k => k != SubSections))
-                Assert.That(fork[name], Is.EqualTo(plain[name]), $"bmx section {name}: the same bytes with and without the fork's data");
-            Assert.That(fork[SubSections], Is.Not.EqualTo(plain[SubSections]), "the fork's data is in the subsections");
-            Assert.That(Bmxml(forkXml, core: true), Is.EqualTo(Bmxml(plainXml, core: true)), "bmxml: the same but for the subsections");
+            string fileA = Work("song.A.nbl"), fileB = Work("song.B.nbl");
+            SaveAndOpen(rig, original);
+            rig.Core.SaveSongCopy(fileA);
+            SaveAndOpen(rig, fileA);
+            Assert.That(Describe(), Is.EqualTo(song), ".nbl: everything comes back");
+            rig.Core.SaveSongCopy(fileB);
+            SaveAndOpen(rig, fileB);
+            Assert.That(Describe(), Is.EqualTo(song), ".nbl: and again");
         }
     }
 }

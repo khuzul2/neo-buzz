@@ -43,17 +43,35 @@
          agent server measures with (docs/specs/mcp-server.md §7). Only this file, by name. -->
     <Compile Include="..\Machines\NeoBuzz.Analysis\Loudness.cs" Link="Analysis\Loudness.cs" />
     <!-- The zero-allocation tests measure each block with the engine tests' AllocationWindow (AllocationCheck.cs). -->
-    <Compile Include="..\ReBuzzTests\Automation\GuardPolicy.cs" Link="Automation\GuardPolicy.cs" />
+    <Compile Include="..\TestSupport\GuardPolicy.cs" Link="TestSupport\GuardPolicy.cs" />
     <!-- Explain (neo-learn.md §5.3): the cross-assembly parameter-source marks and the strip's board. -->
     <Compile Include="..\ReBuzzGUI\BuzzGUI.Interfaces\ExplainBoard.cs" Link="Explain\ExplainBoard.cs" />
     <!-- Canvas modulators (neo-patch.md §3): the plain data the modulation tables and tests read. -->
     <Compile Include="..\ReBuzzGUI\BuzzGUI.Interfaces\ModulationInfo.cs" Link="Explain\ModulationInfo.cs" />
     <!-- Versioned machine state (machines.md §3.4): the interface the engine calls and the saved envelope, plain data. -->
     <Compile Include="..\ReBuzzGUI\BuzzGUI.Interfaces\MachineInterface\IVersionedMachine.cs" Link="Explain\IVersionedMachine.cs" />
+    <!-- The synths' shared note intake (notes.md G5): the queue the notes of every source go through, tested alone. -->
+    <Compile Include="..\ReBuzzGUI\BuzzGUI.Interfaces\INoteWires.cs" Link="Explain\INoteWires.cs" />
+    <Compile Include="..\Machines\NeoBuzz.Machine\NoteInput.cs" Link="Explain\NoteInput.cs" />
+    <Compile Include="..\Machines\NeoBuzz.Machine\ModulatorState.cs" Link="Explain\ModulatorState.cs" />
+    <Compile Include="..\Machines\NeoPlug\PlugEventQueue.cs" Link="Explain\PlugEventQueue.cs" />
+    <!-- UX52: Neo Plug FX's Mix stage and the saved layout of both Neo Plug machines, plain code tested with a fake plug-in that reports a latency. -->
+    <Compile Include="..\Machines\NeoPlug\PlugMixStage.cs;..\Machines\NeoPlug\PlugStateLayout.cs" Link="Explain\%(Filename)%(Extension)" />
+    <Compile Include="..\ReBuzzGUI\BuzzGUI.Interfaces\MachineInterface\Sample.cs" Link="Explain\Sample.cs" />
+    <!-- The SDK tutorial's machine (docs/sdk/tutorial.md, Sdk/TutorialTremolo): its engine is compiled and tested here, as every machine's is; its
+         machine class and editor need the Buzz and editor kits, so only its own studio project (TutorialTremolo.Studio.csproj) builds them. -->
+    <Compile Remove="Sdk\TutorialTremolo\*.cs;Sdk\TutorialTremolo\obj\**;Sdk\TutorialTremolo\bin\**" />
+    <None Remove="Sdk\TutorialTremolo\*.csproj;Sdk\TutorialTremolo\obj\**;Sdk\TutorialTremolo\bin\**" />
     <None Include="Layouts\**" CopyToOutputDirectory="PreserveNewest" />
-    <Compile Include="..\ReBuzzTests\Automation\AllocationWindow.cs" Link="Automation\AllocationWindow.cs" />
+    <None Include="Golden\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- SYN1: the pin table version 1 MIDI maps use is compared with the modulator's. -->
+    <Compile Include="..\ReBuzz\Midi\Mapping\LegacyChoicePins.cs" Link="Midi\LegacyChoicePins.cs" />
+    <Compile Include="..\TestSupport\AllocationWindow.cs" Link="TestSupport\AllocationWindow.cs" />
     <!-- The throughput guards time a render against a reference workload in the same run (Throughput.cs; machines.md §6). -->
-    <Compile Include="..\ReBuzzTests\Automation\Throughput.cs" Link="Automation\Throughput.cs" />
+    <Compile Include="..\TestSupport\Throughput.cs" Link="TestSupport\Throughput.cs" />
+    <!-- Neo Groove's "Grid from: Beats" (docs/specs/neo-groove.md section 5): auto-warp's beat model, linked as source as the machine links it. -->
+    <Compile Include="..\ReBuzz\Core\Clips\BeatTracker.cs;..\ReBuzz\Core\Clips\Fft.cs;..\ReBuzz\Core\Clips\BeatFront.cs;..\ReBuzz\Core\Clips\BeatModelNet.cs;..\ReBuzz\Core\Clips\BeatModelTracker.cs;..\ReBuzz\Core\Clips\BeatModelData.cs" Link="GrooveBeats\%(Filename)%(Extension)" />
+    <Compile Include="..\Machines\NeoGroove\Beats\*.cs" Link="GrooveBeats\%(Filename)%(Extension)" />
     <!-- Neo Tune's objective quality measures (neo-tune.md section 12), shared with the pitch-eval tool. -->
     <Compile Include="..\tools\PitchEval\TuneQuality.cs" Link="Quality\TuneQuality.cs" />
     <Compile Include="..\tools\PitchEval\TuneNotes.cs" Link="Quality\TuneNotes.cs" />
@@ -69,7 +87,7 @@
 
   <ItemGroup>
     <Using Include="NUnit.Framework" />
-    <Using Include="ReBuzzTests.Automation" />
+    <Using Include="NeoBuzz.TestSupport" />
   </ItemGroup>
 
 </Project>

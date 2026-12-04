@@ -16,7 +16,7 @@ namespace NeoBuzz.VoiceToMidi
     internal sealed class NeoVoiceToMidiEditor : NeoEditor
     {
         // Coral: a voice, clear of the meters' red and the gate's teal.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xE8, 0x7A, 0x6A);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Control, NeoColor.FromRgb(0xE8, 0x7A, 0x6A));
         static readonly NeoColor ChordColor = NeoColor.FromRgb(0xE8, 0xC1, 0x5A);
         const int HistoryLength = 600;   // 3 s at 5 ms
         static readonly bool[] BlackKey = { false, true, false, true, false, false, true, false, true, false, true, false };
@@ -149,7 +149,7 @@ namespace NeoBuzz.VoiceToMidi
                 int pc = n % 12;
                 bool inScale = (mask & (1 << pc)) != 0;
                 if (inScale) g.Rect(new NeoRect(r.X, y, r.Width, rowH), BlackKey[pc] ? NeoColor.FromArgb(0x30, 0xE8, 0x7A, 0x6A) : NeoColor.FromArgb(0x1C, 0xE8, 0x7A, 0x6A), NeoStroke.None);
-                if (pc == 0) { g.Line(r.X, y + rowH, r.Right, y + rowH, new NeoStroke(Palette.Grid, 1, false)); g.Text("C" + (n / 12 - 1), r.X + 3, y + rowH - 10, 8, Palette.DimText); }
+                if (pc == 0) { g.Line(r.X, y + rowH, r.Right, y + rowH, new NeoStroke(Palette.Grid, 1, false)); g.Text(NoteText.Name(n), r.X + 3, y + rowH - 10, 8, Palette.DimText); }
             }
             var path = new NeoPath();
             bool open = false;
@@ -162,7 +162,7 @@ namespace NeoBuzz.VoiceToMidi
             }
             g.Path(path, NeoFill.None, new NeoStroke(AccentColor, 2));
             if (e != null && e.NoteSounding)
-                g.Text(Scales.NoteNames[((e.CurrentNote % 12) + 12) % 12], r.Right - 4, r.Y + 3, 12, Palette.Text, true, NeoAlign.Right);
+                g.Text(NoteText.Name(e.CurrentNote), r.Right - 4, r.Y + 3, 12, Palette.Text, true, NeoAlign.Right);
         }
 
         static void DrawChord(INeoCanvas g, NeoRect r, VoiceEngine e)

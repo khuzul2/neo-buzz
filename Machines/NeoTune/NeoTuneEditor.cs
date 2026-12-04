@@ -16,7 +16,7 @@ namespace NeoBuzz.Tune
     internal sealed class NeoTuneEditor : NeoEditor
     {
         // Warm amber: the corrected line, clear of the meters' red and the other effects' teal and blue.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xE8, 0xA3, 0x3D);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Modulation, NeoColor.FromRgb(0xE8, 0xA3, 0x3D));
         static readonly NeoColor InputColor = NeoColor.FromRgb(0x8A, 0x92, 0xA0);
 
         const double GraphW = 380, GraphH = 150, KeysH = 46;
@@ -92,7 +92,9 @@ namespace NeoBuzz.Tune
                 Layout.Gap(1, 4),
                 new ParamChoice(ctx, P.Input, "Input", 44),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamChoice(ctx, P.Transients, "Transients", 0), Layout.Gap(4), new ParamKnob(ctx, P.Mix, diameter: 46)));
+                new ParamChoice(ctx, P.Transients, "Transients", 0),
+                Layout.Gap(1, 4),
+                Layout.Row(new ParamKnob(ctx, P.FxAmount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)));
 
             return Layout.Row(
                 new Section("Natural", AccentColor, Layout.Column(natural, Layout.Gap(1, 4), edited)),
@@ -144,7 +146,7 @@ namespace NeoBuzz.Tune
                 if (pc == 0)
                 {
                     g.Line(plot.Left, Y(n - 0.5), plot.Right, Y(n - 0.5), new NeoStroke(Palette.Grid, 1, false));
-                    g.Text("C" + (n / 12 - 1), r.X + 2, Y(n) - 6, 9, Palette.DimText);
+                    g.Text(NoteText.Name(n), r.X + 2, Y(n) - 6, 9, Palette.DimText);
                 }
             }
 
@@ -164,7 +166,7 @@ namespace NeoBuzz.Tune
 
             if (e != null && e.Voiced)
             {
-                string t = TuneScales.NoteNames[(int)Math.Round(e.TargetNote) % 12] + ((int)Math.Round(e.TargetNote) / 12 - 1);
+                string t = NoteText.Name((int)Math.Round(e.TargetNote));
                 g.Text($"{t}  {e.CorrectionCents:+0;-0;0} c", plot.Right - 4, plot.Top + 4, 10, AccentColor, true, NeoAlign.Right);
             }
         }

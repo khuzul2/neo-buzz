@@ -108,6 +108,11 @@ namespace ReBuzz.Studio.Views.Session
                 parts.Add(g == null ? "" : g.Name + ">" + g.MainOutputMachine?.Name);
             }
             parts.Add("|" + string.Join(",", layout.ReturnMachines().Select(m => m.Name)));
+            // The wired extra outputs of the columns' machines: a wire made or removed rebuilds the mixer (MODFU3).
+            var doc = layout.Document;
+            var aux = new HashSet<IMachine>(layout.ReturnMachines());
+            parts.Add("#" + string.Join(",", columns.Select(c => c.Machine).Where(m => m != null && m.OutputChannelCount > 1).Distinct()
+                .SelectMany(m => SessionMixer.ExtraOutputs(doc, m, aux).Select(w => m.Name + ":" + w.SourceChannel + ">" + w.Destination.Name))));
             return string.Join(";", parts);
         }
 
@@ -153,7 +158,7 @@ namespace ReBuzz.Studio.Views.Session
                 Margin = new Thickness(0, 6, Gap, 0),
                 HorizontalContentAlignment = HorizontalAlignment.Center
             };
-            Place(stop, sceneCount + 2, c);
+            PlaceStop(stop, c);
         }
 
         void PlaceReturnColumn(Column col, int c)
@@ -171,6 +176,69 @@ namespace ReBuzz.Studio.Views.Session
 
         // ------------------------------------------------------------------ mixer section
 
+        /// <summary>
+        /// UX16 (A-009): how much of the mixer the view has the height for. The mixer yields before the grid does: <see cref="Tight"/> drops the
+        /// sends and folds the outputs into their strips, <see cref="Hidden"/> hides it (the Mixer button still says it is on).
+        /// </summary>
+        internal enum MixerFit { Full, Tight, Hidden }
+
+        MixerFit mixerFit = MixerFit.Full;
+        double fullMixerHeight, tightMixerHeight, lastRoom;        // what each level measured, when it was shown (0: not yet)
+        string mixerShape = "";
+        bool mixerFitPosted;
+        readonly HashSet<string> foldedOutputs = new HashSet<string>();
+
+        /// <summary>The mixer's level now (tests).</summary>
+        internal MixerFit MixerLevel => mixerFit;
+
+        /// <summary>The least height the grid keeps: its header, five scene rows (fewer scenes: all) and a scrollbar's room.</summary>
+        double MinGridHeight => GridHeightFor(MinSceneRows);
+
+        /// <summary>The grid's least when the mixer is shown: two scene rows, scrolling for the rest (an asked-for mixer is never hidden for more).</summary>
+        double LeastGridHeight => GridHeightFor(LeastSceneRows);
+
+        double GridHeightFor(int rows) => 12 + HeaderHeight + Gap + Math.Min(sceneCount, rows) * (RowHeight + Gap) + hBarHeight;
+
+        /// <summary>
+        /// The body measured the mixer (<paramref name="natural"/> tall, NaN while it is hidden) with <paramref name="room"/> left for it once the
+        /// Stop row and the grid's least are kept: picks the level that fits. A change is made after the measure, not in it.
+        /// </summary>
+        void FitMixer(double room, double least, double natural)
+        {
+            if (layout.Document is not { ShowMixer: true }) return;
+            lastRoom = room;
+            var want = mixerFit;
+            switch (mixerFit)
+            {
+                case MixerFit.Full:
+                    if (!double.IsNaN(natural)) fullMixerHeight = natural;
+                    want = double.IsNaN(natural) || natural <= room ? MixerFit.Full : MixerFit.Tight;
+                    break;
+                case MixerFit.Tight:
+                    if (!double.IsNaN(natural)) tightMixerHeight = natural;
+                    want = fullMixerHeight > 0 && fullMixerHeight <= room ? MixerFit.Full
+                        : double.IsNaN(natural) || natural <= least ? MixerFit.Tight : MixerFit.Hidden;
+                    break;
+                default:
+                    want = tightMixerHeight > 0 && tightMixerHeight <= least
+                        ? (fullMixerHeight > 0 && fullMixerHeight <= room ? MixerFit.Full : MixerFit.Tight)
+                        : MixerFit.Hidden;
+                    break;
+            }
+            if (want == mixerFit || mixerFitPosted) return;
+            mixerFit = want;
+            mixerFitPosted = true;
+            Dispatcher.UIThread.Post(() =>
+            {
+                mixerFitPosted = false;
+                if (attached && layout.Document is { } doc)
+                {
+                    BuildMixer(doc);
+                    body.InvalidateMeasure();
+                }
+            });
+        }
+
         void BuildMixer(SessionDocument doc)
         {
             mixerGrid.Children.Clear();
@@ -178,21 +246,38 @@ namespace ReBuzz.Studio.Views.Session
             mixerGrid.ColumnDefinitions.Clear();
             masterHolder.Child = null;
             strips.Clear();
-            mixerSection.IsVisible = doc.ShowMixer;
-            masterSection.IsVisible = doc.ShowMixer;
-            mixerButton.SetLit(doc.ShowMixer ? SessionPalette.Fader : null);
-            ioButton.SetLit(doc.ShowMixer && doc.ShowIO ? SessionPalette.Fader : null);
+            // The levels were measured for one shape of mixer (its columns, returns, outputs and inputs): another shape measures again.
+            string shape = StructureKey() + "|" + doc.ShowIO;
+            if (shape != mixerShape)
+            {
+                mixerShape = shape;
+                fullMixerHeight = tightMixerHeight = 0;
+                if (mixerFit == MixerFit.Hidden) mixerFit = MixerFit.Full;
+            }
+            if (!doc.ShowMixer) mixerFit = MixerFit.Full;
+            bool shown = doc.ShowMixer && mixerFit != MixerFit.Hidden;
+            mixerSection.IsVisible = shown;
+            masterSection.IsVisible = shown;
+            mixerButton.SetLit(doc.ShowMixer ? SessionPalette.On : null);
+            ioButton.SetLit(doc.ShowMixer && doc.ShowIO ? SessionPalette.On : null);
             ioButton.IsEnabled = doc.ShowMixer;
-            if (!doc.ShowMixer)
+            ToolTip.SetTip(mixerButton, MixerTip + (mixerFit switch
+            {
+                MixerFit.Tight when doc.ShowMixer => "\nThe view is short: the mixer is compact (the sends and the extra outputs are folded away). Make the window taller to see them.",
+                MixerFit.Hidden when doc.ShowMixer => "\nThe view is too short for the mixer: two scene rows and the Stop row come first. Make the window taller to see it.",
+                _ => ""
+            }));
+            if (!shown)
             {
                 UpdateMetering();
                 return;
             }
 
             returnSet = new HashSet<IMachine>(returns);
+            bool anyExtras = false;
             for (int c = 0; c < columns.Count; c++)
             {
-                mixerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ColumnWidth + Gap) });
+                mixerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(columnWidth + Gap) });
                 var col = columns[c];
                 var kind = col.Kind switch
                 {
@@ -215,15 +300,63 @@ namespace ReBuzz.Studio.Views.Session
                 var spec = new StripSpec { Kind = kind, Id = (kind == StripKind.Group ? "group:" : kind == StripKind.Return ? "return:" : "track:") + name, Machine = col.Machine, Name = name, Subtitle = subtitle };
                 var strip = new MixerStripView(this, spec, MixerDensity.Compact);
                 strips.Add(strip);
-                Grid.SetColumn(strip, c);
-                mixerGrid.Children.Add(strip);
+                // Fork (docs/specs/multi-output.md; MODFU3): each wired extra output of the column's machine is a sub-strip under it ("machine · output"),
+                // built from the same model as the Compact and Full mixers' output strips and acting on the same wire. One output: the strip alone, as before.
+                var extras = col.Machine == null ? new List<StripSpec>() : MixerModel.OutputSpecs(doc, col.Machine, returnSet, 0, spec.Id);
+                if (extras.Count == 0)
+                {
+                    Grid.SetColumn(strip, c);
+                    mixerGrid.Children.Add(strip);
+                    continue;
+                }
+                // UX16 (A-009): the outputs fold into their strip: one line under it says how many, and a press shows or hides them (they
+                // are folded while the view is short). The strips are built either way, so their wires are followed.
+                var stack = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Top };
+                stack.Children.Add(strip);
+                bool open = mixerFit == MixerFit.Full && !foldedOutputs.Contains(spec.Id);
+                var subs = new List<MixerStripView>();
+                stack.Children.Add(OutputFold(spec.Id, extras.Count, open, subs));
+                foreach (var extra in extras)
+                {
+                    var sub = new MixerStripView(this, extra, MixerDensity.Sub) { IsVisible = open };
+                    strips.Add(sub);
+                    subs.Add(sub);
+                    stack.Children.Add(sub);
+                }
+                Grid.SetColumn(stack, c);
+                mixerGrid.Children.Add(stack);
+                anyExtras = true;
             }
+            // With sub-strips about, the other columns' strips keep their own height instead of stretching to the tallest column.
+            if (anyExtras)
+                foreach (var plain in mixerGrid.Children.OfType<MixerStripView>()) plain.VerticalAlignment = VerticalAlignment.Top;
             var masterSpec = new StripSpec { Kind = StripKind.Master, Id = "master:Master", Machine = buzz.SongCore.MachinesList.FirstOrDefault(m => m.DLL?.Info?.Type == MachineType.Master), Name = "Master", Subtitle = "master" };
             var master = new MixerStripView(this, masterSpec, MixerDensity.Compact);
             strips.Add(master);
             master.Width = SceneColumnWidth;
             masterHolder.Child = master;          // under the scene column, frozen with it
             UpdateMetering();
+        }
+
+        static string MixerTip => $"Show or hide the mixer under the grid ({Shell.Commands.StudioKeymap.Get("view.mixer").KeyLabel()})\nReturn tracks and the cue output: ⚙";
+
+        /// <summary>The line under a strip that has outputs of its own: "▾ 2 outputs" (shown) or "▸ 2 outputs" (folded into the strip).</summary>
+        FlatButton OutputFold(string id, int count, bool open, List<MixerStripView> subs)
+        {
+            string Label(bool o) => (o ? "▾  " : "▸  ") + count + (count == 1 ? " output" : " outputs");
+            FlatButton fold = null;
+            fold = new FlatButton(Label(open), () =>
+            {
+                bool now = subs.Count > 0 && !subs[0].IsVisible;
+                if (now) foldedOutputs.Remove(id); else foldedOutputs.Add(id);
+                bool shownNow = now && mixerFit == MixerFit.Full;
+                foreach (var sub in subs) sub.IsVisible = shownNow;
+                fold.Text = Label(shownNow);
+                body.InvalidateMeasure();
+            }, "The extra outputs of this machine, each with its own fader, pan, mute and solo.\nClick to show or hide them. They are folded while the view is short.")
+            { Margin = new Thickness(0, 0, Gap, 0), Padding = new Thickness(6, 1, 6, 1), HorizontalAlignment = HorizontalAlignment.Stretch };
+            fold.HorizontalContentAlignment = HorizontalAlignment.Left;
+            return fold;
         }
 
         void ToggleMixer() => layout.SetShowMixer(!layout.Ensure().ShowMixer);
@@ -293,8 +426,8 @@ namespace ReBuzz.Studio.Views.Session
         ICollection<IMachine> IMixerHost.ReturnSet => returnSet;
         MixerOptions IMixerHost.Options => mixerOptions ??= new MixerOptions
         {
-            Sends = true, Arm = true, Cue = true, Crossfader = true, IO = layout.Document?.ShowIO == true,
-            Width = ColumnWidth, CrossfaderMenu = ShowCrossfaderMenu, CrossfaderTip = () => Tip("Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\n" +
+            Sends = mixerFit == MixerFit.Full, Arm = true, Cue = true, Crossfader = true, IO = layout.Document?.ShowIO == true,
+            Width = columnWidth, CrossfaderMenu = ShowCrossfaderMenu, CrossfaderTip = () => Tip("Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\n" +
                                       "drag or wheel · Shift for fine · double-click: centre · right-click: curve", SessionTarget.Crossfader, 0, 0),
         };
 
@@ -368,7 +501,7 @@ namespace ReBuzz.Studio.Views.Session
             menu.Items.Add(returnItem);
 
             var cueItem = new MenuItem { Header = "Cue output", Tag = "Cue output" };
-            ToolTip.SetTip(cueItem, "Machine the Cue buttons connect tracks to: one that plays to a second output\n(ReBuzz Audio Out or Polac Out set to other channels), not connected to the master");
+            ToolTip.SetTip(cueItem, "Machine the Cue buttons connect tracks to: one that plays to a second output,\nnot connected to the master");
             cueItem.Items.Add(Check("None", doc.CueMachine.Length == 0, () => layout.SetCueMachine(null)));
             foreach (var m in effects)
             {
@@ -438,7 +571,7 @@ namespace ReBuzz.Studio.Views.Session
                 Scene = scene;
                 Margin = new Thickness(0, 0, Gap, Gap);
                 BorderThickness = new Thickness(1);
-                var names = members.Select(t => view.layout.PatternAt(t, scene)?.Name).Where(n => n != null).ToList();
+                var names = members.Select(t => view.layout.ClipAt(t, scene)?.Name).Where(n => n != null).ToList();
                 HasClips = names.Count > 0;
                 ToolTip.SetTip(this, HasClips ? $"Group clips in scene {scene + 1}: {string.Join(", ", names)}\nclick launches them together" : "No clips of this group in this scene");
 
@@ -481,9 +614,9 @@ namespace ReBuzz.Studio.Views.Session
                 foreach (int t in Members)
                 {
                     var seq = view.layout.SequenceOf(t);
-                    var pattern = view.layout.PatternAt(t, Scene);
-                    if (seq == null || pattern == null) continue;
-                    var state = view.layout.SlotState(seq, pattern, t, Scene);
+                    var clip = view.layout.ClipAt(t, Scene);
+                    if (seq == null || clip == null) continue;
+                    var state = view.layout.SlotState(seq, clip, t, Scene);
                     playing |= state == ClipState.Playing || state == ClipState.Stopping;
                     queued |= state == ClipState.Queued;
                 }

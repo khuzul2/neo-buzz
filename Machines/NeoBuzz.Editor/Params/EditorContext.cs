@@ -118,6 +118,34 @@ namespace NeoBuzz.Editor
 
         public double Value(int index) => Table[index].Value(Raw(index));
 
+        // ---- Params.def's `when` and `label` lines (UX13): what the machine's generated ParamRules says.
+        Func<int, Func<int, int>, bool> appliesRule;
+        Func<int, string> labelRule;
+        Func<int, string> whenRule;
+
+        /// <summary>
+        /// Gives the context the machine's rules (<c>ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When)</c>): when a parameter applies
+        /// and the label its control wears. Controls built after this ask <see cref="Applies"/> and <see cref="LabelOf"/>.
+        /// </summary>
+        public void UseRules(Func<int, Func<int, int>, bool> applies, Func<int, string> label = null, Func<int, string> when = null)
+        {
+            appliesRule = applies;
+            labelRule = label;
+            whenRule = when;
+        }
+
+        /// <summary>True when the machine has "applies when" rules (controls dim only then).</summary>
+        public bool HasRules => appliesRule != null;
+
+        /// <summary>Whether a parameter does anything with the others as they are now (true without rules).</summary>
+        public bool Applies(int index) => appliesRule == null || appliesRule(index, Raw);
+
+        /// <summary>When a parameter applies, in words ("Applies when Type is SVF LP"); null when always. The control's tooltip says it.</summary>
+        public string WhenOf(int index) => whenRule?.Invoke(index);
+
+        /// <summary>The label a control for a parameter wears: Params.def's `label` line, else the parameter's name.</summary>
+        public string LabelOf(int index) => labelRule?.Invoke(index) ?? Table[index].Name;
+
         /// <summary>
         /// The song's tempo (BPM), playing or stopped: what editors show and time things by. A machine's engine hears
         /// the tempo only in the blocks it works, so with the transport stopped (or before it has run) it can still
@@ -152,6 +180,19 @@ namespace NeoBuzz.Editor
             bindings.Clear();
         }
 
+        /// <summary>
+        /// Shows every bound control the value its parameter has now, where a change from outside (an agent's, a MIDI map's,
+        /// automation's, a modulator's, an undo) has not been shown yet: a parameter tells its listeners in the engine's next tick, and
+        /// with the engine stopped or between ticks that is later than the person looks. The editor calls this every UI tick
+        /// (NeoEditor); a change the parameter's events then bring is not shown twice. Returns whether any control changed.
+        /// </summary>
+        public bool PollOutside()
+        {
+            bool any = false;
+            for (int i = 0; i < bindings.Count; i++) any |= bindings[i].Poll();
+            return any;
+        }
+
         /// <summary>Called when any bound parameter changes (graphs redraw).</summary>
         public event Action Changed;
 
@@ -168,6 +209,8 @@ namespace NeoBuzz.Editor
         readonly Action<IParameter, int> handler;
         readonly EditorContext owner;
         readonly int index;
+        int shown;              // the raw value the control was last given
+        bool polled;            // the poll gave it; the parameter's event for that value has not come yet
 
         public ParamBinding(IParameter parameter, ParamDef def, Action<int> onValue, EditorContext owner = null, int index = -1, int track = 0)
         {
@@ -177,9 +220,19 @@ namespace NeoBuzz.Editor
             this.onValue = onValue;
             this.owner = owner;
             this.index = index;
+            shown = Value;
             handler = (p, t) =>
             {
-                onValue(Value);
+                int now = Value;
+                // The poll showed this value already (and said who wrote it): the event that follows is not a second change.
+                if (polled && now == shown)
+                {
+                    polled = false;
+                    return;
+                }
+                polled = false;
+                shown = now;
+                onValue(now);
                 if (index >= 0) owner?.ValueArrived(index, Parameter, Track);
             };
             Parameter?.SubscribeEvents(track, handler, null);
@@ -212,7 +265,22 @@ namespace NeoBuzz.Editor
             if (index >= 0) owner?.Edits?.Touch(index);
             if (index >= 0) owner?.NoteManual(index);
             Parameter.SetValue(Track, raw);
+            shown = raw;
+            polled = false;
             onValue(raw);
+        }
+
+        /// <summary>Gives the control the parameter's value when it is not the one it has (a change from outside, seen before its event).</summary>
+        internal bool Poll()
+        {
+            if (Parameter == null) return false;
+            int now = Value;
+            if (now == shown) return false;
+            shown = now;
+            polled = true;
+            onValue(now);
+            if (index >= 0) owner?.ValueArrived(index, Parameter, Track);
+            return true;
         }
 
         public void Detach() => Parameter?.UnsubscribeEvents(Track, handler, null);

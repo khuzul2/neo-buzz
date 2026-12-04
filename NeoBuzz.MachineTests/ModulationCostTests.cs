@@ -9,7 +9,7 @@
 
 using System.Globalization;
 using NeoBuzz.Dsp;
-using ReBuzzTests.Automation;
+using NeoBuzz.TestSupport;
 
 namespace NeoBuzz.MachineTests
 {
@@ -31,7 +31,9 @@ namespace NeoBuzz.MachineTests
         internal static readonly Dictionary<string, string> Known = new()
         {
             ["Neo EQ"] = "5.0x with all 136 parameters moving, 2.0x for ONE band's frequency or Q alone (+13 % of a core): a moving band glides its coefficients with a trigonometric design every few samples (EqEngine's b.Moving paths), by design, so that sweeps are smooth. A cheaper glide (a block-rate design with an interpolated state) changes the sound of sweeps and is its own task.",
+            ["Neo Drive"] = "1.56x (1.20x before EXT3), +22 µs a block, with Drive, Bias, Character or Amount alone (Mix, Output and the filters 1.03x): the auto-gain probe (4096 samples of the curve), re-run at most once per 1024 samples while a parameter moves, costs what it cost before; what changed is the block that stands still, which got about 20 % cheaper when the five new Modes came (Tape at 34x real time against 27x; moving 22x in both), so the ratio rose with no more work moving. A cheaper probe changes the level every saved song's Auto gain settles at, so it is its own task.",
             ["Neo Multiband"] = "1.9x, +1.6 % of a core, from the three crossover frequencies alone (1.9x each; every other parameter 1.06x): a crossover that moves designs the linear-phase split again, already spread over the blocks in steps (MultibandTests: the slowest block under 2x). Cheaper would be a shorter filter while moving, a change to its latency and its tests.",
+            ["Neo Mallet"] = "1.57x with all 16 parameters moving, +13 µs a block, since AI1b appended Mix and Amount (Resonator only: they change nothing a struck note sounds like, and moving them alone costs 1.00x, the engine skips the re-aim when only Source, Mix and Amount changed). The cost is the re-aim of the voices' modes that any of Tilt, Position, Bright, Decay or Inharmonicity makes alone (1.34x to 1.45x, as before AI1b); with Mix and Amount standing at their centres the same walk measures 1.35x (1.34x on AI1a's head), so what moved the all-moving figure is the two extra parameters changing the walk's random sequence (a different run of Tilt and Position values), not work in the engine.",
         };
 
         /// <summary>A machine made for these values (sample rate set, notes struck for a synth): its audio call.</summary>
@@ -40,6 +42,47 @@ namespace NeoBuzz.MachineTests
         static readonly Dictionary<string, (ParamDef[] Table, Make Make)> Machines = new()
         {
             ["Neo Analyzer"] = (NeoBuzz.Analyzer.Params.Table, v => { var e = new NeoBuzz.Analyzer.AnalyzerEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
+            ["Neo Arp"] = (NeoBuzz.Arp.Params.Table, v =>
+            {
+                // Notes, not audio: the engine with a four-note chord held, one block at a time at 120 BPM.
+                var e = new NeoBuzz.Arp.ArpEngine(v);
+                e.SetSampleRate(Measure.Rate);
+                var chord = new[] { NeoBuzz.Arp.ArpEvent.On(0, 0, 48, 100), NeoBuzz.Arp.ArpEvent.On(0, 0, 55, 100), NeoBuzz.Arp.ArpEvent.On(0, 0, 60, 100), NeoBuzz.Arp.ArpEvent.On(0, 0, 64, 100) };
+                double beat = 0;
+                bool first = true;
+                return (l, r, n) =>
+                {
+                    var block = new NeoBuzz.Arp.ArpBlock { Samples = n, Playing = true, Beat = beat, SamplesPerBeat = Measure.Rate * 0.5, BeatsPerBar = 4 };
+                    beat += n / (Measure.Rate * 0.5);
+                    if (first) { e.Process(in block, chord); first = false; }
+                    else e.Process(in block, ReadOnlySpan<NeoBuzz.Arp.ArpEvent>.Empty);
+                };
+            }),
+            ["Neo Pulse"] = (NeoBuzz.Pulse.Params.Table, v =>
+            {
+                // Notes, not audio: 8-lane Euclidean rhythm engine running at 120 BPM.
+                var e = new NeoBuzz.Pulse.PulseEngine(v);
+                e.SetSampleRate(Measure.Rate);
+                double beat = 0;
+                return (l, r, n) =>
+                {
+                    var block = new NeoBuzz.Pulse.PulseBlock { Samples = n, Playing = true, Beat = beat, SamplesPerBeat = Measure.Rate * 0.5, BeatsPerBar = 4 };
+                    beat += n / (Measure.Rate * 0.5);
+                    e.Process(in block);
+                };
+            }),
+            ["Neo Mutate"] = (NeoBuzz.Mutate.Params.Table, v =>
+            {
+                // Notes, not audio: the shift-register melody engine running at 120 BPM.
+                var e = new NeoBuzz.Mutate.MutateEngine(v);
+                e.SetSampleRate(Measure.Rate);
+                double beat = 0;
+                return (l, r, n) =>
+                {
+                    e.Process(new NeoBuzz.Mutate.MutateBlock { Samples = n, Playing = true, Beat = beat, SamplesPerBeat = Measure.Rate * 0.5 });
+                    beat += n / (Measure.Rate * 0.5);
+                };
+            }),
             ["Neo Audio"] = (NeoBuzz.NeoAudio.Params.Table, v => (l, r, n) => { }),   // its audio is the Session engine's (the app): nothing here to move
             ["Neo Drive"] = (NeoBuzz.Drive.Params.Table, v => { var e = new NeoBuzz.Drive.DriveEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
             ["Neo Comp"] = (NeoBuzz.Comp.Params.Table, v => { var e = new NeoBuzz.Comp.CompEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, null, null, n); }),
@@ -61,12 +104,29 @@ namespace NeoBuzz.MachineTests
             ["Neo Gate"] = (NeoBuzz.Gate.Params.Table, v => { var e = new NeoBuzz.Gate.GateEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, null, null, n); }),
             ["Neo Voice to MIDI"] = (NeoBuzz.VoiceToMidi.Params.Table, v => { var e = new NeoBuzz.VoiceToMidi.VoiceEngine(v); e.SetSampleRate(Measure.Rate); var buf = new float[NeoBuzz.VoiceToMidi.VoiceEngine.MaxBlock]; return (l, r, n) => { Array.Copy(l, buf, n); e.Process(buf, n); }; }),
             ["Neo Audio to MIDI"] = (NeoBuzz.AudioToMidi.Params.Table, v => { var e = new NeoBuzz.AudioToMidi.AudioMidiEngine(v); e.SetSampleRate(Measure.Rate); var buf = new float[NeoBuzz.AudioToMidi.AudioMidiEngine.MaxBlock]; return (l, r, n) => { Array.Copy(l, buf, n); e.Process(buf, n); }; }),
+            ["Neo Chord"] = (NeoBuzz.Chord.Params.Table, v => { var e = new NeoBuzz.Chord.ChordEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(n); }),
+            ["Neo Notes"] = (NeoBuzz.Notes.Params.Table, v => { var e = new NeoBuzz.Notes.NotesEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(n); }),
+            ["Neo Groove"] = (NeoBuzz.Groove.Params.Table, v => { var e = new NeoBuzz.Groove.GrooveEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(n); }),
+            ["Neo Follow"] = (NeoBuzz.FollowMachine.Params.Table, v => { var e = new NeoBuzz.FollowMachine.FollowEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, null, null, n); }),
             ["Neo Spectral"] = (NeoBuzz.Spectral.Params.Table, v => { var e = new NeoBuzz.Spectral.SpectralEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
             ["Neo Lo-Fi"] = (NeoBuzz.LoFi.Params.Table, v => { var e = new NeoBuzz.LoFi.LoFiEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
+            ["Neo Chop"] = (NeoBuzz.Chop.Params.Table, v => ChopRig.CostCall(v)),
+            ["Neo Looper"] = (NeoBuzz.Looper.Params.Table, v => LooperRig.CostCall(v)),
+            ["Neo Prism"] = (NeoBuzz.Prism.Params.Table, v => PrismRig.CostCall(v)),
+            ["Neo Shift"] = (NeoBuzz.Shift.Params.Table, v => ShiftRig.CostCall(v)),
+            ["Neo Space"] = (NeoBuzz.Space.Params.Table, v => SpaceRig.CostCall(v)),
+            ["Neo Harmony"] = (NeoBuzz.Harmony.Params.Table, v => { var e = new NeoBuzz.Harmony.HarmonyEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
+            ["Neo Split"] = (NeoBuzz.Split.Params.Table, v => { var e = new NeoBuzz.Split.SplitEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
+            ["Neo Vocoder"] = (NeoBuzz.Vocoder.Params.Table, v => VocoderRig.CostCall(v)),
+            ["Neo Amp"] = (NeoBuzz.Amp.Params.Table, v => AmpRig.CostCall(v)),
             ["Neo Tune"] = (NeoBuzz.Tune.Params.Table, v => { var e = new NeoBuzz.Tune.TuneEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
             ["Neo Exciter"] = (NeoBuzz.Exciter.Params.Table, v => { var e = new NeoBuzz.Exciter.ExciterEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
             ["Neo Dither"] = (NeoBuzz.Dither.Params.Table, v => { var e = new NeoBuzz.Dither.DitherEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
             ["Neo Strip"] = (NeoBuzz.Strip.Params.Table, v => { var e = new NeoBuzz.Strip.StripEngine(v); e.SetSampleRate(Measure.Rate); return (l, r, n) => e.Process(l, r, n); }),
+            ["Neo Organ"] = (NeoBuzz.Organ.Params.Table, v => Synth(new NeoBuzz.Organ.OrganEngine(v), (e, l, r, n) => ((NeoBuzz.Organ.OrganEngine)e).Process(l, r, n))),
+            ["Neo Mallet"] = (NeoBuzz.Mallet.Params.Table, v => Synth(new NeoBuzz.Mallet.MalletEngine(v), (e, l, r, n) => ((NeoBuzz.Mallet.MalletEngine)e).Process(l, r, n))),
+            ["Neo Grain"] = (NeoBuzz.Grain.Params.Table, v => Synth(new NeoBuzz.Grain.GrainEngine(v), (e, l, r, n) => ((NeoBuzz.Grain.GrainEngine)e).Process(l, r, n))),
+            ["Neo Keys"] = (NeoBuzz.Keys.Params.Table, v => Synth(new NeoBuzz.Keys.KeysEngine(v), (e, l, r, n) => ((NeoBuzz.Keys.KeysEngine)e).Process(l, r, n))),
             ["Neo Poly"] = (NeoBuzz.Poly.Params.Table, v => Synth(new NeoBuzz.Poly.PolyEngine(v), (e, l, r, n) => ((NeoBuzz.Poly.PolyEngine)e).Process(l, r, n))),
             ["Neo Wave"] = (NeoBuzz.Wave.Params.Table, v =>
             {
@@ -111,6 +171,20 @@ namespace NeoBuzz.MachineTests
             }),
             ["Neo Learn Sampler"] = (NeoBuzz.LearnSampler.Params.Table, v => Learn(new NeoBuzz.Learn.SamplerMap(NeoBuzz.LearnSampler.Params.Table), v)),
             ["Neo Learn Subtractive"] = (NeoBuzz.LearnSub.Params.Table, v => Learn(new NeoBuzz.Learn.SubtractiveMap(NeoBuzz.LearnSub.Params.Table), v)),
+            ["Neo Random"] = (NeoBuzz.RandomMachine.Params.Table, v =>
+            {
+                var e = new NeoBuzz.RandomMachine.RandomEngine(v);
+                double beats = 0.0;
+                return (l, r, n) =>
+                {
+                    double dt = n / (double)Measure.Rate;
+                    beats += dt * 2.0;
+                    float u = e.Step(dt, beats, true, 120.0);
+                    l[0] = u;
+                    r[0] = u;
+                };
+            }),
+            ["Neo Chip"] = (NeoBuzz.Chip.Params.Table, v => Synth(new NeoBuzz.Chip.ChipEngine(v), (e, l, r, n) => ((NeoBuzz.Chip.ChipEngine)e).Process(l, r, n))),
         };
 
         static Action<float[], float[], int> Learn(NeoBuzz.Learn.MacroMap map, ParamValues v)

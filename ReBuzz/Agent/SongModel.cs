@@ -1,5 +1,5 @@
 // Agent server (docs/specs/mcp-server.md §3.3): the song as the agent addresses it. Machines and
-// patterns by name (with "did you mean" when a name is wrong), parameters with their values in
+// clips by name (with "did you mean" when a name is wrong), parameters with their values in
 // units (exact for machines with a manifest, read through their value texts otherwise), times in
 // beats. Engine thread only.
 
@@ -40,7 +40,7 @@ namespace ReBuzz.Agent
     {
         // ------------------------------------------------------------------ machines
 
-        /// <summary>The song's machines as the user sees them (hidden pattern editor machines left out).</summary>
+        /// <summary>The song's machines as the user sees them (hidden clip editor machines left out).</summary>
         public static IEnumerable<MachineCore> Machines(ReBuzzCore core) => core.SongCore.MachinesList.Where(m => !m.Hidden);
 
         public static MachineCore Machine(ReBuzzCore core, string name, string what = "machine")
@@ -76,40 +76,31 @@ namespace ReBuzz.Agent
             return BuzzGUI.Common.MachinePlacement.Free(Machines(core), Math.Clamp(x, -0.95f, 0.95f), y);
         }
 
-        // ------------------------------------------------------------------ patterns
+        // ------------------------------------------------------------------ clips
 
-        public static IPattern Pattern(MachineCore machine, string name)
+        public static IClip Clip(MachineCore machine, string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) throw new ToolError($"Give a pattern of {machine.Name} by name (pattern_list shows them).");
-            var p = machine.Patterns.FirstOrDefault(x => x.Name == name) ?? machine.Patterns.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (string.IsNullOrWhiteSpace(name)) throw new ToolError($"Give a clip of {machine.Name} by name (clip_list shows them).");
+            var p = machine.Clips.FirstOrDefault(x => x.Name == name) ?? machine.Clips.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
             if (p != null) return p;
-            if (machine.Patterns.Count == 0)
-                throw new ToolError($"{machine.Name} has no patterns. Make one with pattern_create(machine=\"{machine.Name}\", length_beats=16).");
-            var near = Text.Closest(name, machine.Patterns.Select(x => x.Name));
-            throw new ToolError($"{machine.Name} has no pattern \"{name}\"." + (near.Count > 0 ? $" Did you mean \"{near[0]}\"?" : "") +
-                                $" Its patterns: {string.Join(", ", machine.Patterns.Select(x => x.Name))}.");
+            if (machine.Clips.Count == 0)
+                throw new ToolError($"{machine.Name} has no clips. Make one with clip_create(machine=\"{machine.Name}\", length_beats=16).");
+            var near = Text.Closest(name, machine.Clips.Select(x => x.Name));
+            throw new ToolError($"{machine.Name} has no clip \"{name}\"." + (near.Count > 0 ? $" Did you mean \"{near[0]}\"?" : "") +
+                                $" Its clips: {string.Join(", ", machine.Clips.Select(x => x.Name))}.");
         }
 
         /// <summary>
-        /// The pattern's notes as the agent reads them, in time order: its engine MIDI column's
-        /// note-ons, or its Note track columns for a machine that takes notes in tracks, with the
-        /// machine's pitch offset taken off (§12.2, MachineNotes).
+        /// The clip's notes as the agent reads them, in time order: SongNotes' notes (the engine MIDI column's note-ons, or the Note
+        /// track lanes for a machine that takes notes in tracks), with the machine's pitch offset taken off (§12.2, MachineNotes).
         /// </summary>
-        public static List<NoteEvent> Notes(IPattern p) =>
-            p.Machine is MachineCore m ? MachineNotes.Read(p, MachineNotes.For(m)) : MidiColumnNotes(p);
+        public static List<NoteEvent> Notes(IClip p) =>
+            p.Machine is MachineCore m ? MachineNotes.Read(p, MachineNotes.For(m)) : new List<NoteEvent>();
 
-        /// <summary>The note-ons in the pattern's engine MIDI column as stored (no pitch offset).</summary>
-        public static List<NoteEvent> MidiColumnNotes(IPattern p)
-        {
-            var column = SessionLayout.ColumnFor(p, ColumnKey.Midi, create: false);
-            if (column == null) return new List<NoteEvent>();
-            return NoteList.FromEvents(column.GetEvents(int.MinValue, int.MaxValue).Select(e => (e.Time, e.Value, e.Duration)));
-        }
-
-        /// <summary>Where the pattern is placed in the arrangement, in ticks.</summary>
-        public static List<int> Placements(ReBuzzCore core, IPattern p) =>
+        /// <summary>Where the clip is placed in the arrangement, in ticks.</summary>
+        public static List<int> Placements(ReBuzzCore core, IClip p) =>
             core.SongCore.Sequences.Where(s => s.Machine == p.Machine)
-                .SelectMany(s => s.Events.Where(e => e.Value.Type == SequenceEventType.PlayPattern && e.Value.Pattern == p).Select(e => e.Key))
+                .SelectMany(s => s.Events.Where(e => e.Value.Type == SequenceEventType.PlayClip && e.Value.Clip == p).Select(e => e.Key))
                 .OrderBy(t => t).ToList();
 
         // ------------------------------------------------------------------ time
@@ -241,7 +232,7 @@ namespace ReBuzz.Agent
         static bool IsSnakeId(string s) => s.Length > 0 && s[0] >= 'a' && s[0] <= 'z' && s.All(ch => (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_');
 
         /// <param name="track">Whether the caller named a track (param_set's track): a global and a track parameter
-        /// with the same name (Pedal M1's Volume) then resolve to the track one.</param>
+        /// with the same name then resolve to the track one.</param>
         public static AgentParam Param(MachineCore m, List<AgentParam> all, string name, bool track = false)
         {
             if (string.IsNullOrWhiteSpace(name)) throw new ToolError("param: give a parameter's name (machine_describe lists them).");
@@ -296,8 +287,22 @@ namespace ReBuzz.Agent
                 ["gear"] = m.DLL?.Name ?? "",
                 ["kind"] = Kind(m),
             };
+            // Fork (docs/specs/multi-output.md): a machine with several outputs lists them, numbered from 1 as inputs are; connect's from_output takes either.
+            if (m.OutputChannelCount > 1)
+                o["output_ports"] = new JsonArray(Enumerable.Range(0, m.OutputChannelCount)
+                    .Select(i => (JsonNode)new JsonObject { ["index"] = i + 1, ["name"] = OutputName(m, i) }).ToArray());
+            // Fork (docs/specs/instrument-input.md): a generator that takes audio says so, and how many inputs it has.
+            if (m.DLL?.Info?.Type == MachineType.Generator && SongCore.TakesAudio(m))
+                o["audio_inputs"] = m.InputChannelCount;
             o["inputs"] = new JsonArray(m.Inputs.Where(c => !((MachineCore)c.Source).Hidden).Select(c => (JsonNode)ConnectionJson(c, from: true)).ToArray());
             o["outputs"] = new JsonArray(m.Outputs.Where(c => !((MachineCore)c.Destination).Hidden).Select(c => (JsonNode)ConnectionJson(c, from: false)).ToArray());
+            // NW1 (note-wires.md §7): the note ports, listed only where there are some; an insert says which instrument it sits before.
+            if (ReBuzz.Core.NoteWires.NoteWireStore.PortsOf(m) is { Control: false } ports && (ports.In || ports.Out))
+            {
+                if (ports.In) o["note_in"] = true;
+                if (ports.Out) o["note_out"] = true;
+                if (core.NoteWires?.State.InstrumentOf(m.Name) is { } owner) o["note_insert_of"] = owner;
+            }
             if (!IsMaster(m))
             {
                 o["muted"] = m.IsMuted;
@@ -311,7 +316,7 @@ namespace ReBuzz.Agent
                 o["soloed"] = m.IsSoloed;
                 o["bypassed"] = m.IsBypassed;
                 o["tracks"] = m.TrackCount;
-                o["patterns"] = m.Patterns.Count;
+                o["clips"] = m.Clips.Count;
             }
             // Fork (ux-overhaul.md §11, MX1): a track's colour, the palette colour every view draws it in (machine_set(colour=...) sets it).
             if (!IsMaster(m) && core.TrackColours is { } colours && colours.IndexOf(m) is int ci && ci >= 0)
@@ -330,7 +335,22 @@ namespace ReBuzz.Agent
             if (c.HasPan) o["pan"] = Levels.PanToUnit(c.Pan);
             if (!from && c.DestinationChannel > 0) o["input"] = c.Destination.GetChannelName(true, c.DestinationChannel);
             if (from && c.DestinationChannel > 0) o["input"] = c.Destination.GetChannelName(true, c.DestinationChannel);
+            // Fork (docs/specs/multi-output.md): which output of a several-output source the wire reads.
+            if (c.Source.OutputChannelCount > 1)
+            {
+                o["from_output"] = OutputName(c.Source, c.SourceChannel);
+                o["from_output_index"] = c.SourceChannel + 1;
+                var all = c.SourceChannels.OrderBy(x => x).ToList();
+                if (all.Count > 1) o["from_outputs"] = new JsonArray(all.Select(x => (JsonNode)OutputName(c.Source, x)).ToArray());
+            }
             return o;
+        }
+
+        /// <summary>An output's name as its machine gives it (a Neo machine's declared names), or "Output n" (from 1).</summary>
+        public static string OutputName(IMachine m, int index)
+        {
+            string name = m.GetChannelName(false, index);
+            return string.IsNullOrWhiteSpace(name) ? $"Output {index + 1}" : name;
         }
 
         public static IMachineConnection Connection(MachineCore from, MachineCore to) =>

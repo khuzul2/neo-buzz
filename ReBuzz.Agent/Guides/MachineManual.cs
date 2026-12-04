@@ -112,7 +112,7 @@ namespace ReBuzz.Agent.Guides
             // U6: a manifest generated from a machine's source keeps its profile (health, how it takes notes), as a curated one does.
             bool profiled = manifest.IsDraft || manifest.IsCurated || manifest.IsGeneratedFromSource;
             if (manifest.Tracks > 0)
-                facts.Add(!profiled ? $"{manifest.Tracks} tracks: one note each (Note and Velocity per track), played from patterns as MIDI"
+                facts.Add(!profiled ? $"{manifest.Tracks} tracks: one note each (Note and Velocity per track), played from clips as MIDI"
                     : manifest.Tracks == 1 ? "1 track"
                     : manifest.TrackParameters.Count > 0 ? $"up to {manifest.Tracks} tracks, each with its own track parameters" : $"up to {manifest.Tracks} tracks");
             facts.Add(presets.Count == 1 ? "1 preset" : $"{presets.Count} presets");
@@ -209,7 +209,7 @@ namespace ReBuzz.Agent.Guides
             sb.Append(notes.Input switch
             {
                 "tracks" => "- Takes notes in its Note track parameter, one voice per track: `notes_write` puts each note on a free track (adding tracks when a chord needs them). It ignores MIDI notes, so `midi_play` doesn't reach it.\n",
-                "midi" => "- Takes MIDI notes: `notes_write` writes them into the pattern's MIDI column.\n",
+                "midi" => "- Takes MIDI notes: `notes_write` writes them into the clip's MIDI column.\n",
                 "none" => "- Doesn't play notes (no Note parameter): it sounds from its own parameters or triggers.\n",
                 _ => "",
             });
@@ -235,7 +235,7 @@ namespace ReBuzz.Agent.Guides
         static void AppendParameters(StringBuilder sb, MachineManifest manifest)
         {
             // A group's parameters together, in the order the groups first appear (a curated machine's parameters keep the
-            // machine's order, so a group can come back later: Pedal Drum Matrix's slots).
+            // machine's order, so a group can come back later).
             var groups = new List<Group>();
             foreach (var p in manifest.Parameters)
             {
@@ -445,7 +445,7 @@ namespace ReBuzz.Agent.Guides
                 string kind = p.Mapping.Kind is MappingKind.Linear or MappingKind.Exp or MappingKind.Power or MappingKind.Int or MappingKind.Table
                     ? p.Mapping.Kind + p.Mapping.Unit : p.Mapping.Kind.ToString();
                 if (!seen.Add(kind)) continue;
-                if (p.Name.Contains('"') || p.Name.Contains('\\')) continue;   // a name with a quote (Jeskola Organ's 16") can't stand in a JSON example
+                if (p.Name.Contains('"') || p.Name.Contains('\\')) continue;   // a name with a quote (a 16" name) can't stand in a JSON example
                 int raw = p.Mapping.Kind is MappingKind.Enum or MappingKind.Switch ? p.Max : p.Min + (int)Math.Round((p.Max - p.Min) * 0.75);
                 if (p.SafeRange != null) raw = Math.Clamp(raw, p.SafeRange.Min, p.SafeRange.Max);
                 examples.Add($"{{\"param\": \"{p.Name}\", " + (track ? "\"track\": 0, " : "") + $"\"value\": \"{Format(p, raw)}\"}}");

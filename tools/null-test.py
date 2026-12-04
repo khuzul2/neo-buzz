@@ -110,7 +110,7 @@ def write_wave(path, samples, rate=48000):
 
 def gen(name, gear, preset, params, notes, beats=4, tail=1.0, waves=(), auto=()):
     """A generator; waves: [(slot, WAVES key, root, layer)] imported into the song's wavetable first (Neo Sampler);
-    auto: its parameters in its pattern, [(param, track or None, [(beat, value), ...])], in steps (a played parameter,
+    auto: its parameters in its clip, [(param, track or None, [(beat, value), ...])], in steps (a played parameter,
     a drum's hit column, one event per point)."""
     return {"name": name, "gen": (gear, preset, params, notes), "fx": [], "beats": beats, "tail": tail, "waves": list(waves),
             "gen_auto": list(auto)}
@@ -146,6 +146,16 @@ CASES = [
     gen("poly-svf-parallel", "Neo Poly", None,
         [("F1 type", "SVF BP"), ("F1 reso", "70%"), ("F2 type", "HP"), ("F2 reso", "60%"), ("Routing", "Parallel"),
          ("Noise", "30%"), ("Noise colour", "100%"), ("O1 shape", 3), ("O2 level", "50%"), ("FM 1 → 2", 1.5)], KEYS),
+    # Neo Chip: BLEP/raw pulses, 15/7-bit LFSR noise, 16-step and hardware envelopes, tempo-synced arp, 4-bit DAC.
+    gen("chip-lead", "Neo Chip", "Lead — Square hero", [], LEAD),
+    gen("chip-arp", "Neo Chip", "Arp — Major sparkle", [], CHORDS),
+    gen("chip-raw-dac", "Neo Chip", "Raw — Lo-res grit", [], BASS),
+    gen("chip-noise-snare", "Neo Chip", "Drums — Noise snare", [], [n("C4", 0, 0.5), n("E4", 1, 0.5), n("G4", 2, 0.5)]),
+    # Neo Organ (docs/specs/neo-organ.md): the tonewheel generator, percussion, the scanner, the drive and the rotary speaker.
+    gen("organ-gospel", "Neo Organ", "Full — Full Gospel", [], CHORDS),
+    gen("organ-jazz", "Neo Organ", "Jazz — Jazz Trio", [], CHORDS),
+    gen("organ-perc", "Neo Organ", "Percussive — Bright Percussion", [], LEAD),
+    gen("organ-fast", "Neo Organ", "Full — Fast Whirl", [], CHORDS),
     # Neo Wave: tables built in the background, warps, PM, sync, its filter.
     gen("wave-init", "Neo Wave", "Init — Basic", [], CHORDS),
     gen("wave-vowel-choir", "Neo Wave", "Pad — Vowel Choir", [], CHORDS),
@@ -411,7 +421,7 @@ CASES = [
     fx("deesser-bell-abs", "Neo De-esser", "Mastering — Tame a Bright Master", [("Threshold", "-30 dB")]),
     fx("gate-snare", "Neo Gate", "Drums — Snare, Tight"),
     fx("gate-expander", "Neo Gate", "Drums — Toms, Gentle Expander", [("Detection", "RMS")]),
-    fx("gate-pedal-same", "Neo Gate", "Pedal Gate — Same Settings"),
+    fx("gate-pedal-same", "Neo Gate", "Gate — Reference Settings"),
     # Neo Spectral (docs/specs/mastering-tools.md §5.16, M7): Suppress on a vocal, Balance on the master, Stabilize at half mix with Delta switched on.
     fx("spectral-vocal", "Neo Spectral", "Vocal — Gentle Resonance Control"),
     fx("spectral-balance", "Neo Spectral", "Master — Gentle Balance"),
@@ -420,10 +430,38 @@ CASES = [
     fx("lofi-8bit", "Neo Lo-Fi", "Crush — 8-bit"),
     fx("lofi-cassette", "Neo Lo-Fi", "Tape — Cassette"),
     fx("lofi-vinyl", "Neo Lo-Fi", "Vinyl — Dusty vinyl"),
+    # Neo Chop (docs/specs/neo-chop.md): the stutter (the ring, the slice and the per-repeat pitch), the tape stop (the curved read) and the gate and pan (the smooth steps); on both platforms the engine runs on the same portable maths.
+    fx("chop-stutter", "Neo Chop", "Stutter — Sixteenth Stutter", beats=8),
+    fx("chop-tape", "Neo Chop", "Tape — Tape Stop at the Bar", beats=18),
+    fx("chop-gate", "Neo Chop", "Gate — Pumping Step Gate", beats=8),
+    # Neo Prism (docs/specs/neo-prism.md): the spectral pitch, the scramble and the delay (the FFT and the seeded shuffles are portable maths).
+    fx("prism-pitch", "Neo Prism", "Pitch — Octave Up Shimmer", beats=8),
+    fx("prism-scramble", "Neo Prism", "Scramble — Bin Shuffle Glitch", beats=8),
+    # Neo Space (docs/specs/neo-space.md): the built-in rooms (the image sources, the noise tail, the shaping), the convolver and the reverse; the response is made by portable code, so both platforms get the same bits.
+    fx("space-hall", "Neo Space", "Hall — Large Hall"),
+    fx("space-plate", "Neo Space", "Plate — Bright Plate"),
+    fx("space-reverse", "Neo Space", "Effect — Reverse Swell"),
+    # Neo Split (docs/specs/neo-split.md): the main output (Out 1) in each mode: the 24 and 48 dB/oct crossovers, the transient detector with its lookahead, the mid.
+    fx("split-bands-low", "Neo Split", "Bands — Four-Way Master"),
+    fx("split-bands-steep", "Neo Split", "Bands — Sub Under 60 Hz"),
+    fx("split-transient", "Neo Split", "Transient — Soft Attacks"),
+    fx("split-mid", "Neo Split", "Mid / Side — Mid and Side"),
+    # Neo Vocoder (docs/specs/neo-vocoder.md): the band filters, the followers, the formant shift and the noise carrier (no notes in these cases, so the noise carrier is the one that sounds); portable maths only.
+    fx("vocoder-whisper", "Neo Vocoder", "Whisper — Noise Carrier"),
+    fx("vocoder-bright-shift", "Neo Vocoder", "Bright — 40 Band Detail", [("Carrier", "Noise"), ("Formant", "5")]),
+    # Neo Harmony (docs/specs/neo-harmony.md): the pitch tracker, the pitch-synchronous grains and the note logic are portable maths (PortableMath, no libm), so both platforms get the same bits.
+    fx("harmony-duet", "Neo Harmony", "Duet — Third Above", beats=8),
+    fx("harmony-choir", "Neo Harmony", "Choir — Four-Part Choir", beats=8),
+    fx("harmony-octaves", "Neo Harmony", "Octaves — Octave Double", beats=8),
+
+    # Neo Amp (docs/specs/neo-amp.md): the voicings, the tone stack, the cabinets and the oversampling are portable code (our own maths), so both platforms get the same bits.
+    fx("amp-clean", "Neo Amp", "Clean — Glassy"),
+    fx("amp-classic", "Neo Amp", "Crunch — Classic Rock"),
+    fx("amp-highgain", "Neo Amp", "High Gain — Tight Rhythm"),
     # Neo Tune (docs/specs/neo-tune.md): hard tune and the natural correction (the tracker and the grains are portable maths).
     fx("tune-hard", "Neo Tune", "Lead — Hard effect"),
     fx("tune-natural", "Neo Tune", "Lead — Natural", [("Mix", "70%")]),
-    # Neo Strip (docs/specs/mastering-tools.md §5.10, M5b): the five stages together, the gate, a stage switched on and off in a pattern, Delta.
+    # Neo Strip (docs/specs/mastering-tools.md §5.10, M5b): the five stages together, the gate, a stage switched on and off in a clip, Delta.
     fx("strip-vocal", "Neo Strip", "Vocal — Up Front"),
     fx("strip-spoken-gate", "Neo Strip", "Vocal — Spoken Word (Gate and Tidy)", [("Gate threshold", "-30 dB")]),
     fx("strip-drums", "Neo Strip", "Drums — Punch Bus", auto=[("Drive on", [(1, "Off"), (2, "On")]), ("Delta", [(3, "On")])]),
@@ -481,7 +519,7 @@ CASES = [
     gen("sampler-kit-electro", "Neo Sampler", "Kit — Electro (GM Layout)", [],
         [n(p, i * 0.25, 0.2, 60 + (i * 13) % 67) for i, p in enumerate(["C2", "F#2", "D2", "F#2", "C2", "A#2", "D2", "F#2",
                                                                           "C2", "F#2", "D#2", "A#2", "C2", "C#3", "A2", "D#3"])]),
-    gen("sampler-kit-808-short", "Neo Sampler", "Kit — 808 Style (Long Kick, Cowbell)", [("Amp decay", "300 ms"), ("Amp sustain", "0%")],
+    gen("sampler-kit-long-kick-short", "Neo Sampler", "Kit — Long Kick (Cowbell)", [("Amp decay", "300 ms"), ("Amp sustain", "0%")],
         [n(p, i * 0.5, 0.25, 110) for i, p in enumerate(["C2", "D2", "G#2", "F#2", "C2", "A#2", "C#3", "D#3"])]),
     gen("sampler-song-waves", "Neo Sampler", None,
         [("Z1 key high", "B3"), ("Z1 loop", "Forward"), ("Z1 loop start", "20%"), ("Z1 loop end", "63.3%"), ("Z1 crossfade", "30 ms"),
@@ -504,17 +542,17 @@ CASES = [
     # Neo Drums: every voice from its General MIDI key at varied velocities (the closed hat choking the open one, the
     # crash and ride ringing out), the hit columns and Accent written as played parameters, rolls retriggering each
     # voice, and the voices' settings automated (a hit takes its tune, decay and tone as it starts; levels glide).
-    gen("drums-909-groove", "Neo Drums", "909 — Classic", [],
+    gen("drums-classic-groove", "Neo Drums", "Classic — Punchy Kit", [],
         [n(p, i * 0.25, 0.2, 50 + (i * 23) % 78) for i, p in enumerate(["C2", "F#2", "D2", "F#2", "C2", "A#2", "D#2", "F#2",
                                                                           "C2", "C#2", "D2", "A#2", "G2", "B2", "D3", "G#3"])]
         + [n("C#3", 0, 0.5, 110), n("D#3", 2, 0.5, 90), n("F#2", 1.375, 0.1, 70)], tail=2.0),
-    gen("drums-808-columns", "Neo Drums", "808 — Classic", [("Volume", "-6 dB"), ("Kick drive", "12 dB"), ("Kick pan", -30), ("Closed hat pan", 40)],
+    gen("drums-boom-columns", "Neo Drums", "Boom — Long Kick", [("Volume", "-6 dB"), ("Kick drive", "12 dB"), ("Kick pan", -30), ("Closed hat pan", 40)],
         [n("C2", 3, 0.25, 127)],
         auto=[("BD", 0, [(0, 127), (1, 100), (2, 127), (2.75, 60)]), ("SD", 0, [(1, 110), (3, 120)]),
               ("CH", 1, [(b * 0.5, 60 + (b * 29) % 67) for b in range(8)]), ("OH", 1, [(1.75, 90)]),
               ("CB", 2, [(0.75, 100), (2.25, 80)]), ("LT", 2, [(3.25, 120)]), ("MT", 2, [(3.5, 110)]), ("HT", 2, [(3.75, 100)]),
               ("CP", 3, [(1, 90), (3, 127)]), ("RS", 3, [(0.5, 100)]), ("Accent", 3, [(1, 1), (3, 1)])]),
-    gen("drums-techno-rolls", "Neo Drums", "909 — Techno", [("Accent gain", "12 dB")],
+    gen("drums-techno-rolls", "Neo Drums", "Techno — Driving Kit", [("Accent gain", "12 dB")],
         [n("C2", i * 0.125, 0.1, 40 + i * 5) for i in range(16)] + [n("D2", 2 + i * 0.0625, 0.05, 60 + i * 4) for i in range(16)]
         + [n("F#2", i * 0.25, 0.1, 100) for i in range(16)] + [n("A#2", 0.5, 0.25, 110), n("C#3", 3, 0.5, 127)],
         auto=[("Kick tune", None, [(0, "45 Hz"), (1, "60 Hz"), (1.5, "38 Hz")]), ("Kick decay", None, [(0, "0.3 s"), (1, "1.5 s")]),
@@ -550,6 +588,8 @@ CASES = [
     # moving a filter by the level of the source. The song position drives them, so every render is the same.
     mods(fx("mod-lfo-filter", "Neo Filter", None, [("Type", "SVF LP"), ("Cutoff", "900 Hz"), ("Resonance", "40%")]),
          ("Neo LFO", "Mod", [("Shape", "Triangle"), ("Sync", "1/4"), ("Write glide", "50 ms")], [("Fx1", "Cutoff", 50, "bi")], None)),
+    mods(fx("mod-random-filter", "Neo Filter", None, [("Type", "SVF LP"), ("Cutoff", "900 Hz"), ("Resonance", "40%")]),
+         ("Neo Random", "Mod", [("Mode", "Random"), ("Sync", "1/8"), ("Seed", 102), ("Write glide", "20 ms")], [("Fx1", "Cutoff", 50, "bi")], None)),
     mods(fx("mod-step-filter", "Neo Filter", None, [("Type", "SVF LP"), ("Cutoff", "600 Hz"), ("Resonance", "30%")]),
          ("Neo Step", "Mod", [("Steps", 4), ("Rate", "1/8"), ("Step 1", "100%"), ("Step 2", "20%"), ("Step 3", "70%"), ("Step 4", "0%"), ("Write glide", "40 ms")],
           [("Fx1", "Cutoff", 60, "uni")], None)),
@@ -659,13 +699,13 @@ def render_case(exe, case, out_dir, work):
         tracks = [t for _, t, _ in case.get("gen_auto", []) if t is not None]
         if tracks:
             c.call("machine_set", machine="Src", tracks=max(tracks) + 1)
-        c.call("pattern_create", machine="Src", name="A", length_beats=case["beats"])
+        c.call("clip_create", machine="Src", name="A", length_beats=case["beats"])
         if notes:
-            c.call("notes_write", machine="Src", pattern="A", notes=notes)
+            c.call("notes_write", machine="Src", clip="A", notes=notes)
         for param, track, points in case.get("gen_auto", []):
-            c.call("automation_write", machine="Src", pattern="A", param=param, shape="step",
+            c.call("automation_write", machine="Src", clip="A", param=param, shape="step",
                    points=[{"at": at, "value": v} for at, v in points], **({"track": track} if track is not None else {}))
-        c.call("arrangement_place", machine="Src", pattern="A", at=[0])
+        c.call("arrangement_place", machine="Src", clip="A", at=[0])
         last = "Src"
         for i, (fgear, fpreset, fparams) in enumerate(case["fx"]):
             name = f"Fx{i + 1}"
@@ -674,11 +714,11 @@ def render_case(exe, case, out_dir, work):
                 c.call("preset_load", machine=name, preset=fpreset)
             set_params(c, name, fparams)
             if i == 0 and case.get("auto"):
-                c.call("pattern_create", machine=name, name="A", length_beats=case["beats"])
+                c.call("clip_create", machine=name, name="A", length_beats=case["beats"])
                 for param, points in case["auto"]:
-                    c.call("automation_write", machine=name, pattern="A", param=param, shape="step",
+                    c.call("automation_write", machine=name, clip="A", param=param, shape="step",
                            points=[{"at": at, "value": v} for at, v in points])
-                c.call("arrangement_place", machine=name, pattern="A", at=[0])
+                c.call("arrangement_place", machine=name, clip="A", at=[0])
             last = name
         for mgear, mname, mparams, targets, listen in case.get("mods", []):
             c.call("machine_add", gear=mgear, name=mname, connect_to="none")

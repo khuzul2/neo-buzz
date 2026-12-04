@@ -17,8 +17,8 @@ namespace ReBuzz.AgentTests
     [TestFixture]
     public class GuideTests
     {
-        internal static readonly string[] Topics = { "workflow", "concepts", "composition", "genres", "sound-design", "synth-recipes", "fm-recipes", "mixing", "mixing-dynamics", "mastering", "mastering-chain", "dye-essence-in-depth", "dye-essence-analysis", "dye-essence-effects", "neo-eq-in-depth", "build-a-synth", "app-control", "midi-mapping", "live-performance", "dye-sound-design", "migrating-songs", "teaching", "performance", "recipes", "troubleshooting" };
-        static readonly string[] NeoGear = { "Neo Analyzer", "Neo Audio", "Neo Clipper", "Neo Comp", "Neo De-esser", "Neo Delay", "Neo Drive", "Neo Dither", "Neo Drums", "Neo Envelope", "Neo EQ", "Neo Ensemble", "Neo Exciter", "Neo Filter", "Neo FM6", "Neo Gate", "Neo Imager", "Neo Limiter", "Neo LFO", "Neo Lo-Fi", "Neo Low End", "Neo Macro", "Neo Multiband", "Neo Poly", "Neo Sampler", "Neo Scope", "Neo Spectral", "Neo Step", "Neo Tune", "Neo Strip", "Neo Tape", "Neo Transient", "Neo Utility", "Neo Voice to MIDI", "Neo Audio to MIDI", "Neo Verb", "Neo Wave", "Dye Essence", "Neo Learn Subtractive", "Neo Learn FM", "Neo Learn Wavetable", "Neo Learn Additive", "Neo Learn Granular", "Neo Learn Physical", "Neo Learn String", "Neo Learn Formant", "Neo Learn Wavefolder", "Neo Learn Phase Distortion", "Neo Learn Vector", "Neo Learn Sampler", "Neo Learn Spectral", "Neo Patch" };
+        internal static readonly string[] Topics = { "workflow", "concepts", "composition", "genres", "sound-design", "synth-recipes", "fm-recipes", "mixing", "mixing-dynamics", "mastering", "mastering-chain", "dye-essence-in-depth", "dye-essence-analysis", "dye-essence-effects", "neo-eq-in-depth", "build-a-synth", "app-control", "midi-mapping", "note-wires", "live-performance", "dye-sound-design", "teaching", "performance", "recipes", "troubleshooting" };
+        static readonly string[] NeoGear = { "Neo Amp", "Neo Analyzer", "Neo Audio", "Neo Chip", "Neo Chord", "Neo Chop", "Neo Clipper", "Neo Comp", "Neo De-esser", "Neo Delay", "Neo Groove", "Neo Drive", "Neo Dither", "Neo Drums", "Neo Envelope", "Neo EQ", "Neo Ensemble", "Neo Exciter", "Neo Filter", "Neo FM6", "Neo Gate", "Neo Grain", "Neo Harmony", "Neo Imager", "Neo Limiter", "Neo LFO", "Neo Keys", "Neo Lo-Fi", "Neo Looper", "Neo Low End", "Neo Macro", "Neo Mallet", "Neo Multiband", "Neo Mutate", "Neo Organ", "Neo Poly", "Neo Pulse", "Neo Random", "Neo Prism", "Neo Sampler", "Neo Scope", "Neo Shift", "Neo Space", "Neo Spectral", "Neo Split", "Neo Step", "Neo Tune", "Neo Strip", "Neo Tape", "Neo Transient", "Neo Utility", "Neo Voice to MIDI", "Neo Audio to MIDI", "Neo Verb", "Neo Vocoder", "Neo Wave", "Dye Essence", "Neo Learn Subtractive", "Neo Learn FM", "Neo Learn Wavetable", "Neo Learn Additive", "Neo Learn Granular", "Neo Learn Physical", "Neo Learn String", "Neo Learn Formant", "Neo Learn Wavefolder", "Neo Learn Phase Distortion", "Neo Learn Vector", "Neo Learn Sampler", "Neo Learn Spectral", "Neo Patch", "Neo Arp", "Neo Notes", "Neo Follow" };
 
         /// <summary>Neo gear being built in parallel (phase A4): parameter names aren't final, so guides give them moves in units and say to read the names with machine_describe.</summary>
         static readonly string[] PendingGear = System.Array.Empty<string>();
@@ -26,7 +26,7 @@ namespace ReBuzz.AgentTests
         /// <summary>
         /// Every tool a guide may name, with its arguments (null: not checked). Taken from the tool
         /// files, not from the spec:
-        /// - main: ReBuzz/Agent/StudioTools.cs, MachineTools.cs, ParamTools.cs, PatternTools.cs,
+        /// - main: ReBuzz/Agent/StudioTools.cs, MachineTools.cs, ParamTools.cs, ClipTools.cs,
         ///   RenderTools.cs (render with probes), AnalysisTools.cs (analyze_mix, compare, plot),
         ///   StateTools.cs (presets, snapshots), WaveTools.cs, and ReBuzz.Agent/Guides/Guides.cs (guide);
         /// - origin/agent/a3-tools: ReBuzz/Agent/CompositionTools.cs (markers, automation, session grid,
@@ -44,9 +44,7 @@ namespace ReBuzz.AgentTests
             ["history_jump"] = new[] { "step" },
             ["song_new"] = new[] { "tempo_bpm", "discard_unsaved" },
             ["song_open"] = new[] { "path", "discard_unsaved" },
-            ["song_save"] = new[] { "path", "format", "overwrite" },
-            // native-format.md NF2 (ReBuzz/Agent/StudioTools.cs): the lossy copy for upstream Buzz/ReBuzz
-            ["song_export"] = new[] { "path", "overwrite" },
+            ["song_save"] = new[] { "path", "overwrite" },
             ["song_set"] = new[] { "tempo_bpm", "ticks_per_beat", "speed", "song_end_beats", "loop_start_beats", "loop_end_beats", "looping" },
             ["song_meter"] = new[] { "bar_beats", "from" },
             // machine-safety.md §3.5 (ReBuzz/Agent/NotesTools.cs): Song Notes
@@ -59,9 +57,8 @@ namespace ReBuzz.AgentTests
             ["machine_find"] = new[] { "intent", "category", "tag", "role", "kind", "limit" },
             ["machine_add"] = new[] { "gear", "name", "connect_to", "insert_after", "gain_db", "tracks" },
             ["machine_remove"] = new[] { "machines", "keep_chain" },
-            ["machine_replace"] = new[] { "machine", "with", "name", "keep_old", "dry_run", "compare", "from", "to", "section" },
             ["machine_set"] = new[] { "machine", "rename", "mute", "reset", "solo", "bypass", "tracks", "colour" },
-            ["connect"] = new[] { "from", "to", "gain_db", "pan", "input" },
+            ["connect"] = new[] { "from", "to", "gain_db", "pan", "input", "from_output" },
             ["disconnect"] = new[] { "from", "to" },
             ["connection_set"] = new[] { "changes" },
             ["machine_describe"] = new[] { "machine", "group", "value_table", "table_points" },
@@ -74,15 +71,15 @@ namespace ReBuzz.AgentTests
             ["modulate"] = new[] { "source", "target_machine", "param", "depth", "polarity", "range", "curve", "track", "slot", "listen_machine", "listen_track" },
             ["modulation_list"] = new[] { "machine" },
             ["modulation_remove"] = new[] { "source", "slot", "target_machine", "param", "all" },
-            ["pattern_list"] = new[] { "machine" },
-            ["pattern_create"] = new[] { "machine", "name", "length_beats" },
-            ["pattern_delete"] = new[] { "machine", "pattern" },
-            ["pattern_rename"] = new[] { "machine", "pattern", "new_name" },
-            ["pattern_duplicate"] = new[] { "machine", "pattern", "new_name" },
-            ["notes_write"] = new[] { "machine", "pattern", "notes", "mode", "range_start", "range_end", "input", "apply_pitch_offset" },
-            ["notes_read"] = new[] { "machine", "pattern", "range_start", "range_end", "input", "apply_pitch_offset" },
+            ["clip_list"] = new[] { "machine" },
+            ["clip_create"] = new[] { "machine", "name", "length_beats" },
+            ["clip_delete"] = new[] { "machine", "clip" },
+            ["clip_rename"] = new[] { "machine", "clip", "new_name" },
+            ["clip_duplicate"] = new[] { "machine", "clip", "new_name" },
+            ["notes_write"] = new[] { "machine", "clip", "notes", "mode", "range_start", "range_end", "input", "apply_pitch_offset", "columns" },
+            ["notes_read"] = new[] { "machine", "clip", "range_start", "range_end", "input", "apply_pitch_offset" },
             ["arrangement_get"] = new[] { "from", "to" },
-            ["arrangement_place"] = new[] { "machine", "pattern", "at", "repeat_every_beats", "times" },
+            ["arrangement_place"] = new[] { "machine", "clip", "at", "repeat_every_beats", "times" },
             ["arrangement_clear"] = new[] { "machine", "from", "to" },
             ["render"] = new[] { "from", "to", "range", "section", "tail_seconds", "solo", "mute", "probes", "name", "bits", "dither", "cpu", "cpu_window_seconds", "opus_kbps" },
             ["analyze"] = new[] { "source", "metrics", "from_seconds", "to_seconds", "target", "opus_kbps" },
@@ -113,30 +110,30 @@ namespace ReBuzz.AgentTests
             ["wave_import"] = new[] { "path", "slot", "name", "root_note", "replace", "layer" },
             // A3 (origin/agent/a3-tools: ReBuzz/Agent/CompositionTools.cs)
             ["arrangement_markers"] = new[] { "set", "remove" },
-            ["automation_write"] = new[] { "machine", "pattern", "param", "track", "points", "shape", "clear", "allow_unsafe" },
-            ["automation_read"] = new[] { "machine", "pattern", "param" },
+            ["automation_write"] = new[] { "machine", "clip", "param", "track", "points", "shape", "clear", "allow_unsafe" },
+            ["automation_read"] = new[] { "machine", "clip", "param" },
             ["machine_data_import"] = new[] { "machine", "kind", "path", "item" },
             ["wave_from_render"] = new[] { "source", "from_seconds", "to_seconds", "slot", "name", "root_note" },
             ["session_get"] = new string[0],
-            ["session_clip_set"] = new[] { "machine", "scene", "pattern", "mode", "quantization", "loop", "legato" },
+            ["session_clip_set"] = new[] { "machine", "scene", "clip", "mode", "quantization", "loop", "legato" },
             // NA1 (neo-audio.md: ReBuzz/Agent/AudioClipTools.cs)
             ["audio_import"] = new[] { "path", "track", "slot", "at_beats" },
-            ["audio_clip_get"] = new[] { "machine", "pattern" },
-            ["audio_clip_set"] = new[] { "machine", "pattern", "warp", "preserve", "tempo_bpm", "detect_tempo", "auto_warp", "from_seconds", "transpose", "detune", "gain_db", "loop", "region", "warp_markers", "fade_in_beats", "fade_out_beats", "reverse", "stretch_to_beats" },
+            ["audio_clip_get"] = new[] { "machine", "clip" },
+            ["audio_clip_set"] = new[] { "machine", "clip", "warp", "preserve", "tempo_bpm", "detect_tempo", "auto_warp", "from_seconds", "transpose", "detune", "gain_db", "loop", "region", "warp_markers", "fade_in_beats", "fade_out_beats", "reverse", "stretch_to_beats" },
             // WM1 (neo-audio.md: ReBuzz/Agent/AudioWarpTools.cs)
-            ["audio_warp_markers"] = new[] { "machine", "pattern", "action", "markers", "marker", "sample", "beat", "from_sample", "to_sample", "from_beat", "to_beat", "delta_beats", "delta_samples", "bpm", "bars", "strength", "grid_beats" },
+            ["audio_warp_markers"] = new[] { "machine", "clip", "action", "markers", "marker", "sample", "beat", "from_sample", "to_sample", "from_beat", "to_beat", "delta_beats", "delta_samples", "bpm", "bars", "strength", "grid_beats" },
             // stem separation (stem-separation.md: ReBuzz/Agent/AudioClipTools.cs)
-            ["audio_separate"] = new[] { "machine", "pattern", "path", "quality", "stems", "slot", "at_beats" },
+            ["audio_separate"] = new[] { "machine", "clip", "path", "quality", "stems", "slot", "at_beats" },
             // Convert to MIDI (pitch.md section 9: ReBuzz/Agent/AudioClipTools.cs)
-            ["audio_slice_to_midi"] = new[] { "machine", "pattern", "slot", "by", "apply" },
-            ["audio_convert_to_midi"] = new[] { "machine", "pattern", "mode", "range", "min_note_ms", "smooth_ms", "pitch_bends", "onset_threshold", "frame_threshold", "drum_threshold", "quantize", "strength", "apply" },
+            ["audio_slice_to_midi"] = new[] { "machine", "clip", "slot", "by", "apply" },
+            ["audio_convert_to_midi"] = new[] { "machine", "clip", "mode", "range", "min_note_ms", "smooth_ms", "pitch_bends", "onset_threshold", "frame_threshold", "drum_threshold", "quantize", "strength", "apply" },
             ["session_scene_set"] = new[] { "scene", "insert", "name", "tempo_bpm", "beats_per_bar" },
             // A3 (origin/agent/a3-tools: ReBuzz.Agent/Model/CompositionTools.cs, Transforms.cs)
             ["theory"] = new[] { "op", "chord", "progression", "key", "octave", "register", "voicing", "inversion", "voice_leading", "previous", "beats_per_chord", "start", "pitches", "steps", "notes" },
-            ["notes_transform"] = new[] { "machine", "pattern", "transforms", "range_start", "range_end", "pitch_low", "pitch_high" },
+            ["notes_transform"] = new[] { "machine", "clip", "transforms", "range_start", "range_end", "pitch_low", "pitch_high" },
             // A7 (ReBuzz/Agent/LiveTools.cs)
             ["transport"] = new[] { "action", "at", "loop" },
-            ["session_launch"] = new[] { "scene", "machine", "pattern", "stop", "immediate", "back_to_arrangement" },
+            ["session_launch"] = new[] { "scene", "machine", "clip", "stop", "immediate", "back_to_arrangement" },
             ["session_record"] = new[] { "action", "machine", "scene", "bars" },
             ["track_input"] = new[] { "action", "machine", "audio_from", "midi_from", "channel", "monitor" },
             ["midi_play"] = new[] { "machine", "notes", "start", "stop" },
@@ -152,9 +149,15 @@ namespace ReBuzz.AgentTests
             ["settings_history"] = new[] { "key", "limit" },
             ["midi_bindings_list"] = new[] { "machine" },
             // MM1 (ReBuzz/Agent/MidiMapTools.cs)
+            // NW1 (ReBuzz/Agent/NoteWireTools.cs)
+            ["note_wires"] = new string[0],
+            ["note_wire_connect"] = new[] { "source", "target" },
+            ["note_wire_disconnect"] = new[] { "source", "target" },
+            ["note_chain"] = new[] { "instrument", "inserts", "add", "index", "remove" },
             ["controller_list"] = new string[0],
+            ["controller_profile_set"] = new[] { "device", "profile", "role", "output", "knob_group", "takeover" },
             ["midi_map_list"] = new[] { "scope", "track_id" },
-            ["midi_map_set"] = new[] { "op", "scope", "track_id", "device", "kind", "channel", "number", "encoder", "machine", "parameter", "track", "command", "index", "min", "max", "invert", "takeover", "first_number", "count", "numbers", "keys", "own" },
+            ["midi_map_set"] = new[] { "op", "scope", "track_id", "device", "kind", "channel", "number", "encoder", "machine", "parameter", "track", "command", "index", "min", "max", "invert", "takeover", "first_number", "count", "numbers", "keys", "own", "mixer", "strip", "bank", "send" },
             ["midi_map_clear"] = new[] { "device", "kind", "channel", "number", "machine", "parameter", "track", "command", "index", "all", "scope", "track_id" },
             ["track_page_get"] = new[] { "track_id" },
             ["track_page_set"] = new[] { "track_id", "page", "slots", "add_page", "select_page", "remove_page" },
@@ -164,24 +167,26 @@ namespace ReBuzz.AgentTests
             ["audio_status"] = new string[0],
             ["audio_devices"] = new string[0],
             ["audio_set"] = new[] { "device", "buffer_frames", "sample_rate" },
-            ["view_show"] = new[] { "view", "machine", "pattern", "editor" },
+            ["view_show"] = new[] { "view", "machine", "clip", "editor" },
             ["machine_open_editor"] = new[] { "machine", "window" },
-            ["select"] = new[] { "machine", "pattern", "scene", "clear" },
+            ["select"] = new[] { "machine", "clip", "scene", "clear" },
             ["panel_set"] = new[] { "panel", "open", "size", "tab", "maximised" },
             ["window_layout"] = new[] { "width", "height", "maximised" },
             ["export_audio"] = new[] { "path", "range", "from", "to", "section", "tail_seconds", "bits", "dither", "stems", "machines", "sample_rate", "normalize_db", "overwrite" },
             ["app_status"] = new string[0],
             ["song_recent"] = new[] { "limit" },
             // K3b (agent-knowledge.md §11): the features built since K3 (ReBuzz/Agent/ArrangementTools.cs, MachineEditTools.cs; ReBuzz.Studio/Shell/Tools/RecorderTools.cs)
-            ["arrangement_clip"] = new[] { "op", "machine", "lane", "clip", "at", "pattern", "length_beats", "to", "to_lane", "link", "start", "end", "on", "split_at", "to_machine", "fade_in_beats", "fade_out_beats", "gain_db", "start_at", "end_at" },
+            ["arrangement_clip"] = new[] { "op", "machine", "lane", "clip", "at", "clip", "length_beats", "to", "to_lane", "link", "start", "end", "on", "split_at", "to_machine", "fade_in_beats", "fade_out_beats", "gain_db", "start_at", "end_at" },
             ["arrangement_lane"] = new[] { "op", "machine", "role", "lane", "remove_clips" },
             ["arrangement_automation"] = new[] { "op", "machine", "param", "track", "from", "to", "points", "shape", "allow_unsafe" },
             ["arrangement_takes"] = new[] { "op", "machine", "loop", "take_lane", "to_lane", "from", "to" },
             // EV1 (daw-modes.md §8.8: ReBuzz/Agent/ClipEnvelopeTools.cs)
-            ["clip_envelope"] = new[] { "op", "machine", "pattern", "scene", "lane", "clip", "at", "param", "track", "points", "shape", "replace", "from", "to", "allow_unsafe" },
+            // CU4 (clips.md §8: ReBuzz/Agent/ClipTools.cs)
+            ["clip_get"] = new[] { "machine", "clip", "scene", "lane", "clip", "at" },
+            ["clip_envelope"] = new[] { "op", "machine", "clip", "scene", "lane", "clip", "at", "param", "track", "points", "shape", "replace", "from", "to", "allow_unsafe" },
             // NA4b (neo-audio.md "Takes and comping": ReBuzz/Agent/ArrangementTools.cs)
             ["takes"] = new[] { "op", "machine", "take", "from", "to", "ranges" },
-            ["machine_clone"] = new[] { "machines", "with_patterns" },
+            ["machine_clone"] = new[] { "machines", "with_clips" },
             ["machine_group"] = new[] { "op", "group", "name", "new_name", "machines" },
             ["machine_latency"] = new[] { "machine", "override_samples", "clear", "clear_all" },
             ["machine_attributes"] = new[] { "machine", "set" },
@@ -203,7 +208,7 @@ namespace ReBuzz.AgentTests
         static readonly string[] TransformOps = { "transpose", "quantize", "humanize", "velocity", "shift", "stretch", "reverse", "invert", "legato", "staccato" };
 
         /// <summary>Tool areas: a backticked snake_case word starting with one of these must be a tool.</summary>
-        static readonly string[] Areas = { "studio", "song", "gear", "machine", "connection", "param", "preset", "snapshot", "pattern", "notes", "automation", "arrangement", "session", "wave", "theory", "render", "analyze", "guide", "target", "eq", "settings", "midi", "audio", "export", "view", "panel", "window", "patch", "browser" };
+        static readonly string[] Areas = { "studio", "song", "gear", "machine", "connection", "param", "preset", "snapshot", "clip", "notes", "automation", "arrangement", "session", "wave", "theory", "render", "analyze", "guide", "target", "eq", "settings", "midi", "audio", "export", "view", "panel", "window", "patch", "browser" };
 
         // ---- the repository -------------------------------------------------------------------
 
@@ -232,11 +237,11 @@ namespace ReBuzz.AgentTests
 
         /// <summary>Every manifest with exact units: the Neo machines' and the curated ones (U3), by gear name.</summary>
         static Dictionary<string, MachineManifest> Exact() =>
-            exact ??= Manifests().Values.Concat(CuratedManifestTests.Curated().Values).ToDictionary(m => m.Gear);
+            exact ??= Manifests().Values.ToDictionary(m => m.Gear);
 
         /// <summary>
         /// A manifest's parameters by name (as a table shows it: trimmed) or, curated, by plain name; global and track
-        /// (Pedal M1 has a global and a track Volume).
+        /// (a machine can have a global and a track parameter of one name).
         /// </summary>
         static List<ManifestParameter> Named(MachineManifest m, string name)
         {
@@ -245,16 +250,12 @@ namespace ReBuzz.AgentTests
             return found.Count > 0 ? found : all.Where(p => p.PlainName.Length > 0 && p.PlainName == name).ToList();
         }
 
-        /// <summary>
-        /// The factory presets by gear: the Neo machines' (Machines/*/Presets.txt) and, U4 (mcp-server.md §12.11), the curated
-        /// machines' (Machines/Manifests/*/&lt;Gear&gt;.presets.txt).
-        /// </summary>
+        /// <summary>The factory presets by gear: the Neo machines' (Machines/*/Presets.txt).</summary>
         static Dictionary<string, List<string>> Presets()
         {
             if (presets != null) return presets;
             presets = new Dictionary<string, List<string>>();
-            var files = Directory.GetFiles(Path.Combine(RepoRoot(), "Machines"), "Presets.txt", SearchOption.AllDirectories)
-                .Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "Machines", "Manifests"), "*" + FactoryPresets.SourceSuffix, SearchOption.AllDirectories));
+            var files = Directory.GetFiles(Path.Combine(RepoRoot(), "Machines"), "Presets.txt", SearchOption.AllDirectories);
             foreach (var file in files)
             {
                 string? gear = null;
@@ -277,26 +278,11 @@ namespace ReBuzz.AgentTests
         };
 
         /// <summary>Every text an agent reads: the guides, the curated pages, the built manuals and the prompts (with arguments).</summary>
-        /// <summary>
-        /// The presets some Pedal machines ship themselves (ExternalMachines/source/thepedal/*/*.prs.xml: Buzz's preset dictionaries,
-        /// one Item per preset), which their pages (K2) may name.
-        /// </summary>
-        static IEnumerable<string> OwnPresets()
-        {
-            string dir = Path.Combine(RepoRoot(), "ExternalMachines", "source", "thepedal");
-            if (!Directory.Exists(dir)) yield break;
-            foreach (var file in Directory.GetFiles(dir, "*.prs.xml", SearchOption.AllDirectories))
-                foreach (Match m in Regex.Matches(File.ReadAllText(file), "<Item Key=\"([^\"]+)\""))
-                    yield return System.Net.WebUtility.HtmlDecode(m.Groups[1].Value);
-        }
-
         static IEnumerable<(string Where, string Text, string? Gear)> Texts()
         {
             foreach (var t in Topics) yield return ($"guide {t}", GuideLibrary.Get(t)!, null);
             foreach (var g in MachineManual.CuratedGear) yield return ($"curated page {g}", MachineManual.Curated(g)!, g);
             foreach (var m in Manifests().Values) yield return ($"manual {m.Gear}", MachineManual.Build(m, Presets().GetValueOrDefault(m.Gear)), m.Gear);
-            // U3: the curated manifests' manuals (their pages, if any, come with them); U4: with their factory presets.
-            foreach (var m in CuratedManifestTests.Curated().Values) yield return ($"manual {m.Gear}", MachineManual.Build(m, Presets().GetValueOrDefault(m.Gear)), m.Gear);
             foreach (var (name, args) in PromptCases()) yield return ($"prompt {name}({string.Join(", ", args.Select(a => a.Key + "=" + a.Value))})", Render(name, args), null);
         }
 
@@ -318,8 +304,6 @@ namespace ReBuzz.AgentTests
             ("perform", new Dictionary<string, string>()),
             ("teach", new Dictionary<string, string> { ["topic"] = "FM depth", ["machine"] = "Neo Learn FM", ["level"] = "beginner" }),
             ("teach", new Dictionary<string, string> { ["topic"] = "filter resonance" }),
-            ("migrate", new Dictionary<string, string> { ["machines"] = "Reverb, Bass", ["keep_old"] = "yes" }),
-            ("migrate", new Dictionary<string, string>()),
         };
 
         static string Render(string prompt, IReadOnlyDictionary<string, string> args) =>
@@ -352,10 +336,7 @@ namespace ReBuzz.AgentTests
         [Test]
         public void EveryNeoMachineHasACuratedPageAndAManual()
         {
-            // K2: and every other packaged machine but Dye Essence (KnowledgeFamilies), each with a curated manifest too.
-            var family = CuratedManifestTests.Curated().Keys.Where(KnowledgeFamilies.Covers).ToArray();
-            Assert.That(family.Length, Is.GreaterThanOrEqualTo(97));
-            var pages = NeoGear.Concat(family).ToArray();
+            var pages = NeoGear;
             Assert.That(MachineManual.CuratedGear, Is.EquivalentTo(pages));
             Assert.That(Manifests().Keys, Is.EquivalentTo(NeoGear));
             foreach (var gear in pages)
@@ -439,6 +420,7 @@ namespace ReBuzz.AgentTests
             foreach (Match m in Regex.Matches(text, @"`([a-z][a-z0-9_]*)`"))
             {
                 string w = m.Groups[1].Value;
+                if (w == "clip_db") continue; // Neo Clipper's reading, not a clip tool
                 if (KnownTools.ContainsKey(w) || (w.Contains('_') && Areas.Contains(w.Split('_')[0]))) yield return w;
             }
         }
@@ -547,7 +529,7 @@ namespace ReBuzz.AgentTests
                 {
                     int level = heading.Groups[1].Value.Length;
                     stack.RemoveAll(s => s.Level >= level);
-                    var named = NeoGear.Concat(PendingGear).Concat(CuratedManifestTests.Curated().Keys).Where(g => heading.Groups[2].Value.Contains(g)).ToList();
+                    var named = NeoGear.Concat(PendingGear).Where(g => heading.Groups[2].Value.Contains(g)).ToList();
                     stack.Add((level, named.Count == 1 ? named[0] : stack.LastOrDefault().Gear ?? pageGear));
                     inParameterTable = false;
                     continue;
@@ -628,7 +610,6 @@ namespace ReBuzz.AgentTests
                 }
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
             Assert.That(checkedValues, Is.GreaterThan(300), $"{checkedNames} names, {checkedValues} values checked");
-            Assert.That(curatedValues, Is.GreaterThan(400), $"{curatedNames} curated names, {curatedValues} curated values checked");
         }
 
         [Test]
@@ -652,7 +633,7 @@ namespace ReBuzz.AgentTests
         [Test]
         public void EveryPresetTheGuidesNameExists()
         {
-            var all = Presets().Values.SelectMany(p => p).Concat(OwnPresets()).ToHashSet();
+            var all = Presets().Values.SelectMany(p => p).ToHashSet();
             var problems = new List<string>();
             foreach (var (where, text, _) in Texts())
             {
@@ -670,7 +651,7 @@ namespace ReBuzz.AgentTests
         public void PromptsRenderWithTheirArguments()
         {
             var prompts = GuideLibrary.Prompts();
-            Assert.That(prompts.Select(p => p.Name).ToList(), Is.EquivalentTo(new[] { "compose", "design-sound", "mix", "master", "critique", "arrange", "perform", "teach", "migrate" }));
+            Assert.That(prompts.Select(p => p.Name).ToList(), Is.EquivalentTo(new[] { "compose", "design-sound", "mix", "master", "critique", "arrange", "perform", "teach" }));
 
             string compose = Render("compose", new Dictionary<string, string> { ["genre"] = "synthwave", ["mood"] = "melancholic", ["tempo"] = "92", ["length"] = "2 minutes" });
             Assert.That(compose, Does.StartWith("Compose a melancholic synthwave track in NeoBuzz Live at 92 BPM, 2 minutes long."));
@@ -693,7 +674,7 @@ namespace ReBuzz.AgentTests
             Assert.That(Render("mix", new Dictionary<string, string> { ["goals"] = "wider pads" }), Does.Contain("with these goals: wider pads."));
             Assert.That(Render("mix", new Dictionary<string, string>()), Does.Contain("# Mixing"));
 
-            Assert.That(Render("master", new Dictionary<string, string>()), Does.Contain("for streaming (Spotify, YouTube, Tidal, Amazon): integrated -14 LUFS ±1, true peak at or below -1 dBTP"));
+            Assert.That(Render("master", new Dictionary<string, string>()), Does.Contain("for streaming (normal level): integrated -14 LUFS ±1, true peak at or below -1 dBTP"));
             Assert.That(Render("master", new Dictionary<string, string> { ["target"] = "club" }), Does.Contain("integrated -8 LUFS ±1, true peak at or below -0.5 dBTP"));
             Assert.That(Render("master", new Dictionary<string, string> { ["target"] = "broadcast" }), Does.Contain("-23 LUFS ±0.5"));
             Assert.That(Render("master", new Dictionary<string, string> { ["target"] = "broadcast-us" }), Does.Contain("-24 LUFS ±2, true peak at or below -2 dBTP"));
@@ -709,7 +690,7 @@ namespace ReBuzz.AgentTests
             Assert.That(Render("critique", new Dictionary<string, string> { ["scope"] = "Drop" }), Does.Contain("render(section=\"Drop\")"));
             Assert.That(!Render("critique", new Dictionary<string, string> { ["scope"] = "mix" }).Contains("guide(topic=\"mastering\")"), "a scope picks its checklists");
 
-            // K4: arrange, perform, teach and migrate.
+            // K4: arrange, perform and teach.
             string arrange = Render("arrange", new Dictionary<string, string> { ["form"] = "house", ["goals"] = "a long build into the drop" });
             Assert.That(arrange, Does.StartWith("Arrange the current song in NeoBuzz Live to the House form, with these goals: a long build into the drop."));
             Assert.That(arrange, Does.Contain("# Composition").And.Contain("# Recipes"), "the guides come with it");
@@ -728,29 +709,8 @@ namespace ReBuzz.AgentTests
             Assert.That(teach, Does.Contain("rebuzz://machines/neo-learn-fm/manual"), "the machine's page comes with it");
             Assert.That(Render("teach", new Dictionary<string, string> { ["topic"] = "filter resonance" }), Does.Contain("at beginner level").And.Contain("choose the Neo Learn machine for the idea"));
 
-            string migrate = Render("migrate", new Dictionary<string, string> { ["machines"] = "Reverb, Bass", ["keep_old"] = "yes" });
-            Assert.That(migrate, Does.StartWith("Move the current song's classic machines onto their Neo successors in NeoBuzz Live: Reverb, Bass."));
-            Assert.That(migrate, Does.Contain("Each old machine is left muted").And.Contain("# Migrating old songs to Neo"));
-            string migrateAll = Render("migrate", new Dictionary<string, string>());
-            Assert.That(migrateAll, Does.Contain("every machine that has one").And.Not.Contain("Each old machine is left muted"));
             foreach (var p in prompts.Where(p => p.Arguments.Any(a => a.Required)))
                 Assert.That(p.Name is "compose" or "design-sound" or "teach", Is.True, $"{p.Name} has a required argument");
-        }
-
-        /// <summary>Gear named in the migration guide's pairs table: "Neo Verb" row, "Jeskola Reverb, Pedal Plate" cell.</summary>
-        [Test]
-        public void TheMigrationGuidesPairsAreTheSuccessorMappings()
-        {
-            string guide = GuideLibrary.Get("migrating-songs")!.Replace("\r\n", "\n");
-            string table = guide.Substring(guide.IndexOf("## The pairs", StringComparison.Ordinal));
-            table = table.Substring(0, table.IndexOf("\n## ", 5, StringComparison.Ordinal));
-            var named = new HashSet<(string From, string To)>();
-            foreach (Match row in Regex.Matches(table, @"^\| (Neo [^|]+?) \| ([^|]+) \|$", RegexOptions.Multiline).Where(r => r.Groups[1].Value != "Neo successor"))
-                foreach (var machine in row.Groups[2].Value.Split(", ").Select(m => Regex.Replace(m, @" \(.*\)$", "").Trim()))
-                    named.Add((machine, row.Groups[1].Value));
-            var actual = ReBuzz.Agent.Model.SuccessorLibrary.All.Select(m => (m.From, m.To)).ToHashSet();
-            Assert.That(named.Except(actual).ToList(), Is.Empty, "pairs the guide names that have no mapping");
-            Assert.That(actual.Except(named).ToList(), Is.Empty, "mappings the guide's table lacks");
         }
 
         [Test]
@@ -824,7 +784,7 @@ namespace ReBuzz.AgentTests
             var both = TestTools.CallTool(server, "guide", new JsonObject { ["machine"] = "Neo Verb", ["topic"] = "mixing" });
             Assert.That(both.Error, Is.True);
             var list = TestTools.CallTool(server, "guide", new JsonObject());
-            Assert.That(list.Data["manuals"]!.AsArray().Count, Is.EqualTo(NeoGear.Length + CuratedManifestTests.Curated().Keys.Count(KnowledgeFamilies.Covers)), "a page per Neo machine and per other packaged machine");
+            Assert.That(list.Data["manuals"]!.AsArray().Count, Is.EqualTo(NeoGear.Length), "a page per Neo machine and per other packaged machine");
             Assert.That(TestTools.CallTool(server, "guide", new JsonObject { ["topic"] = "mastering" }).Data["markdown"]!.GetValue<string>(), Does.StartWith("# Mastering"));
 
             // With the ReBuzz side's provider, the full manual (manifest and presets) is served.
@@ -843,14 +803,9 @@ namespace ReBuzz.AgentTests
             var server2 = new McpServer(new ServerInfo { Name = "t", Title = "t", Version = "1" }, gear);
             var listed = TestTools.CallTool(server2, "guide", new JsonObject()).Data["manuals"]!.AsArray().Select(x => x!.GetValue<string>()).ToList();
             Assert.That(listed, Is.SupersetOf(profiled.Keys).And.SupersetOf(NeoGear));
-            var draft = TestTools.CallTool(server2, "guide", new JsonObject { ["machine"] = "bigyo wood one" });   // a draft: none left, K2 batch d curated the last
-            Assert.That(draft.Error, Is.False, draft.Text);
-            Assert.That(draft.Data["markdown"]!.GetValue<string>(), Does.StartWith("# Bigyo Wood One manual").And.Contain("exact units from a curated manifest"));
-            var sh101 = TestTools.CallTool(server2, "guide", new JsonObject { ["machine"] = "Pedal SH101" }).Data["markdown"]!.GetValue<string>();
-            Assert.That(sh101, Does.Contain("**Filter cutoff** (`filter.cutoff`)").And.Contain("## Quirks"));
-            var typo = TestTools.CallTool(server2, "guide", new JsonObject { ["machine"] = "Pedal SH-1O1" });
+            var typo = TestTools.CallTool(server2, "guide", new JsonObject { ["machine"] = "Neo Verbe" });
             Assert.That(typo.Error, Is.True);
-            Assert.That(typo.Text, Does.Contain("Did you mean \"Pedal SH101\""));
+            Assert.That(typo.Text, Does.Contain("Did you mean \"Neo Verb\""));
         }
     }
 }

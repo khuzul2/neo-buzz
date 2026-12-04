@@ -29,13 +29,13 @@ using ReBuzz.Studio.Views;
 using ReBuzz.Studio.Views.Device;
 using ReBuzz.Studio.Views.Machines;
 using static ReBuzz.Studio.Tests.AudioHygieneTests;
-using ReBuzzTests.Automation;
+using NeoBuzz.TestSupport;
 
 namespace ReBuzz.Studio.Tests
 {
     public class ModulatorTests
     {
-        const int TB = PatternEvent.TimeBase;
+        const int TB = ClipEvent.TimeBase;
 
         static ReBuzzCore Core => AudioHygieneTests.Core;
 
@@ -50,14 +50,14 @@ namespace ReBuzz.Studio.Tests
 
         static IModulator Mod(IMachine m) => ModulationBoard.Of(m) ?? throw new AssertionException(m.Name + " is not a modulator");
 
-        /// <summary>A Neo Poly playing a pattern (so the song has sound and the transport runs), a Neo Filter after it.</summary>
+        /// <summary>A Neo Poly playing a clip (so the song has sound and the transport runs), a Neo Filter after it.</summary>
         static (MachineCore Poly, MachineCore Filter) PlayingFilter()
         {
             var poly = AddPoly("Mod Poly");
-            poly.CreatePattern("00", 16);
-            var pattern = (PatternCore)poly.Patterns.First();
-            Core.SessionLayout.EditNotes(pattern, null, Enumerable.Range(0, 16).Select(i => new ClipNote(i * TB, TB / 2, 48 + (i * 5) % 12, 60 + i * 4)).ToArray());
-            Arrange(poly, pattern);
+            poly.CreateClip("00", 16);
+            var clip = (ClipCore)poly.Clips.First();
+            Core.SessionLayout.EditNotes(clip, null, Enumerable.Range(0, 16).Select(i => new ClipNote(i * TB, TB / 2, 48 + (i * 5) % 12, 60 + i * 4)).ToArray());
+            Arrange(poly, clip);
             var filter = InsertFilter(poly, "Mod Filter");
             return (poly, filter);
         }
@@ -67,7 +67,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>"250 ms" or "1.5 s" as seconds.</summary>
         static double Seconds(string text)
         {
-            var parts = text.Split(' ');
+            var parts = text.Split(' ', '\u00A0');
             double v = double.Parse(parts[0], CultureInfo.InvariantCulture);
             return parts.Length > 1 && parts[1] == "ms" ? v / 1000 : v;
         }
@@ -235,7 +235,7 @@ namespace ReBuzz.Studio.Tests
         public void ASongKeepsItsModulatorsTargetsAndBases()
         {
             NewSong();
-            string path = TestTemp.Path("neo-modulators-" + Guid.NewGuid().ToString("N") + ".bmx");
+            string path = TestTemp.Path("neo-modulators-" + Guid.NewGuid().ToString("N") + ".nbl");
             try
             {
                 var (_, filter) = PlayingFilter();
@@ -307,10 +307,10 @@ namespace ReBuzz.Studio.Tests
                 for (int i = 0; i < 8; i++)
                 {
                     var poly = AddPoly("Mod Poly " + i);
-                    poly.CreatePattern("00", 16);
-                    var pattern = (PatternCore)poly.Patterns.First();
-                    Core.SessionLayout.EditNotes(pattern, null, Enumerable.Range(0, 16).Select(k => new ClipNote(k * TB, TB / 2, 48 + (k * 5 + i) % 12, 60 + k * 4)).ToArray());
-                    Arrange(poly, pattern);
+                    poly.CreateClip("00", 16);
+                    var clip = (ClipCore)poly.Clips.First();
+                    Core.SessionLayout.EditNotes(clip, null, Enumerable.Range(0, 16).Select(k => new ClipNote(k * TB, TB / 2, 48 + (k * 5 + i) % 12, 60 + k * 4)).ToArray());
+                    Arrange(poly, clip);
                     polys.Add(poly);
                 }
                 var mods = new[] { Add("Neo LFO", "Mod LFO"), Add("Neo Envelope", "Mod Env"), Add("Neo Step", "Mod Step"), Add("Neo Macro", "Mod Macro") };
@@ -411,6 +411,76 @@ namespace ReBuzz.Studio.Tests
             {
                 lock (ReBuzzCore.AudioLock) Core.Playing = false;
                 MachineViewTests.Close(window);
+                NewSong();
+            }
+        }
+
+        // ------------------------------------------------------------------ the targets list (the rows' staleness check)
+
+        [AvaloniaTest]
+        public void TheEditorsRowsAreDueWhenNeverReadWhenTheClockWentBackAndAfter25Ms()
+        {
+            // Neo LFO's editor type is in the studio machine's assembly, loaded when its machine is created; its base class holds the check.
+            NewSong();
+            try
+            {
+                var lfo = Add("Neo LFO", "Rows LFO");
+                Core.UiHost.OpenGui(lfo, null);
+                var window = StudioMachineUiHost.GuiWindowOf(lfo);
+                try
+                {
+                    var editor = StudioMachineUiHost.ContentOf(window!)!;
+                    var baseType = editor.GetType().BaseType!;
+                    Assert.That(baseType.Name, Is.EqualTo("ModulatorEditor"));
+                    var due = baseType.GetMethod("RowsDue", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)!;
+                    bool Due(long now, long at) => (bool)due.Invoke(null, new object[] { now, at })!;
+
+                    foreach (long now in new long[] { 0, 1, 25, 26, 1_000_000, long.MaxValue / 2, long.MaxValue })
+                        Assert.That(Due(now, long.MinValue), Is.True, "never read (long.MinValue) is due at now = " + now);
+                    Assert.That(Due(100, 200), Is.True, "the clock went back");
+                    Assert.That(Due(100, 100), Is.False, "the same millisecond");
+                    Assert.That(Due(125, 100), Is.False, "25 ms later is not yet due");
+                    Assert.That(Due(126, 100), Is.True, "more than 25 ms later is due");
+                }
+                finally
+                {
+                    Core.UiHost.ReleaseMachine(lfo);
+                    Core.SongCore.DeleteMachines(new[] { lfo });
+                }
+            }
+            finally
+            {
+                NewSong();
+            }
+        }
+
+        [AvaloniaTest]
+        public void AnEditorShowsItsTargetsOnTheFirstRead()
+        {
+            NewSong();
+            try
+            {
+                var filter = Add("Neo Filter", "Rows Filter");
+                var lfo = Add("Neo LFO", "Rows LFO");
+                var cutoff = Param(filter, "Cutoff");
+                Assert.That(Mod(lfo).SetTarget(-1, filter, cutoff, 0, Info(40), out _), Is.Null);
+                Core.UiHost.OpenGui(lfo, null);
+                try
+                {
+                    var window = StudioMachineUiHost.GuiWindowOf(lfo);
+                    var editor = StudioMachineUiHost.ContentOf(window!)!;
+                    var rows = (System.Collections.Generic.IReadOnlyList<ModulationInfo>)editor.GetType().GetProperty("Rows")!.GetValue(editor)!;
+                    Assert.That(rows, Has.Count.EqualTo(1), "the target is listed on the first read");
+                    Assert.That(rows[0].Param, Is.EqualTo("Cutoff"));
+                }
+                finally
+                {
+                    Core.UiHost.ReleaseMachine(lfo);
+                    Core.SongCore.DeleteMachines(new[] { lfo, filter });
+                }
+            }
+            finally
+            {
                 NewSong();
             }
         }

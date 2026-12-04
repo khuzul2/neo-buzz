@@ -442,15 +442,15 @@ def probe_file(r, machine):
 
 
 def set_notes(c, machine, notes, mode, length=16):
-    """A fresh pattern "P" of the machine with these notes (sent as written, through mode), placed at 0."""
+    """A fresh clip "P" of the machine with these notes (sent as written, through mode), placed at 0."""
     try:
-        c.call("pattern_delete", machine=machine, pattern="P")
+        c.call("clip_delete", machine=machine, clip="P")
     except ToolFailed:
         pass
-    c.call("pattern_create", machine=machine, name="P", length_beats=length)
+    c.call("clip_create", machine=machine, name="P", length_beats=length)
     if notes:
-        c.call("notes_write", machine=machine, pattern="P", notes=notes, input=mode, apply_pitch_offset=False)
-    c.call("arrangement_place", machine=machine, pattern="P", at=0)
+        c.call("notes_write", machine=machine, clip="P", notes=notes, input=mode, apply_pitch_offset=False)
+    c.call("arrangement_place", machine=machine, clip="P", at=0)
 
 
 def note(pitch, start=0, length=1.5, velocity=100):
@@ -560,7 +560,7 @@ def profile_generator(c, prof, info, baseline, manifest=None):
         prof.data["type"] = "unpitched"
         return
     # Pitch: A4 sent, then A3 and A5 to see that it follows the keyboard.
-    # Short, decaying notes (a 303's) are voiced for a fifth of the window: enough for a median.
+    # Short, decaying notes (an acid bass line's) are voiced for a fifth of the window: enough for a median.
     heard, voiced = heard_pitch(c, first["id"], 0.6)
     found = []
     if heard is not None and voiced >= 0.2:
@@ -1185,7 +1185,7 @@ class TestBench:
             r = c.call("param_set", machine="M", changes=list(changes), allow_unsafe=True)
             for ch, got in zip(changes, r.get("changed", [])):
                 self.texts[(ch["param"], ch.get("track"), ch["value"])] = got.get("value", "")
-            # past the patterns: smoothed parameters arrive with nothing played into a loop before the click
+            # past the clips: smoothed parameters arrive with nothing played into a loop before the click
             render(c, self.length, self.length + WARM_BEATS, 0.0)
         probes = ["Sw", "Ck", "M"] + (["St"] if self.with_steps else [])
         try:
@@ -1563,21 +1563,21 @@ class NoteBench:
 
 
 def play(c, machine, mode, trigger, notes, length=16):
-    """A fresh pattern "P" playing these notes: as notes (MIDI or tracks), or each as the generator's trigger."""
+    """A fresh clip "P" playing these notes: as notes (MIDI or tracks), or each as the generator's trigger."""
     if not trigger:
         set_notes(c, machine, notes, mode, length=length)
         return
     try:
-        c.call("pattern_delete", machine=machine, pattern="P")
+        c.call("clip_delete", machine=machine, clip="P")
     except ToolFailed:
         pass
-    c.call("pattern_create", machine=machine, name="P", length_beats=length)
-    args = {"machine": machine, "pattern": "P", "param": trigger["param"], "shape": "step",
+    c.call("clip_create", machine=machine, name="P", length_beats=length)
+    args = {"machine": machine, "clip": "P", "param": trigger["param"], "shape": "step",
             "points": [{"at": n["start"], "value": f"raw:{trigger['value']}"} for n in notes]}
     if trigger.get("track") is not None:
         args["track"] = trigger["track"]
     c.call("automation_write", **args)
-    c.call("arrangement_place", machine=machine, pattern="P", at=0)
+    c.call("arrangement_place", machine=machine, clip="P", at=0)
 
 
 def find_trigger(c, prof, globals_):
@@ -2311,8 +2311,8 @@ def health_report(summary, curated=None, sourced=None, rebuilt=None):
                      f"{(e.get('denormal') or {}).get('silent_ms_per_s', '')} | {category(e)} |")
     lines += ["", "## Not measured yet", "",
               "Whether `Work` reports silence (the engine keeps what it returns only for the activity LED, and a managed effect's false "
-              "means \"pass my input\", not \"I'm silent\": mcp-server.md §12.13); a wave or a plugin to choose for "
-              "Jeskola Tracker and Polac VSTi (a person's choice, not a measurement); LFO rates (a modulation's rate shows only over seconds of "
+              "means \"pass my input\", not \"I'm silent\": mcp-server.md §12.13); a wave or a plugin to choose "
+              "(a person's choice, not a measurement); LFO rates (a modulation's rate shows only over seconds of "
               "steady tone); what a parameter does only with another one set (a slot's effect, an envelope routed elsewhere) beyond the "
               "contexts the sweep tries: mcp-server.md §12.12.", ""]
     return "\n".join(lines)
@@ -2431,15 +2431,8 @@ NATIVE_LICENCE_EXCEPTIONS = (NATIVE_LICENCE_EXCEPTION, NATIVE_LICENCE_EXCEPTION_
 
 
 def rebuilt_natives(root):
-    """U7 (mcp-server.md §12.14): the natives ExternalMachines/machines.json ships rebuilt from source (their entries): those
-    whose licence allows it, and those whose source has none, shipped by build.ps1's one recorded exception."""
-    try:
-        with open(os.path.join(root, "ExternalMachines", "machines.json"), encoding="utf-8") as f:
-            bt = next((m for m in json.load(f)["machines"] if m.get("id") == "buzztrax-buzzmachines"), {})
-    except (OSError, ValueError):
-        return []
-    return [n for n in bt.get("natives", []) if n.get("ship") == "rebuilt"
-            and (n.get("licenseException") in NATIVE_LICENCE_EXCEPTIONS if "licenseException" in n else n.get("redistribute", True))]
+    """CB1: no natives are rebuilt or shipped any more (ExternalMachines is gone)."""
+    return []
 
 
 PACK = "MACHINE-PROFILE-PACK"

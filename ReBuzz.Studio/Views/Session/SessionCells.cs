@@ -24,7 +24,7 @@ namespace ReBuzz.Studio.Views.Session
         static bool IsLeft(PointerPressedEventArgs e, Visual relativeTo) => e.GetCurrentPoint(relativeTo).Properties.IsLeftButtonPressed;
 
         /// <summary>
-        /// One slot of the grid. A clip shows its pattern name on its colour; its ▶ area launches
+        /// One slot of the grid. A clip shows its clip name on its colour; its ▶ area launches
         /// on press (and releases on release, for Gate and Repeat clips), the rest selects
         /// (double-click edits, drag moves within the track). Clips with launch settings show
         /// them in short on the right (0.5). An empty slot has a small stop button for its
@@ -33,6 +33,8 @@ namespace ReBuzz.Studio.Views.Session
         internal sealed class SlotCell : Border
         {
             const double DragThreshold = 4;
+            /// <summary>The stop square an empty slot draws, in points (UX16: it was 5).</summary>
+            internal const double StopSquare = 8;
 
             readonly SessionView view;
             readonly Border progress;
@@ -52,28 +54,32 @@ namespace ReBuzz.Studio.Views.Session
             public int Track { get; }
             public int Scene { get; }
             public ISequence Sequence { get; }
-            public IPattern Pattern { get; }
+            public IClip Clip { get; }
 
             /// <summary>The ▶ area (tests press it).</summary>
             internal Control LaunchArea { get; }
 
+            /// <summary>The empty slot's stop target (the whole slot) and the square drawn in it (tests).</summary>
+            internal Control StopTarget => stopButton;
+            internal Control StopMark => (stopButton as Border)?.Child as Control;
+
             /// <summary>The empty slot's ● (tests press it).</summary>
             internal Control RecordButton => recordButton;
 
-            public SlotCell(SessionView view, int track, int scene, ISequence sequence, IPattern pattern, string midiText,
+            public SlotCell(SessionView view, int track, int scene, ISequence sequence, IClip clip, string midiText,
                             SessionDocument.ClipSettings settings = null)
             {
                 this.view = view;
                 Track = track;
                 Scene = scene;
                 Sequence = sequence;
-                Pattern = pattern;
+                Clip = clip;
                 isAudioClip = settings?.Audio != null;
 
                 Margin = new Thickness(0, 0, Gap, Gap);
                 BorderThickness = new Thickness(2);      // fork (ux-overhaul.md §3.1): a 2 pt outline for the state and the selection
                 Background = SessionPalette.Empty;
-                ToolTip.SetTip(this, Tip(view, pattern, midiText, settings));
+                ToolTip.SetTip(this, Tip(view, clip, midiText, settings));
 
                 progress = new Border
                 {
@@ -90,28 +96,28 @@ namespace ReBuzz.Studio.Views.Session
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                 // NA3: an audio clip's slot shows its waveform (from the peak cache, warped, times the gain), behind the rest.
-                if (pattern != null && settings?.Audio != null && view.layout.ViewOf(pattern) is { } audioView)
+                if (clip != null && settings?.Audio != null && view.layout.ViewOf(clip) is { } audioView)
                 {
-                    wave = new Audio.AudioSlotWave(audioView, pattern.Length / (double)Math.Max(1, view.buzz.TPB)) { LowerHalf = true };
+                    wave = new Audio.AudioSlotWave(audioView, clip.Length / (double)Math.Max(1, view.buzz.TPB)) { LowerHalf = true };
                     Grid.SetColumnSpan(wave, 3);
                     grid.Children.Add(wave);
                 }
 
-                if (pattern != null && view.CurveKey(sequence?.Machine) is { } curveKey && SlotCurve.For(pattern, curveKey) is { } slotCurve)
+                if (clip != null && view.CurveKey(sequence?.Machine) is { } curveKey && SlotCurve.For(clip, curveKey) is { } slotCurve)
                 {
                     curve = slotCurve;
                     Grid.SetColumnSpan(curve, 3);
                     grid.Children.Add(curve);
                 }
 
-                if (pattern != null && settings?.Audio != null)
+                if (clip != null && settings?.Audio != null)
                 {
                     liveWave = new Audio.RecordingWave { IsVisible = false, LowerHalf = true };
                     Grid.SetColumnSpan(liveWave, 3);
                     grid.Children.Add(liveWave);
                 }
 
-                if (pattern != null)
+                if (clip != null)
                 {
                     glyph = new TextBlock { Text = "▶", FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
                     // A dark chip under the glyph while the slot has a state (ux-overhaul.md §3.1): the state colour reads on any clip colour.
@@ -162,31 +168,37 @@ namespace ReBuzz.Studio.Views.Session
 
                     label = new TextBlock
                     {
-                        Text = (settings?.Audio != null ? "∿ " : "") + pattern.Name,         // 1.0: an audio clip
+                        Text = (settings?.Audio != null ? "∿ " : "") + clip.Name,         // 1.0: an audio clip
                         Margin = new Thickness(0, 0, 4, 0),
                         VerticalAlignment = VerticalAlignment.Center,
                         TextTrimming = TextTrimming.CharacterEllipsis,
                         IsHitTestVisible = false
                     };
+                    // FU2b: with a curve in the slot the name sits in the slot's top line and the curve has the band under it: both read.
+                    if (curve != null)
+                    {
+                        label.VerticalAlignment = VerticalAlignment.Top;
+                        label.FontSize = 11;
+                        label.Margin = new Thickness(0, -1, 4, 0);
+                    }
                     Grid.SetColumn(label, 1);
                     grid.Children.Add(label);
                 }
                 else
                 {
+                    // UX16 (A-110): the whole slot stops the track (the target was a 13 pt box), with an 8 pt square drawn in it.
                     var stop = new Border
                     {
-                        Width = 13,
-                        Height = 13,
-                        Background = SessionPalette.Header,
+                        Background = SessionPalette.Transparent,
+                        Margin = new Thickness(-BorderThickness.Left),      // out to the slot's edge: the outline is part of the target
                         Cursor = Hand,
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                        VerticalAlignment = VerticalAlignment.Center,
-                        Child = new Border { Width = 5, Height = 5, Background = SessionPalette.DimText, IsHitTestVisible = false }
+                        Child = new Border { Width = StopSquare, Height = StopSquare, Background = SessionPalette.DimText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false }
                     };
                     ToolTip.SetTip(stop, "Stop this track");
                     stop.PointerPressed += (s, e) =>
                     {
-                        if (!IsLeft(e, stop)) return;
+                        // A double-click goes on to the slot: it makes a clip (the first press has stopped the track already).
+                        if (!IsLeft(e, stop) || e.ClickCount > 1) return;
                         view.Select(Track, Scene);
                         view.StopTrack(Track);
                         e.Handled = true;
@@ -197,8 +209,8 @@ namespace ReBuzz.Studio.Views.Session
 
                     var record = new Border
                     {
-                        Width = 13,
-                        Height = 13,
+                        Width = StudioTokens.HitTarget,
+                        Height = StudioTokens.HitTarget,
                         Background = SessionPalette.Header,
                         Cursor = Hand,
                         HorizontalAlignment = HorizontalAlignment.Center,
@@ -229,13 +241,13 @@ namespace ReBuzz.Studio.Views.Session
                 PointerCaptureLost += (s, e) => EndDrag(null, false);
             }
 
-            static string Tip(SessionView view, IPattern pattern, string midiText, SessionDocument.ClipSettings settings)
+            static string Tip(SessionView view, IClip clip, string midiText, SessionDocument.ClipSettings settings)
             {
                 // Fork (ux-overhaul.md §2): its length in bars and beats (it was ticks).
-                string tip = pattern != null
-                    ? $"{pattern.Name} ({Shell.TimeText.Length(pattern.Length, view.buzz.TPB, view.session.BeatsPerBar)})\n▶ launches · double-click edits · drag moves ({ModName} copies) · right-click for more"
+                string tip = clip != null
+                    ? $"{clip.Name} ({Shell.TimeText.Length(clip.Length, view.buzz.TPB, view.session.BeatsPerBar)})\n▶ launches · double-click edits · drag moves ({ModName} copies) · right-click for more"
                     : "Empty slot\n■ stops the track · double-click creates a clip · right-click for more";
-                if (pattern != null && settings != null && !settings.IsDefault)
+                if (clip != null && settings != null && !settings.IsDefault)
                     tip += "\n" + Summary(view, settings);
                 return midiText == null ? tip : tip + "\n" + midiText;
             }
@@ -298,16 +310,16 @@ namespace ReBuzz.Studio.Views.Session
             protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
             {
                 base.OnAttachedToVisualTree(e);
-                if (Pattern != null && curve == null) Pattern.ColumnAdded += OnColumnAdded;
+                if (Clip != null && curve == null) Clip.ColumnAdded += OnColumnAdded;
             }
 
             protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
             {
-                if (Pattern != null) Pattern.ColumnAdded -= OnColumnAdded;
+                if (Clip != null) Clip.ColumnAdded -= OnColumnAdded;
                 base.OnDetachedFromVisualTree(e);
             }
 
-            void OnColumnAdded(IPatternColumn c) => Avalonia.Threading.Dispatcher.UIThread.Post(view.RebuildWhenSeen);
+            void OnColumnAdded(IClipColumn c) => Avalonia.Threading.Dispatcher.UIThread.Post(view.RebuildWhenSeen);
 
             void OnPressed(object sender, PointerPressedEventArgs e)
             {
@@ -317,11 +329,11 @@ namespace ReBuzz.Studio.Views.Session
                 {
                     // EV1: a double click on the mini curve opens the clip's lane in the Detail panel.
                     var at = e.GetPosition(this);
-                    if (curve != null && at.Y >= Bounds.Height - SlotCurve.Height - 2 && curve.DistanceAt(at.X, at.Y - (Bounds.Height - SlotCurve.Height - 2)) < 8
-                        && Detail.EnvelopeOpener.Open?.Invoke(Pattern, curve.Key) == true) { e.Handled = true; return; }
+                    if (curve != null && at.Y >= Bounds.Height - SlotCurve.Height - 5 && curve.DistanceAt(at.X, at.Y - (Bounds.Height - SlotCurve.Height - 5)) < 8
+                        && Detail.EnvelopeOpener.Open?.Invoke(Clip, curve.Key) == true) { e.Handled = true; return; }
                     view.SlotDoubleClicked(this, Normalize(e.KeyModifiers));
                 }
-                else if (Pattern != null)
+                else if (Clip != null)
                 {
                     pressPoint = e.GetPosition(view);
                     e.Pointer.Capture(this);
@@ -364,7 +376,7 @@ namespace ReBuzz.Studio.Views.Session
             public void Refresh(ISession session, bool blinkOn, IBrush border)
             {
                 bool hover = IsPointerOver;
-                if (Pattern == null || Sequence == null)
+                if (Clip == null || Sequence == null)
                 {
                     Background = hover ? SessionPalette.EmptyHover : SessionPalette.Empty;
                     BorderBrush = border ?? SessionPalette.Transparent;
@@ -377,8 +389,8 @@ namespace ReBuzz.Studio.Views.Session
                     return;
                 }
 
-                var color = SessionPalette.ColorBrush(PatternColors.Get(Pattern));
-                var state = view.layout.SlotState(Sequence, Pattern, Track, Scene);   // only the slot it plays from
+                var color = SessionPalette.ColorBrush(ClipColors.Get(Clip));
+                var state = view.layout.SlotState(Sequence, Clip, Track, Scene);   // only the slot it plays from
                 // Fork (ux-overhaul.md §3.1): a clip keeps its own fill in every state (an uncoloured one turned green while it
                 // played, the same green a user can pick); its state is the chip under ▶ or ●, a 2 pt outline and the progress
                 // bar, in the reserved state colours. Waiting for the launch point (queued, stopping, a take about to record) blinks.
@@ -406,7 +418,7 @@ namespace ReBuzz.Studio.Views.Session
                         break;
                 }
                 // 0.7: a take waiting or recording, or the clip an armed track overdubs: red.
-                bool recording = view.layout.IsRecordingInto(Sequence, Pattern);
+                bool recording = view.layout.IsRecordingInto(Sequence, Clip);
                 if (recording)
                 {
                     stateBrush = SessionPalette.Record;
@@ -418,12 +430,12 @@ namespace ReBuzz.Studio.Views.Session
                     glyph.Text = "▶";
                 }
                 // PL1: while a take records the slot shows its real name ("Voice take 1"; the record dot is the chip before it), not "∿ 00".
-                string shown = (isAudioClip ? "∿ " : "") + Pattern.Name;
-                if (recording && view.layout.TakeNameOf(Sequence, Pattern) is { } takeName) shown = takeName;
+                string shown = (isAudioClip ? "∿ " : "") + Clip.Name;
+                if (recording && view.layout.TakeNameOf(Sequence, Clip) is { } takeName) shown = takeName;
                 if (label.Text != shown) label.Text = shown;
                 if (liveWave != null)
                 {
-                    var cap = recording ? view.layout.LiveCaptureOf(Sequence, Pattern) : null;
+                    var cap = recording ? view.layout.LiveCaptureOf(Sequence, Clip) : null;
                     liveWave.IsVisible = cap != null;
                     liveWave.Source = cap;
                     if (cap != null) liveWave.InvalidateVisual();
@@ -440,7 +452,7 @@ namespace ReBuzz.Studio.Views.Session
                 if (state == ClipState.Playing || state == ClipState.Stopping)
                 {
                     int pos = session.GetClipPosition(Sequence);
-                    int len = Math.Max(1, Pattern.Length);
+                    int len = Math.Max(1, Clip.Length);
                     progress.Width = pos < 0 ? 0 : Math.Max(0, Bounds.Width - 4) * (pos + 1) / len;
                     wave?.SetPosition(pos < 0 ? -1 : (double)pos / len);
                 }
@@ -557,6 +569,10 @@ namespace ReBuzz.Studio.Views.Session
             readonly Chip mute;
             readonly Chip solo;
             readonly Chip arm;         // 0.7: record arm (tracks only)
+            readonly TextBlock title;
+
+            /// <summary>The name as drawn, and whether it is cut (tests: no track name is trimmed, UX16).</summary>
+            internal TextBlock TitleText => title;
 
             public int Track { get; }
             public IMachine Machine { get; }
@@ -576,10 +592,11 @@ namespace ReBuzz.Studio.Views.Session
                 Margin = new Thickness(0, 0, Gap, Gap);
                 ToolTip.SetTip(this, name + (track < 0 ? "\nright-click for more" : "\nright-click: colour, rename, arm, stop, remove the track"));
 
+                // UX16 (A-003): two rows. The colour bar and the whole name, then the chips under them: the name had the 25 pt that four chips left it.
                 var strip = new Border { Height = 3, Background = SessionPalette.ColorBrush(colorIndex) ?? SessionPalette.IdentityBrush(machine) ?? SessionPalette.Transparent, IsHitTestVisible = false };
                 mute = new Chip("M", SessionPalette.Mute, "Mute", () => { if (Machine != null) Machine.IsMuted = !Machine.IsMuted; });
                 solo = new Chip("S", SessionPalette.Solo, "Solo", () => { if (Machine != null) Machine.IsSoloed = !Machine.IsSoloed; });
-                var chips = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+                var chips = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
                 if (track >= 0)
                 {
                     arm = new Chip("●", SessionPalette.Record,
@@ -599,18 +616,17 @@ namespace ReBuzz.Studio.Views.Session
                 {
                     Text = name,
                     FontWeight = FontWeight.SemiBold,
-                    Margin = new Thickness(6, 0, 0, 0),
+                    Margin = new Thickness(6, 3, 6, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 };
-                var row = new DockPanel { LastChildFill = true };
-                DockPanel.SetDock(chips, Dock.Right);
-                row.Children.Add(chips);
-                row.Children.Add(title);
+                this.title = title;
                 var panel = new DockPanel { LastChildFill = true };
                 DockPanel.SetDock(strip, Dock.Top);
                 panel.Children.Add(strip);
-                panel.Children.Add(row);
+                DockPanel.SetDock(title, Dock.Top);
+                panel.Children.Add(title);
+                panel.Children.Add(chips);
                 Child = panel;
 
                 PointerReleased += (s, e) =>
@@ -702,8 +718,8 @@ namespace ReBuzz.Studio.Views.Session
                 Background = baseBrush;
                 BorderThickness = new Thickness(1);
                 BorderBrush = SessionPalette.Transparent;
-                Margin = new Thickness(0, 0, 6, 0);
-                Padding = new Thickness(10, 3, 10, 3);
+                Margin = new Thickness(0, 0, 3, 0);
+                Padding = new Thickness(7, 3, 7, 3);
                 Cursor = Hand;
                 if (!string.IsNullOrEmpty(tooltip)) ToolTip.SetTip(this, tooltip);
                 text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = SessionPalette.Text };

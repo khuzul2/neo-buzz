@@ -32,10 +32,10 @@ Noise       "Hiss"          0 400   0     db -80 -40 inf                     | T
     how Adds tape hiss from -80 to -40 dB, or turns it off at the minimum.
     sound A little hiss gives a vintage feel, and too much simply covers quiet passages.
 group Motion
-Wow         "Wow"           0 250   0     lin 0 25 ct 1                      | Slow pitch variation: peak deviation in cents (adds the 5.2 ms the modulated read needs as latency)
+Wow         "Wow"           0 250   0     lin 0 25 cents 1                      | Slow pitch variation: peak deviation in cents (adds the 5.2 ms the modulated read needs as latency)
     how Sets a slow pitch wobble of up to 25 cents.
     sound It gives a worn, unstable tape feel, with slow bending of long notes.
-Flutter     "Flutter"       0 120   0     lin 0 12 ct 1                      | Fast pitch variation (8 and 14 Hz): peak deviation in cents
+Flutter     "Flutter"       0 120   0     lin 0 12 cents 1                      | Fast pitch variation (8 and 14 Hz): peak deviation in cents
     how Sets a fast pitch wobble of up to 12 cents.
     sound It adds a fine, nervous shimmer to the pitch, like a tired transport.
 WowRate     "Wow rate"      0 1000  200   lin 0.5 2 Hz 2                     | The wow's rate
@@ -59,3 +59,7 @@ Delta       "Delta"         0 1     0     switch                             | H
 reading added_db          dB    | Level of what the tape changes (output minus input, RMS) against the input over the last 3 s; −100 when nothing is changed
 reading gain_match_db     dB    | Short-term loudness out − in (K-weighted, 3 s)
 reading latency_samples   samples | The oversampling's delay (High) plus the modulated read's (with Wow or Flutter), reported to NeoBuzz Live
+group Output
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
+    how Scales the saturation, emphasis, head bump, HF loss, electronics, wow and flutter. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
+    sound Turn it down for a cleaner tape, up for more of its colour and wobble.

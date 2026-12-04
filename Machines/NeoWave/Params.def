@@ -2,6 +2,8 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoWave
 namespace NeoBuzz.Wave
 class NeoWaveMachine
+timing L1Sync feel=L1Feel rate=L1Rate unit=hz
+timing L2Sync feel=L2Feel rate=L2Rate unit=hz
 tracks 16
 summary Wavetable synth: two table oscillators with warps, sub and noise, a filter, three envelopes, two LFOs and a mod matrix; loads WAV wavetables. Use it for evolving pads, digital leads and modern basses.
 import wavetable .wav | A WAV wavetable: frames of 2048 samples (or a clm chunk saying the frame size), or one short single cycle. Becomes the "User" table (A table or B table = User).
@@ -57,7 +59,7 @@ AOct      "A octave"    0 6    3    int -3 oct signed | Octave
 ASemi     "A semi"      0 24   12   int -12 st signed | Semitones
     how Transposes oscillator A by up to 12 semitones either way.
     sound Use it to build intervals and chords from the two oscillators, such as a fifth.
-AFine     "A fine"      0 1000 500  lin -50 50 ct 0 | Fine tune
+AFine     "A fine"      0 1000 500  lin -50 50 cents 0 | Fine tune
     how Detunes oscillator A by up to 50 cents either way.
     sound A few cents between the oscillators gives a slow, warm beating.
 ALevel    "A level"     0 1000 1000 pct | Level
@@ -82,7 +84,7 @@ BOct      "B octave"    0 6    3    int -3 oct signed | Octave
 BSemi     "B semi"      0 24   12   int -12 st signed | Semitones
     how Transposes oscillator B by up to 12 semitones either way.
     sound Use it to build intervals and chords from the two oscillators, such as a fifth.
-BFine     "B fine"      0 1000 540  lin -50 50 ct 0 | Fine tune
+BFine     "B fine"      0 1000 540  lin -50 50 cents 0 | Fine tune
     how Detunes oscillator B by up to 50 cents either way.
     sound A few cents between the oscillators gives a slow, warm beating.
 BLevel    "B level"     0 1000 0 pct | Level
@@ -173,7 +175,7 @@ L1Shape     "LFO1 shape"    0 6    0    enum Sine Triangle Saw_up Saw_down Squar
 L1Rate      "LFO1 rate"     0 1000 500  freq 0.02 50                    | Rate (free)
     how Sets the speed of LFO 1 from 0.02 to 50 Hz when its sync is Free.
     sound Slow rates drift over seconds, and fast rates turn into vibrato and tremolo.
-L1Sync      "LFO1 sync"     0 11   0    enum Free 1/32 1/16T 1/16 1/8T 1/8 1/4T 1/4 1/2 1_bar 2_bars 4_bars | Tempo sync (overrides the rate)
+L1Sync      "LFO1 sync"     0 13   0    enum Free 1/32 1/16T 1/16 1/8T 1/8 1/4T 1/4 1/2 1_bar 2_bars 4_bars 1/64 8_bars | Tempo sync (overrides the rate)
     how Locks LFO 1 to a note length of the song tempo instead of the Rate control.
     sound Synced modulation moves in time with the track.
 L1Retrig    "LFO1 retrig"   0 1    1    switch                          | Restart with each note (per voice); off: one free LFO
@@ -189,7 +191,7 @@ L2Shape     "LFO2 shape"    0 6    1    enum Sine Triangle Saw_up Saw_down Squar
 L2Rate      "LFO2 rate"     0 1000 300  freq 0.02 50                    | Rate (free)
     how Sets the speed of LFO 2 from 0.02 to 50 Hz when its sync is Free.
     sound Slow rates drift over seconds, and fast rates turn into vibrato and tremolo.
-L2Sync      "LFO2 sync"     0 11   0    enum Free 1/32 1/16T 1/16 1/8T 1/8 1/4T 1/4 1/2 1_bar 2_bars 4_bars | Tempo sync (overrides the rate)
+L2Sync      "LFO2 sync"     0 13   0    enum Free 1/32 1/16T 1/16 1/8T 1/8 1/4T 1/4 1/2 1_bar 2_bars 4_bars 1/64 8_bars | Tempo sync (overrides the rate)
     how Locks LFO 2 to a note length of the song tempo instead of the Rate control.
     sound Synced modulation moves in time with the track.
 L2Retrig    "LFO2 retrig"   0 1    0    switch                          | Restart with each note (per voice); off: one free LFO
@@ -272,3 +274,10 @@ M8Dst "M8 dest"   0 17 0 enum Off Pitch A_pitch B_pitch A_position B_position A_
 M8Amt "M8 amount" 0 1000 500 bip | Amount
     how Sets how strongly slot 8 moves its destination, from minus 100 % to plus 100 %.
     sound Positive values push the destination up, negative values push it down, and zero does nothing.
+group LFO
+L1Feel      "LFO1 feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with LFO1 sync)
+    how Stretches a synced cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet cycles give the movement an off-grid, lilting pulse against the beat.
+L2Feel      "LFO2 feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with LFO2 sync)
+    how Stretches a synced cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet cycles give the movement an off-grid, lilting pulse against the beat.

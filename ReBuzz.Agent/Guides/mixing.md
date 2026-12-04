@@ -10,7 +10,6 @@ You can't hear, so you measure: probes on every part, the master analyzed after 
 - **Probes** capture parts during a render without changing the song: `render(from=…, to=…, probes=["Kick", "Bass", "Pad"])`. Each probe is a machine's output after its first connection's gain, aligned with the master, with its own id ("r4:Bass") for `analyze`. Probe the last machine of a chain (the "Bass Duck" compressor, not "Bass") to measure the processed part.
 - `analyze_mix(section="Drop")` probes every track feeding Master in one call and reports per-track loudness, peaks, crest and bands, the masking pairs, the headroom and the biggest problems, worst first. Run it before and after each stage.
 - `machine_list` shows every connection with its gain and pan; read it before changing gains, since `connection_set` takes absolute values.
-- An old song's classic machines (Jeskola Reverb, EQ-3, Distortion, Chorus, Flanger; Pedal EQ, Comp, Gain, Chorus) have Neo successors that are measurable and exact in units: `machine_replace(machine=…)` swaps one in, its settings and automation converted, and says how close before and after are. Do it before mixing, so the moves you make are on the successor.
 
 ## Gain staging
 
@@ -57,7 +56,7 @@ Parts add up in power, so they can't all sit at the loud end of their range: if 
 | Part | Body | Character | Trouble | High-pass from |
 |---|---|---|---|---|
 | Kick | sub 45–65 Hz, punch 80–120 Hz | click 2–5 kHz | boxy 250–500 Hz | 25–30 Hz |
-| Bass, 808 | fundamentals 40–120 Hz (E1–B2) | harmonics 600 Hz–1.5 kHz, what small speakers hear | mud 150–300 Hz | 25–35 Hz |
+| Bass, sub bass | fundamentals 40–120 Hz (E1–B2) | harmonics 600 Hz–1.5 kHz, what small speakers hear | mud 150–300 Hz | 25–35 Hz |
 | Snare | body 150–250 Hz | crack 2–5 kHz, snares 6–10 kHz | box 400–800 Hz | 80–120 Hz |
 | Clap | 800 Hz–1.5 kHz | 2–5 kHz | 300–500 Hz | 150–250 Hz |
 | Hats, cymbals | 6–12 kHz | air 12–16 kHz | harsh 3–5 kHz | 300–600 Hz |

@@ -37,6 +37,7 @@ namespace NeoBuzz.Verb
         static readonly double[] DiffuserMs = { 1.31, 2.07, 3.43, 5.51, 7.71, 9.13 };
 
         readonly ParamValues values;
+        readonly FxStage fx;
         float sampleRate = 48000;
         VerbMode mode;
 
@@ -111,9 +112,31 @@ namespace NeoBuzz.Verb
         Smoother preDelay, early, late, width, mix, inputGain, shimmer;
         bool freeze;
 
+        // Tempo sync of the pre-delay (SYN1c, docs/sdk/tempo-sync.md): the length in beats of each entry of PreSync (Free: 0); the longest is the parameter's own 250 ms.
+        internal static readonly double[] PreBeats = TempoSync.BeatsTable(Params.Table[P.PreSync].Names);
+        double bpm = 120;
+        /// <summary>The song's tempo in beats per minute (a synced pre-delay follows it).</summary>
+        public double Tempo { get => bpm; set => bpm = value > 0 ? value : 120; }
+
+        /// <summary>The pre-delay in ms: Pre-delay itself, or the length Pre-delay sync and its Feel name at <paramref name="bpm"/>, held at the longest pre-delay (250 ms).</summary>
+        internal static double PreDelayMs(ParamValues v, double bpm)
+        {
+            int sync = v.Choice(P.PreSync);
+            if (sync <= 0) return v.Value(P.PreDelay);
+            double ms = TempoSync.Seconds(TempoSync.Beats(PreBeats[Math.Min(sync, PreBeats.Length - 1)], v.Choice(P.PreFeel)), bpm) * 1000.0;
+            return Math.Min(ms, MaxPreDelay * 1000.0);
+        }
+
+        /// <summary>What Amount scales (docs/specs/machines.md, "Mix and Amount").</summary>
+        public static readonly AmountRule[] AmountRules =
+        {
+            AmountRule.Lin(P.Mix, 0), AmountRule.Log(P.Decay, 0.2),
+        };
+
         public VerbEngine(ParamValues values)
         {
-            this.values = values;
+            fx = new FxStage(values, P.Amount, -1, AmountRules);
+            this.values = fx.Effective;
             SetSampleRate(48000);
         }
 
@@ -135,6 +158,7 @@ namespace NeoBuzz.Verb
 
         public void SetSampleRate(float sr)
         {
+            fx.SetSampleRate(sr);
             sampleRate = sr;
             int maxLine = (int)Math.Ceiling((97 * MaxSize / 1000 + MaxModDepth) * sr) + 8;
             for (int i = 0; i < N; i++) lines[i] = new FracDelay(maxLine);
@@ -167,6 +191,7 @@ namespace NeoBuzz.Verb
 
         public void Reset()
         {
+            fx.Reset();
             foreach (var l in lines) l.Reset();
             preL.Reset();
             preR.Reset();
@@ -301,7 +326,7 @@ namespace NeoBuzz.Verb
                 outHighCutR.Set(BiquadType.LowPass, highCut, sampleRate, 0.7071);
             }
 
-            preDelay.Target = (float)(values.Value(P.PreDelay) * 0.001 * sampleRate);
+            preDelay.Target = (float)(PreDelayMs(values, bpm) * 0.001 * sampleRate);
             early.Target = Level(values.Value(P.Early));
             late.Target = Level(values.Value(P.Late));
             width.Target = (float)(values.Value(P.Width) / 100);
@@ -418,8 +443,16 @@ namespace NeoBuzz.Verb
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         public void Process(float[] left, float[] right, int n)
         {
+            fx.Begin(left, right, n);
+            ProcessCore(left, right, n);
+            fx.End(left, right, n, 0);
+        }
+
+        void ProcessCore(float[] left, float[] right, int n)
+        {
             if (n > MaxBlock) throw new ArgumentOutOfRangeException(nameof(n));
             Update(false);
+            if (values.Choice(P.PreSync) > 0) preDelay.Target = (float)(PreDelayMs(values, bpm) * 0.001 * sampleRate);   // a synced pre-delay follows the tempo
             InMeter.Feed(left, right, n);
             for (int i = 0; i < n; i++)
             {

@@ -21,11 +21,13 @@ Path: `Pre-delay`, input `Diffusion`, `Early` reflections, a 16-line feedback ne
 |---|---|---|
 | Mode | Plate | Hall for pads, Room for drums, Chamber for vocals |
 | Decay | 1.6 s | gone by the next downbeat; 1-2 beats for drums, 1-2 bars for pads |
-| Pre-delay | 20 ms | the attack stays dry; 60000 / BPM x the beat fraction |
+| Pre-delay | 20 ms | the attack stays dry; `Pre-delay sync` `1/16` (or `1/16 dotted`, with `Pre-delay feel`) follows the tempo and is held at 250 ms, Free uses this value |
 | High damping | 12 kHz | lower (3-6 kHz) is darker and farther |
 | Low cut | 200 Hz | keeps the return clean; 200-400 Hz |
 | High cut | 8 kHz | 6-10 kHz keeps it from hissing |
 | Mix | 100% | on a send; 15-35 % as an insert |
+
+`Amount` (default 100 %) scales wet level and decay: 0 % is the bypassed dry, 200 % exaggerates. `Mix` stays its own dry/wet.
 
 ## Starting points
 
@@ -36,6 +38,7 @@ Path: `Pre-delay`, input `Diffusion`, `Early` reflections, a 16-line feedback ne
 ## Pitfalls
 
 - `Freeze` On takes no new input: automate it with steps (On, then Off) so the reverb hears the next section.
+- `Pre-delay` is ignored while `Pre-delay sync` is not Free; a synced time longer than 250 ms is held at 250 ms.
 - `Shimmer` above 50 % with a long decay builds up: watch the level with `machine_readings`.
 - `Width` above 100 % lowers the tail's correlation: check the mix in mono.
 - Long decays on sends add up across parts: filter the return with `Low cut` and `High cut`.
@@ -43,10 +46,6 @@ Path: `Pre-delay`, input `Diffusion`, `Early` reflections, a 16-line feedback ne
 ## Pairs well with
 
 - Neo Delay before it (echoes into a plate) or beside it on another send; Neo EQ on the return; Neo Comp with the reverb on input 2 to duck it under the source; Neo Gate on the return for a gated tail.
-
-## Successor
-
-Neo Verb replaces Jeskola Reverb and Pedal Plate: `machine_replace(machine="Reverb")` carries the settings over in their units.
 
 ## Checklist
 

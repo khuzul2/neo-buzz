@@ -56,8 +56,11 @@ namespace ReBuzz.Agent
                     Opt("modulator", Object("For a Neo LFO, Envelope, Step or Macro: its targets", Req("kind", String("LFO, Envelope, Step or Macro")), Req("targets", Array(Object("A target", Req("target_machine", String("Machine")), Req("param", String("Parameter"))), "Its targets")))),
                     Opt("state_version", Integer("A Neo machine whose layout has changed since songs first saved it: the version of the layout listed here (older songs are migrated to it on load; parameters are always listed in the current layout)")),
                     Opt("gear_info", Object("The gear: its file, track range, how it takes notes", Req("file", String("Its DLL, under Gear")))),
+                    Opt("note_map", Object("A machine that plays sounds on notes and says which keys do (a sample kit, a drum machine, a plug-in with named keys): the keys that make a sound, with their names",
+                        Req("playable", Integer("How many keys make a sound")), Req("ranges", String("The playable keys as note-number ranges (\"36-40, 60\")")),
+                        Req("keys", Array(Object("A playable key", Req("key", Integer("MIDI note number, as a clip's Note column and a note_write's pitch")), Req("note", String("Its note name")), Opt("name", String("What the machine calls it (Kick)")), Opt("group", String("Its group"))), "The playable keys, at most 64 (more: truncated)")),
+                        Opt("truncated", Boolean("There are more keys than listed")), Req("source", String("machine or manifest")))),
                     Opt("quirks", Array(String("A quirk"), "Curated: what to know before using it (track 0 only, needs a wave…)")),
-                    Opt("successors", Array(Object("A Neo successor", Req("gear", String("Its gear")), Req("how", String("The call that moves the song onto it"))), "machine_replace moves the machine onto these")),
                     Req("groups", Array(String("Group"), "All parameter groups")),
                     Opt("group_sizes", Array(Object("A group of a large machine", Req("group", String("Its name")), Req("parameters", Integer("How many parameters it has"))), "A large machine without group: each group's parameter count; read one with group")),
                     Opt("parameter_count", Integer("A large machine without group: how many parameters it has in all")),
@@ -116,12 +119,11 @@ namespace ReBuzz.Agent
                             o["health"] = h;
                         }
                         o["gear_info"] = GearInfo(m);
+                        if (group == null && NoteMapJson(m) is JsonObject noteMap) o["note_map"] = noteMap;
                         if (m.ManagedMachine is Buzz.MachineInterface.IVersionedMachine { StateVersion: > 0 } versioned) o["state_version"] = versioned.StateVersion;
                         if (ModulationTools.Incoming(core, m) is JsonArray incoming) o["modulations"] = incoming;
                         if (ModulationTools.Own(core, m) is JsonObject own) o["modulator"] = own;
                         if (manifest?.Quirks.Count > 0) o["quirks"] = new JsonArray(manifest.Quirks.Select(x => (JsonNode)x).ToArray());
-                        // U5 (mcp-server.md §12.5): its Neo successors, which machine_replace moves the song onto.
-                        if (MachineReplace.SuccessorsJson(core, m.DLL) is JsonArray successors) o["successors"] = successors;
                         if (manifest?.Imports.Count > 0)
                             o["data_imports"] = new JsonArray(manifest.Imports.Select(i => (JsonNode)new JsonObject
                             {
@@ -175,20 +177,18 @@ namespace ReBuzz.Agent
                             o["tracks"] = m.TrackCount;
                         }
                         if (m.ParameterGroups.Count > 2 && m.ParameterGroups[2].Parameters.Any(p => p.Type == BuzzGUI.Interfaces.ParameterType.Note))
-                            o["notes"] = "Plays notes: notes_write puts them in patterns, and " + Product.Name + " sends them to it as MIDI. Neo machines and most " +
+                            o["notes"] = "Plays notes: notes_write puts them in clips, and " + Product.Name + " sends them to it as MIDI. Neo machines and most " +
                                          "managed machines play MIDI; some older native machines ignore it (render and check).";
                         return o;
                     }, c.Cancellation);
                     var ps = r["parameters"]!.AsArray();
                     string line = string.Join("; ", ps.Take(40).Select(p => $"{p!["name"]} = {p["value"]}"));
-                    string successor = r["successors"] is JsonArray su && su.Count > 0
-                        ? $" Successor: {string.Join(", ", su.Select(x => x!["gear"]!.GetValue<string>()))} (machine_replace)." : "";
                     if (r["parameter_count"] != null)
                         return ToolResult.Ok($"{r["machine"]!["name"]} ({r["machine"]!["gear"]}): {r["parameter_count"]} parameters in {r["groups"]!.AsArray().Count} groups: " +
                                              string.Join(", ", r["group_sizes"]!.AsArray().Select(g => $"{g!["group"]} ({g["parameters"]})")) +
                                              ". Pass group to read one group's parameters.", r);
                     return ToolResult.Ok($"{r["machine"]!["name"]} ({r["machine"]!["gear"]}): {ps.Count} parameters{(group != null ? $" in {group}" : "")}" +
-                                         (r["manifest"]?.GetValue<string>() == "draft" ? " (units from a profiled draft manifest)" : "") + "." + successor + " " +
+                                         (r["manifest"]?.GetValue<string>() == "draft" ? " (units from a profiled draft manifest)" : "") + "." + " " +
                                          line + (ps.Count > 40 ? "; …" : ""), r);
                 },
             });
@@ -250,13 +250,30 @@ namespace ReBuzz.Agent
                             var earlier = plan.LastOrDefault(x => x.P == p && x.Track == track);
                             int current = earlier.P != null ? earlier.Raw : p.Parameter.GetValue(track);
                             int raw;
-                            try { raw = ValueResolver.Resolve(p.Info, ch[forms[0]], current, mode); }
+                            // SYN1 (docs/sdk/tempo-sync.md): a timing's division takes "1/8 dotted", "1 bar triplet", "1/16 quintuplet"; the manifest's
+                            // timings say which parameter is its Feel and which its Song tempo / Free time switch.
+                            var timing = SongModel.Manifest(m)?.Timings.FirstOrDefault(t => t.Division.Trim() == p.Name.Trim());
+                            AgentParam feelParam = timing is { Feel.Length: > 0 } ? all.FirstOrDefault(x => x.Name.Trim() == timing.Feel.Trim() && x.IsTrack == p.IsTrack) : null;   // a track timing (Neo Delay's taps) has its Feel on the same track
+                            AgentParam modeParam = timing is { Mode.Length: > 0 } ? all.FirstOrDefault(x => x.Name.Trim() == timing.Mode.Trim() && x.IsTrack == p.IsTrack) : null;
+                            int? feelRaw = null;
+                            try
+                            {
+                                raw = timing != null
+                                    ? ValueResolver.ResolveTiming(p.Info, feelParam?.Info, ch[forms[0]], current, out feelRaw, mode)
+                                    : ValueResolver.Resolve(p.Info, ch[forms[0]], current, mode);
+                            }
                             catch (ToolError e) { throw new ToolError($"{at}: {e.Message}"); }
                             // machine-safety.md §3.4: outside the safe range only when the agent says so.
                             string refusal = SafeRange.Refusal(p.Info, raw);
                             if (refusal != null && !allowUnsafe) throw new ToolError($"{at}: {refusal}");
                             plan.Add((p, track, raw, p.Info.Describe(p.Parameter.GetValue(track)),
                                       refusal != null ? $"outside its safe range, {p.Info.SafeRange.Text(p.Info.Describe)}: {p.Info.SafeRange.Reason}" : null));
+                            // A division with a feel sets the Feel too; a division of a timing that has a Song tempo / Free time switch puts it on Song tempo.
+                            if (feelRaw is int fr && feelParam != null)
+                                plan.Add((feelParam, feelParam.IsTrack ? track : 0, fr, feelParam.Info.Describe(feelParam.Parameter.GetValue(feelParam.IsTrack ? track : 0)), null));
+                            if (modeParam != null && forms[0] == "value" && timing != null && p.Info.Describe(raw) is { } shown && !shown.Equals("Free", StringComparison.OrdinalIgnoreCase)
+                                && modeParam.Parameter.GetValue(0) != modeParam.Info.Min && !plan.Any(x => x.P == modeParam))
+                                plan.Add((modeParam, 0, modeParam.Info.Min, modeParam.Info.Describe(modeParam.Parameter.GetValue(0)), null));
                         }
                         foreach (var (p, track, raw, _, _) in plan) AgentActions.SetParameter(core, m, p.Parameter, track, raw);
                         bool draft = SongModel.Manifest(m)?.IsDraft == true;
@@ -501,6 +518,25 @@ namespace ReBuzz.Agent
         }
 
         /// <summary>The gear's file (under Gear), its tracks, and how it can take notes.</summary>
+        /// <summary>The machine's note map (NM1, docs/specs/daw-modes.md §8.9) for machine_describe: null when it reports none.</summary>
+        internal static JsonObject NoteMapJson(IMachine m)
+        {
+            var map = NoteMaps.For(m);
+            if (map.IsEmpty) return null;
+            var keys = new JsonArray();
+            foreach (var e in map.Entries())
+            {
+                if (keys.Count >= 64) break;
+                var k = new JsonObject { ["key"] = e.Key, ["note"] = BuzzGUI.Common.NoteNames.Name(e.Key) };
+                if (!string.IsNullOrEmpty(map.NameOf(e.Key))) k["name"] = map.NameOf(e.Key);
+                if (!string.IsNullOrEmpty(map.GroupOf(e.Key))) k["group"] = map.GroupOf(e.Key);
+                keys.Add(k);
+            }
+            var o = new JsonObject { ["playable"] = map.PlayableCount, ["ranges"] = map.Ranges(), ["keys"] = keys, ["source"] = map.Source };
+            if (map.PlayableCount > keys.Count) o["truncated"] = true;
+            return o;
+        }
+
         internal static JsonObject GearInfo(MachineCore m)
         {
             var dll = m.DLL;

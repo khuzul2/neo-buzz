@@ -44,7 +44,7 @@ namespace ReBuzz.Studio.Tests
             Model.EndSwap();
         }
 
-        static string Temp(string name) => ReBuzzTests.Automation.TestTemp.Path("br1-studio-" + name + "-" + Guid.NewGuid().ToString("N")[..8]);
+        static string Temp(string name) => NeoBuzz.TestSupport.TestTemp.Path("br1-studio-" + name + "-" + Guid.NewGuid().ToString("N")[..8]);
 
         /// <summary>A WAV of a sine (16-bit mono) so a preview has something to mix.</summary>
         static void WriteSine(string path, double seconds, int rate = 44100, double hz = 440)
@@ -135,7 +135,7 @@ namespace ReBuzz.Studio.Tests
         {
             var (window, view) = OpenEmpty();
             string samples = Temp("samples");
-            WriteSine(Path.Combine(samples, "Drums", "Kick 808.wav"), 0.5);
+            WriteSine(Path.Combine(samples, "Drums", "Kick long.wav"), 0.5);
             WriteSine(Path.Combine(samples, "Drums", "Snare.wav"), 0.3);
             try
             {
@@ -148,7 +148,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(panel.Model.Sources().Select(s => s.Title), Does.Contain(Path.GetFileName(samples)), "the folder is a place");
                 panel.SelectSource("place:" + samples);
                 Settle();
-                string kick = "audio:" + Path.Combine(samples, "Drums", "Kick 808.wav");
+                string kick = "audio:" + Path.Combine(samples, "Drums", "Kick long.wav");
                 Assert.That(panel.Rows, Does.Contain(kick));
                 Assert.That(panel.Rows.Any(r => r.StartsWith("#") && r.Contains("Drums")), Is.True, "a tree: the folder is a header");
                 panel.TreeToggle.IsChecked = false;
@@ -156,7 +156,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(panel.Rows.Any(r => r.StartsWith("#")), Is.False, "a list: no headers");
                 Assert.That(panel.Rows, Does.Contain(kick));
                 panel.TreeToggle.IsChecked = true;
-                // One search over everything: machines, presets, patterns of the selection and files, whatever source is chosen.
+                // One search over everything: machines, presets, clips of the selection and files, whatever source is chosen.
                 panel.Search.Text = "kick";
                 Settle();
                 Assert.That(panel.Rows, Does.Contain(kick), "the file is found from the search box");
@@ -183,9 +183,9 @@ namespace ReBuzz.Studio.Tests
             PutBack();
             var presets = Model.PresetItems().ToList();
             Assert.That(presets, Is.Not.Empty, "the factory presets beside the machines in Gear");
-            var one = presets.First(p => p.Id == "Pedal Juno106");
+            var one = presets.First(p => p.Id == "Neo Poly");
             Assert.That(one.Kind, Is.EqualTo(BrowserKind.Preset));
-            Assert.That(one.Drag, Is.EqualTo(new BrowserDragData(BrowserKind.Preset, "Pedal Juno106", one.Preset, one.Name)));
+            Assert.That(one.Drag, Is.EqualTo(new BrowserDragData(BrowserKind.Preset, "Neo Poly", one.Preset, one.Name)));
             Assert.That(Model.ItemsOf("cat:presets").Select(i => i.Tag), Does.Contain(one.Tag));
 
             Model.ToggleFavourite(one);
@@ -303,14 +303,14 @@ namespace ReBuzz.Studio.Tests
         // ------------------------------------------------------------------ hot-swap
 
         [AvaloniaTest]
-        public void DroppingAMachineOnABoxReplacesItKeepingConnectionsAndPatternsInOneUndoStep()
+        public void DroppingAMachineOnABoxReplacesItKeepingConnectionsAndClipsInOneUndoStep()
         {
             var (window, view) = OpenEmpty();
             try
             {
                 var trim = MakeEffect("Neo Utility", "Trim", 0.1f, -0.2f);
                 Core.SongCore.ConnectMachines(trim, Machine("Master"), new[] { 0 }, new[] { 0 }, 0x2000, 0x4000);
-                trim.CreatePattern("P1", 16);
+                trim.CreateClip("P1", 16);
                 Settle();
                 Assert.That(Graph(), Is.EqualTo("Master; Trim; Trim→Master"));
                 var made = view.Canvas.DropBrowserItem(new BrowserDragData(BrowserKind.Machine, "Neo Comp"), ViewPoint(view, trim));
@@ -320,7 +320,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(now.DLL.Name, Is.EqualTo("Neo Comp"), "the box now holds the dropped machine");
                 Assert.That(Graph(), Is.EqualTo("Master; Trim; Trim→Master"), "connections kept");
                 Assert.That(Wire("Trim", "Master").Amp, Is.EqualTo(0x2000), "with their gain");
-                Assert.That(now.Patterns.Select(p => p.Name), Does.Contain("P1"), "patterns kept where they fit");
+                Assert.That(now.Clips.Select(p => p.Name), Does.Contain("P1"), "clips kept where they fit");
                 Assert.That(view.Canvas.Selection, Does.Contain(made), "and selected");
                 Core.SongCore.ActionStack.Undo();
                 Settle();
@@ -366,21 +366,21 @@ namespace ReBuzz.Studio.Tests
             var (window, view) = OpenEmpty();
             try
             {
-                var preset = Model.PresetItems().First(p => p.Id == "Pedal Juno106");
+                var preset = Model.PresetItems().First(p => p.Id == "Neo Poly");
                 // On empty canvas: the machine, with the preset, at that place; one undo removes both.
                 var empty = new Point(60, 60);
                 Assert.That(view.Canvas.MachineAt(view.Canvas.ToLogical(empty)), Is.Null);
                 var made = view.Canvas.DropBrowserItem(preset.Drag, empty);
                 Settle();
                 Assert.That(made, Is.Not.Null);
-                Assert.That(made.DLL.Name, Is.EqualTo("Pedal Juno106"));
+                Assert.That(made.DLL.Name, Is.EqualTo("Neo Poly"));
                 Assert.That(Core.SongCore.Machines.Count, Is.EqualTo(2));
                 var values = made.AllNonInputParameters().Select(p => p.GetValue(0)).ToList();
-                var plain = Model.PresetItems().Where(p => p.Id == "Pedal Juno106").Select(p => p.Preset).Distinct().Skip(1).First();
+                var plain = Model.PresetItems().Where(p => p.Id == "Neo Poly").Select(p => p.Preset).Distinct().Skip(1).First();
                 // The same machine's box takes another preset: it loads instead of replacing.
                 string name = made.Name;
                 int machines = Core.SongCore.Machines.Count;
-                var again = view.Canvas.DropBrowserItem(new BrowserDragData(BrowserKind.Preset, "Pedal Juno106", plain), ViewPoint(view, made));
+                var again = view.Canvas.DropBrowserItem(new BrowserDragData(BrowserKind.Preset, "Neo Poly", plain), ViewPoint(view, made));
                 Settle();
                 Assert.That(again, Is.SameAs(made), "the same machine: nothing was replaced");
                 Assert.That(Core.SongCore.Machines.Count, Is.EqualTo(machines));

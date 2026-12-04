@@ -1,9 +1,10 @@
 // Fork (docs/specs/studio-mvp.md S1): the Neo machines' editors in the studio, headless. Each
-// opens as its machine's GUI and renders (a screenshot each, the size of its WPF editor); a knob
+// opens as its machine's GUI and renders (a screenshot each, the size it was recorded at); a knob
 // drag changes its parameter and undo restores it; a preset loads from the bar; the live parts
 // (meters, Neo Analyzer's spectrum, Neo EQ's response) draw what the audio does.
 
 using System.Reflection;
+using System.Text.Json.Nodes;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Automation;
@@ -18,10 +19,12 @@ using Avalonia.VisualTree;
 using BuzzGUI.Common.InterfaceExtensions;
 using BuzzGUI.Interfaces;
 using NeoBuzz.Editor;
+using ReBuzz.Agent.Mcp;
 using ReBuzz.Audio;
 using ReBuzz.Core;
+using ReBuzz.Core.Session;
 using ReBuzz.Studio.Platform;
-using ReBuzzTests.Automation;
+using NeoBuzz.TestSupport;
 
 namespace ReBuzz.Studio.Tests
 {
@@ -30,54 +33,75 @@ namespace ReBuzz.Studio.Tests
 
     public class NeoEditorTests
     {
-        /// <summary>Each Neo machine, its editor, its screenshot, and its WPF editor's size (CI's neo-*-editor.png).</summary>
-        static readonly (string Machine, string Editor, string Shot, int WpfWidth, int WpfHeight)[] Editors =
+        /// <summary>Each Neo machine, its editor, its screenshot, and the size its editor was recorded at (CI's neo-*-editor.png; the WPF editors are gone, so this is a reference, kept within 6 % so growth shows).</summary>
+        internal static readonly (string Machine, string Editor, string Shot, int WpfWidth, int WpfHeight)[] Editors =
         {
-            ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 963, 703),   // P5a: two pages in the studio (the classic editor's one screen is 950 x 972)
-            ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 994, 1006),
-            ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1276, 725),   // P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
-            ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 880, 294),
-            ("Neo Drive", "NeoDriveEditor", "neo-drive-editor", 746, 322),
+            ("Neo Organ", "NeoOrganEditor", "neo-organ-editor", 982, 496),
+            ("Neo Mallet", "NeoMalletEditor", "neo-mallet-editor", 932, 544),   // MAL1: Model, Exciter and Decay on top, Tremolo and Output below
+            ("Neo Grain", "NeoGrainEditor", "neo-grain-editor", 856, 498),   // GRN1: Source and Grain on top, Pitch, Envelope and Output below; measured in CI (GRN1)
+            ("Neo Keys", "NeoKeysEditor", "neo-keys-editor", 877, 482),   // KEY1: Model and pickup, Hammer, Decay on top; Preamp, Tremolo and Output below
+            ("Neo Chord", "NeoChordEditor", "neo-chord-editor", 1186, 453),   // CHD1: the chord and mode on top, the keyboard, then voicing, velocity and strum (the size the editor draws at)
+            ("Neo Random", "NeoRandomEditor", "neo-random-editor", 692, 793),
+            ("Neo Pulse", "NeoPulseEditor", "neo-pulse-editor", 846, 733),   // PUL1: Clock & Probability, 8-lane Euclidean strips, synced Lane 1..8 detail pages
+            ("Neo Mutate", "NeoMutateEditor", "neo-mutate-editor", 1002, 599),   // TUR1: the ring and the last notes on top, then Clock, Loop and Pitch, Rhythm and Output
+            ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 994, 710),   // SYN1: +38 px for the tempo-time control (624 before); NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
+            ("Neo Groove", "NeoGrooveEditor", "neo-groove-editor", 1044, 543),   // GRV1: the source and grid on top, the template as a bar of steps, then the amounts (the size the editor draws at, measured by this test)
+            ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 963, 875),   // P5a: two pages in the studio; AC1: the Accent and Slide row adds 68; AC3: the Full | Acid switch and the four limits add 104
+            ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 1146, 1010),
+            ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1386, 725),   // P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
+            ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 880, 315),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (880 x 294 before)
+            ("Neo Drive", "NeoDriveEditor", "neo-drive-editor", 810, 322),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (746 x 322 before)
             ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
             ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 940, 363),
-            ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 679, 296),   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before)
-            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 880, 332),
+            ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 679, 367),   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
+            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 960, 387),   // SYN1c: the shared tempo-time control for the pre-delay (332 before)
             ("Neo Analyzer", "NeoAnalyzerEditor", "neo-analyzer-editor", 1118, 398),
-            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 978, 338),
-            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 994, 343),
+            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1122, 345),   // SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
+            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1065, 385),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
             ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 578),
             ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1144, 778),
             ("Neo Scope", "NeoScopeEditor", "neo-scope-editor", 1098, 458),
             ("Neo Drums", "NeoDrumsEditor", "neo-drums-editor", 1126, 484),   // P5a: the pads, the selected pad's panel and the mix strip (the classic editor is 1232 x 738)
-            ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 802, 620),
+            ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 1044, 648),   // the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
             ("Dye Essence", "DyeEssenceEditor", "dye-essence-editor", 1299, 532),
-            ("Neo Clipper", "NeoClipperEditor", "neo-clipper-editor", 956, 277),
+            ("Neo Clipper", "NeoClipperEditor", "neo-clipper-editor", 956, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (956 x 277 before)
             ("Neo Transient", "NeoTransientEditor", "neo-transient-editor", 1020, 311),
-            ("Neo Low End", "NeoLowEndEditor", "neo-low-end-editor", 1032, 277),
-            ("Neo Imager", "NeoImagerEditor", "neo-imager-editor", 1034, 277),
-            ("Neo Exciter", "NeoExciterEditor", "neo-exciter-editor", 977, 277),
+            ("Neo Low End", "NeoLowEndEditor", "neo-low-end-editor", 1032, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1032 x 277 before)
+            ("Neo Imager", "NeoImagerEditor", "neo-imager-editor", 1034, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1034 x 277 before)
+            ("Neo Exciter", "NeoExciterEditor", "neo-exciter-editor", 977, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (977 x 277 before)
             ("Neo Tape", "NeoTapeEditor", "neo-tape-editor", 879, 351),
-            ("Neo De-esser", "NeoDeEsserEditor", "neo-deesser-editor", 833, 300),
-            ("Neo Gate", "NeoGateEditor", "neo-gate-editor", 1000, 277),
+            ("Neo De-esser", "NeoDeEsserEditor", "neo-deesser-editor", 833, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (833 x 300 before)
+            ("Neo Gate", "NeoGateEditor", "neo-gate-editor", 1000, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1000 x 277 before)
             ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1004, 300),
             ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1200, 836),   // the live view, key, pitch, triggers with the Train panel, chords and expression
             ("Neo Lo-Fi", "NeoLoFiEditor", "neo-lofi-editor", 1041, 241),   // LF2: Amount and Mix over Tone and Output (1000 x 330 with the three knobs in a column)
-            ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1364, 341),
+            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 794, 463),   // SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
+            ("Neo Looper", "NeoLooperEditor", "neo-looper-editor", 1095, 533),   // LOO1: the loop, the state banner, the pads, then Timing, Loop, Memory and Output (read from the headless run)
+            ("Neo Prism", "NeoPrismEditor", "neo-prism-editor", 558, 531),   // PRI1: the spectrum, the section lights, the section page and Output (the size is read from the first CI run)
+            ("Neo Shift", "NeoShiftEditor", "neo-shift-editor", 558, 652),   // SHF1: the spectrum with the shift, the mode tabs and page, Notes and Output (read from the first CI run)
+            ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 1064, 257),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
+            ("Neo Split", "NeoSplitEditor", "neo-split-editor", 920, 422),   // SPL1: the mode tabs, the crossover strip, the controls and four meters (read from the first run)
+            ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1207, 331),   // VOC1: Carrier, the live bands, Voice and Output
+            ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1189, 331),   // AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output (size from the Mac gallery shot, 2378 x 662 px at 2x)
+            ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1364, 381),   // FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
+            ("Neo Harmony", "NeoHarmonyEditor", "neo-harmony-editor", 1252, 527),   // HAR1: the sections and the keyboard over the four voices (read from the local run)
             ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // the live roll, key, melody, drums with the Calibrate panel
             ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 667, 277),
-            ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 605),
+            ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 675),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
+            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 1127, 598),   // SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
+            ("Neo Follow", "NeoFollowEditor", "neo-follow-editor", 664, 737),   // FOL1: the mode tabs, the Envelope controls and Shape, the live meter and the targets (read from the first CI run)
         };
 
         static ReBuzzCore Core => Studio.Host.Core;
 
-        static MachineCore Add(string machine, string name, float x = 0.3f, float y = 0.3f)
+        internal static MachineCore Add(string machine, string name, float x = 0.3f, float y = 0.3f)
         {
             Core.SongCore.CreateMachine(machine, null, name, null, null, null, -1, x, y);
             var m = Core.SongCore.MachinesList.First(m => m.Name == name);
             return m;
         }
 
-        static void Remove(params MachineCore[] machines)
+        internal static void Remove(params MachineCore[] machines)
         {
             foreach (var m in machines) Core.UiHost.ReleaseMachine(m);
             Core.SongCore.DeleteMachines(machines);
@@ -87,7 +111,7 @@ namespace ReBuzz.Studio.Tests
             m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == name);
 
         /// <summary>Opens the machine's GUI as the engine does, laid out and drawn once.</summary>
-        static Window OpenEditor(MachineCore m)
+        internal static Window OpenEditor(MachineCore m)
         {
             Core.UiHost.OpenGui(m, null);
             var window = StudioMachineUiHost.GuiWindowOf(m);
@@ -98,7 +122,7 @@ namespace ReBuzz.Studio.Tests
         }
 
         /// <summary>Waits (up to 5 s) while the machine prepares in the background (Neo Wave's tables), then redraws.</summary>
-        static void WaitReady(MachineCore m, Window window)
+        internal static void WaitReady(MachineCore m, Window window)
         {
             var target = m.ManagedMachine;
             var busy = target?.GetType().GetProperty("Busy");
@@ -225,7 +249,7 @@ namespace ReBuzz.Studio.Tests
                         Assert.That(Controls(window, "ParamKnob").Count(), Is.GreaterThan(1), $"{e.Machine}: knobs");
                         Assert.That(Controls(window, "Section").Count(), Is.GreaterThan(2), $"{e.Machine}: sections");
                         Assert.That(Controls(window, "PresetBar").Count(), Is.EqualTo(1), $"{e.Machine}: the preset bar");
-                        // The WPF editor's layout: the same size, give or take the fonts' metrics; the window is the
+                        // The recorded size of the editor, give or take the fonts' metrics; the window is the
                         // editor's size and the keyboard's under it (the machine keyboard), the editor never squashed:
                         // where the screen can't hold both (Neo Wave's on the 1080 px test screen), the editor scrolls.
                         var size = StudioMachineUiHost.ContentOf(window)!.Bounds.Size;
@@ -236,9 +260,9 @@ namespace ReBuzz.Studio.Tests
                         Assert.That(fits || view is ScrollViewer { Extent.Height: var reach } && reach >= size.Height - 1, Is.True,
                             $"{e.Machine}: shown whole, or scrolled where the screen can't hold it and the keyboard ({view.Bounds.Height:0} of {size.Height:0} px shown)");
                         if (!fits) TestContext.Out.WriteLine($"{e.Machine}: {view.Bounds.Height:0} of {size.Height:0} px shown, the rest scrolled (screen {window.ClientSize.Height:0} px)");
-                        Assert.That(size.Width, Is.EqualTo(e.WpfWidth).Within(6).Percent, $"{e.Machine}: width (WPF {e.WpfWidth})");
-                        Assert.That(size.Height, Is.EqualTo(e.WpfHeight).Within(6).Percent, $"{e.Machine}: height (WPF {e.WpfHeight})");
-                        TestContext.Out.WriteLine($"{e.Machine}: {size.Width:0} x {size.Height:0} (WPF {e.WpfWidth} x {e.WpfHeight})");
+                        Assert.That(size.Width, Is.EqualTo(e.WpfWidth).Within(6).Percent, $"{e.Machine}: width (recorded size {e.WpfWidth})");
+                        Assert.That(size.Height, Is.EqualTo(e.WpfHeight).Within(6).Percent, $"{e.Machine}: height (recorded size {e.WpfHeight})");
+                        TestContext.Out.WriteLine($"{e.Machine}: {size.Width:0} x {size.Height:0} (recorded {e.WpfWidth} x {e.WpfHeight})");
                     }
                     finally
                     {
@@ -300,6 +324,191 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(modeParam.GetValue(0), Is.EqualTo(2), "a click picks the choice");
                 Core.SongCore.Undo();
                 Assert.That(modeParam.GetValue(0), Is.EqualTo(oldMode), "undo puts the choice back");
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
+
+        /// <summary>
+        /// One UI tick of the window's editor: what its 33 ms timer does (the headless platform runs timers only now and then, so the
+        /// test makes the tick). The engine is not run: a change from outside must show without a tick of the engine's, which is when a
+        /// parameter's events are sent.
+        /// </summary>
+        static void UiTick(Window window)
+        {
+            var editor = window.GetVisualDescendants().OfType<Control>().First(c => c.GetType().BaseType?.Name == "NeoEditor" || c.GetType().BaseType?.BaseType?.Name == "NeoEditor");
+            Assert.That((bool)Get(editor, "IsPolling"), Is.True, "the editor looks at its parameters every UI tick");
+            editor.GetType().GetMethod("PollNow", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.Invoke(editor, null);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        static JsonObject CallAgent(string tool, JsonObject args)
+        {
+            var message = new JsonObject
+            {
+                ["jsonrpc"] = "2.0",
+                ["id"] = 1,
+                ["method"] = "tools/call",
+                ["params"] = new JsonObject { ["name"] = tool, ["arguments"] = args },
+            };
+            var task = Studio.Host.Agent.Host.Server.HandleAsync(message, new McpSession(), _ => Task.CompletedTask, CancellationToken.None);
+            var until = DateTime.UtcNow.AddSeconds(60);
+            while (!task.IsCompleted)
+            {
+                Dispatcher.UIThread.RunJobs();
+                if (DateTime.UtcNow > until) Assert.Fail($"{tool} didn't answer in time");
+                Thread.Sleep(2);
+            }
+            var result = task.GetAwaiter().GetResult()!["result"]!.AsObject();
+            Assert.That(result["isError"]?.GetValue<bool>() == true, Is.False, result.ToJsonString());
+            return result;
+        }
+
+        // Outside changes (an agent's, a MIDI map's, automation's, a modulator's) all reach a parameter through SetValue, flagged as not
+        // for recording (1 << 16) or not. The parameter's events tell the editor in the engine's next tick; the editor also looks at the
+        // parameters it shows every UI tick (NeoEditor, EditorContext.PollOutside), so a knob is the parameter's value whatever the
+        // engine is doing. One place for every Neo editor (the shared editor kit).
+        [AvaloniaTest]
+        public void AKnobFollowsAChangeFromTheAgentAndFromAutomationWithinOneTick()
+        {
+            var m = Add("Neo Comp", "Follow Comp");
+            try
+            {
+                var window = OpenEditor(m);
+                var knob = Find(window, "ParamKnob", "Threshold");
+                var threshold = Global(m, "Threshold");
+                double Shown() => (double)Get(knob, "Value");
+                // The editor kit is compiled into each machine's assembly: its types are reached by name.
+                var binding = Get(knob, "Binding");
+                double Norm(int raw) => (double)binding.GetType().GetMethod("Normalized")!.Invoke(binding, new object[] { raw })!;
+                var def = Get(binding, "Def");
+                string Describe(int raw) => (string)def.GetType().GetMethod("Describe")!.Invoke(def, new object[] { raw })!;
+
+                // The agent's tool path: param_set.
+                int start = threshold.GetValue(0);
+                double was = Shown();
+                CallAgent("param_set", new JsonObject
+                {
+                    ["machine"] = "Follow Comp",
+                    ["changes"] = new JsonArray(new JsonObject { ["param"] = "Threshold", ["value"] = "-20 dB" }),
+                });
+                int viaAgent = threshold.GetValue(0);
+                Assert.That(viaAgent, Is.Not.EqualTo(start), "param_set moved the parameter");
+                UiTick(window);
+                Assert.That(Shown(), Is.Not.EqualTo(was).And.EqualTo(Norm(viaAgent)).Within(1e-9), "the knob followed the agent within one tick");
+                Assert.That(Get(knob, "ValueText"), Is.EqualTo(Describe(viaAgent)), "and shows its value");
+
+                // Automation: the engine writes the played value with the not-recorded flag, as WorkManager does for a clip's envelope.
+                was = Shown();
+                int viaAutomation = viaAgent > 400 ? 150 : 850;
+                threshold.SetValue(0 | (1 << 16), viaAutomation);
+                UiTick(window);
+                Assert.That(Shown(), Is.Not.EqualTo(was).And.EqualTo(Norm(viaAutomation)).Within(1e-9), "the knob followed automation within one tick");
+                Assert.That(Get(knob, "ValueText"), Is.EqualTo(Describe(viaAutomation)));
+
+                // A recorded write (a MIDI map's knob while the song records) too.
+                was = Shown();
+                int viaMap = viaAutomation > 400 ? 100 : 900;
+                threshold.SetValue(0, viaMap);
+                UiTick(window);
+                Assert.That(Shown(), Is.Not.EqualTo(was).And.EqualTo(Norm(viaMap)).Within(1e-9), "the knob followed a MIDI map within one tick");
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
+
+        // SYN1 (docs/sdk/tempo-sync.md): param_set takes "1/8 dotted" for a timing's division, sets its Feel (and puts a Free time on Song
+        // tempo) through the manifest's timings, and the editor's tempo-time knob shows it.
+        [AvaloniaTest]
+        public void AnAgentSetsADivisionWithItsFeelThroughParamSetAndTheKnobShowsIt()
+        {
+            JsonObject Set(string machine, params (string Param, string Value)[] changes) => CallAgent("param_set", new JsonObject
+            {
+                ["machine"] = machine,
+                ["changes"] = new JsonArray(changes.Select(c => (JsonNode)new JsonObject { ["param"] = c.Param, ["value"] = c.Value }).ToArray()),
+            });
+            int Raw(IMachine m, string name) => Global(m, name).GetValue(0);
+            string Text(IMachine m, string name) { var p = Global(m, name); return p.DescribeValue(p.GetValue(0)); }
+
+            // Free is an entry of the division list (Neo LFO): "1/8 dotted" is the division 1/8 and the Feel Dotted.
+            var lfo = Add("Neo LFO", "Syn Lfo");
+            var arp = Add("Neo Arp", "Syn Arp");
+            var filter = Add("Neo Filter", "Syn Filter");
+            try
+            {
+                var window = OpenEditor(lfo);
+                var knob = Find(window, "TimingKnob", "Rate");
+                Set("Syn Lfo", ("Sync", "1/8 dotted"));
+                Assert.That(Text(lfo, "Sync"), Is.EqualTo("1/8"));
+                Assert.That(Text(lfo, "Feel"), Is.EqualTo("Dotted"));
+                UiTick(window);
+                Assert.That(Get(knob, "ValueText"), Is.EqualTo("1/8 dotted"), "the knob reads what the agent set");
+                Set("Syn Lfo", ("Sync", "1/16 quintuplet"));
+                Assert.That((Text(lfo, "Sync"), Text(lfo, "Feel")), Is.EqualTo(("1/16", "Quintuplet")));
+                Set("Syn Lfo", ("Sync", "1 bar triplet"));
+                Assert.That((Text(lfo, "Sync"), Text(lfo, "Feel")), Is.EqualTo(("1 bar", "Triplet")));
+                Set("Syn Lfo", ("Sync", "1/4"));
+                Assert.That(Text(lfo, "Sync"), Is.EqualTo("1/4"));
+                Assert.That(Text(lfo, "Feel"), Is.EqualTo("Triplet"), "a plain division leaves the Feel as it is");
+                Set("Syn Lfo", ("Sync", "Free"));
+                Assert.That(Raw(lfo, "Sync"), Is.EqualTo(0));
+                Assert.That(() => Set("Syn Lfo", ("Sync", "1/8 sextuplet")), Throws.Exception, "a feel the machine does not have is refused");
+
+                // A separate Timing switch (Neo Arp): a division puts it on Song tempo, a Free time machine too.
+                Set("Syn Arp", ("Timing", "Free time"));
+                Assert.That(Raw(arp, "Timing"), Is.EqualTo(1));
+                Set("Syn Arp", ("Rate", "1/16 triplet"));
+                Assert.That((Text(arp, "Rate"), Text(arp, "Feel"), Raw(arp, "Timing")), Is.EqualTo(("1/16", "Triplet", 0)), "the division, its Feel and Song tempo");
+                Set("Syn Arp", ("Rate", "2 bars"));
+                Assert.That(Text(arp, "Rate"), Is.EqualTo("2 bars"), "the appended divisions are named too");
+
+                // "1/16 triplet" is the plain 1/16 with the Feel (Neo Filter).
+                Set("Syn Filter", ("LFO sync", "1/16 triplet"));
+                Assert.That((Text(filter, "LFO sync"), Text(filter, "LFO feel")), Is.EqualTo(("1/16", "Triplet")));
+                Set("Syn Filter", ("LFO sync", "1/8d"));
+                Assert.That(Text(filter, "LFO sync"), Is.EqualTo("1/8D"), "the list's own word is taken as it is (the old inline entry, the same song as before)");
+            }
+            finally
+            {
+                Remove(lfo, arp, filter);
+            }
+        }
+
+        // The same through every editor kit knob of several machines: each knob of the editor, written from outside, shows it after a tick.
+        [AvaloniaTest]
+        [TestCase("Neo Comp")]
+        [TestCase("Neo Lo-Fi")]
+        [TestCase("Neo Poly")]
+        [TestCase("Neo Filter")]
+        [TestCase("Neo Drums")]
+        public void EveryKnobOfAnEditorFollowsAnOutsideWrite(string gear)
+        {
+            var m = Add(gear, "Follow " + gear);
+            try
+            {
+                var window = OpenEditor(m);
+                var knobs = Controls(window, "ParamKnob").ToList();
+                Assert.That(knobs, Is.Not.Empty, gear + " has knobs");
+                var group = m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global);
+                int checkedKnobs = 0;
+                foreach (var knob in knobs)
+                {
+                    int index = (int)Get(knob, "ParamIndex");
+                    var binding = Get(knob, "Binding");
+                    var parameter = group.Parameters[index];
+                    int now = parameter.GetValue(0);
+                    int target = now - parameter.MinValue > parameter.MaxValue - now ? (parameter.MinValue + now) / 2 : (now + parameter.MaxValue) / 2;
+                    if (target == now) continue;
+                    parameter.SetValue(0 | (1 << 16), target);
+                    UiTick(window);
+                    Assert.That((double)Get(knob, "Value"), Is.EqualTo((double)binding.GetType().GetMethod("Normalized")!.Invoke(binding, new object[] { target })!).Within(1e-9), $"{gear}: {AutomationProperties.GetName(knob)} followed");
+                    checkedKnobs++;
+                }
+                Assert.That(checkedKnobs, Is.GreaterThan(0));
             }
             finally
             {
@@ -520,7 +729,7 @@ namespace ReBuzz.Studio.Tests
                 var frame = Frame(window, "neo-tune-editor-live");
                 var roll = Controls(window, "GraphView").Single(g => Math.Abs(g.Bounds.Width - 380) < 1 && Math.Abs(g.Bounds.Height - 150) < 1);
                 var area = BoundsIn(roll, window);
-                uint accent = 0xE8A33D, grey = 0x8A92A0;
+                uint accent = Rgb(MachineCategory.Modulation), grey = 0x8A92A0;
                 int corrected = Count(frame, area, accent, 60), heard = Count(frame, area, grey, 40);
                 TestContext.Out.WriteLine($"Neo Tune's roll: {corrected} accent pixels, {heard} grey");
                 Assert.That(corrected, Is.GreaterThan(150), "the corrected voice is drawn");
@@ -637,10 +846,10 @@ namespace ReBuzz.Studio.Tests
 
                     // Neo EQ: the response curve always; the output spectrum under it once audio runs.
                     var graph = BoundsIn(Controls(eqWindow, "InteractiveGraph").Single(), eqWindow);
-                    Assert.That(Count(eqQuiet, graph, 0x4FB3FF), Is.GreaterThan(300), "Neo EQ's response curve");
+                    Assert.That(Count(eqQuiet, graph, Rgb(MachineCategory.EqFilter)), Is.GreaterThan(300), "Neo EQ's response curve");
                     Assert.That(Changed(eqQuiet, eqLoud, graph), Is.GreaterThan(1500), "Neo EQ's spectrum shows the chord");
                     var eqOut = BoundsIn(Find(eqWindow, "Meter", "Output"), eqWindow);
-                    Assert.That(Count(eqLoud, eqOut, 0x4FB3FF) + Count(eqLoud, eqOut, Over), Is.GreaterThan(40), "Neo EQ's output meter");
+                    Assert.That(Count(eqLoud, eqOut, Rgb(MachineCategory.EqFilter)) + Count(eqLoud, eqOut, Over), Is.GreaterThan(40), "Neo EQ's output meter");
 
                     // Neo Analyzer: the spectrum (and loudness, stereo) from the engine's snapshots.
                     var spectrum = BoundsIn(Controls(analyzerWindow, "GraphView").First(g => g.Bounds.Width >= 590), analyzerWindow);
@@ -1267,7 +1476,7 @@ namespace ReBuzz.Studio.Tests
                 var note = poly.ParameterGroups[2].Parameters.First(p => p.Name == "Note");
                 int[] chord = { (3 << 4) + 1, (3 << 4) + 5, (3 << 4) + 8 };   // C-3, E-3, G-3
                 for (int t = 0; t < chord.Length; t++) note.SetValue(t, chord[t]);
-                var graph = Controls(window, "InteractiveGraph").Single(g => Math.Abs(g.Bounds.Width - 586) < 1);
+                var graph = Controls(window, "InteractiveGraph").Single(g => g.Bounds.Width >= 585);   // the Response takes the slack of its row (UX13): 586 is its least
                 var area = BoundsIn(graph, window);
                 var envelope = BoundsIn(Find(window, "Meter", "Envelope"), window);
                 Assert.Multiple(() =>
@@ -1334,6 +1543,39 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
+        public void NeoFiltersSlopeIsDimmedButEditableWhereTheTypeHasNone()
+        {
+            // UX13: Params.def's `when` line says Slope applies in the state-variable low-pass, band-pass, high-pass and notch. In the ladder,
+            // the peak and the Vowel type it is dimmed (Tokens.DimmedOpacity) but stays editable: it keeps its pointer, a value set there is
+            // kept across Type changes, and its tooltip says when it applies.
+            var filter = Add("Neo Filter", "Slope Filter", 0, 0);
+            try
+            {
+                var window = OpenEditor(filter);
+                var slope = Find(window, "ParamChoice", "Slope");
+                var type = Global(filter, "Type");
+                var slopeParam = Global(filter, "Slope");
+                Assert.That(Avalonia.Controls.ToolTip.GetTip(slope) as string, Does.Contain("Applies when Type is SVF LP, SVF BP, SVF HP or SVF Notch"), "its tooltip says when it applies");
+                // Type: Ladder 24, Ladder 12, SVF LP, SVF BP, SVF HP, SVF Notch, SVF Peak, Vowel.
+                foreach (var (raw, has) in new[] { (0, false), (2, true), (6, false), (3, true), (7, false), (1, false), (5, true), (4, true) })
+                {
+                    type.SetValue(0, raw);
+                    UiTick(window);
+                    Assert.That(slope.Opacity, Is.EqualTo(has ? 1 : NeoBuzz.Editor.Tokens.DimmedOpacity).Within(1e-6), $"type {raw}: Slope is " + (has ? "lit" : "dimmed"));
+                    Assert.That(slope.IsHitTestVisible, Is.True, $"type {raw}: Slope keeps its pointer");
+                }
+                // Set in a type that has none, then switch: the value is still there.
+                type.SetValue(0, 0);
+                UiTick(window);
+                slopeParam.SetValue(0, 1);
+                type.SetValue(0, 2);
+                UiTick(window);
+                Assert.That(slopeParam.GetValue(0), Is.EqualTo(1), "a Slope set while dimmed is kept");
+            }
+            finally { Core.UiHost.CloseWindows(filter); Remove(filter); }
+        }
+
+        [AvaloniaTest]
         public void GraphsKeepToTheirPlotsAndLeaveTheirLabelsAndCaptionsClear()
         {
             // UI gallery review (mac-408, win-808, mac-410, win-811, mac-416): Neo Filter's and Neo Multiband's response curves
@@ -1349,7 +1591,7 @@ namespace ReBuzz.Studio.Tests
                     foreach (var (m, width) in new[] { (filter, 586.0), (multiband, 600.0) })
                     {
                         var window = OpenEditor(m);
-                        var graph = Controls(window, "InteractiveGraph").Single(g => Math.Abs(g.Bounds.Width - width) < 1);
+                        var graph = Controls(window, "InteractiveGraph").Single(g => m == filter ? g.Bounds.Width >= width - 1 : Math.Abs(g.Bounds.Width - width) < 1);   // Neo Filter's Response takes the slack of its row (UX13)
                         var area = BoundsIn(graph, window);
                         var f = Frame(window);
                         var plot = new Rect(area.Left + 50, area.Top + 30, area.Width - 70, area.Height - 70);
@@ -1572,11 +1814,11 @@ namespace ReBuzz.Studio.Tests
                 var busy = sampler.ManagedMachine.GetType().GetProperty("Busy")!;
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 while (busy.GetValue(sampler.ManagedMachine) is true && clock.ElapsedMilliseconds < 20000) Thread.Sleep(20);
-                sampler.CreatePattern("00", 16);
-                var pattern = sampler.Patterns.First(p => p.Name == "00");
-                Core.SessionLayout.EditNotes(pattern, null, new[] { new ReBuzz.Core.Session.ClipNote(0, PatternEvent.TimeBase * 2, 36, 120) });
+                sampler.CreateClip("00", 16);
+                var clip = sampler.Clips.First(p => p.Name == "00");
+                Core.SessionLayout.EditNotes(clip, null, new[] { new ReBuzz.Core.Session.ClipNote(0, ClipEvent.TimeBase * 2, 36, 120) });
                 song.AddSequence(sampler, song.Sequences.Count);
-                song.Sequences.Last().SetEvent(0, new SequenceEvent(SequenceEventType.PlayPattern, pattern));
+                song.Sequences.Last().SetEvent(0, new SequenceEvent(SequenceEventType.PlayClip, clip));
                 Core.Looping = true;
                 song.LoopStart = 0;
                 song.LoopEnd = 16;
@@ -1717,7 +1959,7 @@ namespace ReBuzz.Studio.Tests
                     var analyzerWindow = OpenEditor(analyzer);
                     Run(0.5);
                     // GuardPolicy: both measured again (up to 3 times) until the scope's frame is within its limit.
-                    var frames = ReBuzzTests.Automation.GuardPolicy.Retry(() => (Scope: EditorFrameMs(window), Analyzer: EditorFrameMs(analyzerWindow)),
+                    var frames = NeoBuzz.TestSupport.GuardPolicy.Retry(() => (Scope: EditorFrameMs(window), Analyzer: EditorFrameMs(analyzerWindow)),
                                                                           f => f.Scope < Math.Max(3 * f.Analyzer, 20), out _);
                     double scopeMs = frames.Scope, analyzerMs = frames.Analyzer;
                     TestContext.Out.WriteLine($"[notice] Neo Scope's editor in the studio (headless, Skia in software, {window.ClientSize.Width:0} x {window.ClientSize.Height:0}): " +
@@ -1856,7 +2098,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(agent.Name, Is.EqualTo("Drive"));
                 Assert.That(agent.Badge, Is.EqualTo("Agent"));
 
-                // The same control written by anything else (a pattern, a peer machine) is automation.
+                // The same control written by anything else (a clip, a peer machine) is automation.
                 var attack = Global(m, "Attack");
                 window.MouseMove(new Point(2, 2));
                 Thread.Sleep((int)ExplainState.AutomationHoldMs + 100);
@@ -1973,7 +2215,10 @@ namespace ReBuzz.Studio.Tests
         /// <summary>The global parameters the window's knobs, choices and drop-downs are bound to (on any page, shown or not).</summary>
         static SortedSet<string> BoundGlobals(Window window) =>
             new(window.GetVisualDescendants().OfType<Control>().Where(c => c.GetType().Name is "ParamKnob" or "ParamChoice" or "ParamDropdown")
-                .Select(c => (string)Get(Get(Get(c, "Binding"), "Def"), "Name")));
+                .Select(c => (string)Get(Get(Get(c, "Binding"), "Def"), "Name"))
+                // SYN1: a timing's division, Feel and Timing switch are bound by the shared tempo-time control.
+                .Concat(window.GetVisualDescendants().OfType<Control>().Where(c => c.GetType().Name == "ParamTempoTime")
+                    .SelectMany(c => (IEnumerable<string>)Get(c, "BoundNames"))));
 
         static SortedSet<string> GlobalsOf(IMachine m) =>
             new(m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.Select(p => p.Name));
@@ -2108,14 +2353,14 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 var window = OpenEditor(m);
-                pages = Controls(window, "Pages").Single();
-                var tabs = Controls(window, "PageTabs").Single();
+                pages = Controls(window, "Pages").Last();
+                var tabs = Controls(window, "PageTabs").Last();
                 Assert.That((IReadOnlyList<string>)Get(pages, "Names"), Is.EqualTo(new[] { "Synth", "Modulation" }));
                 Assert.That(AutomationProperties.GetName(tabs), Is.EqualTo("Page tabs"));
                 int Shown() => (int)Get(pages, "Selected");
                 pages.GetType().GetProperty("Selected")!.SetValue(pages, 0);   // the page shown last comes back; start on Synth
                 Dispatcher.UIThread.RunJobs();
-                IEnumerable<string> Visible() => Controls(window, "ParamKnob").Where(k => k.IsEffectivelyVisible).Select(k => AutomationProperties.GetName(k));
+                IEnumerable<string> Visible() => Controls(window, "ParamKnob").Concat(Controls(window, "TimingKnob")).Where(k => k.IsEffectivelyVisible).Select(k => AutomationProperties.GetName(k));
 
                 Assert.That(Visible(), Does.Contain("F1 cutoff").And.Not.Contain("amount"), "the Synth page: the filter, not the matrix's amounts");
                 Studio.Screenshot(window, "neo-poly-p5a-synth");
@@ -2202,6 +2447,335 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(GlobalsOf(m).Except(BoundGlobals(window)), Is.EquivalentTo(NotShown["Neo FM6"]), "every global parameter has its control, as before");
                 AssertNamed(window, "Neo FM6");
                 Studio.Screenshot(window, "neo-fm6-p5a-overview");
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
+        // ------------------------------------------------------------------ Neo Follow (FOL1, #199)
+
+        /// <summary>Runs the machine's Work as the host calls it: one block of <paramref name="input"/> (and <paramref name="key"/>) in, the output out.</summary>
+        static void WorkOnce(object instance, Buzz.MachineInterface.Sample[] output, Buzz.MachineInterface.Sample[] input, Buzz.MachineInterface.Sample[] key)
+        {
+            var work = instance.GetType().GetMethod("Work")!;
+            work.Invoke(instance, new object[] { new[] { output }, new[] { input, key }, output.Length, Buzz.MachineInterface.WorkModes.WM_READWRITE });
+        }
+
+        [AvaloniaTest]
+        public void NeoFollowPassesTheAudioThroughBitIdenticalInEveryMode()
+        {
+            AudioHygieneTests.NewSong();
+            var m = Add("Neo Follow", "Follow Pass");
+            try
+            {
+                var rng = new Random(199);
+                var input = new Buzz.MachineInterface.Sample[256];
+                var key = new Buzz.MachineInterface.Sample[256];
+                var output = new Buzz.MachineInterface.Sample[256];
+                foreach (int listen in new[] { 0, 1 })
+                    foreach (int mode in new[] { 0, 1, 2 })
+                    {
+                        Global(m, "Listen to").SetValue(0, listen);
+                        Global(m, "Mode").SetValue(0, mode);
+                        for (int block = 0; block < 60; block++)
+                        {
+                            for (int i = 0; i < 256; i++)
+                            {
+                                double s = 12000 * Math.Sin(2 * Math.PI * 220 * (block * 256 + i) / 44100.0) + rng.Next(-3000, 3000);
+                                input[i] = new Buzz.MachineInterface.Sample((float)s, (float)(-0.7 * s));
+                                key[i] = new Buzz.MachineInterface.Sample(rng.Next(-20000, 20000), rng.Next(-20000, 20000));
+                                output[i] = new Buzz.MachineInterface.Sample(float.NaN, float.NaN);
+                            }
+                            WorkOnce(m.ManagedMachine, output, input, key);
+                            for (int i = 0; i < 256; i++)
+                            {
+                                Assert.That(BitConverter.SingleToInt32Bits(output[i].L), Is.EqualTo(BitConverter.SingleToInt32Bits(input[i].L)), $"listen {listen}, mode {mode}, block {block}, left {i}");
+                                Assert.That(BitConverter.SingleToInt32Bits(output[i].R), Is.EqualTo(BitConverter.SingleToInt32Bits(input[i].R)), $"listen {listen}, mode {mode}, block {block}, right {i}");
+                            }
+                        }
+                    }
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
+
+        [AvaloniaTest]
+        public void NeoFollowWritesItsTargetsAndASongKeepsThemLikeNeoRandomsAreKept()
+        {
+            AudioHygieneTests.NewSong();
+            string path = TestTemp.Path("neo-follow-targets-" + Guid.NewGuid().ToString("N") + ".nbl");
+            try
+            {
+                // A Neo Poly playing a clip, through Neo Follow, into a Neo Filter: the follower listens to what it passes on.
+                var poly = AudioHygieneTests.AddPoly("Follow Poly");
+                poly.CreateClip("00", 16);
+                var clip = (ClipCore)poly.Clips.First();
+                Core.SessionLayout.EditNotes(clip, null, Enumerable.Range(0, 16).Select(i => new ClipNote(i * ClipEvent.TimeBase, ClipEvent.TimeBase / 2, 48 + (i * 5) % 12, 60 + i * 4)).ToArray());
+                AudioHygieneTests.Arrange(poly, clip);
+                var filter = AudioHygieneTests.InsertFilter(poly, "Follow Filter");
+                var follow = Add("Neo Follow", "Follow Mod");
+                var song = Core.SongCore;
+                song.DisconnectMachines(poly.Outputs.First(c => c.Destination == filter));
+                song.ConnectMachines(poly, follow, new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
+                song.ConnectMachines(follow, filter, new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
+                var mod = ModulationBoard.Of(follow)!;
+                Assert.That(mod, Is.Not.Null, "Neo Follow is a modulator");
+                var cutoff = Global(filter, "Cutoff");
+                var reso = Global(filter, "Resonance");
+                int baseValue = (cutoff.MinValue + cutoff.MaxValue) / 3;
+                cutoff.SetValue(1 << 16, baseValue);
+                Global(follow, "Mode").SetValue(0, 0);
+                Global(follow, "Attack").SetValue(0, 300);
+                Global(follow, "Floor").SetValue(0, 0);          // -80 dB: any sound counts
+                Global(follow, "Write glide").SetValue(0, 100);
+                Assert.That(mod.SetTarget(-1, filter, cutoff, 0, new ModulationInfo { Depth = 80, Bipolar = false, Curve = 0 }, out _), Is.Null);
+                Assert.That(mod.SetTarget(-1, filter, reso, 0, new ModulationInfo { Depth = -40, Bipolar = true, RangeMin = reso.MinValue, RangeMax = reso.MaxValue / 2 }, out _), Is.Null);
+
+                // The engine plays the song for a while: the target moves off its base, within its range.
+                int moved = baseValue;
+                lock (ReBuzzCore.AudioLock) Core.Playing = true;
+                Run(1.5);
+                lock (ReBuzzCore.AudioLock) Core.Playing = false;
+                AudioHygieneTests.Pump();
+                moved = cutoff.GetValue(0);
+                Assert.That(moved, Is.GreaterThan(baseValue), "a loud tone opens the cutoff (positive depth) from its base");
+                Assert.That(moved, Is.LessThanOrEqualTo(cutoff.MaxValue));
+                Assert.That(mod.Targets.Select(x => x.Base).First(), Is.EqualTo(baseValue), "the modulator keeps the base");
+
+                Core.SaveSongCopy(path);
+                Core.Modified = false;
+                ReBuzz.Studio.Shell.Dialogs.Responder = (mm, c, b) => UserAnswer.No;
+                Core.OpenSongFile(path);
+                AudioHygieneTests.Pump();
+                var opened = Core.SongCore.MachinesList.Single(x => x.Name == "Follow Mod");
+                var again = ModulationBoard.Of(opened)!;
+                Assert.That(again, Is.Not.SameAs(mod), "the song was opened");
+                int wait = Environment.TickCount + 6000;
+                while (Environment.TickCount < wait && again.Targets.Count != 2) { AudioHygieneTests.Pump(); Thread.Sleep(20); }
+                var targets = again.Targets;
+                Assert.That(targets.Count, Is.EqualTo(2), "both targets are back");
+                Assert.That(targets[0].Param, Is.EqualTo("Cutoff"));
+                Assert.That(targets[0].Depth, Is.EqualTo(80));
+                Assert.That(targets[0].Bipolar, Is.False);
+                Assert.That(targets[1].Param, Is.EqualTo("Resonance"));
+                Assert.That(targets[1].Depth, Is.EqualTo(-40));
+                Assert.That(targets[1].RangeMax, Is.EqualTo(reso.MaxValue / 2));
+                Assert.That(Global(opened, "Mode").GetValue(0), Is.EqualTo(0));
+                Assert.That(Global(opened, "Attack").GetValue(0), Is.EqualTo(300), "the settings came back too");
+            }
+            finally
+            {
+                lock (ReBuzzCore.AudioLock) Core.Playing = false;
+                ReBuzz.Studio.Shell.Dialogs.Responder = null;
+                try { File.Delete(path); } catch (IOException) { }
+                AudioHygieneTests.NewSong();
+            }
+        }
+        // ------------------------------------------------------------------ Neo Delay's taps (EXT2, #191)
+
+        static IParameter TapParam(IMachine m, string name) => m.ParameterGroups.First(g => g.Type == ParameterGroupType.Track).Parameters.First(p => p.Name == name);
+
+        static object TapBank(object managed) =>
+            Get(managed, "Engine").GetType().GetField("Taps", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(Get(managed, "Engine"))!;
+
+        static object TapValues(object managed, int tap) =>
+            TapBank(managed).GetType().GetMethod("Values")!.Invoke(TapBank(managed), new object[] { tap })!;
+
+        static int TapRaw(object values, int index) => (int)values.GetType().GetProperty("Item")!.GetValue(values, new object[] { index })!;
+
+        static void WorkEffect(object managed, Buzz.MachineInterface.Sample[] output, Buzz.MachineInterface.Sample[] input) =>
+            managed.GetType().GetMethod("Work")!.Invoke(managed, new object[] { output, input, output.Length, Buzz.MachineInterface.WorkModes.WM_READWRITE });
+
+        [AvaloniaTest]
+        public void NeoDelayStartsWithNoTapAndItsTapsPageKeepsTheWindowSizeAndShowsTheTracksTheMachineHas()
+        {
+            AudioHygieneTests.NewSong();
+            var m = Add("Neo Delay", "Taps Delay");
+            try
+            {
+                Assert.That(m.TrackCount, Is.EqualTo(0), "a new Neo Delay has no tap");
+                var window = OpenEditor(m);
+                var editor = Controls(window, "NeoDelayEditor").Single();
+                var size = (window.Bounds.Width, window.Bounds.Height);
+                var pages = Get(editor, "Pages");
+                var tabs = Get(pages, "Tabs");
+                var taps = Get(pages, "Taps");
+                void Poll() { taps.GetType().GetMethod("Poll", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.Invoke(taps, null); Dispatcher.UIThread.RunJobs(); }
+                int Rows() => (int)Get(taps, "ShownRows");
+                string Shown(int tap, string column) => (string)Get(((Func<int, string, Control>)(Delegate.CreateDelegate(typeof(Func<int, string, Control>), taps, taps.GetType().GetMethod("Cell")!)))(tap, column), "Shown");
+                tabs.GetType().GetProperty("Selected")!.SetValue(tabs, 1);
+                Poll();
+                Frame(window, "neo-delay-taps-none");
+                Assert.Multiple(() =>
+                {
+                    Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "the Taps page has the Main page's size");
+                    Assert.That(Rows(), Is.EqualTo(0), "no track, no row");
+                });
+                m.TrackCount = 3;
+                Poll();
+                var level = TapParam(m, "Tap level");
+                level.SetValue(1, 114);   // -3 dB
+                var pan = TapParam(m, "Tap pan");
+                pan.SetValue(2, 40);      // -60 %
+                TapParam(m, "Tap sync").SetValue(0, 0);                  // Free
+                TapParam(m, "Tap time").SetValue(0, 6959);
+                Poll();
+                var after = Frame(window, "neo-delay-taps-3");
+                Assert.Multiple(() =>
+                {
+                    Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "still the same size");
+                    Assert.That(Rows(), Is.EqualTo(3), "a row for each track");
+                    Assert.That(Shown(1, "Level"), Is.EqualTo("−3.0\u00A0dB"));
+                    Assert.That(Shown(2, "Pan"), Does.Contain("60"));
+                    Assert.That(Shown(0, "Level"), Is.EqualTo("−6.0\u00A0dB"), "a new tap starts at -6 dB");
+                });
+                m.TrackCount = 8;
+                Poll();
+                Frame(window, "neo-delay-taps-8");
+                Assert.That(Rows(), Is.EqualTo(8));
+                tabs.GetType().GetProperty("Selected")!.SetValue(tabs, 0);
+                Poll();
+                Frame(window, "neo-delay-taps-main");
+                Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "back on Main: the same size");
+                m.TrackCount = 0;
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
+
+        [AvaloniaTest]
+        public void NeoDelayReadsEveryTracksTapEvenWhenEightTracksChangeOneParameterInOneTick()
+        {
+            AudioHygieneTests.NewSong();
+            var m = Add("Neo Delay", "Same Tick Delay");
+            try
+            {
+                m.TrackCount = 8;
+                var level = TapParam(m, "Tap level");
+                var pan = TapParam(m, "Tap pan");
+                for (int t = 0; t < 8; t++)
+                {
+                    level.SetValue(t, 20 + 10 * t);   // the same parameter on all 8 tracks, no tick between
+                    pan.SetValue(t, 5 + 25 * t);
+                }
+                var input = new Buzz.MachineInterface.Sample[256];
+                var output = new Buzz.MachineInterface.Sample[256];
+                WorkEffect(m.ManagedMachine, output, input);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(Get(TapBank(m.ManagedMachine), "Count"), Is.EqualTo(8), "the engine runs 8 taps");
+                    for (int t = 0; t < 8; t++)
+                    {
+                        var values = TapValues(m.ManagedMachine, t);
+                        Assert.That(TapRaw(values, 3), Is.EqualTo(20 + 10 * t), $"tap {t}: level");
+                        Assert.That(TapRaw(values, 4), Is.EqualTo(5 + 25 * t), $"tap {t}: pan");
+                    }
+                });
+                m.TrackCount = 2;
+                WorkEffect(m.ManagedMachine, output, input);
+                Assert.That(Get(TapBank(m.ManagedMachine), "Count"), Is.EqualTo(2), "removing tracks removes taps");
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
+
+        [AvaloniaTest]
+        public void NeoDelaysTapsAndTheirTrackCountSurviveSavingAndOpeningTheSongAndSoundTheSame()
+        {
+            AudioHygieneTests.NewSong();
+            string path = TestTemp.Path("neo-delay-taps-" + Guid.NewGuid().ToString("N") + ".nbl");
+            try
+            {
+                var m = Add("Neo Delay", "Saved Taps");
+                m.TrackCount = 5;
+                string[] names = { "Tap sync", "Tap feel", "Tap time", "Tap level", "Tap pan", "Tap feedback", "Tap tone", "Tap on" };
+                var rng = new Random(191);
+                var expected = new int[5, names.Length];
+                for (int t = 0; t < 5; t++)
+                    for (int k = 0; k < names.Length; k++)
+                    {
+                        var p = TapParam(m, names[k]);
+                        int v = names[k] == "Tap on" ? 1 : rng.Next(p.MinValue, p.MaxValue + 1);
+                        if (names[k] == "Tap feedback") v = Math.Min(v, 60);
+                        p.SetValue(t, v);
+                        expected[t, k] = v;
+                    }
+                Global(m, "Mix").SetValue(0, 600);
+                Core.SaveSongCopy(path);
+                Core.Modified = false;
+                var before = Render(m);
+                ReBuzz.Studio.Shell.Dialogs.Responder = (mm, c, b) => UserAnswer.No;
+                Core.OpenSongFile(path);
+                AudioHygieneTests.Pump();
+                var opened = Core.SongCore.MachinesList.Single(x => x.Name == "Saved Taps");
+                Assert.That(opened, Is.Not.SameAs(m), "the song was opened");
+                Assert.That(opened.TrackCount, Is.EqualTo(5), "the taps are back");
+                Assert.Multiple(() =>
+                {
+                    for (int t = 0; t < 5; t++)
+                        for (int k = 0; k < names.Length; k++)
+                            Assert.That(TapParam(opened, names[k]).GetValue(t), Is.EqualTo(expected[t, k]), $"tap {t}: {names[k]}");
+                });
+                var after = Render(opened);
+                Assert.That(after, Is.EqualTo(before), "the same sound after the song is opened");
+                Assert.That(before.Any(x => x != 0), Is.True, "and there is a sound");
+            }
+            finally
+            {
+                ReBuzz.Studio.Shell.Dialogs.Responder = null;
+                try { File.Delete(path); } catch (IOException) { }
+                AudioHygieneTests.NewSong();
+            }
+
+            static float[] Render(MachineCore machine)
+            {
+                var rng = new Random(5);
+                var input = new Buzz.MachineInterface.Sample[256];
+                var output = new Buzz.MachineInterface.Sample[256];
+                var all = new List<float>();
+                for (int block = 0; block < 120; block++)
+                {
+                    for (int i = 0; i < 256; i++)
+                    {
+                        float s = block < 20 ? (float)(rng.NextDouble() - 0.5) * 16000 : 0;
+                        input[i] = new Buzz.MachineInterface.Sample(s, -s);
+                    }
+                    WorkEffect(machine.ManagedMachine, output, input);
+                    foreach (var o in output) { all.Add(o.L); all.Add(o.R); }
+                }
+                return all.ToArray();
+            }
+        }
+
+        [AvaloniaTest]
+        public void NeoDelaysPresetsCarryTheirTapsAndAnOldPresetTakesThemAway()
+        {
+            AudioHygieneTests.NewSong();
+            var m = Add("Neo Delay", "Preset Taps");
+            try
+            {
+                Assert.That(m.TrackCount, Is.EqualTo(0));
+                m.GetPreset("Taps — Dotted Cascade").Apply(m, true);
+                Assert.That(m.TrackCount, Is.EqualTo(4), "the preset adds its four taps");
+                Assert.That(TapParam(m, "Tap level").GetValue(0), Is.EqualTo(112), "tap 1: -4 dB");
+                Assert.That(TapParam(m, "Tap pan").GetValue(1), Is.EqualTo(160), "tap 2: +60 %");
+                m.GetPreset("Taps — Ping-pong Ladder").Apply(m, true);
+                Assert.That(m.TrackCount, Is.EqualTo(6), "another preset: its own count");
+                m.GetPreset("Mix — Slapback").Apply(m, true);
+                Assert.That(m.TrackCount, Is.EqualTo(0), "an older preset has no taps");
+                // A preset made from the machine keeps its taps.
+                m.TrackCount = 3;
+                var saved = new BuzzGUI.Common.Presets.Preset(m, false, false);
+                m.TrackCount = 0;
+                saved.Apply(m, true);
+                Assert.That(m.TrackCount, Is.EqualTo(3), "a saved preset brings its taps back");
             }
             finally
             {

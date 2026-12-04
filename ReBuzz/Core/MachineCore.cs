@@ -6,7 +6,6 @@ using ReBuzz.Common;
 using ReBuzz.Common.Interfaces;
 using ReBuzz.MachineManagement;
 using ReBuzz.ManagedMachine;
-using ReBuzz.NativeMachine;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -24,7 +23,7 @@ using System.Windows.Input;
 
 namespace ReBuzz.Core
 {
-    public class MachineCore : IMachine, IMachineExtension, UiEventQueue.ITarget
+    public class MachineCore : IMachine, IMachineExtension, UiEventQueue.ITarget, INoteEmitter, INoteTapSource
     {
         public static long machineHostId = 1;
         public readonly Lock workLock = new();
@@ -40,7 +39,6 @@ namespace ReBuzz.Core
         // value listeners for the last track only. Fork (engine hardening): preallocated bits, no
         // longer a ConcurrentDictionary that allocated on the audio thread for every change.
         internal ParameterChanges ParameterChanges { get; } = new ParameterChanges();
-        internal ConcurrentQueue<int> wavesEventsPending = new ConcurrentQueue<int>();   // fork (HS3): a queue; a ConcurrentBag allocated its thread list on the audio thread's first TryTake
 
         internal MachineDLL MachineDLL { get => machineDLL; set => machineDLL = value; }
 
@@ -148,6 +146,7 @@ namespace ReBuzz.Core
                     if (input.DestinationChannel >= inputChannelCount)
                         (input as MachineConnectionCore).DestinationChannel = 0;
                 }
+                PrepareMultiIo();
                 PropertyChanged.Raise(this, "InputChannelCount");
             }
         }
@@ -188,6 +187,7 @@ namespace ReBuzz.Core
                             (output as MachineConnectionCore).SourceChannel = 0;
                     }
 
+                    PrepareMultiIo();       // fork (docs/specs/multi-output.md): the new outputs' buffers, not made by the audio thread
                     PropertyChanged.Raise(this, "OutputChannelCount");
                 }
             }
@@ -222,7 +222,7 @@ namespace ReBuzz.Core
 
         List<ParameterGroup> parameterGroups;
         // Fork (engine hardening): the copy is kept while the list holds the same groups (it was
-        // made on every call). Pattern editors set values through it, on the audio thread.
+        // made on every call). Clip editors set values through it, on the audio thread.
         ReadOnlyCollection<IParameterGroup> parameterGroupsView;
         public ReadOnlyCollection<IParameterGroup> ParameterGroups { get => ParameterGroup.ViewOf(ref parameterGroupsView, parameterGroups); }
         internal List<ParameterGroup> ParameterGroupsList { get => parameterGroups; set => parameterGroups = value; }
@@ -243,16 +243,16 @@ namespace ReBuzz.Core
 
         public ReadOnlyCollection<string> EnvelopeNames { get => envelopes.Keys.ToReadOnlyCollection(); }
 
-        List<PatternCore> patterns = new List<PatternCore>();
-        public ReadOnlyCollection<IPattern> Patterns
+        List<ClipCore> clips = new List<ClipCore>();
+        public ReadOnlyCollection<IClip> Clips
         {
             get
             {
-                return patterns.Cast<IPattern>().ToReadOnlyCollection();
+                return clips.Cast<IClip>().ToReadOnlyCollection();
             }
         }
 
-        internal List<PatternCore> PatternsList { get => patterns; set => patterns = value; }
+        internal List<ClipCore> ClipsList { get => clips; set => clips = value; }
 
         public bool IsControlMachine { get; set; }
 
@@ -604,7 +604,7 @@ namespace ReBuzz.Core
             return wet;
         }
 
-        public IMachineDLL PatternEditorDLL
+        public IMachineDLL ClipEditorDLL
         {
             get
             {
@@ -680,13 +680,13 @@ namespace ReBuzz.Core
             }
         }
 
-        /// <summary>Fork (clips.md §6, CU3): this machine's pattern editor views the store (the song's clips are lanes in the pattern's columns).</summary>
+        /// <summary>Fork (clips.md §6, CU3): this machine's clip editor views the store (the song's clips are lanes in the clip's columns).</summary>
         internal bool ClipsAttached { get; set; }
 
-        /// <summary>Fork (clips.md §7.1, CU3): for a pattern editor machine, the data the song file gave it (what the migration reads and checks the stamp of); null once the clips are in the store.</summary>
+        /// <summary>Fork (clips.md §7.1, CU3): for a clip editor machine, the data the song file gave it (what the migration reads and checks the stamp of); null once the clips are in the store.</summary>
         internal byte[] LoadedEditorData { get; set; }
 
-        public byte[] PatternEditorData
+        public byte[] ClipEditorData
         {
             get
             {
@@ -768,7 +768,28 @@ namespace ReBuzz.Core
             get => attributes;
             set { attributes = value; PropertyChanged.Raise(this, "Attributes"); }
         }
-        public bool Ready { get; internal set; }
+        bool ready;
+        public bool Ready
+        {
+            get => ready;
+            internal set
+            {
+                ready = value;
+                if (value) (graph?.Buzz as ReBuzzCore)?.NoteWires?.MachineReady();     // fork (note-wires.md): its note ports are known now
+            }
+        }
+
+        /// <summary>Fork (docs/specs/note-wires.md): this machine's note wires as the audio thread reads them (null: none). Swapped whole under the audio lock.</summary>
+        internal volatile ReBuzz.Core.NoteWires.NoteNode NoteNode;
+
+        /// <summary>INoteEmitter: sends the event down this machine's note wires, to arrive in the same block at the same offset (audio thread, from Work; allocates nothing).</summary>
+        public void EmitNote(in NoteMessage e)
+        {
+            var node = NoteNode;
+            if (node == null) return;
+            var outs = node.Out;
+            for (int i = 0; i < outs.Length; i++) outs[i].Add(e);
+        }
 
         /// <summary>
         /// Fork (machine keyboard): the notes the machine plays now, for the keyboards under its windows to
@@ -777,12 +798,53 @@ namespace ReBuzz.Core
         /// </summary>
         internal volatile Keyboards.NoteMonitor NoteMonitor;
 
+        // Fork (docs/specs/notes.md G1): the modulators that listen to this machine's notes. A copy-on-write array: the audio and MIDI threads read it with no lock.
+        volatile INoteTap[] noteTaps = Array.Empty<INoteTap>();
+        readonly object noteTapGate = new object();
+
+        public void AddNoteTap(INoteTap tap)
+        {
+            if (tap == null) return;
+            lock (noteTapGate)
+            {
+                var now = noteTaps;
+                if (Array.IndexOf(now, tap) >= 0) return;
+                var next = new INoteTap[now.Length + 1];
+                Array.Copy(now, next, now.Length);
+                next[now.Length] = tap;
+                noteTaps = next;
+            }
+        }
+
+        public void RemoveNoteTap(INoteTap tap)
+        {
+            lock (noteTapGate)
+            {
+                var now = noteTaps;
+                int at = Array.IndexOf(now, tap);
+                if (at < 0) return;
+                var next = new INoteTap[now.Length - 1];
+                for (int i = 0, j = 0; i < now.Length; i++) if (i != at) next[j++] = now[i];
+                noteTaps = next;
+            }
+        }
+
+        /// <summary>A note the machine is given (MIDI thread or audio thread): velocity 0 is a note-off. Nothing is allocated; no tap, no cost beyond one read.</summary>
+        internal void TapNote(int note, int velocity)
+        {
+            var taps = noteTaps;
+            for (int i = 0; i < taps.Length; i++)
+            {
+                if (velocity > 0) taps[i].TapNoteOn(note, velocity);
+                else taps[i].TapNoteOff(note);
+            }
+        }
+
 
         public long CMachineHost { get; internal set; }
-        public List<CMachineEvent> CMachineEventType { get; internal set; }
 
-        public event Action<IPattern> PatternAdded;
-        public event Action<IPattern> PatternRemoved;
+        public event Action<IClip> ClipAdded;
+        public event Action<IClip> ClipRemoved;
         public event PropertyChangedEventHandler PropertyChanged;
 
         public ICommand MachineMenuCommand { get; private set; }
@@ -791,7 +853,7 @@ namespace ReBuzz.Core
         public MachineCore EditorMachine { get; internal set; }
 
         /// <summary>
-        /// Fork (mac-engine.md M2): the song's pattern editor for this machine when it isn't
+        /// Fork (mac-engine.md M2): the song's clip editor for this machine when it isn't
         /// installed and no default editor replaces it (rebuzz-headless off Windows has none). It is
         /// a hidden missing machine that keeps its data; it isn't <see cref="EditorMachine"/>, which
         /// the engine drives, but the song saves back with it as the machine's editor.
@@ -832,7 +894,6 @@ namespace ReBuzz.Core
             MachineDLL.Is64Bit = is64Bit;
             MachineDLL.IsOutOfProcess = (IntPtr.Size == 4 && is64Bit) || (IntPtr.Size == 8 && !is64Bit);
 
-            CMachineEventType = new List<CMachineEvent>();
             CMachineHost = machineHostId;
             machineHostId++;
 
@@ -857,22 +918,26 @@ namespace ReBuzz.Core
             this.dispatcher = dispatcher;
         }
 
-        public void ClonePattern(string name, IPattern p)
+        public void CloneClip(string name, IClip p)
         {
             if (p != null)
             {
-                PatternCore newp = new PatternCore(this, name, p.Length, dispatcher);
-                newp.BuiltInData = (p as PatternCore)?.BuiltInData;    // fork (mac-engine.md M2): kept contents are never changed, so the copy shares them
+                ClipCore newp = new ClipCore(this, name, p.Length, dispatcher);
+                newp.BuiltInData = (p as ClipCore)?.BuiltInData;    // fork (mac-engine.md M2): kept contents are never changed, so the copy shares them
                 lock (ReBuzzCore.AudioLock)
                 {
-                    this.patterns.Add(newp);
+                    this.clips.Add(newp);
                     var buzz = graph.Buzz as ReBuzzCore;
-                    buzz.MachineManager.CreatePatternCopy(EditorMachine, newp, p);
+                    buzz.MachineManager.CreateClipCopy(EditorMachine, newp, p);
                 }
+                // Fork (clips.md §8, CU4): the copy has the original's lanes: the clip's data is its columns in the store, whatever its editor copied.
+                // (The editor copies its view; a copy that already has columns, made by a caller, is left as it is.)
+                if (newp.Columns.Count == 0 && p.Columns.Count > 0)
+                    EngineColumns.Copy(p, newp, ((graph.Buzz as ReBuzzCore)?.SongCore?.MachinesList ?? new List<MachineCore>()).Cast<IMachine>().ToList());
                 // Fork (0.4.1): events and UI after releasing AudioLock.
-                PatternAdded?.Invoke(newp);
-                PropertyChanged.Raise(this, "Patterns");
-                graph.Buzz.SetPatternEditorPattern(newp);
+                ClipAdded?.Invoke(newp);
+                PropertyChanged.Raise(this, "Clips");
+                graph.Buzz.SetClipEditorClip(newp);
                 graph.Buzz.SetModifiedFlag();
             }
         }
@@ -881,30 +946,30 @@ namespace ReBuzz.Core
         {
         }
 
-        public void CreatePattern(string name, int length)
+        public void CreateClip(string name, int length)
         {
-            PatternCore pc = new PatternCore(this, name, length, dispatcher);
+            ClipCore pc = new ClipCore(this, name, length, dispatcher);
 
             // Don't call these from "Work()"
             lock (ReBuzzCore.AudioLock)
             {
-                this.patterns.Add(pc);
+                this.clips.Add(pc);
             }
-            PatternAdded?.Invoke(pc);
-            PropertyChanged.Raise(this, "Patterns");
-            graph.Buzz.SetPatternEditorPattern(pc);
+            ClipAdded?.Invoke(pc);
+            PropertyChanged.Raise(this, "Clips");
+            graph.Buzz.SetClipEditorClip(pc);
             graph.Buzz.SetModifiedFlag();
         }
 
-        public void DeletePattern(IPattern p)
+        public void DeleteClip(IClip p)
         {
             var buzz = graph.Buzz as ReBuzzCore;
             var changedSequences = new List<SequenceCore>();
             lock (ReBuzzCore.AudioLock)
             {
-                patterns.Remove(p as PatternCore);
-                (p as PatternCore).IsDeleted = true;                    // fork (0.6.1): before the session forgets it
-                buzz.SessionCore.OnPatternDeleted(p as PatternCore);   // fork: Session View
+                clips.Remove(p as ClipCore);
+                (p as ClipCore).IsDeleted = true;                    // fork (0.6.1): before the session forgets it
+                buzz.SessionCore.OnClipDeleted(p as ClipCore);   // fork: Session View
                 // Remove from sequences
                 foreach (var seq in buzz.SongCore.SequencesList.Where(s => s.Machine == p.Machine))
                 {
@@ -913,38 +978,38 @@ namespace ReBuzz.Core
                 }
             }
             // Fork (0.4.1): events after releasing AudioLock (listeners redraw editors).
-            PatternRemoved?.Invoke(p);
-            PropertyChanged.Raise(this, "Patterns");
-            (p as PatternCore).ClearEvents();
+            ClipRemoved?.Invoke(p);
+            PropertyChanged.Raise(this, "Clips");
+            (p as ClipCore).ClearEvents();
             foreach (var seq in changedSequences)
                 seq.InvokeEvents();
         }
 
-        public void RenamePattern(IPattern p, string newName)
+        public void RenameClip(IClip p, string newName)
         {
-            if (p != null && !patterns.Any(x => x.Name == newName))
+            if (p != null && !clips.Any(x => x.Name == newName))
             {
                 string oldName = p.Name;
-                SetPatternName(p, newName);
+                SetClipName(p, newName);
                 // Fork (history-snapshots.md HS1): a rename from an editor is a step of the song's history; an undo or an
                 // action's own rename (the stack is applying) isn't recorded again.
                 var stack = (graph?.Buzz as ReBuzzCore)?.SongCore?.ActionStack;
                 if (stack != null && !stack.Applying)
-                    stack.Record(new ReBuzz.Core.Actions.GraphActions.RenamePatternStepAction(this, p, oldName, newName));
+                    stack.Record(new ReBuzz.Core.Actions.GraphActions.RenameClipStepAction(this, p, oldName, newName));
             }
         }
 
-        /// <summary>Renames a pattern with the events and flags a rename raises (no history step).</summary>
-        internal void SetPatternName(IPattern p, string newName)
+        /// <summary>Renames a clip with the events and flags a rename raises (no history step).</summary>
+        internal void SetClipName(IClip p, string newName)
         {
             if (p != null)
             {
-                (p as PatternCore).Name = newName;
-                PropertyChanged?.Raise(this, "Patterns");
+                (p as ClipCore).Name = newName;
+                PropertyChanged?.Raise(this, "Clips");
 
                 foreach (var sequence in Global.Buzz.Song.Sequences)
                 {
-                    if (sequence.Events.Values.FirstOrDefault(e => e.Pattern == p) != null)
+                    if (sequence.Events.Values.FirstOrDefault(e => e.Clip == p) != null)
                     {
                         (sequence as SequenceCore).InvokeEvents();
                     }
@@ -967,49 +1032,13 @@ namespace ReBuzz.Core
             }
 #endif
 
-            if (!DLL.IsManaged)
+            if (DLL.GUIFactoryDecl != null && DLL.GUIFactoryDecl.PreferWindowedGUI)
             {
-                var me = CMachineEventType.FirstOrDefault(e => e.Type == BEventType.DoubleClickMachine);
-                if (me.Event_Handler != IntPtr.Zero)
-                {
-                    // Let native machine handle double click
-                    var buzzCore = (ReBuzzCore)graph.Buzz;
-
-                    bool handled = buzzCore.MachineManager.MachineEvent(this, me, 0);
-                    if (!handled)
-                    {
-                        // Open parameter windows
-                        OpenEditorOrParameterWindow();
-                    }
-                    else
-                    {
-                        // Fork (ux-overhaul.md P6c): the machine showed a window of its own, in its host process; a UI host may embed it.
-                        int pid = buzzCore.MachineManager.NativeHostProcessId(this);
-                        if (pid != 0) UiHostOf(graph)?.NativeGuiShown(this, pid);
-                    }
-                }
-                else
-                {
-                    if (DLL.GUIFactoryDecl != null && DLL.GUIFactoryDecl.PreferWindowedGUI)
-                    {
-                        OpenWindowedGUI();
-                    }
-                    else
-                    {
-                        OpenEditorOrParameterWindow();
-                    }
-                }
+                OpenWindowedGUI();
             }
             else
             {
-                if (DLL.GUIFactoryDecl != null && DLL.GUIFactoryDecl.PreferWindowedGUI)
-                {
-                    OpenWindowedGUI();
-                }
-                else
-                {
-                    OpenEditorOrParameterWindow();
-                }
+                OpenEditorOrParameterWindow();
             }
         }
 
@@ -1165,12 +1194,12 @@ namespace ReBuzz.Core
                 case MachineDialog.Parameters:
                     OpenParameterWindow();
                     break;
-                case MachineDialog.Patterns:
-                    if (PatternsList.Count > 0)
+                case MachineDialog.Clips:
+                    if (ClipsList.Count > 0)
                     {
                         var buzz = graph.Buzz as ReBuzzCore;
-                        buzz.SetPatternEditorPattern(PatternsList[0]);
-                        buzz.ActiveView = BuzzView.PatternView;
+                        buzz.SetClipEditorClip(ClipsList[0]);
+                        buzz.ActiveView = BuzzView.ClipView;
                     }
                     break;
                 case MachineDialog.Attributes:
@@ -1242,7 +1271,24 @@ namespace ReBuzz.Core
         internal void AddOutput(MachineConnectionCore mcc)
         {
             this.outputs.Add(mcc);
+            PrepareMultiIo();       // fork (docs/specs/multi-output.md): the output its wire reads has its buffer before the audio thread asks
+        }
 
+        /// <summary>
+        /// Fork (docs/specs/multi-output.md): the buffers a multi-I/O machine's outputs and inputs are worked with, made on the thread that
+        /// connects, loads or changes a wire (the UI or the loader), so the audio thread never allocates the first time a wire uses one.
+        /// Safe to call at any time; does nothing for a machine that isn't a managed multi-I/O one.
+        /// </summary>
+        internal void PrepareMultiIo()
+        {
+            if (graph?.Buzz is not ReBuzzCore buzz || buzz.MachineManager == null) return;
+            if (DLL?.Info == null || !DLL.Info.Flags.HasFlag(MachineInfoFlags.MULTI_IO)) return;
+            buzz.MachineManager.PrepareWorkInstance(this);
+            buzz.MachineManager.PrepareOutputs(this);
+            int inputsNeeded = Math.Min(inputChannelCount, multiSamplesInBuffers.Length);
+            for (int i = 0; i < inputsNeeded; i++)
+                if (multiSamplesInBuffers[i] == null)
+                    multiSamplesInBuffers[i] = new Sample[256];
         }
 
         internal void AddInput(MachineConnectionCore mcc)
@@ -1688,8 +1734,8 @@ namespace ReBuzz.Core
         internal void ClearEvents()
         {
             PropertyChanged = null;
-            PatternAdded = null;
-            PatternRemoved = null;
+            ClipAdded = null;
+            ClipRemoved = null;
             foreach (var pg in parameterGroups)
             {
                 foreach (ParameterCore p in pg.ParametersList)

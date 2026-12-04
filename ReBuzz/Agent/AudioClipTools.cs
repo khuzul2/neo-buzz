@@ -49,14 +49,14 @@ namespace ReBuzz.Agent
             return -1;
         }
 
-        static JsonObject ClipJson(ReBuzzCore core, SessionLayout layout, MachineCore m, IPattern p)
+        static JsonObject ClipJson(ReBuzzCore core, SessionLayout layout, MachineCore m, IClip p)
         {
             var settings = layout.ClipOf(p);
             var a = settings.Audio ?? throw new ToolError($"\"{p.Name}\" of {m.Name} is not an audio clip (audio_import makes one).");
             var o = new JsonObject
             {
                 ["machine"] = m.Name,
-                ["pattern"] = p.Name,
+                ["clip"] = p.Name,
                 ["warp"] = a.Warp,
                 ["preserve"] = a.Preserve,
                 ["tempo_bpm"] = Math.Round(a.Bpm, 3),
@@ -75,6 +75,14 @@ namespace ReBuzz.Agent
                     ["loop_end_beats"] = SongModel.Beats(core, settings.LoopEnd),
                 },
                 ["length_beats"] = SongModel.Beats(core, p.Length),
+                ["auto_warp_grid"] = new JsonObject
+                {
+                    ["grid"] = a.AutoGrid,
+                    ["sensitivity"] = a.AutoSensitivity,
+                    ["reach_percent"] = a.AutoReach,
+                    ["leave_sustained"] = a.AutoLeaveSustained,
+                    ["strength_percent"] = layout.QuantizeStrength,
+                },
                 ["warp_markers"] = new JsonArray(a.Markers.Select(x => (JsonNode)new JsonObject { ["sample"] = x.Sample, ["beat"] = x.Beat }).ToArray()),
             };
             // Pro needs the native neostretch library; without it the clip plays as Complex (neo-audio.md section 11).
@@ -131,9 +139,9 @@ namespace ReBuzz.Agent
                     Opt("slot", Integer("Session scene, from 1 (new scenes are added up to it)", 1, 999)),
                     Opt("at_beats", Number("Arrangement position, beats from the start", 0))),
                 Output = Object(null,
-                    Req("machine", String("The Neo Audio machine")), Req("pattern", String("The clip's pattern")),
+                    Req("machine", String("The Neo Audio machine")), Req("clip", String("The clip's name")),
                     Opt("slot", Integer("Its Session scene, from 1")), Opt("at_beats", Number("Its arrangement position")),
-                    Req("clip", Object(null))),
+                    Req("settings", Object(null))),
                 Annotations = ToolAnnotations.Write,
                 Handler = async c =>
                 {
@@ -165,9 +173,9 @@ namespace ReBuzz.Agent
                         else
                         {
                             scene = 0;
-                            while (track >= 0 && layout.PatternAt(track, scene) != null) scene++;
+                            while (track >= 0 && layout.ClipAt(track, scene) != null) scene++;
                         }
-                        IPattern clip;
+                        IClip clip;
                         if (scene >= 0)
                         {
                             while (layout.SceneCount <= scene) layout.InsertScene(layout.SceneCount);
@@ -175,7 +183,7 @@ namespace ReBuzz.Agent
                         }
                         else
                         {
-                            // Arrangement only: the clip is made in a scratch scene's slot, then the slot is emptied (the pattern stays, on its lane).
+                            // Arrangement only: the clip is made in a scratch scene's slot, then the slot is emptied (the clip stays, on its lane).
                             int last = layout.SceneCount;
                             layout.InsertScene(last);
                             clip = layout.ImportAudio(track, last, path, out string error) ?? throw new ToolError(error ?? "Couldn't import it.");
@@ -192,26 +200,26 @@ namespace ReBuzz.Agent
                         {
                             int t = SongModel.Ticks(core, beats);
                             var seq = core.SongCore.Sequences.First(s => s.Machine == m);
-                            AgentActions.Do(core, new SetEventAction(seq, t, new SequenceEvent(SequenceEventType.PlayPattern, clip)));
+                            AgentActions.Do(core, new SetEventAction(seq, t, new SequenceEvent(SequenceEventType.PlayClip, clip)));
                             int end = t + clip.Length;
                             if (core.SongCore.SongEnd < end) AgentActions.Do(core, new SetMarkerAction(core.SongCore, SongMarkers.SongEnd, end));
                             placed = SongModel.Beats(core, t);
                         }
                         var after = layout.Document.CloneLayout();
                         AgentActions.Do(core, new DelegateAction(() => layout.Restore(after), () => layout.Restore(before)));
-                        var o = new JsonObject { ["machine"] = m.Name, ["pattern"] = clip.Name, ["clip"] = ClipJson(core, layout, m, clip) };
+                        var o = new JsonObject { ["machine"] = m.Name, ["clip"] = clip.Name, ["settings"] = ClipJson(core, layout, m, clip) };
                         if (scene >= 0 && placedTrack >= 0) o["slot"] = scene + 1;
                         if (placed != null) o["at_beats"] = placed;
                         return o;
                     }, c.Cancellation);
-                    var clipJson = (JsonObject)r["clip"]!;
-                    return ToolResult.Ok($"Imported {Path.GetFileName(path)} as \"{r["pattern"]}\" on {r["machine"]}" +
+                    var clipJson = (JsonObject)r["settings"]!;
+                    return ToolResult.Ok($"Imported {Path.GetFileName(path)} as \"{r["clip"]}\" on {r["machine"]}" +
                         (r["slot"] != null ? $", scene {r["slot"]}" : "") + (r["at_beats"] != null ? $", arrangement beat {r["at_beats"]}" : "") +
                         $": {clipJson["audio"]?["seconds"]} s, {clipJson["tempo_bpm"]} BPM, {clipJson["length_beats"]} beats, {clipJson["warp"]}.", r);
                 },
             });
 
-            static (string Name, System.Text.Json.Nodes.JsonObject Schema, bool Required)[] ClipTarget() => new[] { Req("machine", String("The Neo Audio machine (its track)")), Req("pattern", String("The audio clip's pattern")) };
+            static (string Name, System.Text.Json.Nodes.JsonObject Schema, bool Required)[] ClipTarget() => new[] { Req("machine", String("The Neo Audio machine (its track)")), Req("clip", String("The audio clip's clip")) };
 
             tools.Add(new ToolDef
             {
@@ -221,19 +229,19 @@ namespace ReBuzz.Agent
                     "An audio clip's settings: warp mode (Off, Repitch, Beats, Complex, Pro), what Beats preserves, tempo, transposition (semitones) and detune (cents), gain (dB), " +
                     "loop and region (beats), warp markers, its length, and its audio (id, name, seconds, rate, channels, beats; storage: memory, filling, streaming, repairing or failed, streams, cache_progress, " +
                     "underruns and missed_samples of a streamed asset, resident_mb: long audio is read from a decoded cache file, and an underrun is a block that played silence for audio the disk had not delivered in time). " +
-                    "Example: audio_clip_get(machine=\"Drums audio\", pattern=\"loop\").",
+                    "Example: audio_clip_get(machine=\"Drums audio\", clip=\"loop\").",
                 Input = Object(null, ClipTarget()),
-                Output = Object(null, Req("machine", String("Machine")), Req("pattern", String("Pattern")), Req("warp", String("Warp mode"))),
+                Output = Object(null, Req("machine", String("Machine")), Req("clip", String("Clip")), Req("warp", String("Warp mode"))),
                 Annotations = ToolAnnotations.Read,
                 Handler = async c =>
                 {
                     var r = await host.Engine("audio_clip_get", false, _ =>
                     {
                         var m = SongModel.Machine(core, c.RequiredString("machine"));
-                        var p = SongModel.Pattern(m, c.RequiredString("pattern"));
+                        var p = SongModel.Clip(m, c.RequiredString("clip"));
                         return ClipJson(core, Layout(core), m, p);
                     }, c.Cancellation);
-                    return ToolResult.Ok($"{r["machine"]} \"{r["pattern"]}\": {r["warp"]}, {r["tempo_bpm"]} BPM, {r["transpose"]} st {r["detune"]} ct, {r["gain_db"]} dB, " +
+                    return ToolResult.Ok($"{r["machine"]} \"{r["clip"]}\": {r["warp"]}, {r["tempo_bpm"]} BPM, {r["transpose"]} st {r["detune"]} ct, {r["gain_db"]} dB, " +
                         $"loop {r["loop"]}, {r["length_beats"]} beats.", r);
                 },
             });
@@ -248,12 +256,13 @@ namespace ReBuzz.Agent
                     "follows it: 4 beats at 120 BPM are 8 at 60); detect_tempo=true finds the one steady tempo again from the audio (the markers are cleared). " +
                     "auto_warp=true finds the beats of the audio, follows a tempo that drifts or changes, and replaces the warp markers and the tempo (one undo step): a steady tempo gives one " +
                     "tempo and the first downbeat as bar 1 (a loop of whole bars is left as it is), a moving tempo gives a marker on every bar and on the beats that drift within a bar; " +
+                    "mode=\"grid\" (with auto_warp; default \"beat\") is auto-warp to grid: after the beats, a warp marker on every transient, each pulled to the nearest line of grid (1/4, 1/8, 1/16 the default, 1/32, 1/4T, 1/8T, 1/16T) by strength_percent (0-100, default 100: the song's Quantize strength), a transient further than reach_percent (0-50, default 40) of a grid step from every line is left alone, and in quiet or sustained passages there are none; sensitivity 0-100 (50) is how readily transients are found; grid, sensitivity and reach_percent are saved with the clip, and given without auto_warp only set them; the answer's to_grid says how many markers were made and how many were out of reach or in quiet or sustained parts. " +
                     "from_seconds (with auto_warp) starts at the first downbeat at or after that second of the audio and keeps the markers before it; nothing changes, and the call says so, when no beats are found. transpose -48..48 semitones, detune -50..50 cents, gain_db -70..24. " +
                     "loop on or off; region = {start_beats, loop_start_beats, loop_end_beats} inside the clip (loop_end 0 is its end). warp_markers = [{sample, beat}] " +
                     "(at least 2; [] clears them). Arrangement audio clips (NA2): fade_in_beats and fade_out_beats (the fades in the arrangement; 0 none), reverse " +
                     "(true or false: the audio plays backwards, the same part of it), stretch_to_beats (the clip's length in the arrangement: the audio is warped to fill it; " +
                     "the clip must be placed there, warp not Off, loop off). Setting tempo_bpm, or detect_tempo, on a clip whose warp is Off (a file with no tempo found) turns warp to Pro (the default) " +
-                    "unless warp is given. Example: audio_clip_set(machine=\"Drums audio\", pattern=\"loop\", warp=\"Complex\", transpose=-2, gain_db=-3).",
+                    "unless warp is given. Example: audio_clip_set(machine=\"Drums audio\", clip=\"loop\", warp=\"Complex\", transpose=-2, gain_db=-3).",
                 Input = Object(null, ClipTarget().Concat(new[]
                 {
                     Opt("warp", WarpSchema()),
@@ -261,6 +270,13 @@ namespace ReBuzz.Agent
                     Opt("tempo_bpm", Number("The audio's tempo", 1, 999)),
                     Opt("detect_tempo", Boolean("Find the tempo again from the audio (one steady tempo; the markers are cleared)")),
                     Opt("auto_warp", Boolean("Find the beats, follow the tempo where it moves, and replace the warp markers and the tempo (one undo step)")),
+                    Opt("mode", String("With auto_warp: beat (follow the beats, the default) or grid (then every transient pulled to the grid)", new[] { "beat", "grid" })),
+                    Opt("grid", String("Auto-warp to grid: the grid transients are pulled to (default 1/16; saved with the clip)", SessionDocument.AudioSettings.AutoGrids.Select(g => g.Name).ToArray())),
+                    Opt("sensitivity", Integer("Auto-warp to grid: transient sensitivity (default 50; saved with the clip)", 0, 100)),
+                    Opt("reach_percent", Integer("Auto-warp to grid: a transient further than this share of a grid step from every line is left alone (default 40; saved with the clip)", 0, 50)),
+                    Opt("leave_sustained", Boolean("Auto-warp to grid: leave long notes and pauses alone, no markers in quiet or sustained passages (default true; saved with the clip)")),
+                    Opt("to_seconds", Number("With auto_warp and from_seconds: only this range of the audio changes (its two ends are pinned with markers, the markers outside stay)", 0)),
+                    Opt("strength_percent", Integer("Auto-warp to grid: how far transients are pulled to the grid (default: the song's Quantize strength, 100; kept with the song)", 0, 100)),
                     Opt("from_seconds", Number("With auto_warp: start at the first downbeat at or after this second of the audio; the markers before it stay", 0)),
                     Opt("transpose", Integer("Semitones", -48, 48)),
                     Opt("detune", Integer("Cents", -50, 50)),
@@ -273,7 +289,7 @@ namespace ReBuzz.Agent
                     Opt("reverse", Boolean("Play the audio backwards (the part the clip plays stays the same)")),
                     Opt("stretch_to_beats", Number("The clip's length in the arrangement, beats: the audio is warped to fill it", 0.0001)),
                 }).ToArray()),
-                Output = Object(null, Req("machine", String("Machine")), Req("pattern", String("Pattern")), Req("warp", String("Warp mode"))),
+                Output = Object(null, Req("machine", String("Machine")), Req("clip", String("Clip")), Req("warp", String("Warp mode"))),
                 Annotations = ToolAnnotations.WriteIdempotent,
                 Handler = async c =>
                 {
@@ -281,7 +297,7 @@ namespace ReBuzz.Agent
                     {
                         var layout = Layout(core);
                         var m = SongModel.Machine(core, c.RequiredString("machine"));
-                        var p = SongModel.Pattern(m, c.RequiredString("pattern"));
+                        var p = SongModel.Clip(m, c.RequiredString("clip"));
                         if (layout.ClipOf(p)?.Audio == null) throw new ToolError($"\"{p.Name}\" of {m.Name} is not an audio clip (audio_import makes one).");
                         var doc = layout.Ensure();
                         var before = doc.CloneLayout();
@@ -293,6 +309,12 @@ namespace ReBuzz.Agent
                             TempoBpm = c.Number("tempo_bpm"),
                             DetectTempo = c.Bool("detect_tempo") == true,
                             AutoWarp = c.Bool("auto_warp") == true,
+                            ToGrid = c.Bool("auto_warp") == true && string.Equals(c.String("mode"), "grid", StringComparison.OrdinalIgnoreCase),
+                            AutoGrid = c.String("grid"),
+                            AutoSensitivity = c.Int("sensitivity"),
+                            AutoReach = c.Int("reach_percent"),
+                            AutoLeaveSustained = c.Bool("leave_sustained"),
+                            ToSeconds = c.Number("to_seconds"),
                             FromSeconds = c.Number("from_seconds"),
                             FadeIn = c.Number("fade_in_beats"),
                             FadeOut = c.Number("fade_out_beats"),
@@ -311,6 +333,10 @@ namespace ReBuzz.Agent
                             if (region["loop_end_beats"] != null) edit.LoopEnd = Math.Max(0, SongModel.Ticks(core, region["loop_end_beats"]!.GetValue<double>()));
                         }
                         var editor = new ClipEditor(core);
+                        if (c.String("mode") is string mode && !string.Equals(mode, "beat", StringComparison.OrdinalIgnoreCase) && !string.Equals(mode, "grid", StringComparison.OrdinalIgnoreCase))
+                            throw new ToolError("mode: beat or grid.");
+                        if (c.String("mode") != null && c.Bool("auto_warp") != true) throw new ToolError("mode goes with auto_warp=true.");
+                        if (c.Int("strength_percent") is int strengthPercent) layout.SetQuantizeStrength(Math.Clamp(strengthPercent, 0, 100));
                         Check(layout.EditAudio(p, edit, editor));
                         if (c.Number("stretch_to_beats") is double stretch)
                         {
@@ -319,9 +345,13 @@ namespace ReBuzz.Agent
                         }
                         var after = layout.Document.CloneLayout();
                         AgentActions.Do(core, new DelegateAction(() => layout.Restore(after), () => layout.Restore(before)));
-                        return ClipJson(core, layout, m, p);
+                        var result = ClipJson(core, layout, m, p);
+                        if (edit.ToGrid && layout.LastGridReport is { } g)
+                            result["to_grid"] = new JsonObject { ["markers_made"] = g.Made, ["out_of_reach"] = g.OutOfReach, ["quiet_or_sustained"] = g.Gated, ["skipped"] = g.Skipped, ["beats_found"] = g.BeatsFound };
+                        return result;
                     }, c.Cancellation);
-                    return ToolResult.Ok($"{r["machine"]} \"{r["pattern"]}\": {r["warp"]}, {r["tempo_bpm"]} BPM, {r["transpose"]} st {r["detune"]} ct, {r["gain_db"]} dB, {r["length_beats"]} beats.", r);
+                    return ToolResult.Ok($"{r["machine"]} \"{r["clip"]}\": {r["warp"]}, {r["tempo_bpm"]} BPM, {r["transpose"]} st {r["detune"]} ct, {r["gain_db"]} dB, {r["length_beats"]} beats." +
+                        (r["to_grid"] is JsonObject tg ? $" To grid: {tg["markers_made"]} markers on transients, {tg["out_of_reach"]} out of reach, {tg["quiet_or_sustained"]} in quiet or sustained parts." : ""), r);
                 },
             });
 
@@ -330,16 +360,16 @@ namespace ReBuzz.Agent
                 Name = "audio_separate",
                 Title = "Separate stems",
                 Description =
-                    "Splits an audio clip of the song (machine + pattern) or an audio file (path) into stems with a local model, and puts each stem on a new Neo Audio track named after it " +
+                    "Splits an audio clip of the song (machine + clip) or an audio file (path) into stems with a local model, and puts each stem on a new Neo Audio track named after it " +
                     "(\"Bass - <source>\"): one clip per stem, in the source clip's Session scene and at its arrangement positions, with its warp, tempo, gain and region (a file: scene slot " +
                     "from 1, default 1, and/or at_beats). The stems' audio goes into the song's audio store; one undo step. quality: Fast = Demucs htdemucs, Balanced = htdemucs_ft " +
                     "(four times the work), Best = BS-RoFormer (the slowest). A model must be installed (Gear/Models/Stems, or the folder in Preferences; Install models... takes the " +
                     "\"NeoBuzz Live Stem Models\" zip). stems: any of vocals, drums, bass, other, or all (default). Results are cached per audio and model, so a repeat is instant. " +
                     "It takes a while: about a minute per minute of audio on a fast CPU for Fast, several for Best; progress is reported, and cancelling stops it. " +
-                    "Example: audio_separate(machine=\"Drums audio\", pattern=\"loop\", quality=\"Fast\", stems=[\"drums\", \"bass\"]).",
+                    "Example: audio_separate(machine=\"Drums audio\", clip=\"loop\", quality=\"Fast\", stems=[\"drums\", \"bass\"]).",
                 Input = Object(null,
                     Opt("machine", String("The Neo Audio machine of the clip to separate")),
-                    Opt("pattern", String("The audio clip's pattern")),
+                    Opt("clip", String("The audio clip's clip")),
                     Opt("path", String("An audio file to separate instead of a clip (WAV, AIFF, FLAC, OGG, MP3)")),
                     Opt("quality", String("Fast, Balanced or Best (default Fast)", "Fast", "Balanced", "Best")),
                     Opt("stems", Array(String("A stem", "vocals", "drums", "bass", "other", "all"), "Which stems (default all four)")),
@@ -347,14 +377,14 @@ namespace ReBuzz.Agent
                     Opt("at_beats", Number("A file: also place the new clips in the arrangement at this position, in beats", 0))),
                 Output = Object(null,
                     Req("model", String("The model that ran")), Req("from_cache", Boolean("The result was cached")), Req("seconds", Number("Seconds it took")),
-                    Req("tracks", Array(Object(null, Req("stem", String("The stem")), Req("machine", String("The new Neo Audio machine")), Req("pattern", String("Its clip"))), "The new tracks"))),
+                    Req("tracks", Array(Object(null, Req("stem", String("The stem")), Req("machine", String("The new Neo Audio machine")), Req("clip", String("Its clip"))), "The new tracks"))),
                 Annotations = ToolAnnotations.Write,
                 Handler = async c =>
                 {
-                    string machineName = c.String("machine"), patternName = c.String("pattern"), path = c.String("path");
-                    if ((patternName != null) == (path != null))
-                        throw new ToolError("Give a clip (machine and pattern) or a path to a file, one of the two.");
-                    if (patternName != null && machineName == null) throw new ToolError("A clip needs its machine as well as its pattern.");
+                    string machineName = c.String("machine"), clipName = c.String("clip"), path = c.String("path");
+                    if ((clipName != null) == (path != null))
+                        throw new ToolError("Give a clip (machine and clip) or a path to a file, one of the two.");
+                    if (clipName != null && machineName == null) throw new ToolError("A clip needs its machine as well as its clip.");
                     string qname = c.String("quality") ?? "Fast";
                     if (!Enum.TryParse<StemQuality>(qname, true, out var quality)) throw new ToolError("quality: Fast, Balanced or Best.");
                     string[] stems;
@@ -373,7 +403,7 @@ namespace ReBuzz.Agent
                         else
                         {
                             var m = SongModel.Machine(core, machineName);
-                            s = layout.StemSourceOfClip(SongModel.Pattern(m, patternName), out error);
+                            s = layout.StemSourceOfClip(SongModel.Clip(m, clipName), out error);
                         }
                         return s ?? throw new ToolError(error);
                     }, c.Cancellation);
@@ -402,8 +432,8 @@ namespace ReBuzz.Agent
                         {
                             var t = new JsonObject
                             {
-                                ["stem"] = o.Stem, ["machine"] = o.Machine.Name, ["pattern"] = o.Pattern.Name, ["asset"] = o.Asset.Id,
-                                ["length_beats"] = SongModel.Beats(core, o.Pattern.Length),
+                                ["stem"] = o.Stem, ["machine"] = o.Machine.Name, ["clip"] = o.Clip.Name, ["asset"] = o.Asset.Id,
+                                ["length_beats"] = SongModel.Beats(core, o.Clip.Length),
                             };
                             if (o.Scene >= 0) t["slot"] = o.Scene + 1;
                             if (o.Ticks.Count > 0) t["at_beats"] = new JsonArray(o.Ticks.Select(x => (JsonNode)JsonValue.Create(SongModel.Beats(core, x))).ToArray());
@@ -427,7 +457,7 @@ namespace ReBuzz.Agent
                 Name = "audio_convert_to_midi",
                 Title = "Convert audio to MIDI",
                 Description =
-                    "Finds the notes in an audio clip of the song (machine + pattern) and puts them on a new MIDI track: a clip of the same length, in the source clip's Session scene " +
+                    "Finds the notes in an audio clip of the song (machine + clip) and puts them on a new MIDI track: a clip of the same length, in the source clip's Session scene " +
                     "and at its arrangement positions, with an instrument on the track (Neo Poly for melody and harmony, Neo Drums for drums); one undo step. It runs on this computer and " +
                     "takes seconds (cancelling stops it). mode: melody = one note at a time (a voice, a lead, a bass line; tracked as pitch, with range any/voice/guitar/bass, min_note_ms, " +
                     "smooth_ms and pitch_bends: a slide or vibrato stays one note and its movement becomes pitch-bend events, the instrument's bend range being two semitones); " +
@@ -437,10 +467,10 @@ namespace ReBuzz.Agent
                     "its detune rounded, its warp markers place the notes in beats, a reversed clip puts them backwards; its gain and fades don't matter. Accuracy: melody finds most notes of " +
                     "a clean single line (see docs/specs/pitch.md section 9 for the measured numbers); drums are good at kick, snare, closed hat, toms and cymbals on an electronic kit and weaker at open hats, and less sure on an acoustic kit; " +
                     "harmony is Basic Pitch's own accuracy. apply=false only reports the notes (up to 200, in beats) and changes nothing. " +
-                    "Example: audio_convert_to_midi(machine=\"Bass audio\", pattern=\"line\", mode=\"melody\", quantize=\"1/16\", strength=0.8).",
+                    "Example: audio_convert_to_midi(machine=\"Bass audio\", clip=\"line\", mode=\"melody\", quantize=\"1/16\", strength=0.8).",
                 Input = Object(null,
                     Req("machine", String("The Neo Audio machine of the clip")),
-                    Req("pattern", String("The audio clip's pattern")),
+                    Req("clip", String("The audio clip's clip")),
                     Req("mode", String("What to find", "melody", "harmony", "drums")),
                     Opt("range", String("Melody: what the tracker listens for (default any)", "any", "voice", "guitar", "bass")),
                     Opt("min_note_ms", Number("Melody: shortest note in milliseconds (default 60)", 10, 2000)),
@@ -455,14 +485,14 @@ namespace ReBuzz.Agent
                 Output = Object(null,
                     Req("mode", String("The mode that ran")), Req("notes", Integer("How many notes (hits) were found")), Req("seconds", Number("Seconds it took")),
                     Req("summary", String("What was found, in a line")),
-                    Opt("machine", String("The new MIDI machine")), Opt("pattern", String("Its clip")), Opt("instrument", String("The instrument on the track")),
+                    Opt("machine", String("The new MIDI machine")), Opt("clip", String("Its clip")), Opt("instrument", String("The instrument on the track")),
                     Opt("slot", Integer("The Session scene of the new clip, from 1")), Opt("at_beats", Array(Number("A position"), "Positions of the clip in the arrangement, in beats")),
                     Opt("pitch_bends", Integer("Pitch-bend events written")),
                     Opt("found", Array(Object(null, Req("start_beats", Number("Where it starts")), Req("length_beats", Number("How long")), Req("note", Integer("MIDI note")), Req("velocity", Integer("1 to 127"))), "With apply=false: the notes"))),
                 Annotations = ToolAnnotations.Write,
                 Handler = async c =>
                 {
-                    string machineName = c.String("machine"), patternName = c.String("pattern");
+                    string machineName = c.String("machine"), clipName = c.String("clip");
                     if (!Enum.TryParse<ConvertMode>(c.String("mode") ?? "", true, out var mode)) throw new ToolError("mode: melody, harmony or drums.");
                     var options = new ConvertOptions { Mode = mode };
                     string range = (c.String("range") ?? "any").ToLowerInvariant();
@@ -484,7 +514,7 @@ namespace ReBuzz.Agent
                     {
                         var layout = Layout(core);
                         var m = SongModel.Machine(core, machineName);
-                        var s = layout.ConvertSourceOfClip(SongModel.Pattern(m, patternName), out string error);
+                        var s = layout.ConvertSourceOfClip(SongModel.Clip(m, clipName), out string error);
                         if (s == null) throw new ToolError(error);
                         if (write && layout.ConvertBlocker(mode) is string blocker) throw new ToolError(blocker);
                         return s;
@@ -532,13 +562,13 @@ namespace ReBuzz.Agent
                         return outcome;
                     }, c.Cancellation);
                     output["machine"] = r.Machine.Name;
-                    output["pattern"] = r.Pattern.Name;
+                    output["clip"] = r.Clip.Name;
                     output["instrument"] = r.Instrument;
                     output["pitch_bends"] = r.Bends;
                     output["notes"] = r.Notes;
                     if (r.Scene >= 0) output["slot"] = r.Scene + 1;
                     if (r.Ticks.Count > 0) output["at_beats"] = new JsonArray(r.Ticks.Select(x => (JsonNode)JsonValue.Create(SongModel.Beats(core, x))).ToArray());
-                    return ToolResult.Ok($"{result.Summary} {r.Instrument} plays {r.Notes} of them on the new track \"{r.Machine.Name}\" (clip \"{r.Pattern.Name}\").", output);
+                    return ToolResult.Ok($"{result.Summary} {r.Instrument} plays {r.Notes} of them on the new track \"{r.Machine.Name}\" (clip \"{r.Clip.Name}\").", output);
                 },
             });
             tools.Add(new ToolDef
@@ -546,17 +576,17 @@ namespace ReBuzz.Agent
                 Name = "audio_slice_to_midi",
                 Title = "Slice audio to a MIDI track",
                 Description =
-                    "Cuts an audio clip of the song (machine + pattern, or machine + slot: its Session scene, from 1) into at most 16 slices and plays them from a new MIDI track: each slice " +
+                    "Cuts an audio clip of the song (machine + clip, or machine + slot: its Session scene, from 1) into at most 16 slices and plays them from a new MIDI track: each slice " +
                     "becomes a wave of the wavetable (the first free slots, named \"<clip> 01\"…, cut from the audio as the clip plays it: its gain, reversed if it is, not warped, with a 1 ms fade in " +
                     "unless it starts on a zero crossing and a 2 ms fade out), the track holds a Neo Sampler in Kit mode (zone n plays slice n on key 36 + n - 1, all in choke group 1 so " +
                     "it is monophonic like the loop; the clip's transpose and detune retune the zones), and a MIDI clip of one note per slice (velocity 100, as long as the slice as the clip is warped) sits " +
                     "where the source is (its Session scene, arrangement positions, region and loop). The source clip stays as it is. One undo step. by: transients (default: the 16 strongest " +
                     "attacks, the weaker merged into the slice before them), warp_markers, bar, 1/4, 1/8 or 1/16 (a beat is a quarter; refused when it would make more than 16 slices). " +
                     "Only the part the clip plays is cut: its loop, else its region. apply=false only reports the slices and changes nothing. " +
-                    "Example: audio_slice_to_midi(machine=\"Drums audio\", pattern=\"loop\", by=\"transients\").",
+                    "Example: audio_slice_to_midi(machine=\"Drums audio\", clip=\"loop\", by=\"transients\").",
                 Input = Object(null,
                     Req("machine", String("The Neo Audio machine of the clip (its track)")),
-                    Opt("pattern", String("The audio clip's pattern")),
+                    Opt("clip", String("The audio clip's clip")),
                     Opt("slot", Integer("Or the clip in this Session scene of the track, from 1", 1, 999)),
                     Opt("by", String("Where to cut (default transients)", "transients", "warp_markers", "bar", "1/4", "1/8", "1/16")),
                     Opt("apply", Boolean("false: only report the slices (default true)"))),
@@ -565,27 +595,27 @@ namespace ReBuzz.Agent
                     Req("capped", Boolean("Weaker transients were merged into the slice before them")), Req("summary", String("What was cut, in a line")),
                     Req("slices", Array(Object(null, Req("slot", Integer("The wavetable slot, from 1")), Req("start", Integer("Samples into the audio as the clip plays it")), Req("length", Integer("Samples")),
                         Req("key", Integer("MIDI note that plays it")), Req("beat", Number("Where its note is, beats of the clip"))), "The slices")),
-                    Opt("machine", String("The new MIDI machine (Neo Sampler)")), Opt("pattern", String("Its clip")),
+                    Opt("machine", String("The new MIDI machine (Neo Sampler)")), Opt("clip", String("Its clip")),
                     Opt("slot", Integer("The Session scene of the new clip, from 1")), Opt("at_beats", Array(Number("A position"), "Positions of the clip in the arrangement, in beats"))),
                 Annotations = ToolAnnotations.Write,
                 Handler = async c =>
                 {
-                    string machineName = c.RequiredString("machine"), patternName = c.String("pattern");
+                    string machineName = c.RequiredString("machine"), clipName = c.String("clip");
                     int? sceneArg = c.Int("slot");
-                    if ((patternName != null) == (sceneArg != null)) throw new ToolError("Give the clip as pattern or as slot (its Session scene, from 1), one of the two.");
+                    if ((clipName != null) == (sceneArg != null)) throw new ToolError("Give the clip as clip or as slot (its Session scene, from 1), one of the two.");
                     if (!SliceMath.TryParse(c.String("by") ?? "transients", out var by)) throw new ToolError("by: transients, warp_markers, bar, 1/4, 1/8 or 1/16.");
                     bool write = c.Bool("apply") ?? true;
                     var source = await host.Engine("audio_slice_to_midi", false, _ =>
                     {
                         var layout = Layout(core);
                         var m = SongModel.Machine(core, machineName);
-                        IPattern clip;
-                        if (patternName != null) clip = SongModel.Pattern(m, patternName);
+                        IClip clip;
+                        if (clipName != null) clip = SongModel.Clip(m, clipName);
                         else
                         {
                             int track = TrackOf(layout, m);
                             if (track < 0) throw new ToolError($"{m.Name} has no session track.");
-                            clip = layout.PatternAt(track, sceneArg!.Value - 1) ?? throw new ToolError($"{m.Name} has no clip in scene {sceneArg}.");
+                            clip = layout.ClipAt(track, sceneArg!.Value - 1) ?? throw new ToolError($"{m.Name} has no clip in scene {sceneArg}.");
                         }
                         var s = layout.SliceSourceOfClip(clip, out string error);
                         if (s == null) throw new ToolError(error);
@@ -636,10 +666,10 @@ namespace ReBuzz.Agent
                     }, c.Cancellation);
                     var output = Common(r.Slices);
                     output["machine"] = r.Machine.Name;
-                    output["pattern"] = r.Pattern.Name;
+                    output["clip"] = r.Clip.Name;
                     if (r.Scene >= 0) output["slot"] = r.Scene + 1;
                     if (r.Ticks.Count > 0) output["at_beats"] = new JsonArray(r.Ticks.Select(x => (JsonNode)JsonValue.Create(SongModel.Beats(core, x))).ToArray());
-                    string summary = $"{Line(r.Slices.Count)} {r.Instrument} plays them on the new track \"{r.Machine.Name}\" (clip \"{r.Pattern.Name}\"; waves {r.Slices[0].Slot}–{r.Slices[^1].Slot}, keys {r.Slices[0].Key}–{r.Slices[^1].Key}).";
+                    string summary = $"{Line(r.Slices.Count)} {r.Instrument} plays them on the new track \"{r.Machine.Name}\" (clip \"{r.Clip.Name}\"; waves {r.Slices[0].Slot}–{r.Slices[^1].Slot}, keys {r.Slices[0].Key}–{r.Slices[^1].Key}).";
                     output["summary"] = summary;
                     return ToolResult.Ok(summary, output);
                 },

@@ -1,10 +1,10 @@
 #nullable disable
 // Fork addition (neo-buzz, docs/specs/clips.md §5 and §10, wave CU2): what a clip holds, as data a converter can read and write
-// without an engine: lanes (the engine's pattern columns, §5.1) with their metadata (§5.2), a migration log with a cause tag per
+// without an engine: lanes (the engine's clip columns, §5.1) with their metadata (§5.2), a migration log with a cause tag per
 // step (§5.6), and the little helpers that go with them (the Grid text, note-on and note-off events).
 //
-// Pure (BuzzGUI.Interfaces' PatternEvent and BuzzNote are all it uses), so the converter, the export and their tests run on every
-// platform; the engine side (ClipStore) puts lanes into pattern columns and reads them back.
+// Pure (BuzzGUI.Interfaces' ClipEvent and BuzzNote are all it uses), so the converter, the export and their tests run on every
+// platform; the engine side (ClipStore) puts lanes into clip columns and reads them back.
 
 using System;
 using System.Collections.Generic;
@@ -19,15 +19,19 @@ namespace BuzzGUI.Common
     /// <summary>The metadata keys of a lane (clips.md §5.2). Absent means what it means today.</summary>
     public static class ClipMeta
     {
-        /// <summary>The engine's own mark (PatternColumnCore.SessionAutomationKey): the engine plays this parameter column.</summary>
+        /// <summary>The engine's own mark (ClipColumnCore.SessionAutomationKey): the engine plays this parameter column.</summary>
         public const string SessionAutomation = "SessionAutomation";
         /// <summary>Rows per beat of the lane and the beats whose rows differ, "rpb=4;sub=3:6,7:3". View only: never changes a time.</summary>
         public const string Grid = "Grid";
         /// <summary>"1": the tracker's mute of the column.</summary>
         public const string Mute = "Mute";
+        /// <summary>"1": the tracker shows this column's vertical envelope lane (T2). View state kept with the lane, like Grid and Mute; absent means closed.</summary>
+        public const string Lane = "Lane";
+        /// <summary>The number of note+velocity column pairs the tracker shows for the clip's Notes lane (chords, CU6b); kept with the Notes lane like Grid and Mute. Absent means as many as the notes need and one free.</summary>
+        public const string NoteColumns = BuzzGUI.Common.NoteColumns.Key;
     }
 
-    /// <summary>The cause tags of the migration log (clips.md §5.6). The change report (tools/clip-change-report.py) reads them.</summary>
+    /// <summary>The cause tags of the migration log (clips.md §5.6): what opening a .nbl of format 1 or 2 changed or dropped.</summary>
     public static class ClipTags
     {
         // Changes of sound or of data that the converter makes.
@@ -39,8 +43,8 @@ namespace BuzzGUI.Common
         public const string NoteFixed = "note-fixed";               // a Note value the editor could not read, read as a MIDI note as the editor did
         public const string CcLaneConverted = "cc-lane-converted";  // a Pitch Wheel or CC lane on a track with no note lane: now controller events
         // Dropped (clips.md §7.1, D2 B).
-        public const string PxpSpDropped = "pxp-sp-dropped";        // PatternXP's own columns: trigger, effect, effect data (sub-pattern triggers)
-        public const string InputColumn = "input-column";           // a built-in pattern's connection amp and pan
+        public const string PxpSpDropped = "pxp-sp-dropped";        // PatternXP's own columns: trigger, effect, effect data (sub-clip triggers)
+        public const string InputColumn = "input-column";           // a built-in clip's connection amp and pan
         public const string CcLaneDropped = "cc-lane-dropped";      // a Pitch Wheel or CC lane on a track with a note lane (it throws in the editor's render)
         public const string ForeignDropped = "foreign-dropped";     // an editor's data that is not in a format we read
         public const string MachineMissing = "machine-missing";     // a column of a machine the song does not have
@@ -48,68 +52,24 @@ namespace BuzzGUI.Common
         public const string TrackDropped = "track-dropped";         // a column of a track the machine no longer has
         public const string MidiLaneOrphan = "midi-lane-orphan";    // a velocity, delay or cut lane with no note lane on its track
         public const string NoteInvalid = "note-invalid";           // a MIDI lane Note the editor could not turn into a MIDI note
-        public const string PatternMissing = "pattern-missing";     // data of a pattern the machine does not have
-        public const string EventPastEnd = "event-past-end";        // an event after the end of its pattern (the editor drops these as it loads them)
+        public const string ClipMissing = "pattern-missing";     // data of a clip the machine does not have
+        public const string EventPastEnd = "event-past-end";        // an event after the end of its clip (the editor drops these as it loads them)
         // The note-off events (clips.md §5.4).
         public const string OffExplicit = "off-explicit";           // an off with no note before it in the clip: an explicit note-off event on the Notes lane
         public const string OffNoteUnknown = "off-note-unknown";    // ... and the note it ends is not known (no ringing note before the clip): note 0
-        // Export (clips.md §7.2, §7.3).
-        public const string MidiNotInBlob = "midi-not-in-blob";    // the Notes lane stays in the MIDI column only (the double-play rule)
-        public const string AutoNotInBlob = "auto-not-in-blob";    // a column the engine plays (the session mark) stays out of the blob
-        public const string RampSampled = "ramp-sampled";           // a ramp written as steps at rows
-        public const string ExportQuantized = "export-quantized";   // an event between rows, written on its row (PXP)
-        public const string MuteNotInBlob = "mute-not-in-blob";     // the column mute is not in the blob
-        public const string LaneNotInBlob = "lane-not-in-blob";     // a lane the blob cannot hold (a machine the model does not know, a track past the machine's)
 
         /// <summary>The tags that name something dropped or lost (the rest explain a change or say what was done).</summary>
         public static readonly IReadOnlyCollection<string> Losses = new HashSet<string>
         {
             PxpSpDropped, InputColumn, CcLaneDropped, ForeignDropped, MachineMissing, ParamMissing, TrackDropped, MidiLaneOrphan,
-            NoteInvalid, PatternMissing, EventPastEnd, ExportQuantized, RampSampled, MuteNotInBlob, LaneNotInBlob,
+            NoteInvalid, ClipMissing, EventPastEnd,
         };
-    }
-
-    /// <summary>The cause tags in plain words, for the open-time loss report and the change report (clips.md §5.6, §7.1).</summary>
-    public static class ClipWords
-    {
-        /// <summary>One line for a tag: what happened, said to a person (no tag names, no engine words).</summary>
-        public static string Say(string tag, int events)
-        {
-            string n = events == 1 ? "1 event" : events + " events";
-            switch (tag)
-            {
-                case ClipTags.PxpSpDropped: return $"PatternXP's sub-pattern triggers, effects and effect data are gone ({n}); only the notes and parameter values were kept.";
-                case ClipTags.InputColumn: return $"The amp and pan values stored for connections in patterns are gone ({n}); the connections themselves are unchanged.";
-                case ClipTags.CcLaneDropped: return $"Pitch wheel and controller lanes on a track that also has notes are gone ({n}); the old editor could not play them either.";
-                case ClipTags.ForeignDropped: return "Data of a pattern editor this app cannot read was dropped.";
-                case ClipTags.MachineMissing: return $"Pattern data of a machine that is not in the song was dropped ({n}).";
-                case ClipTags.ParamMissing: return $"Pattern data of a parameter the machine does not have was dropped ({n}).";
-                case ClipTags.TrackDropped: return $"Pattern data of a track the machine no longer has was dropped ({n}).";
-                case ClipTags.MidiLaneOrphan: return $"Velocity, delay or cut values with no note beside them were dropped ({n}).";
-                case ClipTags.NoteInvalid: return $"Notes that cannot be played were dropped ({n}).";
-                case ClipTags.PatternMissing: return $"Data of a pattern the song does not have was dropped ({n}).";
-                case ClipTags.EventPastEnd: return $"Events after the end of their pattern were dropped ({n}).";
-                case ClipTags.ExportQuantized: return $"Events between rows were moved onto their row ({n}).";
-                case ClipTags.RampSampled: return $"Ramps were written as steps ({n}).";
-                case ClipTags.MuteNotInBlob: return $"Column mutes are not kept for older programs ({n}).";
-                case ClipTags.LaneNotInBlob: return $"Data that older programs cannot hold was not written for them ({n}).";
-                case ClipTags.MidiDelay: return $"Delayed notes now start at their exact time ({n}).";
-                case ClipTags.MidiCut: return $"Notes with a cut now end at their exact time ({n}).";
-                case ClipTags.MidiTick: return $"Notes on a machine that takes MIDI now start on their row, a tick earlier than before ({n}).";
-                case ClipTags.BlockShift: return $"Parameter values now arrive at the start of their tick, a few milliseconds earlier than before ({n}).";
-                case ClipTags.Subtick: return $"Values between ticks are placed at their sub-tick ({n}).";
-                case ClipTags.NoteFixed: return $"Note values the old editor read as MIDI notes were converted ({n}).";
-                case ClipTags.CcLaneConverted: return $"Pitch wheel and controller lanes now play ({n}); the old editor ignored them.";
-                case ClipTags.OffNoteUnknown: return $"Note-offs with no earlier note in the pattern end note 0 ({n}).";
-                default: return tag + " (" + n + ")";
-            }
-        }
     }
 
     /// <summary>What a log line says: a loss (something dropped), a change (the sound or the data moves), or information.</summary>
     public enum ClipLogKind { Loss, Change, Info }
 
-    /// <summary>One step of a migration or an export: a cause tag, what it touched and how many events.</summary>
+    /// <summary>One step of a migration: a cause tag, what it touched and how many events.</summary>
     public sealed record ClipLogEntry(string Tag, ClipLogKind Kind, string Machine, string Clip, string Lane, int Count, string Detail);
 
     /// <summary>The migration log (clips.md §5.6): one entry per step, each with a cause tag. CU3's change report reads the tags.</summary>
@@ -160,7 +120,7 @@ namespace BuzzGUI.Common
         public int Group;                       // 1 global, 2 track (Parameter lanes)
         public int Index;                       // the parameter in its group
         public int Track;
-        public List<PatternEvent> Events = new List<PatternEvent>();
+        public List<ClipEvent> Events = new List<ClipEvent>();
         public Dictionary<string, string> Meta = new Dictionary<string, string>();
 
         public bool Auto => Meta.ContainsKey(ClipMeta.SessionAutomation);
@@ -180,10 +140,10 @@ namespace BuzzGUI.Common
         /// <summary>What names the lane in its clip: a column is the same lane when the key is the same.</summary>
         public string Key => (Kind == ClipLaneKind.Notes ? $"{Machine}|notes" : $"{Machine}|{Group}.{Index}.{Track}") + (Auto ? "|auto" : "");
 
-        public ClipLane Clone() => new ClipLane { Kind = Kind, Machine = Machine, Group = Group, Index = Index, Track = Track, Events = new List<PatternEvent>(Events), Meta = new Dictionary<string, string>(Meta) };
+        public ClipLane Clone() => new ClipLane { Kind = Kind, Machine = Machine, Group = Group, Index = Index, Track = Track, Events = new List<ClipEvent>(Events), Meta = new Dictionary<string, string>(Meta) };
 
         /// <summary>The events in a fixed order, for comparing lanes (the order of events in a column is not data).</summary>
-        public List<PatternEvent> Sorted() => Events.OrderBy(e => e.Time).ThenBy(e => e.Value).ThenBy(e => e.Duration).ToList();
+        public List<ClipEvent> Sorted() => Events.OrderBy(e => e.Time).ThenBy(e => e.Value).ThenBy(e => e.Duration).ToList();
 
         public override string ToString() => $"{Key} {Events.Count} events";
     }
@@ -192,7 +152,7 @@ namespace BuzzGUI.Common
     public sealed class ClipContent
     {
         public string Name;
-        public int Length;                      // in ticks (the pattern's Length)
+        public int Length;                      // in ticks (the clip's Length)
         public int RowsPerBeat = 4;
         public List<ClipLane> Lanes = new List<ClipLane>();
 
@@ -322,39 +282,15 @@ namespace BuzzGUI.Common
         public static int NoteOff(int note, int channel = 0) => 0x80 | (channel & 0x0F) | ((note & 0x7F) << 8);
 
         /// <summary>An explicit note-off event: duration 0, nothing before it in the clip to end.</summary>
-        public static PatternEvent Off(int time, int note, int channel = 0) => new PatternEvent(time, NoteOff(note, channel), 0);
+        public static ClipEvent Off(int time, int note, int channel = 0) => new ClipEvent(time, NoteOff(note, channel), 0);
 
-        public static bool IsExplicitOff(PatternEvent e) => (e.Value & 0xF0) == 0x80 && e.Duration == 0;
+        public static bool IsExplicitOff(ClipEvent e) => (e.Value & 0xF0) == 0x80 && e.Duration == 0;
 
-        public static bool IsNoteOn(PatternEvent e) => (e.Value & 0xF0) == 0x90 && ((e.Value >> 16) & 0x7F) > 0;
+        public static bool IsNoteOn(ClipEvent e) => (e.Value & 0xF0) == 0x90 && ((e.Value >> 16) & 0x7F) > 0;
 
         /// <summary>A controller event: a pitch wheel (14 bits) or a control change.</summary>
         public static int PitchWheel(int value14, int channel = 0) => 0xE0 | (channel & 0x0F) | ((value14 & 0x7F) << 8) | (((value14 >> 7) & 0x7F) << 16);
 
         public static int ControlChange(int controller, int value, int channel = 0) => 0xB0 | (channel & 0x0F) | ((controller & 0x7F) << 8) | ((value & 0x7F) << 16);
-    }
-}
-
-namespace BuzzGUI.Common
-{
-    /// <summary>
-    /// The seam between a pattern editor and the store (clips.md §6, §7.2, CU3). Where the engine plays every lane, the song's clips are the
-    /// lanes in the pattern's columns and the editor only views them; the data it hands to a song file is then derived from the store, not its own.
-    /// The engine installs the provider; an editor built for Classic never asks.
-    /// </summary>
-    public static class ClipDerived
-    {
-        /// <summary>The reason an edit of the machine's clips is refused (the one line the UI shows), or null: set by the engine (ClipEditPolicy).</summary>
-        public static Func<IMachine, string> EditRefusal;
-        /// <summary>The tracker tells the shell that it refused an edit, with the reason (a toast or the status line).</summary>
-        public static Action<string> Refused;
-        /// <summary>The blob for the machine whose pattern editor asks (its clips, as Classic and older builds read them), or null: the editor writes its own.</summary>
-        public static Func<IMachine, byte[]> Provider { get; set; }
-
-        /// <summary>True while a native song (.nbl) is written: its lanes are in the file, so the editor's data holds no events.</summary>
-        public static volatile bool Native;
-
-        /// <summary>Whether the engine plays every lane, and the clips are in the store: the editor does not play, and views the store.</summary>
-        public static volatile bool Direct;
     }
 }

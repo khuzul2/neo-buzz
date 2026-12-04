@@ -45,7 +45,7 @@ namespace ReBuzz.Studio.Views.Machines
 
         /// <summary>
         /// The installed machines by kind, as the machine list's Generator / Effect / Control
-        /// filters show them, sorted by name. Not Master, nor pattern editors.
+        /// filters show them, sorted by name. Not Master, nor clip editors.
         /// </summary>
         public static IReadOnlyList<(string Kind, IReadOnlyList<GearItem> Items)> GearByKind(ReBuzzCore core)
         {
@@ -63,9 +63,9 @@ namespace ReBuzz.Studio.Views.Machines
         }
 
         /// <summary>
-        /// A new machine at a song position (MachineView.CreateInstrument): a pattern if it has
+        /// A new machine at a song position (MachineView.CreateInstrument): a clip if it has
         /// parameters; a generator gets a sequence track, is wired to Master while the song has no
-        /// effects, and plays its pattern at the start of an empty song. One undo step.
+        /// effects, and plays its clip at the start of an empty song. One undo step.
         /// </summary>
         public static IMachine Create(ReBuzzCore core, IInstrument instrument, float x, float y)
         {
@@ -80,7 +80,7 @@ namespace ReBuzz.Studio.Views.Machines
                 if (machine == null) return null;
 
                 if (machine.AllNonInputParameters().Any())
-                    machine.CreatePattern("00", Global.GeneralSettings.PatternLength > 0 ? Global.GeneralSettings.PatternLength : 16);
+                    machine.CreateClip("00", Global.GeneralSettings.ClipLength > 0 ? Global.GeneralSettings.ClipLength : 16);
 
                 if (machine.DLL.Info.Type == MachineType.Generator)
                 {
@@ -89,8 +89,8 @@ namespace ReBuzz.Studio.Views.Machines
                         song.ConnectMachines(machine, master, new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
 
                     song.AddSequence(machine, song.Sequences.Count);
-                    if (songWasEmpty && machine.Patterns.Count > 0)
-                        song.Sequences.First(s => s.Machine == machine).SetEvent(0, new SequenceEvent(SequenceEventType.PlayPattern, machine.Patterns[0]));
+                    if (songWasEmpty && machine.Clips.Count > 0)
+                        song.Sequences.First(s => s.Machine == machine).SetEvent(0, new SequenceEvent(SequenceEventType.PlayClip, machine.Clips[0]));
                 }
                 return machine;
             }
@@ -103,12 +103,23 @@ namespace ReBuzz.Studio.Views.Machines
             if (mm.Count > 0) core.SongCore.MoveMachines(mm);
         }
 
-        /// <summary>A new wire, at 0 dB and centred (MachineControl's connect drag); false if Buzz's rules say no.</summary>
-        public static bool Connect(ReBuzzCore core, IMachine src, IMachine dst)
+        /// <summary>
+        /// A new wire, at 0 dB and centred (MachineControl's connect drag); false if Buzz's rules say no. <paramref name="output"/> is the
+        /// source's output it leaves from, 0-based (docs/specs/multi-output.md): 0, the main one, for a plain connect from the menu or a drop.
+        /// </summary>
+        public static bool Connect(ReBuzzCore core, IMachine src, IMachine dst, int output = 0)
         {
             if (src == null || dst == null || !core.SongCore.CanConnectMachines(src, dst)) return false;
-            core.SongCore.ConnectMachines(src, dst, new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
+            if (output < 0 || output >= Math.Max(1, src.OutputChannelCount)) output = 0;
+            core.SongCore.ConnectMachines(src, dst, new[] { output }, new[] { 0 }, 0x4000, 0x4000);
             return true;
+        }
+
+        /// <summary>The wire to another output of its source (the Inspector's From output picker), one undo step.</summary>
+        public static void SetWireOutput(ReBuzzCore core, IMachineConnection wire, int output)
+        {
+            if (wire == null || output < 0 || output >= Math.Max(1, wire.Source.OutputChannelCount)) return;
+            AgentActions.SetConnectionOutput(core, wire, output);
         }
 
         /// <summary>Why Buzz's rules refuse a wire from src to dst, in plain words, or null if they allow it (P3d: shown when a drag is refused).</summary>
@@ -118,10 +129,10 @@ namespace ReBuzz.Studio.Views.Machines
             if (src == dst) return "A machine can't connect to itself";
             if (src.DLL.Info.Type == MachineType.Master) return "The Master has no output";
             if (src.IsControlMachine || dst.IsControlMachine) return "Control machines work through parameters, not audio wires";
-            if (dst.DLL.Info.Type == MachineType.Generator) return dst.Name + " is an instrument: it has no input";
+            if (!SongCore.TakesAudio(dst)) return dst.Name + " is an instrument: it has no input";
             if (src.Outputs.Any(o => o.Destination == dst)) return "Already connected";
             if (dst.Outputs.Any(o => o.Destination == src)) return dst.Name + " already feeds " + src.Name + ": that would make a loop";
-            return "That would make a loop";
+            return core.NoteWires?.CheckAudio(src.Name, dst.Name) ?? "That would make a loop";
         }
 
         public static void Disconnect(ReBuzzCore core, IMachineConnection c) => core.SongCore.DisconnectMachines(c);
@@ -137,9 +148,11 @@ namespace ReBuzz.Studio.Views.Machines
                 Move(core, new[] { (machine, x, y) });
                 var src = wire.Source;
                 var dst = wire.Destination;
-                int srcChannel = wire.SourceChannel, dstChannel = wire.DestinationChannel, amp = wire.Amp;
+                // Fork (docs/specs/multi-output.md): the wire in front of the new machine keeps the output the old wire left from (all of them, if it read several).
+                var srcChannels = wire.SourceChannels.ToArray();
+                int dstChannel = wire.DestinationChannel, amp = wire.Amp;
                 core.SongCore.DisconnectMachines(wire);
-                core.SongCore.ConnectMachines(src, machine, new[] { srcChannel }, new[] { 0 }, amp, 0x4000);
+                core.SongCore.ConnectMachines(src, machine, srcChannels, new[] { 0 }, amp, 0x4000);
                 core.SongCore.ConnectMachines(machine, dst, new[] { 0 }, new[] { dstChannel }, 0x4000, 0x4000);
             }
         }
@@ -230,18 +243,11 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>A double click: the machine's own GUI (its parameter window when it has none here).</summary>
         public static void OpenGui(ReBuzzCore core, IMachine machine) => core.UiHost?.OpenGui(machine, null);
 
-        /// <summary>
-        /// U5 (mcp-server.md §12.5): the machine onto its Neo successor, as machine_replace does it (settings in units, patterns,
-        /// arrangement, Session View), one undo step; the comparison of before and after in a message. Returns that text, or null.
-        /// </summary>
-        public static string ReplaceWithSuccessor(ReBuzzCore core, MachineCore machine, string gear) =>
-            MachineReplace.FromMenu(core, machine, gear);
-
         /// <summary>Duplicate (⌘D): each machine cloned with its settings, one undo step (ReBuzz.Core.MachineEditing, as the agent's machine_clone).</summary>
         public static List<IMachine> Duplicate(ReBuzzCore core, IReadOnlyList<IMachine> machines) => MachineEditing.Duplicate(core, machines);
 
-        /// <summary>Clone with patterns (BuzzGUI.MachineView's CloneSelectedMachines(true)): see <see cref="MachineEditing.CloneWithPatterns"/>.</summary>
-        public static List<IMachine> CloneWithPatterns(ReBuzzCore core, IReadOnlyList<IMachine> machines) => MachineEditing.CloneWithPatterns(core, machines);
+        /// <summary>Clone with clips (BuzzGUI.MachineView's CloneSelectedMachines(true)): see <see cref="MachineEditing.CloneWithClips"/>.</summary>
+        public static List<IMachine> CloneWithClips(ReBuzzCore core, IReadOnlyList<IMachine> machines) => MachineEditing.CloneWithClips(core, machines);
 
         // ---- machine groups (BuzzGUI.MachineView's Group menu): the steps are ReBuzz.Core.MachineEditing's, which the agent's machine_group also calls.
 

@@ -16,7 +16,7 @@ namespace NeoBuzz.Spectral
     internal sealed class NeoSpectralEditor : NeoEditor
     {
         // Teal: the mask, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0x4F, 0xB3, 0xC9);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.EqFilter, NeoColor.FromRgb(0x4F, 0xB3, 0xC9));
 
         protected override string Title => "Neo Spectral";
         protected override NeoColor Accent => AccentColor;
@@ -64,7 +64,8 @@ namespace NeoBuzz.Spectral
             });
 
             var output = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Output, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
+                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
+                new ParamKnob(ctx, P.Output, diameter: 40),
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),
                 match);

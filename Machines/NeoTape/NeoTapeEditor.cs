@@ -16,7 +16,7 @@ namespace NeoBuzz.Tape
     internal sealed class NeoTapeEditor : NeoEditor
     {
         // Warm brown: oxide, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xC8, 0x8A, 0x5A);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Distortion, NeoColor.FromRgb(0xC8, 0x8A, 0x5A));
 
         protected override string Title => "Neo Tape";
         protected override NeoColor Accent => AccentColor;
@@ -68,7 +68,7 @@ namespace NeoBuzz.Tape
 
             var output = Layout.Column(
                 new ParamChoice(ctx, P.Quality, "Quality", 40),
-                new ParamKnob(ctx, P.Mix, diameter: 40),
+                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
                 new ParamKnob(ctx, P.Output, diameter: 40),
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),

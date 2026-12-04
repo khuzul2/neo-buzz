@@ -12,9 +12,10 @@
     <Compile Include="$(MSBuildThisFileDirectory)Actions\EventRef.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actions\MachineAction.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actions\MachineActions\AddSequenceAction.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Actions\MachineActions\CreatePatternAction.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Actions\MachineActions\CreateClipAction.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actions\MachineActions\SetTrackCountAction.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Actions\PatternNames.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Actions\PatternActions\NoteColumnsAction.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Actions\ClipNames.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actions\Restorations.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actions\SequenceAction.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Actions\SequenceActions\ClearAction.cs" />
@@ -55,6 +56,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Presets\Ascii85.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Presets\Preset.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Presets\PresetDictionary.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Presets\PresetStore.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Presets\SerializableDictionary.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)PropertyChangedRaiser.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)IRegistryStore.cs" />
@@ -83,10 +85,12 @@
     <Compile Include="$(MSBuildThisFileDirectory)TemporaryWave.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TrackerNotes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NoteLanes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NoteColumns.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ClipLanes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ClipLaneHost.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ClipEditorHost.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ClipBlob.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ClipMigration.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)ClipExport.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)VUMeter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)WaveCommandHelpers.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)libsndfile\SoundFile.cs" />

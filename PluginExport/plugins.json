@@ -17,7 +17,7 @@
    "settle": 0.0,
    "tolerance": 0.003
   },
-  "paramCount": 484,
+  "paramCount": 490,
   "params": [
    "Voice mode|0|2|0|enum",
    "Polyphony|1|32|8|int",
@@ -103,7 +103,7 @@
    ],
    "settle": 0.5
   },
-  "paramCount": 16,
+  "paramCount": 17,
   "params": [
    "Mode|0|3|0|enum",
    "Threshold|0|1000|700|lin",
@@ -120,7 +120,8 @@
    "Auto makeup|0|1|0|switch",
    "Character|0|1000|0|pct",
    "Mix|0|1000|1000|pct",
-   "Output|0|1000|500|db"
+   "Output|0|1000|500|db",
+   "Amount|0|2000|1000|lin"
   ],
   "latencyDependsOnParams": false
  },
@@ -146,11 +147,11 @@
    ],
    "settle": 0.5
   },
-  "paramCount": 17,
+  "paramCount": 18,
   "params": [
    "Mode|0|2|0|enum",
-   "Sync|0|8|4|enum",
-   "Feel|0|2|1|enum",
+   "Sync|0|10|4|enum",
+   "Feel|0|3|1|enum",
    "Time|0|10000|6959|time",
    "Offset|0|1500|500|lin",
    "Feedback|0|1980|1340|lin",
@@ -164,7 +165,8 @@
    "Duck release|0|1000|548|time",
    "Width|0|200|100|lin",
    "Mix|0|1000|300|pct",
-   "Output|0|240|120|db"
+   "Output|0|240|120|db",
+   "Amount|0|2000|1000|lin"
   ],
   "latencyDependsOnParams": false
  },
@@ -277,7 +279,7 @@
    ],
    "settle": 0.5
   },
-  "paramCount": 195,
+  "paramCount": 197,
   "params": [
    "B1 on|0|1|0|switch",
    "B1 type|0|5|3|enum",
@@ -373,9 +375,9 @@
    ],
    "settle": 0.5
   },
-  "paramCount": 18,
+  "paramCount": 23,
   "params": [
-   "Type|0|6|0|enum",
+   "Type|0|7|0|enum",
    "Slope|0|1|0|enum",
    "Cutoff|0|10000|6667|freq",
    "Resonance|0|1000|66|exp",
@@ -385,14 +387,19 @@
    "Env attack|0|1000|459|time",
    "Env release|0|1000|588|time",
    "LFO rate|0|1000|489|freq",
-   "LFO sync|0|18|0|enum",
+   "LFO sync|0|19|0|enum",
    "LFO shape|0|6|0|enum",
    "LFO depth|0|400|0|lin",
    "LFO spread|0|180|0|lin",
    "LFO retrig|0|2|1|enum",
    "LFO phase|0|360|0|lin",
    "Mix|0|1000|1000|pct",
-   "Output|0|480|240|db"
+   "Output|0|480|240|db",
+   "Amount|0|2000|1000|lin",
+   "Vowel|0|1000|0|pct",
+   "Voice|0|2|0|enum",
+   "Vowel mod|0|1000|1000|pct",
+   "LFO feel|0|3|0|enum"
   ],
   "latencyDependsOnParams": false
  },
@@ -414,7 +421,7 @@
    "settle": 0.0,
    "tolerance": 0.003
   },
-  "paramCount": 172,
+  "paramCount": 174,
   "params": [
    "Algorithm|0|31|0|int",
    "Feedback|0|7|0|int",
@@ -957,7 +964,7 @@
    "tolerance": 0.003,
    "automationTolerance": 0.005
   },
-  "paramCount": 91,
+  "paramCount": 104,
   "params": [
    "Voice mode|0|2|0|enum",
    "Polyphony|1|16|8|int",
@@ -992,7 +999,7 @@
    "Ring 1\u00d72|0|1000|0|pct",
    "Noise|0|1000|0|pct",
    "Noise colour|0|1000|0|pct",
-   "F1 type|0|5|0|enum",
+   "F1 type|0|6|0|enum",
    "F1 cutoff|0|1000|700|freq",
    "F1 reso|0|1000|150|pct",
    "F1 drive|0|1000|0|lin",
@@ -1018,7 +1025,7 @@
    "Mod release|0|1000|500|time",
    "LFO1 shape|0|6|0|enum",
    "LFO1 rate|0|1000|500|freq",
-   "LFO1 sync|0|11|0|enum",
+   "LFO1 sync|0|13|0|enum",
    "LFO1 retrig|0|1|1|switch",
    "LFO1 fade|0|1000|0|pow",
    "LFO2 shape|0|6|1|enum",
@@ -1048,7 +1055,7 @@
     "automation"
    ]
   },
-  "paramCount": 17,
+  "paramCount": 20,
   "params": [
    "Mode|0|3|0|enum",
    "Pre-delay|0|1000|80|lin",
@@ -1066,7 +1073,10 @@
    "Width|0|1000|667|lin",
    "Low cut|0|1000|389|freq",
    "High cut|0|1000|804|freq",
-   "Mix|0|1000|300|pct"
+   "Mix|0|1000|300|pct",
+   "Amount|0|2000|1000|lin",
+   "Pre-delay sync|0|10|0|enum",
+   "Pre-delay feel|0|3|0|enum"
   ],
   "latencyDependsOnParams": false
  }

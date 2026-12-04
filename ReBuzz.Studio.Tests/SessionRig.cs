@@ -1,6 +1,6 @@
 // Fork (docs/specs/studio-mvp.md S5): a song for the Session View's tests on the shared engine:
 // Neo machines as tracks, the view in a window, simulated input, and the engine's ticks driven
-// as ReBuzzTests drives them (a WorkManager filling buffers; no audio device runs here).
+// as the engine drives them (a WorkManager filling buffers; no audio device runs here).
 
 using Avalonia;
 using Avalonia.Controls;
@@ -21,7 +21,7 @@ namespace ReBuzz.Studio.Tests
     internal sealed class SessionRig : IDisposable
     {
         public const int Bar = 16;
-        public const int TB = PatternEvent.TimeBase;
+        public const int TB = ClipEvent.TimeBase;
 
         readonly WorkManager work;
         readonly float[] buffer = new float[512];
@@ -41,7 +41,7 @@ namespace ReBuzz.Studio.Tests
             Core = Studio.Host.Core;
             // Launches are timed to what is heard: the rendered position plus the wall-clock time
             // since that render. Rendering here isn't in real time, so time stands still between
-            // renders (as ReBuzzTests' FreezeClock), and quantization lands where the ticks say.
+            // renders (as FreezeClock), and quantization lands where the ticks say.
             SessionCore.Timestamp = () => 1_000_000;
             NewSong();
             masterVolume = Core.MasterVolume;
@@ -81,10 +81,10 @@ namespace ReBuzz.Studio.Tests
 
         public MachineCore Machine(string name) => Core.SongCore.MachinesList.First(m => m.Name == name);
 
-        public PatternCore Pattern(MachineCore machine, string name, int length, params (int Time, int Note)[] notes)
+        public ClipCore Clip(MachineCore machine, string name, int length, params (int Time, int Note)[] notes)
         {
-            machine.CreatePattern(name, length);
-            var p = machine.PatternsList.Single(x => x.Name == name);
+            machine.CreateClip(name, length);
+            var p = machine.ClipsList.Single(x => x.Name == name);
             if (notes.Length > 0)
                 Layout.EditNotes(p, null, notes.Select(n => new ClipNote(n.Time * TB, TB, n.Note, 100)).ToArray());
             return p;

@@ -19,11 +19,23 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>The theme's machine box (MachineControl.xaml, Border).</summary>
         public const double BoxWidth = 100, BoxHeight = 50;
 
+        /// <summary>
+        /// Fork (UX22, A-016, A-077): the least size the view is laid out at, in canvas pixels. A song's positions are fractions of the view, and
+        /// where a new machine is put at least 0.18 across and 0.16 down from another (BuzzGUI.Common.MachinePlacement), so a view narrower than
+        /// this laid out at its own size would put boxes on each other (EQ, Limiter and Master touched in a 1024 pt window). A smaller view lays
+        /// the canvas out at this size and zooms out to show it (MachineCanvas.FitToView).
+        /// </summary>
+        public const double MinViewWidth = 1200, MinViewHeight = 700;
+
         public CanvasMap(double width, double height)
         {
             Width = width;
             Height = height;
         }
+
+        /// <summary>The map of a view of this size: the canvas is twice the view, the view at least <see cref="MinViewWidth"/> by <see cref="MinViewHeight"/>.</summary>
+        public static CanvasMap ForView(Size view) =>
+            new CanvasMap(CanvasSize * Math.Max(view.Width, MinViewWidth), CanvasSize * Math.Max(view.Height, MinViewHeight));
 
         public double Width { get; }
         public double Height { get; }
@@ -36,9 +48,13 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>The pixel of a song position (a box's centre).</summary>
         public Point PointAt(double x, double y) => new Point(Cx + x * Sx, Cy + y * Sy);
 
-        /// <summary>A machine's box, as MachineCanvas.GetRect places it (rounded to whole pixels).</summary>
+        /// <summary>
+        /// A machine's box, as MachineCanvas.GetRect places it (rounded to whole pixels). Fork (UX22, A-016): never past the canvas's edge, so
+        /// a box at the far end of the song's area is whole and the scroll extent holds it.
+        /// </summary>
         public Rect BoxAt(double x, double y) =>
-            new Rect(Math.Round(Cx + x * Sx - BoxWidth / 2), Math.Round(Cy + y * Sy - BoxHeight / 2), BoxWidth, BoxHeight);
+            new Rect(Math.Clamp(Math.Round(Cx + x * Sx - BoxWidth / 2), 0, Math.Max(0, Width - BoxWidth)),
+                Math.Clamp(Math.Round(Cy + y * Sy - BoxHeight / 2), 0, Math.Max(0, Height - BoxHeight)), BoxWidth, BoxHeight);
 
         /// <summary>The song position of a pixel (MachineCanvas.GetPositionAtPoint).</summary>
         public Point PositionAt(Point p) => new Point((p.X - Cx) / Sx, (p.Y - Cy) / Sy);
@@ -84,7 +100,11 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>The rounded-corner radius the wire ends are clipped by: the border's 0 + half a plug (14) + 1.</summary>
         const double ClipRadius = 8;
 
-        public static WireShape Wire(Rect src, Rect dst)
+        /// <param name="from">
+        /// Fork (docs/specs/multi-output.md): a wire from one of several outputs starts at that output's port on the right edge, not where the
+        /// line between the boxes' centres leaves the box.
+        /// </param>
+        public static WireShape Wire(Rect src, Rect dst, Point? from = null)
         {
             if (src.Intersects(dst)) return default;
             Point sp = src.Center, dp = dst.Center;
@@ -96,6 +116,11 @@ namespace ReBuzz.Studio.Views.Machines
             Clipper.ClipLineByTwoRoundedRects(ref b1, ref b2, dst, src, ClipRadius);
             sp = a1;
             dp = b1;
+            if (from is { } port)
+            {
+                sp = port;
+                dp = Clipper.ClipLineByRoundedRect(dst.Center, port, dst, ClipRadius);
+            }
 
             var mid = new Point(0.5 * (sp.X + dp.X), 0.5 * (sp.Y + dp.Y));
             // The triangle is turned by the angle from (-1, 0) to the wire's normal.
@@ -153,6 +178,13 @@ namespace ReBuzz.Studio.Views.Machines
         public static Point InPort(Rect box) => new Point(box.X, box.Center.Y);
 
         public static Point OutPort(Rect box) => new Point(box.Right, box.Center.Y);
+
+        /// <summary>
+        /// Fork (docs/specs/multi-output.md): output <paramref name="index"/> of <paramref name="count"/> on the right edge: one output sits
+        /// in the middle, as it always did, and several are spread evenly down the edge (the second of three in the middle).
+        /// </summary>
+        public static Point OutPort(Rect box, int index, int count) =>
+            count <= 1 ? OutPort(box) : new Point(box.Right, box.Y + box.Height * (index + 1) / (count + 1));
 
         public static bool Near(Point centre, Point p, double radius = PortHit) =>
             (p.X - centre.X) * (p.X - centre.X) + (p.Y - centre.Y) * (p.Y - centre.Y) <= radius * radius;

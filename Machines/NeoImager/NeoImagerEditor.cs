@@ -15,7 +15,7 @@ namespace NeoBuzz.Imager
     internal sealed class NeoImagerEditor : NeoEditor
     {
         // Violet: the side, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xB0, 0x7C, 0xF0);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Utility, NeoColor.FromRgb(0xB0, 0x7C, 0xF0));
 
         protected override string Title => "Neo Imager";
         protected override NeoColor Accent => AccentColor;
@@ -63,6 +63,7 @@ namespace NeoBuzz.Imager
             });
 
             var output = Layout.Column(
+                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
                 new ParamKnob(ctx, P.Output, diameter: 40),
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),

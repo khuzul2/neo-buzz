@@ -22,7 +22,7 @@ namespace ReBuzz.Core.Session
     internal sealed class SliceSource
     {
         public string Name { get; init; } = "";
-        public IPattern Clip { get; init; }
+        public IClip Clip { get; init; }
         public AudioAsset Asset { get; init; }
         /// <summary>The audio as the clip plays it: backwards when the clip is reversed.</summary>
         public AudioSource Audio { get; init; }
@@ -32,7 +32,7 @@ namespace ReBuzz.Core.Session
         public double StartBeat { get; init; }
         public double EndBeat { get; init; }
         public double BeatsPerBar { get; init; } = 4;
-        /// <summary>Note time units in a beat (ticks per beat times the clip notes' time base): the grid the slices' notes sit on.</summary>
+        /// <summary>Note time units in a beat, to put each cut on the note grid; 0 (what the song uses since FU2b) leaves each cut on its own sample and gives its note a fine start on that sample.</summary>
         public double UnitsPerBeat { get; init; }
         /// <summary>What the region is, in words: "the clip's loop", "the whole clip".</summary>
         public string Region { get; init; } = "";
@@ -97,7 +97,7 @@ namespace ReBuzz.Core.Session
     internal sealed class SliceOutcome
     {
         public IMachine Machine { get; init; }
-        public IPattern Pattern { get; init; }
+        public IClip Clip { get; init; }
         public string Instrument { get; init; } = "Neo Sampler";
         public List<SliceWave> Slices { get; } = new();
         public int Scene { get; init; } = -1;
@@ -116,7 +116,7 @@ namespace ReBuzz.Core.Session
         public const int SliceKeyBase = 36;
 
         /// <summary>The source of a slice: an audio clip of the song; null and a reason when it isn't one.</summary>
-        internal SliceSource SliceSourceOfClip(IPattern clip, out string error)
+        internal SliceSource SliceSourceOfClip(IClip clip, out string error)
         {
             var stem = StemSourceOfClip(clip, out error);
             if (stem == null) return null;
@@ -150,7 +150,7 @@ namespace ReBuzz.Core.Session
             return new SliceSource
             {
                 Name = clip.Name, Clip = clip, Asset = stem.Asset, Audio = play, Map = map, Settings = audio.Clone(),
-                StartBeat = start / (double)tpb, EndBeat = end / (double)tpb, BeatsPerBar = Math.Max(1, Session?.BeatsPerBar ?? 4), UnitsPerBeat = tpb * (double)ClipNotes.TimeBase,
+                StartBeat = start / (double)tpb, EndBeat = end / (double)tpb, BeatsPerBar = Math.Max(1, Session?.BeatsPerBar ?? 4), UnitsPerBeat = 0,
                 Region = region, Onsets = onsets,
             };
         }
@@ -262,16 +262,16 @@ namespace ReBuzz.Core.Session
             }
             error = SliceBlocker(plan.Slices.Count);
             if (error != null) return null;
-            var clip = source.Clip;
-            var audio = AudioOf(clip);
+            var sourceClip = source.Clip;
+            var audio = AudioOf(sourceClip);
             if (audio == null)
             {
-                error = $"\"{clip.Name}\" isn't an audio clip any more.";
+                error = $"\"{sourceClip.Name}\" isn't an audio clip any more.";
                 return null;
             }
 
             int tpb = Math.Max(1, buzz.TPB);
-            int clipTime = clip.Length * ClipNotes.TimeBase;
+            int clipTime = sourceClip.Length * ClipNotes.TimeBase;
             var slots = FreeWaveSlots(plan.Slices.Count);
             var cuts = plan.Slices.Select(s => CutSlice(source, s)).ToList();
             string baseName = source.Name.Length > 24 ? source.Name[..24] : source.Name;
@@ -284,14 +284,15 @@ namespace ReBuzz.Core.Session
             for (int i = 0; i < plan.Slices.Count; i++)
             {
                 var s = plan.Slices[i];
-                int time = (int)Math.Round(s.Beat * tpb * ClipNotes.TimeBase);
+                // FU2b: the note starts at its slice's exact sample: its time unit (1/240 tick) and the fraction of it (1/256), not the nearest unit.
+                var (time, fine) = NoteBits.Split(s.Beat * tpb * ClipNotes.TimeBase);
                 int length = (int)Math.Round(s.Beats * tpb * ClipNotes.TimeBase);
                 int key = SliceKeyBase + i;
                 waves.Add(new SliceWave { Slot = slots[i] + 1, Name = names[i], Start = s.Start, Length = s.Length, Key = key, Beat = s.Beat, Beats = s.Beats });
                 if (time < 0 || time >= clipTime) continue;
-                notes.Add(new ClipNote(time, Math.Max(ClipNotes.MinDuration, Math.Min(length, clipTime - time)), key, 100));
+                notes.Add(new ClipNote(time, Math.Max(ClipNotes.MinDuration, Math.Min(length, clipTime - time)), key, 100, Fine: fine));
             }
-            SourcePlace(clip, out int sourceScene, out var sourceEvents, out var sourceSettings);
+            SourcePlace(sourceClip, out int sourceScene, out var sourceEvents, out var sourceSettings);
 
             UndoStack.BeginActionGroup();
             try
@@ -306,8 +307,8 @@ namespace ReBuzz.Core.Session
                 if (track < 0) throw new InvalidOperationException("Couldn't make the MIDI track.");
                 SetSamplerZones(machine, slots, audio);
                 var added = notes.Select(ToEvent).ToArray();
-                var (pattern, ticks) = PutMidiClip(clip, machine, track, name, added, sourceScene, sourceEvents, sourceSettings);
-                var outcome = new SliceOutcome { Machine = machine, Pattern = pattern, Scene = sourceScene, By = plan.By, Found = plan.Found, Capped = plan.Capped };
+                var (clip, ticks) = PutMidiClip(sourceClip, machine, track, name, added, sourceScene, sourceEvents, sourceSettings);
+                var outcome = new SliceOutcome { Machine = machine, Clip = clip, Scene = sourceScene, By = plan.By, Found = plan.Found, Capped = plan.Capped };
                 outcome.Slices.AddRange(waves);
                 outcome.Ticks.AddRange(ticks);
                 UndoStack.EndActionGroup();

@@ -19,7 +19,6 @@
 | Engine: song model, audio graph, Session engine, file formats, managed machine host | Mostly portable C#. WPF leaks into files holding 20k of its 45k LOC, mostly through `MessageBox`, dispatcher, colours and `UserControl` | weeks |
 | Neo DSP, Session scheduler, clip engine | Already compiled and tested on Linux CI (≈12k LOC) | none |
 | UI | WPF everywhere: 110k LOC of C# in files that use WPF/WinForms, plus 185 XAML files (46k lines, 72 of them themes loaded at runtime) | months |
-| Legacy native machines | 54 Windows DLLs (34 of them x86-only) in an out-of-process MFC host | can't run natively: rebuild, bridge or drop |
 | Audio and MIDI I/O | ASIO/WASAPI (NAudio), WinMM, Windows MIDI Services | weeks; audio already sits behind `IAudioDriver` |
 
 **Recommendation: engine first, then Avalonia.**
@@ -27,7 +26,6 @@
 1. Split out a UI-free `ReBuzz.Engine` assembly as part of MCP A0. The headless `--agent` mode needs exactly this split.
 2. Bring the engine to macOS headless (CoreAudio through PortAudio, CoreMIDI through DryWetMIDI). MCP agents then work on a Mac before any UI is ported.
 3. Port the UI to Avalonia 12 (MIT), Mac first. Windows keeps WPF until the Avalonia UI reaches parity, then switches.
-4. Legacy native machines don't run on Mac. Recompile the 17 with public sources natively. Use Neo successors (mcp-server §12.5) for the rest. Build exact "compat clones" only for the few that a song census shows matter.
 
 **Effort** is in person-weeks (pw) of focused work with coding agents doing most of the typing. By hand, multiply by 1.7–2.
 
@@ -37,8 +35,6 @@
 | + Studio UI MVP on Mac (P3) | +10–15 |
 | + Parity, Windows on Avalonia, ad-hoc signed Mac release (P4–P5) | +12–19 |
 | **Total** | **32–50** |
-| Optional: rebuild the open-source classics natively (R1) | 5–8 |
-| Optional: compat clones of closed classics (R2) | 1–3 each |
 | Optional: VST3/CLAP plugin host (P6) | 6–10 |
 
 **The fast alternative is Avalonia XPF**, a commercial layer that runs WPF apps on macOS. It costs about 12–19 pw plus €19,500, and upstream merges stay free. Pick it only if you want full parity on Mac in months rather than a year, and accept a closed, paid dependency.
@@ -48,10 +44,9 @@
 | # | Decision | Options | Decided |
 |---|---|---|---|
 | D1 | UI stack | **A** Avalonia: open source, rewrite the views · **B** Avalonia XPF: €19.5k, keep WPF · **C** headless engine + web UI · **D** no port; run Windows in a VM on the Mac | **A** |
-| D2 | Legacy native machines on Mac | **A** not on Mac: recompile the open-source ones, use successors, clone the few the census picks · **B** Wine/CrossOver bridge · **C** not on Mac and no rebuilds (songs show placeholders) | **A** |
 | D3 | Timing relative to MCP | **A** before MCP · **B** after MCP: engine split inside A0, Mac headless after A2, UI after A5 · **C** full port in parallel from A0 | **B** |
 | D4 | Upstream merges once Windows is on Avalonia | **A** merge everything (only realistic with XPF) · **B** merge engine and machines, re-port the UI features you want · **C** stop tracking upstream | **B** |
-| D5 | Plugin hosting on Mac | **A** none in the first Mac release · **B** CLAP + VST3 host machine after P4 · **C** B plus AU | **A**; refined 2026-11-03 ([`plugin-host.md`](plugin-host.md)): a CLAP + VST3 host beside Polac, spike and census now, built after P3 |
+| D5 | Plugin hosting on Mac | **A** none in the first Mac release · **B** CLAP + VST3 host machine after P4 · **C** B plus AU | **A**; refined 2026-11-03 ([`plugin-host.md`](plugin-host.md)): a CLAP + VST3 host beside the classic plugin host, spike and census now, built after P3 |
 
 ## 2. Inventory: what ties us to Windows
 
@@ -87,7 +82,7 @@ Native code outside the machines:
 | `ReBuzzEngine`, `ReBuzzEngine32` | the native machine host | 6.5k LOC, MFC |
 | `NativeMachineFramework` | wraps native machine editors for .NET | C++/CLI (`CLRSupport NetCore`) |
 | `ReBuzzPatternXP` | the PatternXP pattern editor | MFC |
-| `LinkHelper` | Ableton Link helper process | CMake; portable |
+| `LinkHelper` | Link sync helper process | CMake; portable |
 
 ### 2.2 Windows dependencies by kind
 
@@ -105,7 +100,7 @@ Native code outside the machines:
 | Threads and priority | `SetThreadAffinityMask`, `ThreadPriority.Highest`, process priority classes, winmm multimedia timer | Real-time thread policy and audio workgroup (§3.2) | 1 pw |
 | Native machine host | `ReBuzzEngine32/64.exe` (MFC). Messages go over a named memory-mapped file, synchronised by named `Global\Ping…`/`Global\Pong…` events | §4 | §4 |
 | C++/CLI and MFC editors | NativeMachineFramework, ReBuzzPatternXP | None on Mac. PatternXP data stays in songs | – |
-| VST | Polac VST/VSTi hosts: closed and native, with helpers in `Gear/vst` and `bin*/vst*.exe` | D5 | – |
+| VST | The classic plugin host's VST/VSTi hosts: closed and native, with helpers in `Gear/vst` and `bin*/vst*.exe` | D5 | – |
 | Paths | Backslash literals such as `buzzPath + "\\bin64\\…"`: 86 lines in 35 files | `Path.Combine` | small |
 | Build | `build.ps1`, vcxproj files, `cmd` Exec steps (`ForcePerformRestore`), TFM `net10.0-windows10.0.26100.0` everywhere | Multi-target; `dotnet` + CMake | 1 pw |
 
@@ -134,11 +129,6 @@ Native code outside the machines:
 |---|---|---|---|
 | Neo | 6 (Wave and FM6 in progress), more planned | Neo Drive … Neo FM6 | DSP is portable today; editors need the editor-kit backend (§8) |
 | ReBuzz built-ins (source in repo) | 11 | Audio In/Out, Session Clip Player, AudioBlock, EnvelopeBlock, ConnectionMixer, Modern Pianoroll | Ported with the UI |
-| Pedal (source in repo) | 19 | Juno106, SH-101, Drum Matrix, MComp | All 19 build `net10.0` without their WPF GUIs (studio-mvp.md S2) and load and play; they show the generic parameter window. The synths take notes in their Note column only, not MIDI. Chord, LFO and Peer Control are targeted in WPF dialogs, so off Windows only from songs |
-| Prebuilt managed | 19 | Jeskola Live, Loop Recorder, Arpeggiator, Info, TrackScript, Yitten Mongoose | All 19 reference PresentationFramework; 7 target .NET Framework 4.0. Their DSP may load; their GUIs won't, except under XPF |
-| Native, public source | 17 | FSM Infector, KickXP, PhatMan, PanzerDelay, Chorus2, WahMan/WahManPro/WahPro2; Jeskola Delay, Cross Delay, Distortion, NiNjA dElaY, Trilok, Noise; Oomek Aggressor 303, Exciter, Masterizer | Recompile (R1, §4.2) |
-| Native, closed | 29 | Jeskola Bass/2/3, Tracker, Organ, Reverb, Stereo Reverb, Raverb, EQ-3, Filter/2, Chorus, Flanger, Wave Shaper; Joachims ×7; Rout 909; FSM Philthy; BTDSys PeerChord; Bigyo, Intoxicat, KrimZon, kibibu, mixIO | Successor, clone or nothing (§4.2) |
-| Native, Polac I/O and VST | 8 | Polac VST/VSTi 1.1, Audio In/Out, MIDI In, MIDI Bus II, Out, Out II | ReBuzz's own I/O machines; VST through D5 |
 
 ### 2.5 Engine/UI separation today
 
@@ -226,7 +216,7 @@ It would arrive roughly where O2 lands, with a better plugin ecosystem. Rust has
 | MIDI in/out, virtual ports | DryWetMIDI (MIT): device API on Windows and macOS, virtual devices on macOS | One API for both OSes | CoreMIDI through `net10.0-macos`; RtMidi |
 | MIDI clock out | A thread timed with `mach_wait_until` | Replaces the kernel32 waitable timer | – |
 | Audio worker threads | Join the device's audio workgroup (`os_workgroup`) and set a time-constraint policy | `ThreadPriority.Highest` gives no real-time scheduling on macOS. Unjoined threads on Apple silicon aren't scheduled for the audio deadline, so they cause dropouts | – |
-| Ableton Link | Build `LinkHelper` with CMake on macOS | Link is cross-platform; the helper only talks over stdin/stdout | – |
+| Link sync | Build `LinkHelper` with CMake on macOS | Link is cross-platform; the helper only talks over stdin/stdout | – |
 | Windows | Keep ASIO and WASAPI | – | – |
 
 **Settings, files, processes**
@@ -254,106 +244,33 @@ It would arrive roughly where O2 lands, with a better plugin ecosystem. Rust has
 
 ## 4. Legacy machines on macOS
 
+The classic machines left the product in wave 60 (clean break, 2026-11-23): 4.1 to 4.4 are stubs, 4.5 (plugins) stays.
+
 ### 4.1 Running the Windows binaries
 
-**Drop on Mac (the default).** Songs load these machines as missing machines. ReBuzz already keeps their data and patterns, so they play again on Windows.
-
-**Wine/CrossOver bridge: not a foundation.**
-
-- **How it would work:**
-  - Run `ReBuzzEngine64.exe` in a Wine prefix with the MFC and VC runtimes.
-  - Replace the named events and named shared memory with a transport both sides can see: a shared file mapping plus a socket handshake (still to be proven).
-  - Run 32-bit machines through Wine's WoW64.
-- **The emulator underneath is changing (November 2026):**
-  - x64 code needs Rosetta 2, which stays general-purpose only through macOS 27. macOS 28 (fall 2027) keeps a subset for old games.
-  - CrossOver's native ARM64 build, based on FEX, is in preview and aimed at CrossOver 28.
-  - CrossOver 27 runs only on Apple silicon and dropped 32-bit bottles, though "almost all 32-bit applications run just fine in a 64-bit bottle".
-  - Wine 11 made WoW64 mode feature-complete.
-  - I found no maintained macOS equivalent of yabridge.
-- **Why not:**
-  - Each native machine adds a translated process hop to every audio block.
-  - GUIs float as separate Wine windows.
-  - Users must install CrossOver or Wine, or we sign and ship Wine ourselves.
-- **Cost if wanted anyway:** 4–8 pw plus a spike, and ongoing upkeep to track Wine and CrossOver.
-
-**Windows VM (O0).** Works today and is the escape hatch for old songs.
+Removed: this part was about the classic Buzz machines (the native host, the rebuild routes R1 to R4, the song census, their licences), which the clean break took out of the product in wave 60 (2026-11-23). Git history before that wave holds the old text.
 
 ### 4.2 Rebuilding: four routes
 
-This adds a Mac route to mcp-server.md §12.5 (Neo successors); it doesn't replace that table.
-
-| Route | What | Use for | Cost |
-|---|---|---|---|
-| **R1 Recompile** | Build the public-source classics as arm64 dylibs. The Buzztrax collection already builds them with gcc on Linux, with its own `windef`, `mdk` and open `dsplib`. Host them in a portable `ReBuzzEngine`: no MFC, POSIX shared memory, and the same message protocol `NativeMessage` speaks now, so only the transport changes | the 17 open natives; same code, same sound | 5–8 pw for host, transport and the first 17 |
-| **R2 Compat clone** ("Neo Classic …") | A new C# machine with the original's exact parameter layout (names, order, types, ranges, defaults, no-value codes, tracks, attributes) and saved-state format; sound matched by measurement | closed machines that old songs depend on (census) | 1 pw for a simple effect, up to 3 pw for a Jeskola Tracker–class machine |
-| **R3 Successor** | The §12.5 table: a better design with new parameters; songs migrate with `machine_replace` and a render comparison | the default on Mac for everything else | already planned |
-| **R4 Nothing** | A placeholder keeps the data | niche closed machines | 0 |
-
-| Machines | Source | Mac route |
-|---|---|---|
-| FSM Infector, KickXP, PhatMan, PanzerDelay, Chorus2, WahMan, WahManPro, WahPro2 | Buzztrax | R1 |
-| Jeskola Delay, Cross Delay, Distortion, NiNjA dElaY, Trilok, Noise Generator | Buzztrax (published by Jeskola) | R1 |
-| Oomek Aggressor 303, Exciter, Masterizer | Buzztrax | R1 |
-| Jeskola Bass 2/3, Jeskola Tracker, Rout 909 | closed | R2 if the census shows real use (classic songs live on their exact sound); otherwise R3 (Neo Poly, Neo Sampler, Neo Drums) |
-| Jeskola Reverb, Stereo Reverb, Raverb, EQ-3, Filter/2, Chorus, Flanger, Wave Shaper, Organ | closed | R3 (Neo Verb, EQ, Filter, Ensemble, Drive, Wave); R2 only for top census hits |
-| Joachims ×7, FSM Philthy, BTDSys PeerChord, Bigyo Wood One, Intoxicat ACloud15, KrimZon AY-3-8910, kibibu Green Milk, mixIO | closed | R3 where §12.5 lists a successor, otherwise R4 |
-| Polac ×8 | closed | ReBuzz's own Audio In/Out and MIDI machines; VST through D5 |
-
-**R1 after U7** (mcp-server.md §12.14, measured on Windows 2026-11-05; no Linux or macOS native was built). What building the 17 on Windows says about R1:
-
-- **The sources are ready.** They build with today's MSVC after one header change (`DSPChips.h`'s `copysign` macro rewrote `<cmath>`), and all 17 pass gcc on Linux with Buzztrax's own `windef`, `mdk` and open `dsplib` (a syntax check here; Buzztrax's autotools build does the rest). How each builds (sources, defines, libraries) is data now, the `natives` list in `ExternalMachines/machines.json`, which a CMake build for dylibs can read as `tools/build-natives.ps1` does.
-- **Same code, same sound holds where the arithmetic is the same, and only there.** Upstream's x64 FSM and Oomek binaries turned out to be Buzztrax's sources, and today's compiler reproduces them bit for bit (x86 SSE2 builds too). An x87 build of the same code, whose only change is wider intermediates, already differs by −55 dBFS on FSM Chorus2, −68 on PhatMan and −80 on Infector and Aggressor 303: modulation and feedback spread a last-bit difference. On arm64, clang fuses `a*b + c` into FMAs by default (`-ffp-contract=on`), and libm's `sin`, `pow` and `exp` aren't the Windows C runtime's: R1 builds need `-ffp-contract=off`, and even then the modulated machines will likely miss §4.3's −100 dBFS and need the clones' tolerances (level ±0.5 dB, third octaves ±1 dB) for those. The static, unmodulated ones (Distortion, Exciter, Masterizer, the delays without modulation) should land close.
-- **dsplib.** The Windows builds call ReBuzz's own `dsplib.dll`, as upstream's do; R1 links Buzztrax's open `dsplib` instead, whose Butterworth filters (NiNjA dElaY) and mixing routines (the MDK) are reimplementations: one more source of difference, to measure.
-- **Fewer than 17.** The Jeskola folder states no licence, so its six can be built but not redistributed, and Buzztrax's Cross Delay is a rewrite that sounds nothing like the original. The Windows package ships three of them rebuilt as x64 (Distortion, Trilok, Noise Generator, bit-identical to the 32-bit originals) by the user's decision of 2026-11-06, for private use, under an exception that must be cleared before any public release (mcp-server.md §12.14), and keeps upstream's binaries of the other three. R1 as planned covers the 11 FSM and Oomek machines; the Jeskola six need Jeskola's permission (five of them would match: their Windows x64 rebuilds are identical to the 32-bit originals or within −119 dBFS).
-- **Uninitialised state** varies with the allocator: the FSM wahs started their filter glide from heap garbage (fixed in source, §12.14); a different platform would have shown different garbage.
-- **The acceptance test exists.** `tools/native-compare.py` plays each build of a machine side by side through the agent server and compares; on a Mac it would compare against renders of upstream's Windows binary, as the null test does for the Neo machines.
-
-**R1 done** (branch `natives/r1-mac`, 2026-11-15). The portable host and the machines, as built:
-
-- **Host.** `ReBuzzEngine/portable/` (CMake) builds `rebuzz-native-host` from the same `ReBuzzEngine/rebe` sources the Windows host uses (`#ifdef _WIN32` guards, the Windows build unchanged), with small shims for the Win32/MFC types. It stays out of process, as the spec decided: the app starts it per session and speaks the four-channel protocol of `NativeMessage` over a per-session temp folder, where each named event is a FIFO (one byte per Set; `NativeEvent`, `ChannelListener`) and each named shared-memory block is an mmap'd file (`NativeMachineHost`). `MachineDLLScanner` takes `.dylib` and `.so` off Windows. `REBUZZ_NATIVE_MACHINES=off` turns it off (the machines are placeholders again).
-- **Machines.** `tools/build-natives-posix.py` builds the 17 from `machines.json` with the system compiler (clang on macOS, `-ffp-contract=off`, no fast-math), linking Buzztrax's open `dsplib` and `mdk` statically, and writes `Licenses/NOTICE.txt` ("NOT FOR PUBLIC RELEASE AS IS" for the Jeskola rebuilds). It ships what the Windows package ships (the `ship` rule of `machines.json`): 16; Jeskola Cross Delay (a rewrite that sounds nothing like the original) is built but left in `NotShipped`. `AppGear.targets` copies them, the host and the notice into rebuzz-headless's output and the Mac app bundle (`tools/mac-bundle.sh` checks them).
-- **Tests.** `tools/native-cross.py`: each shipped machine loads and renders every `native-compare.py` case (finite, no divergence, audible), and the classic demo songs of `ExternalMachines/source` open with their machines (not placeholders) and play. With the Windows renders (`native-compare.py --save-renders`, uploaded by the package job as `native-references`; the `natives-linux` and `natives-macos` jobs of fork-package.yml, full builds only) every case must be bit-identical or within -100 dBFS, else level within 0.5 dB and third-octave bands within 1 dB. Fork CI and Fork Mac run the load/render/songs part.
-- **Limits.** No wavetable in the host (the 17 use none; `ReadWavetable` is empty off Windows), no GUI (`UIGetResources` says none). Machines older than v15's interface only. Not rebuilt (closed): Jeskola Bass, Tracker, Reverb..., whose songs still open with placeholders. The machine profile file keeps one entry per gear (Windows); Linux and macOS profiles of the 17 are the CI artifacts, not merged.
-
-**Run a song census before any R2.** A small tool counts machine use across a corpus of songs: yours, plus public .bmx archives. Weight each machine by how much it is used, then clone only the top 3–5.
-
-The A2 profiler (mcp-server §12.2) already measures what a clone has to match: parameter text across each range, frequency and impulse responses, pitch convention, latency. Run it on Windows against the original, and make the clone's tests assert the same numbers.
+Removed: this part was about the classic Buzz machines (the native host, the rebuild routes R1 to R4, the song census, their licences), which the clean break took out of the product in wave 60 (2026-11-23). Git history before that wave holds the old text.
 
 ### 4.3 Song compatibility
 
-- **Substitution table** (`Gear/substitutes.json`). Each entry maps an original DLL name to a replacement machine, with a parameter map and a converter for saved machine data. Clones (R2) use an identity map; successors (R3) map through the manifests' roles and units.
-- **Clones load under the original name.** The song keeps the original machine name, and the loader creates the clone when the original is missing, which on Mac is always.
-  - Saving writes the original name back, so the song still opens on Windows with the original machine.
-  - Patterns, automation and values carry over untouched, because the parameter layout is identical.
-- **Successors migrate explicitly**, through `machine_replace` (A4) with its before/after render report.
-- **Matching targets.** Clones match within measured tolerances (level ±0.5 dB, third-octave spectrum ±1 dB, envelope times ±5 %), not bit for bit: compiler, floating-point model (x87, SSE, arm64) and noise seeds all differ. R1 recompiles carry the same caveat to a lesser degree.
-- **Comparing renders across OSes.** The same managed code can differ in its last bits between x64 Windows and arm64 macOS, because the math libraries differ.
-  - Compare renders with a null test: the difference must be at or below −100 dBFS.
-  - MCP A6's "bit-identical across runs" check stays per platform.
+Removed: this part was about the classic Buzz machines (the native host, the rebuild routes R1 to R4, the song census, their licences), which the clean break took out of the product in wave 60 (2026-11-23). Git history before that wave holds the old text.
 
 ### 4.4 Legal notes (EU law as implemented in Italy; not legal advice)
 
-The Software Directive (2009/24/EC) sets the same rules in every EU country; Italy implements it in the copyright law, L. 633/1941.
-
-- **Black-box study is allowed and can't be taken away by contract.** Art. 64-ter(3) lets anyone entitled to use a copy observe, study and test how the program works, to find the ideas and principles behind it, while loading, running or storing it as they are entitled to. Contract terms against it are void (same article). This covers profiling a machine's parameters and sound. Directive basis: Art. 5(3) and Art. 8.
-- **Decompiling is much narrower.** Art. 64-quater (Directive Art. 6) allows it only:
-  - for interoperability information that isn't otherwise readily available;
-  - limited to the parts of the program needed;
-  - never to develop a program substantially similar in its expression, nor to pass the information on beyond what interoperability needs.
-
-  Don't decompile machines to clone them. The interface they expose (parameter layout, state format) is observable anyway.
-- **Public sources come with licences.** Buzztrax machines carry per-author licences; check each one (see ExternalMachines/README.md). Buzz's `MachineInterface.h` allows freeware only: nothing built on it may be sold. This matters if any of it ever becomes a product.
-- **Names.** Ship clones under our own names, e.g. "Neo Classic Bass, Jeskola Bass 3 compatible". The original name appears only in the substitution table.
+Removed: this part was about the classic Buzz machines (the native host, the rebuild routes R1 to R4, the song census, their licences), which the clean break took out of the product in wave 60 (2026-11-23). Git history before that wave holds the old text.
 
 ### 4.5 Plugins (D5)
 
-Today VST runs through Polac's closed Windows machines, so a Mac build has no plugin hosting until we build a host machine.
+Plugin hosting is Neo Plug and Neo Plug FX ([`plugin-host.md`](plugin-host.md)); the classic plugin host went with the clean break (wave 60).
 
 - **Formats:** CLAP (MIT) and VST3 (MIT since VST 3.8, October 2025) are both licence-compatible with the fork. AU through AudioToolbox if needed.
-- **Hosting:** built on R1's portable native host, so plugins run out of process like native machines. Plugin editors open as separate windows, because macOS can't embed an NSView from another process.
+- **Hosting:** out of process, so a plugin that crashes does not take the song with it. Plugin editors open as separate windows, because macOS can't embed an NSView from another process.
 - **Cost:** 6–10 pw. Not needed for the first Mac release.
-- **Analysis (2026-11-03):** [`plugin-host.md`](plugin-host.md): a new host versus Polac, what each format covers (including VST2's licence route), isolation and effort. It recommends a CLAP + VST3 host beside Polac, 10–14 pw with a sandbox.
-- **H0 spike (2026-11-03):** [`plugin-host.md`](plugin-host.md) §8. VST3 and CLAP plugins (Surge XT among them) play and keep their state in songs inside the engine on all three OSes. A sandbox costs 8–20 µs per block. Plugin views embed in Avalonia's `NativeControlHost` on macOS and Windows. `tools/plugin-census.py` counts installed plugins and Polac use in songs.
+- **Analysis (2026-11-03):** [`plugin-host.md`](plugin-host.md): a new host versus the classic plugin host, what each format covers (including VST2's licence route), isolation and effort. It recommends a CLAP + VST3 host beside the classic plugin host, 10–14 pw with a sandbox.
+- **H0 spike (2026-11-03):** [`plugin-host.md`](plugin-host.md) §8. VST3 and CLAP plugins (the open-source test synth among them) play and keep their state in songs inside the engine on all three OSes. A sandbox costs 8–20 µs per block. Plugin views embed in Avalonia's `NativeControlHost` on macOS and Windows. `tools/plugin-census.py` counts installed plugins and the classic plugin host use in songs.
 
 ## 5. Plan
 
@@ -379,8 +296,6 @@ Windows keeps the WPF UI through P3. New UI built during that time goes on the p
 | **P3 Studio MVP** (Avalonia, Mac first) | after A5 | Shell, machine view, one sequence editor, Modern Pattern Editor, generic parameter window, Session View with mixer, Neo editors (Avalonia canvas backend), preferences, one dark theme; MCP studio mode | Compose a song from scratch on a Mac with Neo and Pedal machines; old songs open (natives as placeholders) and save back without loss | 10–15 |
 | **P4 Parity and Windows switch** | after P3 | AudioBlock, EnvelopeBlock, ConnectionMixer, Pianoroll; wave editing, file browser, HD recorder, signal analysis; the manifest editor for machines without a GUI; the Windows build moves to Avalonia, with native editors through `NativeControlHost`; the WPF UI is retired | Parity checklist signed off; ReBuzzTests and the MCP suite green on both OSes | 10–16 (themes included) |
 | **P5 Release** | with P3/P4 | Mac app bundle, ad-hoc signed, as a DMG (no paid signing, decided 2026-11-04: already built by the Mac CI job and published as the *NeoBuzz Live for Mac (latest main)* prerelease, `mac-latest`); a cross-platform build script; the Mac CI job. Developer ID signing and notarization only if ever reconsidered (§3.2, Mac distribution) | The DMG installs and runs on a clean Mac after Open Anyway | 2–3 |
-| **R1 Classics, native** | any time after P2 | The portable native host plus the 17 open-source classics | Each one loads and renders, and old songs that use it play on a Mac; tested like the Neo machines | 5–8 |
-| **R2 Clones** | after the A2 profiler and the census | The top 3–5 closed machines | Each matches its original within the §4.3 tolerances; old songs open with the clone in its place | 1–3 each |
 | **P6 Plugins** (optional) | after P4 | CLAP + VST3 host machine | A CLAP and a VST3 plugin each load, play and save their state | 6–10 |
 
 ## 6. Upstream merge cost
@@ -408,15 +323,12 @@ Upstream is busy and speeding up: 415 commits on `main` in the last 12 months, 9
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
 | The UI port drags: 110k LOC; agents translate fast, but look, feel and input parity take human time | high | months | Cut the P3 scope to the views you use; drop 2 of 3 sequence editors and the runtime themes; ship Mac at the MVP |
-| Legacy WPF machine GUIs on the Avalonia Windows build (19 prebuilt managed machines, the Pedal GUIs) | high | those GUIs are lost on Windows after P4 | Spike: open them in a separate WPF window from the Avalonia app on Windows. Fallbacks: generic or manifest editor, or keep WPF on Windows longer |
 | Real-time audio from .NET on macOS (GC, scheduling) | medium | dropouts | The engine already allocates nothing per buffer (0.4.1 hardening); audio workgroup and time-constraint threads; the P2 exit test at 128 samples |
-| Old songs with native machines sound different or silent on Mac | certain | some songs | R1 for 17 machines, R2 driven by the census, the VM escape hatch. Songs keep their data and still play on Windows |
 | Changing `BuzzGUI.Interfaces` breaks machine binaries | medium | managed machines stop loading | Multi-target with one assembly identity; the Windows superset stays unchanged; test with all 19 prebuilt managed machines |
 | P1 edits conflict with upstream | medium | painful merges | Link files in place, keep edits small, send them upstream as PRs |
 | XPF, if chosen: shim gaps, custom-drawing speed, the vendor's future | medium | stuck on one version | Spike the real app during the 30-day trial before paying; the licence is perpetual |
 | Wine, if chosen: Rosetta ends (macOS 28), FEX matures slowly, 32-bit support shrinks | high | an OS update breaks the bridge | Don't build on it (D2) |
 | Mac CI cost | low | about 10× Linux per minute | PRs into main only; a self-hosted Mac mini if usage grows |
-| Licences of recompiled or cloned machines | low | can't redistribute | Check each author's licence; `MachineInterface.h` is freeware-only; keep the repo private until cleared. Checked for the 17 (U7): FSM LGPL-2.1, Oomek GPL-3.0-or-later; Jeskola's six have none, so they aren't redistributed, but for the three the package ships rebuilt by the user's decision (2026-11-06, private use: to clear, or revert to upstream's binaries, before any public release) |
 
 ## 8. What to do now (cheap, whatever you pick)
 
@@ -438,7 +350,6 @@ Upstream is busy and speeding up: 415 commits on `main` in the last 12 months, 9
 5. **New settings go through `ISettingsStore`**, not `Registry`/`RegistryEx`.
 6. **No new Windows-only plumbing.** Use `Path.Combine`, not `"\\"` literals. Add no new kernel32, user32 or winmm P/Invokes.
 7. **Keep song files portable.** New song data (Session View, clips) uses song-relative paths and no Windows types.
-8. **Build the census tool** (§4.2) and run it once on your songs. It is cheap and settles D2 and R2.
 
 ## 9. Sources
 

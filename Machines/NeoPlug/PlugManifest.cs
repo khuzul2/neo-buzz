@@ -137,12 +137,30 @@ namespace NeoBuzz.Plug
                     ["choices"] = choices,
                 });
             }
+            if (effect)
+            {
+                // The effect's own Mix (UX52), after Output whether or not Output is listed: its index is fixed.
+                parameters.Add(new JsonObject
+                {
+                    ["index"] = PlugCore.Slots + 1,
+                    ["id"] = "mix",
+                    ["name"] = "Mix",
+                    ["group"] = "Output",
+                    ["min"] = 0,
+                    ["max"] = 1000,
+                    ["default"] = 1000,
+                    ["kind"] = "linear",
+                    ["a"] = 0.0,
+                    ["b"] = 100.0,
+                    ["unit"] = "%",
+                    ["description"] = "Dry/wet: 100 % is only the plug-in, 0 % only the input, delayed by the plug-in's latency",
+                });
+            }
             var root = new JsonObject
             {
                 ["format"] = "rebuzz-machine-manifest/1",
                 ["gear"] = gear,
                 ["kind"] = effect ? "effect" : "generator",
-                ["clipEdit"] = true,
                 ["status"] = "generated",
                 ["source"] = "generated at run time from the loaded plug-in's parameters",
                 ["summary"] = $"{core.Name}{(core.State.Vendor is { Length: > 0 } vendor ? " by " + vendor : "")} ({(core.State.Format ?? "").ToUpperInvariant()}), hosted: " +
@@ -150,7 +168,7 @@ namespace NeoBuzz.Plug
                               $"Its first {slotCount} automatable parameters are slots; values are shown with the plug-in's own units.",
                 ["category"] = effect ? "Plug-in effect" : "Plug-in instrument",
                 ["tags"] = new JsonArray("plug-in", (core.State.Format ?? "").ToLowerInvariant()),
-                ["use_for"] = effect ? "Run a CLAP or VST3 effect on a Buzz signal." : "Play a CLAP or VST3 instrument from patterns, MIDI and the agent.",
+                ["use_for"] = effect ? "Run a CLAP or VST3 effect on a Buzz signal." : "Play a CLAP or VST3 instrument from clips, MIDI and the agent.",
                 ["tracks"] = effect ? 0 : PlugCore.MaxTracks,
                 ["track_parameters"] = effect ? new JsonArray() : new JsonArray("Note", "Velocity", "Delay", "Param", "Value"),
                 ["parameters"] = parameters,

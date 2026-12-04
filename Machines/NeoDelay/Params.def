@@ -2,17 +2,20 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoDelay
 namespace NeoBuzz.Delay
 class NeoDelayMachine
+tracks 8 nonotes
+timing Sync feel=Feel rate=Time
+timing TapSync feel=TapFeel rate=TapTime
 summary Tempo-synced stereo delay: stereo, ping-pong or cross-feedback lines, the time free in ms or synced to the song (straight, dotted, triplet), feedback to ±99 % through a high-pass, a low-pass and a tape-style saturator in the loop, a little modulation, ducking by the input, width, mix and output. Time changes glide (small ones bend the pitch, large ones crossfade); the line can't run away at any setting. Zero latency; at Mix 0 % it passes the input bit for bit. Use it for echoes and space in a mix (a send at 100 % wet, or an insert), dub and tape echoes, ping-pong throws, slapback and doubling.
 
 group Time
 Mode      "Mode"           0 2     0     enum Stereo Ping-pong Cross     | Stereo: each channel echoes on its own side; Ping-pong: the input (mono) enters the left line and the echoes bounce left, right, left; Cross: each side's echo feeds the other side's line, so a left sound's echoes bounce and a centred one stays centred
     how Chooses how the echoes travel: each side on its own, bouncing left and right, or crossing from side to side.
     sound Stereo keeps a wide source wide, Ping-pong throws each echo across the picture, and Cross bounces off-centre sounds while centred ones stay put.
-Sync      "Sync"           0 8     4     enum Free 1/64 1/32 1/16 1/8 1/4 1/2 1_bar 2_bars | The delay as a note value of the song's tempo (Feel makes it dotted or triplet); Free: Time in ms
+Sync      "Sync"           0 10    4     enum Free 1/64 1/32 1/16 1/8 1/4 1/2 1_bar 2_bars 4_bars 8_bars | The delay as a note value of the song's tempo (Feel makes it dotted or triplet); Free: Time in ms
     how Locks the delay time to a note length of the song tempo, or leaves it free in milliseconds.
     sound Synced echoes sit in the groove of the track; Free lets the repeats drift against it for slapback or loose tape echoes.
-Feel      "Feel"           0 2     1     enum Straight Dotted Triplet    | With Sync: the note value straight, dotted (× 1.5) or triplet (× 2/3)
-    how Makes the synced note straight, dotted (one and a half times as long) or a triplet (two thirds as long).
+Feel      "Feel"           0 3     1     enum Straight Dotted Triplet Quintuplet | With Sync: the note value straight, dotted (× 1.5), triplet (× 2/3) or quintuplet (× 4/5)
+    how Makes the synced note straight, dotted (one and a half times as long) a triplet (two thirds as long) or a quintuplet (four fifths as long).
     sound Dotted echoes give a skipping, rolling pattern and triplets a swung one, while straight ones stay square.
 Time      "Time"           0 10000 6959  time 0.001 5                   | The delay when Sync is Free, 1 ms – 5 s
     how Sets the delay from 1 ms to 5 s when Sync is Free.
@@ -60,3 +63,34 @@ Mix       "Mix"            0 1000  300   pct                            | Dry ag
 Output    "Output"         0 240   120   db -12 12                      | Output gain, −12 … +12 dB in 0.1 dB steps
     how Sets the output gain, from minus 12 to plus 12 dB.
     sound Use it to match the level of the delay to the track once the settings are right.
+group Output
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
+    how Scales the echoes: the feedback (within its own limit) and the wet level. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
+    sound Turn it down for fewer, quieter repeats, up for more of them and a wetter sound.
+
+# Taps (state version 2, EXT2): each track of the machine is a tap, a delay of the dry input with its own time, level, pan, feedback and tone. Stateful track parameters: the values save with the song and the presets. Names differ from the globals' (ReBuzz maps a saved parameter by its name).
+group Taps
+tap TapSync     "Tap sync"     0 10   4    enum Free 1/64 1/32 1/16 1/8 1/4 1/2 1_bar 2_bars 4_bars 8_bars | This tap's delay as a note value of the song's tempo (Tap feel makes it dotted or triplet); Free: Tap time in ms
+    how Locks this tap's delay to a note length of the song tempo, or leaves it free in milliseconds.
+    sound Synced taps fall on the grid of the song; free ones drift against it.
+tap TapFeel     "Tap feel"     0 3    1    enum Straight Dotted Triplet Quintuplet | With Tap sync: the note value straight, dotted (x 1.5), triplet (x 2/3) or quintuplet (x 4/5)
+    how Makes this tap's synced note straight, dotted, triplet or quintuplet.
+    sound Dotted and triplet taps give skipping and rolling patterns of repeats.
+tap TapTime     "Tap time"     0 10000 6959 time 0.001 5                       | This tap's delay when Tap sync is Free, 1 ms - 5 s
+    how Sets this tap's delay from 1 ms to 5 s when Tap sync is Free.
+    sound Short times double or slap the sound, longer ones give separate echoes.
+tap TapLevel    "Tap level"    0 120  108  db -60 0 inf 1                      | This tap's level, -60 to 0 dB; at the bottom it is off
+    how Sets how loud this tap's echoes are, from off up to 0 dB.
+    sound Quieter taps sit behind the main delay; louder ones lead.
+tap TapPan      "Tap pan"      0 200  100  bip                                 | This tap's place in the stereo picture, -100 % (left) to +100 % (right)
+    how Places this tap's echoes from left to right.
+    sound Taps panned apart spread the repeats across the picture.
+tap TapFeedback "Tap feedback" 0 95   0    lin 0 95 % 0                        | How much of this tap's echo returns into its own line, 0-95 % (it cannot run away)
+    how Sets how much of this tap's echo feeds back into the same tap, up to 95 percent.
+    sound Higher values give this tap a longer tail of repeats.
+tap TapTone     "Tap tone"     0 200  200  freq 200 20000                      | Low-pass in this tap's loop, 200 Hz - 20 kHz; at the top it is open
+    how Rolls off high frequencies of this tap's echoes in its loop.
+    sound Lowering it makes each repeat of this tap darker than the last.
+tap TapOn       "Tap on"       0 1    1    switch                              | This tap on or off
+    how Switches this tap on or off, with a short fade.
+    sound Off silences this tap and its tail.

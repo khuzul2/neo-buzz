@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Dsp;
 using NeoBuzz.Machine;
 
 namespace NeoBuzz.StepMachine
@@ -14,6 +15,9 @@ namespace NeoBuzz.StepMachine
     [MachineDecl(Name = "Neo Step", ShortName = "Step", Author = "neo-buzz", MaxTracks = 0, InputCount = 0, OutputCount = 0)]
     public partial class NeoStepMachine : NeoModulatorBase, IBuzzMachine
     {
+        // State version 1 (SYN1b, tempo sync): see StepMigrations.
+        internal override StateMigrations Migrations => StepMigrations.Chain;
+
         readonly StepEngine engine;
 
         public NeoStepMachine(IBuzzMachineHost host) : base(host, Params.Table, "Step")
@@ -48,7 +52,7 @@ namespace NeoBuzz.StepMachine
         };
     }
 
-#if WINDOWS || AVALONIA   // fork: the editor on WPF, or Avalonia in the studio (studio-mvp.md S1); none headless
+#if AVALONIA   // fork: the editor: Avalonia in the studio (studio-mvp.md S1); none headless
     [MachineGUIFactoryDecl(PreferWindowedGUI = true, IsGUIResizable = false, UseThemeStyles = false)]
     public class MachineGUIFactory : IMachineGUIFactory
     {

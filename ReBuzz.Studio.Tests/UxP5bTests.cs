@@ -23,10 +23,11 @@ using ReBuzz.Agent;
 using ReBuzz.Core;
 using ReBuzz.Studio.Platform;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Design;
 using ReBuzz.Studio.Views.Device;
 using ReBuzz.Studio.Views.Modulation;
 using ReBuzz.Studio.Views.Samples;
-using ReBuzzTests.Automation;
+using NeoBuzz.TestSupport;
 
 namespace ReBuzz.Studio.Tests
 {
@@ -402,8 +403,13 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 Assert.That(window.SlotList.ItemCount, Is.EqualTo(200), "Buzz's 200 slots");
                 var first = (window.SlotList.ItemsSource as IEnumerable<string>)!.ToList();
-                Assert.That(first[0], Is.EqualTo("01"), "slots are in hex from 01, empty ones show only that");
-                Assert.That(first[199], Is.EqualTo("C8"), "the last slot is C8");
+                Assert.That(first[0], Is.EqualTo("1"), "slots are numbered from 1 in decimal, empty ones show only that");
+                Assert.That(first[199], Is.EqualTo("200"), "the last slot is 200");
+                SamplesWindow.HexNumbers = true;
+                window.Reload();
+                Assert.That((window.SlotList.ItemsSource as IEnumerable<string>)!.ToList()[199], Is.EqualTo("C8"), "hex is an option: the last slot is C8");
+                SamplesWindow.HexNumbers = false;
+                window.Reload();
 
                 window.Selected = 0;
                 int before = Steps;
@@ -413,7 +419,7 @@ namespace ReBuzz.Studio.Tests
                 var wave = Core.SongCore.Wavetable.Waves[0];
                 Assert.That(wave, Is.Not.Null);
                 Assert.That(wave!.Name, Is.EqualTo("Kick Drum"));
-                Assert.That((window.SlotList.ItemsSource as IEnumerable<string>)!.First(), Is.EqualTo("01  Kick Drum"));
+                Assert.That((window.SlotList.ItemsSource as IEnumerable<string>)!.First(), Is.EqualTo("1  Kick Drum"));
                 Assert.That(window.InfoText, Does.Contain("22050 Hz").And.Contain("stereo"));
                 Assert.That(window.Waveform.HasSignal, Is.True, "the waveform is drawn from the samples");
                 Assert.That(window.LoadButton.Content, Is.EqualTo("Replace…"));
@@ -532,7 +538,7 @@ namespace ReBuzz.Studio.Tests
                 foreach (var w in new Window[] { samples, matrix })
                 {
                     var problems = new List<string>();
-                    foreach (var c in All<Control>(w).Where(c => c.IsEffectivelyVisible && !c.GetVisualAncestors().Any(a => a is NumericUpDown || a is ComboBox || a is ListBoxItem) && c is not RepeatButton && (c is Button || c is ToggleButton || c is CheckBox || c is ComboBox || c is NumericUpDown || c is TextBox || c is ListBox)))
+                    foreach (var c in All<Control>(w).Where(c => c.IsEffectivelyVisible && !c.GetVisualAncestors().Any(a => a is StudioNumberField || a is ComboBox || a is ListBoxItem) && c is not RepeatButton && (c is Button || c is ToggleButton || c is CheckBox || c is ComboBox || c is StudioNumberField || c is TextBox || c is ListBox)))
                     {
                         string name = AutomationProperties.GetName(c);
                         if (string.IsNullOrWhiteSpace(name) && !(c is Button b && b.Content is string s && s.Length > 0)) problems.Add(c.GetType().Name + " has no name");

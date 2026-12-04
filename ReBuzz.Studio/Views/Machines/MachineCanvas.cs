@@ -39,7 +39,7 @@ namespace ReBuzz.Studio.Views.Machines
         Vector offset;          // scroll offset, in zoomed pixels
         double wheelZoom;       // wheel notches (or pinch) not yet turned into a level
 
-        enum Drag { None, Move, Connect, Select, Pan, Modulate, Group }
+        enum Drag { None, Move, Connect, Select, Pan, Modulate, Group, NoteConnect }
         IModulator modSource;                   // P5b: the modulator whose handle is dragged
         (double X, double Y)? modDropAt;
         Drag drag;
@@ -52,12 +52,14 @@ namespace ReBuzz.Studio.Views.Machines
         Vector moveDelta;
         IMachineConnection insertInto;
         IMachine connectFrom, connectTo;
+        int connectOutput;      // fork (docs/specs/multi-output.md): the output (0-based) the wire being dragged leaves from
         Point connectPoint;
         Rect band;
         HashSet<IMachine> bandBase = new HashSet<IMachine>();
         IMachine hover;
         bool hoverDelete;
         IMachine hoverPort, connectRefused;     // P3d: the machine whose port dot the pointer is on; the invalid target of a connect drag
+        int hoverPortOutput;                    // fork (docs/specs/multi-output.md): which of its output dots, when the pointer is on one
         string connectWhy;
 
         public MachineCanvas(ReBuzzCore core)
@@ -133,9 +135,9 @@ namespace ReBuzz.Studio.Views.Machines
 
         /// <summary>
         /// Browser items or files dropped at a view point (tests call it), through the DropRouter: on a machine's box they replace it (hot-swap:
-        /// connections, patterns kept where they fit; a preset of its own type loads instead), an effect is added where it falls, a generator on
+        /// connections, clips kept where they fit; a preset of its own type loads instead), an effect is added where it falls, a generator on
         /// empty canvas is a new machine and track wired to the Master, audio is a new audio track (a sampler takes it as a sample), a MIDI file
-        /// is notes in a new pattern. One undo step. What can't be done says why, on the canvas, for two seconds.
+        /// is notes in a new clip. One undo step. What can't be done says why, on the canvas, for two seconds.
         /// </summary>
         internal ReBuzz.Core.Drop.DropResult DropItems(IReadOnlyList<ReBuzz.Agent.Browser.BrowserDragData> items, Point view)
         {
@@ -201,25 +203,59 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>P3d: the machine whose port dot the pointer is on (tests).</summary>
         public IMachine PortHover => hoverPort;
 
-        /// <summary>P3d: a dot is drawn on a machine that is hovered or selected, and on every input while a wire is being dragged.</summary>
+        /// <summary>P3d: a dot is drawn on a machine that is hovered or selected, and on every input while a wire is being dragged. A machine with several outputs always shows them: they are what a wire is dragged from.</summary>
         bool PortShown(IMachine m, bool input) =>
-            hover == m || selected.Contains(m) || (drag == Drag.Connect && input);
+            hover == m || selected.Contains(m) || (drag == Drag.Connect && input) || (!input && OutputsOf(m) > 1);
+
+        /// <summary>Fork (docs/specs/multi-output.md): how many output ports a machine draws (0 when it has no audio output).</summary>
+        static int OutputsOf(IMachine m) => HasOutput(m) ? Math.Max(1, m.OutputChannelCount) : 0;
+
+        /// <summary>The name of one of a machine's outputs, as its tooltip gives it.</summary>
+        static string OutputNameOf(IMachine m, int index)
+        {
+            string name = m.GetChannelName(false, index);
+            return string.IsNullOrWhiteSpace(name) ? "Output " + (index + 1) : name;
+        }
 
         static bool HasOutput(IMachine m) => !m.IsControlMachine && m.DLL.Info.Type is MachineType.Generator or MachineType.Effect;
 
-        static bool HasInput(IMachine m) => !m.IsControlMachine && m.DLL.Info.Type is MachineType.Effect or MachineType.Master;
+        // Fork (docs/specs/instrument-input.md): a generator that declares an input has its in-port, as an effect has.
+        static bool HasInput(IMachine m) => !m.IsControlMachine && (m.DLL.Info.Type is MachineType.Effect or MachineType.Master || (m.DLL.Info.Type == MachineType.Generator && SongCore.TakesAudio(m)));
+
+        /// <summary>Whether the machine has an in-port: an effect, Master, or a generator that declares an input (tests).</summary>
+        public bool HasInputPort(IMachine m) => HasInput(m);
 
         /// <summary>The canvas point of a machine's port dot (tests).</summary>
-        public Point OutPortOf(IMachine m) => MachineGeometry.OutPort(BoxOf(m));
+        public Point OutPortOf(IMachine m) => MachineGeometry.OutPort(BoxOf(m), 0, OutputsOf(m));
+
+        /// <summary>The canvas point of one of a machine's output dots, 0-based (tests): a machine with one output has it in the middle of the edge.</summary>
+        public Point OutPortOf(IMachine m, int output) => MachineGeometry.OutPort(BoxOf(m), output, OutputsOf(m));
 
         public Point InPortOf(IMachine m) => MachineGeometry.InPort(BoxOf(m));
 
         /// <summary>The machine whose output dot is at the point (a dot is found when the pointer arrives at it, and then drawn), or null.</summary>
-        IMachine OutPortAt(Point p)
+        IMachine OutPortAt(Point p) => OutPortAt(p, out _);
+
+        /// <summary>Fork (docs/specs/multi-output.md): as <see cref="OutPortAt(Point)"/>, with which of the machine's output dots it is (the nearest, 0-based).</summary>
+        IMachine OutPortAt(Point p, out int output)
         {
+            output = 0;
             var list = Ordered();
             for (int i = list.Count - 1; i >= 0; i--)
-                if (HasOutput(list[i]) && MachineGeometry.Near(MachineGeometry.OutPort(BoxOf(list[i])), p)) return list[i];
+            {
+                int count = OutputsOf(list[i]);
+                if (count == 0) continue;
+                var box = BoxOf(list[i]);
+                double best = double.MaxValue;
+                int hit = -1;
+                for (int k = 0; k < count; k++)
+                {
+                    var port = MachineGeometry.OutPort(box, k, count);
+                    double d = (p.X - port.X) * (p.X - port.X) + (p.Y - port.Y) * (p.Y - port.Y);
+                    if (MachineGeometry.Near(port, p) && d < best) { best = d; hit = k; }
+                }
+                if (hit >= 0) { output = hit; return list[i]; }
+            }
             return null;
         }
 
@@ -259,12 +295,16 @@ namespace ReBuzz.Studio.Views.Machines
         {
             base.OnAttachedToVisualTree(e);
             ModulationBoard.Changed += OnModulationChanged;
+            NoteWiresPreference.Changed += OnNoteWiresPref;
+            core.NoteWires.Changed += OnNoteWiresChanged;
+            noteWiresShown = NoteWiresPreference.On;
             modsDirty = true;
             StartMeters();
             armTimer.Tick -= OnArmTick;
             armTimer.Tick += OnArmTick;
             armTimer.Start();
             Watch(core.SongCore);
+            if (!userView) FitToView();
             core.PropertyChanged += OnCoreChanged;
             StudioSelection.For(core).Changed += FollowSelection;
             FollowSelection(null);                  // shown again: on the selection the other views made meanwhile
@@ -274,6 +314,8 @@ namespace ReBuzz.Studio.Views.Machines
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
             ModulationBoard.Changed -= OnModulationChanged;
+            NoteWiresPreference.Changed -= OnNoteWiresPref;
+            core.NoteWires.Changed -= OnNoteWiresChanged;
             armTimer.Stop();
             armTimer.Tick -= OnArmTick;
             StopMeters();
@@ -331,6 +373,7 @@ namespace ReBuzz.Studio.Views.Machines
         void OnMachineAdded(IMachine m)
         {
             WatchMachine(m);
+            RefitAfterChange();
             Redraw();
             MachinesChanged?.Invoke();
         }
@@ -343,6 +386,7 @@ namespace ReBuzz.Studio.Views.Machines
             dragPositions.Remove(m);
             if (hover == m) hover = null;
             if (connectFrom == m || connectTo == m) EndDrag(commit: false);
+            RefitAfterChange();
             Redraw();
             MachinesChanged?.Invoke();
         }
@@ -570,20 +614,107 @@ namespace ReBuzz.Studio.Views.Machines
         #region Layout: canvas, zoom and scroll
 
         /// <summary>
-        /// The view's size changed: the canvas is twice the view and scrolls to its middle, as
-        /// MachineView.UpdateCanvasSize does.
+        /// The view's size changed: the canvas is twice the view (at least <see cref="CanvasMap.MinViewWidth"/> by <see cref="CanvasMap.MinViewHeight"/>),
+        /// and the view shows the whole song again (<see cref="FitToView"/>) unless the person zoomed or scrolled, then it keeps what was in the middle.
         /// </summary>
         protected override void OnSizeChanged(SizeChangedEventArgs e)
         {
             base.OnSizeChanged(e);
             var size = e.NewSize;
             if (size.Width <= 0 || size.Height <= 0) return;
-            map = new CanvasMap(size.Width * CanvasMap.CanvasSize, size.Height * CanvasMap.CanvasSize);
-            ScrollTo(new Vector(Extent.Width / 2 - size.Width / 2, Extent.Height / 2 - size.Height / 2));
+            var middle = map.PositionAt(ToLogical(new Point(e.PreviousSize.Width / 2, e.PreviousSize.Height / 2)));
+            map = CanvasMap.ForView(size);
+            if (!userView && drag == Drag.None) FitToView();
+            else
+            {
+                var at = map.PointAt(middle.X, middle.Y);
+                ScrollToKeepingView(new Vector(at.X * Zoom - size.Width / 2, at.Y * Zoom - size.Height / 2));
+            }
+        }
+
+        // ---- fit to view (UX22, A-016) -----------------------------------------------------------------------------------------------
+
+        /// <summary>The space kept clear round the machines when the view fits them, in view pixels.</summary>
+        public const double FitMargin = 24;
+
+        bool userView;          // the person zoomed or scrolled: a resize keeps their view
+        bool fitting;           // FitToView is moving the view itself
+
+        /// <summary>Every box on the canvas (machines, folded groups, open groups' hulls), in canvas pixels (unzoomed), or null for none.</summary>
+        public Rect? ContentBounds()
+        {
+            Rect? all = null;
+            void Add(Rect r) => all = all == null ? r : all.Value.Union(r);
+            foreach (var m in Machines)
+                if (!IsFolded(m)) Add(BoxOf(m));
+            var groups = song?.MachineGroups;
+            if (groups != null)
+                foreach (var g in groups.ToList())
+                {
+                    if (g.IsGrouped) Add(FoldedBoxOf(g));
+                    else if (FrameOf(g) is Rect frame) Add(frame);
+                }
+            return all;
+        }
+
+        /// <summary>
+        /// Shows the whole song: the zoom (never more than 1) at which the content and a <see cref="FitMargin"/> all round fit the view, and the
+        /// scroll that puts it there. Where the content fits with the canvas as it is centred (position 0 in the middle), that stays the scroll.
+        /// Done on open and on resize; a zoom or scroll by the person ends it until they ask again (a middle double click).
+        /// </summary>
+        public void FitToView()
+        {
+            userView = false;
+            var view = Bounds.Size;
+            if (view.Width <= 0 || view.Height <= 0) return;
+            fitting = true;
+            try
+            {
+                var content = ContentBounds() ?? new Rect(map.Width / 2 - CanvasMap.BoxWidth / 2, map.Height / 2 - CanvasMap.BoxHeight / 2, CanvasMap.BoxWidth, CanvasMap.BoxHeight);
+                double room = view.Width - 2 * FitMargin, roomY = view.Height - 2 * FitMargin;
+                int level = 0;
+                while (level > -ZoomLevels && (content.Width * Math.Pow(2.0, level / (double)ZoomLevels) > room || content.Height * Math.Pow(2.0, level / (double)ZoomLevels) > roomY))
+                    level--;
+                zoomLevel = level;
+                double z = Zoom;
+                var centred = new Vector(Extent.Width / 2 - view.Width / 2, Extent.Height / 2 - view.Height / 2);
+                var shown = new Rect(content.X * z - centred.X, content.Y * z - centred.Y, content.Width * z, content.Height * z);
+                bool inside = shown.X >= FitMargin - 1 && shown.Y >= FitMargin - 1 && shown.Right <= view.Width - FitMargin + 1 && shown.Bottom <= view.Height - FitMargin + 1;
+                ScrollToKeepingView(inside ? centred : new Vector(content.Center.X * z - view.Width / 2, content.Center.Y * z - view.Height / 2));
+            }
+            finally
+            {
+                fitting = false;
+            }
+        }
+
+        /// <summary>Whether the content is all in the view now, a margin clear of its edges.</summary>
+        bool ContentFits()
+        {
+            if (ContentBounds() is not Rect c) return true;
+            var v = Bounds.Size;
+            var shown = new Rect(ToView(c.TopLeft), ToView(c.BottomRight));
+            return shown.X >= FitMargin - 1 && shown.Y >= FitMargin - 1 && shown.Right <= v.Width - FitMargin + 1 && shown.Bottom <= v.Height - FitMargin + 1;
+        }
+
+        /// <summary>A machine came or went: until the person zooms or scrolls, the view follows (a song opening, a new song, a machine put far out).</summary>
+        void RefitAfterChange()
+        {
+            if (!userView && drag == Drag.None && Bounds.Width > 0 && (zoomLevel < 0 || !ContentFits())) FitToView();
+        }
+
+        /// <summary>The scroll offset, without that counting as the person's own (FitToView and a resize use it).</summary>
+        void ScrollToKeepingView(Vector to)
+        {
+            bool was = fitting;
+            fitting = true;
+            try { ScrollTo(to); }
+            finally { fitting = was; }
         }
 
         public void ScrollTo(Vector to)
         {
+            if (!fitting) userView = true;
             double maxX = Math.Max(0, Extent.Width - Bounds.Width), maxY = Math.Max(0, Extent.Height - Bounds.Height);
             offset = new Vector(Math.Clamp(Math.Round(to.X), 0, maxX), Math.Clamp(Math.Round(to.Y), 0, maxY));
             InvalidateVisual();
@@ -649,6 +780,7 @@ namespace ReBuzz.Studio.Views.Machines
         Point PositionOf(IMachine m)
         {
             if (dragPositions.TryGetValue(m, out var p)) return p;
+            if (tracksOn && TracksInsertSpot(m) is { } spot) return spot;
             var pos = m.Position;
             return CanvasMap.Clamp(new Point(pos.Item1, pos.Item2));
         }
@@ -693,7 +825,13 @@ namespace ReBuzz.Studio.Views.Machines
             }
         }
 
-        public WireShape WireOf(IMachineConnection c) => MachineGeometry.Wire(BoxOf(c.Source), BoxOf(c.Destination));
+        public WireShape WireOf(IMachineConnection c)
+        {
+            // Fork (docs/specs/multi-output.md): a wire from one of several outputs starts at that output's port.
+            int count = OutputsOf(c.Source);
+            Point? from = count > 1 ? MachineGeometry.OutPort(BoxOf(c.Source), Math.Min(c.SourceChannel, count - 1), count) : null;
+            return MachineGeometry.Wire(BoxOf(c.Source), BoxOf(c.Destination), from);
+        }
 
         public IMachineConnection WireAt(Point logical) => Wires.LastOrDefault(c => MachineGeometry.HitsArrow(WireOf(c), logical));
 
@@ -886,14 +1024,17 @@ namespace ReBuzz.Studio.Views.Machines
                 }
 
                 DrawModulation(ctx);
+                DrawNoteWires(ctx);
 
                 if (drag == Drag.Connect && connectFrom != null)
                 {
                     // The wire being made (Connection with no destination yet): half opacity, to the pointer or the target.
                     var src = BoxOf(connectFrom);
                     var dst = connectTo != null ? BoxOf(connectTo) : new Rect(connectPoint.X, connectPoint.Y, 1, 1);
+                    int count = OutputsOf(connectFrom);
+                    Point? port = count > 1 ? MachineGeometry.OutPort(src, Math.Min(connectOutput, count - 1), count) : null;
                     using (ctx.PushOpacity(0.5))
-                        DrawWire(ctx, MachineGeometry.Wire(src, dst), colours, line, arrow: false);
+                        DrawWire(ctx, MachineGeometry.Wire(src, dst, port), colours, line, arrow: false);
                 }
 
                 foreach (var m in machines)
@@ -907,6 +1048,7 @@ namespace ReBuzz.Studio.Views.Machines
 
                 DrawFoldedGroups(ctx, colours);
                 DrawPorts(ctx, machines);
+                DrawNotePorts(ctx, machines);
 
                 if (drag == Drag.Select)
                     ctx.DrawRectangle(BandFill, BandPen, band, 2, 2);
@@ -933,26 +1075,95 @@ namespace ReBuzz.Studio.Views.Machines
             return map.BoxAt(p.X, p.Y);
         }
 
-        /// <summary>The frame round an open group's members, or null for a group with none.</summary>
-        public Rect? FrameOf(IMachineGroup g)
+        /// <summary>The bounding box of an open group's hull (the members' boxes and a margin), or null for a group with none.</summary>
+        public Rect? FrameOf(IMachineGroup g) => HullOf(g) is { Count: > 0 } hull ? HullBounds(hull) : null;
+
+        const double GroupPad = 14, GroupRound = 10, GroupTabHeight = 16;
+
+        /// <summary>
+        /// Fork (UX22, A-015): the outline of an open group, in canvas pixels: the convex hull of its members' boxes (a margin of 14 round them,
+        /// the corners rounded), so a machine that is not in the group is not inside it as it was in the bounding box of the members. Empty for
+        /// a group with no machines.
+        /// </summary>
+        public IReadOnlyList<Point> HullOf(IMachineGroup g)
         {
-            Rect? frame = null;
+            var points = new List<Point>();
             foreach (var m in g.Machines.ToList())
-                frame = frame == null ? BoxOf(m) : frame.Value.Union(BoxOf(m));
-            return frame?.Inflate(14);
+            {
+                var box = BoxOf(m).Inflate(GroupPad - GroupRound);
+                // Each corner as a quarter circle (five points) facing out: its centre is the corner of the box a little inside the margin.
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    var centre = corner switch { 0 => box.TopLeft, 1 => box.TopRight, 2 => box.BottomRight, _ => box.BottomLeft };
+                    double start = Math.PI * (1 + corner * 0.5);            // top left faces up-left, then clockwise
+                    for (int i = 0; i <= 4; i++)
+                    {
+                        double a = start + Math.PI / 2 * i / 4;
+                        points.Add(new Point(centre.X + GroupRound * Math.Cos(a), centre.Y + GroupRound * Math.Sin(a)));
+                    }
+                }
+            }
+            return ConvexHull(points);
         }
 
-        const double GroupTabHeight = 16;
+        /// <summary>The corners of a convex polygon, clockwise on the screen (Andrew's monotone chain).</summary>
+        static List<Point> ConvexHull(List<Point> points)
+        {
+            if (points.Count < 3) return points;
+            var p = points.OrderBy(q => q.X).ThenBy(q => q.Y).ToList();
+            double Cross(Point o, Point a, Point b) => (a.X - o.X) * (b.Y - o.Y) - (a.Y - o.Y) * (b.X - o.X);
+            var hull = new List<Point>();
+            foreach (var q in p)
+            {
+                while (hull.Count >= 2 && Cross(hull[^2], hull[^1], q) <= 1e-9) hull.RemoveAt(hull.Count - 1);
+                hull.Add(q);
+            }
+            int lower = hull.Count + 1;
+            for (int i = p.Count - 2; i >= 0; i--)
+            {
+                while (hull.Count >= lower && Cross(hull[^2], hull[^1], p[i]) <= 1e-9) hull.RemoveAt(hull.Count - 1);
+                hull.Add(p[i]);
+            }
+            hull.RemoveAt(hull.Count - 1);
+            return hull;
+        }
+
+        static Rect HullBounds(IReadOnlyList<Point> hull)
+        {
+            double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+            foreach (var q in hull)
+            {
+                x0 = Math.Min(x0, q.X); y0 = Math.Min(y0, q.Y);
+                x1 = Math.Max(x1, q.X); y1 = Math.Max(y1, q.Y);
+            }
+            return new Rect(x0, y0, x1 - x0, y1 - y0);
+        }
+
+        /// <summary>Whether a canvas point is inside the open group's hull.</summary>
+        public bool HullContains(IMachineGroup g, Point p)
+        {
+            var hull = HullOf(g);
+            if (hull.Count < 3) return false;
+            bool inside = false;
+            for (int i = 0, j = hull.Count - 1; i < hull.Count; j = i++)
+                if ((hull[i].Y > p.Y) != (hull[j].Y > p.Y) && p.X < (hull[j].X - hull[i].X) * (p.Y - hull[i].Y) / (hull[j].Y - hull[i].Y) + hull[i].X)
+                    inside = !inside;
+            return inside;
+        }
 
         static FormattedText GroupText(string text, IBrush brush, double size = 11) =>
             new FormattedText(text ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, PlainFace, size, brush);
 
-        /// <summary>The part of an open group's frame that takes the pointer: a tab with its name at the top left (the rest lets machines and the band through).</summary>
+        /// <summary>The part of an open group that takes the pointer: a tab with its name on the top edge of the hull, at its left (the rest lets machines and the band through).</summary>
         public Rect? TabOf(IMachineGroup g)
         {
-            if (g.IsGrouped || FrameOf(g) is not Rect f) return null;
+            if (g.IsGrouped || HullOf(g) is not { Count: > 0 } hull) return null;
+            double top = hull.Min(q => q.Y);
+            var flat = hull.Where(q => q.Y < top + 0.01).ToList();           // the top edge: its two ends
+            double left = flat.Min(q => q.X), right = flat.Max(q => q.X);
             double w = Math.Max(48, GroupText(g.Name, Shell.Design.StudioTokens.TextSecondaryBrush).Width + 14);
-            return new Rect(f.X, f.Y, Math.Min(w, f.Width), GroupTabHeight);
+            double x = left + 2;
+            return new Rect(x, top, Math.Max(24, Math.Min(w, right - left + GroupRound)), GroupTabHeight);
         }
 
         /// <summary>The group under a canvas point: a folded group's box, or an open group's tab.</summary>
@@ -968,7 +1179,16 @@ namespace ReBuzz.Studio.Views.Machines
             return null;
         }
 
-        /// <summary>P6b: a frame round each machine group's members, with its name (BuzzGUI.MachineView's GroupControl, open).</summary>
+        /// <summary>The fill of an open group: the accent at 11 % over the canvas, in both themes (A-104).</summary>
+        static readonly IBrush GroupFill = Shell.Design.StudioTokens.Themed(() =>
+        {
+            var c = Shell.Design.StudioTokens.Accent;
+            return Color.FromArgb(0x1C, c.R, c.G, c.B);
+        });
+
+        internal static IBrush GroupFillBrush => GroupFill;
+
+        /// <summary>P6b: a hull round each open group's members, with its name on a tab (BuzzGUI.MachineView's GroupControl, open).</summary>
         void DrawGroups(DrawingContext ctx)
         {
             var groups = core.SongCore?.MachineGroups;
@@ -977,10 +1197,21 @@ namespace ReBuzz.Studio.Views.Machines
             foreach (var g in groups)
             {
                 if (g.IsGrouped) continue;
-                if (FrameOf(g) is not Rect r) continue;
-                ctx.DrawRectangle(Shell.Design.StudioTokens.BlockSelectionFill, edge, r, 6, 6);
-                if (TabOf(g) is Rect tab) ctx.DrawRectangle(Shell.Design.StudioTokens.BlockSelectionFill, null, tab, 6, 6);
-                ctx.DrawText(GroupText(g.Name, Shell.Design.StudioTokens.TextSecondaryBrush), new Point(r.X + 6, r.Y + 2));
+                var hull = HullOf(g);
+                if (hull.Count < 3) continue;
+                var shape = new StreamGeometry();
+                using (var gc = shape.Open())
+                {
+                    gc.BeginFigure(hull[0], true);
+                    for (int i = 1; i < hull.Count; i++) gc.LineTo(hull[i]);
+                    gc.EndFigure(true);
+                }
+                ctx.DrawGeometry(GroupFill, edge, shape);
+                if (TabOf(g) is Rect tab)
+                {
+                    ctx.DrawRectangle(GroupFill, null, tab, 6, 6);
+                    ctx.DrawText(GroupText(g.Name, Shell.Design.StudioTokens.TextSecondaryBrush), new Point(tab.X + 6, tab.Y + 2));
+                }
             }
         }
 
@@ -1022,8 +1253,14 @@ namespace ReBuzz.Studio.Views.Machines
                 bool refused = m == connectRefused;
                 if (HasOutput(m) && PortShown(m, false))
                 {
-                    bool hot = hoverPort == m && MachineGeometry.Near(MachineGeometry.OutPort(box), lastLogical) || (drag == Drag.Connect && connectFrom == m);
-                    ctx.DrawEllipse(accent, new Pen(ring, 1.5), MachineGeometry.OutPort(box), hot ? r + 2 : r, hot ? r + 2 : r);
+                    int outputs = OutputsOf(m);
+                    for (int k = 0; k < outputs; k++)
+                    {
+                        // Fork (docs/specs/multi-output.md): one dot per output; the one being pointed at or dragged from is the lit one.
+                        var at = MachineGeometry.OutPort(box, k, outputs);
+                        bool hot = hoverPort == m && hoverPortOutput == k && MachineGeometry.Near(at, lastLogical) || (drag == Drag.Connect && connectFrom == m && connectOutput == k);
+                        ctx.DrawEllipse(accent, new Pen(ring, 1.5), at, hot ? r + 2 : r, hot ? r + 2 : r);
+                    }
                 }
                 if (ModulationBoard.Of(m) != null)
                 {
@@ -1035,7 +1272,7 @@ namespace ReBuzz.Studio.Views.Machines
                 if (HasInput(m) && PortShown(m, true))
                 {
                     bool valid = drag == Drag.Connect && m != connectFrom && core.SongCore.CanConnectMachines(connectFrom, m);
-                    bool hot = (hoverPort == m && !MachineGeometry.Near(MachineGeometry.OutPort(box), lastLogical)) || m == connectTo;
+                    bool hot = (hoverPort == m && !OverOutputDot(m)) || m == connectTo;
                     var pen = new Pen(refused ? bad : valid || !(drag == Drag.Connect) ? accent : ring, hot || refused ? 3 : 2);
                     ctx.DrawEllipse(PortFill, pen, MachineGeometry.InPort(box), hot ? r + 2 : r, hot ? r + 2 : r);
                 }
@@ -1136,13 +1373,23 @@ namespace ReBuzz.Studio.Views.Machines
 
             // Missing or crashed (ErrorText): dark red at the bottom. Fork (machine-safety.md §3.2): diverged, in white on red.
             bool diverged = IsDiverged(m);
-            // Fork (ux-overhaul.md P1): plain words: a machine this computer can't run is "Windows only" off Windows, one
+            // Fork (ux-overhaul.md P1): plain words: a machine that is not installed says so, one
             // the guard muted "muted: blew up" ("missing" and "diverged" were the engine's words, gallery mac-500, mac-520).
-            string error = m.DLL.IsMissing ? Shell.PlainWords.Missing : m.DLL.IsCrashed ? "stopped working" : diverged ? "muted: blew up" : null;
+            string error = m.DLL.IsMissing ? Shell.PlainWords.Missing : m.DLL.IsCrashed ? "stopped working" : diverged ? MutedCaption : null;
             if (error != null)
             {
-                var ft = new FormattedText(error, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, diverged ? 11 : 15, diverged ? look.DivergedText : look.Error);
-                ctx.DrawText(ft, new Point(box.X + (box.Width - ft.Width) / 2, box.Bottom - ft.Height));
+                var ft = new FormattedText(error, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, diverged ? 10 : 15, diverged ? look.DivergedText : look.Error);
+                // UX11 (A-018): a muted machine's caption sits inside the box, above the level strip along its foot (6 pt), and right of the arm dot.
+                if (diverged)
+                {
+                    double left = box.X + (Armable(m) ? 18 : 4);
+                    double room = box.Right - 4 - left;
+                    double fit = Math.Min(1, room / Math.Max(1, ft.Width));
+                    var at = new Point(left + Math.Max(0, (room - ft.Width * fit) / 2), box.Bottom - 6 - ft.Height * fit);
+                    using (ctx.PushTransform(Matrix.CreateTranslation(-at.X, -at.Y) * Matrix.CreateScale(fit, fit) * Matrix.CreateTranslation(at.X, at.Y)))
+                        ctx.DrawText(ft, at);
+                }
+                else ctx.DrawText(ft, new Point(box.X + (box.Width - ft.Width) / 2, box.Bottom - ft.Height));
             }
 
             // Fork (machine-safety.md §3.3): the Master's clip indicator, as the transport's: red with the latched over.
@@ -1153,12 +1400,10 @@ namespace ReBuzz.Studio.Views.Machines
                 ctx.DrawText(ft, new Point(box.X + (box.Width - ft.Width) / 2, box.Bottom - ft.Height - 2));
             }
 
-            // The name, bold Arial 13, shrunk to fit (a Viewbox, DownOnly, 4 px margins).
-            var name = new FormattedText(NameText(m, solo), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, 13, text);
-            double scale = Math.Min(1, Math.Min((box.Width - 8) / Math.Max(1, name.Width), box.Height / Math.Max(1, name.Height)));
-            var centre = box.Center;
-            using (ctx.PushTransform(Matrix.CreateTranslation(-centre.X, -centre.Y) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(centre.X, centre.Y)))
-                ctx.DrawText(name, new Point(centre.X - name.Width / 2, centre.Y - name.Height / 2));
+            // The name: bold 11 pt on up to two lines, an ellipsis after (UX22, A-077; it was shrunk to fit one line, to about 6 pt for a long name).
+            // UX11 (A-018): on the muted red the name is white (the light theme's ink was 2.3:1 there), and clear of the caption.
+            var label = LayoutName(NameText(m, solo), box, Armable(m), mode != null, error != null, NameBrush(diverged, text));
+            ctx.DrawText(label.Text, label.Origin);
 
             // The mute LED, lit while the machine makes sound (not on control machines).
             if (!m.IsControlMachine)
@@ -1187,6 +1432,47 @@ namespace ReBuzz.Studio.Views.Machines
                 }
             }
         }
+
+        /// <summary>The size of a machine's name, in points: 11 at every zoom of the box (the view zooms the box, not the text alone).</summary>
+        internal const double NameSize = 11;
+
+        /// <summary>A machine's name laid out in its box: the text (wrapped to the room, at most two lines, then an ellipsis) and where it is drawn.</summary>
+        internal readonly record struct NameLayoutResult(FormattedText Text, Point Origin, Rect Room, int Lines);
+
+        /// <summary>
+        /// The name's room in a box of 100 × 50: clear of the mute LED, the mode text under it, the arm dot (left) and the level strip along
+        /// the foot (and a caption at the foot: a muted, missing or stopped machine's, which sits above the strip). The name is centred in it.
+        /// </summary>
+        internal static Rect NameRoom(Rect box, bool armable, bool hasMode, bool hasCaption)
+        {
+            double left = box.X + (armable ? 18 : 4), right = box.Right - 4;
+            double top = box.Y + (hasMode ? 14 : 6);
+            double bottom = box.Bottom - (hasCaption ? 19 : 7);
+            return new Rect(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top));
+        }
+
+        internal static NameLayoutResult LayoutName(string name, Rect box, bool armable, bool hasMode, bool hasCaption, IBrush brush)
+        {
+            var room = NameRoom(box, armable, hasMode, hasCaption);
+            FormattedText Make(int lines) => new FormattedText(name ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, NameFace, NameSize, brush)
+            {
+                MaxTextWidth = room.Width,
+                MaxLineCount = lines,
+                Trimming = TextTrimming.CharacterEllipsis,
+                TextAlignment = TextAlignment.Center,
+            };
+            var one = Make(1);
+            int lines = Math.Max(1, Math.Min(2, (int)Math.Floor(room.Height / Math.Max(1, one.Height))));
+            var text = lines == 1 ? one : Make(lines);
+            double height = Math.Min(text.Height, room.Height);
+            return new NameLayoutResult(text, new Point(room.X, room.Y + (room.Height - height) / 2), room, lines);
+        }
+
+        /// <summary>The caption on a machine the guard muted (the problem bar's words).</summary>
+        internal const string MutedCaption = "Muted: too loud";
+
+        /// <summary>The machine's name brush: white on the muted machine's alarm fill, the theme's text elsewhere.</summary>
+        internal static IBrush NameBrush(bool diverged, IBrush normal) => diverged ? Shell.Design.StudioTheme.Machines.DivergedText : normal;
 
         /// <summary>Fork (machine-safety.md §3.2): the machine's guard tripped.</summary>
         static bool IsDiverged(IMachine m) => (m as MachineCore)?.IsDiverged == true;
@@ -1317,7 +1603,9 @@ namespace ReBuzz.Studio.Views.Machines
             var p = ToLogical(view);
             var kind = pt.Properties.PointerUpdateKind;
             var mods = e.KeyModifiers;
-            var outPort = pt.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed && mods == KeyModifiers.None ? OutPortAt(p) : null;
+            if (drag == Drag.None && NotePointerPressed(p, kind, mods, e)) { e.Handled = true; Refusal = null; return; }
+            int outIndex = 0;
+            var outPort = pt.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed && mods == KeyModifiers.None ? OutPortAt(p, out outIndex) : null;
             var machine = MachineAt(p) ?? outPort ?? InPortAt(p);
             var wire = machine == null ? WireAt(p) : null;
             e.Handled = true;
@@ -1338,7 +1626,7 @@ namespace ReBuzz.Studio.Views.Machines
             {
                 if (machine != null) BeginConnect(machine, p, e);
                 else if (wire != null) MachineEdits.Disconnect(core, wire);       // middle click on an arrow
-                else if (e.ClickCount == 2) SetZoom(0);                             // Zoomer: middle double click resets
+                else if (e.ClickCount == 2) FitToView();                           // Zoomer: middle double click resets (fork: to the whole song, UX22)
                 else BeginPan(view, e);
                 return;
             }
@@ -1369,8 +1657,8 @@ namespace ReBuzz.Studio.Views.Machines
 
             if (outPort != null)
             {
-                // P3d: a drag from the output dot connects, as Shift-drag does from anywhere on the box.
-                BeginConnect(outPort, p, e);
+                // P3d: a drag from the output dot connects, as Shift-drag does from anywhere on the box (from output 1).
+                BeginConnect(outPort, p, e, outIndex);
                 return;
             }
 
@@ -1467,6 +1755,9 @@ namespace ReBuzz.Studio.Views.Machines
                 case Drag.Connect:
                     DragConnect(p);
                     break;
+                case Drag.NoteConnect:
+                    DragNote(p);
+                    break;
                 case Drag.Group:
                     DragGroup(p);
                     break;
@@ -1477,16 +1768,18 @@ namespace ReBuzz.Studio.Views.Machines
                     ScrollTo(panStart - (view - dragLast));
                     break;
                 default:
-                    var port = OutPortAt(p) ?? InPortAt(p);
+                    var port = OutPortAt(p, out int portOutput) ?? InPortAt(p);
                     var m = port ?? MachineAt(p);
                     bool overDelete = port == null && m != null && MachineGeometry.DeleteButton(BoxOf(m)).Contains(p);
                     var mod = m == null ? ModAt(p) : null;
-                    if (m != hover || overDelete != hoverDelete || port != hoverPort || mod != hoverMod)
+                    bool noteChanged = NoteHover(p);
+                    if (m != hover || overDelete != hoverDelete || port != hoverPort || portOutput != hoverPortOutput || mod != hoverMod || noteChanged)
                     {
                         hoverMod = mod;
                         hover = m;
                         hoverDelete = overDelete;
                         hoverPort = port;
+                        hoverPortOutput = portOutput;
                         UpdateTip();
                         InvalidateVisual();
                     }
@@ -1501,16 +1794,18 @@ namespace ReBuzz.Studio.Views.Machines
         }
 
         /// <summary>The tip the canvas shows now (tests).</summary>
-        public string HoverTip => hoverPort != null
-            ? (HasOutput(hoverPort) && MachineGeometry.Near(MachineGeometry.OutPort(BoxOf(hoverPort)), lastLogical)
-                ? "Output of " + hoverPort.Name + ": drag to another machine's input to connect (Shift-drag from the box does the same)"
+        public string HoverTip => NoteTip() ?? (hoverPort != null
+            ? (HasOutput(hoverPort) && OverOutputDot(hoverPort)
+                ? OutputsOf(hoverPort) > 1
+                    ? $"{OutputNameOf(hoverPort, hoverPortOutput)}, output {hoverPortOutput + 1} of {OutputsOf(hoverPort)} of {hoverPort.Name}: drag to another machine's input to connect (Shift-drag from the box uses output 1)"
+                    : "Output of " + hoverPort.Name + ": drag to another machine's input to connect (Shift-drag from the box does the same)"
                 : "Input of " + hoverPort.Name + ": drop a wire from another machine's output here")
             : hoverMod != null
             ? $"{hoverMod.Source.Name} moves {hoverMod.Target.Name}: {hoverMod.Label} (dashed wire: a modulation, not a signal)"
             : hover is MachineCore mc && mc.IsDiverged
             ? $"Muted to protect your ears: it {Shell.PlainWords.Diverged(mc)} at beat {mc.DivergedPosition / (double)Math.Max(1, core.TPB):0.##}, " +
               "so the guard silenced and stopped it. Reset and Unmute is on its menu and in the bar above."
-            : null;
+            : null);
 
         protected override void OnPointerExited(PointerEventArgs e)
         {
@@ -1532,6 +1827,7 @@ namespace ReBuzz.Studio.Views.Machines
             if (drag != Drag.None)
             {
                 if (kind != dragButton) return;
+                if (drag == Drag.NoteConnect) DragNote(p);
                 if (drag == Drag.Move || drag == Drag.Connect || drag == Drag.Group) DragMoveOrConnect(p);
                 if (drag == Drag.Modulate)
                 {
@@ -1549,6 +1845,13 @@ namespace ReBuzz.Studio.Views.Machines
                 // The context menus open on release, as WPF's do.
                 var machine = MachineAt(p);
                 var group = machine == null ? GroupAt(p) : null;
+                if (machine == null && group == null && NoteWireAt(p) is { } nw)
+                {
+                    OpenMenu = Menus?.ForNoteWire(nw);
+                    OpenMenu?.Open(this);
+                    e.Handled = true;
+                    return;
+                }
                 if (machine == null && group == null && WireAt(p) != null) return;
                 if (machine != null && Armable(machine) && MachineGeometry.ArmDot(BoxOf(machine)).Inflate(2).Contains(p))
                 {
@@ -1664,11 +1967,21 @@ namespace ReBuzz.Studio.Views.Machines
             InvalidateVisual();
         }
 
-        void BeginConnect(IMachine machine, Point p, PointerPressedEventArgs e)
+        /// <summary>Whether the pointer is on one of the machine's output dots (not its input dot or its box).</summary>
+        bool OverOutputDot(IMachine m)
+        {
+            int count = OutputsOf(m);
+            for (int k = 0; k < count; k++)
+                if (MachineGeometry.Near(MachineGeometry.OutPort(BoxOf(m), k, count), lastLogical)) return true;
+            return false;
+        }
+
+        void BeginConnect(IMachine machine, Point p, PointerPressedEventArgs e, int output = 0)
         {
             FocusMachine(machine);
             drag = Drag.Connect;
             connectFrom = machine;
+            connectOutput = Math.Clamp(output, 0, Math.Max(0, OutputsOf(machine) - 1));
             connectTo = null;
             connectPoint = p;
             e.Pointer.Capture(this);
@@ -1768,15 +2081,18 @@ namespace ReBuzz.Studio.Views.Machines
                 modDropAt = null;
                 ModulationBoard.EndDrag(at);
             }
+            else if (was == Drag.NoteConnect) EndNoteDrag(commit);
             else if (was == Drag.Connect)
             {
                 var from = connectFrom;
                 var to = connectTo;
+                int output = connectOutput;
+                connectOutput = 0;
                 var refused = connectRefused;
                 string why = connectWhy;
                 connectFrom = connectTo = connectRefused = null;
                 connectWhy = null;
-                if (commit && to != null) MachineEdits.Connect(core, from, to);
+                if (commit && to != null) MachineEdits.Connect(core, from, to, output);
                 else if (commit && refused != null && why != null)
                 {
                     // P3d: a refused drop says why, on the canvas, for two seconds; the song is untouched.
@@ -1804,6 +2120,7 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>Delete (Backspace on a Mac): the selected machines (MachineView.DeleteSelectedCommand).</summary>
         public void DeleteSelection()
         {
+            if (DeleteSelectedNoteWire()) return;
             var sel = SelectedNow();
             if (sel.Count > 0) MachineEdits.Delete(core, sel);
         }

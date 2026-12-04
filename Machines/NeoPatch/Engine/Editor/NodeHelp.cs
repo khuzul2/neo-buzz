@@ -195,6 +195,8 @@ namespace NeoBuzz.Patch
                     "Where in the wave it starts, 0 to 1.|Different phases make several LFOs move out of step with each other.",
                     "On: every new note restarts the wave. Off: it runs freely.|Retriggering makes each note identical; free running gives a different movement each time.",
                     "How many octaves the Rate input moves the speed for each unit of signal.|Lets an envelope or another LFO speed this one up or slow it down.",
+                    "Free uses the Rate in Hz; any other value locks one cycle to a length of the song's tempo, from 8 bars down to 1/64. While the song plays, and nothing else drives the phase (no wire into Rate or Reset, and Retrigger off or the node global), the phase also follows the song position; stopped, it runs free at the tempo.|Synced movement lines up with the beat, and a song renders the same every time.",
+                    "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) when Sync is on.|Dotted, triplet and quintuplet cycles give the movement a lilting, off-grid pulse against the beat.",
                 },
                 new[] { "Moves the speed of the LFO, in octaves per unit of signal.", "A gate that restarts the wave on its rising edge." },
                 new[] { "The wave, from -1 to +1 around the offset. Wire it to a Cutoff, a Pitch or a VCA's CV." });
@@ -210,6 +212,8 @@ namespace NeoBuzz.Patch
                 {
                     "Sample holds the value caught at each trigger; track follows the input while triggered and holds it after.|Sample gives steps; track gives a stuttering tracking effect.",
                     "How often it triggers by itself when nothing is wired to Trigger, from 0.1 to 100 Hz.|Slow rates give a slow staircase; fast ones a rough, ringing movement.",
+                    "Free uses the Rate in Hz; any other value triggers once for each length of the song's tempo, from 8 bars down to 1/64, when nothing is wired to Trigger.|Synced steps land on the beat instead of drifting against it.",
+                    "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) when Sync is on.|Dotted, triplet and quintuplet steps give a lilting, off-grid staircase.",
                 },
                 new[] { "The signal to catch, often noise or an LFO.", "A gate whose rising edge takes a new sample; unwired, the Rate does it." },
                 new[] { "The held value." });
@@ -241,6 +245,8 @@ namespace NeoBuzz.Patch
                     "A low-pass in the loop, 200 Hz to 20 kHz.|Lower values make each repeat darker, as a string loses its highs while it rings.",
                     "Balance between the dry sound (0) and the delayed sound (1).|Echoes and flangers usually sit around the middle; at 1 only the delayed sound is heard.",
                     "How many octaves the Time input moves the delay for each unit of signal.|Lets an LFO sweep the time for flanging, chorus and tape-like pitch wobble.",
+                    "Free uses the Time in ms; any other value sets the delay to a length of the song's tempo, from 8 bars down to 1/64. The line holds 2 seconds, so a longer length is held at 2 seconds.|Synced echoes sit in the groove of the track.",
+                    "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) when Sync is on.|Dotted echoes skip and roll, triplets swing, quintuplets sit just ahead of the straight grid.",
                 },
                 new[] { "The sound to delay.", "Moves the delay time, in octaves per unit of signal." },
                 new[] { "The dry and delayed sound, mixed." });
@@ -274,7 +280,7 @@ namespace NeoBuzz.Patch
             d[(int)NodeKind.Macro] = new NodeDoc("Brings one of the machine's 16 Macro knobs into the patch as a control signal.",
                 new[]
                 {
-                    "Which macro (1 to 16) this node reads.|The macro is the knob that patterns, automation and MIDI can move; this node lets any wire use it.",
+                    "Which macro (1 to 16) this node reads.|The macro is the knob that clips, automation and MIDI can move; this node lets any wire use it.",
                     "Scales the macro signal, -1 to +1.|A negative amount inverts the knob; a small amount makes it a gentle influence.",
                 },
                 None, new[] { "The macro's value, 0 to 1, times the amount." });

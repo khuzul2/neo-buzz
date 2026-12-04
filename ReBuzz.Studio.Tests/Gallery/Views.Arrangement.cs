@@ -1,0 +1,191 @@
+// Fork (docs/specs/ui-gallery.md): the UI gallery, the Arrangement (Sequence) View. A part of GalleryTests: the harness and the test methods that call
+// these shots, in their order, are in GalleryTests.cs.
+
+using System.IO;
+using System.Linq;
+using System.Text;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using BuzzGUI.Common;
+using BuzzGUI.Common.InterfaceExtensions;
+using BuzzGUI.Common.Presets;
+using BuzzGUI.Interfaces;
+using ReBuzz.Core.AudioLibrary.AudioToMidi;
+using ReBuzz.Audio;
+using ReBuzz.Core;
+using ReBuzz.Core.AudioLibrary;
+using ReBuzz.Core.Keyboards;
+using ReBuzz.Core.Session;
+using ReBuzz.Gallery;
+using ReBuzz.Studio.Platform;
+using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Preferences;
+using ReBuzz.Studio.Views;
+using ReBuzz.Studio.Views.Machines;
+using ReBuzz.Studio.Views.Sequence;
+using ReBuzz.Studio.Views.Session;
+using NeoBuzz.TestSupport;
+
+namespace ReBuzz.Studio.Tests
+{
+    using Control = Avalonia.Controls.Control;
+
+    public partial class GalleryTests
+    {
+        [AvaloniaTest, Order(10)]
+        public void ClipEnvelopes()
+        {
+            BeforeAll();
+            var demo = LoadDemo();
+            var window = Open();
+            try
+            {
+                var lead = (MachineCore)Core.Song.Machines.First(m => m.Name == "Bass");
+                var hook = lead.Clips.First(p => p.Name == "Line A");
+                var param = AutomationParams.List(lead).First(p => p.Name == "F1 cutoff");
+                var env = ReBuzz.Core.ClipEnvelopes.Read(hook, param.Key);
+                int span = param.Max - param.Min;
+                int V(double f) => param.Min + (int)(span * f);
+                var editor = new ReBuzz.Core.ClipEnvelopeEditor(Core);
+                // A cutoff that opens over the first bar, closes in steps, and opens again.
+                Assert.That(editor.Replace(env, new[]
+                {
+                    new AutoPoint(0, V(0.15), true), new AutoPoint(10 * 240, V(0.85), true), new AutoPoint(16 * 240, V(0.35), false),
+                    new AutoPoint(22 * 240, V(0.6), false), new AutoPoint(28 * 240, V(0.2), true),
+                }), Is.Null);
+                Settle();
+
+                Try("350-clip-envelope-lane", () =>
+                {
+                    window.Detail.ShowPage(true, true);
+                    Settle();
+                    Assert.That(ReBuzz.Studio.Views.Detail.EnvelopeOpener.Open(hook, param.Key), Is.True);
+                    Wait(250);
+                    var lane = ClipView.Page.Roll.Envelopes.LaneFor(param.Key);
+                    Assert.That(lane, Is.Not.Null);
+                    lane.SelectTimes(new[] { 16 * 240, 22 * 240 });
+                    Settle();
+                    // The pointer rests on the third point: its value tooltip.
+                    window.MouseMove(lane.TranslatePoint(lane.PointOf(10 * 240), window)!.Value);
+                    Wait(100);
+                    Shot(window, "350-clip-envelope-lane", "The Detail panel's envelope lane (EV1) under the piano roll of Bass's Line A clip: the Envelopes header (the parameter chooser, + Envelope, Ramp and Step for the selection, the count), the F1 cutoff curve on the piano roll's own time axis (ramps are circles, steps squares), two points selected, and the value tooltip on the point under the pointer.",
+                        "Double-click a curve on a clip; or Detail > Piano roll, then + Envelope.");
+                });
+
+                Try("351-arrangement-envelope-curves", () =>
+                {
+                    window.Detail.Close();
+                    var seq = Tab<SequenceView>(window, "Arrangement");
+                    window.ShowView("Sequence");
+                    seq.SetArrangementMode(true);
+                    seq.Arrangement.Envelopes = true;
+                    Settle();
+                    Shot(window, "351-arrangement-envelope-curves", "The Arrangement with the Envelopes toggle on (EV1, key E): each clip of a track draws the parameter its header chose (the ∿ button; here Bass's F1 cutoff, the first parameter with data), read only, the repeats of a looped clip fainter.",
+                        "The Arrangement, then the Envelopes button in the right panel (E).");
+                    seq.Arrangement.Envelopes = false;
+                    seq.SetArrangementMode(false);
+                });
+
+                Try("352-session-envelope-curves", () =>
+                {
+                    window.ShowView("Session");
+                    var session = Tab<SessionView>(window, "Session");
+                    session.Rebuild();
+                    Settle();
+                    Shot(window, "352-session-envelope-curves", "The Session View (EV1, FU2b): a slot whose clip holds an envelope draws it as a mini curve in a band along its bottom, on a plate with a halo, so the curve and the clip's name (now in the slot's top line) both read on any clip colour; the ∿ chip in the track header chooses the parameter.",
+                        "Draw an envelope in the Detail panel's lane, then look at the Session View.");
+                });
+
+                Try("353-arrangement-roll-envelope-lanes", () =>
+                {
+                    window.ShowView("Sequence");
+                    var seq = Tab<SequenceView>(window, "Arrangement");
+                    seq.SetArrangementMode(true);
+                    seq.OpenPianoRoll(hook);
+                    Settle();
+                    Assert.That(seq.RollPanel.Roll.Envelopes?.Lanes.Count ?? 0, Is.GreaterThan(0), "the panel shows the clip's envelope lanes");
+                    Shot(window, "353-arrangement-roll-envelope-lanes", "The Arrangement's piano roll panel (FU2b) with the envelope lanes the Piano roll view has: the F1 cutoff lane of Bass's Line A under the roll on its time axis, with the parameter chooser, + Envelope, Ramp and Step; one editing core serves it, the Detail panel's lane and the Tracker's lanes (Alt moves a point without snapping).",
+                        "The Arrangement, double-click a clip, then the Envelopes bar under the roll.");
+                    seq.RollPanel.Close();
+                    seq.SetArrangementMode(false);
+                });
+
+                Try("354-piano-roll-slide-flag", () =>
+                {
+                    window.ShowView("Session");
+                    window.Detail.ShowPage(true, true);
+                    Settle();
+                    Assert.That(ReBuzz.Studio.Views.Detail.EnvelopeOpener.Open(hook, param.Key), Is.True);
+                    Wait(250);
+                    var roll = ClipView.Page.Roll.Roll;
+                    Assert.That(roll, Is.Not.Null);
+                    var count = roll.Notes.Count;
+                    Assert.That(count, Is.GreaterThan(2), "the clip has notes");
+                    roll.SelectOnly(new[] { 1, count > 4 ? 4 : 2 });
+                    Assert.That(roll.ToggleSlide(), Is.True);
+                    roll.SelectOnly(new[] { 1 });
+                    Settle();
+                    Assert.That(ClipView.Page.Roll.SlideButton.IsEnabled, Is.True);
+                    Shot(window, "354-piano-roll-slide-flag", "The Detail panel's piano roll with the per-note Slide flag (FU2b): Slide under More in the toolbar (or L) toggles it for the selected notes; a flagged note carries a rising wedge at its start (two notes of Bass's Line A here) and, in Neo Poly, glides into its pitch at the Slide time. In the tracker, Ctrl+L does the same in the Notes lanes.",
+                        "Detail > Piano roll, select notes, then Slide (or L).");
+                });
+            }
+            finally
+            {
+                Close(window);
+            }
+            AfterAll();
+        }
+
+        static void ArrangementShots(MainWindow window)
+        {
+            Try("030-sequence", () =>
+            {
+                window.ShowView("Sequence");
+                Shot(window, "030-sequence", "Sequence: the 16-bar arrangement of the demo song, one track a generator, coloured clip boxes, the clip list on the right.", "F4, or the Sequence tab.");
+            });
+            Try("031-sequence-cursor", () =>
+            {
+                var seq = Tab<SequenceView>(window, "Arrangement");
+                var geo = seq.Canvas.Geometry;
+                Click(window, seq.Canvas.TranslatePoint(new Point(geo.XOf(8 * 16) + 6, geo.YOf(2) + geo.TrackHeight * 0.6), window)!.Value);
+                Shot(window, "031-sequence-cursor", "Sequence with the cursor on Lead's Hook at bar 9 (selected clip, the clip list follows).", "Click a clip box.");
+            });
+            Try("032-sequence-arrangement", () =>
+            {
+                var seq = Tab<SequenceView>(window, "Arrangement");
+                seq.SetArrangementMode(true);
+                Shot(window, "032-sequence-arrangement", "Sequence in Arrangement mode (daw-modes.md AR1): the Master's tempo and markers on top, a track for each machine with its lanes (each track header holds the mixer's Header density, MX1: the fader, meter, pan and sends of the same strip), clips with their previews in the track's colour, loop repeats and shared badges, the meter grid.", "The Sequence tab, then Arrange.");
+                seq.SetArrangementMode(false);
+            });
+            Try("033-arrangement-piano-roll", () =>
+            {
+                var seq = Tab<SequenceView>(window, "Arrangement");
+                seq.SetArrangementMode(true);
+                var hook = Studio.Host.Core.Song.Machines.First(m => m.Name == "Lead").Clips.First(p => p.Name == "Hook");
+                seq.OpenPianoRoll(hook);
+                Shot(window, "033-arrangement-piano-roll", "A clip opened in the Arrangement mode (daw-modes.md AR2): its notes in the piano roll under the timeline, with the velocity lane (or a CC or pitch bend lane), key and scale, fold, step input and the ghosts of other clips.", "Double-click a clip, or P.");
+                seq.RollPanel.Close();
+                seq.SetArrangementMode(false);
+            });
+        }
+
+        static void ArrangementColourShots(MainWindow window)
+        {
+            Try("346-sequence-machine-colours", () => WithMachineColours(() =>
+            {
+                window.ShowView("Sequence");
+                Shot(window, "346-sequence-machine-colours", "The Arrangement with no colour picked on any clip (P3h): the blocks and the track headers' left strips take the machine's identity colour.", "Right-click a block ▸ Color ▸ Default.");
+                window.ShowView("Session");
+            }));
+        }
+    }
+}

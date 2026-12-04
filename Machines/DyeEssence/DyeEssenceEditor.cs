@@ -31,7 +31,14 @@ namespace NeoBuzz.DyeEssence
         internal const double PageWidth = 1244, PageHeight = 460;
 
         /// <summary>The Modulation page's parts: an envelope's or an LFO's page, the macros beside the envelopes, the route list.</summary>
-        const double ModPageWidth = 592, MacrosWidth = 164, RoutesWidth = 400, LfoViewWidth = ModPageWidth + MacrosWidth - 250;
+        // UX12 (B-001): the LFO shape view is 56 pt narrower (it was the 812 pt wide page of the LFO controls in a 756 pt frame, so the rate's Free | Sync switch was cut).
+        const double ModPageWidth = 592, MacrosWidth = 164, RoutesWidth = 400, LfoViewWidth = ModPageWidth + MacrosWidth - 306;
+
+        /// <summary>
+        /// UX12 (B-001): the heights of the Modulation page's two inner pages, each the height of its content (the envelope page's two rows of knobs; the LFO page's
+        /// drop-downs over the rate, phase and fade), so no value or switch is cut (they were 128 and 116).
+        /// </summary>
+        internal const double ModEnvPageHeight = 150, LfoPageHeight = 150;
 
         /// <summary>The pages, in order.</summary>
         internal static readonly string[] PageNames = { "Oscillators", "Mix & filters", "Modulation", "Arp & Seq", "Effects" };
@@ -300,17 +307,19 @@ namespace NeoBuzz.DyeEssence
                 });
                 return Layout.Row(
                     Layout.Column(
-                        Layout.Row(new ParamDropdown(ctx, I(P.L1Shape), "shape", 92), Layout.Gap(4), new ParamDropdown(ctx, I(P.L1Sync), "sync", 66),
-                                   Layout.Gap(6), new ParamChoice(ctx, I(P.L1Retrig), "Retrig", 30)),
+                        Layout.Row(new ParamDropdown(ctx, I(P.L1Shape), "shape", 92), Layout.Gap(6), new ParamChoice(ctx, I(P.L1Retrig), "Retrig", 30)),
                         Layout.Gap(1, 4),
-                        Knobs(3, (I(P.L1Rate), "rate"), (I(P.L1Phase), "phase"), (I(P.L1Fade), "fade"))),
+                        Layout.Row(
+                            ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = I(P.L1Sync), Feel = P.L1Feel + l, Rate = I(P.L1Rate), Hz = true, KnobDiameter = D, Wide = true, RateLabel = "rate" }),
+                            Layout.Gap(6),
+                            Knobs(2, (I(P.L1Phase), "phase"), (I(P.L1Fade), "fade")))),
                     Layout.Gap(8),
                     view);
             }
 
-            var envelopes = new Pages(AccentColor, ModPageWidth, 128, "Dye Essence/envelopes");
+            var envelopes = new Pages(AccentColor, ModPageWidth, ModEnvPageHeight, "Dye Essence/envelopes");
             for (int e = 0; e < 2; e++) envelopes.Add("Mod env " + (e + 1), ModEnv(e));
-            var lfos = new Pages(AccentColor, ModPageWidth + MacrosWidth, 116, "Dye Essence/LFOs");
+            var lfos = new Pages(AccentColor, ModPageWidth + MacrosWidth, LfoPageHeight, "Dye Essence/LFOs");
             for (int l = 0; l < 4; l++) lfos.Add("LFO " + (l + 1), Lfo(l));
 
             var pages = new Pages(AccentColor, PageWidth, PageHeight, "Dye Essence");
@@ -337,14 +346,13 @@ namespace NeoBuzz.DyeEssence
         /// </summary>
         static UIElement ArpPage(EditorContext ctx, DyeEssenceMachine machine, Func<int, (int Index, string Label)[], UniformGrid> knobs, Func<string, UIElement, UIElement> section)
         {
+            // The mode, Latch and the seed share a row: the tempo-time control is taller than the two drop-downs it replaced, and the page must fit a laptop screen.
             var arp = section("Arpeggiator", Layout.Column(
-                new ParamDropdown(ctx, P.ArpMode, width: 120),
+                Layout.Row(new ParamDropdown(ctx, P.ArpMode, width: 100), Layout.Gap(8), new ParamChoice(ctx, P.ArpLatch, "Latch", 30), Layout.Gap(8), new ParamKnob(ctx, P.ArpSeed, "seed", D)),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamDropdown(ctx, P.ArpRate, "rate", 56), Layout.Gap(4), new ParamDropdown(ctx, P.ArpFeel, "feel", 72)),
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.ArpRate, Feel = P.ArpFeel, Rate = P.ArpFreeMs, KnobDiameter = D, Wide = true, RateLabel = "rate" }),
                 Layout.Gap(1, 4),
-                knobs(3, new[] { (P.ArpOct, "octaves"), (P.ArpGate, "gate"), (P.ArpSwing, "swing") }),
-                Layout.Gap(1, 2),
-                Layout.Row(new ParamChoice(ctx, P.ArpLatch, "Latch", 30), Layout.Gap(8), new ParamKnob(ctx, P.ArpSeed, "seed", D))));
+                knobs(3, new[] { (P.ArpOct, "octaves"), (P.ArpGate, "gate"), (P.ArpSwing, "swing") })));
             var mpe = section("Live MPE", Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.MpeMode, "MPE", 30), Layout.Gap(8), new ParamKnob(ctx, P.MpeBend, "range", D)),
                 Layout.Gap(1, 4),
@@ -379,8 +387,7 @@ namespace NeoBuzz.DyeEssence
             var seq = section("Sequencer", Layout.Column(
                 Layout.Row(
                     new ParamDropdown(ctx, P.SeqMode, width: 80),
-                    Layout.Gap(8), new ParamDropdown(ctx, P.SeqRate, "rate", 56),
-                    Layout.Gap(4), new ParamDropdown(ctx, P.SeqFeel, "feel", 72),
+                    Layout.Gap(8), ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.SeqRate, Feel = P.SeqFeel, Rate = P.SeqFreeMs, KnobDiameter = D, Wide = true, RateLabel = "rate" }),
                     Layout.Gap(12), new ParamKnob(ctx, P.SeqLength, "length", D),
                     Layout.Gap(8), new ParamKnob(ctx, P.SeqSwing, "swing", D),
                     Layout.Gap(8), new ParamKnob(ctx, P.SeqSlew, "slew", D)),

@@ -3,6 +3,7 @@
 // Delete key), each step checked against the engine's graph and undone with Ctrl+Z; an opened
 // song's layout; zoom and scroll; an effect dropped into a wire. Screenshots of each stage.
 
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Avalonia;
@@ -12,12 +13,14 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Studio.Platform;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Design;
 using ReBuzz.Studio.Views.Machines;
-using ReBuzzTests.Automation;
+using NeoBuzz.TestSupport;
 
 namespace ReBuzz.Studio.Tests
 {
@@ -176,6 +179,17 @@ namespace ReBuzz.Studio.Tests
             top.UpdateLayout();
             Assert.That(item.IsEffectivelyVisible && item.Bounds.Width > 0, Is.True, $"{item.Header} is showing");
             var centre = item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height / 2), top)!.Value;
+            // A long submenu (the gear's Generators) scrolls, with a scroll button over its last row: if something else is
+            // over the item's centre, scroll the item up a few rows first so the click lands on it.
+            bool OnItem(Point p) => top.InputHitTest(p) is Visual v && (v == item || v.GetVisualAncestors().Contains(item));
+            var scroller = item.FindAncestorOfType<ScrollViewer>();
+            for (int tries = 0; !OnItem(centre) && scroller != null && tries < 4; tries++)
+            {
+                scroller.Offset = new Vector(scroller.Offset.X, scroller.Offset.Y + 3 * item.Bounds.Height);
+                Settle();
+                top.UpdateLayout();
+                centre = item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height / 2), top)!.Value;
+            }
             Click(top, centre);
         }
 
@@ -367,6 +381,241 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
+        /// <summary>The main window of this size on the demo song, the machine view showing.</summary>
+        static (MainWindow Window, MachineView View) OpenDemo(double width, double height)
+        {
+            Dialogs.Responder = (m, c, b) => UserAnswer.No;
+            SongFiles.New().Wait();
+            ReBuzz.Gallery.GallerySong.Build(Core);
+            var window = new MainWindow(Studio.Host) { Width = width, Height = height };
+            window.Show();
+            window.ShowView("Machines");
+            Settle();
+            window.UpdateLayout();
+            Settle();
+            return (window, window.Tabs.Items.Cast<TabItem>().Select(t => t.Content).OfType<MachineView>().First());
+        }
+
+        /// <summary>UX22 (A-016): every box of the demo song is whole in the view, a margin clear of its edges, and none is on another.</summary>
+        static void AssertAllBoxesShown(MachineView view, string what)
+        {
+            var canvas = view.Canvas;
+            var size = canvas.Bounds.Size;
+            Assert.That(size.Width, Is.GreaterThan(300), what + ": the canvas has a size");
+            var machines = Core.SongCore.Machines.ToList();
+            Assert.That(machines.Count, Is.GreaterThanOrEqualTo(11), what + ": the demo song's machines");
+            var inside = new Rect(0, 0, size.Width, size.Height).Deflate(MachineCanvas.FitMargin - 1);
+            foreach (var m in machines)
+            {
+                var box = canvas.BoxOf(m);
+                var shown = new Rect(canvas.ToView(box.TopLeft), canvas.ToView(box.BottomRight));
+                Assert.That(inside.Contains(shown.TopLeft) && inside.Contains(shown.BottomRight), Is.True,
+                    $"{what}: {m.Name} at {shown} is inside the {size.Width}×{size.Height} view");
+            }
+            foreach (var a in machines)
+                foreach (var b in machines)
+                    if (a != b && string.CompareOrdinal(a.Name, b.Name) < 0)
+                        Assert.That(canvas.BoxOf(a).Intersects(canvas.BoxOf(b)), Is.False, $"{what}: {a.Name} and {b.Name} don't overlap");
+        }
+
+        [AvaloniaTest]
+        public void TheDemoSongFitsTheViewAt1440x900AndAt1024x768WithNoBoxOnAnother()
+        {
+            foreach (var (w, h) in new[] { (1440.0, 900.0), (1024.0, 768.0) })
+            {
+                var (window, view) = OpenDemo(w, h);
+                try
+                {
+                    AssertAllBoxesShown(view, $"{w}×{h}");
+                    Assert.That(view.Canvas.ZoomLevel, Is.LessThanOrEqualTo(0), "fitting never zooms in");
+                    Studio.Screenshot(window, $"machines-ux22-fit-{w}x{h}");
+
+                    // A resize shows the whole song again (until the person zooms or scrolls).
+                    window.Width = w + 160;
+                    window.Height = h - 60;
+                    Settle();
+                    window.UpdateLayout();
+                    Settle();
+                    AssertAllBoxesShown(view, $"{w}×{h} resized");
+                }
+                finally
+                {
+                    Close(window);
+                }
+            }
+        }
+
+        /// <summary>The points of a box that a hull must not hold when the machine is not in the group: its corners, edge middles and centre.</summary>
+        static IEnumerable<Point> Samples(Rect r) => new[]
+        {
+            r.TopLeft, r.TopRight, r.BottomLeft, r.BottomRight, r.Center,
+            new Point(r.Center.X, r.Y), new Point(r.Center.X, r.Bottom), new Point(r.X, r.Center.Y), new Point(r.Right, r.Center.Y),
+        };
+
+        [AvaloniaTest]
+        public void AnOpenGroupIsAHullAroundItsMembersOnlyAndItsFillIsTheAccentAtAboutAnEighth()
+        {
+            foreach (var (w, h) in new[] { (1440.0, 900.0), (1024.0, 768.0) })
+            {
+                var (window, view) = OpenDemo(w, h);
+                try
+                {
+                    var canvas = view.Canvas;
+                    // Bass and Delay sit on a diagonal with Drive and Lead in the corners of their bounding box (A-015).
+                    var members = new[] { Machine("Bass"), Machine("Delay") };
+                    var group = MachineEdits.NewGroup(Core, members);
+                    Assert.That(group, Is.Not.Null);
+                    canvas.Redraw();
+                    Settle();
+                    var hull = canvas.HullOf(group);
+                    Assert.That(hull.Count, Is.GreaterThanOrEqualTo(3));
+                    var others = Core.SongCore.Machines.Where(m => !members.Contains(m)).ToList();
+                    var box = canvas.FrameOf(group)!.Value;
+                    Assert.That(others.Any(m => box.Intersects(canvas.BoxOf(m))), Is.True, "the bounding box of the two would hold others, as it did");
+                    foreach (var m in members)
+                        foreach (var p in Samples(canvas.BoxOf(m)))
+                            Assert.That(canvas.HullContains(group, p), Is.True, $"{w}×{h}: the hull holds {m.Name} at {p}");
+                    foreach (var m in others)
+                        foreach (var p in Samples(canvas.BoxOf(m)))
+                            Assert.That(canvas.HullContains(group, p), Is.False, $"{w}×{h}: the hull holds {m.Name} at {p}, and it is not a member");
+
+                    // The tab sits on the hull's top edge and takes the pointer; the body of the hull doesn't.
+                    var tab = canvas.TabOf(group)!.Value;
+                    Assert.That(canvas.GroupAt(tab.Center), Is.SameAs(group));
+                    Assert.That(canvas.HullContains(group, tab.Center) || tab.Y <= box.Y + 0.5, Is.True);
+
+                    // A hull is drawn at the accent's 11 % in both themes (A-104): not the 35 % of a block selection.
+                    foreach (var dark in new[] { true, false })
+                    {
+                        ReBuzz.Studio.Shell.Design.StudioTheme.Kind = dark ? ReBuzz.Studio.Shell.Design.AppearanceTheme.Dark : ReBuzz.Studio.Shell.Design.AppearanceTheme.Light;
+                        ReBuzz.Studio.Shell.Design.StudioTheme.Refresh();
+                        Settle();
+                        var fill = (Avalonia.Media.SolidColorBrush)MachineCanvas.GroupFillBrush;
+                        Assert.That(fill.Color.A / 255.0, Is.InRange(0.10, 0.12), "the accent at 10 to 12 %");
+                        var accent = ReBuzz.Studio.Shell.Design.StudioTokens.Accent;
+                        Assert.That((fill.Color.R, fill.Color.G, fill.Color.B), Is.EqualTo((accent.R, accent.G, accent.B)), "in the accent's colour");
+                    }
+                    Studio.Screenshot(window, $"machines-ux22-group-{w}x{h}");
+                }
+                finally
+                {
+                    ReBuzz.Studio.Shell.Design.StudioTheme.Kind = ReBuzz.Studio.Shell.Design.AppearanceTheme.Dark;
+                    ReBuzz.Studio.Shell.Design.StudioTheme.Refresh();
+                    Close(window);
+                }
+            }
+        }
+
+        [AvaloniaTest]
+        public void LongNamesWrapToTwoLinesAt11PointAndEndInAnEllipsisInsteadOfShrinking()
+        {
+            var box = new Rect(100, 100, CanvasMap.BoxWidth, CanvasMap.BoxHeight);
+            var brush = Avalonia.Media.Brushes.White;
+            Assert.That(MachineCanvas.NameSize, Is.EqualTo(11), "the name is 11 pt");
+            var one = MachineCanvas.LayoutName("Drums", box, armable: false, hasMode: false, hasCaption: false, brush);
+            Assert.That(one.Lines, Is.EqualTo(2), "there is room for two lines");
+            double line = one.Text.Height;
+            Assert.That(line, Is.InRange(10, 16), "one line of 11 pt");
+            foreach (var (name, armable, mode) in new[]
+            {
+                ("Learn Phase Distortion Machine Extra", false, false), ("Learn Phase Distortion Machine Extra", true, false),
+                ("Learn Phase Distortion Machine Extra", true, true), ("Supercalifragilisticexpialidocious", true, true),
+                ("Neo Poly Synth Voice Number Twelve", false, true),
+            })
+            {
+                var layout = MachineCanvas.LayoutName(name, box, armable, mode, false, brush);
+                Assert.That(layout.Text.Height, Is.LessThanOrEqualTo(layout.Room.Height + 0.5), $"{name}: inside the box's room, not shrunk past it");
+                Assert.That(layout.Text.Width, Is.LessThanOrEqualTo(layout.Room.Width + 0.5), $"{name}: no wider than the room");
+                Assert.That(layout.Text.Height, Is.LessThanOrEqualTo(2 * line + 1), $"{name}: at most two lines");
+                Assert.That(box.Contains(layout.Origin) && box.Contains(layout.Origin + new Vector(layout.Text.Width, layout.Text.Height)), Is.True, $"{name}: drawn in its box");
+                Assert.That(layout.Room.X, Is.GreaterThanOrEqualTo(box.X + (armable ? 18 : 4)), $"{name}: clear of the arm dot");
+            }
+            Assert.That(MachineCanvas.LayoutName("Learn Phase Distortion Machine Extra", box, false, false, false, brush).Text.Height, Is.GreaterThan(1.6 * line), "a long name takes two lines");
+            Assert.That(MachineCanvas.LayoutName("Muted", box, false, false, true, brush).Lines, Is.EqualTo(1), "above a caption there is room for one line");
+        }
+
+        [AvaloniaTest]
+        public void TheTrackCardsArmKeepsTheRecordColourWithASelectionOutlineAndItsMeterIsNotATrackWithoutAThumb()
+        {
+            var (window, view) = OpenDemo(1280, 800);
+            try
+            {
+                MachineTracksPreference.On = true;
+                var lead = Machine("Lead");
+                view.Canvas.Pin(TrackTarget.Entry(lead));
+                Settle();
+                var card = view.Card;
+                Assert.That(card.IsVisible, Is.True);
+                Assert.That(card.ArmButton.IsEnabled, Is.True, "a generator can be armed");
+                Assert.That(card.ArmButton.Background, Is.Not.SameAs(StudioTokens.RecordBrush), "not armed: the plain button");
+                Assert.That(card.ArmButton.BorderThickness.Left, Is.EqualTo(1));
+
+                Core.SessionLayout.SetMachineArmed(lead, true);
+                card.Refresh();
+                Settle();
+                Assert.That(card.ArmButton.Background, Is.SameAs(StudioTokens.RecordBrush), "armed: the record colour, not the selection's blue fill");
+                Assert.That(card.ArmButton.BorderBrush, Is.SameAs(StudioTokens.AccentBrush), "with the selection's outline");
+                Assert.That(card.ArmButton.BorderThickness.Left, Is.EqualTo(2));
+                Assert.That(card.ArmButton.Foreground, Is.SameAs(StudioTokens.White));
+
+                // Silent: the meter says so in words (it read "−∞ dB" beside a track with no thumb), and it has an outline of its own.
+                Assert.That(card.Meter.Height, Is.EqualTo(8));
+                Assert.That(card.Meter.Level, Is.EqualTo(0));
+                var db = card.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "silent");
+                Assert.That(db.IsVisible, Is.True);
+                Studio.Screenshot(window, "machines-ux22-track-card");
+            }
+            finally
+            {
+                Core.SessionLayout.SetMachineArmed(Machine("Lead"), false);
+                MachineTracksPreference.On = false;
+                Close(window);
+            }
+        }
+
+        [AvaloniaTest]
+        public void NoBoxIsPastTheEdgeOfTheCanvasAndAZoomedViewIsKeptOnAResize()
+        {
+            var (window, view) = OpenEmpty();
+            try
+            {
+                var canvas = view.Canvas;
+                // A position at the far end of the song's area: the box is whole and inside the extent.
+                Core.SongCore.CreateMachine("Neo Poly", null, "Far", null, null, null, -1, 2f, 2f);
+                Core.SongCore.CreateMachine("Neo Verb", null, "Near", null, null, null, -1, -2f, -2f);
+                Settle();
+                foreach (var m in Core.SongCore.Machines)
+                {
+                    var box = canvas.BoxOf(m);
+                    Assert.That(box.X >= 0 && box.Y >= 0 && box.Right <= canvas.Map.Width && box.Bottom <= canvas.Map.Height, Is.True, $"{m.Name} {box} is on the canvas {canvas.Map.Width}×{canvas.Map.Height}");
+                }
+
+                // The person's own zoom is kept when the window changes size; a middle double click shows the song again.
+                canvas.SetZoom(3);
+                window.Width = 1100;
+                Settle();
+                window.UpdateLayout();
+                Settle();
+                Assert.That(canvas.ZoomLevel, Is.EqualTo(3), "a resize keeps the person's zoom");
+                // Boxes far out (two corners of the song's area) can't all be shown in a view: the fit zooms out as far as it goes.
+                canvas.FitToView();
+                Assert.That(canvas.ZoomLevel, Is.EqualTo(-MachineCanvas.ZoomLevels), "the fit zooms out at most to the slider's end");
+                MachineEdits.Delete(Core, new[] { Machine("Far"), Machine("Near") });
+                Settle();
+                Assert.That(canvas.ZoomLevel, Is.EqualTo(0), "with them gone the view shows the song at zoom 0 again");
+                var inside = new Rect(canvas.Bounds.Size).Deflate(MachineCanvas.FitMargin - 1);
+                foreach (var m in Core.SongCore.Machines)
+                {
+                    var box = canvas.BoxOf(m);
+                    Assert.That(inside.Contains(canvas.ToView(box.TopLeft)) && inside.Contains(canvas.ToView(box.BottomRight)), Is.True, $"{m.Name} is shown after the fit");
+                }
+            }
+            finally
+            {
+                Close(window);
+            }
+        }
+
         [AvaloniaTest]
         public void ADoubleClickOpensTheGuiAndTheMenuOpensTheParameters()
         {
@@ -405,7 +654,7 @@ namespace ReBuzz.Studio.Tests
             var (window, view) = OpenEmpty();
             string dir = TestTemp.Path("rebuzz-studio-machines-" + System.Environment.ProcessId);
             Directory.CreateDirectory(dir);
-            string path = Path.Combine(dir, "layout.bmxml");
+            string path = Path.Combine(dir, "layout.nbl");
             try
             {
                 // A song made by the engine alone, saved and opened again.
@@ -425,15 +674,16 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 Assert.That(Graph(), Is.EqualTo("Drive; FM6; Master; Poly; Verb; Drive→Master; FM6→Verb; Poly→Drive; Verb→Master"));
 
-                // At zoom 0, scrolled to the middle, a position -1..1 spans the view (MachineCanvas): the
-                // box's centre is at half the view plus the position times half the view.
-                var size = view.Canvas.Bounds.Size;
+                // The view shows the whole song (UX22), laid out as MachineCanvas does: the canvas is twice the view (at least
+                // MinViewWidth by MinViewHeight), a position -1..1 spans that view, and the box's centre is where the map puts it.
+                var map = view.Canvas.Map;
                 foreach (var m in Core.SongCore.Machines)
                 {
                     var (x, y) = byGear.TryGetValue(m.DLL.Name, out var s) ? (s.X, s.Y) : (0f, 0f);
                     Assert.That(m.Position, Is.EqualTo(System.Tuple.Create(x, y)), $"{m.Name} kept its position");
-                    var expected = new Point(size.Width / 2 + x * size.Width / 2, size.Height / 2 + y * size.Height / 2);
+                    var expected = view.Canvas.ToView(map.PointAt(x, y));
                     Near(view.Canvas.ToView(view.Canvas.BoxOf(m).Center), expected, m.Name);
+                    Assert.That(new Rect(view.Canvas.Bounds.Size).Contains(expected), Is.True, $"{m.Name} is in the view at {expected}");
                     // And it is there to click.
                     Click(window, view.Canvas.TranslatePoint(expected, window)!.Value);
                     Assert.That(view.Canvas.Selection, Is.EquivalentTo(new[] { m }), $"a click at {m.Name}'s stored position selects it");
@@ -443,45 +693,6 @@ namespace ReBuzz.Studio.Tests
             finally
             {
                 SongFiles.Picker = null;
-                Close(window);
-            }
-        }
-
-        [AvaloniaTest]
-        public void AnOldSongOpensWithItsNativeMachinesAsPlaceholders()
-        {
-            string repo = System.AppContext.BaseDirectory;
-            while (repo != null && !File.Exists(Path.Combine(repo, "ReBuzz.sln"))) repo = Path.GetDirectoryName(repo);
-            string song = repo == null ? null : Path.Combine(repo, "ExternalMachines", "source", "buzztrax-buzzmachines", "FSM", "Infector", "FSM_Infector_Demo.bmx");
-            if (song == null || !File.Exists(song)) Assert.Ignore("the demo song isn't in this checkout");
-            var (window, view) = OpenEmpty();
-            try
-            {
-                Assert.That(SongFiles.Open(song).Result, Is.True);
-                Settle();
-                var machines = Core.SongCore.Machines.ToList();
-                Assert.That(machines.Count, Is.GreaterThan(1));
-                foreach (var m in machines)
-                    Near(view.Canvas.BoxOf(m).Center, view.Canvas.Map.PointAt(System.Math.Clamp(m.Position.Item1, -2, 2), System.Math.Clamp(m.Position.Item2, -2, 2)), m.Name);
-
-                // Fork (ux-overhaul.md P1, UX review mac-500): the problem bar says it in plain words, with a button to find them.
-                var missing = Core.SongCore.MachinesList.Where(m => !m.Hidden && m.DLL.IsMissing).ToList();
-                if (missing.Count > 0 && !System.OperatingSystem.IsWindows())
-                {
-                    window.RefreshNow();
-                    Settle();
-                    Assert.That(window.Problems.Text, Does.StartWith($"{missing.Count} machines in this song are Windows-only (").And.Contain("kept and saved unchanged"));
-                    var show = window.Problems.Buttons.Single();
-                    Assert.That(show.Content, Is.EqualTo("Show Them"));
-                    view.Canvas.ClearSelection();
-                    show.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    Settle();
-                    Assert.That(view.Canvas.Selection, Is.EquivalentTo(missing), "the button selects them in the Machine View");
-                }
-                Studio.Screenshot(window, "machines-12-old-song");
-            }
-            finally
-            {
                 Close(window);
             }
         }
@@ -524,7 +735,10 @@ namespace ReBuzz.Studio.Tests
                 window.MouseWheel(at, new Vector(0, -1));
                 Settle();
                 Assert.That(canvas.Offset, Is.EqualTo(o + new Vector(0, 50)));
-                var empty = view.Canvas.TranslatePoint(new Point(40, 40), window)!.Value;
+                // A spot with no machine under it (the canvas is laid out at least 1200×700, so the corner may hold one).
+                var emptyAt = new[] { new Point(60, 60), new Point(canvas.Bounds.Width - 90, 60), new Point(60, canvas.Bounds.Height - 90), new Point(canvas.Bounds.Width - 90, canvas.Bounds.Height - 90) }
+                    .First(v => new[] { v, v + new Vector(30, 20), v + new Vector(-30, -20) }.All(q => canvas.MachineAt(canvas.ToLogical(q)) == null && canvas.WireAt(canvas.ToLogical(q)) == null));
+                var empty = view.Canvas.TranslatePoint(emptyAt, window)!.Value;
                 o = canvas.Offset;
                 Drag(window, empty, empty + new Vector(30, 20), MouseButton.Middle);
                 Assert.That(canvas.Offset, Is.EqualTo(o - new Vector(30, 20)));
@@ -570,7 +784,7 @@ namespace ReBuzz.Studio.Tests
 
                 // A rubber band selects what it touches; dragging one selected machine moves them all, in one undo step.
                 var master = Machine("Master");
-                var corner = view.PointOf(-0.9, -0.9, window);
+                var corner = view.PointOf(-0.7, -0.7, window);
                 Drag(window, corner, view.PointOf(0.1, 0.1, window), screenshotOnTheWay: "machines-16-rubber-band");
                 Assert.That(view.Canvas.Selection, Is.EquivalentTo(new[] { poly, verb, master }));
                 var polyAt = poly.Position;

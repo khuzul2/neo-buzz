@@ -44,6 +44,9 @@ namespace NeoBuzz.Patch
 
         internal PatchEngine Engine { get; }
 
+        // State version 1 (notes.md G2, CU6a): see PatchMigrations.
+        internal override StateMigrations Migrations => PatchMigrations.Chain;
+
         /// <summary>The inner canvas's view (zoom and pan) as text; the editor keeps it here and the song saves it.</summary>
         internal string View { get; set; } = "";
 
@@ -170,10 +173,38 @@ namespace NeoBuzz.Patch
                 rate = SampleRate;
                 Engine.SetSampleRate(rate);
             }
+            ReadClock();
             BeginBlock(Engine);
             n = Math.Min(n, PatchEngine.MaxBlock);
             if (!Engine.Process(left, right, n)) return false;
             return Join(left, right, output, n);
+        }
+
+        /// <summary>The tempo, the transport and the song position at the start of this block, from the host (a synced LFO node locks to the position).</summary>
+        void ReadClock()
+        {
+            double bpm = BeatsPerMinute;
+            bool playing = false;
+            double beat = 0;
+            var mi = host?.MasterInfo;
+            if (mi != null)
+            {
+                int spt = Math.Max(1, mi.SamplesPerTick), tpb = Math.Max(1, mi.TicksPerBeat);
+                try
+                {
+                    var buzz = host.Machine?.Graph?.Buzz;
+                    if (buzz != null && buzz.Playing)
+                    {
+                        playing = true;
+                        beat = (buzz.Song.PlayPosition + mi.PosInTick / (double)spt) / tpb;
+                    }
+                }
+                catch (Exception)
+                {
+                    playing = false;
+                }
+            }
+            Engine.SetTransport(bpm, playing, beat);
         }
 
         public IEnumerable<IMenuItem> Commands => new IMenuItem[]
@@ -187,13 +218,13 @@ namespace NeoBuzz.Patch
                     ExecuteDelegate = _ => NeoAbout.Show(
                         "Neo Patch — a modular synth inside one machine: oscillators (band-limited, wavetable, sample, noise), envelopes, LFOs, filters, shapers, delays, " +
                         "mixers and math nodes wired together (up to 128 nodes), sixteen voices that each run their own copy of the patch, global nodes that run once, " +
-                        "and sixteen macros. The patch is saved with the song. Notes from patterns, MIDI and MPE.\n\nPart of neo-buzz (docs/specs/neo-patch.md).", "Neo Patch"),
+                        "and sixteen macros. The patch is saved with the song. Notes from clips, MIDI and MPE.\n\nPart of neo-buzz (docs/specs/neo-patch.md).", "Neo Patch"),
                 },
             },
         };
     }
 
-#if WINDOWS || AVALONIA   // the inner canvas on WPF, or Avalonia in the studio (the Neo editor kit); none headless
+#if AVALONIA   // the inner canvas: Avalonia in the studio (the Neo editor kit); none headless
     [MachineGUIFactoryDecl(PreferWindowedGUI = true, IsGUIResizable = false, UseThemeStyles = false)]
     public class MachineGUIFactory : IMachineGUIFactory
     {

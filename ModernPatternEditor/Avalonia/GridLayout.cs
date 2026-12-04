@@ -1,5 +1,5 @@
-// Fork (docs/specs/studio-mvp.md S6): the pattern grid's geometry, ported from the WPF editor's
-// ColumnSetElement (GetFieldRect, GetDigitRect, GetDigitAtPoint) and PatternControl (column sets side
+// Fork (docs/specs/studio-mvp.md S6): the clip grid's geometry, ported from the WPF editor's
+// ColumnSetElement (GetFieldRect, GetDigitRect, GetDigitAtPoint) and ClipControl (column sets side
 // by side, ColumnSetGap apart): where a beat, a field and a digit are, and which digit is at a point.
 
 using Avalonia;
@@ -14,39 +14,55 @@ namespace WDE.ModernPatternEditor.AvaloniaView
     {
         public const int ColumnSetGap = 4;
 
-        public PatternVM Pattern { get; }
-        public PatternFont Font { get; }
+        public ClipVM Clip { get; }
+        public ClipFont Font { get; }
 
-        /// <summary>Rows per beat the grid is drawn with (the pattern's default; other beats squeeze into it).</summary>
+        /// <summary>Rows per beat the grid is drawn with (the clip's default; other beats squeeze into it).</summary>
         public int RPB { get; }
 
-        public double LineHeight => Font.LineHeight * PatternControl.Scale;
-        public int BeatHeight => (int)Math.Ceiling(Font.LineHeight * RPB * PatternControl.Scale);
+        public double LineHeight => Font.LineHeight * ClipControl.Scale;
+        public int BeatHeight => (int)Math.Ceiling(Font.LineHeight * RPB * ClipControl.Scale);
         public int BeatCount { get; }
 
-        readonly int[][] columnWidths;          // [set][column]
+        readonly int[][] columnWidths;          // [set][column]: the digits' width (what the column's values are drawn in)
+        readonly double[][] laneWidths;         // [set][column]: the envelope lane's strip beside an open column (T2); 0 for a column without one
         readonly double[] setX;                 // each set's left edge
         readonly double[] setWidth;
+
+        /// <summary>The width of a lane strip at the editor's zoom (about 56 px at 100 %).</summary>
+        public static double LaneStripWidth => Math.Round(56 * ClipControl.Scale);
+
+        /// <summary>Whether any column of the clip can have a lane (the header then has its toggle row).</summary>
+        public bool AnyLaneSupport { get; }
 
         public double ExtentWidth { get; }
         public double ExtentHeight => BeatCount * BeatHeight;
         public int SetCount => columnWidths.Length;
 
-        public GridLayout(PatternVM pattern, PatternFont font)
+        public GridLayout(ClipVM clip, ClipFont font)
         {
-            Pattern = pattern;
+            Clip = clip;
             Font = font;
-            RPB = Math.Max(1, pattern.DefaultRPB);
-            BeatCount = pattern.BeatCount;
-            var sets = pattern.ColumnSets ?? new List<ParameterColumnSet>();
+            RPB = Math.Max(1, clip.DefaultRPB);
+            BeatCount = clip.BeatCount;
+            var sets = clip.ColumnSets ?? new List<ParameterColumnSet>();
             columnWidths = sets.Select(cs => cs.Columns.Select(ColumnWidth).ToArray()).ToArray();
+            double strip = LaneStripWidth;
+            bool any = false;
+            laneWidths = sets.Select(cs => cs.Columns.Select(c =>
+            {
+                if (c is not ParameterColumn pc || !pc.LaneSupported) return 0.0;
+                any = true;
+                return pc.LaneOpen ? strip : 0.0;
+            }).ToArray()).ToArray();
+            AnyLaneSupport = any;
             setX = new double[columnWidths.Length];
             setWidth = new double[columnWidths.Length];
             double x = 0;
             for (int i = 0; i < columnWidths.Length; i++)
             {
                 setX[i] = x;
-                setWidth[i] = columnWidths[i].Sum();
+                setWidth[i] = columnWidths[i].Sum() + laneWidths[i].Sum();
                 x += setWidth[i] + ColumnSetGap;
             }
             ExtentWidth = Math.Max(1, x);
@@ -57,17 +73,36 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         {
             int digits = (int)Math.Ceiling(Font.Width(column.TiedToNext ? column.DigitCount - 1 : column.DigitCount));
             // Fork (ux-overhaul.md P3c): wide enough for its two-line name, which is horizontal.
-            return PatternEditor.Settings.ColumnLabels ? Math.Max(digits, (int)Math.Ceiling(HeaderText.Split(column.Label).Width + HeaderText.Pad)) : digits;
+            return ClipEditor.Settings.ColumnLabels ? Math.Max(digits, (int)Math.Ceiling(HeaderText.Split(column.Label).Width + HeaderText.Pad)) : digits;
         }
 
         public double SetX(int set) => setX[set];
         public double SetWidth(int set) => setWidth[set];
         public int ColumnWidthAt(int set, int column) => columnWidths[set][column];
-        public double ColumnX(int set, int column) => setX[set] + columnWidths[set].Take(column).Sum();
+
+        /// <summary>The lane strip beside a column (0 when it has none).</summary>
+        public double LaneWidthAt(int set, int column) => laneWidths[set][column];
+
+        /// <summary>A column's whole place: its digits and its lane strip.</summary>
+        public double SlotWidthAt(int set, int column) => columnWidths[set][column] + laneWidths[set][column];
+
+        /// <summary>The widths of the lane strips of a set, for drawing its beats.</summary>
+        public double[] LaneWidthsOf(int set) => laneWidths[set];
+
+        /// <summary>Where a column starts (the digits come first, the lane strip after them).</summary>
+        public double ColumnX(int set, int column)
+        {
+            double x = setX[set];
+            for (int i = 0; i < column; i++) x += columnWidths[set][i] + laneWidths[set][i];
+            return x;
+        }
+
+        /// <summary>Where a column's lane strip starts.</summary>
+        public double LaneX(int set, int column) => ColumnX(set, column) + columnWidths[set][column];
 
         public Rect GetFieldRect(Digit d)
         {
-            var cs = Pattern.ColumnSets[d.ColumnSet];
+            var cs = Clip.ColumnSets[d.ColumnSet];
             var col = cs.Columns[d.Column];
             var beat = col.FetchBeat(d.Beat);
 
@@ -82,7 +117,7 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         public Rect GetDigitRect(Digit d)
         {
             var r = GetFieldRect(d);
-            var col = Pattern.ColumnSets[d.ColumnSet].Columns[d.Column];
+            var col = Clip.ColumnSets[d.ColumnSet].Columns[d.Column];
             var beat = col.FetchBeat(d.Beat);
             var text = beat.Rows[d.RowInBeat].ValueString;
             var widths = Font.AdvanceWidths(text);
@@ -92,10 +127,10 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             return new Rect(x, r.Y, index >= 0 ? widths[index] : r.Width, r.Height);
         }
 
-        /// <summary>The cursor's rectangle (PatternControl.UpdateCursor): a digit, or a note's whole field.</summary>
+        /// <summary>The cursor's rectangle (ClipControl.UpdateCursor): a digit, or a note's whole field.</summary>
         public Rect GetCursorRect(Digit p)
         {
-            var col = Pattern.GetColumn(p);
+            var col = Clip.GetColumn(p);
             if (col.Type == ColumnType.Note && p.Index == 0)
                 return GetFieldRect(p).Inflate(new Thickness(-1, 0));
             return GetDigitRect(p).Inflate(new Thickness(1, 0));
@@ -112,15 +147,16 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         public Digit GetDigitAtPoint(Point p)
         {
             int set = SetAt(p.X);
-            var cs = Pattern.ColumnSets[set];
+            var cs = Clip.ColumnSets[set];
             var cw = columnWidths[set];
+            var lw = laneWidths[set];
             double px = p.X - setX[set];
 
             int newColumn = cw.Length - 1;
             double sum = 0;
             for (int i = 0; i < cw.Length; i++)
             {
-                sum += cw[i];
+                sum += cw[i] + lw[i];
                 if (px < sum) { newColumn = i; break; }
             }
             var col = cs.Columns[newColumn];
@@ -147,7 +183,7 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             var beat = col.FetchBeat(newBeat);
             var text = beat.Rows[newRowInBeat].ValueString;
             var widths = Font.AdvanceWidths(text);
-            px -= cw.Take(newColumn).Sum();
+            for (int i = 0; i < newColumn; i++) px -= cw[i] + lw[i];
             px -= cw[newColumn] / 2.0 - widths.Sum() / 2;
             if (col.TiedToNext) px -= Font.Width(0) / 2;
             int newIndex = col.DigitCount - 1;
@@ -159,14 +195,14 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             }
             newIndex = Math.Min(newIndex, col.DigitCount - 1);
 
-            return new Digit(Pattern, set, newColumn, newBeat, newRowInBeat, newIndex);
+            return new Digit(Clip, set, newColumn, newBeat, newRowInBeat, newIndex);
         }
 
         /// <summary>The row (as a digit in the first column) at a y, for the row numbers.</summary>
         public Digit GetRowAtY(double y)
         {
             var d = GetDigitAtPoint(new Point(0, y));
-            return Pattern.CursorPosition.SetBeat(d.Beat).SetRowInBeat(d.RowInBeat).Constrained;
+            return Clip.CursorPosition.SetBeat(d.Beat).SetRowInBeat(d.RowInBeat).Constrained;
         }
     }
     /// <summary>

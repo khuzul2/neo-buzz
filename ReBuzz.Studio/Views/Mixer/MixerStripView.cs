@@ -1,6 +1,6 @@
 // Fork (docs/specs/ux-overhaul.md §11, MX1): one strip of the one mixer, in one of three densities with the same parts in each:
 //   Full    colour and name, kind, I/O, inserts, sends, pan, fader in dB with a meter and a peak hold, On, Solo, Arm, Cue;
-//   Compact name, fader, meter, pan, On, Solo, Arm (and the sends, the crossfader's A and B, Cue and I/O where a view asks for them);
+//   Compact name, fader, meter, pan, the sends, On, Solo, Arm (and the crossfader's A and B, Cue and I/O where a view asks for them);
 //   Header  a track header's row: the fader, the meter, the pan and the sends, laid out sideways.
 // Every control acts on what the Session mixer always acted on: the machine's output connections (SessionMixer), so the Machine View
 // shows the same numbers; a gesture is one undo step (MixerEdits). Values are polled (Refresh), the meters on the ticker (RefreshMeter).
@@ -15,8 +15,10 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using BuzzGUI.Interfaces;
+using ReBuzz.Agent;
 using ReBuzz.Core;
 using ReBuzz.Core.Session;
+using ReBuzz.Midi.Mapping;
 using ReBuzz.Studio.Shell.Design;
 using ReBuzz.Studio.Views.Machines;
 using ReBuzz.Studio.Views.Session;
@@ -44,7 +46,7 @@ namespace ReBuzz.Studio.Views.Mixer
         public static MixerOptions For(MixerDensity density) => density switch
         {
             MixerDensity.Full => new MixerOptions { Inserts = true, Sends = true, Cue = true, Arm = true },
-            MixerDensity.Compact => new MixerOptions { Sends = false, Arm = true },
+            MixerDensity.Compact => new MixerOptions { Sends = true, Arm = true },
             _ => new MixerOptions { Sends = true, Arm = true },
         };
     }
@@ -82,6 +84,9 @@ namespace ReBuzz.Studio.Views.Mixer
         double masterHoldDb = double.NegativeInfinity;
 
         public StripSpec Spec { get; private set; }
+
+        /// <summary>MM2: the strip is one of the eight tracks of the controllers' bank (outlined).</summary>
+        internal bool IsInBank { get; private set; }
         public StripKind Kind => Spec.Kind;
         public IMachine Machine => Spec.Machine;
         public MixerDensity Density => density;
@@ -110,8 +115,8 @@ namespace ReBuzz.Studio.Views.Mixer
         internal Control ColourMark => colourMark;
         internal IReadOnlyList<Button> InsertButtons => insertsPanel?.Children.OfType<Button>().Where(b => b.Tag is IMachine).ToList() ?? new List<Button>();
         internal Button AddEffectButton => insertsPanel?.Children.OfType<Button>().FirstOrDefault(b => b.Tag as string == "+ Effect");
-        internal bool IsOn => Machine == null || !Machine.IsMuted;
-        internal bool IsSoloLit => Machine?.IsSoloed == true;
+        internal bool IsOn => Spec.Wire is MachineConnectionCore wireOn ? !wireOn.Muted : Machine == null || !Machine.IsMuted;
+        internal bool IsSoloLit => Spec.Wire is MachineConnectionCore wireSolo ? wireSolo.Soloed : Machine?.IsSoloed == true;
         // The arm state is looked up over every track: it is kept until the layout says an input or the structure changed (forty strips ask forty times a second).
         bool armKnown, armCached;
         int armAge;
@@ -161,12 +166,18 @@ namespace ReBuzz.Studio.Views.Mixer
             Spec = spec;
             var opts = host.Options;
             bool master = spec.Kind == StripKind.Master;
+            bool output = spec.Kind == StripKind.Output;        // fork (docs/specs/multi-output.md): the strip of an extra output's wire
             bool full = density == MixerDensity.Full, header = density == MixerDensity.Header;
             AutomationProperties.SetName(this, $"{spec.Name} strip");
 
             if (header)
             {
                 BuildHeader();
+                return;
+            }
+            if (density == MixerDensity.Sub)
+            {
+                BuildSub();
                 return;
             }
 
@@ -189,6 +200,7 @@ namespace ReBuzz.Studio.Views.Mixer
             // Colour and name.
             colourMark = new Border { Background = ColourBrush(), Height = full ? 6 : 9, Width = full ? double.NaN : 9, CornerRadius = new CornerRadius(full ? 0 : 5), HorizontalAlignment = full ? HorizontalAlignment.Stretch : HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(colourMark, "Track colour");
+            EdgeMasterMark();
             nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis };
             if (full)
@@ -231,7 +243,7 @@ namespace ReBuzz.Studio.Views.Mixer
             }
 
             // Inserts: the machines of the track in signal order; click opens one in Detail ▸ Device, "+ Effect" puts one after the last.
-            if (full && opts.Inserts)
+            if (full && opts.Inserts && !output)
             {
                 insertsPanel = new StackPanel { Spacing = 3, Margin = new Thickness(8, 4, 8, 6) };
                 insertsPanel.Children.Add(Label("Inserts"));
@@ -263,6 +275,7 @@ namespace ReBuzz.Studio.Views.Mixer
                 ToolTip.SetTip(pan, "Pan: the pan of the machine's output connection(s)\ndrag or wheel · Shift for fine · double-click: centre");
                 AutomationProperties.SetName(pan, $"Pan of {spec.Name}");
                 WirePan();
+                if (!output) Midi.MidiMap.SetTarget(pan, () => MapTarget.Mixer(MixerControl.Pan, Spec.Id));
                 Row(pan);
             }
             else
@@ -279,9 +292,11 @@ namespace ReBuzz.Studio.Views.Mixer
             };
             ToolTip.SetTip(fader, master
                 ? "Master volume: the Master's Volume parameter, in dB\ndrag or wheel · Shift for fine · double-click: 0 dB"
+                : output ? "Volume: the amp of this output's wire, the same as in the Machine View\ndrag or wheel · Shift for fine · double-click: 0 dB"
                 : "Volume: the amp of the machine's output connection(s), the same as in the Machine View\ndrag or wheel · Shift for fine · double-click: 0 dB");
             AutomationProperties.SetName(fader, $"Volume of {spec.Name}");
             WireFader();
+            if (!output) Midi.MidiMap.SetTarget(fader, () => master ? MapTarget.Mixer(MixerControl.Master) : MapTarget.Mixer(MixerControl.Volume, Spec.Id));
             meter = new MeterBar { Width = full ? 14 : 11, MinHeight = fader.MinHeight, Margin = new Thickness(6, 0, 0, 0) };
             var faderRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
             faderRow.Children.Add(fader);
@@ -326,7 +341,7 @@ namespace ReBuzz.Studio.Views.Mixer
                     }, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
                     crossRow.Children.Add(crossfader);
                 }
-                else if (spec.Machine != null)
+                else if (spec.Machine != null && !output)
                 {
                     (sideA, sideAText) = Chip("A", "Crossfader side A: the crossfader fades this track out towards B", () => ToggleSide("A"));
                     (sideB, sideBText) = Chip("B", "Crossfader side B: the crossfader fades this track out towards A", () => ToggleSide("B"));
@@ -350,16 +365,74 @@ namespace ReBuzz.Studio.Views.Mixer
                     AutomationProperties.SetName(armButton, $"Arm {spec.Name}");
                     buttons.Children.Add(armButton);
                 }
-                if (full || opts.Cue)
+                if ((full || opts.Cue) && !output)
                 {
                     (cueButton, cueText) = Chip("C", "Cue: also play this to the cue output (Session ⚙ → Cue output)", ToggleCue);
                     buttons.Children.Add(cueButton);
                 }
                 AutomationProperties.SetName(onButton, $"On {spec.Name}");
                 AutomationProperties.SetName(soloButton, $"Solo {spec.Name}");
+                if (!output)
+                {
+                    Midi.MidiMap.SetTarget(onButton, () => MapTarget.Mixer(MixerControl.Mute, Spec.Id));
+                    Midi.MidiMap.SetTarget(soloButton, () => MapTarget.Mixer(MixerControl.Solo, Spec.Id));
+                }
             }
             Row(buttons);
             Child = grid;
+            Refresh();
+        }
+
+        // ------------------------------------------------------------------ the Session View's sub-strip of an extra output
+
+        /// <summary>
+        /// Fork (docs/specs/multi-output.md; MODFU3): a short strip, about a third of a full one, for a wired extra output under its machine's column: the
+        /// name, a sideways fader with its meter, the pan, and On and Solo. They read and write the wire (<see cref="StripSpec.Wire"/>), as the strip of
+        /// the Compact mixer does.
+        /// </summary>
+        void BuildSub()
+        {
+            var opts = host.Options;
+            var spec = Spec;
+            Background = SessionPalette.MixerBack;
+            BorderBrush = StudioTokens.SurfaceBorderBrush;
+            BorderThickness = new Thickness(1);
+            CornerRadius = new CornerRadius(3);
+            Margin = new Thickness(0, 0, 2, 0);
+            Width = opts.Width > 0 ? opts.Width : CompactWidth;
+
+            colourMark = new Border { Background = ColourBrush(), Height = 9, Width = 9, CornerRadius = new CornerRadius(5), VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(colourMark, "Track colour");
+            EdgeMasterMark();
+            nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, MaxWidth = Width - 30 };
+            kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis };
+            ToolTip.SetTip(this, spec.Name + "\n" + spec.Subtitle);
+            PointerPressed += OnStripPressed;
+
+            fader = new MixerBar(false, false, SessionPalette.Fader) { Height = 16, DefaultValue = SessionMixer.UnityFader, Mark = SessionMixer.UnityFader };
+            ToolTip.SetTip(fader, "Volume: the amp of this output's wire, the same as in the Machine View\ndrag or wheel · Shift for fine · double-click: 0 dB");
+            AutomationProperties.SetName(fader, $"Volume of {spec.Name}");
+            meter = new MeterBar(sideways: true) { Width = 22, Height = 14, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            WireFader();
+            pan = new MixerBar(false, true, SessionPalette.Pan) { Height = 16, Caption = "Pan", DefaultValue = 0.5 };
+            ToolTip.SetTip(pan, "Pan: the pan of this output's wire\ndrag or wheel · Shift for fine · double-click: centre");
+            AutomationProperties.SetName(pan, $"Pan of {spec.Name}");
+            WirePan();
+            (onButton, onText) = Chip("On", "On: this output plays. Off mutes its wire", ToggleOn);
+            (soloButton, soloText) = Chip("S", "Solo this output's wire", ToggleSolo);
+            AutomationProperties.SetName(onButton, $"On {spec.Name}");
+            AutomationProperties.SetName(soloButton, $"Solo {spec.Name}");
+
+            var faderRow = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(meter, Dock.Right);
+            faderRow.Children.Add(meter);
+            faderRow.Children.Add(fader);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { onButton, soloButton } };
+            Child = new StackPanel
+            {
+                Margin = new Thickness(6, 5, 6, 5), Spacing = 3,
+                Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { colourMark, nameText } }, faderRow, pan, buttons },
+            };
             Refresh();
         }
 
@@ -384,6 +457,8 @@ namespace ReBuzz.Studio.Views.Mixer
             meter = meterBar;
             WireFader();
             WirePan();
+            Midi.MidiMap.SetTarget(faderBar, () => MapTarget.Mixer(MixerControl.Volume, Spec.Id));
+            Midi.MidiMap.SetTarget(panBar, () => MapTarget.Mixer(MixerControl.Pan, Spec.Id));
             row.Children.Add(faderBar);
             row.Children.Add(meterBar);
             row.Children.Add(panBar);
@@ -404,8 +479,16 @@ namespace ReBuzz.Studio.Views.Mixer
 
         static Control WithTop(Control c) => new Border { BorderBrush = StudioTokens.SurfaceBorderBrush, BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(0, 2, 0, 0), Child = c };
 
+        /// <summary>UX11 (A-002): the Master's colour mark has a 1 pt edge, as its fill is the strip's own grey in light.</summary>
+        void EdgeMasterMark()
+        {
+            if (Spec.Kind != StripKind.Master) return;
+            colourMark.BorderBrush = StudioTokens.TextPrimaryBrush;
+            colourMark.BorderThickness = new Thickness(1);
+        }
+
         IBrush ColourBrush() =>
-            Spec.Kind == StripKind.Master ? SessionPalette.Thumb : TrackColour.BrushOf(Spec.Machine) ?? SessionPalette.Clip;
+            Spec.Kind == StripKind.Master ? StudioTokens.TextSecondaryBrush : TrackColour.BrushOf(Spec.Machine) ?? SessionPalette.Clip;
 
         Button InsertButton(IMachine machine)
         {
@@ -453,6 +536,8 @@ namespace ReBuzz.Studio.Views.Mixer
             ToolTip.SetTip(send, $"Send to {target.Name} (return {MixerModel.ReturnLetter(r)})\ndrag or wheel · Shift for fine · double-click: off");
             AutomationProperties.SetName(send, $"Send {MixerModel.ReturnLetter(r)} of {Spec.Name}");
             WireSend(send, target);
+            string returnName = target.Name;
+            Midi.MidiMap.SetTarget(send, () => MapTarget.Mixer(MixerControl.Send, Spec.Id, 0, returnName));
             sends.Add(send);
             sendTargets.Add(target);
             return send;
@@ -538,7 +623,7 @@ namespace ReBuzz.Studio.Views.Mixer
                     else before = MixerEdits.WireSnapshot.Of(new[] { Spec.Machine });
                 }
                 if (Spec.Kind == StripKind.Master) Core.MasterVolume = SessionMixer.MasterGainOf(v);
-                else SessionMixer.SetAmp(Doc, Spec.Machine, SessionMixer.AmpOf(v), Returns);
+                else SetAmpNow(SessionMixer.AmpOf(v));
                 UpdateDbText();
                 if (wheel) End();
             };
@@ -553,9 +638,9 @@ namespace ReBuzz.Studio.Views.Mixer
             {
                 bool wheel = !pan.IsDragging;
                 before ??= MixerEdits.WireSnapshot.Of(new[] { Spec.Machine });
-                SessionMixer.SetPan(Doc, Spec.Machine, SessionMixer.PanValue(v * 2 - 1), Returns);
+                SetPanNow(SessionMixer.PanValue(v * 2 - 1));
                 // The text follows the drag, as the fader's does (not the next refresh).
-                int p = SessionMixer.GetPan(Doc, Spec.Machine, Returns);
+                int p = PanNow();
                 pan.ValueText = p >= 0 && density != MixerDensity.Header ? SessionMixer.FormatPan(p) : "";
                 if (wheel) End();
             };
@@ -592,15 +677,34 @@ namespace ReBuzz.Studio.Views.Mixer
         void ToggleOn()
         {
             if (Machine == null) return;
-            MixerEdits.SetMute(Core, Machine, !Machine.IsMuted);
+            if (Spec.Wire != null) AgentActions.SetWireFlag(Core, Spec.Wire, solo: false, on: IsOn);       // the wire's own mute: On now, so off
+            else MixerEdits.SetMute(Core, Machine, !Machine.IsMuted);
             Refresh();
         }
 
         void ToggleSolo()
         {
             if (Machine == null) return;
-            MixerEdits.SetSolo(Core, Machine, !Machine.IsSoloed);
+            if (Spec.Wire != null) AgentActions.SetWireFlag(Core, Spec.Wire, solo: true, on: !IsSoloLit);
+            else MixerEdits.SetSolo(Core, Machine, !Machine.IsSoloed);
             Refresh();
+        }
+
+        // Fork (docs/specs/multi-output.md): the strip of an extra output reads and writes its wire; the others, their machine's main outputs.
+        int AmpNow() => Spec.Wire != null ? Spec.Wire.Amp : SessionMixer.GetAmp(Doc, Spec.Machine, Returns);
+
+        void SetAmpNow(int amp)
+        {
+            if (Spec.Wire != null) Spec.Wire.Amp = Math.Clamp(amp, 0, SessionMixer.MaxAmp);
+            else SessionMixer.SetAmp(Doc, Spec.Machine, amp, Returns);
+        }
+
+        int PanNow() => Spec.Wire != null ? (Spec.Wire.HasPan ? Spec.Wire.Pan : -1) : SessionMixer.GetPan(Doc, Spec.Machine, Returns);
+
+        void SetPanNow(int value)
+        {
+            if (Spec.Wire != null) { if (Spec.Wire.HasPan) Spec.Wire.Pan = Math.Clamp(value, 0, SessionMixer.MaxPan); }
+            else SessionMixer.SetPan(Doc, Spec.Machine, value, Returns);
         }
 
         void ToggleArm()
@@ -635,9 +739,9 @@ namespace ReBuzz.Studio.Views.Mixer
 
         void UpdateDbText()
         {
-            if (density == MixerDensity.Header)
+            if (density == MixerDensity.Header || density == MixerDensity.Sub)
             {
-                int a = SessionMixer.GetAmp(Doc, Spec.Machine, Returns);
+                int a = AmpNow();
                 fader.ValueText = a < 0 ? "" : SessionMixer.FormatAmp(a);
                 return;
             }
@@ -648,7 +752,7 @@ namespace ReBuzz.Studio.Views.Mixer
                 dbText.Text = gain <= 0 ? "-inf dB" : SessionMixer.FormatDb(BuzzGUI.Common.Decibel.FromAmplitude(gain)) + " dB";
                 return;
             }
-            int amp = SessionMixer.GetAmp(Doc, Spec.Machine, Returns);
+            int amp = AmpNow();
             dbText.Text = amp < 0 ? "–" : SessionMixer.FormatAmp(amp) + " dB";
         }
 
@@ -675,12 +779,12 @@ namespace ReBuzz.Studio.Views.Mixer
                 SetChip(sideB, sideBText, side == "B", SessionPalette.CrossB);
             }
 
-            int amp = SessionMixer.GetAmp(doc, Spec.Machine, Returns);
+            int amp = AmpNow();
             fader.IsEnabled = amp >= 0;
             if (amp >= 0 && !fader.IsDragging) fader.Value = SessionMixer.FaderOf(amp);
             UpdateDbText();
 
-            int p = SessionMixer.GetPan(doc, Spec.Machine, Returns);
+            int p = PanNow();
             pan.IsEnabled = p >= 0;
             if (p >= 0 && !pan.IsDragging) pan.Value = (SessionMixer.PanOf(p) + 1) / 2;
             pan.ValueText = p >= 0 && density != MixerDensity.Header ? SessionMixer.FormatPan(p) : "";
@@ -698,8 +802,8 @@ namespace ReBuzz.Studio.Views.Mixer
 
             if (onButton != null)
             {
-                SetChip(onButton, onText, Machine?.IsMuted == false, SessionPalette.MeterLow, Machine != null);
-                SetChip(soloButton, soloText, Machine?.IsSoloed == true, SessionPalette.Solo, Machine != null);
+                SetChip(onButton, onText, IsOn, SessionPalette.MeterLow, Machine != null);
+                SetChip(soloButton, soloText, IsSoloLit, SessionPalette.Solo, Machine != null);
             }
             if (armButton != null) SetChip(armButton, armText, IsArmLit, SessionPalette.Record);
             if (cueButton != null)
@@ -710,8 +814,11 @@ namespace ReBuzz.Studio.Views.Mixer
             }
             if (colourMark != null) colourMark.Background = ColourBrush();
             bool selected = Spec.Machine != null && StudioSelection.For(Core).Machine == Spec.Machine;
-            if (density != MixerDensity.Header) BorderBrush = selected ? StudioTokens.AccentBrush : StudioTokens.SurfaceBorderBrush;
-            if (density != MixerDensity.Header) BorderThickness = selected ? new Thickness(2) : new Thickness(1);
+            // MM2: the eight tracks of the controllers' bank have a dashed-looking outline of their own (a warm one: the selected strip's is the accent).
+            bool inBank = Spec.Kind == StripKind.Track && Core.MidiMapping is { } mm && mm.BankInUse && mm.IsInBank(Spec.Id);
+            if (density != MixerDensity.Header) BorderBrush = selected ? StudioTokens.AccentBrush : inBank ? StudioTokens.WarningBrush : StudioTokens.SurfaceBorderBrush;
+            if (density != MixerDensity.Header) BorderThickness = selected || inBank ? new Thickness(2) : new Thickness(1);
+            IsInBank = inBank;
         }
 
         /// <summary>Moves the meter to the latest peak; it falls by at most <paramref name="fall"/> and the held peak waits a second and a half.</summary>
@@ -727,7 +834,7 @@ namespace ReBuzz.Studio.Views.Mixer
             }
             else
             {
-                var peak = SessionMixer.MainPeak(Doc, Spec.Machine, Returns);
+                var peak = Spec.Wire != null ? SessionMixer.PeakOf(Spec.Wire) : SessionMixer.MainPeak(Doc, Spec.Machine, Returns);
                 l = SessionMixer.MeterLevel(peak.Left);
                 r = SessionMixer.MeterLevel(peak.Right);
             }

@@ -1,12 +1,19 @@
 // Fork (docs/specs/studio-mvp.md S7, ux-overhaul.md P3f): Preferences ▸ General: the general settings (BuzzGUI's GeneralSettings: note names,
-// pattern length, song loading...), shown from the agent's list (section "general"), without the ones only the Windows app reads.
+// clip length, song loading...), shown from the agent's list (section "general"), without the ones only the Windows app reads.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Layout;
+using ReBuzz.Agent.App;
 using ReBuzz.Studio.Platform;
+using ReBuzz.Studio.Shell.Design;
 
 namespace ReBuzz.Studio.Shell.Preferences
 {
+    using Control = Avalonia.Controls.Control;
+
     internal sealed class GeneralPage : PrefsPage
     {
         internal static readonly string[] WindowsOnlyGeneral =
@@ -23,7 +30,7 @@ namespace ReBuzz.Studio.Shell.Preferences
             if (associations != null)
             {
                 Heading("File types");
-                Note("Open .nbl, .bmx, .bmw and .bmxml songs with NeoBuzz Live when they are double-clicked. Saved for this Windows user only; Restore gives back " +
+                Note("Open .nbl songs with NeoBuzz Live when they are double-clicked. Saved for this Windows user only; Restore gives back " +
                      "the program they opened with before.");
                 assocButton.Click += (_, _) => ToggleAssociation();
                 Row("Default program", assocButton, null, assocState);
@@ -57,10 +64,10 @@ namespace ReBuzz.Studio.Shell.Preferences
         void RefreshAssociation()
         {
             bool isDefault = associations.IsDefault;
-            assocButton.Content = isDefault ? "Restore the previous default for .nbl/.bmx/.bmw" : "Make NeoBuzz Live the default for .nbl/.bmx/.bmw";
-            if (isDefault) { assocState.Text = "NeoBuzz Live opens .nbl, .bmx, .bmw and .bmxml songs."; return; }
-            string now = associations.CurrentFor(".bmx");
-            assocState.Text = now == null ? "No program is set for .bmx songs." : "Now opened by: " + now + ".";
+            assocButton.Content = isDefault ? "Restore the previous default for .nbl" : "Make NeoBuzz Live the default for .nbl";
+            if (isDefault) { assocState.Text = "NeoBuzz Live opens .nbl songs."; return; }
+            string now = associations.CurrentFor(".nbl");
+            assocState.Text = now == null ? "No program is set for .nbl songs." : "Now opened by: " + now + ".";
         }
 
         public override string Title => "General";
@@ -68,18 +75,45 @@ namespace ReBuzz.Studio.Shell.Preferences
 
     /// <summary>
     /// Preferences ▸ Advanced: today's engine flags (BuzzGUI's EngineSettings), which change how audio is made: songs can sound different.
+    /// The two settings that are numbers (undo history memory, snapshot interval) are number fields with their unit after them, and the
+    /// ones that aren't finished sit behind "Show experimental".
     /// </summary>
     internal sealed class AdvancedPage : PrefsPage
     {
         /// <summary>Settings only ReBuzz.exe (WPF, Windows) reads.</summary>
         internal static readonly string[] WindowsOnlyEngine = { "AudioBufferFillThread" };
 
+        readonly List<Control> experimental = new List<Control>();
+        readonly CheckBox showExperimental = new CheckBox { Content = "Show experimental" };
+
         public AdvancedPage(PrefsModel model) : base(model)
         {
             Heading("Engine flags");
             Note("These change how audio is made, so a song can sound different. They apply at once, except where they say restart. " +
                  "Restore Defaults puts every flag back.");
-            AddSection("advanced", WindowsOnlyEngine);
+            // The section is registered for Restore Defaults; its rows are added here, in the settings' order.
+            AddSection("advanced", model?.Section("advanced").Select(e => e.Name).ToArray() ?? WindowsOnlyEngine);
+            if (model == null) return;
+            foreach (var entry in model.Section("advanced").Where(e => e.UseInstead == null && !WindowsOnlyEngine.Contains(e.Name)))
+            {
+                int before = Body.Children.Count;
+                AddEntry(entry);
+                if (PrefsModel.IsExperimental(entry))
+                    for (int i = before; i < Body.Children.Count; i++)
+                    {
+                        Body.Children[i].IsVisible = false;
+                        experimental.Add((Control)Body.Children[i]);
+                    }
+            }
+            if (experimental.Count > 0)
+            {
+                Row("", showExperimental, "Settings that aren't finished. They can change how a song sounds.");
+                Avalonia.Automation.AutomationProperties.SetName(showExperimental, "Show experimental settings");
+                showExperimental.IsCheckedChanged += (_, _) =>
+                {
+                    foreach (var row in experimental) row.IsVisible = showExperimental.IsChecked == true;
+                };
+            }
         }
 
         public override string Title => "Advanced";

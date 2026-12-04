@@ -8,10 +8,9 @@ using System.Linq;
 namespace ReBuzz.Core
 {
     /// <summary>
-    /// Fork addition (docs/specs/clips.md §5 and §10, wave CU2): the engine's side of the one store. A clip's content is its pattern's
+    /// Fork addition (docs/specs/clips.md §5 and §10, wave CU2): the engine's side of the one store. A clip's content is its clip's
     /// columns (the store); this reads them as lanes and writes lanes into them, and runs the converter (BuzzGUI.Common's ClipMigration)
-    /// and the export (ClipExport) on a machine's data. Nothing calls it from the app yet: CU3 migrates on open. Writing lanes into a
-    /// pattern is for the converter's tests, and for CU3.
+    /// on a machine's data (a .nbl of format 1 or 2 holds its tracker data in the clip editors' blobs, which open-time migration moves here).
     ///
     /// Columns the converter writes carry no <c>SessionAutomation</c> mark, so the engine does not play them (the editor still plays its own
     /// data): the parameter lanes change nothing that is heard. A Notes lane is the machine's MIDI column, which the engine plays whatever
@@ -20,32 +19,20 @@ namespace ReBuzz.Core
     internal static class ClipStore
     {
         /// <summary>
-        /// The host plays every lane from the engine (clips.md §5.6, CU3): the Studio and rebuzz-headless call this once, first. Classic's WPF app
-        /// does not, and keeps its editor's own playing and data.
+        /// The host plays every lane from the engine (clips.md §5.6, CU3): the Studio and rebuzz-headless call this once, first.
         /// </summary>
         public static void UseDirectEngine()
         {
-            PatternColumnCore.PlaysEveryLane = true;
-            ClipDerived.Direct = true;
-            ClipDerived.Provider = DerivedFor;
-            ClipDerived.EditRefusal = m => ClipEditPolicy.CanEdit(m, out var why) ? null : why;
-        }
-
-        /// <summary>The blob a song file gets for a machine's pattern editor: the derived one (events from the store, with the stamp), or empty in a native song. Null: the editor's own.</summary>
-        static byte[] DerivedFor(IMachine machine)
-        {
-            if (machine is not MachineCore mc || !mc.ClipsAttached || mc.Graph?.Buzz is not ReBuzzCore buzz) return null;
-            if (ClipDerived.Native) return Array.Empty<byte>();
-            return Export(mc, buzz.SongCore, false, new ClipLog());
+            ClipColumnCore.PlaysEveryLane = true;
         }
 
         /// <summary>Whether the song holds anything an older build would not play from the lanes: tracker lanes or notes (a native song then needs a reader of format 3).</summary>
         public static bool HoldsTrackerLanes(SongCore song)
         {
             foreach (var m in song.MachinesList)
-                foreach (var p in m.PatternsList)
-                    foreach (var c in p.ColumnsList.OfType<PatternColumnCore>())
-                        if (c.Type == PatternColumnType.Parameter && !c.IsMarkedAutomation && c.GetEvents(int.MinValue, int.MaxValue).Any())
+                foreach (var p in m.ClipsList)
+                    foreach (var c in p.ColumnsList.OfType<ClipColumnCore>())
+                        if (c.Type == ClipColumnType.Parameter && !c.IsMarkedAutomation && c.GetEvents(int.MinValue, int.MaxValue).Any())
                             return true;
             return false;
         }
@@ -99,15 +86,15 @@ namespace ReBuzz.Core
 
         // ------------------------------------------------------------------ the store as lanes
 
-        /// <summary>The lanes of a pattern's columns, with their metadata.</summary>
-        public static ClipContent Read(PatternCore pattern)
+        /// <summary>The lanes of a clip's columns, with their metadata.</summary>
+        public static ClipContent Read(ClipCore clip)
         {
-            var clip = new ClipContent { Name = pattern.Name, Length = pattern.Length };
-            foreach (var c in pattern.ColumnsList)
+            var content = new ClipContent { Name = clip.Name, Length = clip.Length };
+            foreach (var c in clip.ColumnsList)
             {
-                var machine = c.Machine ?? pattern.Machine;
+                var machine = c.Machine ?? clip.Machine;
                 var parameter = c.Parameter;
-                bool midi = c.Type == PatternColumnType.MIDI || parameter == null || parameter.IndexInGroup < 0;
+                bool midi = c.Type == ClipColumnType.MIDI || parameter == null || parameter.IndexInGroup < 0;
                 var lane = new ClipLane
                 {
                     Kind = midi ? ClipLaneKind.Notes : ClipLaneKind.Parameter,
@@ -121,43 +108,43 @@ namespace ReBuzz.Core
                     lane.Group = machine.ParameterGroups.IndexOf(parameter.Group);
                     lane.Index = parameter.IndexInGroup;
                 }
-                clip.Lanes.Add(lane);
+                content.Lanes.Add(lane);
             }
-            var grid = clip.Lanes.Select(l => l.Grid).FirstOrDefault(g => g != null);
-            if (grid != null && ClipGrid.TryParse(grid, out int rpb, out _)) clip.RowsPerBeat = rpb;
-            return clip;
+            var grid = content.Lanes.Select(l => l.Grid).FirstOrDefault(g => g != null);
+            if (grid != null && ClipGrid.TryParse(grid, out int rpb, out _)) content.RowsPerBeat = rpb;
+            return content;
         }
 
         /// <summary>
-        /// Puts a clip's lanes into the pattern's columns: a lane whose key has a column replaces that column's events, any other makes a column
+        /// Puts a clip's lanes into the clip's columns: a lane whose key has a column replaces that column's events, any other makes a column
         /// (metadata first, as the engine reads the session mark while it plays). A lane that cannot be put (a machine or parameter the song
         /// lacks, a track past the machine's) is a log line. Returns the number of lanes written.
         /// </summary>
-        public static int Write(PatternCore pattern, ClipContent clip, SongCore song, ClipLog log, bool mergeNotes = false)
+        public static int Write(ClipCore clip, ClipContent content, SongCore song, ClipLog log, bool mergeNotes = false)
         {
             var machines = MachinesOf(song);
-            var existing = Read(pattern);
+            var existing = Read(clip);
             int written = 0;
-            foreach (var lane in clip.Lanes)
+            foreach (var lane in content.Lanes)
             {
                 var machine = machines.Machine(lane.Machine);
                 string where = lane.Kind == ClipLaneKind.Notes ? "notes" : $"{lane.Group}.{lane.Index}.{lane.Track}";
                 if (machine == null)
                 {
-                    log.Loss(ClipTags.MachineMissing, lane.Machine, clip.Name, where, lane.Events.Count, "writing the lane into the pattern");
+                    log.Loss(ClipTags.MachineMissing, lane.Machine, content.Name, where, lane.Events.Count, "writing the lane into the clip");
                     continue;
                 }
-                IPatternColumn column = null;
+                IClipColumn column = null;
                 var key = lane.Key;
                 for (int i = 0; i < existing.Lanes.Count && column == null; i++)
                     if (existing.Lanes[i].Key == key)
-                        column = pattern.ColumnsList[i];
+                        column = clip.ColumnsList[i];
                 if (column == null)
                 {
-                    column = Insert(pattern, machine, lane, out string problem);
+                    column = Insert(clip, machine, lane, out string problem);
                     if (column == null)
                     {
-                        log.Loss(problem == "track" ? ClipTags.TrackDropped : ClipTags.ParamMissing, lane.Machine, clip.Name, where, lane.Events.Count, "writing the lane into the pattern");
+                        log.Loss(problem == "track" ? ClipTags.TrackDropped : ClipTags.ParamMissing, lane.Machine, content.Name, where, lane.Events.Count, "writing the lane into the clip");
                         continue;
                     }
                 }
@@ -183,18 +170,18 @@ namespace ReBuzz.Core
             return written;
         }
 
-        static IPatternColumn Insert(PatternCore pattern, MachineCore machine, ClipLane lane, out string problem)
+        static IClipColumn Insert(ClipCore clip, MachineCore machine, ClipLane lane, out string problem)
         {
             problem = null;
             var metadata = new Dictionary<string, string>(lane.Meta);
             if (lane.Kind == ClipLaneKind.Notes)
             {
-                int at = pattern.ColumnsList.Count;
-                if (ReferenceEquals(machine, pattern.Machine))
-                    pattern.InsertColumn(at, (IMachine)null);
+                int at = clip.ColumnsList.Count;
+                if (ReferenceEquals(machine, clip.Machine))
+                    clip.InsertColumn(at, (IMachine)null);
                 else
-                    pattern.InsertColumn(at, ParameterCore.GetMidiParameter(machine, pattern.Dispatcher), 0, metadata);
-                var made = pattern.ColumnsList[at];
+                    clip.InsertColumn(at, ParameterCore.GetMidiParameter(machine, clip.Dispatcher), 0, metadata);
+                var made = clip.ColumnsList[at];
                 foreach (var kv in metadata) made.Metadata[kv.Key] = kv.Value;
                 return made;
             }
@@ -210,24 +197,24 @@ namespace ReBuzz.Core
                 return null;
             }
             var parameter = groups[lane.Group].ParametersList[lane.Index];
-            int index = pattern.ColumnsList.Count;
-            pattern.InsertColumn(index, parameter, lane.Track, metadata);
-            return pattern.ColumnsList[index];
+            int index = clip.ColumnsList.Count;
+            clip.InsertColumn(index, parameter, lane.Track, metadata);
+            return clip.ColumnsList[index];
         }
 
         // ------------------------------------------------------------------ migration and export
 
-        /// <summary>The bytes of a machine's pattern editor data: its editor's, or the opaque data of a placeholder editor (PatternXP's format).</summary>
+        /// <summary>The bytes of a machine's clip editor data: its editor's, or the opaque data of a placeholder editor (PatternXP's format).</summary>
         public static byte[] EditorData(MachineCore machine)
         {
             // CU3: what the song file gave the editor (its stamp is the store's, a derived blob), else what the editor holds now.
-            if (machine.EditorMachine != null) return machine.EditorMachine.LoadedEditorData ?? machine.PatternEditorData;
+            if (machine.EditorMachine != null) return machine.EditorMachine.LoadedEditorData ?? machine.ClipEditorData;
             return machine.PlaceholderEditor?.Data;
         }
 
         /// <summary>
-        /// The clips of a machine as lanes, from what the song keeps outside the engine's columns: the built-in rows of its patterns, and its
-        /// pattern editor's data (<paramref name="editorData"/> instead of the editor's own, for a test). Reads and writes nothing in the song. Every
+        /// The clips of a machine as lanes, from what the song keeps outside the engine's columns: the built-in rows of its clips, and its
+        /// clip editor's data (<paramref name="editorData"/> instead of the editor's own, for a test). Reads and writes nothing in the song. Every
         /// step is in <paramref name="log"/>.
         /// </summary>
         public static ClipMigration.Result Migrate(MachineCore machine, SongCore song, ClipLog log, byte[] editorData = null)
@@ -235,26 +222,15 @@ namespace ReBuzz.Core
             var machines = MachinesOf(song);
             var result = new ClipMigration.Result();
             var model = machines.Find(machine.Name);
-            foreach (var pattern in machine.PatternsList)
+            foreach (var clip in machine.ClipsList)
             {
-                if (pattern.BuiltInData == null) continue;
-                ClipMigration.FromBuiltIn(ToRows(pattern, machine), model, pattern.Length, log, result);
-            }
-            foreach (var pattern in machine.PatternsList)
-            {
-                // What an editor's data dropped when the song loaded (PatternCore.LostInputCells).
-                if (pattern.BuiltInData != null || pattern.LostInputCells == null) continue;
-                foreach (var kv in pattern.LostInputCells)
-                {
-                    result.EventsIn += kv.Value;
-                    result.EventsDropped += kv.Value;
-                    log.Loss(ClipTags.InputColumn, machine.Name, pattern.Name, "input " + kv.Key, kv.Value, "a connection's amp and pan");
-                }
+                if (clip.BuiltInData == null) continue;
+                ClipMigration.FromBuiltIn(ToRows(clip, machine), model, clip.Length, log, result);
             }
             var data = editorData ?? EditorData(machine);
             if (data != null && data.Length > 0)
             {
-                var lengths = machine.PatternsList.GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First().Length);
+                var lengths = machine.ClipsList.GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First().Length);
                 var fromBlob = ClipMigration.FromBlob(data, machines, name => lengths.TryGetValue(name, out int l) ? l : 0, log, machine.Name);
                 result.Clips.AddRange(fromBlob.Clips);
                 result.EventsIn += fromBlob.EventsIn;
@@ -266,8 +242,8 @@ namespace ReBuzz.Core
         }
 
         /// <summary>
-        /// The clips of a machine as lanes at open (clips.md §7.1): the built-in rows of its patterns (PATT, which the loaders also hand to the
-        /// default editor as PatternXP data: the rows are the source, not the editor's copy of them) and, for a pattern with none, the editor's
+        /// The clips of a machine as lanes at open (clips.md §7.1): the built-in rows of its clips (PATT, which the loaders also hand to the
+        /// default editor as PatternXP data: the rows are the source, not the editor's copy of them) and, for a clip with none, the editor's
         /// data. What the loaders dropped (the connections' amp and pan) is counted and logged. Reads and writes nothing in the song.
         /// </summary>
         public static ClipMigration.Result MigrateForOpen(MachineCore machine, SongCore song, ClipLog log, byte[] editorData = null)
@@ -276,27 +252,17 @@ namespace ReBuzz.Core
             var result = new ClipMigration.Result();
             var model = machines.Find(machine.Name);
             var builtIn = new HashSet<string>();
-            foreach (var pattern in machine.PatternsList)
+            foreach (var clip in machine.ClipsList)
             {
-                if (pattern.BuiltInData == null) continue;
-                builtIn.Add(pattern.Name);
-                ClipMigration.FromBuiltIn(ToRows(pattern, machine), model, pattern.Length, log, result);
+                if (clip.BuiltInData == null) continue;
+                builtIn.Add(clip.Name);
+                ClipMigration.FromBuiltIn(ToRows(clip, machine), model, clip.Length, log, result);
             }
-            foreach (var pattern in machine.PatternsList)
-            {
-                if (pattern.BuiltInData != null || pattern.LostInputCells == null) continue;
-                foreach (var kv in pattern.LostInputCells)
-                {
-                    result.EventsIn += kv.Value;
-                    result.EventsDropped += kv.Value;
-                    log.Loss(ClipTags.InputColumn, machine.Name, pattern.Name, "input " + kv.Key, kv.Value, "a connection's amp and pan");
-                }
-            }
-            bool allBuiltIn = machine.PatternsList.Count > 0 && builtIn.Count == machine.PatternsList.Select(p => p.Name).Distinct().Count();
+            bool allBuiltIn = machine.ClipsList.Count > 0 && builtIn.Count == machine.ClipsList.Select(p => p.Name).Distinct().Count();
             var data = editorData ?? EditorData(machine);
             if (!allBuiltIn && data != null && data.Length > 0)
             {
-                var lengths = machine.PatternsList.GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First().Length);
+                var lengths = machine.ClipsList.GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First().Length);
                 var fromBlob = ClipMigration.FromBlob(data, machines, name => lengths.TryGetValue(name, out int l) ? l : 0, log, machine.Name);
                 result.Clips.AddRange(fromBlob.Clips.Where(c => !builtIn.Contains(c.Name)));
                 result.EventsIn += fromBlob.EventsIn;
@@ -307,24 +273,15 @@ namespace ReBuzz.Core
             return result;
         }
 
-        /// <summary>Whether a machine's editor blob is the derived one of the store as it is now (its stamp is the hash of the store's lanes): then the store is the truth and nothing migrates.</summary>
-        public static bool BlobIsCurrent(MachineCore machine, byte[] blob)
+        /// <summary>A built-in clip as the converter reads it: its rows, and how many cells of each connection's amp and pan hold a value.</summary>
+        internal static BuiltInRows ToRows(ClipCore clip, MachineCore machine)
         {
-            var stamp = ClipBlob.StampOf(blob);
-            if (stamp == null) return false;
-            var expect = ClipContent.Hash(machine.PatternsList.Select(Read));
-            return stamp.SequenceEqual(expect);
-        }
-
-        /// <summary>A built-in pattern as the converter reads it: its rows, and how many cells of each connection's amp and pan hold a value.</summary>
-        internal static BuiltInRows ToRows(PatternCore pattern, MachineCore machine)
-        {
-            var data = pattern.BuiltInData;
+            var data = clip.BuiltInData;
             var rows = new BuiltInRows
             {
-                Name = pattern.Name,
+                Name = clip.Name,
                 Machine = machine.Name,
-                Rows = pattern.Length,
+                Rows = clip.Length,
                 Global = data.Global,
                 Tracks = data.Tracks,
                 GlobalNoValue = machine.ParameterGroupsList.Count > 1 ? machine.ParameterGroupsList[1].ParametersList.Select(p => p.NoValue).ToArray() : Array.Empty<int>(),
@@ -334,13 +291,6 @@ namespace ReBuzz.Core
             if (cells != null)
                 foreach (var kv in cells) rows.InputCells[kv.Key] = kv.Value;
             return rows;
-        }
-
-        /// <summary>The derived blob of a machine's patterns, as the store holds them (clips.md §7.2): the lanes of each pattern, then ClipExport.</summary>
-        public static byte[] Export(MachineCore machine, SongCore song, bool pxp, ClipLog log)
-        {
-            var clips = machine.PatternsList.Select(Read).ToList();
-            return ClipExport.ToBlob(clips, MachinesOf(song), pxp, log);
         }
 
         /// <summary>The machines of the song as the converter sees them, by name.</summary>

@@ -1,5 +1,5 @@
 // Fork (docs/specs/ux-overhaul.md P3a): the inspector, the main window's panel on the right. It shows what is selected
-// (StudioSelection, one for every view): a machine, a pattern or clip, or the song. The Session View's clip panel lives in it
+// (StudioSelection, one for every view): a machine, a clip, or the song. The Session View's clip panel lives in it
 // (the Clip and Scene sections), Song Notes are its Song tab. It collapses to a rail, remembers whether it is open and its
 // width, and is the same in every main view.
 
@@ -44,22 +44,30 @@ namespace ReBuzz.Studio.Views.Inspector
         readonly StudioSelection selection;
         readonly Action<string> showView;
         readonly SessionView session;
-        readonly SessionView.ClipPanel clip;
+        readonly SessionView.ClipPanel clipCard;
         readonly SongNotesView notes;
 
         readonly Border grip;
-        readonly Button selectionButton, songButton, historyButton, collapseButton, railButton, patternButton, notesButton, audioButton;
+        readonly Button selectionButton, songButton, historyButton, collapseButton, railButton, clipButton, notesButton, audioButton;
         readonly Grid frame;
         readonly DockPanel full;
         readonly Avalonia.Controls.Control rail;
-        readonly DockPanel selectionPage;
+        readonly Grid selectionPage;
+        readonly ScrollViewer scroller;
+        readonly Border fade;
+        readonly StackPanel column, headBlock, machineHost;
+        readonly SectionState sections;
+        readonly InspectorSection detailsSection;
+        bool arranged, clipFirst;
         readonly Avalonia.Controls.Control songPage;
         readonly HistoryTab historyPage;
         readonly TextBlock heading, subtitle, hint;
         readonly InspectorDevice device;
+        readonly NoteChainSection noteChain;   // fork (NW1): the selected machine's note chain and note wires
+        readonly WireOutputsSection wireOutputs;   // fork (docs/specs/multi-output.md): the From output picker of each wire from a several-output machine
         readonly MidiPageSection midiPage;      // fork (MM1): the selected track's MIDI page
         // Fork (docs/specs/neo-audio.md "Inputs and arm"): the Input section of a machine that can be armed.
-        readonly StackPanel inputSection = new() { Margin = new Thickness(0, 10, 0, 0), IsVisible = false };
+        readonly StackPanel inputSection = new() { Margin = new Thickness(0, 6, 0, 0), IsVisible = false };
         IMachine inputFor;
         readonly Grid facts;
         // Explain (neo-learn.md §5.3): the focused control of a machine whose editor has Explain text.
@@ -82,8 +90,7 @@ namespace ReBuzz.Studio.Views.Inspector
             inputSection.Children.Clear();
             inputSection.IsVisible = armable != null;
             if (armable == null) return;
-            inputSection.Children.Add(new TextBlock { Text = "INPUT", FontSize = StudioTokens.FontCaption, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(0, 0, 0, 4) });
-            inputSection.Children.Add(new TrackInputView(core, armable, InputLayoutKind.Full));
+            inputSection.Children.Add(new InspectorSection("Input", "INPUT", new TrackInputView(core, armable, InputLayoutKind.Full), sections));
             AutomationProperties.SetName(inputSection, "Input");
         }
 
@@ -91,6 +98,9 @@ namespace ReBuzz.Studio.Views.Inspector
 
         /// <summary>The MIDI page of the selected track (MM1).</summary>
         internal MidiPageSection MidiPage => midiPage;
+        internal NoteChainSection NoteChain => noteChain;
+
+        internal WireOutputsSection WireOutputs => wireOutputs;
 
         public InspectorPanel(ReBuzzCore core, IRegistryEx registry, Action<string> showView, SessionView session, SongNotesView notes)
         {
@@ -124,9 +134,11 @@ namespace ReBuzz.Studio.Views.Inspector
             // The Selection tab: what is selected, then the Session's Clip and Scene sections.
             heading = new TextBlock { FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis };
             subtitle = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) };
-            facts = new Grid { Margin = new Thickness(0, 8, 0, 0), ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+            sections = new SectionState(registry);
+            facts = new Grid { Margin = new Thickness(0, 2, 0, 0), ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+            detailsSection = new InspectorSection("Details", "DETAILS", facts, sections);
             hint = new TextBlock { FontSize = 12, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-            patternButton = ActionButton("Open in Tracker", "Edit this pattern in the Tracker", () => showView("Pattern"));
+            clipButton = ActionButton("Open in Tracker", "Edit this clip in the Tracker", () => showView("Clip"));
             notesButton = ActionButton("Song notes", "Write about the song: the Song tab", () => ShowTab(SongTab, focus: true));
             audioButton = ActionButton("Audio settings…", "Warp, tempo, pitch, gain, fades and warp markers of this audio clip: the detail panel's Audio page", () => ShowAudio?.Invoke());
             audioButton.IsVisible = false;
@@ -145,24 +157,31 @@ namespace ReBuzz.Studio.Views.Inspector
                 Child = new StackPanel { Children = { explainTitle, explainBadge, explainHow, explainSound } },
             };
             AutomationProperties.SetName(explain, "Explain");
-            device = new InspectorDevice(core);
-            midiPage = new MidiPageSection(core);
-            var top = new StackPanel
-            {
-                Margin = new Thickness(12, 0, 12, 8),
-                Children = { heading, subtitle, facts, device, inputSection, explain, hint, patternButton, audioButton, notesButton, midiPage },
-            };
-            DockPanel.SetDock(top, Dock.Top);
-            selectionPage = new DockPanel { LastChildFill = true };
-            selectionPage.Children.Add(top);
+            device = new InspectorDevice(core, sections);
+            midiPage = new MidiPageSection(core, sections);
+            noteChain = new NoteChainSection(core);
+            wireOutputs = new WireOutputsSection(core);
+            // UX18: one scrolling column. What was clicked comes first: the clip's or scene's section above the machine's, else below it.
+            headBlock = new StackPanel { Children = { heading, subtitle } };
+            machineHost = new StackPanel { Children = { detailsSection, device, inputSection, wireOutputs, noteChain, explain, hint, clipButton, audioButton, notesButton, midiPage } };
+            column = new StackPanel { Margin = new Thickness(12, 0, 12, 8) };
 
             // The clip panel of the Session View moves in here (the view keeps working without a window around it).
-            clip = session?.MoveClipPanelToInspector(this);
-            if (clip != null)
+            clipCard = session?.MoveClipPanelToInspector(this);
+            if (clipCard != null) clipCard.Margin = new Thickness(0, 6, 0, 0);
+            Arrange(clipFirst: false);
+
+            scroller = new ScrollViewer
             {
-                clip.Margin = new Thickness(12, 0, 12, 0);
-                selectionPage.Children.Add(clip);
-            }
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+                VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                Content = column,
+            };
+            // The cue that there is more below: a fade at the foot while the content runs past the panel.
+            fade = new Border { Height = 28, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, IsVisible = false };
+            AutomationProperties.SetName(fade, "More below");
+            scroller.ScrollChanged += (s, e) => UpdateFade();
+            selectionPage = new Grid { Children = { scroller, fade } };
 
             songPage = notes;
             if (songPage != null) songPage.IsVisible = false;
@@ -205,6 +224,51 @@ namespace ReBuzz.Studio.Views.Inspector
             if (core.SessionLayout != null) core.SessionLayout.Changed += OnLayoutChanged;
             Refresh();
         }
+
+        // ------------------------------------------------------------------ the column
+
+        /// <summary>Lays the Selection tab's sections out: the head, then the clip's section first or last.</summary>
+        void Arrange(bool clipFirst)
+        {
+            if (arranged && clipFirst == this.clipFirst) return;
+            arranged = true;
+            this.clipFirst = clipFirst;
+            column.Children.Clear();
+            column.Children.Add(headBlock);
+            if (clipFirst && clipCard != null) column.Children.Add(clipCard);
+            column.Children.Add(machineHost);
+            if (!clipFirst && clipCard != null) column.Children.Add(clipCard);
+            // A new order starts from the top: the section that was clicked is the one in view.
+            if (scroller != null) scroller.Offset = default;
+        }
+
+        void UpdateFade()
+        {
+            bool more = scroller.Extent.Height > scroller.Viewport.Height + 1 && scroller.Offset.Y < scroller.Extent.Height - scroller.Viewport.Height - 1;
+            if (more)
+            {
+                var c = StudioTokens.SurfacePanel;
+                fade.Background = new LinearGradientBrush
+                {
+                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                    EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                    GradientStops = { new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 0), new GradientStop(c, 1) },
+                };
+            }
+            fade.IsVisible = more;
+        }
+
+        /// <summary>Whether the fade at the foot is drawn: the content runs past the panel (tests).</summary>
+        internal bool ShowsMoreBelow => fade.IsVisible;
+
+        /// <summary>The scroller of the Selection tab (tests).</summary>
+        internal ScrollViewer Scroller => scroller;
+
+        /// <summary>The Selection tab's sections are in this order: true when the clip's or scene's comes before the machine's (tests).</summary>
+        internal bool ClipSectionFirst => clipFirst;
+
+        /// <summary>The Details section (the facts rows), collapsible (tests).</summary>
+        internal InspectorSection Details => detailsSection;
 
         // ------------------------------------------------------------------ state
 
@@ -257,7 +321,7 @@ namespace ReBuzz.Studio.Views.Inspector
         }
 
         public SongNotesView SongNotes => notes;
-        public SessionView.ClipPanel ClipPanel => clip;
+        public SessionView.ClipPanel ClipPanel => clipCard;
 
         // For tests: the controls, as a user would use them.
         internal Button SelectionTabButton => selectionButton;
@@ -266,7 +330,7 @@ namespace ReBuzz.Studio.Views.Inspector
         internal HistoryTab History => historyPage;
         internal Button CollapseButton => collapseButton;
         internal Button RailButton => railButton;
-        internal Button PatternButton => patternButton;
+        internal Button ClipButton => clipButton;
         internal Button NotesButton => notesButton;
         internal Avalonia.Controls.Control Grip => grip;
         internal string HeadingText => heading.Text;
@@ -354,7 +418,7 @@ namespace ReBuzz.Studio.Views.Inspector
         void OnLayoutChanged()
         {
             if (!open || disposed) return;
-            clip?.Follow(ClipSlot(), force: true);
+            clipCard?.Follow(ClipSlot(), force: true);
             Refresh();
         }
 
@@ -365,12 +429,12 @@ namespace ReBuzz.Studio.Views.Inspector
             var doc = layout?.Document;
             if (TrackOf(selection.Machine) is not { } track || doc == null || doc.Scenes.Count == 0) return null;
             int? scene = selection.Scene;
-            if (selection.Pattern is { } pattern)
+            if (selection.Clip is { } clip)
             {
-                // A clip is a pattern in a slot: the scene the selection has when the pattern is there, else its first.
-                if (scene is { } sc && sc < doc.Scenes.Count && doc.GetSlot(track, sc) == pattern.Name) return (track, sc);
+                // A clip is a clip in a slot: the scene the selection has when the clip is there, else its first.
+                if (scene is { } sc && sc < doc.Scenes.Count && doc.GetSlot(track, sc) == clip.Name) return (track, sc);
                 for (int s = 0; s < doc.Scenes.Count; s++)
-                    if (doc.GetSlot(track, s) == pattern.Name) return (track, s);
+                    if (doc.GetSlot(track, s) == clip.Name) return (track, s);
                 return null;
             }
             return scene is { } one ? (track, Math.Clamp(one, 0, doc.Scenes.Count - 1)) : null;
@@ -390,7 +454,7 @@ namespace ReBuzz.Studio.Views.Inspector
         {
             if (!open || disposed) return;
             var machine = selection.Machine;
-            var pattern = selection.Pattern;
+            var clip = selection.Clip;
             int tpb = Math.Max(1, core.TPB);
             var rows = new List<(string, string)>();
             string title, sub;
@@ -407,15 +471,15 @@ namespace ReBuzz.Studio.Views.Inspector
                 title = machine.Name;
                 sub = TypeLabel(machine);
                 rows.Add(("Type", machine.DLL?.Name ?? ""));
-                rows.Add(("Patterns", machine.Patterns.Count.ToString()));
+                rows.Add(("Clips", machine.Clips.Count.ToString()));
                 rows.Add(("Wires", $"{machine.Inputs.Count} in, {machine.Outputs.Count} out"));
                 if (machine.IsMuted) rows.Add(("State", machine.IsBypassed ? "Muted, bypassed" : "Muted"));
                 else if (machine.IsBypassed) rows.Add(("State", "Bypassed"));
-                if (pattern != null)
+                if (clip != null)
                 {
-                    rows.Add(("Pattern", pattern.Name));
-                    rows.Add(("Length", $"{pattern.Length} ticks, {pattern.Length / (double)tpb:0.##} beats"));
-                    if (core.SessionLayout?.AudioOf(pattern) is { } audio) AudioRows(rows, audio);
+                    rows.Add(("Clip", clip.Name));
+                    rows.Add(("Length", $"{clip.Length} ticks, {clip.Length / (double)tpb:0.##} beats"));
+                    if (core.SessionLayout?.AudioOf(clip) is { } audio) AudioRows(rows, audio);
                 }
             }
 
@@ -438,29 +502,33 @@ namespace ReBuzz.Studio.Views.Inspector
                     facts.Children.Add(label);
                     facts.Children.Add(value);
                 }
-                hint.Text = machine == null ? "Select a machine, a pattern or a clip in any view to see its settings here." : "";
+                hint.Text = machine == null ? "Select a machine or a clip in any view to see its settings here." : "";
                 hint.IsVisible = machine == null;
-                bool audioClip = pattern != null && core.SessionLayout?.IsAudioClip(pattern) == true;
-                patternButton.IsVisible = pattern != null && !audioClip;
+                bool audioClip = clip != null && core.SessionLayout?.IsAudioClip(clip) == true;
+                clipButton.IsVisible = clip != null && !audioClip;
                 audioButton.IsVisible = audioClip;
                 notesButton.IsVisible = machine == null;
             }
 
             device.Show(machine);
             ShowInput(machine);
+            noteChain.Show(machine);
+            wireOutputs.Show(machine);
             midiPage.Refresh();
             RefreshExplain(machine);
 
-            if (clip != null)
+            if (clipCard != null)
             {
                 bool hasTrack = TrackOf(machine) != null;
                 // Only the cards the selection needs: a machine alone, in a view that isn't the Session's, has no clip to show.
-                bool wanted = hasTrack && (pattern != null || SessionShown?.Invoke() == true);
+                bool wanted = hasTrack && (clip != null || SessionShown?.Invoke() == true);
                 // NA3: an audio clip that is not in a slot (an Arrangement clip) has no launch settings: its panel is the detail panel's Audio page.
-                if (pattern != null && core.SessionLayout?.IsAudioClip(pattern) == true && ClipSlot() == null) wanted = false;
-                clip.IsVisible = wanted;
-                if (hasTrack) clip.Follow(ClipSlot());
+                if (clip != null && core.SessionLayout?.IsAudioClip(clip) == true && ClipSlot() == null) wanted = false;
+                clipCard.IsVisible = wanted;
+                if (hasTrack) clipCard.Follow(ClipSlot());
+                Arrange(clipCard.IsVisible && (clip != null || selection.Scene != null));
             }
+            UpdateFade();
         }
 
         // The editor's strip changes with the pointer, not with the selection: the card follows it (4 times a second, while the panel is shown).
@@ -596,7 +664,131 @@ namespace ReBuzz.Studio.Views.Inspector
             selection.Changed -= OnSelectionChanged;
             historyPage.Dispose();
             midiPage.Detach();
+            noteChain.Detach();
             if (core.SessionLayout != null) core.SessionLayout.Changed -= OnLayoutChanged;
+        }
+    }
+    /// <summary>
+    /// Fork (UX18): which of the inspector's sections the person folded, kept in the "Studio" settings (one entry per section) and, for a
+    /// panel without settings (a test), in memory. A section nobody has folded or opened is in its default state.
+    /// </summary>
+    internal sealed class SectionState
+    {
+        const string KeyPrefix = "InspectorSection";
+        readonly IRegistryEx registry;
+        readonly Dictionary<string, bool> memory = new();
+
+        public SectionState(IRegistryEx registry) => this.registry = registry;
+
+        /// <summary>Open (true), folded (false), or null when it was never chosen.</summary>
+        public bool? Get(string key)
+        {
+            if (memory.TryGetValue(key, out var value)) return value;
+            try
+            {
+                if (registry == null) return null;
+                int n = registry.Read(KeyPrefix + key, -1, InspectorPanel.RegistrySection);
+                return n < 0 ? null : n != 0;
+            }
+            catch { return null; }
+        }
+
+        public void Set(string key, bool open)
+        {
+            memory[key] = open;
+            try { registry?.Write(KeyPrefix + key, open ? 1 : 0, InspectorPanel.RegistrySection); }
+            catch { /* a setting that can't be saved is not worth a failed click */ }
+        }
+    }
+
+    /// <summary>
+    /// Fork (UX18): a section of the inspector with a header that folds it (a chevron, the title in capitals, and a line of summary
+    /// that stays when it is folded). The state is remembered (<see cref="SectionState"/>).
+    /// </summary>
+    internal sealed class InspectorSection : StackPanel
+    {
+        readonly string key;
+        readonly string title;
+        readonly SectionState state;
+        readonly Avalonia.Controls.Control body;
+        readonly Button header;
+        readonly TextBlock chevron, titleBlock, summaryBlock;
+        bool defaultOpen;
+
+        public InspectorSection(string key, string title, Avalonia.Controls.Control body, SectionState state, bool defaultOpen = true)
+        {
+            this.key = key;
+            this.title = title;
+            this.body = body;
+            this.state = state;
+            this.defaultOpen = defaultOpen;
+            chevron = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, Width = 14, VerticalAlignment = VerticalAlignment.Center };
+            titleBlock = new TextBlock { Text = title, FontSize = StudioTokens.FontCaption, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center };
+            summaryBlock = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), IsVisible = false };
+            var line = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(chevron, Dock.Left);
+            DockPanel.SetDock(titleBlock, Dock.Left);
+            line.Children.Add(chevron);
+            line.Children.Add(titleBlock);
+            line.Children.Add(summaryBlock);
+            header = StudioButtons.KeepFocus(new Button
+            {
+                Content = line,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            });
+            header.Classes.Add("ghost");
+            header.Click += (s, e) => Expanded = !Expanded;
+            Margin = new Thickness(0, 6, 0, 0);
+            Children.Add(header);
+            Children.Add(body);
+            Apply();
+        }
+
+        /// <summary>Open now: the person's choice, else the section's default.</summary>
+        public bool Expanded
+        {
+            get => state?.Get(key) ?? defaultOpen;
+            set
+            {
+                state?.Set(key, value);
+                Apply();
+            }
+        }
+
+        /// <summary>The state a section nobody has folded or opened is in (it may follow the content: the MIDI page opens when a controller is open).</summary>
+        public bool DefaultOpen
+        {
+            get => defaultOpen;
+            set
+            {
+                if (defaultOpen == value) return;
+                defaultOpen = value;
+                Apply();
+            }
+        }
+
+        /// <summary>A line after the title, for what the section holds (kept when it is folded).</summary>
+        public string Summary
+        {
+            get => summaryBlock.Text;
+            set
+            {
+                summaryBlock.Text = value;
+                summaryBlock.IsVisible = !string.IsNullOrEmpty(value);
+            }
+        }
+
+        internal Button Header => header;
+        internal Avalonia.Controls.Control Body => body;
+
+        void Apply()
+        {
+            bool open = Expanded;
+            body.IsVisible = open;
+            chevron.Text = open ? "▾" : "▸";
+            AutomationProperties.SetName(header, (open ? "Fold " : "Unfold ") + title.ToLowerInvariant());
+            ToolTip.SetTip(header, open ? "Fold this section" : "Unfold this section");
         }
     }
 }

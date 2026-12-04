@@ -10,7 +10,7 @@
 
 ## 1. What it is
 
-A stereo effect with zero latency that makes a sound lo-fi: it reduces the word length and the sample rate, adds noise, vinyl crackle and light pitch motion, and tilts the tone. It replaces the lo-fi role of Joachims Saturn and Pedal Drum Matrix (the user chose a clean break on 2026-11-23: the old machines are removed later, CB1) and is a sound-design staple the Neo family lacked.
+A stereo effect with zero latency that makes a sound lo-fi: it reduces the word length and the sample rate, adds noise, vinyl crackle and light pitch motion, and tilts the tone. It replaces the lo-fi role of classic Saturn and Pedal Drum Matrix (the user chose a clean break on 2026-11-23: the old machines are removed later, CB1) and is a sound-design staple the Neo family lacked.
 
 ## 2. Signal flow
 
@@ -92,4 +92,5 @@ The pack's residual (what is left of a render after the best gain and delay of t
 
 - The motion uses linear interpolation (a lo-fi machine; the loss at fractional positions is part of the sound) and a delay that is never negative, so it cannot be pitch-only: see section 3.
 - Amount's "exaggerated" end is a design choice, not a measurement: the caps in 2a keep 200 % usable (a 150 ms delay line, hiss no louder than -12 dBFS), not natural.
+- Rate shows "Off" at the top of its range (the engine takes the top as off whatever the host's rate), as Bits shows 24 bit; the sections' knobs are laid out so none has empty space (FU2).
 - The classic machines' pair files (what Saturn and Pedal Drum Matrix become) belong to LM3, not to this build.

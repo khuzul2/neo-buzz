@@ -167,3 +167,299 @@ Low cut = 800
 High cut = 2500
 Drive = 15
 Mix = 35
+
+preset "Taps — Dotted Cascade"
+comment "Four taps (add 4 tracks): dotted eighth, dotted quarter, dotted half and a bar, each quieter and darker, alternating sides."
+Mode = Stereo
+Sync = 1/4
+Feel = Straight
+Feedback = 20
+High cut = 9000
+Mix = 45
+tap 1
+Tap sync = 1/8
+Tap feel = Dotted
+Tap level = -4
+Tap pan = -60
+Tap feedback = 20
+Tap tone = 9000
+tap 2
+Tap sync = 1/4
+Tap feel = Dotted
+Tap level = -7
+Tap pan = 60
+Tap feedback = 15
+Tap tone = 6500
+tap 3
+Tap sync = 1/2
+Tap feel = Dotted
+Tap level = -10
+Tap pan = -30
+Tap feedback = 10
+Tap tone = 4500
+tap 4
+Tap sync = 1 bar
+Tap feel = Straight
+Tap level = -13
+Tap pan = 30
+Tap feedback = 0
+Tap tone = 3000
+
+preset "Taps — Ping-pong Ladder"
+comment "Six taps stepping out from a sixteenth to a half note, jumping hard left and right, each quieter and darker."
+Mode = Ping-pong
+Sync = 1/8
+Feel = Straight
+Feedback = 25
+Mix = 45
+tap 1
+Tap sync = 1/16
+Tap feel = Straight
+Tap level = -3
+Tap pan = -100
+Tap feedback = 0
+Tap tone = 16000
+tap 2
+Tap sync = 1/8
+Tap feel = Straight
+Tap level = -6
+Tap pan = 100
+Tap feedback = 0
+Tap tone = 12000
+tap 3
+Tap sync = 1/8
+Tap feel = Dotted
+Tap level = -9
+Tap pan = -100
+Tap feedback = 0
+Tap tone = 9000
+tap 4
+Tap sync = 1/4
+Tap feel = Straight
+Tap level = -12
+Tap pan = 100
+Tap feedback = 0
+Tap tone = 6500
+tap 5
+Tap sync = 1/4
+Tap feel = Dotted
+Tap level = -15
+Tap pan = -100
+Tap feedback = 0
+Tap tone = 4500
+tap 6
+Tap sync = 1/2
+Tap feel = Straight
+Tap level = -18
+Tap pan = 100
+Tap feedback = 0
+Tap tone = 3000
+
+preset "Taps — Rhythmic Three"
+comment "Three taps (add 3 tracks) playing eighth, dotted eighth and quarter against each other, one centred and two wide."
+Mode = Stereo
+Sync = 1/16
+Feel = Straight
+Feedback = 0
+Mix = 40
+tap 1
+Tap sync = 1/8
+Tap feel = Straight
+Tap level = -3
+Tap pan = 0
+Tap feedback = 25
+Tap tone = 14000
+tap 2
+Tap sync = 1/8
+Tap feel = Dotted
+Tap level = -5
+Tap pan = -80
+Tap feedback = 20
+Tap tone = 10000
+tap 3
+Tap sync = 1/4
+Tap feel = Straight
+Tap level = -5
+Tap pan = 80
+Tap feedback = 30
+Tap tone = 10000
+
+preset "Taps — Wide Slapback Pair"
+comment "Two short free taps, 70 ms hard left and 115 ms hard right, over a close slap on the main line: a wide doubling."
+Mode = Stereo
+Sync = Free
+Time = 0.035
+Feedback = 10
+Mix = 45
+tap 1
+Tap sync = Free
+Tap time = 0.07
+Tap level = -2
+Tap pan = -100
+Tap feedback = 0
+Tap tone = 9000
+tap 2
+Tap sync = Free
+Tap time = 0.115
+Tap level = -2
+Tap pan = 100
+Tap feedback = 0
+Tap tone = 9000
+
+preset "Taps — Triplet Shimmer Ring"
+comment "Five triplet taps from a sixteenth to a bar, all feeding back with open tone, spread across the picture: a ringing wash."
+Mode = Stereo
+Sync = 1/8
+Feel = Triplet
+Feedback = 40
+High cut = 12000
+Mix = 40
+tap 1
+Tap sync = 1/16
+Tap feel = Triplet
+Tap level = -8
+Tap pan = -80
+Tap feedback = 70
+Tap tone = 20000
+tap 2
+Tap sync = 1/8
+Tap feel = Triplet
+Tap level = -8
+Tap pan = -40
+Tap feedback = 70
+Tap tone = 20000
+tap 3
+Tap sync = 1/4
+Tap feel = Triplet
+Tap level = -8
+Tap pan = 0
+Tap feedback = 70
+Tap tone = 20000
+tap 4
+Tap sync = 1/2
+Tap feel = Triplet
+Tap level = -8
+Tap pan = 40
+Tap feedback = 70
+Tap tone = 20000
+tap 5
+Tap sync = 1 bar
+Tap feel = Triplet
+Tap level = -8
+Tap pan = 80
+Tap feedback = 70
+Tap tone = 20000
+
+preset "Taps — Dark Tape Run"
+comment "Four free taps every 180 ms with a dark tone and feedback, a little wow on the main line: a worn tape run."
+Mode = Stereo
+Sync = Free
+Time = 0.3
+Feedback = 35
+High cut = 3000
+Drive = 6
+Mod depth = 2
+Mix = 40
+tap 1
+Tap sync = Free
+Tap time = 0.18
+Tap level = -5
+Tap pan = -40
+Tap feedback = 60
+Tap tone = 1200
+tap 2
+Tap sync = Free
+Tap time = 0.36
+Tap level = -7
+Tap pan = 40
+Tap feedback = 60
+Tap tone = 1200
+tap 3
+Tap sync = Free
+Tap time = 0.54
+Tap level = -9
+Tap pan = -20
+Tap feedback = 60
+Tap tone = 1200
+tap 4
+Tap sync = Free
+Tap time = 0.72
+Tap level = -11
+Tap pan = 20
+Tap feedback = 60
+Tap tone = 1200
+
+preset "Taps — Quintuplet Scatter"
+comment "Five quintuplet taps scattered across the picture against a straight main delay that ducks under the playing."
+Mode = Stereo
+Sync = 1/4
+Feel = Straight
+Feedback = 35
+Duck = 10
+Mix = 40
+tap 1
+Tap sync = 1/16
+Tap feel = Quintuplet
+Tap level = -3
+Tap pan = -100
+Tap feedback = 40
+Tap tone = 14000
+tap 2
+Tap sync = 1/8
+Tap feel = Quintuplet
+Tap level = -3
+Tap pan = 60
+Tap feedback = 40
+Tap tone = 12000
+tap 3
+Tap sync = 1/4
+Tap feel = Quintuplet
+Tap level = -3
+Tap pan = -30
+Tap feedback = 40
+Tap tone = 10000
+tap 4
+Tap sync = 1/2
+Tap feel = Quintuplet
+Tap level = -3
+Tap pan = 100
+Tap feedback = 40
+Tap tone = 8000
+tap 5
+Tap sync = 1 bar
+Tap feel = Quintuplet
+Tap level = -3
+Tap pan = -70
+Tap feedback = 40
+Tap tone = 6000
+
+preset "Taps — Long Bar Echoes"
+comment "Three taps at a half, a bar and two bars with feedback, over a thin bar echo: wide, slow, spacious repeats."
+Mode = Stereo
+Sync = 1 bar
+Feel = Straight
+Feedback = 30
+Low cut = 250
+High cut = 7000
+Mix = 40
+tap 1
+Tap sync = 1/2
+Tap feel = Straight
+Tap level = -2
+Tap pan = -50
+Tap feedback = 40
+Tap tone = 9000
+tap 2
+Tap sync = 1 bar
+Tap feel = Straight
+Tap level = -3
+Tap pan = 50
+Tap feedback = 40
+Tap tone = 8000
+tap 3
+Tap sync = 2 bars
+Tap feel = Straight
+Tap level = -5
+Tap pan = 0
+Tap feedback = 35
+Tap tone = 6000

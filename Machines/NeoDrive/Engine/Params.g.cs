@@ -19,7 +19,8 @@ namespace NeoBuzz.Drive
         public const int AutoGain = 8;
         public const int Mix = 9;
         public const int Quality = 10;
-        public const int Count = 11;
+        public const int Amount = 11;
+        public const int Count = 12;
     }
 
     internal static class Params
@@ -29,10 +30,10 @@ namespace NeoBuzz.Drive
 
         public static readonly ParamDef[] Table =
         {
-            new ParamDef(P.Mode, "Mode", "Mode", 0, 4, 0, MapKind.Enum, names: new[] { "Tape", "Tube", "Transistor", "Diode", "Fold" }, group: "Drive", description: "Saturation model", how: "Chooses the saturation model: Tape, Tube, Transistor, Diode or Fold.", sound: "Tape is soft and warm, Tube is rich and full, Transistor is firmer, Diode is edgy and Fold is bright and metallic."),
+            new ParamDef(P.Mode, "Mode", "Mode", 0, 9, 0, MapKind.Enum, names: new[] { "Tape", "Tube", "Transistor", "Diode", "Fold", "Overdrive", "Fuzz", "Hard clip", "Rectify", "Transformer" }, group: "Drive", description: "Saturation model", how: "Chooses the saturation model: Tape, Tube, Transistor, Diode, Fold, Overdrive, Fuzz, Hard clip, Rectify or Transformer. A change while playing crossfades over about 10 ms.", sound: "Tape is warm, Tube full, Transistor firm, Diode edgy, Fold metallic, Overdrive a mid-forward crunch, Fuzz hard and starved, Hard clip loud and clean, Rectify octave-up grit, Transformer thick in the lows."),
             new ParamDef(P.Drive, "Drive", "Drive", 0, 1000, 250, MapKind.Linear, a: 0, b: 36, unit: "dB", digits: 1, group: "Drive", description: "Gain into the saturation", how: "Raises the level going into the saturation by 0 to 36 dB.", sound: "More drive adds harmonics, going from a subtle warmth to heavy distortion."),
             new ParamDef(P.Bias, "Bias", "Bias", 0, 1000, 500, MapKind.Bipolar, group: "Drive", description: "Shifts the curve off centre: even harmonics", how: "Shifts the signal off centre before the saturation.", sound: "Pushing it away from the middle adds even harmonics, which sound fuller and more asymmetric."),
-            new ParamDef(P.Character, "Character", "Character", 0, 1000, 500, MapKind.Percent, group: "Drive", description: "Tape: emphasis. Tube: sag. Transistor: hardness. Diode: asymmetry. Fold: folds", how: "Sets the model's special trait: tape emphasis, tube sag, transistor hardness, diode asymmetry or fold amount.", sound: "Higher values make each model more pronounced and more obviously coloured."),
+            new ParamDef(P.Character, "Character", "Character", 0, 1000, 500, MapKind.Percent, group: "Drive", description: "Tape: emphasis. Tube: sag. Transistor: hardness. Diode: asymmetry. Fold: folds. Overdrive: hump 500 Hz to 2 kHz. Fuzz: gating. Hard clip: knee, hard to soft. Rectify: half to full wave. Transformer: low corner 40 to 300 Hz", how: "Sets the model's trait: tape emphasis, tube sag, transistor hardness, diode asymmetry, fold amount, overdrive hump (500 Hz to 2 kHz), fuzz gating, clip knee, rectifier half to full wave, or transformer low corner (40 to 300 Hz).", sound: "Higher values make each model more pronounced and more obviously coloured: a higher mid hump, a starved and spitting fuzz, a softer knee, more octave-up, a higher corner where the lows saturate."),
             new ParamDef(P.LowCut, "LowCut", "Low cut", 0, 1000, 0, MapKind.Freq, a: 10, b: 1000, group: "Tone", description: "High-pass before the saturation", how: "Filters the low frequencies, from 10 Hz to 1 kHz, out of the signal before it is saturated.", sound: "Bass stops overloading the saturation, so the result is tighter and less muddy."),
             new ParamDef(P.Tone, "Tone", "Tone", 0, 1000, 500, MapKind.Bipolar, group: "Tone", description: "Tilt after the saturation: darker or brighter", how: "Tilts the tone after the saturation, darker towards the left and brighter towards the right.", sound: "Turn it down to soften harsh distortion; turn it up for more sparkle."),
             new ParamDef(P.HighCut, "HighCut", "High cut", 0, 1000, 1000, MapKind.Freq, a: 1000, b: 22000, group: "Tone", description: "Low-pass after the saturation", how: "Removes frequencies above 1 to 22 kHz after the saturation.", sound: "Lower values tame fizz and harshness, making the drive darker and smoother."),
@@ -40,6 +41,7 @@ namespace NeoBuzz.Drive
             new ParamDef(P.AutoGain, "AutoGain", "Auto gain", 0, 1, 1, MapKind.Switch, group: "Output", description: "Holds the level steady as the drive changes", how: "Keeps the output level steady as Drive changes.", sound: "You hear the character change rather than a simple volume increase."),
             new ParamDef(P.Mix, "Mix", "Mix", 0, 1000, 1000, MapKind.Percent, group: "Output", description: "Dry/wet (the dry signal is delayed to match)", how: "Blends the saturated signal with the dry signal, delayed to match.", sound: "Lower values keep the original punch and add the saturation as a subtle layer."),
             new ParamDef(P.Quality, "Quality", "Quality", 0, 2, 1, MapKind.Enum, names: new[] { "2×", "4×", "8×" }, group: "Output", description: "Oversampling", how: "Chooses the oversampling: 2x, 4x or 8x.", sound: "Higher settings keep high-frequency distortion clean and free of aliasing, but use more processing power."),
+            new ParamDef(P.Amount, "Amount", "Amount", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 1, group: "Output", description: "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", how: "Scales the drive in dB and the bias. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.", sound: "Turn it down to ease the saturation in, up to push the sound harder."),
         };
     }
 }

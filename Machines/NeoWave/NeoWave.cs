@@ -25,6 +25,9 @@ namespace NeoBuzz.Wave
     [MachineDecl(Name = "Neo Wave", ShortName = "Wave", Author = "neo-buzz", MaxTracks = 16, InputCount = 0, OutputCount = 1)]
     public partial class NeoWaveMachine : NeoSynthBase, IBuzzMachine
     {
+        // State version 1 (SYN1, tempo sync): see WaveMigrations.
+        internal override StateMigrations Migrations => WaveMigrations.Chain;
+
         readonly float[] left = new float[WaveEngine.MaxBlock], right = new float[WaveEngine.MaxBlock];
         int rate;
         NeoWaveState state = new NeoWaveState();
@@ -149,7 +152,7 @@ namespace NeoBuzz.Wave
         };
     }
 
-#if WINDOWS || AVALONIA   // fork: the editor on WPF, or Avalonia in the studio (studio-mvp.md S1); none headless
+#if AVALONIA   // fork: the editor: Avalonia in the studio (studio-mvp.md S1); none headless
     [MachineGUIFactoryDecl(PreferWindowedGUI = true, IsGUIResizable = false, UseThemeStyles = false)]
     public class MachineGUIFactory : IMachineGUIFactory
     {

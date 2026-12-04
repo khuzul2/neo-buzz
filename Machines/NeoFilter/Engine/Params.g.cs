@@ -26,7 +26,12 @@ namespace NeoBuzz.Filter
         public const int LfoPhase = 15;
         public const int Mix = 16;
         public const int Output = 17;
-        public const int Count = 18;
+        public const int Amount = 18;
+        public const int Vowel = 19;
+        public const int Voice = 20;
+        public const int VowelMod = 21;
+        public const int LfoFeel = 22;
+        public const int Count = 23;
     }
 
     internal static class Params
@@ -36,17 +41,17 @@ namespace NeoBuzz.Filter
 
         public static readonly ParamDef[] Table =
         {
-            new ParamDef(P.Type, "Type", "Type", 0, 6, 0, MapKind.Enum, names: new[] { "Ladder 24", "Ladder 12", "SVF LP", "SVF BP", "SVF HP", "SVF Notch", "SVF Peak" }, group: "Filter", description: "Ladder: Neo Poly's transistor ladder, low-pass 24 or 12 dB/oct (resonance thins the lows, as a ladder does); SVF: the state-variable filter's low-pass, band-pass, high-pass, notch or peak (unity on both sides, a peak of 2Q at the cutoff)", how: "Chooses the filter: a 24 or 12 dB per octave ladder low-pass, or a state-variable low-pass, band-pass, high-pass, notch or peak.", sound: "The ladder sounds warm and thick, low-pass types remove highs, band-pass and high-pass thin the sound, notch and peak carve or boost one spot."),
+            new ParamDef(P.Type, "Type", "Type", 0, 7, 0, MapKind.Enum, names: new[] { "Ladder 24", "Ladder 12", "SVF LP", "SVF BP", "SVF HP", "SVF Notch", "SVF Peak", "Vowel" }, group: "Filter", description: "Ladder: Neo Poly's transistor ladder, low-pass 24 or 12 dB/oct (resonance thins the lows, as a ladder does); SVF: the state-variable filter's low-pass, band-pass, high-pass, notch or peak (unity on both sides, a peak of 2Q at the cutoff); Vowel: three formant resonances at the frequencies of a spoken vowel (Vowel, Voice; Cutoff shifts them, Resonance sharpens them)", how: "Chooses the filter: a 24 or 12 dB per octave ladder low-pass, or a state-variable low-pass, band-pass, high-pass, notch or peak, or Vowel, a formant filter that makes the sound speak a vowel.", sound: "The ladder sounds warm and thick, low-pass types remove highs, band-pass and high-pass thin the sound, notch and peak carve or boost one spot, Vowel makes it sound like a voice saying A, E, I, O or U."),
             new ParamDef(P.Slope, "Slope", "Slope", 0, 1, 0, MapKind.Enum, names: new[] { "12 dB/oct", "24 dB/oct" }, group: "Filter", description: "SVF low-pass, band-pass, high-pass and notch: one section (12 dB/oct) or two alike in series (24 dB/oct, the resonance's peak doubled in dB). The ladder and the peak ignore it", how: "Chooses a 12 or 24 dB per octave slope for the state-variable low-pass, band-pass, high-pass and notch (the ladder and peak ignore it).", sound: "24 dB per octave cuts more sharply, so the filtered range disappears faster; 12 dB is gentler and more natural."),
-            new ParamDef(P.Cutoff, "Cutoff", "Cutoff", 0, 10000, 6667, MapKind.Freq, a: 20, b: 20000, group: "Filter", description: "Cutoff frequency (the ladder's stages, the SVF's centre): where the resonance peaks and the filter self-oscillates", how: "Sets the filter's frequency, from 20 Hz to 20 kHz: the corner, or the centre for band-pass, notch and peak.", sound: "Sweeping it makes the sound darker or brighter, or moves the thin band you hear."),
-            new ParamDef(P.Resonance, "Resonance", "Resonance", 0, 1000, 66, MapKind.Exp, a: 0.5, b: 100, digits: 2, group: "Filter", description: "Resonance as the Q of the filter's resonant poles: 0.5 none, 0.71 flat (Butterworth), 2–5 a bump, 10 and up a whistle; at its top the filter self-oscillates, at a bounded level", how: "Boosts the region around the cutoff by raising Q from 0.5 to 100.", sound: "Low values sound plain, middle values add a bump, high values whistle and eventually ring on their own."),
+            new ParamDef(P.Cutoff, "Cutoff", "Cutoff", 0, 10000, 6667, MapKind.Freq, a: 20, b: 20000, group: "Filter", description: "Cutoff frequency (the ladder's stages, the SVF's centre): where the resonance peaks and the filter self-oscillates. Vowel: shifts every formant together (2 kHz, the default: the table's own frequencies; within ±2 octaves)", how: "Sets the filter's frequency, from 20 Hz to 20 kHz: the corner, or the centre for band-pass, notch and peak. In Vowel it shifts all the formants up or down together (2 kHz, the default, leaves them as spoken).", sound: "Sweeping it makes the sound darker or brighter, or moves the thin band you hear."),
+            new ParamDef(P.Resonance, "Resonance", "Resonance", 0, 1000, 66, MapKind.Exp, a: 0.5, b: 100, digits: 2, group: "Filter", description: "Resonance as the Q of the filter's resonant poles: 0.5 none, 0.71 flat (Butterworth), 2–5 a bump, 10 and up a whistle; at its top the filter self-oscillates, at a bounded level. Vowel: scales the formants' bandwidths, so higher values make sharper, more whistling formants (0.71: as spoken)", how: "Boosts the region around the cutoff by raising Q from 0.5 to 100. In Vowel it narrows the formants.", sound: "Low values sound plain, middle values add a bump, high values whistle and eventually ring on their own."),
             new ParamDef(P.Drive, "Drive", "Drive", 0, 240, 0, MapKind.Linear, a: 0, b: 24, unit: "dB", digits: 1, group: "Filter", description: "Soft saturation before the filter, oversampled: quiet signals pass as they are, louder ones bend from −Drive dBFS; 0 dB is clean", how: "Adds up to 24 dB of soft saturation before the filter.", sound: "More drive thickens and warms the sound, and makes the resonance bite harder."),
             new ParamDef(P.EnvAmount, "EnvAmount", "Env amount", 0, 1200, 600, MapKind.Linear, a: -6, b: 6, unit: "oct", digits: 2, group: "Envelope", description: "How far the input's envelope moves the cutoff, in octaves at full envelope (negative: down)", how: "Sets how far the input's loudness moves the cutoff, from -6 to +6 octaves.", sound: "Positive values open the filter on loud notes for a wah or plucky sweep; negative values close it."),
             new ParamDef(P.EnvSens, "EnvSens", "Env sensitivity", 0, 480, 120, MapKind.Linear, a: -12, b: 36, unit: "dB", digits: 1, group: "Envelope", description: "Gain on the detected level: the envelope is full when the input's peak reaches −Sensitivity dBFS", how: "Sets how sensitive the envelope is, from -12 to +36 dB.", sound: "Higher values make even quiet input sweep the filter fully; lower values need louder playing."),
             new ParamDef(P.EnvAttack, "EnvAttack", "Env attack", 0, 1000, 459, MapKind.Time, a: 0.0001, b: 0.5, group: "Envelope", description: "Envelope follower attack: the time constant of its rise (63 % of a step)", how: "Sets how fast the envelope rises when the input gets louder, from 0.1 ms to 0.5 s.", sound: "Fast attacks snap the filter open on every hit; slow ones make a gradual swell."),
             new ParamDef(P.EnvRelease, "EnvRelease", "Env release", 0, 1000, 588, MapKind.Time, a: 0.001, b: 5, group: "Envelope", description: "Envelope follower release: the time constant of its fall (to 37 %)", how: "Sets how fast the envelope falls when the input gets quieter, from 1 ms to 5 s.", sound: "Short releases give a quick, bouncy wah; long ones let the filter glide slowly closed."),
             new ParamDef(P.LfoRate, "LfoRate", "LFO rate", 0, 1000, 489, MapKind.Freq, a: 0.01, b: 30, group: "LFO", description: "LFO speed when LFO sync is Free", how: "Sets the LFO's speed, from 0.01 to 30 Hz, when LFO sync is Free.", sound: "Slow rates make gentle sweeps over seconds, fast rates make wobbles and tremolo-like movement."),
-            new ParamDef(P.LfoSync, "LfoSync", "LFO sync", 0, 18, 0, MapKind.Enum, names: new[] { "Free", "1/32", "1/16T", "1/16", "1/16D", "1/8T", "1/8", "1/8D", "1/4T", "1/4", "1/4D", "1/2T", "1/2", "1/2D", "1 bar", "2 bars", "4 bars", "8 bars", "16 bars" }, group: "LFO", description: "One LFO cycle per note value of the song's tempo (T triplet, D dotted); Free: LFO rate", how: "Locks one LFO cycle to a note value of the song's tempo, from 1/32 to 16 bars, or leaves it Free.", sound: "The movement stays in time with the music, so sweeps land on the beat."),
+            new ParamDef(P.LfoSync, "LfoSync", "LFO sync", 0, 19, 0, MapKind.Enum, names: new[] { "Free", "1/32", "1/16T", "1/16", "1/16D", "1/8T", "1/8", "1/8D", "1/4T", "1/4", "1/4D", "1/2T", "1/2", "1/2D", "1 bar", "2 bars", "4 bars", "8 bars", "16 bars", "1/64" }, group: "LFO", description: "One LFO cycle per note value of the song's tempo (T triplet, D dotted); Free: LFO rate", how: "Locks one LFO cycle to a note value of the song's tempo, from 1/32 to 16 bars, or leaves it Free.", sound: "The movement stays in time with the music, so sweeps land on the beat."),
             new ParamDef(P.LfoShape, "LfoShape", "LFO shape", 0, 6, 0, MapKind.Enum, names: new[] { "Sine", "Triangle", "Saw up", "Saw down", "Square", "S&H", "Smooth random" }, group: "LFO", description: "LFO waveform (S&H: a random step per cycle; Smooth random: random points joined smoothly)", how: "Chooses the LFO's waveform: sine, triangle, saw up, saw down, square, stepped random or smooth random.", sound: "Sine and triangle sweep smoothly, saws ramp, square flips between two tones, random shapes wander."),
             new ParamDef(P.LfoDepth, "LfoDepth", "LFO depth", 0, 400, 0, MapKind.Linear, a: 0, b: 4, unit: "oct", digits: 2, group: "LFO", description: "How far the LFO moves the cutoff either way, in octaves", how: "Sets how far the LFO moves the cutoff either way, from 0 to 4 octaves.", sound: "Small depths add subtle movement; large ones sweep the whole sound open and shut."),
             new ParamDef(P.LfoSpread, "LfoSpread", "LFO spread", 0, 180, 0, MapKind.Linear, a: 0, b: 180, unit: "°", digits: 0, group: "LFO", description: "The right channel's LFO phase against the left's: 0° both alike, 90° in quadrature, 180° opposite", how: "Offsets the right channel's LFO phase from the left's, from 0 to 180 degrees.", sound: "At 0 degrees both sides move together; wider offsets make the sweep travel across the stereo field."),
@@ -54,6 +59,93 @@ namespace NeoBuzz.Filter
             new ParamDef(P.LfoPhase, "LfoPhase", "LFO phase", 0, 360, 0, MapKind.Linear, a: 0, b: 360, unit: "°", digits: 0, group: "LFO", description: "The LFO's phase at the song's start (Song) or where it restarts (Env)", how: "Sets the LFO's starting phase, from 0 to 360 degrees, at the start of the song or at each restart.", sound: "It decides where in the sweep each pass begins, for example starting dark or starting bright."),
             new ParamDef(P.Mix, "Mix", "Mix", 0, 1000, 1000, MapKind.Percent, group: "Output", description: "Dry against filtered (a crossfade): 100 % only the filter", how: "Blends the dry signal with the filtered signal.", sound: "Lower values keep the original sound and add the filter as an accent; 100 % is only the filter."),
             new ParamDef(P.Output, "Output", "Output", 0, 480, 240, MapKind.Db, a: -24, b: 24, group: "Output", description: "Output gain, −24 … +24 dB in 0.1 dB steps", how: "Adds -24 to +24 dB of gain after the filter.", sound: "It restores the level lost to filtering, or keeps resonant peaks in check."),
+            new ParamDef(P.Amount, "Amount", "Amount", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 1, group: "Output", description: "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", how: "Scales how far the filter moves the sound: the cutoff in octaves from fully open, the band types' resonance, the drive, the envelope and the LFO depth. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.", sound: "Turn it down to open the filter and calm its movement, up to close it further and sweep wider."),
+            new ParamDef(P.Vowel, "Vowel", "Vowel", 0, 1000, 0, MapKind.Percent, group: "Vowel", description: "Vowel type only: the vowel, morphing A, E, I, O, U (a quarter each), the formants moving in log frequency between neighbours", how: "Picks the vowel the formant filter says, from A through E, I and O to U (0 % is A, 100 % is U), blending smoothly between neighbours.", sound: "It turns the sound into a voice: A open and bright, E and I thin and high, O and U round and dark."),
+            new ParamDef(P.Voice, "Voice", "Voice", 0, 2, 0, MapKind.Enum, names: new[] { "Man", "Woman", "Child" }, group: "Vowel", description: "Vowel type only: which speaker's formant frequencies (Peterson and Barney's averages for men, women and children): higher for smaller vocal tracts", how: "Chooses whether the vowel is spoken by a man, a woman or a child.", sound: "Man is deep and chesty, Woman brighter, Child small and nasal."),
+            new ParamDef(P.VowelMod, "VowelMod", "Vowel mod", 0, 1000, 1000, MapKind.Percent, group: "Vowel", description: "Vowel type only: how much the envelope and the LFO move the vowel rather than the formant frequencies (one octave of their motion is one vowel step, 25 %)", how: "Sets whether the envelope and LFO depth move the vowel itself (100 %) or slide all the formants up and down together as a wah (0 %).", sound: "High values make the sound talk, A to E to I along the modulation; low values sweep the voice like a wah pedal."),
+            new ParamDef(P.LfoFeel, "LfoFeel", "LFO feel", 0, 3, 0, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "LFO", description: "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with LFO sync)", how: "Stretches a synced cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.", sound: "Dotted, triplet and quintuplet cycles give the movement an off-grid, lilting pulse against the beat."),
         };
+    }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.Slope:
+                {
+                    int v0 = raw(P.Type);
+                    return (v0 >= 2 && v0 <= 5);
+                }
+                case P.LfoRate:
+                {
+                    int v0 = raw(P.LfoSync);
+                    return v0 == 0;
+                }
+                case P.Vowel:
+                {
+                    int v0 = raw(P.Type);
+                    return v0 == 7;
+                }
+                case P.Voice:
+                {
+                    int v0 = raw(P.Type);
+                    return v0 == 7;
+                }
+                case P.VowelMod:
+                {
+                    int v0 = raw(P.Type);
+                    return v0 == 7;
+                }
+                case P.LfoFeel:
+                {
+                    int v0 = raw(P.LfoSync);
+                    return (v0 >= 1 && v0 <= 19);
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Slope: return "Applies when Type is SVF LP, SVF BP, SVF HP or SVF Notch";
+                case P.LfoRate: return "Applies when LFO sync is Free";
+                case P.Vowel: return "Applies when Type is Vowel";
+                case P.Voice: return "Applies when Type is Vowel";
+                case P.VowelMod: return "Applies when Type is Vowel";
+                case P.LfoFeel: return "Applies when LFO sync is not Free";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                case P.EnvAmount: return "Amount";
+                case P.EnvSens: return "Sensitivity";
+                case P.EnvAttack: return "Attack";
+                case P.EnvRelease: return "Release";
+                case P.LfoRate: return "Rate";
+                case P.LfoShape: return "Shape";
+                case P.LfoDepth: return "Depth";
+                case P.LfoSpread: return "Spread";
+                case P.LfoRetrig: return "Retrig";
+                case P.LfoPhase: return "Phase";
+                case P.VowelMod: return "Mod";
+                default: return null;
+            }
+        }
     }
 }

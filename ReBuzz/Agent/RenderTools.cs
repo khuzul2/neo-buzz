@@ -163,7 +163,7 @@ namespace ReBuzz.Agent
                         if (probes.Any(SongModel.IsMaster)) throw new ToolError("probes: Master is the render itself; probe the machines feeding it.");
                         var warnings = new List<string>();
                         if (to > song.SongEnd)
-                            warnings.Add($"The range runs past the song end (beat {NoteList.Fmt(SongModel.Beats(core, song.SongEnd))}); patterns placed there still play.");
+                            warnings.Add($"The range runs past the song end (beat {NoteList.Fmt(SongModel.Beats(core, song.SongEnd))}); clips placed there still play.");
                         int n = host.Renders.Count + 1;
                         string id = "r" + n.ToString(CultureInfo.InvariantCulture);
                         string folder = Path.Combine(Path.GetDirectoryName(host.Log.FilePath) ?? Path.GetTempPath(), "renders");
@@ -242,8 +242,8 @@ namespace ReBuzz.Agent
                     "Measures a render, a probe (\"r3:Bass\") or a WAV file (a full path, e.g. a reference track), each number with a plain read: " +
                     "loudness (LUFS, range), peaks (true peak dBTP, clipping), dynamics (crest, PLR), spectrum (bands, third octaves, tilt, centroid), " +
                     "stereo (correlation, width per band, mono loss, side/mid in four bands), pitch (monophonic notes and cents), key, tempo, " +
-                    "microdynamics (LDR, the short-term punch, in four bands), tonal (the long-term curve, 1/6 octave) and platform (what Spotify, " +
-                    "Apple Music, YouTube and others do to its level). With target (a style target from target_build, a *.target.json, or a " +
+                    "microdynamics (LDR, the short-term punch, in four bands), tonal (the long-term curve, 1/6 octave) and platform (what the streaming " +
+                    "targets, normal, loud, quiet, with sound check and for video, do to its level). With target (a style target from target_build, a *.target.json, or a " +
                     "reference render or WAV), each measure also reads against it: the tonal difference, loudness, PLR, side/mid and LDR. " +
                     "Default: all; pick metrics to be quick. Optionally a part, from_seconds to to_seconds. Read-only. " +
                     "Example: analyze(source=\"r3\", metrics=[\"spectrum\", \"stereo\"]); analyze(source=\"r5\", target=\"deep house\").",
@@ -332,8 +332,7 @@ namespace ReBuzz.Agent
             Render(host.Core, host.Dispatcher, from, to, tailSeconds, solo, mute, probes, c.Cancellation, (done, total, what) => c.Progress(done, total, what), warnings, cpu: cpu);
 
         /// <summary>
-        /// The render itself, for the agent's tools and for machine_replace's comparison from the machine menu (U5), which
-        /// has no agent host: <paramref name="progress"/> gets (seconds done, seconds in all, what).
+        /// The render itself, for the agent's tools, and for callers that have no agent host: <paramref name="progress"/> gets (seconds done, seconds in all, what).
         /// </summary>
         internal static (StereoAudio Master, List<(string Machine, StereoAudio Audio)> Probes) Render(ReBuzzCore core, IUiDispatcher dispatcher, int from, int to, double tailSeconds,
             HashSet<MachineCore> solo, HashSet<MachineCore> mute, IReadOnlyList<MachineCore> probes, System.Threading.CancellationToken cancellation,
@@ -370,7 +369,7 @@ namespace ReBuzz.Agent
                 if (conn == null) { warnings.Add($"{m.Name} feeds nothing, so there's nothing to probe."); continue; }
                 taps.Add(new Probe(m.Name, conn));
             }
-            // U5: chosen connections, at a gain given in Buzz amp units (machine_replace taps a machine's inputs).
+            // U5: chosen connections, at a gain given in Buzz amp units (tapping a machine's inputs).
             foreach (var (label, conn, amp) in connections ?? System.Array.Empty<(string Label, IMachineConnection Connection, double Amp)>())
                 taps.Add(new Probe(label, conn, (float)(amp / Levels.UnityAmp / 32768.0)));
 

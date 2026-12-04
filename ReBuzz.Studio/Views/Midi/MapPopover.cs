@@ -28,8 +28,8 @@ namespace ReBuzz.Studio.Views.Midi
         readonly Button listen = new Button { Content = "Listen" };
         readonly Button unmap = new Button { Content = "Unmap" };
         // One row of two compact fields (from, to), in percent of the parameter's range; they read as one range, not two settings.
-        readonly NumericUpDown low = Field(0);
-        readonly NumericUpDown high = Field(100);
+        readonly StudioNumberField low = Field(0);
+        readonly StudioNumberField high = Field(100);
         readonly TextBlock rangeText = new TextBlock { Foreground = StudioTokens.TextSecondaryBrush };
         readonly CheckBox invert = new CheckBox { Content = "Invert" };
         readonly ComboBox takeover = new ComboBox { ItemsSource = new[] { "Pickup", "Jump", "Scale" }, SelectedIndex = 0, MinWidth = 90 };
@@ -38,8 +38,8 @@ namespace ReBuzz.Studio.Views.Midi
         readonly StackPanel body;
         bool updating;
 
-        static NumericUpDown Field(decimal value) =>
-            new NumericUpDown { Minimum = 0, Maximum = 100, Increment = 1, Value = value, FormatString = "0", ShowButtonSpinner = false, Width = 56, MinHeight = 0, Height = 26, HorizontalContentAlignment = HorizontalAlignment.Center, FontSize = StudioTokens.FontBody, VerticalAlignment = VerticalAlignment.Center };
+        static StudioNumberField Field(decimal value) =>
+            new StudioNumberField { Minimum = 0, Maximum = 100, Increment = 1, Value = value, TextAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
         public MapPopover(MapMode mode, MapTarget target, AvControl anchor, Rect? around = null)
         {
@@ -142,8 +142,8 @@ namespace ReBuzz.Studio.Views.Midi
         internal RadioButton GlobalScope => globalScope;
         internal Button ListenButton => listen;
         internal Button UnmapButton => unmap;
-        internal NumericUpDown Low => low;
-        internal NumericUpDown High => high;
+        internal StudioNumberField Low => low;
+        internal StudioNumberField High => high;
         internal CheckBox InvertBox => invert;
         internal ComboBox TakeoverBox => takeover;
         internal Button DoneButton => done;

@@ -1,15 +1,16 @@
 # Neo FM6 parameters (docs/specs/machines.md §5). The order changes only with a version (machines.md §3.2): songs and presets
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoFm6
-# Operator and voice values use the DX7's own ranges (0-99 levels and rates, coarse 0-31, ...),
-# so DX7 patches, SysEx banks and DX7 know-how carry over one to one.
+# Operator and voice values use the classic six-operator FM own ranges (0-99 levels and rates, coarse 0-31, ...),
+# so six-operator FM patches, SysEx banks and six-operator know-how carry over one to one.
 namespace NeoBuzz.Fm6
 class NeoFm6Machine
+timing LfoTime feel=LfoFeel rate=LfoSpeed unit=hz
 tracks 16
-summary Six-operator FM synth in the DX7 style: 32 algorithms, DX7 ranges and envelopes, loads DX7 SysEx banks. Use it for electric pianos, bells, FM basses, brass and metallic tones.
-import dx7_bank .syx | A DX7 SysEx file: a 32-voice bank or one voice. item picks the voice to play (1–32; default 1); its parameters are set.
+summary Six-operator FM synth in the classic six-operator style: 32 algorithms, rate and level envelopes, loads 32-voice six-operator FM SysEx banks. Use it for electric pianos, bells, FM basses, brass and metallic tones.
+import fm6_sysex_bank .syx | A six-operator FM SysEx file: a 32-voice bank or one voice. item picks the voice to play (1–32; default 1); its parameters are set.
 
 group Algorithm
-Algorithm   "Algorithm"     0 31   0    int 1                           | Which operators modulate which (the 32 DX7 algorithms)
+Algorithm   "Algorithm"     0 31   0    int 1                           | Which operators modulate which (the 32 six-operator algorithms)
     how Chooses which of the 32 wiring layouts decides how the six operators modulate each other and which reach the output.
     sound Different algorithms give different families of sounds, from stacked bell and organ layers to deep modulation chains for brass and basses.
 Feedback    "Feedback"      0 7    0    int 0                           | Self-modulation of the feedback operator (7: near saw)
@@ -123,7 +124,7 @@ Volume      "Volume"        0 1000 739  db -40 6 inf                    | Output
     sound Use it to place the instrument in the mix without changing its tone.
 
 group Operator 1
-O1On      "Op1 on"       0 1    1    switch                          | Operator 1 sounds (off: silent, as on the DX7)
+O1On      "Op1 on"       0 1    1    switch                          | Operator 1 sounds (off: silent, as in classic six-operator FM)
     how Turns operator 1 on or off.
     sound Muting one operator shows what it adds to the sound.
 O1Level   "Op1 level"    0 99   99   int 0                           | Output level (carriers: loudness; modulators: brightness)
@@ -141,7 +142,7 @@ O1Fine    "Op1 fine"     0 99   0    int 0                           | Ratio +0 
 O1Detune  "Op1 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 1 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O1Wave    "Op1 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: DX7)
+O1Wave    "Op1 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
     how Chooses the waveform of operator 1: sine, half sine, absolute sine or pulse sine.
     sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
 O1R1      "Op1 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
@@ -168,7 +169,7 @@ O1L3      "Op1 level 3"  0 99   99   int 0                           | Envelope 
 O1L4      "Op1 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 1 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O1Break   "Op1 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O1Break   "Op1 break"    0 99   39   int 0                           | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 1 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O1LDepth  "Op1 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -194,7 +195,7 @@ O1VelSens "Op1 vel sens" 0 7    0    int 0                           | How much 
     sound Higher values make hard playing brighter or louder, depending on whether it is a modulator or a carrier.
 
 group Operator 2
-O2On      "Op2 on"       0 1    1    switch                          | Operator 2 sounds (off: silent, as on the DX7)
+O2On      "Op2 on"       0 1    1    switch                          | Operator 2 sounds (off: silent, as in classic six-operator FM)
     how Turns operator 2 on or off.
     sound Muting one operator shows what it adds to the sound.
 O2Level   "Op2 level"    0 99   0    int 0                           | Output level (carriers: loudness; modulators: brightness)
@@ -212,7 +213,7 @@ O2Fine    "Op2 fine"     0 99   0    int 0                           | Ratio +0 
 O2Detune  "Op2 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 2 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O2Wave    "Op2 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: DX7)
+O2Wave    "Op2 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
     how Chooses the waveform of operator 2: sine, half sine, absolute sine or pulse sine.
     sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
 O2R1      "Op2 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
@@ -239,7 +240,7 @@ O2L3      "Op2 level 3"  0 99   99   int 0                           | Envelope 
 O2L4      "Op2 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 2 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O2Break   "Op2 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O2Break   "Op2 break"    0 99   39   int 0                           | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 2 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O2LDepth  "Op2 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -265,7 +266,7 @@ O2VelSens "Op2 vel sens" 0 7    0    int 0                           | How much 
     sound Higher values make hard playing brighter or louder, depending on whether it is a modulator or a carrier.
 
 group Operator 3
-O3On      "Op3 on"       0 1    1    switch                          | Operator 3 sounds (off: silent, as on the DX7)
+O3On      "Op3 on"       0 1    1    switch                          | Operator 3 sounds (off: silent, as in classic six-operator FM)
     how Turns operator 3 on or off.
     sound Muting one operator shows what it adds to the sound.
 O3Level   "Op3 level"    0 99   0    int 0                           | Output level (carriers: loudness; modulators: brightness)
@@ -283,7 +284,7 @@ O3Fine    "Op3 fine"     0 99   0    int 0                           | Ratio +0 
 O3Detune  "Op3 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 3 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O3Wave    "Op3 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: DX7)
+O3Wave    "Op3 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
     how Chooses the waveform of operator 3: sine, half sine, absolute sine or pulse sine.
     sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
 O3R1      "Op3 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
@@ -310,7 +311,7 @@ O3L3      "Op3 level 3"  0 99   99   int 0                           | Envelope 
 O3L4      "Op3 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 3 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O3Break   "Op3 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O3Break   "Op3 break"    0 99   39   int 0                           | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 3 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O3LDepth  "Op3 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -336,7 +337,7 @@ O3VelSens "Op3 vel sens" 0 7    0    int 0                           | How much 
     sound Higher values make hard playing brighter or louder, depending on whether it is a modulator or a carrier.
 
 group Operator 4
-O4On      "Op4 on"       0 1    1    switch                          | Operator 4 sounds (off: silent, as on the DX7)
+O4On      "Op4 on"       0 1    1    switch                          | Operator 4 sounds (off: silent, as in classic six-operator FM)
     how Turns operator 4 on or off.
     sound Muting one operator shows what it adds to the sound.
 O4Level   "Op4 level"    0 99   0    int 0                           | Output level (carriers: loudness; modulators: brightness)
@@ -354,7 +355,7 @@ O4Fine    "Op4 fine"     0 99   0    int 0                           | Ratio +0 
 O4Detune  "Op4 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 4 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O4Wave    "Op4 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: DX7)
+O4Wave    "Op4 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
     how Chooses the waveform of operator 4: sine, half sine, absolute sine or pulse sine.
     sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
 O4R1      "Op4 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
@@ -381,7 +382,7 @@ O4L3      "Op4 level 3"  0 99   99   int 0                           | Envelope 
 O4L4      "Op4 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 4 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O4Break   "Op4 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O4Break   "Op4 break"    0 99   39   int 0                           | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 4 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O4LDepth  "Op4 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -407,7 +408,7 @@ O4VelSens "Op4 vel sens" 0 7    0    int 0                           | How much 
     sound Higher values make hard playing brighter or louder, depending on whether it is a modulator or a carrier.
 
 group Operator 5
-O5On      "Op5 on"       0 1    1    switch                          | Operator 5 sounds (off: silent, as on the DX7)
+O5On      "Op5 on"       0 1    1    switch                          | Operator 5 sounds (off: silent, as in classic six-operator FM)
     how Turns operator 5 on or off.
     sound Muting one operator shows what it adds to the sound.
 O5Level   "Op5 level"    0 99   0    int 0                           | Output level (carriers: loudness; modulators: brightness)
@@ -425,7 +426,7 @@ O5Fine    "Op5 fine"     0 99   0    int 0                           | Ratio +0 
 O5Detune  "Op5 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 5 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O5Wave    "Op5 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: DX7)
+O5Wave    "Op5 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
     how Chooses the waveform of operator 5: sine, half sine, absolute sine or pulse sine.
     sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
 O5R1      "Op5 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
@@ -452,7 +453,7 @@ O5L3      "Op5 level 3"  0 99   99   int 0                           | Envelope 
 O5L4      "Op5 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 5 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O5Break   "Op5 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O5Break   "Op5 break"    0 99   39   int 0                           | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 5 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O5LDepth  "Op5 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -478,7 +479,7 @@ O5VelSens "Op5 vel sens" 0 7    0    int 0                           | How much 
     sound Higher values make hard playing brighter or louder, depending on whether it is a modulator or a carrier.
 
 group Operator 6
-O6On      "Op6 on"       0 1    1    switch                          | Operator 6 sounds (off: silent, as on the DX7)
+O6On      "Op6 on"       0 1    1    switch                          | Operator 6 sounds (off: silent, as in classic six-operator FM)
     how Turns operator 6 on or off.
     sound Muting one operator shows what it adds to the sound.
 O6Level   "Op6 level"    0 99   0    int 0                           | Output level (carriers: loudness; modulators: brightness)
@@ -496,7 +497,7 @@ O6Fine    "Op6 fine"     0 99   0    int 0                           | Ratio +0 
 O6Detune  "Op6 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 6 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
-O6Wave    "Op6 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: DX7)
+O6Wave    "Op6 wave"     0 3    0    enum Sine Half_sine Abs_sine Pulse_sine | Operator waveform (Sine: the classic wave)
     how Chooses the waveform of operator 6: sine, half sine, absolute sine or pulse sine.
     sound Sine is the classic tone, and the other shapes add more harmonics and a harsher edge.
 O6R1      "Op6 rate 1"   0 99   99   int 0                           | Envelope rate 1 (99: fastest)
@@ -523,7 +524,7 @@ O6L3      "Op6 level 3"  0 99   99   int 0                           | Envelope 
 O6L4      "Op6 level 4"  0 99   0    int 0                           | Envelope level 4
     how Sets the level of the envelope of operator 6 at stage 4, from 0 to 99.
     sound Together the four levels shape how the operator swells, decays and fades away.
-O6Break   "Op6 break"    0 99   39   int 0                           | Keyboard scaling break point (39: C4)
+O6Break   "Op6 break"    0 99   39   int 0                           | Keyboard scaling break point (39 is middle C)
     how Sets the key at which level scaling for operator 6 changes sides, from 0 to 99, where 39 is middle C.
     sound Notes either side of the break point are scaled by the depth settings.
 O6LDepth  "Op6 L depth"  0 99   0    int 0                           | Level scaling below the break point
@@ -547,3 +548,10 @@ O6AmpSens "Op6 amp sens" 0 3    0    int 0                           | How much 
 O6VelSens "Op6 vel sens" 0 7    0    int 0                           | How much velocity changes the level
     how Sets how much note velocity changes the level of operator 6, from 0 to 7.
     sound Higher values make hard playing brighter or louder, depending on whether it is a modulator or a carrier.
+group LFO
+LfoTime     "LFO time" 0 10 0 enum Free 8_bars 4_bars 2_bars 1_bar 1/2 1/4 1/8 1/16 1/32 1/64 | One LFO cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the LFO speed (0 to 99)
+    how Locks one LFO cycle to a length of the song's tempo, from 8 bars down to 1/64; Free uses the LFO speed (0 to 99).
+    sound A synced LFO sweeps in time with the music: vibrato and tremolo that land on the beat.
+LfoFeel     "LFO feel" 0 3 0 enum Straight Dotted Triplet Quintuplet | Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with LFO time
+    how Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.
+    sound Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat.

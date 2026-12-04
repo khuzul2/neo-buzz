@@ -16,7 +16,7 @@ namespace NeoBuzz.Limiter
     internal sealed class NeoLimiterEditor : NeoEditor
     {
         // Violet: clear of the meters' red for "over 0 dB", which a limiter's output never is.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xBE, 0x7C, 0xFF);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Dynamics, NeoColor.FromRgb(0xBE, 0x7C, 0xFF));
         static readonly NeoColor InputColor = NeoColor.FromRgb(0x4A, 0x52, 0x60);
 
         protected override string Title => "Neo Limiter";
@@ -30,7 +30,9 @@ namespace NeoBuzz.Limiter
 
             var drive = Layout.Column(
                 new ParamKnob(ctx, P.InputGain, diameter: 58),
-                new ParamKnob(ctx, P.Ceiling, diameter: 58));
+                new ParamKnob(ctx, P.Ceiling, diameter: 58),
+                Layout.Gap(1, 4),
+                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)));
 
             var graph = new GraphView(330, 196, (g, r) => DrawHistory(g, r, ctx, machine, history), animate: true);
 

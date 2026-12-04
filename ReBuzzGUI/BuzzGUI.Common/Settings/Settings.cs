@@ -5,9 +5,6 @@ using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
-#if WINDOWS
-using System.Windows.Media;
-#endif
 
 namespace BuzzGUI.Common.Settings
 {
@@ -61,6 +58,8 @@ namespace BuzzGUI.Common.Settings
         public object ValueObject { get { return pi.GetValue(settings, null); } }
 
         public string Name { get; set; }
+        /// <summary>The key in the registry or the settings file: the name, unless the setting was renamed (BuzzSetting.StoredName).</summary>
+        public string StoredName { get; set; }
         public string[] Options { get; set; }
         public string Default { get; set; }
         public bool IsDefault { get { return Value == Default; } }
@@ -122,22 +121,11 @@ namespace BuzzGUI.Common.Settings
                 Setting s = new Setting(this, p)
                 {
                     Name = p.Name,
+                    StoredName = decl.StoredName ?? p.Name,
                     Default = decl != null && decl.DefaultValue != null ? decl.DefaultValue.ToString() : "",
                     Description = decl.Description,
                 };
 
-#if WINDOWS
-                // Font lists come from WPF: the Windows build only (engine-split.md §4.4).
-                if (decl.Type == BuzzSettingType.FontFamily)
-                    s.Options = Fonts.SystemFontFamilies.Select(ff => ff.Source).OrderBy(n => n).ToArray();
-                else if (decl.Type == BuzzSettingType.FontStyle)
-                    s.Options = typeof(FontStyles).GetProperties(BindingFlags.Public | BindingFlags.Static).Select(fi => fi.Name).ToArray();
-                else if (decl.Type == BuzzSettingType.FontWeight)
-                    s.Options = typeof(FontWeights).GetProperties(BindingFlags.Public | BindingFlags.Static).Select(fi => fi.Name).ToArray();
-                else if (decl.Type == BuzzSettingType.FontStretch)
-                    s.Options = typeof(FontStretches).GetProperties(BindingFlags.Public | BindingFlags.Static).Select(fi => fi.Name).ToArray();
-                else
-#endif
                 if (p.PropertyType == typeof(int))
                     s.Options = Enumerable.Range(decl.Minimum, decl.Maximum - decl.Minimum + 1).Select(x => x.ToString()).ToArray();
                 else if (p.PropertyType == typeof(bool))
@@ -170,7 +158,7 @@ namespace BuzzGUI.Common.Settings
                 string path = registryLocation.Substring(Global.RegistryRoot.Length);
                 foreach (var p in List)
                 {
-                    string v = RegistryEx.Store?.Get(path, p.Name);
+                    string v = RegistryEx.Store?.Get(path, p.StoredName);
                     if (v == null) continue;
                     try
                     {
@@ -186,7 +174,7 @@ namespace BuzzGUI.Common.Settings
 
             foreach (var p in List)
             {
-                object v = key.GetValue(p.Name);
+                object v = key.GetValue(p.StoredName);
                 if (v != null)
                 {
                     try
@@ -210,7 +198,7 @@ namespace BuzzGUI.Common.Settings
                 {
                     if (p.IsModified && p.ValueObject != null)
                     {
-                        RegistryEx.Store?.Set(path, p.Name, p.ValueObject.ToString());
+                        RegistryEx.Store?.Set(path, p.StoredName, p.ValueObject.ToString());
                         p.IsModified = false;
                     }
                 }
@@ -223,7 +211,7 @@ namespace BuzzGUI.Common.Settings
             {
                 if (p.IsModified && p.ValueObject != null)
                 {
-                    key.SetValue(p.Name, p.ValueObject);
+                    key.SetValue(p.StoredName, p.ValueObject);
                     p.IsModified = false;
                 }
             }

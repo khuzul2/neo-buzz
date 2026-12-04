@@ -6,8 +6,11 @@ A sampler and drum machine that plays the song's waves (the slots `wave_import` 
 |---|---|---|
 | Instrument | every zone whose key and velocity ranges hold the note, tuned from its root | pianos, pads, basses, velocity layers |
 | Kit | zone n plays key `Kit base` + n - 1, one-shot | drum kits, one-shots, FX |
+| Tracker | each note names its own sample (1-254); C-4 plays it at its own speed | breaks, chopped loops, one note per slice |
 
 Built-in waves: 201-215 the drum and percussion hits (kick, snare, hats, toms, crash, ride, cowbell, shaker, clave); 216-218 sine, saw, square; 219-220 electric piano; 221 strings; 222-224 bass, bell, pluck; 225-226 vox and noise.
+
+In Tracker mode a note carries `sample`, `volume` (the note's velocity), `offset` (frames into the sample) and `tune` (cents, +-2400) in `notes_write` and `notes_read`: `{"time":0,"note":"C-4","sample":3,"offset":4410,"tune":-20}`. A note with no `sample` plays the zones as in Instrument mode. `notes_write` refuses `sample` in the other modes.
 
 ## Use it for
 
@@ -27,9 +30,9 @@ Built-in waves: 201-215 the drum and percussion hits (kick, snare, hats, toms, c
 
 ## Starting points
 
-- Kits: "Kit — Electro (GM Layout)", "Kit — 808 Style (Long Kick, Cowbell)", "Kit — Tight and Dry (Short Decays)", "Kit — Lo-Fi (Pitched Down, Low-Pass 3.5 kHz)", "Kit — Percussion (Cowbell, Shaker, Clave)".
+- Kits: "Kit — Electro (GM Layout)", "Kit — Long Kick (Cowbell)", "Kit — Tight and Dry (Short Decays)", "Kit — Lo-Fi (Pitched Down, Low-Pass 3.5 kHz)", "Kit — Percussion (Cowbell, Shaker, Clave)".
 - Your samples: import with `wave_import(path="C:/Samples/kick.wav", slot=1, name="Kick")`, then "Kit — Song Waves 1–16 (Hats in Choke 1)" (zone n plays slot n) or "Instrument — Song Waves 1–4 (Velocity Layers)". Give pitched samples a root: `root_note="C3"`.
-- A loop cut into slices: `audio_slice_to_midi(machine="Drums audio", pattern="loop")` puts up to 16 slices in the first free song waves and a new track with this sampler in Kit mode (zone n plays slot n from key 36, all in choke group 1) and a clip of one note per slice; change the notes to rearrange the loop, or the zones' waves to swap a slice.
+- A loop cut into slices: `audio_slice_to_midi(machine="Drums audio", clip="loop")` puts up to 16 slices in the first free song waves and a new track with this sampler in Kit mode (zone n plays slot n from key 36, all in choke group 1) and a clip of one note per slice; change the notes to rearrange the loop, or the zones' waves to swap a slice.
 - Instruments: "Keys — Electric Piano (Two Velocity Layers)", "Pad — Strings (Looped, Slow Attack)", "Pad — Vox Aah (Looped)", "Bass — Sub Pluck", "Bell — Glass (Long Release)", "Pluck — Nylon", "Lead — Saw (Filter Envelope)".
 - Looping: `Z1 loop` Forward with `Z1 loop start` and `Z1 loop end` in % and a `Z1 crossfade` of 10-100 ms. Layers: `wave_import(..., layer=true)` adds a file to a slot with its own root.
 
@@ -44,10 +47,6 @@ Built-in waves: 201-215 the drum and percussion hits (kick, snare, hats, toms, c
 ## Pairs well with
 
 - Neo Comp and Neo Transient on drum kits, Neo EQ for each sample's weight, Neo Verb and Neo Delay for space, Neo Tape for grit; Neo Drums when you want a synthesised kit.
-
-## Successor
-
-Neo Sampler replaces Pedal M1: `machine_replace(machine="Keys")` turns its oscillator waves and key zones into zones 1-8 at the same pitch, and the reply says what has no counterpart.
 
 ## Checklist
 

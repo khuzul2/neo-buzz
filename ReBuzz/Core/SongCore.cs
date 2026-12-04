@@ -34,7 +34,7 @@ namespace ReBuzz.Core
 
                 AdjustPositionOnTick = true;
 
-                if (BuzzCore.Playing && BuzzCore.SoloPattern == null)
+                if (BuzzCore.Playing && BuzzCore.SoloClip == null)
                 {
                     PlayPositionSetNextTick = value;
                 }
@@ -335,7 +335,6 @@ namespace ReBuzz.Core
 
         private readonly IUiDispatcher dispatcher;
         private readonly EngineSettings engineSettings;
-        //internal Dictionary<MachineCore, MachineInitData> DictInitData = new Dictionary<MachineCore, MachineInitData>();
         //private bool initImportDone;
 
         //internal bool Importing { get; set; }
@@ -377,10 +376,10 @@ namespace ReBuzz.Core
         void RaiseHistoryApplied(HistoryChange change) => HistoryApplied?.Invoke(change);
 
         /// <summary>
-        /// Fork (0.4.1): patterns given a play position in the last block, so the next block
+        /// Fork (0.4.1): clips given a play position in the last block, so the next block
         /// clears just those. Audio thread (WorkManager, under AudioLock).
         /// </summary>
-        internal readonly List<PatternCore> PositionedPatterns = new List<PatternCore>(256);   // fork (audio hygiene): room made here, not by the first play
+        internal readonly List<ClipCore> PositionedClips = new List<ClipCore>(256);   // fork (audio hygiene): room made here, not by the first play
         public bool SoloMode { get; private set; }
 
         public event Action<IMachine> MachineAdded;
@@ -394,15 +393,23 @@ namespace ReBuzz.Core
             ActionStack.BeginActionGroup();
         }
 
+        /// <summary>
+        /// Fork (docs/specs/instrument-input.md): whether audio can be wired into the machine. Effects and Master take it; a generator takes it
+        /// only if it declares an input (MachineDecl.Generator with InputCount above 0), so every other generator is as it was.
+        /// </summary>
+        public static bool TakesAudio(IMachine dst) =>
+            dst.DLL.Info.Type != MachineType.Generator || (dst.InputChannelCount > 0 && dst.DLL.Info.Flags.HasFlag(MachineInfoFlags.MULTI_IO));
+
         public bool CanConnectMachines(IMachine src, IMachine dst)
         {
             if (src.DLL.Info.Type != MachineType.Master &&
                 !src.DLL.Info.Flags.HasFlag(MachineInfoFlags.CONTROL_MACHINE) &&
                 !dst.DLL.Info.Flags.HasFlag(MachineInfoFlags.CONTROL_MACHINE) &&
-                dst.DLL.Info.Type != MachineType.Generator &&
+                TakesAudio(dst) &&
                 dst.Outputs.FirstOrDefault(o => o.Destination == src) == null &&
                 src.Outputs.FirstOrDefault(o => o.Destination == dst) == null &&
-                !FindDestinationFromSourceConnetions(src, dst))
+                !FindDestinationFromSourceConnetions(src, dst) &&
+                reBuzzCore?.NoteWires?.CheckAudio(src.Name, dst.Name) == null)      // fork (note-wires.md §4): nor a loop through the note wires
                 return true;
             else
                 return false;
@@ -460,9 +467,9 @@ namespace ReBuzz.Core
             }
         }
 
-        public void CreateMachine(string machine, string instrument, string name, byte[] data, string patterneditor, byte[] patterneditordata, int trackcount, float x, float y)
+        public void CreateMachine(string machine, string instrument, string name, byte[] data, string clipeditor, byte[] clipeditordata, int trackcount, float x, float y)
         {
-            Do(new CreateMachineAction(reBuzzCore, machine, instrument, name, data, patterneditor, patterneditordata, trackcount, x, y));
+            Do(new CreateMachineAction(reBuzzCore, machine, instrument, name, data, clipeditor, clipeditordata, trackcount, x, y));
         }
 
         public void DeleteMachines(IEnumerable<IMachine> m)
@@ -498,7 +505,6 @@ namespace ReBuzz.Core
         {
             //initImportDone = false;
             //Importing = true;
-            //DictInitData.Clear();
             this.importDictionary = machinerename;
         }
 
@@ -521,25 +527,7 @@ namespace ReBuzz.Core
                 }
             }
             //Importing = false;
-            //DictInitData.Clear();
         }
-        /*
-        private void InitNativeMachines()
-        {
-            if (!initImportDone)
-            {
-                foreach (var machine in DictInitData.Keys.Where(m => !m.Hidden))
-                {
-                    if (!machine.DLL.IsManaged && !machine.DLL.IsMissing)
-                    {
-                        var idata = DictInitData[machine];
-                        BuzzCore.MachineManager.CallInit(machine, idata.data, idata.tracks);
-                    }
-                }
-                initImportDone = true;
-            }
-        }
-        */
 
         public void ImportSong(float x, float y)
         {

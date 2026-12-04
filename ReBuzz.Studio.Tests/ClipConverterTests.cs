@@ -9,13 +9,13 @@ using Avalonia.Headless.NUnit;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
-using ReBuzzTests.Automation;
+using NeoBuzz.TestSupport;
 
 namespace ReBuzz.Studio.Tests
 {
     public class ClipConverterTests
     {
-        const int TB = PatternEvent.TimeBase, Beat = 4 * TB;
+        const int TB = ClipEvent.TimeBase, Beat = 4 * TB;
         const int Off = BuzzNote.Off;
 
         /// <summary>A machine with one global parameter (Level), the track parameters Note and Volume on 3 tracks, and a second machine "Other" with one global.</summary>
@@ -29,14 +29,14 @@ namespace ReBuzz.Studio.Tests
 
         static BlobColumn Col(string machine, int index, int track, (int Time, int Value)[] events, int[] beatRows = null) => new BlobColumn
         {
-            Machine = machine, ParamIndex = index, Track = track, Events = events.Select(e => new PatternEvent(e.Time, e.Value)).ToList(), BeatRows = beatRows?.ToList() ?? new List<int>(),
+            Machine = machine, ParamIndex = index, Track = track, Events = events.Select(e => new ClipEvent(e.Time, e.Value)).ToList(), BeatRows = beatRows?.ToList() ?? new List<int>(),
         };
 
-        static BlobPattern Pat(string name, int beats, int rpb, params BlobColumn[] columns) => new BlobPattern { Name = name, Beats = beats, RowsPerBeat = rpb, Columns = columns.ToList() };
+        static BlobClip Pat(string name, int beats, int rpb, params BlobColumn[] columns) => new BlobClip { Name = name, Beats = beats, RowsPerBeat = rpb, Columns = columns.ToList() };
 
         static ClipMigration.Result Migrate(byte[] blob, ClipLog log, int length = 8) => ClipMigration.FromBlob(blob, Machines(), _ => length, log, "Trk");
 
-        static ClipMigration.Result Migrate(BlobPattern[] patterns, ClipLog log, int length = 8) => Migrate(ClipBlob.WriteMpe(patterns), log, length);
+        static ClipMigration.Result Migrate(BlobClip[] clips, ClipLog log, int length = 8) => Migrate(ClipBlobWriter.WriteMpe(clips), log, length);
 
         static ClipLane Lane(ClipMigration.Result r, string key, int clip = 0) => r.Clips[clip].Lanes.SingleOrDefault(l => l.Key == key);
 
@@ -61,7 +61,7 @@ namespace ReBuzz.Studio.Tests
             var off = ClipEvents.Off(480, 60);
             Assert.That((off.Time, off.Duration, off.Value & 0xF0, (off.Value >> 8) & 0x7F), Is.EqualTo((480, 0, 0x80, 60)));
             Assert.That(ClipEvents.IsExplicitOff(off), Is.True);
-            var on = new PatternEvent(0, ClipEvents.NoteOn(60, 100), 240);
+            var on = new ClipEvent(0, ClipEvents.NoteOn(60, 100), 240);
             Assert.That(ClipEvents.IsExplicitOff(on), Is.False);
             Assert.That(ClipEvents.IsNoteOn(on), Is.True);
             Assert.That(ClipEvents.NoteOff(60), Is.EqualTo(0x80 | (60 << 8)), "as the Session View's own note-off");
@@ -73,21 +73,18 @@ namespace ReBuzz.Studio.Tests
         public void TheModernEditorsDataReadsBackWhatItWasWrittenWith()
         {
             var p = Pat("A", 2, 4, Col("Trk", 0, 0, new[] { (0, 5), (240, 7) }, new[] { 4, 3 }), Col("Trk", 1, 2, new[] { (480, 0x41) }, new[] { 4, 3 }));
-            var blob = ClipBlob.WriteMpe(new[] { p, Pat("B", 1, 6) }, stamp: Enumerable.Range(0, 32).Select(i => (byte)i).ToArray());
+            var blob = ClipBlobWriter.WriteMpe(new[] { p, Pat("B", 1, 6) });
             var back = ClipBlob.Parse(blob);
             Assert.That(back.Problem, Is.Null);
             Assert.That(back.Format, Is.EqualTo(BlobFormat.Mpe1));
-            Assert.That(back.Patterns.Select(x => (x.Name, x.Beats, x.RowsPerBeat, x.Columns.Count)), Is.EqualTo(new[] { ("A", 2, 4, 2), ("B", 1, 6, 0) }));
-            var c = back.Patterns[0].Columns[0];
+            Assert.That(back.Clips.Select(x => (x.Name, x.Beats, x.RowsPerBeat, x.Columns.Count)), Is.EqualTo(new[] { ("A", 2, 4, 2), ("B", 1, 6, 0) }));
+            var c = back.Clips[0].Columns[0];
             Assert.That((c.Machine, c.ParamIndex, c.Track, c.BeatRows), Is.EqualTo(("Trk", 0, 0, new List<int> { 4, 3 })));
             Assert.That(c.Events.Select(e => (e.Time, e.Value)), Is.EqualTo(new[] { (0, 5), (240, 7) }));
-            Assert.That(back.Stamp, Is.EqualTo(Enumerable.Range(0, 32).Select(i => (byte)i).ToArray()), "the stamp after the patterns");
-            Assert.That(ClipBlob.Parse(ClipBlob.WriteMpe(new[] { p })).Stamp, Is.Null);
-            Assert.That(BitConverter.ToInt32(blob, 2), Is.EqualTo(blob.Length - 5 - 32 + 4 + 1 - 4 - 1 + 0 + 0 - 0 + 0 == 0 ? 0 : BitConverter.ToInt32(blob, 2)), "the size field is whatever the editor writes");
         }
 
         [AvaloniaTest]
-        public void PatternXPsDataOfEveryVersionReadsAsRowsAtThePatternsRowsPerBeat()
+        public void PatternXPsDataOfEveryVersionReadsAsRowsAtTheClipsRowsPerBeat()
         {
             static byte[] Pxp(byte version, int rpb)
             {
@@ -108,8 +105,8 @@ namespace ReBuzz.Studio.Tests
                 var blob = ClipBlob.Parse(Pxp(version, rpb));
                 Assert.That(blob.Problem, Is.Null, $"version {version}");
                 Assert.That(blob.Format, Is.EqualTo(format));
-                Assert.That(blob.Patterns[0].RowsPerBeat, Is.EqualTo(version == 1 ? 4 : rpb));
-                var c = blob.Patterns[0].Columns[0];
+                Assert.That(blob.Clips[0].RowsPerBeat, Is.EqualTo(version == 1 ? 4 : rpb));
+                var c = blob.Clips[0].Columns[0];
                 Assert.That((c.Machine, c.ParamIndex, c.Track), Is.EqualTo(("T", 1, 0)));
                 Assert.That(c.Events.Select(e => e.Time), Is.EqualTo(new[] { 0, 5 * TB * 4 / (version == 1 ? 4 : rpb) }), "a row is a beat over the rows per beat: the editor's own rule");
             }
@@ -118,7 +115,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void NoPrefixOfABlobAndNoJunkMakesTheReaderThrow()
         {
-            var blob = ClipBlob.WriteMpe(new[] { Pat("A", 2, 4, Col("Trk", 0, 0, new[] { (0, 5) }, new[] { 4, 4 })) }, new byte[32]);
+            var blob = ClipBlobWriter.WriteMpe(new[] { Pat("A", 2, 4, Col("Trk", 0, 0, new[] { (0, 5) }, new[] { 4, 4 })) });
             for (int n = 0; n <= blob.Length; n++)
                 Assert.DoesNotThrow(() => ClipBlob.Parse(blob.Take(n).ToArray()), $"a blob cut at {n}");
             var rnd = new Random(7);
@@ -130,8 +127,8 @@ namespace ReBuzz.Studio.Tests
                 if (junk[0] == 255 && junk.Length > 1) junk[1] = 1;
                 Assert.DoesNotThrow(() => ClipBlob.Parse(junk));
             }
-            Assert.That(ClipBlob.Parse(null).Patterns, Is.Empty);
-            Assert.That(ClipBlob.Parse(new byte[0]).Patterns, Is.Empty);
+            Assert.That(ClipBlob.Parse(null).Clips, Is.Empty);
+            Assert.That(ClipBlob.Parse(new byte[0]).Clips, Is.Empty);
             Assert.That(ClipBlob.Parse(new byte[] { 9, 9, 9 }).Problem, Is.Not.Null, "another editor's data says so");
         }
 
@@ -270,7 +267,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(r.Clips, Is.Empty);
             Assert.That(log.Entries.Single().Tag, Is.EqualTo(ClipTags.ForeignDropped));
 
-            var good = ClipBlob.WriteMpe(new[] { Pat("A", 2, 4, Col("Trk", 1, 0, new[] { (0, 0x41) }, new[] { 4, 4 })), Pat("B", 2, 4, Col("Trk", 1, 0, new[] { (0, 0x44) }, new[] { 4, 4 })) });
+            var good = ClipBlobWriter.WriteMpe(new[] { Pat("A", 2, 4, Col("Trk", 1, 0, new[] { (0, 0x41) }, new[] { 4, 4 })), Pat("B", 2, 4, Col("Trk", 1, 0, new[] { (0, 0x44) }, new[] { 4, 4 })) });
             var log2 = new ClipLog();
             var r2 = Migrate(good.Take(good.Length - 9).ToArray(), log2);
             Assert.That(r2.Clips.Count, Is.EqualTo(1).Or.EqualTo(2));
@@ -278,7 +275,7 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void ABuiltInPatternsRowsBecomeLanesAtRowsTimes240AndItsInputColumnsAreDropped()
+        public void ABuiltInClipsRowsBecomeLanesAtRowsTimes240AndItsInputColumnsAreDropped()
         {
             var trk = Machines().Find("Trk");
             var rows = new BuiltInRows
@@ -301,68 +298,6 @@ namespace ReBuzz.Studio.Tests
             Assert.That(result.Conserved && result.EventsIn == 6 + 12 && result.EventsDropped == 12, Is.True);
         }
 
-        // ------------------------------------------------------------------ export
-
-        static ClipContent Clip(string name, params ClipLane[] lanes) => new ClipContent { Name = name, Length = 8, RowsPerBeat = 4, Lanes = lanes.ToList() };
-
-        static ClipLane P(string machine, int group, int index, int track, params PatternEvent[] events) =>
-            new ClipLane { Kind = ClipLaneKind.Parameter, Machine = machine, Group = group, Index = index, Track = track, Events = events.ToList(), Grid = "rpb=4" };
-
-        [AvaloniaTest]
-        public void TheDerivedBlobHoldsTrackMachinesLanesNotTheNotesLaneNorTheEnginesOwnColumnsAndIsStamped()
-        {
-            var auto = P("Trk", 1, 0, 0, new PatternEvent(0, 5));
-            auto.Meta[ClipMeta.SessionAutomation] = "1";
-            var notes = new ClipLane { Kind = ClipLaneKind.Notes, Machine = "Trk", Events = { new PatternEvent(0, ClipEvents.NoteOn(60, 100), 240) } };
-            var clip = Clip("A", P("Trk", 2, 0, 1, new PatternEvent(0, 0x41), new PatternEvent(240, Off)), notes, auto, P("Other", 1, 0, 0, new PatternEvent(480, 9)));
-            var log = new ClipLog();
-            var blob = ClipExport.ToBlob(new[] { clip }, Machines(), pxp: false, log);
-            var parsed = ClipBlob.Parse(blob);
-            Assert.That(parsed.Problem, Is.Null);
-            Assert.That(parsed.Patterns.Single().Columns.Select(c => (c.Machine, c.ParamIndex, c.Track)), Is.EquivalentTo(new[] { ("Trk", 1, 1), ("Other", 0, 0) }),
-                "the track parameter 0 is column 1 (after the one global); no MIDI lane, no automation column");
-            Assert.That(parsed.Stamp, Is.EqualTo(ClipContent.Hash(new[] { clip })));
-            Assert.That(log.ByTag()[ClipTags.MidiNotInBlob].Events, Is.EqualTo(1));
-            Assert.That(log.ByTag()[ClipTags.AutoNotInBlob].Events, Is.EqualTo(1));
-            var changed = Clip("A", P("Trk", 2, 0, 1, new PatternEvent(0, 0x41), new PatternEvent(240, 0x44)));
-            Assert.That(ClipContent.Hash(new[] { changed }), Is.Not.EqualTo(parsed.Stamp), "a changed store has another stamp: the blob is stale");
-        }
-
-        [AvaloniaTest]
-        public void ThePatternXPBlobPutsEventsOnRowsAndTheLogCountsTheOnesThatMoved()
-        {
-            var lane = P("Trk", 2, 0, 0, new PatternEvent(0, 0x41), new PatternEvent(100, 0x44), new PatternEvent(240, 0x47));
-            var log = new ClipLog();
-            var blob = ClipExport.ToBlob(new[] { Clip("A", lane) }, Machines(), pxp: true, log);
-            var parsed = ClipBlob.Parse(blob);
-            Assert.That(parsed.Format, Is.EqualTo(BlobFormat.Pxp3));
-            Assert.That(parsed.Patterns[0].Columns[0].Events.Select(e => e.Time), Is.EqualTo(new[] { 0, 0, 240 }), "the event at 100 is on row 0");
-            Assert.That(log.ByTag()[ClipTags.ExportQuantized].Events, Is.EqualTo(1));
-        }
-
-        [AvaloniaTest]
-        public void ARampIsWrittenAsStepsAtTheRowsAndTheLogSaysSo()
-        {
-            var lane = P("Trk", 1, 0, 0, new PatternEvent(0, 0, 960), new PatternEvent(960, 100));
-            var log = new ClipLog();
-            var parsed = ClipBlob.Parse(ClipExport.ToBlob(new[] { Clip("A", lane) }, Machines(), pxp: false, log));
-            Assert.That(parsed.Patterns[0].Columns[0].Events.Select(e => (e.Time, e.Value)), Is.EqualTo(new[] { (0, 0), (240, 25), (480, 50), (720, 75), (960, 100) }));
-            Assert.That(log.ByTag()[ClipTags.RampSampled].Events, Is.EqualTo(1));
-        }
-
-        [AvaloniaTest]
-        public void ALaneTheBlobCannotHoldAndAMuteAreLoggedAsLosses()
-        {
-            var mute = P("Trk", 1, 0, 0, new PatternEvent(0, 5));
-            mute.Mute = true;
-            var log = new ClipLog();
-            ClipExport.ToBlob(new[] { Clip("A", mute, P("Nobody", 1, 0, 0, new PatternEvent(0, 1)), P("Trk", 2, 5, 0, new PatternEvent(0, 1))) }, Machines(), false, log);
-            Assert.That(log.ByTag()[ClipTags.LaneNotInBlob], Is.EqualTo((2, 2)));
-            Assert.That(log.ByTag()[ClipTags.MuteNotInBlob].Entries, Is.EqualTo(1));
-        }
-
-        // ------------------------------------------------------------------ the engine's store
-
         static MachineCore AddPoly()
         {
             var song = Studio.Host.Core.SongCore;
@@ -371,21 +306,21 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void GridMuteAndAnExplicitNoteOffSurviveASaveInEveryFormat([Values(".bmx", ".bmxml", ".nbl")] string extension)
+        public void GridMuteAndAnExplicitNoteOffSurviveASaveInEveryFormat([Values(".nbl")] string extension)
         {
             var core = Studio.Host.Core;
             AudioHygieneTests.NewSong();
             var lead = AddPoly();
-            lead.CreatePattern("A", 16);
-            var pattern = lead.PatternsList.Single(p => p.Name == "A");
+            lead.CreateClip("A", 16);
+            var clip = lead.ClipsList.Single(p => p.Name == "A");
             var globals = lead.ParameterGroupsList[1].ParametersList;
             var notes = new ClipLane { Kind = ClipLaneKind.Notes, Machine = "Lead", Grid = "rpb=4;sub=1:3,2:6" };
-            notes.Events.Add(new PatternEvent(0, ClipEvents.NoteOn(60, 100), 480));
+            notes.Events.Add(new ClipEvent(0, ClipEvents.NoteOn(60, 100), 480));
             notes.Events.Add(ClipEvents.Off(1200, 62));
             var level = new ClipLane { Kind = ClipLaneKind.Parameter, Machine = "Lead", Group = 1, Index = 0, Track = 0, Grid = "rpb=4;sub=3:6,7:3", Mute = true };
-            level.Events.Add(new PatternEvent(240, globals[0].MinValue + 1));
-            var clip = new ClipContent { Name = "A", Length = 16, Lanes = { notes, level } };
-            Assert.That(ClipStore.Write(pattern, clip, core.SongCore, new ClipLog()), Is.EqualTo(2));
+            level.Events.Add(new ClipEvent(240, globals[0].MinValue + 1));
+            var content = new ClipContent { Name = "A", Length = 16, Lanes = { notes, level } };
+            Assert.That(ClipStore.Write(clip, content, core.SongCore, new ClipLog()), Is.EqualTo(2));
 
             string path = TestTemp.Path($"clip-cu2-{Environment.ProcessId}{extension}");
             try
@@ -393,7 +328,7 @@ namespace ReBuzz.Studio.Tests
                 core.SaveSongCopy(path);
                 core.Modified = false;
                 core.OpenSongFile(path);
-                var back = ClipStore.Read(core.SongCore.MachinesList.Single(m => m.Name == "Lead").PatternsList.Single(p => p.Name == "A"));
+                var back = ClipStore.Read(core.SongCore.MachinesList.Single(m => m.Name == "Lead").ClipsList.Single(p => p.Name == "A"));
                 var n = back.Lanes.Single(l => l.Kind == ClipLaneKind.Notes);
                 Assert.That(n.Grid, Is.EqualTo("rpb=4;sub=1:3,2:6"));
                 Assert.That(n.Events.Select(e => (e.Time, e.Value, e.Duration)), Is.EquivalentTo(new[] { (0, ClipEvents.NoteOn(60, 100), 480), (1200, ClipEvents.NoteOff(62), 0) }),
@@ -414,15 +349,15 @@ namespace ReBuzz.Studio.Tests
             var core = Studio.Host.Core;
             AudioHygieneTests.NewSong();
             var lead = AddPoly();
-            lead.CreatePattern("A", 16);
-            var pattern = lead.PatternsList.Single(p => p.Name == "A");
+            lead.CreateClip("A", 16);
+            var clip = lead.ClipsList.Single(p => p.Name == "A");
             var level = new ClipLane { Kind = ClipLaneKind.Parameter, Machine = "Lead", Group = 1, Index = 0, Track = 0 };
-            level.Events.Add(new PatternEvent(0, lead.ParameterGroupsList[1].ParametersList[0].MinValue));
-            ClipStore.Write(pattern, new ClipContent { Name = "A", Length = 16, Lanes = { level } }, core.SongCore, new ClipLog());
-            var column = pattern.ColumnsList.Single();
-            Assert.That(column.Metadata.ContainsKey(PatternColumnCore.SessionAutomationKey), Is.False, "no session mark: the engine does not play a migrated parameter column (CU3 does)");
-            Assert.That(ClipMeta.SessionAutomation, Is.EqualTo(PatternColumnCore.SessionAutomationKey));
-            Assert.That(((PatternColumnCore)column).IsMarkedAutomation, Is.False);
+            level.Events.Add(new ClipEvent(0, lead.ParameterGroupsList[1].ParametersList[0].MinValue));
+            ClipStore.Write(clip, new ClipContent { Name = "A", Length = 16, Lanes = { level } }, core.SongCore, new ClipLog());
+            var column = clip.ColumnsList.Single();
+            Assert.That(column.Metadata.ContainsKey(ClipColumnCore.SessionAutomationKey), Is.False, "no session mark: the engine does not play a migrated parameter column (CU3 does)");
+            Assert.That(ClipMeta.SessionAutomation, Is.EqualTo(ClipColumnCore.SessionAutomationKey));
+            Assert.That(((ClipColumnCore)column).IsMarkedAutomation, Is.False);
         }
     }
 }

@@ -69,9 +69,6 @@ namespace ReBuzz.Studio.Shell
         public MainWindow(StudioHost host)
         {
             this.host = host;
-            // The tracker refused an edit of an old machine's clips (clips.md §5.7): the status line says why, in one line.
-            var weakSelf = new WeakReference<MainWindow>(this);       // a static hook must not keep a closed window alive
-            BuzzGUI.Common.ClipDerived.Refused = why => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (weakSelf.TryGetTarget(out var w)) w.Notice(why); });
             Title = StudioHost.AppTitle;
             Width = 1280;
             Height = 820;
@@ -127,7 +124,7 @@ namespace ReBuzz.Studio.Shell
             AddHandler(KeyDownEvent, (s, e) => StudioKeyboard.Held = e.KeyModifiers, handledEventsToo: true);
             AddHandler(KeyUpEvent, (s, e) => StudioKeyboard.Held = e.KeyModifiers, handledEventsToo: true);
             AddHandler(PointerMovedEvent, (s, e) => StudioKeyboard.Held = e.KeyModifiers, handledEventsToo: true);
-            // View keys after the views: F2 renames in the Session View, and picks the Pattern tab elsewhere.
+            // View keys after the views: F2 renames in the Session View, and picks the Clip tab elsewhere.
             // Ctrl+Tab before focus navigation takes it (as ReBuzz.exe's PreviewKeyDown).
             AddHandler(KeyDownEvent, OnViewKey, RoutingStrategies.Bubble);
             AddHandler(KeyDownEvent, OnSingleKey, RoutingStrategies.Bubble);
@@ -153,7 +150,7 @@ namespace ReBuzz.Studio.Shell
 
         /// <summary>
         /// The selected view, when it has edit commands of its own and this is the key window: on a Mac every window has the
-        /// menus (ui-gallery.md), and ⌘Z in a machine window undoes in the song, not in the Pattern View behind it.
+        /// menus (ui-gallery.md), and ⌘Z in a machine window undoes in the song, not in the Clip View behind it.
         /// </summary>
         IStudioEditTarget Target
         {
@@ -236,8 +233,8 @@ namespace ReBuzz.Studio.Shell
                     host.Log($"The {view.Title} view failed: {e}");
                     content = new TextBlock { Text = $"{view.Title}: {e.Message}", Foreground = StudioTokens.ErrorTextBrush, Margin = new Thickness(12) };
                 }
-                // Fork (ux-overhaul.md P3a): the Pattern editor is the detail panel's Tracker, not a tab.
-                if (view.Title == "Pattern")
+                // Fork (ux-overhaul.md P3a): the Clip editor is the detail panel's Tracker, not a tab.
+                if (view.Title == "Clip")
                 {
                     tracker = content;
                     continue;
@@ -262,7 +259,7 @@ namespace ReBuzz.Studio.Shell
             inspector.SessionShown = () => (tabs.SelectedItem as TabItem)?.Header as string == "Session";
             EmptyStates.AddMachine = AddMachine;          // the empty states' "Add machine…" (P3i)
             tabs.SelectionChanged += (s, e) => { if (e.Source == tabs) inspector?.Refresh(); };
-            browser = new Views.Browser.BrowserPanel(host.Core, host.Registry, p => PatternView.Edit(p));
+            browser = new Views.Browser.BrowserPanel(host.Core, host.Registry, p => ClipView.Edit(p));
             // Fork (neo-audio.md NA3): the Audio page of the detail panel, for the audio clip selected in the Session or the Arrangement.
             audioPage = host.Core != null ? new Views.Audio.AudioClipPage(host.Core) { ViewShown = () => SelectedTitle } : null;
             detail = new Views.Detail.DetailPanel(host.Registry, tracker ?? new TextBlock { Text = "The Tracker failed to start.", Foreground = StudioTokens.ErrorTextBrush, Margin = new Thickness(12) },
@@ -279,14 +276,16 @@ namespace ReBuzz.Studio.Shell
             if (audioPage != null)
             {
                 Views.Audio.AudioClipPage.Opener = OpenAudio;
+                audioPage.ShowSession = () => ShowView("Session");        // UX21: the empty Audio page's next steps
+                audioPage.ShowArrangement = () => ShowView("Arrangement");
                 StudioSelection.For(host.Core).Changed += FollowAudioSelection;
-                inspector.ShowAudio = () => { if (StudioSelection.For(host.Core).Pattern is { } p) OpenAudio(p); };
+                inspector.ShowAudio = () => { if (StudioSelection.For(host.Core).Clip is { } p) OpenAudio(p); };
             }
             Views.Detail.EnvelopeOpener.Open = OpenEnvelope;
             // Fork (ux-overhaul.md P3e): a double click on a machine with no editor of its own opens its device view here.
             Platform.StudioMachineUiHost.DeviceOpener = OpenDevice;
             { var weak = new WeakReference<MainWindow>(this); Views.Device.DeviceMenus.ShowArrangement = () => { if (weak.TryGetTarget(out var w)) w.ShowView("Arrangement"); }; }     // fork: the Device menu's Automate shows the lane
-            if (tracker is PatternPage page)
+            if (tracker is ClipPage page)
             {
                 page.Reveal = () => detail.Show(detail.IsMaximised);
                 page.ShowSequence = () => ShowView("Arrangement");
@@ -486,7 +485,6 @@ namespace ReBuzz.Studio.Shell
             yield return Command("file.save", mac, () => _ = SongFiles.Save(), running);
             yield return Command("file.saveas", mac, () => _ = SongFiles.SaveAs(), running);
             yield return Command("file.export", mac, () => _ = ExportSheet.Open(host.Core), running);
-            yield return Command("file.exportbuzz", mac, () => _ = BuzzExportFlow.Run(), running);
             // Fork (docs/specs/stem-separation.md): an audio file into stems on new Neo Audio tracks.
             yield return new MenuEntry { Header = "Separate _Stems from Audio File…", Run = () => _ = StemFlow.SeparateFile(), CanRun = running };
             yield return Command("file.revert", mac, () => _ = RevertToSaved(), () => running() && host.Core.SongCore.SongName != null && host.Core.Modified);
@@ -547,13 +545,13 @@ namespace ReBuzz.Studio.Shell
             "Arrangement" => "view.sequence",
             "Session" => "view.session",
             "Machines" => "view.machines",
-            "Pattern" => "view.pattern",
+            "Clip" => "view.pattern",
             _ => null,
         };
 
         /// <summary>
         /// The views' tabs, ⌘1–⌘5 in tab order (ux-overhaul.md §4) as the menu bar's key equivalents; ReBuzz.exe's keys
-        /// (F2 Pattern, F3 Machines, F4 Sequence, Ctrl+Tab Session, F10 Song Notes) stay the window's, so F2 still renames a
+        /// (F2 Clip, F3 Machines, F4 Sequence, Ctrl+Tab Session, F10 Song Notes) stay the window's, so F2 still renames a
         /// clip in the Session View and Ctrl+Tab still goes back from it.
         /// </summary>
         IEnumerable<MenuEntry> ViewItems(bool mac)
@@ -562,7 +560,7 @@ namespace ReBuzz.Studio.Shell
             {
                 string title = view.Title;
                 string id = ViewCommand(title);
-                bool tracker = title == "Pattern";
+                bool tracker = title == "Clip";
                 var entry = Command(id, mac, () => UnlessEditorKeeps(id, () => ShowView(title)), () => tabs.ItemCount > 0,
                     () => tracker ? detail?.IsOpen == true : SelectedTitle == title);
                 yield return entry;
@@ -671,7 +669,7 @@ namespace ReBuzz.Studio.Shell
 
         /// <summary>
         /// Whether the tracker, focused, has this key itself (its ⌘R randomizes, ⌘W rotates, ⌘1–⌘9 set the beat's
-        /// subdivision, ⌘I interpolates, ⌘T writes the machine's state; PatternEditorView.KeyRows): there the window leaves
+        /// subdivision, ⌘I interpolates, ⌘T writes the machine's state; ClipEditorView.KeyRows): there the window leaves
         /// it to the editor, and the views are on their F-keys.
         /// </summary>
         internal bool EditorKeepsKey(KeyGesture key)
@@ -844,7 +842,7 @@ namespace ReBuzz.Studio.Shell
 
         (string Id, Action Run)[] singleKeys;
 
-        /// <summary>Whether the selected view leaves single letters to the transport: not the arrangement (pattern keys) or the tracker (notes).</summary>
+        /// <summary>Whether the selected view leaves single letters to the transport: not the arrangement (clip keys) or the tracker (notes).</summary>
         bool SingleKeysWork => SelectedTitle is "Machines" or "Session" && !InDetail(FocusManager?.GetFocusedElement());
 
         void OnViewKey(object sender, KeyEventArgs e)
@@ -899,12 +897,12 @@ namespace ReBuzz.Studio.Shell
                 ShowSongNotes();
                 return;
             }
-            if (title == "Pattern")
+            if (title == "Clip")
             {
                 // The Tracker in the detail panel, docked (maximised stays so), with the keyboard in the editor.
                 if (detail == null) return;
                 detail.ShowPage(false, detail.IsMaximised);
-                PatternView.Show();
+                ClipView.Show();
                 return;
             }
             var tab = tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Header as string == title);
@@ -1000,52 +998,52 @@ namespace ReBuzz.Studio.Shell
         }
 
         /// <summary>A double click on an audio clip (or the inspector's button): selects it and shows the Audio page (true when the page took it).</summary>
-        bool OpenAudio(IPattern pattern)
+        bool OpenAudio(IClip clip)
         {
-            if (audioPage == null || detail == null || host.Core == null || pattern?.Machine == null) return false;
-            if (host.Core.SessionLayout?.IsAudioClip(pattern) != true) return false;
-            StudioSelection.For(host.Core).Set(pattern.Machine, pattern, this);
+            if (audioPage == null || detail == null || host.Core == null || clip?.Machine == null) return false;
+            if (host.Core.SessionLayout?.IsAudioClip(clip) != true) return false;
+            StudioSelection.For(host.Core).Set(clip.Machine, clip, this);
             detail.ShowAudio(detail.IsMaximised);
             audioPage.Refresh(force: true);
             return true;
         }
 
         /// <summary>A double click on a clip's curve: the clip opens in the Detail panel with the lane of that parameter.</summary>
-        bool OpenEnvelope(IPattern pattern, ReBuzz.Core.Session.ColumnKey key)
+        bool OpenEnvelope(IClip clip, ReBuzz.Core.Session.ColumnKey key)
         {
-            if (detail == null || host.Core == null || pattern?.Machine == null) return false;
-            if (host.Core.SessionLayout?.IsAudioClip(pattern) == true && audioPage != null)
+            if (detail == null || host.Core == null || clip?.Machine == null) return false;
+            if (host.Core.SessionLayout?.IsAudioClip(clip) == true && audioPage != null)
             {
-                StudioSelection.For(host.Core).Set(pattern.Machine, pattern, this);
+                StudioSelection.For(host.Core).Set(clip.Machine, clip, this);
                 detail.ShowAudio(detail.IsMaximised);
                 audioPage.Refresh(force: true);
                 audioPage.ShowEnvelope(key);
                 return true;
             }
-            if (PatternView.Page is not { } page) return false;
+            if (ClipView.Page is not { } page) return false;
             detail.ShowPage(true, detail.IsMaximised);
-            page.EditEnvelope(pattern, key);
+            page.EditEnvelope(clip, key);
             return true;
         }
 
         /// <summary>
         /// Selecting an audio clip with the detail panel open shows its Audio page (the Tracker has nothing to show for it); selecting another
-        /// pattern puts the Tracker or the piano roll back.
+        /// clip puts the Tracker or the piano roll back.
         /// </summary>
         void FollowAudioSelection(object source)
         {
             if (detail == null || host.Core == null || !detail.IsOpen) return;
             var selection = StudioSelection.For(host.Core);
-            bool audioClip = selection.Pattern != null && host.Core.SessionLayout?.IsAudioClip(selection.Pattern) == true;
+            bool audioClip = selection.Clip != null && host.Core.SessionLayout?.IsAudioClip(selection.Clip) == true;
             if (audioClip && !detail.IsAudio && !detail.IsDevice) detail.ShowAudio(detail.IsMaximised);
-            else if (!audioClip && detail.IsAudio && selection.Pattern != null) detail.LeaveAudio();
+            else if (!audioClip && detail.IsAudio && selection.Clip != null) detail.LeaveAudio();
         }
 
         internal void ShowPianoRoll()
         {
             if (detail == null) return;
             detail.ShowPage(true, detail.IsMaximised);
-            PatternView.Show();
+            ClipView.Show();
         }
 
         /// <summary>F2 and ⇧⌘F: the Tracker over the whole window, and back to the panel.</summary>
@@ -1053,7 +1051,7 @@ namespace ReBuzz.Studio.Shell
         {
             if (detail == null) return;
             detail.ToggleMaximised();
-            if (detail.IsMaximised && !detail.IsMixer) PatternView.Show();
+            if (detail.IsMaximised && !detail.IsMixer) ClipView.Show();
         }
 
         void ShowPreferences() => PreferencesWindow.Open(host);
@@ -1085,13 +1083,13 @@ namespace ReBuzz.Studio.Shell
             var device = core.AudioEngine?.SelectedOutDevice;
             if (ticks++ % 10 == 0) MeasureCpu(core);
             // Without an output the audio-health badge before it says so (it was said twice, ux-overhaul.md P1).
-            string audio = device != null
-                ? $"{device.Name}, {core.SelectedAudioDriverSampleRate} Hz, {core.AudioEngine.CurrentDriver?.BufferSize} frames" + (cpu is double load ? $" · CPU {load:0}%" : "") + " · "
-                : "";
-            string agent = host.Agent?.Status;
-            status.Text = $"{audio}dropouts {ReBuzzCore.DeadlineMisses} · {MachineCountText(core)}" + SafetyText(core) + (string.IsNullOrEmpty(agent) ? "" : " · " + agent)
-                          + (Environment.TickCount64 < noticeUntil && notice != null ? " · " + notice : "");
+            // UX23 (A-087): "48 kHz · 256 frames · CPU 7%" through ValueFormat, and one dropout count: the status line's (the badge says that it dropped out, amber, without a number).
             health.Refresh();
+            string audio = device != null ? device.Name + " · " + AudioStatusText(core.SelectedAudioDriverSampleRate, core.AudioEngine.CurrentDriver?.BufferSize ?? 0, cpu) + " · " : "";
+            string dropouts = $"dropouts {ReBuzzCore.DeadlineMisses} · ";
+            string agent = host.Agent?.Status;
+            status.Text = $"{audio}{dropouts}{MachineCountText(core)}" + SafetyText(core) + (string.IsNullOrEmpty(agent) ? "" : " · " + agent)
+                          + (Environment.TickCount64 < noticeUntil && notice != null ? " · " + notice : "");
             if (ticks % 5 == 1) RefreshProblems();
         }
 
@@ -1131,9 +1129,19 @@ namespace ReBuzz.Studio.Shell
 
         /// <summary>
         /// The song's machines as the user sees them in the Machine View: not the Master, not the
-        /// hidden pattern-editor machines (the demo song said "15 machines" for 10, gallery mac-020),
+        /// hidden clip-editor machines (the demo song said "15 machines" for 10, gallery mac-020),
         /// in the singular for one ("1 machines", mac-010).
         /// </summary>
+        /// <summary>UX23: the audio's figures for the status line, "48 kHz · 256 frames · CPU 7%": the rate, the buffer and the load (when measured), in ValueFormat's units.</summary>
+        internal static string AudioStatusText(int sampleRate, int frames, double? cpuPercent)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if (sampleRate > 0) parts.Add(NeoBuzz.Dsp.ValueFormat.Hz(sampleRate, 0, sampleRate % 1000 == 0 ? 0 : 1));
+            if (frames > 0) parts.Add(frames + " frames");
+            if (cpuPercent is double load) parts.Add("CPU " + NeoBuzz.Dsp.ValueFormat.Percent(load));
+            return string.Join(" · ", parts);
+        }
+
         internal static string MachineCountText(ReBuzzCore core)
         {
             int count = core.Song.Machines.Count(m => m.DLL?.Info?.Type != MachineType.Master);
@@ -1218,7 +1226,7 @@ namespace ReBuzz.Studio.Shell
             inspector?.Dispose();
             browser?.Dispose();
             if (Platform.StudioMachineUiHost.DeviceOpener == (Func<IMachine, bool>)OpenDevice) Platform.StudioMachineUiHost.DeviceOpener = null;
-            if (Views.Detail.EnvelopeOpener.Open == (Func<IPattern, ReBuzz.Core.Session.ColumnKey, bool>)OpenEnvelope) Views.Detail.EnvelopeOpener.Open = null;
+            if (Views.Detail.EnvelopeOpener.Open == (Func<IClip, ReBuzz.Core.Session.ColumnKey, bool>)OpenEnvelope) Views.Detail.EnvelopeOpener.Open = null;
             if (Platform.StudioMachineUiHost.MasterOpener == (Func<IMachine, bool>)OpenMasterMixer) Platform.StudioMachineUiHost.MasterOpener = null;
             masterClick?.Stop();
             masterSource = null;
@@ -1226,7 +1234,7 @@ namespace ReBuzz.Studio.Shell
             if (host.Core != null) StudioSelection.For(host.Core).Changed -= FollowMasterSelection;
             if (audioPage != null)
             {
-                if (Views.Audio.AudioClipPage.Opener == (Func<IPattern, bool>)OpenAudio) Views.Audio.AudioClipPage.Opener = null;
+                if (Views.Audio.AudioClipPage.Opener == (Func<IClip, bool>)OpenAudio) Views.Audio.AudioClipPage.Opener = null;
                 if (host.Core != null) StudioSelection.For(host.Core).Changed -= FollowAudioSelection;
                 audioPage.Dispose();
             }

@@ -28,6 +28,10 @@ namespace NeoBuzz.Editor
         IMachine machine;
         EditorContext ctx;
         bool stale;
+        DispatcherTimer poll;
+
+        /// <summary>How often the editor looks at the parameters it shows for a change from outside (the UI tick).</summary>
+        internal static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(33);
 
         protected NeoEditor()
         {
@@ -79,6 +83,7 @@ namespace NeoBuzz.Editor
             set
             {
                 if (machine == value) return;
+                StopPoll();
                 ctx?.Detach();
                 machine = value;
                 if (machine != null) Build();
@@ -92,6 +97,7 @@ namespace NeoBuzz.Editor
                 Edits = new ParamEdits(machine, Table, a => Dispatcher.UIThread.Post(a, DispatcherPriority.Background), Slots),
             };
             AutomationProperties.SetName(this, Title);
+            StartPoll();
             var root = new DockPanel { Background = Theme.Background, LastChildFill = true };
             var header = new DockPanel { Margin = new Thickness(8, 6, 8, 2), LastChildFill = false };
             var title = new TextBlock
@@ -129,10 +135,33 @@ namespace NeoBuzz.Editor
             Content = root;
         }
 
+        // A parameter tells its listeners in the engine's next tick; the knobs and buttons also look at their parameters every UI tick, so an
+        // agent's, a MIDI map's, automation's or a modulator's change shows at once, with the engine stopped or between ticks too.
+        void StartPoll()
+        {
+            if (poll != null || ctx == null) return;
+            poll = new DispatcherTimer(DispatcherPriority.Background) { Interval = PollInterval };
+            poll.Tick += (s, e) => PollNow();
+            poll.Start();
+        }
+
+        /// <summary>One UI tick's look at the parameters (the timer's; tests call it, as the headless platform's timers run only now and then).</summary>
+        internal bool PollNow() => ctx?.PollOutside() ?? false;
+
+        /// <summary>Whether the editor is looking at its parameters every UI tick (tests).</summary>
+        internal bool IsPolling => poll?.IsEnabled == true;
+
+        void StopPoll()
+        {
+            poll?.Stop();
+            poll = null;
+        }
+
         // A closed window drops its editor: let go of the parameters, and build again if shown again.
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnDetachedFromVisualTree(e);
+            StopPoll();
             ctx?.Detach();
             stale = true;
         }
@@ -140,6 +169,7 @@ namespace NeoBuzz.Editor
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
+            StartPoll();
             if (!stale || machine == null) return;
             stale = false;
             Build();
@@ -164,12 +194,29 @@ namespace NeoBuzz.Editor
             this.machine = machine;
             this.accent = accent;
             canvas = new AvaloniaCanvas(this);
-            Width = PresetBarFace.Width;
             Height = PresetBarFace.H;
             Cursor = Cursors.Hand;
-            ToolTip = "Presets: click the name for the list, arrows to step, Save to store the current sound";
+            ToolTip = Help;
             AutomationProperties.SetName(this, "Presets");
             Refresh();
+        }
+
+        const string Help = "Presets: click the name for the list, arrows to step, Save to store the current sound";
+
+        /// <summary>What the bar says: the preset's name ("Init" for the defaults), or the one placeholder when the sound matches no preset (UX7, BP-11).</summary>
+        string Text => current == null ? PresetBarFace.Placeholder : PresetState.Display(current);
+
+        double nameW = PresetBarFace.NameW;
+
+        /// <summary>The name field's width now: the name's own, up to the header's free width (tests).</summary>
+        internal double NameWidth => nameW;
+
+        /// <summary>The bar grows to the name up to the free header width (UX7, BP-11).</summary>
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            double room = double.IsInfinity(availableSize.Width) ? 460 : availableSize.Width;
+            nameW = PresetBarFace.NameWidthFor(canvas, Text, edited, room);
+            return new Size(PresetBarFace.WidthFor(nameW), PresetBarFace.H);
         }
 
         /// <summary>The preset the bar names: the one loaded last or the one the sound matches ("Init": the defaults; "Presets": none).</summary>
@@ -185,6 +232,8 @@ namespace NeoBuzz.Editor
             if (name == current && e == edited) return;
             current = name;
             edited = e;
+            ToolTip = current == null ? Help : PresetState.Display(current) + (edited ? " (edited)" : "") + "\n" + Help;
+            InvalidateMeasure();
             InvalidateVisual();
         }
 
@@ -242,8 +291,8 @@ namespace NeoBuzz.Editor
             init.Click += (s, e) => Load("<default>");
             menu.Items.Add(init);
             menu.Items.Add(new Separator());
-            // Group by the prefix before " — " or ":" (e.g. "Pad — Lush").
-            foreach (var group in Names().GroupBy(n => GroupOf(n)))
+            // Group by the prefix before " — " or ":" (e.g. "Pad — Lush"); the user's own presets without one are in "User", and the ones with one say so (PRS1).
+            foreach (var group in Names().GroupBy(n => machine.GetPresetGroup(n)))
             {
                 var items = menu.Items;
                 if (group.Key.Length > 0)
@@ -254,7 +303,8 @@ namespace NeoBuzz.Editor
                 }
                 foreach (var n in group)
                 {
-                    var item = new MenuItem { Header = n, ToggleType = MenuItemToggleType.Radio, IsChecked = n == current };
+                    bool mine = machine.IsUserPreset(n);
+                    var item = new MenuItem { Header = mine && group.Key != "User" ? n + "  (User)" : n, ToggleType = MenuItemToggleType.Radio, IsChecked = n == current };
                     string name = n;
                     item.Click += (s, e) => Load(name);
                     items.Add(item);
@@ -265,13 +315,6 @@ namespace NeoBuzz.Editor
             menu.Placement = PlacementMode.Bottom;
             Menu = menu;
             menu.Open(this);
-        }
-
-        static string GroupOf(string name)
-        {
-            int i = name.IndexOf(" — ", StringComparison.Ordinal);
-            if (i < 0) i = name.IndexOf(": ", StringComparison.Ordinal);
-            return i > 0 ? name.Substring(0, i) : "";
         }
 
         async void Save()
@@ -293,7 +336,7 @@ namespace NeoBuzz.Editor
 
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
-            switch (PresetBarFace.ZoneAt(e.GetPosition(this).X))
+            switch (PresetBarFace.ZoneAt(e.GetPosition(this).X, nameW))
             {
                 case PresetBarFace.Zone.Previous: Step(-1); break;
                 case PresetBarFace.Zone.List: ShowList(); break;
@@ -304,7 +347,7 @@ namespace NeoBuzz.Editor
         }
 
         protected override void OnRender(DrawingContext dc) =>
-            PresetBarFace.Draw(canvas.On(dc), PresetState.Display(current), accent, edited);
+            PresetBarFace.Draw(canvas.On(dc), Text, accent, edited, nameW);
     }
 
     /// <summary>A small dialog asking for a preset name.</summary>

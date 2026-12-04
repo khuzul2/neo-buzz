@@ -170,6 +170,9 @@ namespace NeoBuzz.DyeEssence
     [MachineDecl(Name = "Dye Essence", ShortName = "Dye", Author = "neo-buzz", MaxTracks = 16, InputCount = 0, OutputCount = 1)]
     public partial class DyeEssenceMachine : NeoSynthBase, IBuzzMachine
     {
+        // State version 1 (SYN1b, tempo sync): see DyeMigrations.
+        internal override StateMigrations Migrations => DyeMigrations.Chain;
+
         internal static readonly string[] SlotNames = { "A", "B", "C" };
         static readonly int[] TableParam = { P.ATable, P.BTable, P.CTable };
         internal static readonly int[] LfoShapeParam = { P.L1Shape, P.L2Shape, P.L3Shape, P.L4Shape };
@@ -678,7 +681,7 @@ namespace NeoBuzz.DyeEssence
         };
     }
 
-#if WINDOWS || AVALONIA   // fork: the editor on WPF, or Avalonia in the studio (studio-mvp.md S1); none headless
+#if AVALONIA   // fork: the editor: Avalonia in the studio (studio-mvp.md S1); none headless
     [MachineGUIFactoryDecl(PreferWindowedGUI = true, IsGUIResizable = false, UseThemeStyles = false)]
     public class MachineGUIFactory : IMachineGUIFactory
     {

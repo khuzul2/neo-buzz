@@ -13,6 +13,7 @@ Sounds the fixed-architecture synths cannot make: your own FM routings, filter f
 - `Voices` is how many notes sound at once (1 to 16). `Glide` slides the pitch between notes.
 - `Macro 1` to `Macro 16` each move every node setting the patch maps to them, between a low and a high value the patch sets.
 - `Audio-rate mod` reads control inputs (cutoff, level, delay time) for every sample instead of every 16 samples with smoothing: switch it on for metallic filter FM; it costs more CPU.
+- `Vel -> level` (default 70 %, 0 % in songs saved before it) sets how much a note's velocity changes its level, as in the other synths; the `Keys` node's velocity output is still there for wiring to anything else.
 - 16 tracks of Note and Velocity, plus MIDI; MPE channels give each note its own bend, pressure (channel pressure) and slide (CC 74), which the Keys node outputs.
 
 ## Starting points
@@ -32,6 +33,7 @@ Templates (Templates button, or `patch_load_template`): start (the empty patch w
 - A patch with no Out node, or whose Out is not reached by any source, is silent; nodes that lead nowhere are not compiled and cost nothing.
 - Feedback is one block (64 samples) of delay, so a feedback loop through it is a slow comb or echo, not a one-sample resonance; the Delay node's own feedback is sample accurate.
 - Global nodes keep running while no note sounds (a global LFO or delay tail); per-voice nodes stop with their voice.
+- The LFO, Sample and hold and Delay nodes have `Sync` (Free, or 8 bars to 1/64) and `Feel`: they follow the song's tempo; `Rate` or `Time` is ignored while synced (the Delay holds 0.05 ms to 2 s). A synced LFO locks its phase to the song position while the song plays and runs free at the tempo while it is stopped. An LFO with a `Rate` or `Reset` wire, or retriggered by each note, runs free.
 - A node after the Voice sum is global and hears the sum of all notes; its state carries on when you edit the patch.
 - Wavetable and sample sources build in the background the first time they are used: an offline render waits for them (machine Busy).
 - 16 voices at 8 per lane group: more than 8 notes cost a second pass over every per-voice node.

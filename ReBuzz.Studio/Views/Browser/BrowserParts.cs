@@ -58,12 +58,12 @@ namespace ReBuzz.Studio.Views.Browser
         /// <summary>A list item for a model row. Machines carry their entry as DataContext and "gear:Name" as Tag; headers "#Title".</summary>
         public static ListBoxItem Item(MachineBrowserModel.Row row, MachineBrowserModel model, bool detail)
         {
-            if (row.Header) return Header(row.Tag, row.Text);
+            if (row.Header) return Header(row.Tag, row.Text, 16);
             var e = row.Entry;
             var name = new TextBlock { Text = e.Name, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis };
             var stack = new StackPanel { Spacing = 1 };
             stack.Children.Add(name);
-            if (e.TagLine.Length > 0) stack.Children.Add(Small(e.TagLine));
+            if (TagLineOf(e) is { Length: > 0 } tagLine) stack.Children.Add(Small(tagLine));
             if (detail && e.UseFor.Length > 0) stack.Children.Add(Small(e.UseFor));
 
             bool fav = model.IsFavourite(e);
@@ -91,10 +91,18 @@ namespace ReBuzz.Studio.Views.Browser
             return item;
         }
 
+        /// <summary>UX23 (A-052): the vendor ("NeoBuzz" for our own machines) and two tags, so the line fits and never ends in "…".</summary>
+        internal static string TagLineOf(MachineEntry e)
+        {
+            var parts = e.Tags.Select(t => t.Equals("neo-buzz", StringComparison.OrdinalIgnoreCase) || t == "Neo" ? "NeoBuzz" : t).Distinct().ToList();
+            bool brand = e.Brand is { Length: > 0 };
+            return string.Join("  ·  ", parts.Take(brand ? 3 : 2));
+        }
+
         /// <summary>The seven tag colours.</summary>
         public static IBrush ColourBrush(int colour) => ReBuzz.Studio.Views.Session.SessionPalette.Tags[Math.Clamp(colour, 1, 7) - 1];
 
-        /// <summary>A list item for any other result (preset, pattern, sample, MIDI file, the song's wave): name, what it is, a star, a colour dot, a menu, and it can be dragged.</summary>
+        /// <summary>A list item for any other result (preset, clip, sample, MIDI file, the song's wave): name, what it is, a star, a colour dot, a menu, and it can be dragged.</summary>
         public static ListBoxItem ItemRow(BrowserItem it, MachineBrowserModel model, bool grouped = false)
         {
             var stack = new StackPanel { Spacing = 1 };
@@ -172,14 +180,14 @@ namespace ReBuzz.Studio.Views.Browser
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
 
-        public static ListBoxItem Header(string tag, string text)
+        public static ListBoxItem Header(string tag, string text, double left = 10)
         {
             var item = new ListBoxItem
             {
                 Content = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextSecondaryBrush, TextTrimming = TextTrimming.CharacterEllipsis },
                 Tag = tag,
                 MinHeight = 22,
-                Padding = new Thickness(12, 6, 8, 2),
+                Padding = new Thickness(left, 6, 8, 2),     // UX23: as far in as the rows under it
                 Focusable = false,
                 IsHitTestVisible = false,
             };

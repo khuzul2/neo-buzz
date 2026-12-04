@@ -28,6 +28,18 @@ namespace NeoBuzz.Dsp
     }
 
     /// <summary>
+    /// A note sink whose notes can carry more than a pitch: a sample number, a start offset and a tune (Neo Sampler's Tracker mode). The track
+    /// notes that have them (and the machine's own preview) take this path; every other note takes <see cref="INoteSink.NoteOn"/>.
+    /// </summary>
+    internal interface ITrackNoteSink : INoteSink
+    {
+        /// <param name="sample">The wave to play (1 and up).</param>
+        /// <param name="offset">Where in the wave it starts, in the wave's frames.</param>
+        /// <param name="tuneCents">Cents added to the note's pitch.</param>
+        void NoteOnSample(int key, int note, float velocity, int sample, int offset, int tuneCents);
+    }
+
+    /// <summary>
     /// A note sink that also wants each MIDI event's channel (live MPE): notes, pitch bend, channel pressure and CC74 come
     /// with it; the rest takes the plain <see cref="INoteSink"/> path. Pattern notes stay on the plain path.
     /// </summary>
@@ -37,6 +49,15 @@ namespace NeoBuzz.Dsp
         void NoteOff(int key, int note, int channel);
         /// <summary>A controller or bend (0xE0 / 0xFF) or pressure (0xD0 / 0xFC) on a channel; false: not taken, the plain path gets it.</summary>
         bool Control(int channel, int ctrl, int value);
+    }
+
+    /// <summary>
+    /// A note sink that takes a clip note's Slide flag (FU2b, Neo Poly): told just before the note-on of a flagged MIDI note. A sink without it plays
+    /// every note as it always did.
+    /// </summary>
+    internal interface ISlideNoteSink : INoteSink
+    {
+        void SlideNextNote();
     }
 
     internal interface IVoice
@@ -111,6 +132,12 @@ namespace NeoBuzz.Dsp
         public int Unison = 1;
         /// <summary>Glide between notes: off, always, or (poly/mono) only when notes overlap.</summary>
         public bool GlideAlways, GlideLegatoOnly;
+        /// <summary>
+        /// Slide (mono and legato): a note that overlaps the one before glides to its pitch without retriggering, whatever the glide mode;
+        /// while the voices are handed it, <see cref="SlideNow"/> is true so they glide in the slide time. Poly mode is not affected.
+        /// </summary>
+        public bool SlideOverlap;
+        public bool SlideNow { get; private set; }
 
         public int VoiceCount => voices.Length;
 
@@ -133,11 +160,16 @@ namespace NeoBuzz.Dsp
             return -1;
         }
 
+        /// <summary>The next note-on carries a Slide flag (FU2b): it glides into its pitch at the slide time when <see cref="SlideOverlap"/> (the Slide switch) is on.</summary>
+        public bool FlagNext;
+
         public void NoteOn(int key, float note, float velocity)
         {
             clock++;
-            if (Mode == VoiceMode.Poly) PolyOn(key, note, velocity);
-            else MonoOn(key, note, velocity);
+            bool flagged = FlagNext && SlideOverlap;
+            FlagNext = false;
+            if (Mode == VoiceMode.Poly) PolyOn(key, note, velocity, flagged);
+            else MonoOn(key, note, velocity, flagged);
         }
 
         public void NoteOff(int key)
@@ -181,7 +213,7 @@ namespace NeoBuzz.Dsp
 
         // ── poly ────────────────────────────────────────────────────────────
 
-        void PolyOn(int key, float note, float velocity)
+        void PolyOn(int key, float note, float velocity, bool flagged)
         {
             // The same key again: its previous note is released (a track plays one note at a time).
             ReleaseKey(key);
@@ -198,6 +230,8 @@ namespace NeoBuzz.Dsp
 
             bool overlap = CountHeldKeys() > 0;
             float glideFrom = GlideAlways || (GlideLegatoOnly && overlap) ? lastNote : float.NaN;
+            // A flagged note slides in from the note before it, in the slide time, whatever the glide mode (FU2b).
+            if (flagged && !float.IsNaN(lastNote)) { glideFrom = lastNote; SlideNow = true; }
             for (int u = 0; u < unison; u++)
             {
                 int v = PickVoice();
@@ -207,6 +241,7 @@ namespace NeoBuzz.Dsp
                 sustainedVoice[v] = false;
                 voices[v].NoteOn(note, velocity, u, unison, glideFrom);
             }
+            SlideNow = false;
             lastNote = note;
         }
 
@@ -303,7 +338,7 @@ namespace NeoBuzz.Dsp
 
         // ── mono / legato ───────────────────────────────────────────────────
 
-        void MonoOn(int key, float note, float velocity)
+        void MonoOn(int key, float note, float velocity, bool flagged)
         {
             RemoveFromStack(key);
             bool wasHeld = stackCount > 0;
@@ -315,18 +350,24 @@ namespace NeoBuzz.Dsp
                 stackCount++;
             }
             int unison = Math.Clamp(Unison, 1, voices.Length);
-            bool glide = GlideAlways || (GlideLegatoOnly && wasHeld);
-            if (wasHeld && Mode == VoiceMode.Legato && AnyMonoVoiceHeld(unison))
+            bool slide = SlideOverlap && wasHeld && AnyMonoVoiceHeld(unison);
+            // A flagged note slides in from the note before it even when that one has ended (FU2b); with nothing before it, it starts as a note does.
+            bool flagSlide = flagged && !slide && !float.IsNaN(lastNote);
+            bool glide = GlideAlways || (GlideLegatoOnly && wasHeld) || slide || flagSlide;
+            if (wasHeld && (Mode == VoiceMode.Legato || slide) && AnyMonoVoiceHeld(unison))
             {
+                SlideNow = slide;
                 for (int u = 0; u < unison; u++)
                 {
                     voiceKey[u] = key;
                     voices[u].Legato(note, glide);
                 }
+                SlideNow = false;
             }
             else
             {
                 float from = glide ? lastNote : float.NaN;
+                SlideNow = flagSlide;
                 for (int u = 0; u < unison; u++)
                 {
                     voiceKey[u] = key;
@@ -335,6 +376,7 @@ namespace NeoBuzz.Dsp
                     sustainedVoice[u] = false;
                     voices[u].NoteOn(note, velocity, u, unison, from);
                 }
+                SlideNow = false;
                 // Voices beyond the unison count (left from a larger setting) stop.
                 for (int i = unison; i < voices.Length; i++)
                     if (voiceHeld[i]) { voiceHeld[i] = false; voices[i].NoteOff(); voiceKey[i] = -1; }
@@ -359,14 +401,17 @@ namespace NeoBuzz.Dsp
                 // Back to the previous held note.
                 int top = stackCount - 1;
                 float note = stackNote[top];
-                bool glide = GlideAlways || GlideLegatoOnly;
-                if (Mode == VoiceMode.Legato)
+                bool slide = SlideOverlap;
+                bool glide = GlideAlways || GlideLegatoOnly || slide;
+                if (Mode == VoiceMode.Legato || slide)
                 {
+                    SlideNow = slide;
                     for (int u = 0; u < unison; u++)
                     {
                         voiceKey[u] = stackKey[top];
                         voices[u].Legato(note, glide);
                     }
+                    SlideNow = false;
                 }
                 else
                 {

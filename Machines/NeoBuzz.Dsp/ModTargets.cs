@@ -12,6 +12,64 @@ using System.Runtime.CompilerServices;
 
 namespace NeoBuzz.Dsp
 {
+    /// <summary>Choice lists that grew after songs saved modulator depths on them, by machine and parameter name, with their old last choice.</summary>
+    internal static class LegacyChoiceSpans
+    {
+        /// <summary>SYN1 (tempo sync): the Sync, Rate and Feel lists that gained 1/64, bars, Free and Quintuplet at their end (SYN1a, SYN1b), with their old last choice.</summary>
+        public static readonly (string Machine, string Parameter, int OldMax)[] SyncPins =
+        {
+            ("Neo Delay", "Sync", 8),
+            ("Neo Delay", "Feel", 2),
+            ("Neo LFO", "Feel", 2),
+            ("Neo Random", "Feel", 2),
+            ("Neo Arp", "Rate", 6),
+            ("Neo Arp", "Feel", 2),
+            ("Neo Pulse", "Rate", 6),
+            ("Neo Pulse", "Feel", 2),
+            ("Neo Notes", "Fixed rate", 6),
+            ("Neo Notes", "Fixed feel", 2),
+            ("Neo Notes", "Echo rate", 6),
+            ("Neo Notes", "Echo feel", 2),
+            // SYN1b
+            ("Neo Step", "Rate", 8),
+            ("Neo Chip", "Env sync", 11),
+            ("Neo Chip", "Arp sync", 6),
+            ("Neo Chop", "Slice feel", 2),
+            ("Neo Chop", "Grid feel", 2),
+            ("Neo Chop", "Retrigger feel", 2),
+            ("Neo Chop", "Stop sync", 5),
+            ("Neo Chop", "Start sync", 5),
+            ("Neo Chop", "Gate rate", 4),
+            ("Neo Chop", "Pan sync", 8),
+            ("Neo Prism", "Scramble sync", 6),
+            ("Neo Prism", "Delay sync", 4),
+            ("Dye Essence", "LFO1 sync", 11),
+            ("Dye Essence", "LFO2 sync", 11),
+            ("Dye Essence", "LFO3 sync", 11),
+            ("Dye Essence", "LFO4 sync", 11),
+            ("Dye Essence", "Arp rate", 5),
+            ("Dye Essence", "Arp feel", 2),
+            ("Dye Essence", "Seq rate", 5),
+            ("Dye Essence", "Seq feel", 2),
+            ("Neo Poly", "LFO1 sync", 11),
+            ("Neo Poly", "LFO2 sync", 11),
+            ("Neo Wave", "LFO1 sync", 11),
+            ("Neo Wave", "LFO2 sync", 11),
+            ("Neo Ensemble", "Sync", 13),
+            ("Neo Filter", "LFO sync", 18),
+        };
+
+        /// <summary>Neo Drive's Mode was 0 … 4 before EXT3; Neo Filter's Type was 0 … 6 before EXT1's Vowel; the tempo-sync lists of SYN1 are listed below. Null for every other parameter.</summary>
+        public static int? OldMax(string machineName, string parameterName)
+        {
+            if (machineName == "Neo Drive" && parameterName == "Mode") return 4;
+            if (machineName == "Neo Filter" && parameterName == "Type") return 6;
+            foreach (var pin in SyncPins)
+                if (pin.Machine == machineName && pin.Parameter == parameterName) return pin.OldMax;
+            return null;
+        }
+    }
+
     /// <summary>One parameter, as the bank sees it (the host's IParameter behind it; fakes in the tests).</summary>
     internal interface IModPort
     {
@@ -20,6 +78,11 @@ namespace NeoBuzz.Dsp
         /// <summary>The range modulation may use (the manifest's safe range); the parameter's own when there is none.</summary>
         int SafeMin { get; }
         int SafeMax { get; }
+        /// <summary>
+        /// The top of the span a depth is a percentage of when a target names no range of its own: the parameter's own maximum, or the
+        /// maximum it had before a choice list grew (Neo Drive's Mode: 4), so a saved depth moves what it moved.
+        /// </summary>
+        int SpanMax => Max;
         int Get();
         void Put(int raw);
     }
@@ -38,6 +101,11 @@ namespace NeoBuzz.Dsp
         public int Depth = 100;
         public bool Bipolar;
         public int RangeMin = None, RangeMax = None;
+        /// <summary>
+        /// The parameter's own range when the target was made or saved (song format 1, MODFU3): a depth is a percentage of it, so a choice list
+        /// that grows later does not move what a saved depth reaches. None in a song saved before: then <see cref="LegacyChoiceSpans"/>, then the current range.
+        /// </summary>
+        public int ParamMin = None, ParamMax = None;
         public int Curve;
         /// <summary>What the song said the base and the last write were (a reload resumes from them).</summary>
         public int SavedBase = None, SavedApplied = None;
@@ -51,6 +119,22 @@ namespace NeoBuzz.Dsp
         public object Target;      // the machine, by identity (the host's IMachine)
 
         public bool HasRange => RangeMin != None && RangeMax != None;
+        public bool HasParamRange => ParamMin != None && ParamMax != None;
+
+        /// <summary>Keeps the port's range with the target when it has none yet (the pinned top of a list that grew, as the span used it), so the next save holds it.</summary>
+        public void PinParamRange(IModPort p)
+        {
+            if (HasParamRange || p == null) return;
+            ParamMin = p.Min;
+            ParamMax = Math.Min(p.Max, Math.Max(p.Min, p.SpanMax));
+        }
+
+        /// <summary>Keeps the port's full range with a target that was just made.</summary>
+        public void SetParamRange(IModPort p)
+        {
+            ParamMin = p?.Min ?? None;
+            ParamMax = p?.Max ?? None;
+        }
     }
 
     internal sealed class ModBank
@@ -96,7 +180,13 @@ namespace NeoBuzz.Dsp
         /// <summary>The span the depth is a percentage of: the range's width.</summary>
         public static int Span(ModSlot s, IModPort p)
         {
-            int lo = p.Min, hi = p.Max;
+            int lo = p.Min, hi = s.HasRange ? p.Max : Math.Min(p.Max, Math.Max(p.Min, p.SpanMax));
+            if (!s.HasRange && s.HasParamRange)
+            {
+                // The range the depth was made for, as stored: a list that has grown since does not move it.
+                lo = Math.Clamp(Math.Min(s.ParamMin, s.ParamMax), p.Min, p.Max);
+                hi = Math.Clamp(Math.Max(s.ParamMin, s.ParamMax), lo, p.Max);
+            }
             if (s.HasRange)
             {
                 lo = Math.Max(lo, Math.Min(s.RangeMin, s.RangeMax));

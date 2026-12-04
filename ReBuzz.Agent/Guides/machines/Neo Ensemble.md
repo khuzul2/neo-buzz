@@ -8,7 +8,7 @@ Three modulation effects on one LFO: a multi-voice chorus, a flanger and a phase
 | Flanger | one short delay with feedback | a comb of notches sweeping up and down; with feedback, the jet | drums, hats, leads, risers |
 | Phaser | 2-12 allpass stages around `Centre` | `Stages` / 2 soft notches moving through the spectrum | keys, pads, guitars, stabs |
 
-The LFO runs at `Rate` in Hz or follows the tempo with `Sync`; `Spread` offsets the right channel's LFO (0 degrees moves both alike, 180 opposite). Every control has a How and a Sound sentence in `machine_describe`; `param_set` takes the name or the id.
+The LFO runs at `Rate` in Hz or follows the tempo with `Sync` (1/64 up to 16 bars) and `Feel` (straight, dotted, triplet or quintuplet); `Spread` offsets the right channel's LFO (0 degrees moves both alike, 180 opposite). Every control has a How and a Sound sentence in `machine_describe`; `param_set` takes the name or the id.
 
 ## Use it for
 
@@ -26,6 +26,8 @@ The LFO runs at `Rate` in Hz or follows the tempo with `Sync`; `Spread` offsets 
 | Feedback | 50% | Flanger and Phaser; negative is hollower |
 | Mix | 50% | the deepest comb or notches; 100 % is only the wet |
 
+`Amount` (default 100 %) scales mix, depth and feedback: 0 % is the bypassed dry, 200 % exaggerates. `Mix` stays its own dry/wet.
+
 ## Starting points
 
 - "Chorus — Classic", "Chorus — Wide Stereo", "Chorus — Subtle Doubling", "Ensemble — Strings", "Ensemble — Thick (3 Voices)".
@@ -42,10 +44,6 @@ The LFO runs at `Rate` in Hz or follows the tempo with `Sync`; `Spread` offsets 
 ## Pairs well with
 
 - Neo Poly, Neo Wave or Neo Sampler pads before it; Neo Verb after it; Neo Delay for echoes of the swept sound; Neo EQ to keep the lows out of the wet.
-
-## Successor
-
-Neo Ensemble replaces Jeskola Chorus, Jeskola Flanger, FSM Chorus2 and Pedal Chorus: `machine_replace(machine="Chorus")` carries the settings over in their units.
 
 ## Checklist
 

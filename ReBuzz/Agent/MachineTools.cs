@@ -45,8 +45,7 @@ namespace ReBuzz.Agent
                     "curated, or a profiled draft: its parameters take \"800 Hz\", \"-6 dB\"; exact_units when not a draft), its health and its parameters' " +
                     "safe ranges (param_set keeps to them). Machines with exact units come first, then drafts, then machines that need a window. Unhealthy ones " +
                     "(diverging: NaN or a runaway level somewhere; crashes; missing) are left out unless include_unhealthy=true, which lists them last, " +
-                    "flagged with why (hidden_unhealthy names them). Hot ones (loud but steady at some setting) are a warning, listed. Classic machines " +
-                    "with a Neo successor say so (machine_replace moves a song onto it). Filter by kind or text. " +
+                    "flagged with why (hidden_unhealthy names them). Hot ones (loud but steady at some setting) are a warning, listed. Filter by kind or text. " +
                     "Example: gear_list(kind=\"generator\", search=\"poly\").",
                 Input = Object(null,
                     Opt("kind", String("Only generators (make sound) or effects (process sound)", "generator", "effect")),
@@ -71,7 +70,6 @@ namespace ReBuzz.Agent
                         Opt("safe_ranges", Array(Object("A parameter's safe range", Req("param", String("Its name")), Req("range", String("The safe values"))), "Where param_set keeps agents")),
                         Opt("problems", Array(String("A problem"), "Why it is unhealthy, hot or warned about")),
                         Opt("quirks", Array(String("A quirk"), "Curated: what to know before using it")),
-                        Opt("successor", String("Its Neo successor: machine_replace moves a song's machine onto it")),
                         Opt("plugin_count", Integer("For gear that hosts plug-ins: how many it lists")),
                         Opt("plugins", Array(String("A plug-in name"), "Names to pass to machine_add as plugin (search narrows the list)"))), "Matching gear")),
                     Req("total", Integer("How many matched before the limit")),
@@ -140,9 +138,6 @@ namespace ReBuzz.Agent
                                     ["reason"] = p.SafeRange.Reason,
                                 }).ToArray());
                             if (manifest?.Quirks.Count > 0) row["quirks"] = new JsonArray(manifest.Quirks.Select(x => (JsonNode)x).ToArray());
-                            // U5 (mcp-server.md §12.5): "successor: Neo Verb (machine_replace)".
-                            var successors = MachineReplace.Successors(core, dll);
-                            if (successors.Count > 0) row["successor"] = string.Join(", ", successors.Select(x => x.To)) + " (machine_replace)";
                             // U2 in depth (mcp-server.md §12.12): unhealthy gear (diverging somewhere, crashing, missing) is left out
                             // unless asked for. Hot gear and gear that needs a window are listed: a warning, and a status of its own.
                             if (unhealthy && !includeUnhealthy)
@@ -177,7 +172,7 @@ namespace ReBuzz.Agent
                 Title = "List the song's machines",
                 Description =
                     "Every machine in the song with its gear, kind, connections in and out (gain in dB, pan −1…+1), mute/solo/bypass, " +
-                    "tracks and pattern count. Use it to see the signal flow before changing it. Example: machine_list().",
+                    "tracks and clip count, and its note ports (note_in: it takes notes, note_out: it sends them, note_insert_of: the instrument whose note chain it is in). Use it to see the signal flow before changing it. Example: machine_list().",
                 Input = Object(null),
                 Output = Object(null, Req("machines", Array(Object("A machine", Req("name", String("Its name")), Req("gear", String("Its gear")), Req("kind", String("master, generator or effect"))), "The machines, Master first"))),
                 Annotations = ToolAnnotations.Read,
@@ -189,8 +184,11 @@ namespace ReBuzz.Agent
                     }, c.Cancellation);
                     var lines = r["machines"]!.AsArray().Select(m =>
                     {
-                        var outs = m!["outputs"]!.AsArray().Select(o => $"{o!["to"]} ({o["gain_db"]} dB)");
-                        return $"{m["name"]} [{m["gear"]}]" + (outs.Any() ? " → " + string.Join(", ", outs) : "");
+                        var outs = m!["outputs"]!.AsArray().Select(o => $"{o!["to"]} ({o["gain_db"]} dB" + (o["from_output"] != null ? $", from {o["from_output"]}" : "") + ")");
+                        string notes = m["note_in"] != null || m["note_out"] != null ? " (notes " + (m["note_in"] != null && m["note_out"] != null ? "in/out" : m["note_in"] != null ? "in" : "out") + ")" : "";
+                        string ports = m["output_ports"] is JsonArray op ? " (outputs " + string.Join(", ", op.Select(x => x!["name"]!.GetValue<string>())) + ")" : "";
+                        if (m["audio_inputs"] is JsonNode ai) ports += $" (takes audio: {ai} input{(ai.GetValue<int>() == 1 ? "" : "s")})";
+                        return $"{m["name"]} [{m["gear"]}]" + ports + notes + (outs.Any() ? " → " + string.Join(", ", outs) : "");
                     });
                     return ToolResult.Ok(string.Join("; ", lines), r);
                 },
@@ -332,7 +330,7 @@ namespace ReBuzz.Agent
                 Name = "machine_remove",
                 Title = "Remove machines",
                 Description =
-                    "Deletes machines with their patterns and arrangement lanes. For an effect in a chain, keep_chain (default true) connects " +
+                    "Deletes machines with their clips and arrangement lanes. For an effect in a chain, keep_chain (default true) connects " +
                     "what fed it to what it fed, so the sound still reaches Master. One undo step (undo brings everything back). " +
                     "Example: machine_remove(machines=[\"Old reverb\"]).",
                 Input = Object(null,
@@ -450,14 +448,16 @@ namespace ReBuzz.Agent
                 Title = "Connect machines",
                 Description =
                     "Connects one machine's output to another's input, with a gain in dB and a pan. Several outputs into one input mix. " +
-                    "input picks a second input by name or number (Neo Comp's \"Sidechain\"). One undo step. " +
-                    "Example: connect(from=\"Pad\", to=\"Room\", gain_db=-8).",
+                    "input picks a second input by name or number (Neo Comp's \"Sidechain\"). from_output picks which output of a machine with several " +
+                    "(machine_describe lists them as output_ports) the wire reads, by name or number from 1; the first is the main one. One undo step. " +
+                    "Example: connect(from=\"Pad\", to=\"Room\", gain_db=-8); connect(from=\"Split\", to=\"Bass chain\", from_output=\"Low\").",
                 Input = Object(null,
                     Req("from", String("Source machine")),
                     Req("to", String("Destination machine")),
                     Opt("gain_db", Db("Gain in dB (default 0; up to +12)")),
                     Opt("pan", Number("Pan from -1 (left) to 1 (right), default 0", -1, 1)),
-                    Opt("input", String("The destination's input by name or number (default its first)"))),
+                    Opt("input", String("The destination's input by name or number (default its first)")),
+                    Opt("from_output", String("The source's output by name or number from 1 (default its first, the main one)"))),
                 Output = Object(null, Req("from", Object(null, Req("name", String("Name")))), Req("to", Object(null, Req("name", String("Name"))))),
                 Annotations = ToolAnnotations.Write,
                 Handler = async c =>
@@ -470,13 +470,14 @@ namespace ReBuzz.Agent
                         var to = SongModel.Machine(core, c.RequiredString("to"), "to");
                         if (from == to) throw new ToolError("A machine can't connect to itself.");
                         if (SongModel.IsMaster(from)) throw new ToolError("Master is the output; nothing comes out of it to connect.");
-                        if (SongModel.Kind(to) == "generator") throw new ToolError($"{to.Name} is a generator and takes no audio input. Connect into an effect or Master.");
+                        if (SongModel.Kind(to) == "generator" && !SongCore.TakesAudio(to)) throw new ToolError($"{to.Name} is a generator and takes no audio input. Connect into an effect or Master.");
                         if (SongModel.Connection(from, to) != null)
-                            throw new ToolError($"{from.Name} already feeds {to.Name}. Change its gain or pan with connection_set.");
+                            throw new ToolError($"{from.Name} already feeds {to.Name}. Change its gain, pan or output with connection_set.");
                         int channel = InputChannel(to, c.String("input"));
+                        int output = OutputChannel(from, c.String("from_output"));
                         if (!core.SongCore.CanConnectMachines(from, to))
                             throw new ToolError($"{from.Name} can't connect to {to.Name} (it would make a loop, or one of them has no audio there).");
-                        core.SongCore.ConnectMachines(from, to, new[] { 0 }, new[] { channel }, Levels.DbToAmp(gain), Levels.UnitToPan(pan));
+                        core.SongCore.ConnectMachines(from, to, new[] { output }, new[] { channel }, Levels.DbToAmp(gain), Levels.UnitToPan(pan));
                         return new JsonObject { ["from"] = SongModel.MachineJson(core, from), ["to"] = SongModel.MachineJson(core, to) };
                     }, c.Cancellation);
                     return ToolResult.Ok($"{r["from"]!["name"]} → {r["to"]!["name"]} at {Levels.Text(gain)}, {Levels.PanText(pan)}.", r);
@@ -519,7 +520,8 @@ namespace ReBuzz.Agent
                     Req("from", String("Source machine")),
                     Req("to", String("Destination machine")),
                     Opt("gain_db", Db("New gain in dB")),
-                    Opt("pan", Number("New pan, -1 … 1", -1, 1))), "Connections to change", 1))),
+                    Opt("pan", Number("New pan, -1 … 1", -1, 1)),
+                    Opt("from_output", String("Move the wire to another output of a several-output source (name, or number from 1)"))), "Connections to change", 1))),
                 Output = Object(null, Req("connections", Array(Object(null, Req("from", String("Source")), Req("to", String("Destination")), Req("gain_db", Number("Gain"))), "As they are now"))),
                 Annotations = ToolAnnotations.WriteIdempotent,
                 Handler = async c =>
@@ -528,6 +530,8 @@ namespace ReBuzz.Agent
                     var r = await host.Engine("connection_set", true, _ =>
                     {
                         var plan = new List<(IMachineConnection Conn, int Amp, int Pan)>();
+                        var outputs = new List<(IMachineConnection Conn, int Output)>();
+                        var levelsOnly = new HashSet<IMachineConnection>();     // wires whose gain or pan the call sets (a call that only moves an output leaves them alone)
                         for (int i = 0; i < changes.Count; i++)
                         {
                             var ch = changes[i]!.AsObject();
@@ -535,7 +539,8 @@ namespace ReBuzz.Agent
                             var to = SongModel.Machine(core, ch["to"]?.GetValue<string>(), $"changes[{i}].to");
                             var conn = SongModel.Connection(from, to)
                                        ?? throw new ToolError($"changes[{i}]: {from.Name} isn't connected to {to.Name}. Use connect first.");
-                            if (ch["gain_db"] == null && ch["pan"] == null) throw new ToolError($"changes[{i}]: give gain_db, pan or both.");
+                            if (ch["gain_db"] == null && ch["pan"] == null && ch["from_output"] == null) throw new ToolError($"changes[{i}]: give gain_db, pan, from_output or a mix.");
+                            if (ch["from_output"] != null) outputs.Add((conn, OutputChannel(from, ch["from_output"]!.GetValue<string>())));
                             int amp = ch["gain_db"] != null ? Levels.DbToAmp(Levels.ParseDb(ch["gain_db"], $"changes[{i}].gain_db")) : conn.Amp;
                             int pan = conn.Pan;
                             if (ch["pan"] != null)
@@ -544,8 +549,10 @@ namespace ReBuzz.Agent
                                 pan = Levels.UnitToPan(ch["pan"]!.GetValue<double>());
                             }
                             plan.Add((conn, amp, pan));
+                            if (ch["gain_db"] != null || ch["pan"] != null) levelsOnly.Add(conn);
                         }
-                        foreach (var (conn, amp, pan) in plan) AgentActions.SetConnection(core, conn, amp, pan);
+                        foreach (var (conn, amp, pan) in plan) if (levelsOnly.Contains(conn)) AgentActions.SetConnection(core, conn, amp, pan);
+                        foreach (var (conn, output) in outputs) AgentActions.SetConnectionOutput(core, conn, output);
                         return new JsonObject
                         {
                             ["connections"] = new JsonArray(plan.Select(p => (JsonNode)new JsonObject
@@ -554,6 +561,7 @@ namespace ReBuzz.Agent
                                 ["to"] = p.Conn.Destination.Name,
                                 ["gain_db"] = Levels.Json(Levels.AmpToDb(p.Conn.Amp)),
                                 ["pan"] = Levels.PanToUnit(p.Conn.Pan),
+                                ["from_output"] = p.Conn.Source.OutputChannelCount > 1 ? SongModel.OutputName(p.Conn.Source, p.Conn.SourceChannel) : null,
                             }).ToArray()),
                         };
                     }, c.Cancellation);
@@ -567,6 +575,22 @@ namespace ReBuzz.Agent
             AnyOf(description, Number("dB, up to +12", null, 12.04), String("Text: \"-6 dB\", or \"-inf\" for silence"));
 
         /// <summary>The destination input channel for "Sidechain", "2" or null (the first).</summary>
+        /// <summary>A source's output by name or number from 1 (null: the first), as a 0-based index; the error says which it has.</summary>
+        static int OutputChannel(MachineCore from, string output)
+        {
+            if (string.IsNullOrWhiteSpace(output)) return 0;
+            int count = Math.Max(1, from.OutputChannelCount);
+            var names = Enumerable.Range(0, count).Select(i => SongModel.OutputName(from, i)).ToList();
+            if (int.TryParse(output, out int n))
+            {
+                if (n < 1 || n > count) throw new ToolError($"{from.Name} has {count} output(s); output {n} doesn't exist. Its outputs: {string.Join(", ", names.Select((x, i) => $"{i + 1} {x}"))}.");
+                return n - 1;
+            }
+            int found = names.FindIndex(x => string.Equals(x, output, StringComparison.OrdinalIgnoreCase));
+            if (found < 0) throw new ToolError($"{from.Name} has no output \"{output}\". Its outputs: {string.Join(", ", names)}.");
+            return found;
+        }
+
         static int InputChannel(MachineCore to, string input)
         {
             if (string.IsNullOrWhiteSpace(input)) return 0;

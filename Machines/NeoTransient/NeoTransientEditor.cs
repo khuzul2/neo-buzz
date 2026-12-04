@@ -16,7 +16,7 @@ namespace NeoBuzz.Transient
     internal sealed class NeoTransientEditor : NeoEditor
     {
         // Coral: an onset's flash, clear of the meters' red.
-        static readonly NeoColor AccentColor = NeoColor.FromRgb(0xE8, 0x6F, 0x5E);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Dynamics, NeoColor.FromRgb(0xE8, 0x6F, 0x5E));
 
         protected override string Title => "Neo Transient";
         protected override NeoColor Accent => AccentColor;
@@ -67,7 +67,8 @@ namespace NeoBuzz.Transient
             });
 
             var output = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Mix, diameter: 40), new ParamKnob(ctx, P.Output, diameter: 40)),
+                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
+                new ParamKnob(ctx, P.Output, diameter: 40),
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),
                 match);

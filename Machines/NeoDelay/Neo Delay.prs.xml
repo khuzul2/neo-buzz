@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <PresetDictionary>
   <Item Key="Mix — Dotted Eighth Throw">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="4" />
@@ -20,13 +20,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="250" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Mix — Quarter Note Echo">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="5" />
@@ -45,13 +46,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="220" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Mix — Slapback">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="0" />
@@ -70,13 +72,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="300" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Mix — Vocal Echo (Ducked)">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="5" />
@@ -95,13 +98,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="300" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Mix — Doubler (Wide)">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="0" />
@@ -120,13 +124,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="200" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="350" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Mix — Mono Echo (Narrow)">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="4" />
@@ -145,13 +150,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="0" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="200" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Send — Ping-Pong Eighths">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="1" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="4" />
@@ -170,13 +176,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="1000" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Send — Long Ambient Wash">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="2" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="5" />
@@ -195,13 +202,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="1000" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Ping-Pong — Wide Dotted Quarter">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="1" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="5" />
@@ -220,13 +228,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="300" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Cross — Triplet Bounce">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="2" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="4" />
@@ -245,13 +254,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="300" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Dub — Tape Echo (Saturated)">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="4" />
@@ -270,13 +280,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="350" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Dub — Runaway Feedback (Ducked)">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="1" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="5" />
@@ -295,13 +306,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="400" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Tape — Analog Wobble (Dark)">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="5" />
@@ -320,13 +332,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="300" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Rhythm — Sixteenth Stutter">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="3" />
@@ -345,13 +358,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="350" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Texture — Comb Resonator">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="0" />
@@ -370,13 +384,14 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="500" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="90" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
     </Preset>
   </Item>
   <Item Key="Texture — Lo-Fi Telephone Echo">
-    <Preset Machine="Neo Delay">
+    <Preset Machine="Neo Delay" Tracks="0">
       <Parameters>
         <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
         <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="4" />
@@ -395,9 +410,474 @@
         <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
         <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="350" />
         <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
+    </Preset>
+  </Item>
+  <Item Key="Taps — Dotted Cascade">
+    <Preset Machine="Neo Delay" Tracks="4">
+      <Parameters>
+        <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="5" />
+        <Parameter Name="Feel" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Time" Group="1" Index="3" Track="0" Value="6959" />
+        <Parameter Name="Offset" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="Feedback" Group="1" Index="5" Track="0" Value="1190" />
+        <Parameter Name="Low cut" Group="1" Index="6" Track="0" Value="291" />
+        <Parameter Name="High cut" Group="1" Index="7" Track="0" Value="827" />
+        <Parameter Name="Drive" Group="1" Index="8" Track="0" Value="0" />
+        <Parameter Name="Mod depth" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Mod rate" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Duck" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Duck threshold" Group="1" Index="12" Track="0" Value="300" />
+        <Parameter Name="Duck release" Group="1" Index="13" Track="0" Value="548" />
+        <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
+        <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="450" />
+        <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="0" Value="4" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="0" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="0" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="0" Value="112" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="0" Value="40" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="0" Value="20" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="0" Value="165" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="0" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="1" Value="5" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="1" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="1" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="1" Value="106" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="1" Value="160" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="1" Value="15" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="1" Value="151" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="1" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="2" Value="6" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="2" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="2" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="2" Value="100" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="2" Value="70" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="2" Value="10" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="2" Value="135" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="2" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="3" Value="7" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="3" Value="0" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="3" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="3" Value="94" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="3" Value="130" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="3" Value="0" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="3" Value="118" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="3" Value="1" />
+      </Parameters>
+      <Attributes />
+      <Comment>Four taps (add 4 tracks): dotted eighth, dotted quarter, dotted half and a bar, each quieter and darker, alternating sides.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Taps — Ping-pong Ladder">
+    <Preset Machine="Neo Delay" Tracks="6">
+      <Parameters>
+        <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="1" />
+        <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="4" />
+        <Parameter Name="Feel" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Time" Group="1" Index="3" Track="0" Value="6959" />
+        <Parameter Name="Offset" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="Feedback" Group="1" Index="5" Track="0" Value="1240" />
+        <Parameter Name="Low cut" Group="1" Index="6" Track="0" Value="291" />
+        <Parameter Name="High cut" Group="1" Index="7" Track="0" Value="801" />
+        <Parameter Name="Drive" Group="1" Index="8" Track="0" Value="0" />
+        <Parameter Name="Mod depth" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Mod rate" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Duck" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Duck threshold" Group="1" Index="12" Track="0" Value="300" />
+        <Parameter Name="Duck release" Group="1" Index="13" Track="0" Value="548" />
+        <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
+        <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="450" />
+        <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="0" Value="3" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="0" Value="0" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="0" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="0" Value="114" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="0" Value="0" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="0" Value="0" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="0" Value="190" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="0" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="1" Value="4" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="1" Value="0" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="1" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="1" Value="108" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="1" Value="200" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="1" Value="0" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="1" Value="178" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="1" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="2" Value="4" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="2" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="2" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="2" Value="102" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="2" Value="0" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="2" Value="0" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="2" Value="165" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="2" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="3" Value="5" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="3" Value="0" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="3" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="3" Value="96" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="3" Value="200" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="3" Value="0" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="3" Value="151" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="3" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="4" Value="5" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="4" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="4" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="4" Value="90" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="4" Value="0" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="4" Value="0" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="4" Value="135" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="4" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="5" Value="6" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="5" Value="0" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="5" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="5" Value="84" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="5" Value="200" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="5" Value="0" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="5" Value="118" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="5" Value="1" />
+      </Parameters>
+      <Attributes />
+      <Comment>Six taps stepping out from a sixteenth to a half note, jumping hard left and right, each quieter and darker.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Taps — Rhythmic Three">
+    <Preset Machine="Neo Delay" Tracks="3">
+      <Parameters>
+        <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="3" />
+        <Parameter Name="Feel" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Time" Group="1" Index="3" Track="0" Value="6959" />
+        <Parameter Name="Offset" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="Feedback" Group="1" Index="5" Track="0" Value="990" />
+        <Parameter Name="Low cut" Group="1" Index="6" Track="0" Value="291" />
+        <Parameter Name="High cut" Group="1" Index="7" Track="0" Value="801" />
+        <Parameter Name="Drive" Group="1" Index="8" Track="0" Value="0" />
+        <Parameter Name="Mod depth" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Mod rate" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Duck" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Duck threshold" Group="1" Index="12" Track="0" Value="300" />
+        <Parameter Name="Duck release" Group="1" Index="13" Track="0" Value="548" />
+        <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
+        <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="400" />
+        <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="0" Value="4" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="0" Value="0" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="0" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="0" Value="114" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="0" Value="100" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="0" Value="25" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="0" Value="185" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="0" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="1" Value="4" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="1" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="1" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="1" Value="110" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="1" Value="20" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="1" Value="20" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="1" Value="170" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="1" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="2" Value="5" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="2" Value="0" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="2" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="2" Value="110" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="2" Value="180" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="2" Value="30" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="2" Value="170" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="2" Value="1" />
+      </Parameters>
+      <Attributes />
+      <Comment>Three taps (add 3 tracks) playing eighth, dotted eighth and quarter against each other, one centred and two wide.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Taps — Wide Slapback Pair">
+    <Preset Machine="Neo Delay" Tracks="2">
+      <Parameters>
+        <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="0" />
+        <Parameter Name="Feel" Group="1" Index="2" Track="0" Value="1" />
+        <Parameter Name="Time" Group="1" Index="3" Track="0" Value="4174" />
+        <Parameter Name="Offset" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="Feedback" Group="1" Index="5" Track="0" Value="1090" />
+        <Parameter Name="Low cut" Group="1" Index="6" Track="0" Value="291" />
+        <Parameter Name="High cut" Group="1" Index="7" Track="0" Value="801" />
+        <Parameter Name="Drive" Group="1" Index="8" Track="0" Value="0" />
+        <Parameter Name="Mod depth" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Mod rate" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Duck" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Duck threshold" Group="1" Index="12" Track="0" Value="300" />
+        <Parameter Name="Duck release" Group="1" Index="13" Track="0" Value="548" />
+        <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
+        <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="450" />
+        <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="0" Value="0" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="0" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="0" Value="4988" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="0" Value="116" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="0" Value="0" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="0" Value="0" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="0" Value="165" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="0" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="1" Value="0" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="1" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="1" Value="5571" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="1" Value="116" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="1" Value="200" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="1" Value="0" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="1" Value="165" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="1" Value="1" />
+      </Parameters>
+      <Attributes />
+      <Comment>Two short free taps, 70 ms hard left and 115 ms hard right, over a close slap on the main line: a wide doubling.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Taps — Triplet Shimmer Ring">
+    <Preset Machine="Neo Delay" Tracks="5">
+      <Parameters>
+        <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="4" />
+        <Parameter Name="Feel" Group="1" Index="2" Track="0" Value="2" />
+        <Parameter Name="Time" Group="1" Index="3" Track="0" Value="6959" />
+        <Parameter Name="Offset" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="Feedback" Group="1" Index="5" Track="0" Value="1390" />
+        <Parameter Name="Low cut" Group="1" Index="6" Track="0" Value="291" />
+        <Parameter Name="High cut" Group="1" Index="7" Track="0" Value="889" />
+        <Parameter Name="Drive" Group="1" Index="8" Track="0" Value="0" />
+        <Parameter Name="Mod depth" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Mod rate" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Duck" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Duck threshold" Group="1" Index="12" Track="0" Value="300" />
+        <Parameter Name="Duck release" Group="1" Index="13" Track="0" Value="548" />
+        <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
+        <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="400" />
+        <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="0" Value="3" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="0" Value="2" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="0" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="0" Value="104" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="0" Value="20" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="0" Value="70" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="0" Value="200" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="0" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="1" Value="4" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="1" Value="2" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="1" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="1" Value="104" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="1" Value="60" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="1" Value="70" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="1" Value="200" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="1" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="2" Value="5" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="2" Value="2" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="2" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="2" Value="104" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="2" Value="100" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="2" Value="70" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="2" Value="200" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="2" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="3" Value="6" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="3" Value="2" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="3" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="3" Value="104" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="3" Value="140" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="3" Value="70" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="3" Value="200" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="3" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="4" Value="7" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="4" Value="2" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="4" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="4" Value="104" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="4" Value="180" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="4" Value="70" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="4" Value="200" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="4" Value="1" />
+      </Parameters>
+      <Attributes />
+      <Comment>Five triplet taps from a sixteenth to a bar, all feeding back with open tone, spread across the picture: a ringing wash.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Taps — Dark Tape Run">
+    <Preset Machine="Neo Delay" Tracks="4">
+      <Parameters>
+        <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="0" />
+        <Parameter Name="Feel" Group="1" Index="2" Track="0" Value="1" />
+        <Parameter Name="Time" Group="1" Index="3" Track="0" Value="6697" />
+        <Parameter Name="Offset" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="Feedback" Group="1" Index="5" Track="0" Value="1340" />
+        <Parameter Name="Low cut" Group="1" Index="6" Track="0" Value="291" />
+        <Parameter Name="High cut" Group="1" Index="7" Track="0" Value="588" />
+        <Parameter Name="Drive" Group="1" Index="8" Track="0" Value="60" />
+        <Parameter Name="Mod depth" Group="1" Index="9" Track="0" Value="400" />
+        <Parameter Name="Mod rate" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Duck" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Duck threshold" Group="1" Index="12" Track="0" Value="300" />
+        <Parameter Name="Duck release" Group="1" Index="13" Track="0" Value="548" />
+        <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
+        <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="400" />
+        <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="0" Value="0" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="0" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="0" Value="6097" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="0" Value="110" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="0" Value="60" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="0" Value="60" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="0" Value="78" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="0" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="1" Value="0" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="1" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="1" Value="6911" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="1" Value="106" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="1" Value="140" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="1" Value="60" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="1" Value="78" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="1" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="2" Value="0" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="2" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="2" Value="7387" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="2" Value="102" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="2" Value="80" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="2" Value="60" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="2" Value="78" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="2" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="3" Value="0" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="3" Value="1" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="3" Value="7725" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="3" Value="98" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="3" Value="120" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="3" Value="60" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="3" Value="78" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="3" Value="1" />
+      </Parameters>
+      <Attributes />
+      <Comment>Four free taps every 180 ms with a dark tone and feedback, a little wow on the main line: a worn tape run.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Taps — Quintuplet Scatter">
+    <Preset Machine="Neo Delay" Tracks="5">
+      <Parameters>
+        <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="5" />
+        <Parameter Name="Feel" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Time" Group="1" Index="3" Track="0" Value="6959" />
+        <Parameter Name="Offset" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="Feedback" Group="1" Index="5" Track="0" Value="1340" />
+        <Parameter Name="Low cut" Group="1" Index="6" Track="0" Value="291" />
+        <Parameter Name="High cut" Group="1" Index="7" Track="0" Value="801" />
+        <Parameter Name="Drive" Group="1" Index="8" Track="0" Value="0" />
+        <Parameter Name="Mod depth" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Mod rate" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Duck" Group="1" Index="11" Track="0" Value="100" />
+        <Parameter Name="Duck threshold" Group="1" Index="12" Track="0" Value="300" />
+        <Parameter Name="Duck release" Group="1" Index="13" Track="0" Value="548" />
+        <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
+        <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="400" />
+        <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="0" Value="3" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="0" Value="3" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="0" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="0" Value="114" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="0" Value="0" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="0" Value="40" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="0" Value="185" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="0" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="1" Value="4" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="1" Value="3" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="1" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="1" Value="114" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="1" Value="160" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="1" Value="40" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="1" Value="178" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="1" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="2" Value="5" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="2" Value="3" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="2" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="2" Value="114" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="2" Value="70" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="2" Value="40" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="2" Value="170" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="2" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="3" Value="6" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="3" Value="3" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="3" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="3" Value="114" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="3" Value="200" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="3" Value="40" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="3" Value="160" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="3" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="4" Value="7" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="4" Value="3" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="4" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="4" Value="114" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="4" Value="30" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="4" Value="40" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="4" Value="148" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="4" Value="1" />
+      </Parameters>
+      <Attributes />
+      <Comment>Five quintuplet taps scattered across the picture against a straight main delay that ducks under the playing.</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Taps — Long Bar Echoes">
+    <Preset Machine="Neo Delay" Tracks="3">
+      <Parameters>
+        <Parameter Name="Mode" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Sync" Group="1" Index="1" Track="0" Value="7" />
+        <Parameter Name="Feel" Group="1" Index="2" Track="0" Value="0" />
+        <Parameter Name="Time" Group="1" Index="3" Track="0" Value="6959" />
+        <Parameter Name="Offset" Group="1" Index="4" Track="0" Value="500" />
+        <Parameter Name="Feedback" Group="1" Index="5" Track="0" Value="1290" />
+        <Parameter Name="Low cut" Group="1" Index="6" Track="0" Value="457" />
+        <Parameter Name="High cut" Group="1" Index="7" Track="0" Value="772" />
+        <Parameter Name="Drive" Group="1" Index="8" Track="0" Value="0" />
+        <Parameter Name="Mod depth" Group="1" Index="9" Track="0" Value="0" />
+        <Parameter Name="Mod rate" Group="1" Index="10" Track="0" Value="500" />
+        <Parameter Name="Duck" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Duck threshold" Group="1" Index="12" Track="0" Value="300" />
+        <Parameter Name="Duck release" Group="1" Index="13" Track="0" Value="548" />
+        <Parameter Name="Width" Group="1" Index="14" Track="0" Value="100" />
+        <Parameter Name="Mix" Group="1" Index="15" Track="0" Value="400" />
+        <Parameter Name="Output" Group="1" Index="16" Track="0" Value="120" />
+        <Parameter Name="Amount" Group="1" Index="17" Track="0" Value="1000" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="0" Value="6" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="0" Value="0" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="0" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="0" Value="116" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="0" Value="50" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="0" Value="40" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="0" Value="165" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="0" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="1" Value="7" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="1" Value="0" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="1" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="1" Value="114" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="1" Value="150" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="1" Value="40" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="1" Value="160" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="1" Value="1" />
+        <Parameter Name="Tap sync" Group="2" Index="0" Track="2" Value="8" />
+        <Parameter Name="Tap feel" Group="2" Index="1" Track="2" Value="0" />
+        <Parameter Name="Tap time" Group="2" Index="2" Track="2" Value="6959" />
+        <Parameter Name="Tap level" Group="2" Index="3" Track="2" Value="110" />
+        <Parameter Name="Tap pan" Group="2" Index="4" Track="2" Value="100" />
+        <Parameter Name="Tap feedback" Group="2" Index="5" Track="2" Value="35" />
+        <Parameter Name="Tap tone" Group="2" Index="6" Track="2" Value="148" />
+        <Parameter Name="Tap on" Group="2" Index="7" Track="2" Value="1" />
+      </Parameters>
+      <Attributes />
+      <Comment>Three taps at a half, a bar and two bars with feedback, over a thin bar echo: wide, slow, spacious repeats.</Comment>
     </Preset>
   </Item>
 </PresetDictionary>

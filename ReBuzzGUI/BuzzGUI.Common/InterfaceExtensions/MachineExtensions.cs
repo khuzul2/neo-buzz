@@ -7,10 +7,6 @@ using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
-#if WINDOWS
-using System.Windows.Interop;
-using System.Windows.Media;
-#endif
 
 namespace BuzzGUI.Common.InterfaceExtensions
 {
@@ -68,8 +64,6 @@ namespace BuzzGUI.Common.InterfaceExtensions
             return AllParameters(machine).Select(p => p.Name).Distinct().Count() == AllParameters(machine).Count();
         }
 
-        static readonly Dictionary<string, PresetDictionary> presetDictionaries = new Dictionary<string, PresetDictionary>();
-
         public static string GetDirectory(this IMachine machine)
         {
             var path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "Gear");
@@ -82,112 +76,97 @@ namespace BuzzGUI.Common.InterfaceExtensions
             return path;
         }
 
-        public static PresetDictionary GetPresetDictionary(this IMachine machine)
+        /// <summary>
+        /// The machine's presets (docs/specs/machines.md §3.6): the factory ones in Gear (read-only) and the user's in the settings
+        /// folder's Presets, together. Problems reading either are shown once, when the files change.
+        /// </summary>
+        public static MachinePresets GetPresets(this IMachine machine)
         {
-            if (presetDictionaries.ContainsKey(machine.DLL.Name))
-                return presetDictionaries[machine.DLL.Name];
+            var presets = PresetStore.For(machine);
+            ShowProblems(presets);
+            return presets;
+        }
 
-            PresetDictionary pd = null;
+        static readonly HashSet<string> shown = new HashSet<string>();
 
-            var xmlpath = Path.Combine(GetDirectory(machine), machine.DLL.Name + ".prs.xml");
-            if (File.Exists(xmlpath))
+        static void ShowProblems(MachinePresets presets)
+        {
+            foreach (var p in presets.Problems)
             {
-                try
-                {
-                    pd = PresetDictionary.Load(machine, xmlpath);
-                }
-                catch (Exception e)
-                {
-                    PortableMessageBox.Show(string.Format("Couldn't load preset file '{0}' ({1})", xmlpath, e.Message));
-                }
+                lock (shown)
+                    if (!shown.Add(p)) continue;
+                PortableMessageBox.Show(p);
             }
-
-            if (pd == null) pd = new PresetDictionary() { Filename = xmlpath };
-
-            var prspath = Path.Combine(GetDirectory(machine), machine.DLL.Name + ".prs");
-            if (File.Exists(prspath))
-            {
-                try
-                {
-                    var prspd = PresetDictionary.Load(machine, prspath);
-                    if (prspd != null) pd.Merge(prspd);
-                }
-                catch (Exception e)
-                {
-                    PortableMessageBox.Show(string.Format("Couldn't load preset file '{0}' ({1})", prspath, e.Message));
-                }
-            }
-
-            presetDictionaries[machine.DLL.Name] = pd;
-            return pd;
         }
 
         public static IEnumerable<string> GetPresetNames(this IMachine machine)
         {
-            foreach (var x in GetPresetDictionary(machine)) yield return x.Key;
+            return GetPresets(machine).Names;
         }
+
+        /// <summary>Whether the preset is the user's own (a user copy of a factory preset counts).</summary>
+        public static bool IsUserPreset(this IMachine machine, string name) => GetPresets(machine).IsUser(name);
+
+        /// <summary>The group the preset is listed in: the part of its name before " — ", else "User" for the user's own, else "".</summary>
+        public static string GetPresetGroup(this IMachine machine, string name) => GetPresets(machine).GroupOf(name);
 
         public static Preset GetPreset(this IMachine machine, string name)
         {
-            var pd = GetPresetDictionary(machine);
-            if (name == "<default>" || !pd.ContainsKey(name))
+            var presets = GetPresets(machine);
+            if (name == "<default>" || !presets.Contains(name))
                 return new Preset(machine, true, true);
             else
-                return pd[name];
+                return presets[name];
         }
 
+        /// <summary>
+        /// Saves a user preset (null deletes the user's). Only the user's folder is written. A name that is a factory preset's saves a
+        /// user copy that shadows it; deleting that copy brings the factory preset back; a factory preset alone can't be deleted.
+        /// </summary>
         public static void SetPreset(this IMachine machine, string name, Preset preset)
         {
             if (name == "<default>") return;
 
-            var pd = GetPresetDictionary(machine);
-            if (preset != null)
-            {
-                pd[name] = preset;
-            }
-            else
-            {
-                if (pd.ContainsKey(name))
-                    pd.Remove(name);
-            }
-
+            var presets = GetPresets(machine);
             try
             {
-                pd.Save();
+                if (preset != null) presets.Save(name, preset);
+                else presets.Delete(name);
             }
             catch (Exception e)
             {
-                PortableMessageBox.Show(string.Format("Couldn't save preset file '{0}' ({1})", pd.Filename, e.Message));
+                PortableMessageBox.Show(string.Format("Couldn't save preset file '{0}' ({1})", presets.UserFile, e.Message));
             }
-
         }
 
+        /// <summary>Deletes the user's preset of that name: false when there is none (a factory preset can't be deleted).</summary>
+        public static bool DeleteUserPreset(this IMachine machine, string name)
+        {
+            try { return GetPresets(machine).Delete(name); }
+            catch (Exception e)
+            {
+                PortableMessageBox.Show(string.Format("Couldn't save preset file '{0}' ({1})", GetPresets(machine).UserFile, e.Message));
+                return false;
+            }
+        }
+
+        /// <summary>Imports a preset file into the user's presets: the presets the machine doesn't have yet.</summary>
         public static void ImportPresets(this IMachine machine, string filename)
         {
-            var pd = GetPresetDictionary(machine);
+            var presets = GetPresets(machine);
 
             if (File.Exists(filename))
             {
                 try
                 {
-                    var prspd = PresetDictionary.Load(machine, filename);
-                    if (prspd != null) pd.Merge(prspd);
+                    var imported = PresetDictionary.Load(machine, filename);
+                    if (imported != null) presets.Import(imported);
                 }
                 catch (Exception e)
                 {
                     PortableMessageBox.Show(string.Format("Couldn't import preset file '{0}' ({1})", filename, e.Message));
                 }
             }
-
-            try
-            {
-                pd.Save();
-            }
-            catch (Exception e)
-            {
-                PortableMessageBox.Show(string.Format("Couldn't save preset file '{0}' ({1})", pd.Filename, e.Message));
-            }
-
         }
 
         public static IParameter GetParameter(this IMachine machine, string name)
@@ -200,26 +179,10 @@ namespace BuzzGUI.Common.InterfaceExtensions
             return machine.Attributes.Where(p => p.Name == name).First();
         }
 
-#if WINDOWS
-        public static Color GetThemeColor(this IMachine machine)
+
+        public static string GetNewClipName(this IMachine machine)
         {
-            if (machine.IsControlMachine)
-                return machine.Graph.Buzz.ThemeColors["MV Control"];
-
-            switch (machine.DLL.Info.Type)
-            {
-                case MachineType.Master: return machine.Graph.Buzz.ThemeColors["MV Master"];
-                case MachineType.Generator: return machine.IsMuted ? machine.Graph.Buzz.ThemeColors["MV Generator Mute"] : machine.Graph.Buzz.ThemeColors["MV Generator"];
-                case MachineType.Effect: return machine.IsMuted ? machine.Graph.Buzz.ThemeColors["MV Effect Mute"] : machine.Graph.Buzz.ThemeColors["MV Effect"];
-            }
-
-            return Colors.LightCyan;
-        }
-#endif
-
-        public static string GetNewPatternName(this IMachine machine)
-        {
-            return Enumerable.Range(0, 1000).Select(n => n.ToString("D2")).Where(n => !machine.Patterns.Select(p => p.Name).Contains(n)).FirstOrDefault();
+            return Enumerable.Range(0, 1000).Select(n => n.ToString("D2")).Where(n => !machine.Clips.Select(p => p.Name).Contains(n)).FirstOrDefault();
         }
 
         public static R GUIMessageExchange<R>(this IMachine machine, params object[] p) where R : struct
@@ -258,106 +221,6 @@ namespace BuzzGUI.Common.InterfaceExtensions
             machine.SendGUIMessage(request.ToArray());
         }
 
-#if WINDOWS
-        // WPF (the "Other..." value popup), so the Windows build only (engine-split.md §4.4).
-        #region Attribute menu
-
-        static IEnumerable<IMenuItem> GetAttributeValues(this IMachine machine, int index, ICommand setcmd, ICommand othercmd)
-        {
-            var a = machine.Attributes[index];
-
-            var values = a.GetPresentableNumberOfValues();
-
-            List<MenuItemVM> l = new List<MenuItemVM>();
-            var g = new MenuItemVM.Group();
-
-            foreach (var v in values)
-            {
-                l.Add(new MenuItemVM()
-                {
-                    Text = v.ToString(),
-                    IsEnabled = true,
-                    IsDefault = v == a.DefValue,
-                    IsCheckable = true,
-                    IsChecked = v == a.Value,
-                    StaysOpenOnClick = true,
-                    Command = setcmd,
-                    CommandParameter = Tuple.Create(a, v),
-                    CheckGroup = g
-                });
-            }
-
-            if (values.Count() < (a.MaxValue - a.MinValue + 1))
-            {
-                l.Add(new MenuItemVM() { IsSeparator = true });
-                l.Add(new MenuItemVM() { Text = "Other...", IsEnabled = true, Command = othercmd, CommandParameter = a });
-            }
-
-            return l;
-        }
-
-
-        public static IEnumerable<MenuItemVM> GetAttributeMenuItems(this IMachine machine)
-        {
-            var setAttributeCommand = new SimpleCommand
-            {
-                CanExecuteDelegate = x => true,
-                ExecuteDelegate = _x =>
-                {
-                    var x = _x as Tuple<IAttribute, int>;
-                    x.Item1.Value = x.Item2;
-                }
-            };
-
-            var otherCommand = new SimpleCommand
-            {
-                CanExecuteDelegate = x => true,
-                ExecuteDelegate = _x =>
-                {
-                    var a = (IAttribute)_x;
-
-                    Point p = Win32Mouse.GetScreenPosition();
-
-                    ParameterValueEditor hw = new ParameterValueEditor(a.Value, a.MinValue, a.MaxValue, true)
-                    {
-                        WindowStartupLocation = WindowStartupLocation.Manual,
-                        Left = p.X /= WPFExtensions.PixelsPerDip,
-                        Top = p.Y /= WPFExtensions.PixelsPerDip
-                    };
-
-                    new WindowInteropHelper(hw).Owner = Global.Buzz.MachineViewHWND;
-
-                    if ((bool)hw.ShowDialog())
-                    {
-                        a.Value = hw.Value;
-                    }
-
-                }
-            };
-
-            var attributes = machine.Attributes;
-
-            List<MenuItemVM> l = new List<MenuItemVM>();
-            if (attributes.Count > 0)
-            {
-                int index = 0;
-                foreach (var a in attributes)
-                {
-                    var v = machine.GetAttributeValues(index, setAttributeCommand, otherCommand);
-                    l.Add(new MenuItemVM() { Text = a.Name, Children = v, IsEnabled = v != null });
-                    index++;
-                }
-            }
-            else
-            {
-                l.Add(new MenuItemVM() { Text = "(no attributes)" });
-            }
-
-            return l;
-        }
-
-        #endregion
-#endif
 
     }
 }

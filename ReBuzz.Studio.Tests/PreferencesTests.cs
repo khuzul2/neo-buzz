@@ -36,6 +36,47 @@ namespace ReBuzz.Studio.Tests
             Dispatcher.UIThread.RunJobs();
         }
 
+        [AvaloniaTest]
+        public void TheAutoWarpPreferenceIsThreeWayAndShowsTheDefaultsForToGrid()
+        {
+            var was = ReBuzz.Core.Clips.AutoWarpPolicy.Mode;
+            try
+            {
+                var prefs = Open("Audio");
+                var page = prefs.Page<AudioPage>();
+                Assert.That(page.AutoWarpButtons.Select(b => (string)b.Content), Is.EqualTo(new[] { "Off", "Follow the beat", "To grid" }));
+                Assert.That(page.AutoWarpButtons.Select(b => b.IsChecked == true).Count(x => x), Is.EqualTo(1), "one mode is on");
+                page.AutoWarpButtons[2].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Primitives.ToggleButton.ClickEvent));
+                Assert.That(ReBuzz.Core.Clips.AutoWarpPolicy.Mode, Is.EqualTo(ReBuzz.Core.Clips.AutoWarpMode.Grid));
+                Assert.That(page.AutoWarpButtons.Select(b => b.IsChecked == true), Is.EqualTo(new[] { false, false, true }));
+                page.AutoWarpButtons[0].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Primitives.ToggleButton.ClickEvent));
+                Assert.That(ReBuzz.Core.Clips.AutoWarpPolicy.Mode, Is.EqualTo(ReBuzz.Core.Clips.AutoWarpMode.Off));
+                Close(prefs);
+            }
+            finally { ReBuzz.Core.Clips.AutoWarpPolicy.Mode = was; ReBuzz.Core.Clips.AutoWarpPolicy.Save(); }
+        }
+
+        [AvaloniaTest]
+        public void EveryPageTitleIsItsSidebarNameAndTheRestoreButtonNamesThePage()
+        {
+            var prefs = Open("General");
+            try
+            {
+                var sidebar = prefs.GetVisualDescendants().OfType<TabItem>().Select(t => ((TextBlock)t.Header!).Text).ToList();
+                Assert.That(sidebar, Is.EqualTo(prefs.Pages.Select(p => p.Title).ToList()), "the sidebar lists the pages by their titles");
+                foreach (var page in prefs.Pages)
+                {
+                    prefs.ShowPage(page.Title);
+                    Settle(prefs);
+                    Assert.That(page.TitleBlock, Is.Not.Null, page.Title + " has a title");
+                    Assert.That(page.TitleBlock.Text, Is.EqualTo(page.Title), "the page's title is its sidebar name");
+                    Assert.That(page.GetVisualDescendants().OfType<TextBlock>().First().Text, Is.EqualTo(page.Title), page.Title + ": the title is the first thing on the page");
+                    Assert.That(prefs.RestoreButton.Content, Is.EqualTo("Restore " + page.Title + " Defaults"));
+                }
+            }
+            finally { Close(prefs); }
+        }
+
         static PreferencesWindow Open(string page)
         {
             var prefs = PreferencesWindow.Open(Host, page);
@@ -234,7 +275,7 @@ namespace ReBuzz.Studio.Tests
                 page.Show();
                 Settle(window);
                 Assert.That(page.Inputs.Select(r => (r.Name, r.Connected, r.Box.IsChecked)), Is.EqualTo(new[] { ("Keys", true, (bool?)false), ("Pads", false, (bool?)true) }));
-                Assert.That(page.GetVisualDescendants().OfType<TextBlock>().Select(b => b.Text), Does.Contain("State").And.Contain("Device (check to use)"), "the devices are a table with a header");
+                Assert.That(page.GetVisualDescendants().OfType<TextBlock>().Select(b => b.Text), Does.Contain("State").And.Contain("Device"), "the devices are a table with a header");
                 Assert.That(page.Outputs.Select(r => r.Name), Is.EqualTo(new[] { "Synth" }));
 
                 page.Inputs[0].Box.IsChecked = true;
@@ -377,7 +418,7 @@ namespace ReBuzz.Studio.Tests
             var wait = general.SongLoadWait;
             var panningBox = (CheckBox)advanced.SettingControl("advanced.EqualPowerPanning");
             var waitBox = (ComboBox)page.SettingControl("general.SongLoadWait");
-            Assert.That(panningBox.Content, Is.EqualTo("Equal power panning"));
+            Assert.That(panningBox.Content, Is.EqualTo("Equal-Power Panning"));
             try
             {
                 panningBox.IsChecked = !panning;
@@ -385,7 +426,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(new EngineSettings().EqualPowerPanning, Is.EqualTo(!panning), "saved");
 
                 int index = System.Array.IndexOf(general.List.Single(s => s.Name == "SongLoadWait").Options, "Minutes_1");
-                Assert.That(((ComboBoxItem)waitBox.Items[index]!).Content, Is.EqualTo("Minutes 1"));
+                Assert.That(((ComboBoxItem)waitBox.Items[index]!).Content, Is.EqualTo("1 minute"));
                 waitBox.SelectedIndex = index;
                 Assert.That(general.SongLoadWait, Is.EqualTo(SongLoadWaitTime.Minutes_1));
                 Assert.That(new GeneralSettings().SongLoadWait, Is.EqualTo(SongLoadWaitTime.Minutes_1));
@@ -413,7 +454,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void NoteNamesAreOneSettingThatEveryNoteDisplayReads()
         {
-            // Fork (ux-overhaul.md §3.5): MIDI 60 was "C-5" in the pattern editor, "C3" in the piano roll and "C4" on the
+            // Fork (ux-overhaul.md §3.5): MIDI 60 was "C-5" in the clip editor, "C3" in the piano roll and "C4" on the
             // machine keyboards. One setting now names notes for each of them (and MIDI mappings): Buzz, C3 = 60 (the
             // default) or scientific. A new key, display only.
             using var restore = Studio.AfterTest(CloseWhatIsOpen);
@@ -442,7 +483,7 @@ namespace ReBuzz.Studio.Tests
                     Assert.That(NoteNames.Naming, Is.EqualTo(naming), "the displays' naming");
                     Assert.That(new GeneralSettings().NoteNames, Is.EqualTo(naming), "saved");
                     const int C5 = (5 << 4) + 1;        // Buzz's C-5: MIDI 60
-                    Assert.That(NoteNames.TryTracker(C5), Is.EqualTo(tracker), $"{naming}: the pattern editor, three characters");
+                    Assert.That(NoteNames.TryTracker(C5), Is.EqualTo(tracker), $"{naming}: the clip editor, three characters");
                     Assert.That(ReBuzz.Core.Session.ClipNotes.Name(60), Is.EqualTo(name), $"{naming}: the piano roll");
                     Assert.That(NeoBuzz.Editor.KeyboardFace.NoteName(60), Is.EqualTo(name), $"{naming}: the machine keyboards");
                     Assert.That(((ComboBoxItem)octaveBox.SelectedItem!).Content, Is.EqualTo(NoteNames.Octave(general.DefaultMachineBaseOctave, naming).ToString()),
