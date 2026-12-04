@@ -69,6 +69,9 @@ namespace ReBuzz.Studio.Views.Device
             }
         }
 
+        /// <summary>What a preset is called on screen: the default key reads "Default Settings".</summary>
+        public static string ReadablePreset(string name) => name == DeviceMenus.DefaultPreset ? "Default Settings" : name;
+
         /// <summary>The morph flyout: preset A, preset B and a slider between them.</summary>
         public static Flyout OpenMorph(IMachine machine, Visual owner, Action changed)
         {
@@ -76,20 +79,25 @@ namespace ReBuzz.Studio.Views.Device
             var names = new[] { DeviceMenus.DefaultPreset }.Concat(machine.GetPresetNames()).ToList();
             ComboBox Box(string label, Action<string> set)
             {
-                var box = new ComboBox { ItemsSource = names, SelectedIndex = 0, MinWidth = 160, MinHeight = 0, Height = 26, VerticalContentAlignment = VerticalAlignment.Center };
+                var box = new ComboBox
+                {
+                    ItemsSource = names, SelectedIndex = 0, MinWidth = 160, MinHeight = 0, Height = 26, VerticalContentAlignment = VerticalAlignment.Center,
+                    // The machine's own start (the "<default>" key) reads as words (UX47, A-080); the key itself is what the morph uses.
+                    ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((n, _) => new TextBlock { Text = ReadablePreset(n), VerticalAlignment = VerticalAlignment.Center }),
+                };
                 Avalonia.Automation.AutomationProperties.SetName(box, label);
                 box.SelectionChanged += (s, e) => { if (box.SelectedItem is string n) set(n); };
                 return box;
             }
             var a = Box("Preset A", n => morph.A = n);
             var b = Box("Preset B", n => morph.B = n);
-            var value = new TextBlock { Text = "0 %", Width = 44, TextAlignment = Avalonia.Media.TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, FontSize = StudioTokens.FontBody };
+            var value = new TextBlock { Text = "0%", Width = 44, TextAlignment = Avalonia.Media.TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, FontSize = StudioTokens.FontBody };
             var slider = new Slider { Minimum = 0, Maximum = 100, Value = 0, MinWidth = 200 };
             Avalonia.Automation.AutomationProperties.SetName(slider, "Morph amount");
             slider.PropertyChanged += (s, e) =>
             {
                 if (e.Property != Avalonia.Controls.Primitives.RangeBase.ValueProperty) return;
-                value.Text = $"{(int)Math.Round(slider.Value)} %";
+                value.Text = $"{(int)Math.Round(slider.Value)}%";
                 morph.MoveTo(slider.Value / 100);
             };
             var panel = new StackPanel

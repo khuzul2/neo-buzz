@@ -35,7 +35,7 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>Under this width the bar wraps onto two lines.</summary>
         public const double NarrowBar = 520;
 
-        readonly Button editorButton, parametersButton, floatButton, presetsButton, keysButton;
+        readonly Button editorButton, parametersButton, floatButton, presetsButton, keysButton, tracksButton;
         readonly TextBlock title;
         Avalonia.Controls.Control editorContent;
         bool editorMode;
@@ -74,10 +74,13 @@ namespace ReBuzz.Studio.Views.Device
             AutomationProperties.SetName(keysButton, "Keyboard Sends MIDI Notes");
             keysButton.Click += (s, e) => DeviceKeys.Enabled = !DeviceKeys.Enabled;
             presetsButton = Tab("Presets", "Apply a preset, randomize or morph the unlocked parameters, edit the presets, copy and paste one");
-            presetsButton.Click += (s, e) => DeviceMenus.Presets(machine, this, () => view.Refresh()).Open(presetsButton);
+            presetsButton.Click += (s, e) => DeviceMenus.Presets(machine, presetsButton, () => view.Refresh()).Open(presetsButton);    // the morph flyout opens under this button
+            tracksButton = Tab("Tracks", "Add a voice track or delete the last one");
+            tracksButton.IsVisible = DeviceMenus.HasTrackRange(machine);
+            tracksButton.Click += (s, e) => DeviceMenus.Tracks(machine, () => view.Refresh()).Open(tracksButton);
 
             var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { editorButton, parametersButton } };
-            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { keysButton, presetsButton, floatButton } };
+            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { tracksButton, keysButton, presetsButton, floatButton } };
             // One row of 32 pt: name, tabs, search, Presets, Float. Under NarrowBar it wraps to two: the search takes the second.
             bar = new Grid { Margin = new Thickness(8, 0, 8, 0), ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto,Auto"), RowDefinitions = new RowDefinitions("32,Auto") };
             title.MaxWidth = 240;
@@ -164,6 +167,9 @@ namespace ReBuzz.Studio.Views.Device
         public Button FloatButton => floatButton;
 
         public Button PresetsButton => presetsButton;
+
+        /// <summary>The bar's Tracks button (shown for a machine that takes more or fewer voice tracks).</summary>
+        public Button TracksButton => tracksButton;
 
         /// <summary>The panel bar's Keyboard Sends MIDI Notes toggle.</summary>
         public Button KeysButton => keysButton;

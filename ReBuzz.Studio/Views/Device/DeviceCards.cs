@@ -126,6 +126,13 @@ namespace ReBuzz.Studio.Views.Device
             foreach (var cell in cells.Values) if (cell.Parent is Panel p) p.Children.Remove(cell);
             Host.Children.Clear();
             shown.Clear();
+            // A section whose choices are all toggles has no strip to line them up with: they lose the label row over them (UX47).
+            foreach (var group in cards.GroupBy(c => c.Section))
+            {
+                var choices = group.SelectMany(c => c.Choices).ToList();
+                bool onlyToggles = choices.Count > 0 && choices.All(c => c.Kind == DeviceKind.Toggle);
+                foreach (var c in choices) CellOf(c).TrimToggle(onlyToggles);
+            }
             double room = RoomHeight;
             foreach (var card in double.IsInfinity(room) ? cards : Fit(cards, room))
             {

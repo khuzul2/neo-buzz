@@ -96,7 +96,8 @@ namespace ReBuzz.Studio.Views.Device
             {
                 Item("_Reset to Default", () => { DeviceEdits.Reset(core, p); changed?.Invoke(); }, p.Value != p.Default),
             };
-            if (type != null && p.Kind == DeviceKind.Slider) items.Add(Item("_Type a Value...", type));
+            // The same menu everywhere (UX47): "Type a Value..." is always in it; a choice has no value to type, so it is greyed there.
+            items.Add(Item("_Type a Value...", () => type?.Invoke(), type != null && p.Kind == DeviceKind.Slider));
             if (p.CanPin && core?.PinStore is { } pins)
             {
                 bool pinned = pins.IsPinned(machine.Name, PinKey(p));
@@ -117,14 +118,25 @@ namespace ReBuzz.Studio.Views.Device
             // Fork (MM1): the old Bind menu is the MIDI popover now (scope, range, takeover, listening); an old binding shows there as a global map on any device.
             items.Add(Item("_Bind to MIDI Controller", () => OpenMapPopover?.Invoke(machine, p), p.Parameter.Type != ParameterType.Note && OpenMapPopover != null));
             items.Add(Item("_Unbind All", () => machine.UnbindAllMIDIControllers()));
-            items.Add(new MenuItem { Header = "_Attributes", IsEnabled = machine.Attributes.Count > 0, ItemsSource = AttributeItems(machine) });
+            // A machine without attributes has no Attributes item (it would be a dead one); its voice tracks are in the device header (UX47).
+            if (machine.Attributes.Count > 0)
+                items.Add(new MenuItem { Header = "_Attributes", ItemsSource = AttributeItems(machine) });
+            return new ContextMenu { FontSize = 12, ItemsSource = items };
+        }
+
+        /// <summary>Whether the machine takes more or fewer voice tracks (the header's Tracks button is there only then).</summary>
+        public static bool HasTrackRange(IMachine machine) => machine?.DLL?.Info is { } info && info.MaxTracks > info.MinTracks;
+
+        /// <summary>The header's Tracks menu (UX47: it was at the end of every knob's menu): add a track, delete the last.</summary>
+        public static ContextMenu Tracks(IMachine machine, Action changed)
+        {
             int tracks = machine.TrackCount;
-            if (machine.DLL.Info.MaxTracks > machine.DLL.Info.MinTracks)
+            var info = machine.DLL.Info;
+            var items = new List<Control>
             {
-                items.Add(new Separator());
-                items.Add(Item("A_dd Track", () => SetTrackCount(machine, tracks + 1), tracks < machine.DLL.Info.MaxTracks));
-                items.Add(Item("D_elete Last Track", () => SetTrackCount(machine, tracks - 1), tracks > machine.DLL.Info.MinTracks));
-            }
+                Item("A_dd Track", () => { SetTrackCount(machine, tracks + 1); changed?.Invoke(); }, tracks < info.MaxTracks),
+                Item("D_elete Last Track", () => { SetTrackCount(machine, tracks - 1); changed?.Invoke(); }, tracks > info.MinTracks),
+            };
             return new ContextMenu { FontSize = 12, ItemsSource = items };
         }
 
@@ -175,7 +187,7 @@ namespace ReBuzz.Studio.Views.Device
             foreach (var name in new[] { DefaultPreset }.Concat(machine.GetPresetNames()))
             {
                 string n = name;
-                items.Add(Item(machine.IsUserPreset(n) ? n + "  (User)" : n, () => { ParameterEdits.ApplyPreset(core, machine, machine.GetPreset(n)); changed?.Invoke(); }));
+                items.Add(Item(machine.IsUserPreset(n) ? n + "  (User)" : DeviceFunctions.ReadablePreset(n), () => { ParameterEdits.ApplyPreset(core, machine, machine.GetPreset(n)); changed?.Invoke(); }));
             }
             items.Add(new Separator());
             items.Add(Item("_Randomize", () => DeviceFunctions.Run(core, machine, ParameterFunction.Randomize, 0, changed), DeviceFunctions.HasTargets(core, machine)));
