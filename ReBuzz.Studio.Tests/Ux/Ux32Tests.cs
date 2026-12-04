@@ -263,5 +263,57 @@ namespace ReBuzz.Studio.Tests.Ux
             }
             finally { Remove(m); }
         }
+
+        // ------------------------------------------------------------------ B-040: Neo Vocoder
+
+        static Control SectionNamed(Window window, string title) =>
+            window.GetVisualDescendants().OfType<Control>().Single(c => Word(c) == "Section" && Avalonia.Automation.AutomationProperties.GetName(c) == title);
+
+        static string[] KnobLabels(Control parent) =>
+            parent.GetVisualDescendants().OfType<Control>().Where(c => Word(c) == "ParamKnob").Select(c => (string)c.GetType().GetProperty("Label")!.GetValue(c)!).ToArray();
+
+        [AvaloniaTest]
+        public void NeoVocodersSynthEnvelopeIsASectionOfFourShortLabels()
+        {
+            var m = Add("Neo Vocoder", "Fit Vocoder envelope");
+            try
+            {
+                var window = Open(m);
+                Assert.That(KnobLabels(SectionNamed(window, "Synth envelope")), Is.EqualTo(new[] { "Attack", "Decay", "Sustain", "Release" }), "no \"Synth attack|Synth decay\" labels touching");
+                Assert.That(KnobLabels(SectionNamed(window, "Carrier")), Is.EqualTo(new[] { "Wave", "Noise blend", "Detune", "Glide" }), "the carrier keeps the tone");
+                Assert.That(KnobLabels(SectionNamed(window, "Followers")), Is.EqualTo(new[] { "Attack", "Release" }));
+                Assert.That(window.GetVisualDescendants().OfType<Control>().Count(c => Word(c) == "Meter"), Is.EqualTo(2), "the two meters (captioned In and Out by the kit)");
+            }
+            finally { Remove(m); }
+        }
+
+        [AvaloniaTest]
+        [TestCase(0, true)]    // Synth
+        [TestCase(1, false)]   // Sidechain
+        [TestCase(2, false)]   // Noise
+        public void NeoVocodersSynthControlsDimUnlessTheCarrierIsTheSynth(int carrier, bool lit)
+        {
+            var m = Add("Neo Vocoder", "Fit Vocoder dim " + carrier);
+            try
+            {
+                Set(m, "Carrier", carrier);
+                var window = Open(m);
+                var all = window.GetVisualDescendants().OfType<Control>().Where(c => Word(c) == "ParamKnob").ToList();
+                foreach (var label in new[] { "Wave", "Noise blend", "Detune", "Glide" })
+                    AssertLit(all.Single(k => (string)k.GetType().GetProperty("Label")!.GetValue(k)! == label && SectionNamed(window, "Carrier").IsVisualAncestorOf(k)), lit, label);
+                foreach (var k in KnobsIn(SectionNamed(window, "Synth envelope"))) AssertLit(k, lit, "Synth envelope");
+                foreach (var k in KnobsIn(SectionNamed(window, "Voice"))) AssertLit(k, true, "Voice");
+                foreach (var k in KnobsIn(SectionNamed(window, "Followers"))) AssertLit(k, true, "Followers");
+            }
+            finally { Remove(m); }
+        }
+
+        static System.Collections.Generic.IEnumerable<Control> KnobsIn(Control parent) => parent.GetVisualDescendants().OfType<Control>().Where(c => Word(c) == "ParamKnob");
+
+        static void AssertLit(Control knob, bool lit, string what)
+        {
+            Assert.That(knob.Opacity, Is.EqualTo(lit ? 1.0 : Tokens.DimmedOpacity).Within(1e-6), what + (lit ? " is lit" : " is dimmed"));
+            Assert.That(knob.IsHitTestVisible, Is.True, what + " keeps its pointer, lit or dimmed");
+        }
     }
 }

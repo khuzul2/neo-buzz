@@ -81,7 +81,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Shift", "NeoShiftEditor", "neo-shift-editor", 558, 652),   // SHF1: the spectrum with the shift, the mode tabs and page, Notes and Output (read from the first CI run)
             ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 1064, 257),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
             ("Neo Split", "NeoSplitEditor", "neo-split-editor", 920, 444),   // UX32: 422 tall before (the band names in a 22 px strip under the plot) | SPL1: the mode tabs, the crossover strip, the controls and four meters (read from the first run)
-            ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1207, 331),   // VOC1: Carrier, the live bands, Voice and Output
+            ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1044, 492),   // UX32: 1207 x 331 before (two rows: Carrier, Synth envelope, Followers and Voice over Bands and Output) | VOC1: Carrier, the live bands, Voice and Output
             ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1189, 331),   // AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output (size from the Mac gallery shot, 2378 x 662 px at 2x)
             ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1122, 482),   // UX33: 1364 x 381 before | FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
             ("Neo Harmony", "NeoHarmonyEditor", "neo-harmony-editor", 1252, 527),   // HAR1: the sections and the keyboard over the four voices (read from the local run)
