@@ -66,7 +66,40 @@ namespace ReBuzz.Studio.Views.Mixer
     {
         const double FullWidth = 128, CompactWidth = 122;
         static readonly Cursor Hand = new Cursor(StandardCursorType.Hand);
-        static readonly FontFamily Mono = new FontFamily("Menlo, Consolas, DejaVu Sans Mono, monospace");
+        static readonly FontFeatureCollection Tabular = FontFeatureCollection.Parse("tnum");
+        static readonly Typeface NameFace = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
+
+        /// <summary>
+        /// UX40 (UX16): a strip's name at the largest size (12 down to 10 pt) that fits <paramref name="available"/> points, so a 16-character
+        /// name is not cut to "Long Track Na…". The full name is the tooltip either way.
+        /// </summary>
+        internal static double NameSizeFor(string name, double available)
+        {
+            double size = 12;
+            while (size > 10 && new FormattedText(name ?? "", System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, NameFace, size, Brushes.Black).Width > available) size -= 0.5;
+            return size;
+        }
+
+        void FitName(double available)
+        {
+            nameText.MaxWidth = available;
+            nameText.FontSize = NameSizeFor(Spec.Name, available);
+            ToolTip.SetTip(nameText, Spec.Name);
+        }
+
+        /// <summary>The strip's width, when the mixer stretches its strips (UX40).</summary>
+        internal void SetStripWidth(double width)
+        {
+            if (density != MixerDensity.Full || Math.Abs(Width - width) < 0.5) return;
+            Width = width;
+            FitName(Math.Max(40, width - 18));
+        }
+
+        static TextBlock DbReadout(string text = null) => new TextBlock
+        {
+            Text = text, FontSize = 11, FontFeatures = Tabular, Foreground = SessionPalette.LabelText,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
 
         readonly IMixerHost host;
         readonly MixerDensity density;
@@ -207,13 +240,14 @@ namespace ReBuzz.Studio.Views.Mixer
             {
                 Row(colourMark);
                 var head = new StackPanel { Margin = new Thickness(8, 6, 8, 4), Spacing = 1, Children = { nameText, kindText } };
+                FitName(Width - 18);
                 Row(head);
             }
             else
             {
                 var head = new StackPanel { Margin = new Thickness(6, 5, 6, 0), Spacing = 1 };
                 var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { colourMark, nameText } };
-                nameText.MaxWidth = CompactWidth - 30;
+                FitName(Width - 30);
                 head.Children.Add(line);
                 head.Children.Add(kindText);
                 Row(head);
@@ -304,11 +338,14 @@ namespace ReBuzz.Studio.Views.Mixer
             var faderCell = new Grid { Children = { faderRow } };
             Row(faderCell, new GridLength(1, GridUnitType.Star));
 
-            dbText = new TextBlock { FontFamily = Mono, FontSize = 11, Foreground = SessionPalette.LabelText, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 2) };
+            dbText = DbReadout();
+            dbText.Margin = new Thickness(0, 2, 0, 2);
             Row(dbText);
             if (master && full)
             {
-                peakText = new TextBlock { Text = "peak –", FontFamily = Mono, FontSize = 11, Foreground = SessionPalette.LabelText, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 2), Cursor = Hand };
+                peakText = DbReadout("peak –");
+                peakText.Margin = new Thickness(0, 0, 0, 2);
+                peakText.Cursor = Hand;
                 ToolTip.SetTip(peakText, "The loudest level since the last reset, post-fader (click to reset). Peak only: the studio has no loudness meter on the Master yet.");
                 peakText.PointerPressed += (s, e) => { masterHoldDb = double.NegativeInfinity; peakMax = 0; e.Handled = true; };
                 Row(peakText);
@@ -322,10 +359,10 @@ namespace ReBuzz.Studio.Views.Mixer
             // Crossfader (the Session View): the sides on a strip, the crossfader itself on the Master.
             if (opts.Crossfader)
             {
-                var crossRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Height = 20, Margin = new Thickness(0, 0, 0, 3) };
+                var crossRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Height = master ? 34 : 20, Margin = new Thickness(0, 0, 0, 3) };
                 if (master)
                 {
-                    crossfader = new MixerBar(false, true, SessionPalette.Thumb) { Width = 128, Height = 16, Caption = "A  ·  B", DefaultValue = 0.5 };
+                    crossfader = new MixerBar(false, true, SessionPalette.Thumb) { Width = 128, Height = 32, Ends = ("A", "B"), DefaultValue = 0.5 };
                     ToolTip.SetTip(crossfader, opts.CrossfaderTip?.Invoke() ?? "Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\ndrag or wheel · Shift for fine · double-click: centre · right-click: curve");
                     AutomationProperties.SetName(crossfader, "Crossfader");
                     crossfader.Changed += v =>
@@ -343,6 +380,7 @@ namespace ReBuzz.Studio.Views.Mixer
                 }
                 else if (spec.Machine != null && !output)
                 {
+                    crossRow.Children.Add(new TextBlock { Text = "Crossfade", FontSize = StudioTokens.MinFontSize, Foreground = SessionPalette.LabelText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) });
                     (sideA, sideAText) = Chip("A", "Crossfader side A: the crossfader fades this track out towards B", () => ToggleSide("A"));
                     (sideB, sideBText) = Chip("B", "Crossfader side B: the crossfader fades this track out towards A", () => ToggleSide("B"));
                     crossRow.Children.Add(sideA);
@@ -367,7 +405,7 @@ namespace ReBuzz.Studio.Views.Mixer
                 }
                 if ((full || opts.Cue) && !output)
                 {
-                    (cueButton, cueText) = Chip("C", "Cue: also play this to the cue output (Session ⚙ → Cue output)", ToggleCue);
+                    (cueButton, cueText) = Chip("Cue", "Cue: also play this to the cue output (Session ⚙ → Cue output)", ToggleCue);
                     buttons.Children.Add(cueButton);
                 }
                 AutomationProperties.SetName(onButton, $"On {spec.Name}");
@@ -404,7 +442,8 @@ namespace ReBuzz.Studio.Views.Mixer
             colourMark = new Border { Background = ColourBrush(), Height = 9, Width = 9, CornerRadius = new CornerRadius(5), VerticalAlignment = VerticalAlignment.Center };
             AutomationProperties.SetName(colourMark, "Track colour");
             EdgeMasterMark();
-            nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, MaxWidth = Width - 30 };
+            nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            FitName(Width - 30);
             kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis };
             ToolTip.SetTip(this, spec.Name + "\n" + spec.Subtitle);
             PointerPressed += OnStripPressed;
@@ -532,7 +571,7 @@ namespace ReBuzz.Studio.Views.Mixer
         MixerBar MakeSend(int r, bool narrow = false)
         {
             var target = host.Returns[r];
-            var send = new MixerBar(false, false, SessionPalette.Send) { Height = 16, Caption = narrow ? "" : MixerModel.ReturnLetter(r), DefaultValue = 0 };
+            var send = new MixerBar(false, false, SessionPalette.Send) { Height = 16, Caption = narrow ? "" : "Send " + MixerModel.ReturnLetter(r), ValueUnit = narrow ? "" : "dB", DefaultValue = 0 };
             ToolTip.SetTip(send, $"Send to {target.Name} (return {MixerModel.ReturnLetter(r)})\ndrag or wheel · Shift for fine · double-click: off");
             AutomationProperties.SetName(send, $"Send {MixerModel.ReturnLetter(r)} of {Spec.Name}");
             WireSend(send, target);
@@ -802,7 +841,7 @@ namespace ReBuzz.Studio.Views.Mixer
 
             if (onButton != null)
             {
-                SetChip(onButton, onText, IsOn, SessionPalette.MeterLow, Machine != null);
+                SetChip(onButton, onText, IsOn, SessionPalette.On, Machine != null);   // UX40 (A-028): the standard lit style, not the play-state green
                 SetChip(soloButton, soloText, IsSoloLit, SessionPalette.Solo, Machine != null);
             }
             if (armButton != null) SetChip(armButton, armText, IsArmLit, SessionPalette.Record);
