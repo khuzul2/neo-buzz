@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Groove", "NeoGrooveEditor", "neo-groove-editor", 1044, 543),   // GRV1: the source and grid on top, the template as a bar of steps, then the amounts (the size the editor draws at, measured by this test)
             ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 963, 875),   // P5a: two pages in the studio; AC1: the Accent and Slide row adds 68; AC3: the Full | Acid switch and the four limits add 104
             ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 1146, 1010),
-            ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1386, 725),   // P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
+            ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1515, 698),   // UX27: full labels and the operator at the row's width (1386 x 725 before) | P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
             ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 880, 315),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (880 x 294 before)
             ("Neo Drive", "NeoDriveEditor", "neo-drive-editor", 810, 322),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (746 x 322 before)
             ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
@@ -2407,10 +2407,16 @@ namespace ReBuzz.Studio.Tests
                 var window = OpenEditor(m);
                 var tiles = Controls(window, "InteractiveGraph").Single(g => AutomationProperties.GetName(g) == "Operator overview");
                 IEnumerable<string> Open() => Controls(window, "Section").Where(c => (AutomationProperties.GetName(c) ?? "").StartsWith("Operator ") && c.IsEffectivelyVisible).Select(c => AutomationProperties.GetName(c));
-                Point Tile(int op) => At(tiles, window, op * 196 + 98, 32);
+                double TileWidth() => tiles.Bounds.Width / 6;   // UX27: the tiles share the width of the row
+                Point Tile(int op) => At(tiles, window, op * TileWidth() + TileWidth() / 2, 32);
 
                 Assert.That(Open(), Is.EqualTo(new[] { "Operator 1" }), "one operator open, the first");
-                Assert.That(tiles.Bounds.Width, Is.EqualTo(6 * 196).Within(1), "six tiles in a row");
+                double Right(Control c) => c.TranslatePoint(new Point(c.Bounds.Width, 0), window)!.Value.X;
+                var overviewPanel = Controls(window, "Section").Single(c => AutomationProperties.GetName(c) == "Operators");
+                var openPanel = Controls(window, "Section").Single(c => AutomationProperties.GetName(c) == "Operator 1");
+                Assert.That(tiles.Bounds.Width, Is.GreaterThanOrEqualTo(6 * 150), "six tiles in a row, each at least as wide as its text");
+                Assert.That(Right(tiles), Is.EqualTo(Right(overviewPanel) - 11).Within(1.5), "UX27: the tiles run edge to edge in their panel");
+                Assert.That(Right(openPanel), Is.EqualTo(Right(overviewPanel)).Within(1), "and the open operator is as wide as the tiles' panel");
                 for (int op = 0; op < 6; op++)
                 {
                     Click(window, Tile(op));
