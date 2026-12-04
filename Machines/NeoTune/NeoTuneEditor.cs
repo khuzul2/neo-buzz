@@ -42,8 +42,10 @@ namespace NeoBuzz.Tune
                 Layout.Gap(1, 4),
                 new ParamChoice(ctx, P.Target, "Target", 52));
 
-            var roll = new GraphView(GraphW, GraphH, (g, r) => DrawRoll(g, r, ctx, machine), animate: true);
-            var keys = new InteractiveGraph(GraphW, KeysH, (g, r) => DrawKeys(g, r, ctx, machine), new KeysInput(ctx, machine), animate: true);
+            // UX33: the picture and the keyboard are the wide top row and take the editor's width (the keys' click follows the width drawn).
+            var roll = new GraphView(GraphW, GraphH, (g, r) => DrawRoll(g, r, ctx, machine), animate: true) { Stretch = true };
+            InteractiveGraph keys = null;
+            keys = new InteractiveGraph(GraphW, KeysH, (g, r) => DrawKeys(g, r, ctx, machine), new KeysInput(ctx, machine, () => keys?.Bounds.Width ?? GraphW), animate: true) { Stretch = true };
             var display = Layout.Column(roll, Layout.Gap(1, 4), keys);
 
             // Natural: the main knob. Moving it by hand rewrites the six fine controls in the same undo step (a preset or automation moves only Natural).
@@ -61,7 +63,7 @@ namespace NeoBuzz.Tune
             natural.UserChanged += _ => ApplyNatural(natural.Binding.Value);
 
             // PL1: a fine control moved by hand (or a preset that did) no longer matches Natural: a small "edited" mark under the knob; a click sets Natural's values again (one undo step).
-            var edited = new ActionButton("edited \u21BA", AccentColor, 84)
+            var edited = new ActionButton("Reset", AccentColor, 84)
             {
                 ToolTip = "A fine control differs from what Natural sets. Click to set the six fine controls from Natural again (one undo step).",
                 Visibility = Visibility.Collapsed
@@ -80,29 +82,29 @@ namespace NeoBuzz.Tune
                 Layout.Row(new ParamKnob(ctx, P.Retune, diameter: 46), new ParamKnob(ctx, P.Zone, diameter: 46), new ParamKnob(ctx, P.Humanize, diameter: 46)),
                 Layout.Row(new ParamKnob(ctx, P.VibKeep, diameter: 46), new ParamKnob(ctx, P.Glide, diameter: 46), new ParamKnob(ctx, P.Stick, diameter: 46)));
 
+            // UX33: the Formant preserve toggle stands on the knob grid (a cell as wide as a knob's); Correction is the fourth cell of the first row.
             var voice = Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Preserve, "Formant preserve", 0), Layout.Gap(6), new ParamKnob(ctx, P.Formant, diameter: 46)),
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 46), new ParamKnob(ctx, P.Transpose, diameter: 46)),
+                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 46), new ParamKnob(ctx, P.Transpose, diameter: 46), new ParamKnob(ctx, P.Formant, diameter: 46), new ParamChoice(ctx, P.Preserve, "Preserve", 32)),
                 Layout.Row(new ParamKnob(ctx, P.VibDepth, diameter: 46), new ParamKnob(ctx, P.VibRate, diameter: 46), new ParamKnob(ctx, P.VibDelay, diameter: 46)));
 
+            // Range is a segmented row like Method and Input; Amount and Mix are in Output.
             var engine = Layout.Column(
-                new ParamChoice(ctx, P.Range, "Range", 64, vertical: true),
+                new ParamChoice(ctx, P.Range, "Range", 76),
                 Layout.Gap(1, 4),
-                new ParamChoice(ctx, P.Method, "Method", 44),
+                Layout.Row(new ParamChoice(ctx, P.Method, "Method", 44), Layout.Gap(8), new ParamChoice(ctx, P.Input, "Input", 44)),
                 Layout.Gap(1, 4),
-                new ParamChoice(ctx, P.Input, "Input", 44),
-                Layout.Gap(1, 4),
-                new ParamChoice(ctx, P.Transients, "Transients", 0),
-                Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.FxAmount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)));
+                new ParamChoice(ctx, P.Transients, "Transients", 0));
 
-            return Layout.Row(
-                new Section("Natural", AccentColor, Layout.Column(natural, Layout.Gap(1, 4), edited)),
-                new Section("Key", AccentColor, key),
-                new Section("Pitch", AccentColor, display),
-                new Section("Fine controls", AccentColor, correction),
-                new Section("Voice", AccentColor, voice),
-                new Section("Engine", AccentColor, engine));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Key", AccentColor, key),
+                    new Section("Pitch", AccentColor, display) { Stretch = true }),
+                Layout.Row(
+                    new Section("Natural", AccentColor, Layout.Column(natural, Layout.Gap(1, 4), edited)),
+                    new Section("Fine controls", AccentColor, correction),
+                    new Section("Voice", AccentColor, voice),
+                    new Section("Engine", AccentColor, engine),
+                    OutputSection.Create(ctx)));
         }
 
         /// <summary>The notes the keyboard shows lit: the scale (or the Custom mask) from the key, or the notes held in MIDI mode.</summary>
@@ -247,10 +249,13 @@ namespace NeoBuzz.Tune
             readonly EditorContext ctx;
             readonly NeoTuneMachine machine;
 
-            public KeysInput(EditorContext ctx, NeoTuneMachine machine)
+            readonly Func<double> width;
+
+            public KeysInput(EditorContext ctx, NeoTuneMachine machine, Func<double> width)
             {
                 this.ctx = ctx;
                 this.machine = machine;
+                this.width = width;
             }
 
             public bool Capturing => false;
@@ -258,7 +263,7 @@ namespace NeoBuzz.Tune
             public bool Down(double x, double y, int clicks, bool fine)
             {
                 if (ctx.Raw(P.Target) != 0) return false;   // in MIDI mode the held notes decide
-                int pc = KeyAt(x, y, new NeoRect(2, 2, GraphW - 4, KeysH - 4));
+                int pc = KeyAt(x, y, new NeoRect(2, 2, width() - 4, KeysH - 4));
                 if (pc < 0) return false;
                 int mask = TuneScales.Mask(ctx.Raw(P.Scale), ctx.Raw(P.Key), ctx.Raw(P.Notes));
                 if (ctx.Raw(P.Scale) != TuneScales.Custom && machine != null && ctx.Raw(P.Source) == 1)
