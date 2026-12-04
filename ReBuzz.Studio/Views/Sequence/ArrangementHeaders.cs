@@ -108,7 +108,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 if (pan.Caption != "") { pan.Caption = ""; pan.InvalidateVisual(); }
                 if (pan.Parent is StackPanel row && !row.Children.OfType<TextBlock>().Any(t => (t.Tag as string) == PanLabelTag))
                 {
-                    var word = new TextBlock { Text = "Pan", Tag = PanLabelTag, FontSize = 10, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center };
+                    var word = new TextBlock { Text = "Pan", Tag = PanLabelTag, FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center };
                     row.Children.Insert(row.Children.IndexOf(pan), word);
                     pan.Width = 24;         // the bar no longer holds the word
                     row.Spacing = 2;        // the row (fader, meter, "Pan", pan, two sends) stays inside the 160 pt header

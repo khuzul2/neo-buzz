@@ -157,8 +157,8 @@ namespace ReBuzz.Studio.Tests
                 ItemsControl level = menu;
                 for (int i = 0; i < path.Length; i++)
                 {
-                    var item = level.Items.OfType<MenuItem>().FirstOrDefault(x => x.Header as string == path[i]);
-                    Assert.That(item, Is.Not.Null, $"the menu has {path[i]} (it has {string.Join(", ", level.Items.OfType<MenuItem>().Select(x => x.Header))})");
+                    var item = level.Items.OfType<MenuItem>().FirstOrDefault(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header) == path[i]);
+                    Assert.That(item, Is.Not.Null, $"the menu has {path[i]} (it has {string.Join(", ", level.Items.OfType<MenuItem>().Select(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header)))})");
                     var top = TopLevel.GetTopLevel(item)!;
                     top.UpdateLayout();
                     Assert.That(item!.IsEffectivelyVisible && item.Bounds.Width > 0, Is.True, $"{path[i]} is showing");
@@ -438,7 +438,7 @@ namespace ReBuzz.Studio.Tests
                 }
                 else
                 {
-                    var item = rig.Window.GetLogicalDescendants().OfType<MenuItem>().Single(m => m.Header as string == header);
+                    var item = rig.Window.GetLogicalDescendants().OfType<MenuItem>().Single(m => ReBuzz.Studio.Tests.Ux.MenuText.Of(m.Header) == header);
                     Assert.That(item.Command!.CanExecute(null), Is.True, $"{header} is enabled");
                     item.Command.Execute(null);
                 }
@@ -723,7 +723,7 @@ namespace ReBuzz.Studio.Tests
 
             // Colour: Riff lilac, from the menu on its block. Fork (ux-overhaul.md §3.1): the state colours aren't offered.
             rig.Click(rig.At(16, 0, dx: 12), MouseButton.Right);
-            var offered = rig.View.OpenMenu!.Items.OfType<MenuItem>().Single(x => x.Header as string == "Clip").Items.OfType<MenuItem>().Single(x => x.Header as string == "Color").Items.OfType<MenuItem>().Select(x => x.Header as string).ToList();
+            var offered = rig.View.OpenMenu!.Items.OfType<MenuItem>().Single(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header) == "Clip").Items.OfType<MenuItem>().Single(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header) == "Color").Items.OfType<MenuItem>().Select(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header)).ToList();
             Assert.That(offered, Has.None.EqualTo("Red").And.None.EqualTo("Orange").And.None.EqualTo("Ochre").And.None.EqualTo("Kelly Green"),
                 "play green, record red and override orange are the states' colours");
             Assert.That(offered, Does.Contain("Lilac").And.Contain("Default"));

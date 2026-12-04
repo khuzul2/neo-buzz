@@ -192,7 +192,7 @@ namespace ReBuzz.Studio.Tests
 
             public void Menu(string header)
             {
-                var item = View.OpenMenu.Items.OfType<MenuItem>().First(i => (string)i.Header! == header);
+                var item = View.OpenMenu.Items.OfType<MenuItem>().First(i => ReBuzz.Studio.Tests.Ux.MenuText.Of(i.Header) == header);
                 Assert.That(item.IsEnabled, Is.True, header + " is enabled");
                 item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 View.OpenMenu.Close();                      // as choosing an item does
