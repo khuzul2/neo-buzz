@@ -80,5 +80,30 @@ namespace NeoBuzz.MachineTests
             Assert.That(source, Does.Not.Match(@"\{[^}]*:\+0"), "no hand-made format string for a signed number");
             Assert.That(source, Does.Contain("ValueFormat."));
         }
+
+        // ---- block 2: Shift's Output through OutputSection, Root's `when`
+
+        [Test]
+        public void ShiftsOutputIsTheKitsOutputSectionAndTheEditorLaysOutInRows()
+        {
+            string source = Source("Shift");
+            Assert.That(source, Does.Contain("OutputSection.Create(ctx"));
+            Assert.That(source, Does.Contain("Layout.Rows("));
+            Assert.That(source, Does.Not.Contain("new ParamKnob(ctx, P.Amount"), "Amount and Mix come from the section, first and at one size");
+            Assert.That(source, Does.Not.Contain("new ParamKnob(ctx, P.Mix"));
+        }
+
+        [Test]
+        public void ShiftsRootAppliesOnlyWhileFollowNotesIsOn()
+        {
+            int follow = 0;
+            int Raw(int p) => p == NeoBuzz.Shift.P.Follow ? follow : 0;
+            Assert.That(NeoBuzz.Shift.ParamRules.Applies(NeoBuzz.Shift.P.Root, Raw), Is.False, "Follow notes off");
+            follow = 1;
+            Assert.That(NeoBuzz.Shift.ParamRules.Applies(NeoBuzz.Shift.P.Root, Raw), Is.True, "Follow notes on");
+            Assert.That(NeoBuzz.Shift.ParamRules.When(NeoBuzz.Shift.P.Root), Is.EqualTo("Applies when Follow notes is On"));
+            foreach (var d in NeoBuzz.Shift.Params.Table.Where(d => d.Index != NeoBuzz.Shift.P.Root))
+                Assert.That(NeoBuzz.Shift.ParamRules.Applies(d.Index, _ => 0), Is.True, $"{d.Name} always applies");
+        }
     }
 }
