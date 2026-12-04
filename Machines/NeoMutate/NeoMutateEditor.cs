@@ -20,7 +20,7 @@ namespace NeoBuzz.Mutate
         static readonly bool[] IsBlack = { false, true, false, true, false, false, true, false, true, false, true, false };
 
         const double D = 40;
-        const double RingSize = 236, RollWidth = 560, RollHeight = 236;
+        const double RingSize = 236, RollWidth = 400, RollHeight = 236;
 
         protected override string Title => "Neo Mutate";
         protected override NeoColor Accent => AccentColor;
@@ -64,6 +64,7 @@ namespace NeoBuzz.Mutate
                 new ParamKnob(ctx, P.Velocity, diameter: D), new ParamKnob(ctx, P.Accent, diameter: D)));
             var output = S("Output", Layout.Row(new ParamKnob(ctx, P.Channel, diameter: D), new ParamKnob(ctx, P.Seed, diameter: D)));
 
+            rhythm.Stretch = output.Stretch = true;                       // the last row's two panels share its width
             return Layout.Rows(
                 Layout.Row(loopSection, rollSection),
                 Layout.Row(clock, loop, pitch),
