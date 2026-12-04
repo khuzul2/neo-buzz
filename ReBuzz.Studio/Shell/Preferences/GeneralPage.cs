@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using BuzzGUI.Interfaces;
 using ReBuzz.Agent.App;
 using ReBuzz.Studio.Platform;
 using ReBuzz.Studio.Shell.Design;
@@ -25,6 +26,7 @@ namespace ReBuzz.Studio.Shell.Preferences
         {
             Heading("General");
             AddSection("general", WindowsOnlyGeneral);
+            AddEditorChoice();
             // Fork (ux-overhaul.md P6c): the portable package has no installer, so the default program for songs is set here (Windows only).
             associations = Associations();
             if (associations != null)
@@ -36,6 +38,55 @@ namespace ReBuzz.Studio.Shell.Preferences
                 Row("Default program", assocButton, null, assocState);
                 RefreshAssociation();
             }
+        }
+
+        /// <summary>
+        /// The installed machines the double-click choice is offered for (UX43, D8): the ones that have a manifest to make an editor from. Tests
+        /// put their own list; the default is the running engine's.
+        /// </summary>
+        internal static Func<IEnumerable<IMachineDLL>> EditorGear = () =>
+            StudioHost.Current?.Core?.MachineDLLs.Values ?? Enumerable.Empty<IMachineDLL>();
+
+        readonly ComboBox editorMachine = Choices(260);
+        readonly CheckBox editorOnDoubleClick = new CheckBox { Content = "Double-click opens the editor" };
+        List<IMachineDLL> editorChoices = new List<IMachineDLL>();
+        internal ComboBox EditorMachine => editorMachine;
+        internal CheckBox EditorOnDoubleClick => editorOnDoubleClick;
+
+        /// <summary>
+        /// "Double-click Opens Editor" used to sit in each machine's menu. It is the same per-machine setting, with the same default (on for a
+        /// curated manifest on a machine with no window of its own), kept in the same place; here a machine is picked, then the choice made.
+        /// </summary>
+        void AddEditorChoice()
+        {
+            editorChoices = EditorGear().Where(ReBuzz.Agent.ManifestEditorSettings.Available)
+                .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            if (editorChoices.Count == 0) return;
+            Heading("Machine Windows");
+            Note("A double click on a machine opens its own window. For a machine that has a manifest editor, choose whether the double click " +
+                 "opens that editor or the plain list of parameters (Parameters… in its menu always opens the list).");
+            editorMachine.ItemsSource = editorChoices.Select(d => d.Name).ToList();
+            Avalonia.Automation.AutomationProperties.SetName(editorMachine, "Machine");
+            Row("Machine", editorMachine);
+            Row("", editorOnDoubleClick);
+            Filling = true;
+            editorMachine.SelectedIndex = 0;
+            Filling = false;
+            ShowEditorChoice();
+            editorMachine.SelectionChanged += (_, _) => ShowEditorChoice();
+            editorOnDoubleClick.IsCheckedChanged += (_, _) =>
+            {
+                if (Filling || editorMachine.SelectedIndex < 0) return;
+                ReBuzz.Agent.ManifestEditorSettings.Set(editorChoices[editorMachine.SelectedIndex], editorOnDoubleClick.IsChecked == true);
+            };
+        }
+
+        void ShowEditorChoice()
+        {
+            if (editorMachine.SelectedIndex < 0) return;
+            Filling = true;
+            editorOnDoubleClick.IsChecked = ReBuzz.Agent.ManifestEditorSettings.OpensEditor(editorChoices[editorMachine.SelectedIndex]);
+            Filling = false;
         }
 
         /// <summary>Where the registry comes from: the real one on Windows (null elsewhere); tests put a store in memory.</summary>

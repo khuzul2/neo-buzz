@@ -149,6 +149,27 @@ namespace ReBuzz.Studio.Tests
             Settle();
         }
 
+        /// <summary>
+        /// Adds a machine as choosing it in the machine browser does (the browser's own command, at a song position; UX43): the machine is
+        /// selected. With a screenshot name, the browser is shot open on the search for it first.
+        /// </summary>
+        internal static BuzzGUI.Interfaces.IMachine AddFromBrowser(MainWindow window, MachineView view, double x, double y, string name, string screenshot = null)
+        {
+            var entry = view.Model.Find(name);
+            Assert.That(entry, Is.Not.Null, "the browser lists " + name);
+            if (screenshot != null)
+            {
+                view.Popup.Open(new Point(x, y), name);
+                Settle();
+                Studio.Screenshot(window, screenshot);
+                view.Popup.Hide();
+            }
+            var made = view.Model.Add(entry!, (float)x, (float)y);
+            if (made != null) view.Canvas.Select(new[] { made });
+            Settle();
+            return made!;
+        }
+
         /// <summary>A right click on the canvas, then a path through the menu it opened, clicked with the mouse.</summary>
         internal static void Menu(MainWindow window, MachineView view, Point at, string screenshot, params string[] path)
         {
@@ -204,8 +225,7 @@ namespace ReBuzz.Studio.Tests
                 Near(view.Canvas.BoxOf(master).Center, view.Canvas.Map.PointAt(master.Position.Item1, master.Position.Item2), "Master's box is at its position");
 
                 // Add Neo Poly from the gear menu: as in WPF, a generator in a song with no effects is wired to Master.
-                var polyAt = view.PointOf(-0.5, -0.4, window);
-                Menu(window, view, polyAt, "machines-2-gear-menu", "New", "Generators", "Neo Poly");
+                AddFromBrowser(window, view, -0.5, -0.4, "Neo Poly", "machines-2-gear-menu");
                 var poly = MachineOf("Neo Poly");
                 Assert.That(poly, Is.Not.Null, "Neo Poly was added: " + Graph());
                 Assert.That(poly!.Position.Item1, Is.EqualTo(-0.5).Within(0.01));
@@ -214,7 +234,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(view.Canvas.Selection, Is.EquivalentTo(new[] { poly }), "the new machine is selected");
 
                 // Add Neo Verb.
-                Menu(window, view, view.PointOf(0.3, -0.4, window), null, "New", "Effects", "Neo Verb");
+                AddFromBrowser(window, view, 0.3, -0.4, "Neo Verb");
                 var verb = MachineOf("Neo Verb");
                 Assert.That(verb, Is.Not.Null, "Neo Verb was added");
                 Assert.That(Graph(), Is.EqualTo("Master; Poly; Verb; Poly→Master"));
@@ -249,10 +269,10 @@ namespace ReBuzz.Studio.Tests
                 var arrow = view.ArrowOf(out1, window);
                 Drag(window, arrow, arrow + new Vector(0, 20));
                 Assert.That(view.Amp.IsVisible, Is.True, "the amp control stays while the pointer is on it");
-                Assert.That(view.Amp.AmpTextValue, Is.EqualTo("-12.2dB"));
+                Assert.That(view.Amp.VolumeText, Is.EqualTo("−12.2 dB"));
                 var pan = AmpPart(view, window, "pan");
                 Drag(window, pan, pan + new Vector(0, -30));
-                Assert.That(view.Amp.PanTextValue, Is.EqualTo("44R"));
+                Assert.That(view.Amp.PanText, Is.EqualTo("R 44%"));
                 Studio.Screenshot(window, "machines-6-amp-control");
                 window.MouseMove(arrow + new Vector(300, 200));     // leaving it makes the change one undo step
                 Settle();
@@ -271,7 +291,7 @@ namespace ReBuzz.Studio.Tests
 
                 // Rename Verb from its menu (IMachineUiHost.AskName → the studio's dialog).
                 Dialogs.TextResponder = (title, current) => current == "Verb" ? "Hall" : null;
-                Menu(window, view, view.PointOf(verb, window), null, "Rename...");
+                Menu(window, view, view.PointOf(verb, window), null, "Rename…");
                 Assert.That(Graph(), Is.EqualTo("Hall; Master; Poly; Hall→Master; Poly→Hall"));
 
                 // Delete Verb with the Delete key: as in WPF, its source is wired on to its destination.
@@ -631,7 +651,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(gui?.IsVisible, Is.True, "a double click opens the machine's GUI");
                 Assert.That(Core.MIDIFocusMachine, Is.EqualTo(poly), "a click gives a generator MIDI focus");
 
-                Menu(window, view, view.PointOf(verb, window), null, "Parameters...");
+                Menu(window, view, view.PointOf(verb, window), null, "Parameters…");
                 Assert.That(StudioMachineUiHost.ParameterWindowOf(verb)?.IsVisible, Is.True, "Parameters... opens the parameter window");
 
                 // Bypass, from the effect's menu.

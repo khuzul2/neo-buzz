@@ -140,9 +140,9 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(() => { MachineClipboard.Clear(); Restore(window, null); });
             var menus = view.Menus;
             var voice = menus.ForMachine(M("Voice"), new[] { M("Voice") });
-            Assert.That(Headers(voice).Split('|'), Is.SupersetOf(new[] { "Attributes", "Cut", "Copy", "Paste", "Search Online", "Group" }));
+            Assert.That(Headers(voice).Split('|'), Is.SupersetOf(new[] { "Cut", "Copy", "Paste", "Search Online", "Group" }));
             Assert.That(Item(voice, "Paste").IsEnabled, Is.False, "nothing to paste yet");
-            Assert.That(Item(voice, "Attributes").IsEnabled, Is.False, "a machine without attributes: nothing to open");
+            Assert.That(Headers(voice).Split('|'), Does.Not.Contain("Attributes"), "a machine without attributes has no empty item");
             Item(voice, "Copy").Command.Execute(null);
             Assert.That(MachineClipboard.Count, Is.EqualTo(1));
             var again = menus.ForMachine(M("Echo"), new[] { M("Echo") });
@@ -199,8 +199,8 @@ namespace ReBuzz.Studio.Tests
             Assert.That(values[1].FontWeight, Is.EqualTo(Avalonia.Media.FontWeight.Bold), "the default");
             values[3].Command.Execute(null);
             Assert.That(small.Value, Is.EqualTo(3));
-            Assert.That(items[1].Items.OfType<MenuItem>().Last().Header, Is.EqualTo("Other..."));
-            Assert.That(items[0].Items.OfType<MenuItem>().Any(i => i.Header?.ToString() == "Other..."), Is.False, "a small range has every value");
+            Assert.That(items[1].Items.OfType<MenuItem>().Last().Header, Is.EqualTo("Other…"));
+            Assert.That(items[0].Items.OfType<MenuItem>().Any(i => i.Header?.ToString() == "Other…"), Is.False, "a small range has every value");
         }
 
         [AvaloniaTest]
@@ -414,20 +414,20 @@ namespace ReBuzz.Studio.Tests
             Dialogs.TextResponder = (title, current) => "Strings";
             var menus = view.Menus;
             var groupMenu = menus.ForGroup(group);
-            Assert.That(Headers(groupMenu), Is.EqualTo("Rename...|Fold||Delete Group".Replace("||", "|")));
-            Item(groupMenu, "Rename...").Command.Execute(null);
+            Assert.That(Headers(groupMenu), Is.EqualTo("Rename…|Fold|Ungroup"));
+            Item(groupMenu, "Rename…").Command.Execute(null);
             Assert.That(group.Name, Is.EqualTo("Strings"));
             Item(groupMenu, "Fold").Command.Execute(null);
             Assert.That(group.IsGrouped);
             Assert.That(Headers(menus.ForGroup(group)), Does.Contain("Unfold"));
             var voice = menus.ForMachine(M("Voice"), new[] { M("Voice") });
             var sub = Item(voice, "Group");
-            Assert.That(Headers(sub).Split('|'), Is.SupersetOf(new[] { "Rename Group...", "Unfold Group" }));
+            Assert.That(Headers(sub).Split('|'), Is.SupersetOf(new[] { "Rename Group…", "Unfold Group" }));
             var canvasMenu = menus.ForCanvas(new Point(10, 10));
-            Assert.That(Headers(canvasMenu).Split('|'), Is.SupersetOf(new[] { "Rename Group", "Fold Group", "Delete Group" }));
+            Assert.That(Headers(canvasMenu).Split('|'), Is.SupersetOf(new[] { "Rename Group", "Fold Group", "Ungroup" }));
             // Deleting a folded group opens it first: its machines are not left stacked.
             var at = M("Voice").Position;
-            Item(canvasMenu, "Delete Group").Items.OfType<MenuItem>().First().Command.Execute(null);
+            Item(canvasMenu, "Ungroup").Items.OfType<MenuItem>().First().Command.Execute(null);
             Assert.That(Core.SongCore.MachineToGroupDict.ContainsKey(M("Voice")), Is.False);
             Assert.That(M("Voice").Position, Is.Not.EqualTo(at), "back to its own place");
         }

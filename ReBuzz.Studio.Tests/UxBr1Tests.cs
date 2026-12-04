@@ -410,8 +410,8 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 Click(window, view.PointOf(trim, window), MouseButton.Right);
                 var menu = view.Canvas.OpenMenu;
-                var item = menu!.Items.OfType<MenuItem>().FirstOrDefault(x => x.Header as string == "Hot-swap");
-                Assert.That(item, Is.Not.Null, "the machine's menu has Hot-swap: " + string.Join(", ", menu.Items.OfType<MenuItem>().Select(x => x.Header)));
+                var item = menu!.Items.OfType<MenuItem>().FirstOrDefault(x => x.Header as string == "Replace…");
+                Assert.That(item, Is.Not.Null, "the machine's menu has Replace…: " + string.Join(", ", menu.Items.OfType<MenuItem>().Select(x => x.Header)));
                 ClickItem(item!);
                 Settle();
                 var panel = window.Browser;
