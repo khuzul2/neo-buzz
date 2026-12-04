@@ -135,15 +135,15 @@ namespace ReBuzz.Studio.Views.Device
             explainSound = new TextBlock { FontSize = StudioTokens.FontBody, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
             explain = new Border
             {
-                // One line until a parameter is chosen, then its fixed height (the strip is under the list: choosing grows it upward only
-                // over the list's bottom rows, never moving the rows above, so a double click still finds them still).
-                Height = ExplainLineHeight,
+                // UX47 (A-056): the strip has its full height from the start and keeps it, so choosing a parameter never changes the room the
+                // cards or the rows have (cards that split to the room never reflow, a double click finds the rows still, and a shot is the same twice).
+                Height = ExplainHeight,
                 ClipToBounds = true,
                 IsVisible = layout.All.Any(p => p.HasExplain || p.Description.Length > 0),
                 Background = StudioTokens.SurfaceControlBrush,
                 BorderBrush = StudioTokens.SurfaceBorderBrush,
                 BorderThickness = new Thickness(0, 1, 0, 0),
-                Padding = new Thickness(Pad, 6, Pad, 8),
+                Padding = new Thickness(Pad, 6, Pad, 6),
                 Child = new StackPanel
                 {
                     Children =
@@ -330,7 +330,7 @@ namespace ReBuzz.Studio.Views.Device
         }
 
         const double Pad = 12;
-        const double ExplainHeight = 72, ExplainLineHeight = 28;
+        const double ExplainHeight = 72;
         public const string ExplainPrompt = "Click a parameter to see what it does.";
         public const string NothingLoadedText = "Load a plug-in";
 
@@ -470,8 +470,7 @@ namespace ReBuzz.Studio.Views.Device
         {
             explained = p;
             ExplainFocused = p != null;
-            if (p == null) SetExpanded(false);
-            else if (!expanded) ExpandSoon();
+            expanded = p != null;
             ShowDetail();
             if (p == null)
             {
@@ -492,55 +491,17 @@ namespace ReBuzz.Studio.Views.Device
         }
 
         bool expanded;
-        DispatcherTimer expandTimer;
 
-        /// <summary>The How and Sound lines show once the strip is open (before, they would peek under the one line); the prompt is the line.</summary>
+        /// <summary>The prompt shows as the one line; a chosen parameter's name, value, How and Sound fill the strip (its height never changes).</summary>
         void ShowDetail()
         {
             explainTitle.IsVisible = ExplainFocused;
             explainValue.IsVisible = ExplainFocused;
-            explainHow.Opacity = explainSound.Opacity = !ExplainFocused || expanded ? 1 : 0;
+            explainHow.Margin = ExplainFocused ? new Thickness(0, 4, 0, 0) : new Thickness(0);
         }
 
-        void SetExpanded(bool on)
-        {
-            expandTimer?.Stop();
-            expanded = on;
-            explain.Height = on ? ExplainHeight : ExplainLineHeight;
-            explain.Padding = on ? new Thickness(Pad, 6, Pad, 8) : new Thickness(Pad, 5, Pad, 0);
-            explainHow.Margin = on ? new Thickness(0, 4, 0, 0) : new Thickness(0);
-            ShowDetail();
-        }
-
-        /// <summary>
-        /// The strip opens to its full height only once the click that chose the parameter can't be the first of a double click (which would
-        /// type the value): growing at once moved the rows at the bottom of the list from under the pointer.
-        /// </summary>
-        void ExpandSoon()
-        {
-            expandTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
-            expandTimer.Stop();
-            expandTimer.Tick -= ExpandNow;
-            expandTimer.Tick += ExpandNow;
-            expandTimer.Start();
-        }
-
-        void ExpandNow(object sender, EventArgs e)
-        {
-            expandTimer.Stop();
-            if (Interacting)
-            {
-                expandTimer.Start();
-                return;
-            }
-            var p = explained;
-            if (p == null) return;
-            SetExpanded(true);
-            if (mode == DeviceMode.List && list.Focused != null) Dispatcher.UIThread.Post(() => list.Reveal(p), DispatcherPriority.Loaded);
-        }
-
-        /// <summary>Opens the strip now instead of after the pause (tests).</summary>
-        internal void ExplainExpandedNow() => ExpandNow(null, EventArgs.Empty);
+        /// <summary>Kept for tests: the strip no longer waits to open.</summary>
+        internal void ExplainExpandedNow() { }
 
         /// <summary>The strip is open to its full height (a parameter is chosen and the pause has passed).</summary>
         public bool ExplainExpanded => expanded;
@@ -561,7 +522,6 @@ namespace ReBuzz.Studio.Views.Device
         {
             base.OnDetachedFromVisualTree(e);
             poll.Stop();
-            expandTimer?.Stop();
             poll.Tick -= Tick;
             machine.PropertyChanged -= MachineChanged;
             top?.RemoveHandler(KeyDownEvent, FindKey);
