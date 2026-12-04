@@ -86,21 +86,33 @@ namespace NeoBuzz.AutoWarpEval
             var order = cands.OrderBy(c => c.Set, StringComparer.Ordinal).ThenBy(c => c.Name, StringComparer.Ordinal).OrderBy(_ => rng.Next()).ToList();
             int cap = (want + 3) / 4;
             var pick = new List<Cand>();
+            var done = new Dictionary<Cand, (float[] cT, float[] cH, int kt, int kh)>();
+            var clicky = new List<string>();
+            // Rendering is part of the choice: a clip whose hybrid render has clicks that today's has not is set aside (the pack's rule: no clicks beyond what both share).
+            bool Clean(Cand c)
+            {
+                if (done.ContainsKey(c)) return true;
+                if (clicky.Contains(c.Name)) return false;
+                var (yT, cT) = Pack5.Render(c.W, c.Rate, Markers(c.W, c.Rate, c.Today, c.Song), c.Song, warp);
+                var (yH, cH) = Pack5.Render(c.W, c.Rate, Markers(c.W, c.Rate, c.Hyb, c.Song), c.Song, warp);
+                int kt = Pack5.Clicks(yT, c.Rate), kh = Pack5.Clicks(yH, c.Rate);
+                if (kh > kt) { clicky.Add(c.Name); log.Add($"set aside, clicks (today {kt}, hybrid {kh}): {c.Name} ({c.Set})"); return false; }
+                done[c] = (cT, cH, kt, kh);
+                return true;
+            }
             int minLevel = 3;                                                                  // AW4d: at least this many where the level switched (fewer if the clean sources have fewer)
-            foreach (var c in order) if (pick.Count < minLevel && c.Hyb.OctaveKind != 0 && pick.Count(p => p.Set == c.Set) < cap) pick.Add(c);
-            foreach (var c in order) if (pick.Count < want && !pick.Contains(c) && pick.Count(p => p.Set == c.Set) < cap) pick.Add(c);
-            foreach (var c in order) if (pick.Count < want && !pick.Contains(c)) pick.Add(c);          // fewer sets than that: the cap gives way
-            log.Add($"taken: {pick.Count} of {want} wanted (seed {seed}, at most {cap} from one set), {pick.Count(c => c.Hyb.OctaveKind != 0)} where the level switched");
+            foreach (var c in order) if (pick.Count(p => p.Hyb.OctaveKind != 0) < minLevel && c.Hyb.OctaveKind != 0 && pick.Count < want && pick.Count(p => p.Set == c.Set) < cap && Clean(c)) pick.Add(c);
+            foreach (var c in order) if (pick.Count < want && !pick.Contains(c) && pick.Count(p => p.Set == c.Set) < cap && Clean(c)) pick.Add(c);
+            foreach (var c in order) if (pick.Count < want && !pick.Contains(c) && Clean(c)) pick.Add(c);          // fewer sets than that: the cap gives way
+            log.Add($"taken: {pick.Count} of {want} wanted (seed {seed}, at most {cap} from one set), {pick.Count(c => c.Hyb.OctaveKind != 0)} where the level switched, {clicky.Count} set aside for clicks");
             var rows = new List<string> { "n\tname\tset\tsource\tlicence\tsong_bpm\ttoday_phase\thyb_phase\tstrength\ttoday_right\thyb_right\tclicks_today\tclicks_hyb\tbpm\tmarkers_today\tmarkers_hyb\toct_kind\ttoday_level_right\thyb_level_right" };
             int n = 0;
             foreach (var c in pick)
             {
                 n++;
-                var (yT, cT) = Pack5.Render(c.W, c.Rate, Markers(c.W, c.Rate, c.Today, c.Song), c.Song, warp);
-                var (yH, cH) = Pack5.Render(c.W, c.Rate, Markers(c.W, c.Rate, c.Hyb, c.Song), c.Song, warp);
+                var (cT, cH, kt, kh) = done[c];
                 Pack.WriteWav(Path.Combine(outDir, $"{n:00}-{c.Name}--today.wav"), cT, c.Rate);
                 Pack.WriteWav(Path.Combine(outDir, $"{n:00}-{c.Name}--hyb.wav"), cH, c.Rate);
-                int kt = Pack5.Clicks(yT, c.Rate), kh = Pack5.Clicks(yH, c.Rate);
                 rows.Add(string.Join("\t", n, c.Name, c.Set, c.Source, c.Licence, c.Song.ToString(CultureInfo.InvariantCulture), c.Today.Phase, c.Hyb.Phase, c.Hyb.VoteStrength.ToString("0.000", CultureInfo.InvariantCulture),
                     c.TodayRight ? "yes" : "no", c.HybRight ? "yes" : "no", kt, kh, c.Today.Bpm.ToString("0.0", CultureInfo.InvariantCulture), c.Today.Markers.Count, c.Hyb.Markers.Count, c.Hyb.OctaveKind, c.TodayLevel ? "yes" : "no", c.HybLevel ? "yes" : "no"));
                 log.Add($"{n:00}-{c.Name} ({c.Set}): render {c.Song} BPM, today's bar 1 on beat {c.Today.Phase} ({(c.TodayRight ? "right" : "wrong")}), the hybrid's on beat {c.Hyb.Phase} ({(c.HybRight ? "right" : "wrong")}), vote strength {c.Hyb.VoteStrength:0.000}; clicks today {kt} hybrid {kh}");
