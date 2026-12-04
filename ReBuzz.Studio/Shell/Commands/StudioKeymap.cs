@@ -65,7 +65,8 @@ namespace ReBuzz.Studio.Shell.Commands
 
     internal static class StudioKeymap
     {
-        public const string SingleKeyViews = "Machines and Session (the Sequence and the Clip editor type letters, and Song Notes types text: use the F-key or the button there)";
+        /// <summary>Where the single transport keys act: the Arrangement, the Clip editor and Song Notes type letters, so the F-key or the button is the way there.</summary>
+        public const string SingleKeyViews = "Machines and Session";
 
         static CommandInfo C(string id, string menu, string title, string keys = null, string mac = null, bool native = true, string where = null, string help = null) =>
             new CommandInfo { Id = id, Menu = menu, Title = title, Keys = keys, MacKeys = mac, Native = native, Where = where, Help = help };
@@ -78,7 +79,7 @@ namespace ReBuzz.Studio.Shell.Commands
             C("file.close", "File", "_Close Window", "Cmd+W", help: "Closes the window in front; on the main window, closes the song (it asks to save first)"),
             C("file.save", "File", "_Save", "Cmd+S"),
             C("file.saveas", "File", "Save _As…", "Shift+Cmd+S"),
-            C("file.export", "File", "_Export Audio…", "Shift+Cmd+R", help: "Renders the song, or its loop, to a WAV file (16, 24 or 32 bit float, dither, sample rate, stems), on the same path as the agent's export_audio"),
+            C("file.export", "File", "_Export Audio…", "Shift+Cmd+R", help: "Renders the song, or its loop, to a WAV file (16, 24 or 32 bit float, dither, sample rate, stems)"),
             C("file.revert", "File", "Re_vert to Saved", help: "Opens the saved song again, after asking: the changes since are lost"),
             C("file.exit", "File", "E_xit", "Cmd+Q"),
 
@@ -98,6 +99,7 @@ namespace ReBuzz.Studio.Shell.Commands
             C("edit.preferences", "Edit", "Pr_eferences…", "Cmd+Comma"),
 
             C("transport.playstop", "Transport", "Play or St_op", "Space", native: false, help: "In every view, not while typing in a box"),
+            // UX44 (A-071): F5 and F8 are Buzz's own keys and stay (the buttons' tooltips and the shortcuts window name them), but the Transport menu has the one Play or Stop item.
             C("transport.play", "Transport", "_Play", "F5"),
             C("transport.stop", "Transport", "_Stop", "F8", help: "Stop again to silence everything"),
             C("transport.record", "Transport", "_Record", "R|F7", native: false, where: SingleKeyViews),
@@ -109,15 +111,16 @@ namespace ReBuzz.Studio.Shell.Commands
             C("view.sequence", "View", "_Arrangement", "Cmd+1|F4", help: "The arrangement"),
             C("view.session", "View", "S_ession", "Cmd+2|Ctrl+Tab", help: "Ctrl+Tab again: back to the arrangement"),
             C("view.machines", "View", "_Machines", "Cmd+3|F3"),
-            C("view.pattern", "View", "_Tracker", "Cmd+4", help: "The detail panel's Tracker, docked under the view"),
+            C("view.pattern", "View", "_Tracker", "Cmd+4|Ctrl+Alt+1", "Cmd+4|Alt+Cmd+1", help: "The detail panel's Tracker, docked under the view"),
             C("view.maximise", "View", "_Maximise Tracker", "Shift+Cmd+F|F2", help: "The detail panel's page (the Tracker, or the Mixer: Compact becomes Full) over the whole window, and back (F2 renames a clip in the Session View)"),
             C("view.notes", "View", "Song _Notes", "Cmd+5|F10", help: "The inspector's Song tab"),
             C("view.inspector", "View", "_Inspector", "Ctrl+Alt+I", "Alt+Cmd+I", help: "Shows or hides the panel on the right: the selected machine or clip, and the song"),
             C("view.browser", "View", "_Browser", "Ctrl+Alt+B", "Alt+Cmd+B", help: "Shows or hides the panel on the left: the machines to add, and the clips of the selection"),
-            C("view.detail", "View", "_Detail", "Ctrl+Alt+D", "Alt+Cmd+D", help: "Shows or hides the panel under the view: the Tracker and the piano roll"),
-            C("view.pianoroll", "View", "_Piano Roll", "Ctrl+Alt+4", "Alt+Cmd+4", help: "The detail panel's piano roll: the Tracker's notes as a grid, edited in the same clip"),
-            C("view.device", "View", "D_evice", "Ctrl+Alt+5", "Alt+Cmd+5", help: "The detail panel's Device page: the selected machine's parameters, grouped and searchable, its editor, and the piano keyboard under it"),
-            C("view.detailmixer", "View", "Mi_xer", "Ctrl+Alt+6", "Alt+Cmd+6", help: "The detail panel's Mixer page: every track, group and return and the Master, Compact; the maximise key makes it Full"),
+            C("view.detail", "View", "Show _Detail Panel", "Ctrl+Alt+D", "Alt+Cmd+D", help: "Shows or hides the panel under the view: the Tracker and the piano roll"),
+            C("view.pianoroll", "View", "_Piano Roll", "Ctrl+Alt+2", "Alt+Cmd+2", help: "The detail panel's piano roll: the Tracker's notes as a grid, edited in the same clip"),
+            C("view.device", "View", "D_evice", "Ctrl+Alt+3", "Alt+Cmd+3", help: "The detail panel's Device page: the selected machine's parameters, grouped and searchable, its editor, and the piano keyboard under it"),
+            C("view.detailaudio", "View", "_Audio", "Ctrl+Alt+4", "Alt+Cmd+4", help: "The detail panel's Audio page: the selected audio clip, its waveform and warp markers"),
+            C("view.detailmixer", "View", "Mi_xer", "Ctrl+Alt+5", "Alt+Cmd+5", help: "The detail panel's Mixer page: every track, group and return and the Master, Compact; the maximise key makes it Full"),
             C("device.find", "View", "_Find Parameter", "Cmd+F", help: "Searches the parameters of the Device page"),
             C("view.addmachine", "View", "Add _Machine…", "Shift+Cmd+N", help: "Opens the machine browser on the Machine View, to search and add a machine (a double click on empty canvas does too)"),
             C("view.cpu", "View", "C_PU Monitor", help: "Every machine's share of the audio engine's time, and the engine's total"),
@@ -127,7 +130,8 @@ namespace ReBuzz.Studio.Shell.Commands
             C("view.pianokeyboard", "View", "Piano _Keyboard", help: "An on-screen keyboard that plays the machine with the MIDI focus (the Keys button in the MIDI bar does the same)"),
             C("view.samples", "View", "Samp_les", help: "The song's wavetable: the slots (hex, as Buzz shows them), their names, loops and waveforms; load, replace, clear, play"),
             C("view.modulation", "View", "Mod_ulation Matrix", help: "Every modulation in the song as a table, with + Add; the keyboard's way to drag-to-modulate"),
-            C("view.mixer", "View", "Session Mi_xer", "Ctrl+Alt+M", "Alt+Cmd+M", help: "Shows or hides the mixer under the Session View's grid"),
+            // UX44 (A-070): not a View menu item (the menu has the one Mixer); its key stays, listed under Session.
+            C("view.mixer", "Session", "Session Mi_xer", "Ctrl+Alt+M", "Alt+Cmd+M", help: "Shows or hides the mixer under the Session View's grid"),
 
             C("edit.songproperties", "Edit", "Song P_roperties…", help: "Tempo, ticks per beat and playback speed of the song"),
 
@@ -136,7 +140,10 @@ namespace ReBuzz.Studio.Shell.Commands
             C("window.front", "Window", "_Bring All to Front"),
             C("window.agent", "Window", "_Agent Connection…", help: "Preferences ▸ Agent: lets an AI agent work in the studio"),
 
+            C("help.guide", "Help", Product.Name + " _Guide", help: "Opens the guide to the studio, the machines and the agent"),
             C("help.shortcuts", "Help", "_Keyboard Shortcuts…", "Cmd+Slash", help: "This list, searchable"),
+            C("help.report", "Help", "_Report a Problem…", help: "Opens a new problem report with this version and system filled in"),
+            C("help.logfolder", "Help", "Show _Log Folder", help: "Opens the folder with the log files, to attach to a report"),
             C("help.about", "Help", "_About " + Product.Name),
             C("app.about", "App", "About " + Product.Name),
             C("app.preferences", "App", "Preferences…", null, "Cmd+Comma"),
@@ -147,119 +154,132 @@ namespace ReBuzz.Studio.Shell.Commands
         /// <summary>A command's tooltip: "Record (R or F7)" and its help line.</summary>
         public static string Tip(string id, string extra = null) => Get(id).Tip(extra);
 
-        /// <summary>Each view's own keys, which the views handle themselves, as a Mac (or not; default: this platform) writes them.</summary>
+        /// <summary>
+        /// The five pages of the Detail panel in tab order, each with the key that shows it (UX44, A-070): ⌥⌘1 to ⌥⌘5 on a Mac,
+        /// Ctrl+Alt+1 to 5 elsewhere. The Tracker's ⌘4 is its place in the view list and stays.
+        /// </summary>
+        public static readonly string[] DetailPages = { "view.pattern", "view.pianoroll", "view.device", "view.detailaudio", "view.detailmixer" };
+
+        /// <summary>The key that shows Detail page <paramref name="page"/> (0 = Tracker … 4 = Mixer).</summary>
+        public static KeyGesture DetailKey(int page, bool? mac = null) => Get(DetailPages[page]).Gestures(mac).Last();
+
+        /// <summary>
+        /// Each view's own keys, which the views handle themselves, as a Mac (or not; default: this platform) writes them. One line each:
+        /// a short fragment starting with a capital, no full stop; the sections are the views' names (UX44, A-082).
+        /// </summary>
         public static IEnumerable<ViewKey> ViewKeys(bool? onMac = null)
         {
             bool mac = onMac ?? KeyText.IsMac;
             string K(string keys) => KeyText.Of(keys, mac);
-            yield return new ViewKey("Transport", K("Shift+Space"), "play the clip from the cursor, or stop it (Clip)");
+            string cmd = mac ? "⌘" : "Ctrl";
+            string alt = mac ? "⌥" : "Alt";
+            yield return new ViewKey("Transport", K("Shift+Space"), "Play the clip from the cursor, or stop it");
 
             const string M = "Machines";
-            yield return new ViewKey(M, "Shift+drag", "from one machine to another: connect them");
-            yield return new ViewKey(M, "Double-click", "a machine: its editor, or its parameters");
-            yield return new ViewKey(M, K("Cmd+D"), "duplicate the selected machines");
-            yield return new ViewKey(M, K(mac ? "Back|Delete" : "Delete|Back"), "delete the selected machines");
-            yield return new ViewKey(M, K("Cmd+A"), "select all");
-            yield return new ViewKey(M, K("Shift+Cmd+A|Esc"), "deselect all");
-            yield return new ViewKey(M, K(mac ? "M" : "M|Ctrl+M"), "mute the selected machines");
-            yield return new ViewKey(M, "S", "solo the selected generators");
-            yield return new ViewKey(M, "B", "bypass the selected effects");
-            yield return new ViewKey(M, K("Cmd+U"), "unmute every machine");
-            yield return new ViewKey(M, K("Cmd+R"), "rename the selected machine");
-            yield return new ViewKey(M, (mac ? "⌘" : "Ctrl") + " + wheel, or pinch", "zoom");
-            yield return new ViewKey(M, "Tracks button", "colour the machines by track (a generator and what only it feeds, up to the Master or a shared machine) and show a chip for each; your boxes stay where they are");
-            yield return new ViewKey(M, "A chip: point at it, or Tab to it", "light that track's path and dim the rest (a card shows its chain, mute, solo, arm and level)");
-            yield return new ViewKey(M, "Click a chip, or Enter on it", "select the track's generator in every view, and keep the track lit; click it again, or " + K("Esc") + ", to let go");
-            yield return new ViewKey(M, "← → Home End", "from chip to chip, in the bar of the Tracks button; the +N chip at the end opens the rest in a list you can filter");
+            yield return new ViewKey(M, "Shift+drag", "Connect one machine to another");
+            yield return new ViewKey(M, "Double-click", "Open a machine's editor or parameters");
+            yield return new ViewKey(M, K("Cmd+D"), "Duplicate the selected machines");
+            yield return new ViewKey(M, K(mac ? "Back|Delete" : "Delete|Back"), "Delete the selected machines");
+            yield return new ViewKey(M, K("Cmd+A"), "Select all");
+            yield return new ViewKey(M, K("Shift+Cmd+A|Esc"), "Deselect all");
+            yield return new ViewKey(M, K(mac ? "M" : "M|Ctrl+M"), "Mute the selected machines");
+            yield return new ViewKey(M, "S", "Solo the selected generators");
+            yield return new ViewKey(M, "B", "Bypass the selected effects");
+            yield return new ViewKey(M, K("Cmd+U"), "Unmute every machine");
+            yield return new ViewKey(M, K("Cmd+R"), "Rename the selected machine");
+            yield return new ViewKey(M, cmd + " + wheel, or pinch", "Zoom");
+            yield return new ViewKey(M, "Tracks button", "Color the machines by track");
+            yield return new ViewKey(M, "Point at a chip", "Light that track's path");
+            yield return new ViewKey(M, "Click a chip", "Select the track's generator");
+            yield return new ViewKey(M, "← → Home End", "Move from chip to chip");
 
-            const string X = "Mixer (everywhere)";
-            yield return new ViewKey(X, "One mixer, three sizes", "Detail > Mixer and the bottom of the Session View are Compact (name, fader, meter, pan, On, Solo, Arm); the maximised Detail panel is Full (colour, inserts with + Effect, sends, the fader in dB with a peak hold, Cue); an Arrangement track's header holds the same fader, meter, pan and sends sideways");
-            yield return new ViewKey(X, "Click the Master, or " + K("Ctrl+Alt+6|Alt+Cmd+6"), "show Detail > Mixer under the view, with the Master's strip in view");
-            yield return new ViewKey(X, "Double-click the Master", "the Full mixer over the window, the Master's strip in view; " + K("Shift+Cmd+F|F2") + " or the ⤢ button goes back");
-            yield return new ViewKey(X, "A group's ▾ line", "folds the group's tracks into its strip (▸ unfolds them)");
-            yield return new ViewKey(X, "Right-click a strip's name or colour", "choose the track's colour: it is used for the track everywhere (clips, chips, wires, headers) and wins over the one the song gave it");
-            yield return new ViewKey(X, "Drag, wheel, double-click", "a fader, pan or send: drag or wheel (Shift for fine), double-click to reset; each gesture is one undo step");
-            yield return new ViewKey(X, "Master peak", "the Master shows its peak in dB (click it to reset); there is no loudness meter on the Master");
+            const string X = "Mixer";
+            yield return new ViewKey(X, K(Get("view.detailmixer").KeysFor(mac)), "Show the Detail mixer");
+            yield return new ViewKey(X, "Double-click the Master", "Open the Full mixer over the window");
+            yield return new ViewKey(X, "A group's ▾ line", "Fold the group's tracks into its strip");
+            yield return new ViewKey(X, "Right-click a strip's name", "Choose the track's color");
+            yield return new ViewKey(X, "Drag or wheel", "Move a fader, pan or send (Shift: fine)");
+            yield return new ViewKey(X, "Double-click", "Reset a fader, pan or send");
+            yield return new ViewKey(X, "Click the Master peak", "Reset the peak hold");
 
-            const string A = "Sequence (the arrangement)";
-            yield return new ViewKey(A, "Arrows, Page Up/Down, Home, End", "move the cursor (Shift: select)");
-            yield return new ViewKey(A, "0–9, a–z", "place the clip with that key (the clip list shows the keys)");
-            yield return new ViewKey(A, ", (comma)  - (minus)  _  .", "break, mute, thru, clear the step");
-            yield return new ViewKey(A, K("Enter"), "edit the clip under the cursor (Clip)");
-            yield return new ViewKey(A, K("Insert") + " / " + K("Delete"), "insert / delete a bar on the track");
-            yield return new ViewKey(A, K("Back"), "clear the step before the cursor (with a selection: clear it)");
-            yield return new ViewKey(A, K("Cmd+D"), "duplicate the selection (or the block under the cursor) after itself");
-            yield return new ViewKey(A, K("Cmd+X") + " " + K("Cmd+C") + " " + K("Cmd+V"), "cut, copy, paste");
-            yield return new ViewKey(A, K("Cmd+I") + " / " + K(mac ? "Shift+Cmd+Back" : "Shift+Cmd+Delete"), "insert / delete a bar on every track");
-            yield return new ViewKey(A, K("Cmd+Up") + " / " + K("Cmd+Down"), "move the track up / down");
-            yield return new ViewKey(A, K("Cmd+Delete"), "delete the track");
-            yield return new ViewKey(A, K("Cmd+M") + " / " + K("Cmd+L"), "mute / solo the track's machine");
-            yield return new ViewKey(A, K("Cmd+B") + " / " + K("Cmd+E"), "loop start / song end at the cursor");
-            yield return new ViewKey(A, K("Cmd+T"), "time signature from the cursor");
-            yield return new ViewKey(A, K("Cmd+R"), "rename the track's machine");
-            yield return new ViewKey(A, K("Cmd+Enter"), "the menu");
-            yield return new ViewKey(A, "E", "show / hide the envelope curves on the clips (each track's header chooses the parameter; a double click on a curve opens the clip's lane in the Detail panel)");
-            yield return new ViewKey(A, K("Esc"), "deselect");
+            const string A = "Arrangement";
+            yield return new ViewKey(A, "Arrows, Page Up/Down, Home, End", "Move the cursor (Shift: select)");
+            yield return new ViewKey(A, "0–9, a–z", "Place the clip with that key");
+            yield return new ViewKey(A, ", - _ .", "Break, mute, thru, clear the step");
+            yield return new ViewKey(A, K("Enter"), "Edit the clip under the cursor");
+            yield return new ViewKey(A, K("Insert") + " / " + K("Delete"), "Insert or delete a bar on the track");
+            yield return new ViewKey(A, K("Back"), "Clear the step before the cursor");
+            yield return new ViewKey(A, K("Cmd+D"), "Duplicate the selection after itself");
+            yield return new ViewKey(A, K("Cmd+X") + " " + K("Cmd+C") + " " + K("Cmd+V"), "Cut, copy, paste");
+            yield return new ViewKey(A, K("Cmd+I") + " / " + K(mac ? "Shift+Cmd+Back" : "Shift+Cmd+Delete"), "Insert or delete a bar on every track");
+            yield return new ViewKey(A, K("Cmd+Up") + " / " + K("Cmd+Down"), "Move the track up or down");
+            yield return new ViewKey(A, K("Cmd+Delete"), "Delete the track");
+            yield return new ViewKey(A, K("Cmd+M") + " / " + K("Cmd+L"), "Mute or solo the track's machine");
+            yield return new ViewKey(A, K("Cmd+B") + " / " + K("Cmd+E"), "Set loop start or song end at the cursor");
+            yield return new ViewKey(A, K("Cmd+T"), "Set the time signature from the cursor");
+            yield return new ViewKey(A, K("Cmd+R"), "Rename the track's machine");
+            yield return new ViewKey(A, K("Cmd+Enter"), "Open the menu");
+            yield return new ViewKey(A, "E", "Show or hide the envelope curves");
+            yield return new ViewKey(A, K("Esc"), "Deselect");
 
             const string S = "Session";
-            yield return new ViewKey(S, "Arrows", "move the selection");
-            yield return new ViewKey(S, K("Enter"), "launch the selected slot (an empty one stops its track)");
-            yield return new ViewKey(S, "1–9", "launch scene 1–9");
-            yield return new ViewKey(S, K(mac ? "Back|Delete" : "Delete|Back"), "remove the clip from its slot (its clip stays)");
-            yield return new ViewKey(S, K(mac ? "Shift+Back|Shift+Delete" : "Shift+Delete|Shift+Back"), "delete the clip's clip (asks first)");
-            yield return new ViewKey(S, K("Cmd+D"), "duplicate the clip into the slot below");
-            yield return new ViewKey(S, K("Cmd+R") + " or F2", "rename the clip");
-            yield return new ViewKey(S, K("Shift+Cmd+M"), "create a clip in the selected slot");
-            yield return new ViewKey(S, K("Cmd+I"), "insert a scene below the selection");
-            yield return new ViewKey(S, K("Cmd+Z") + " / " + K(mac ? "Shift+Cmd+Z" : "Cmd+Y"), "undo / redo grid edits");
-            yield return new ViewKey(S, K("Alt+Cmd+Z"), "undo the last launch");
-            yield return new ViewKey(S, K(mac ? "Alt+Cmd+M" : "Ctrl+Alt+M"), "show / hide the mixer");
-            yield return new ViewKey(S, K("Esc"), "cancel MIDI learn");
-            yield return new ViewKey(S, (mac ? "⌘" : "Ctrl") + " + double-click", "a clip: its notes in the piano roll");
+            yield return new ViewKey(S, "Arrows", "Move the selection");
+            yield return new ViewKey(S, K("Enter"), "Launch the selected slot");
+            yield return new ViewKey(S, "1–9", "Launch scene 1–9");
+            yield return new ViewKey(S, K(mac ? "Back|Delete" : "Delete|Back"), "Remove the clip from its slot");
+            yield return new ViewKey(S, K(mac ? "Shift+Back|Shift+Delete" : "Shift+Delete|Shift+Back"), "Delete the clip itself (asks first)");
+            yield return new ViewKey(S, K("Cmd+D"), "Duplicate the clip into the slot below");
+            yield return new ViewKey(S, K("Cmd+R") + " or F2", "Rename the clip");
+            yield return new ViewKey(S, K("Shift+Cmd+M"), "Create a clip in the selected slot");
+            yield return new ViewKey(S, K("Cmd+I"), "Insert a scene below the selection");
+            yield return new ViewKey(S, K("Cmd+Z") + " / " + K(mac ? "Shift+Cmd+Z" : "Cmd+Y"), "Undo or redo grid edits");
+            yield return new ViewKey(S, K("Alt+Cmd+Z"), "Undo the last launch");
+            yield return new ViewKey(S, K("Esc"), "Cancel MIDI learn");
+            yield return new ViewKey(S, cmd + " + double-click", "Open a clip's notes in the Piano Roll");
 
-            const string R = "Piano roll";
-            yield return new ViewKey(R, "Double-click", "add a note, or delete one");
-            yield return new ViewKey(R, "Drag", "move notes (a note's end: its length; empty space: select). The Session View's roll: " + (mac ? "⌥" : "Alt+") + "drag changes velocity");
-            yield return new ViewKey(R, "Shift or " + (mac ? "⌥" : "Alt") + " while dragging", "off the grid (the docked piano roll takes either; the Session View's, Shift)");
-            yield return new ViewKey(R, K(mac ? "Back|Delete" : "Delete|Back"), "delete the selected notes");
-            yield return new ViewKey(R, K("Cmd+A"), "select all notes");
-            yield return new ViewKey(R, "Left / Right", "move the selected notes by a grid step (Shift: lengthen or shorten them)");
-            yield return new ViewKey(R, "Up / Down", "transpose the selected notes by a semitone (Shift: an octave; " + K("Cmd+Up") + " / " + K("Cmd+Down") + ": velocity)");
-            yield return new ViewKey(R, K("Cmd+D"), "duplicate the selected notes after themselves (docked piano roll)");
-            yield return new ViewKey(R, "Q", "quantize the selected notes");
+            const string R = "Piano Roll";
+            yield return new ViewKey(R, "Double-click", "Add a note, or delete one");
+            yield return new ViewKey(R, "Drag", "Move notes (a note's end: its length)");
+            yield return new ViewKey(R, "Shift or " + alt + " while dragging", "Move off the grid");
+            yield return new ViewKey(R, K(mac ? "Back|Delete" : "Delete|Back"), "Delete the selected notes");
+            yield return new ViewKey(R, K("Cmd+A"), "Select all notes");
+            yield return new ViewKey(R, "Left / Right", "Move the notes (Shift: change their length)");
+            yield return new ViewKey(R, "Up / Down", "Transpose the notes (Shift: an octave)");
+            yield return new ViewKey(R, K("Cmd+Up") + " / " + K("Cmd+Down"), "Change the notes' velocity");
+            yield return new ViewKey(R, K("Cmd+D"), "Duplicate the selected notes after themselves");
+            yield return new ViewKey(R, "Q", "Quantize the selected notes");
 
-            const string EN = "Clip envelopes (the Detail panel's lane)";
-            yield return new ViewKey(EN, "Click", "add a point (a ramp to the next point); a double click on a point deletes it");
-            yield return new ViewKey(EN, "Drag a point", "move it in time and value (Shift: off the grid); a selection moves together");
-            yield return new ViewKey(EN, "Drag on empty space", "select the points inside the box");
-            yield return new ViewKey(EN, "Shift or " + (mac ? "⌘" : "Ctrl") + " + click", "add a point to the selection, or take it out");
-            yield return new ViewKey(EN, K("Cmd+A") + " · Esc · Delete", "select all points · clear the selection · delete the selected points");
-            yield return new ViewKey(EN, "R", "the line after the selected points: ramp or step");
-            yield return new ViewKey(EN, K("Cmd+C") + " · " + K("Cmd+X") + " · " + K("Cmd+V"), "copy, cut, paste points (they land where you last pointed)");
-            yield return new ViewKey(EN, (mac ? "⌘" : "Ctrl") + " + wheel · Shift + wheel", "zoom · scroll (the same axis as the piano roll)");
-            yield return new ViewKey(EN, K("Cmd+Z"), "every gesture is one step of the song's history");
+            const string EN = "Envelopes";
+            yield return new ViewKey(EN, "Click", "Add a point (a double click deletes one)");
+            yield return new ViewKey(EN, "Drag a point", "Move it in time and value (Shift: off the grid)");
+            yield return new ViewKey(EN, "Drag on empty space", "Select the points inside the box");
+            yield return new ViewKey(EN, "Shift or " + cmd + " + click", "Add a point to the selection, or take it out");
+            yield return new ViewKey(EN, K("Cmd+A") + " · Esc · Delete", "Select all · clear the selection · delete");
+            yield return new ViewKey(EN, "R", "Ramp or step the line after the selected points");
+            yield return new ViewKey(EN, K("Cmd+C") + " · " + K("Cmd+X") + " · " + K("Cmd+V"), "Copy, cut, paste points");
+            yield return new ViewKey(EN, cmd + " + wheel · Shift + wheel", "Zoom · scroll");
+            yield return new ViewKey(EN, K("Cmd+Z"), "Undo a gesture (each is one step)");
 
-            const string AW = "Audio clip (warp markers)";
-            string alt = mac ? "⌥" : "Alt";
-            yield return new ViewKey(AW, "Hover a transient, then drag", "a ghost marker shows: dragging it makes the marker and warps in one step");
-            yield return new ViewKey(AW, "Click · Shift or " + (mac ? "⌘" : "Ctrl") + " + click", "select a marker · add it to the selection (or take it out)");
-            yield return new ViewKey(AW, "Drag on the waveform", "select a time range, and the markers in it (middle button, Shift+wheel or a sideways wheel: scroll)");
-            yield return new ViewKey(AW, K("Cmd+A") + " · Esc · Delete", "select all markers · clear the selection · delete the selected markers (the two ends stay)");
-            yield return new ViewKey(AW, "Drag a selected marker", "move the whole selection, the spacing kept (" + alt + ": off the grid and transients)");
-            yield return new ViewKey(AW, "Shift + drag a marker", "move it along the audio, keeping its beat (it snaps to a transient; " + alt + ": free)");
-            yield return new ViewKey(AW, "Double-click the waveform", "add a marker there (before or after Auto-warp); drag it to warp, snapping to the grid (" + alt + ": no snap)");
-            yield return new ViewKey(AW, "Drag on the waveform, then right-click", "Auto-warp selection: follow the beat or to grid on the selected range only (its ends are pinned)");
-            yield return new ViewKey(AW, K("Cmd+U"), "quantize the selected markers, or the range, to the grid by the strength");
-            yield return new ViewKey(AW, K("Cmd+B") + " · " + K("Shift+Cmd+B"), "set bar 1 where the pointer is · a marker on every bar");
-            yield return new ViewKey(AW, K("Cmd+T") + " · " + K("Cmd+L"), "markers at the transients · warp the range as a loop of 1, 2, 4, 8 or 16 bars");
-            yield return new ViewKey(AW, "Wheel · pinch · Shift+wheel", "zoom around the pointer · zoom · scroll (right-click: the same edits in a menu)");
+            const string AW = "Audio";
+            yield return new ViewKey(AW, "Hover a transient, then drag", "Make a marker and warp in one step");
+            yield return new ViewKey(AW, "Click · Shift or " + cmd + " + click", "Select a marker · add it or take it out");
+            yield return new ViewKey(AW, "Drag on the waveform", "Select a time range and its markers");
+            yield return new ViewKey(AW, K("Cmd+A") + " · Esc · Delete", "Select all · clear the selection · delete");
+            yield return new ViewKey(AW, "Drag a selected marker", "Move the selection (" + alt + ": off the grid)");
+            yield return new ViewKey(AW, "Shift + drag a marker", "Move it along the audio, keeping its beat");
+            yield return new ViewKey(AW, "Double-click the waveform", "Add a marker there");
+            yield return new ViewKey(AW, "Right-click a selected range", "Auto-warp the range only");
+            yield return new ViewKey(AW, K("Cmd+U"), "Quantize the selected markers");
+            yield return new ViewKey(AW, K("Cmd+B") + " · " + K("Shift+Cmd+B"), "Set bar 1 here · a marker on every bar");
+            yield return new ViewKey(AW, K("Cmd+T") + " · " + K("Cmd+L"), "Markers at the transients · warp as a loop");
+            yield return new ViewKey(AW, "Wheel · pinch", "Zoom around the pointer");
 
             const string N = "Song Notes";
-            yield return new ViewKey(N, K("Cmd+B") + " " + K("Cmd+I") + " " + K("Cmd+K"), "bold, italic, link");
+            yield return new ViewKey(N, K("Cmd+B") + " " + K("Cmd+I") + " " + K("Cmd+K"), "Bold, italic, link");
 
-            const string W = "Machine windows";
-            yield return new ViewKey(W, K("Cmd+K"), "show / hide the keyboard under a machine's window (for that machine type)");
-            yield return new ViewKey(W, K("Left") + " / " + K("Right"), "the keyboard an octave down / up (with its keys focused)");
+            const string W = "Machine Windows";
+            yield return new ViewKey(W, K("Cmd+K"), "Show or hide the keyboard under the window");
+            yield return new ViewKey(W, K("Left") + " / " + K("Right"), "Move the keyboard an octave down or up");
         }
 
         /// <summary>The Clip editor's own keys (its help panel's, from the editor's view), or a pointer to them.</summary>

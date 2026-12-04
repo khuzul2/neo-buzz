@@ -207,8 +207,8 @@ namespace ReBuzz.Studio.Tests
 
                 // The model both menus are made from, then the window's own menu (on a Mac: the menu bar).
                 var recent = AppMenu.Find(window.MenuModel(mac: false), "File/Open Recent").Items().ToList();
-                Assert.That(recent[0].Text, Is.EqualTo($"second_song.nbl — {SongFolder}"), "an underscore is shown as one");
-                Assert.That(recent[1].Text, Is.EqualTo($"first song.nbl — {SongFolder}"));
+                Assert.That(recent[0].Text, Is.EqualTo(RecentFiles.Label(b)), "an underscore is shown as one; the folder is shortened in the middle");
+                Assert.That(recent[1].Text, Is.EqualTo(RecentFiles.Label(a)));
                 Assert.That(recent.Last().Text, Is.EqualTo("Clear Menu"));
                 if (window.WindowMenu != null)
                 {
