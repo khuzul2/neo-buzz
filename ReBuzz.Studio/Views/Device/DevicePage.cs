@@ -149,6 +149,9 @@ namespace ReBuzz.Studio.Views.Device
             else At(view.Toolbar, 0, 2);        // the stretching column: the search gives way to the buttons (a Tracks button joined them, UX47)
             view.Toolbar.HorizontalAlignment = wrap ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
             view.Toolbar.Margin = wrap ? new Thickness(0, 0, 0, 4) : new Thickness(12, 0, 8, 0);
+            // The count ("104 parameters") goes where the search and it would run into each other: with less than 270 pt between the buttons and the tabs.
+            double room = double.IsInfinity(width) ? double.PositiveInfinity : width - 16 - barParts.Title.DesiredSize.Width - barParts.Tabs.DesiredSize.Width - barParts.Right.DesiredSize.Width;
+            view.SetCountShown(wrap || room >= 270);
             view.Toolbar.MaxWidth = wrap && !double.IsInfinity(width) ? Math.Max(120, width) : double.PositiveInfinity;   // the search shrinks to the line
         }
 

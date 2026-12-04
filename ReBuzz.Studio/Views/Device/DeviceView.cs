@@ -367,6 +367,9 @@ namespace ReBuzz.Studio.Views.Device
 
         public string ExplainSound => explainSound.IsVisible ? explainSound.Text : null;
 
+        /// <summary>Shows or hides the count beside the search (the page's bar hides it when the search would run into it).</summary>
+        public void SetCountShown(bool shown) => count.IsVisible = shown;
+
         /// <summary>The count shown beside the search ("433 parameters", "12 of 433").</summary>
         public string CountText => count.Text;
 
