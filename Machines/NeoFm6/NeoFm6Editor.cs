@@ -98,7 +98,8 @@ namespace NeoBuzz.Fm6
             ctx.Changed += tiles.InvalidateVisual;
             // The six operators share one place; the hidden ones take no room, so the open one is as wide as the row.
             return Layout.Rows(
-                Layout.Row(algorithm, peg, lfo, voice, output, bank),
+                // The bank panel stands under Output (which is short): the row stays within a 1440 pt screen with the full labels.
+                Layout.Row(algorithm, peg, lfo, voice, Layout.Column(output, bank)),
                 S("Operators", tiles),
                 Layout.Column(ops));
         }

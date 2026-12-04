@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Groove", "NeoGrooveEditor", "neo-groove-editor", 1044, 543),   // GRV1: the source and grid on top, the template as a bar of steps, then the amounts (the size the editor draws at, measured by this test)
             ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 963, 875),   // P5a: two pages in the studio; AC1: the Accent and Slide row adds 68; AC3: the Full | Acid switch and the four limits add 104
             ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 1146, 1010),
-            ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1515, 698),   // UX27: full labels and the operator at the row's width (1386 x 725 before) | P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
+            ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1347, 747),   // UX27: full labels and the operator at the row's width, the bank under Output (1386 x 725 before) | P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
             ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 880, 315),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (880 x 294 before)
             ("Neo Drive", "NeoDriveEditor", "neo-drive-editor", 810, 322),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (746 x 322 before)
             ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
