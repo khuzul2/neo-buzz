@@ -236,16 +236,16 @@ namespace ReBuzz.Studio.Tests
                 Studio.Screenshot(window, "exit-1-empty");
 
                 // ---- The machine view: four machines from the gear menu.
-                Menu(window, view, view.PointOf(-0.7, -0.5, window), null, "New", "Generators", "Neo Poly");
+                MachineViewTests.AddFromBrowser(window, view, -0.7, -0.5, "Neo Poly");
                 var poly = MachineOf("Neo Poly");
                 Assert.That(poly, Is.Not.Null, "Neo Poly from the gear menu: " + Graph());
-                Menu(window, view, view.PointOf(-0.7, 0.45, window), null, "New", "Generators", "Keys Test");
+                MachineViewTests.AddFromBrowser(window, view, -0.7, 0.45, "Keys Test");
                 var bass = MachineOf("Keys Test");
                 Assert.That(bass, Is.Not.Null, "Keys Test from the gear menu: " + Graph());
-                Menu(window, view, view.PointOf(-0.35, 0, window), null, "New", "Effects", "Neo Ensemble");
+                MachineViewTests.AddFromBrowser(window, view, -0.35, 0, "Neo Ensemble");
                 var chorus = MachineOf("Neo Ensemble");
                 Assert.That(chorus, Is.Not.Null, "Neo Ensemble from the gear menu");
-                Menu(window, view, view.PointOf(0.15, 0, window), null, "New", "Effects", "Neo Verb");
+                MachineViewTests.AddFromBrowser(window, view, 0.15, 0, "Neo Verb");
                 var verb = MachineOf("Neo Verb");
                 Assert.That(verb, Is.Not.Null, "Neo Verb from the gear menu");
                 // As in WPF: generators added to a song without effects are wired to Master.
@@ -277,7 +277,7 @@ namespace ReBuzz.Studio.Tests
                 // pan of Verb → Master (a stereo input) with the pan knob. Leaving the control commits.
                 var arrow = view.ArrowOf(Wire(bass.Name, chorus.Name), window);
                 Drag(window, arrow, arrow + new Vector(0, 20));
-                Assert.That(view.Amp.AmpTextValue, Is.EqualTo("-12.2dB"));
+                Assert.That(view.Amp.VolumeText, Is.EqualTo("−12.2 dB"));
                 window.MouseMove(arrow + new Vector(300, 250));
                 Settle();
                 Assert.That(Wire(bass.Name, chorus.Name).Amp, Is.EqualTo(4025), "Keys Test's wire at -12.2 dB");

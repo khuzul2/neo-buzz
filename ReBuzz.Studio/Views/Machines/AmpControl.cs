@@ -265,25 +265,8 @@ namespace ReBuzz.Studio.Views.Machines
             e.Handled = true;
         }
 
-        /// <summary>The plain readout of the amp knob, as the first control showed it (the tests pin it); the panel writes <see cref="VolumeText"/>.</summary>
-        public string AmpTextValue => newAmp > 0 ? string.Format(CultureInfo.InvariantCulture, "{0:F1}dB", Decibel.FromAmplitude(newAmp * (1.0 / 0x4000))) : "-inf.dB";
-
         /// <summary>The wire's volume as the panel shows it, written as docs/specs/terms.md has it: "−7.2 dB", "−∞ dB".</summary>
         public string VolumeText => NeoBuzz.Dsp.ValueFormat.Db(newAmp > 0 ? Decibel.FromAmplitude(newAmp * (1.0 / 0x4000)) : double.NegativeInfinity, 1, signed: false);
-
-        public string PanTextValue
-        {
-            get
-            {
-                int v = newPan;
-                if (v == 0) return "L";
-                if (v == PanCenter) return "C";
-                if (v == PanRight) return "R";
-                return v < PanCenter
-                    ? string.Format(CultureInfo.InvariantCulture, "{0:F0}L", (PanCenter - v) * (100.0 / PanCenter))
-                    : string.Format(CultureInfo.InvariantCulture, "{0:F0}R", (v - PanCenter) * (100.0 / PanCenter));
-            }
-        }
 
         /// <summary>The wire's pan as the panel shows it: "Center", "Left", "Right", or "L 44%" and "R 44%".</summary>
         public string PanText

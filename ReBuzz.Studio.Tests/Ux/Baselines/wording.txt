@@ -194,11 +194,9 @@ ReBuzz.Studio/Views/Inspector/InspectorPanel.cs	ascii-minus	1
 ReBuzz.Studio/Views/Inspector/InspectorPanel.cs	term	2
 ReBuzz.Studio/Views/Inspector/MidiPageSection.cs	british	1
 ReBuzz.Studio/Views/Inspector/NoteChainSection.cs	british	1
-ReBuzz.Studio/Views/Machines/AmpControl.cs	unit-glued	1
 ReBuzz.Studio/Views/Machines/MachineCanvas.cs	percent-space	1
 ReBuzz.Studio/Views/Machines/MachineCanvas.cs	term	3
 ReBuzz.Studio/Views/Machines/MachineEdits.cs	term	1
-ReBuzz.Studio/Views/Machines/MachineMenus.cs	ascii-ellipsis	10
 ReBuzz.Studio/Views/Machines/MachineView.cs	british	1
 ReBuzz.Studio/Views/Mixer/MixerParts.cs	ascii-minus	1
 ReBuzz.Studio/Views/Mixer/MixerStripView.cs	british	8
