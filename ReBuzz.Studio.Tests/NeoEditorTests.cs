@@ -54,10 +54,10 @@ namespace ReBuzz.Studio.Tests
             ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
             ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 940, 363),
             ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 679, 367),   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
-            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 960, 363),   // UX33: 387 tall before; the tempo control costs +24 px, not +48 | SYN1c: the shared tempo-time control for the pre-delay (332 before)
+            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 1094, 363),   // UX31: Early and Late under the response, Low cut and High cut in the Output section (960 wide before) | UX33: 387 tall before; the tempo control costs +24 px, not +48 | SYN1c: the shared tempo-time control for the pre-delay (332 before)
             ("Neo Analyzer", "NeoAnalyzerEditor", "neo-analyzer-editor", 1118, 398),
             ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1122, 321),   // UX33: 345 tall before; the tempo control costs +24 px, not +48 | SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
-            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1065, 361),   // UX33: 385 tall before; the tempo control costs +24 px, not +48 | FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
+            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1199, 363),   // UX31: Width joins Amount, Mix and Output in one row of the Output section; the page strip under the title (1065 x 361 before) | UX33: 385 tall before; the tempo control costs +24 px, not +48 | FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
             ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 564),   // UX33: 578 tall before; the tempo control costs +24 px, not +48
             ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1144, 778),
             ("Neo Scope", "NeoScopeEditor", "neo-scope-editor", 1098, 458),
@@ -1005,7 +1005,7 @@ namespace ReBuzz.Studio.Tests
                 var note = poly.ParameterGroups[2].Parameters.First(p => p.Name == "Note");
                 int[] chord = { (3 << 4) + 1, (3 << 4) + 5, (3 << 4) + 8 };   // C-3, E-3, G-3
                 for (int t = 0; t < chord.Length; t++) note.SetValue(t, chord[t]);
-                var echoView = Controls(window, "GraphView").First(g => Math.Abs(g.Bounds.Width - 330) < 1);
+                var echoView = Controls(window, "GraphView").First(g => ToolTip.GetTip(g) is string tip && tip.StartsWith("The echoes"));   // UX31: the picture stretches, so no fixed width to find it by
                 var echoes = BoundsIn(echoView, window);
                 var meter = BoundsIn(Find(window, "Meter", "Output"), window);
                 var ducking = BoundsIn(Find(window, "Meter", "Ducking"), window);
@@ -2609,9 +2609,11 @@ namespace ReBuzz.Studio.Tests
                 tabs.GetType().GetProperty("Selected")!.SetValue(tabs, 1);
                 Poll();
                 Frame(window, "neo-delay-taps-none");
+                var tapsSize = (window.Bounds.Width, window.Bounds.Height);
                 Assert.Multiple(() =>
                 {
-                    Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "the Taps page has the Main page's size");
+                    Assert.That(window.Bounds.Width, Is.EqualTo(size.Width), "the Taps page has the Main page's width (UX31: the window sizes to the page shown)");
+                    Assert.That(window.Bounds.Height, Is.GreaterThanOrEqualTo(size.Height), "and at least its height: room for all eight taps");
                     Assert.That(Rows(), Is.EqualTo(0), "no track, no row");
                 });
                 m.TrackCount = 3;
@@ -2626,16 +2628,18 @@ namespace ReBuzz.Studio.Tests
                 var after = Frame(window, "neo-delay-taps-3");
                 Assert.Multiple(() =>
                 {
-                    Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "still the same size");
+                    Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(tapsSize), "the Taps page keeps its size whatever number of taps there are");
                     Assert.That(Rows(), Is.EqualTo(3), "a row for each track");
                     Assert.That(Shown(1, "Level"), Is.EqualTo("−3.0\u00A0dB"));
                     Assert.That(Shown(2, "Pan"), Does.Contain("60"));
                     Assert.That(Shown(0, "Level"), Is.EqualTo("−6.0\u00A0dB"), "a new tap starts at -6 dB");
+                    Assert.That((string[])Get(taps, "Labels"), Is.EqualTo(new[] { "1", "2·3" }), "taps 2 and 3 stand at one place: one joined label, not two numbers drawn over each other");
                 });
                 m.TrackCount = 8;
                 Poll();
                 Frame(window, "neo-delay-taps-8");
                 Assert.That(Rows(), Is.EqualTo(8));
+                Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(tapsSize), "eight taps: still the Taps page's size");
                 tabs.GetType().GetProperty("Selected")!.SetValue(tabs, 0);
                 Poll();
                 Frame(window, "neo-delay-taps-main");
