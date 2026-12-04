@@ -109,8 +109,34 @@ namespace NeoBuzz.MachineTests
         public void AnEmptyPatchOffersTheTemplatesAndTheTemplatesButtonDrawsInsideTheToolbar()
         {
             var rig = new Rig();
-            Assert.That(rig.Texts(), Has.Some.Contains("template"));
+            Assert.That(rig.Texts(), Has.Some.Contains("Template"));
             foreach (var b in rig.Surface.Buttons()) Assert.That(b.Rect.Right, Is.LessThanOrEqualTo(PatchSurface.Width), b.Id);
+        }
+
+        [Test]
+        public void TheToolbarHasOneFaceTemplatesWithItsEllipsisAnExplainButtonAndOneNodeCount()
+        {
+            // UX37 (B-056): "Templates" had another face and touched the legend's first dot and had no "…"; "Learn" did not say what it does;
+            // "Add a basic voice" was offered twice; "0/128 nodes" and "0 of 128 nodes" both showed.
+            var rig = new Rig();
+            var texts = rig.Texts();
+            Assert.That(texts, Has.Some.EqualTo("Templates…"));
+            Assert.That(texts, Has.Some.EqualTo("Explain"));
+            Assert.That(texts, Has.None.EqualTo("Learn"));
+            Assert.That(texts.Count(t => t == "Add a basic voice"), Is.EqualTo(1), "the canvas's button only");
+            Assert.That(texts.Count(t => t.Contains("128")), Is.EqualTo(1), "one node count: " + string.Join("|", texts.Where(t => t.Contains("128"))));
+            Assert.That(texts, Has.Some.EqualTo("0/128 nodes"));
+            var tpl = rig.Surface.Buttons().Single(b => b.Id == "templates");
+            var legend = rig.Canvas.Of(NeoDrawKind.Text).First(c => c.Text == "Audio");
+            Assert.That(legend.Points[0].X - 10 - 4.5, Is.GreaterThanOrEqualTo(tpl.Rect.Right + 16), "a gap between the last button and the legend's first shape");
+            var faces = rig.Canvas.Of(NeoDrawKind.Rect).Where(c => rig.Surface.Buttons().Any(b => b.Rect.X == c.Bounds.X && b.Rect.Y == c.Bounds.Y && b.Rect.Width == c.Bounds.Width)).ToList();
+            Assert.That(faces.Count, Is.EqualTo(rig.Surface.Buttons().Count()));
+            Assert.That(faces.Select(c => (c.Fill.Color.Argb, c.Stroke.Color.Argb, c.Radius)).Distinct().Count(), Is.EqualTo(1), "every button has the one face");
+            rig.Surface.Move(tpl.Rect.X + 6, tpl.Rect.Y + 6, false);
+            Assert.That(rig.Surface.Tooltip, Does.Contain("lessons"));
+            rig.Surface.Move(rig.Surface.Buttons().Single(b => b.Id == "learn").Rect.X + 6, 14, false);
+            Assert.That(rig.Surface.Tooltip, Does.StartWith("Explain:"));
+            Measure.Report("Neo Patch editor: one button face, Templates…, Explain with a tooltip, one node count");
         }
 
         [Test]
@@ -517,11 +543,69 @@ namespace NeoBuzz.MachineTests
             rig.Surface.Up();
             Assert.That(rig.G.Wires.Count, Is.EqualTo(1));
             var after = rig.Texts();
-            Assert.That(after, Has.Some.Contain("Filter " + f.Id + " to VCA " + v.Id + " to Filter " + f.Id), "the banner names the loop");
+            Assert.That(after, Has.Some.Contain("Filter " + f.Id + " → VCA " + v.Id + " → Filter " + f.Id), "the banner names the loop");
             Assert.That(after, Has.Some.Contain("Feedback"));
             // It goes away.
             rig.Clock += PatchSurface.RefusalMs + 1;
             Assert.That(rig.Texts(), Has.None.Contain("would make a loop"));
+        }
+
+        [Test]
+        public void DeleteStandsApartAtTheRightOfDuplicateAndTheSelectionOutlineIsTheAccent()
+        {
+            // UX37 (B-059): Delete (red text) sat beside Duplicate at the same size; the selected node's outline was the app's blue.
+            var rig = new Rig(PatchTemplates.Core8());
+            var f = rig.G.Nodes.First(n => n.Kind == NodeKind.Filter);
+            rig.Surface.Fit();
+            rig.ClickNode(f);
+            rig.Draw();
+            var dup = rig.Surface.PanelItems.Single(i => i.Id == "duplicate");
+            var del = rig.Surface.PanelItems.Single(i => i.Id == "delete");
+            Assert.That(del.Rect.X - dup.Rect.Right, Is.GreaterThanOrEqualTo(40), "a clear gap between them");
+            Assert.That(del.Rect.Width, Is.LessThan(dup.Rect.Width));
+            Assert.That(del.Rect.Right, Is.EqualTo(rig.Surface.PanelRect.Right - 12).Within(0.5), "Delete is at the panel's right edge");
+            Assert.That(del.Rect.Y, Is.EqualTo(dup.Rect.Y));
+            var box = rig.Surface.NodeRect(f);
+            var outline = rig.Canvas.Of(NeoDrawKind.Rect).First(c => c.Bounds.X == box.X && c.Bounds.Y == box.Y && c.Bounds.Width == box.Width);
+            Assert.That(outline.Stroke.Color, Is.EqualTo(rig.Surface.Accent), "the selected node is outlined in the machine's accent");
+            Assert.That(outline.Stroke.Color, Is.Not.EqualTo(Tokens.Accent));
+            Measure.Report("Neo Patch editor: Delete apart at the right; the selection outline in the accent");
+        }
+
+        [Test]
+        public void TheRefusedLoopBannerIsShortAndItsCrossPutsItAway()
+        {
+            // UX37 (B-058): the banner had three lines and no close button.
+            var rig = new Rig();
+            var f = rig.Add(NodeKind.Filter, 0, 0);
+            var v = rig.Add(NodeKind.Vca, 256, 0);
+            rig.Model.Connect(f.Id, 0, v.Id, NodeInfo.VcaInAudio);
+            rig.Surface.Fit();
+            void Refuse()
+            {
+                var a = rig.Surface.PortPos(v, 0, true);
+                var b = rig.Surface.PortPos(f, NodeInfo.FilterInAudio, false);
+                rig.Surface.Down(a.X, a.Y, 1, false);
+                rig.Surface.Move(b.X, b.Y, false);
+                rig.Surface.Up();
+            }
+            Refuse();
+            string loop = "Filter " + f.Id + " → VCA " + v.Id + " → Filter " + f.Id;
+            Assert.That(PatchSurface.ShortBanner(rig.Model.LastRefusal.Message), Is.EqualTo("That wire would make a loop (" + loop + "). Add a Feedback node to loop."));
+            var texts = rig.Texts();
+            Assert.That(texts.Count(t => t.Contains("loop")), Is.LessThanOrEqualTo(2), "two lines at most: " + string.Join("|", texts.Where(t => t.Contains("loop"))));
+            var box = rig.Canvas.Of(NeoDrawKind.Rect).First(c => c.Stroke.Width == 1.5 && c.Stroke.Color.Argb == Tokens.Error.Argb && c.Bounds.Width > 400);
+            Assert.That(box.Bounds.Height, Is.LessThanOrEqualTo(16 + 2 * 16));
+            var x = rig.Surface.BannerClose;
+            Assert.That(x.Width, Is.GreaterThan(0), "a close button");
+            Assert.That(x.Right, Is.LessThanOrEqualTo(box.Bounds.Right));
+            rig.Click(x.X + x.Width / 2, x.Y + x.Height / 2);
+            Assert.That(rig.Texts(), Has.None.Contain("would make a loop"), "the cross put it away");
+            Assert.That(rig.Surface.BannerClose.Width, Is.EqualTo(0));
+            rig.Clock += 50;
+            Refuse();
+            Assert.That(rig.Texts(), Has.Some.Contain("would make a loop"), "a new refusal shows again");
+            Measure.Report("Neo Patch editor: the loop banner is two short lines with a cross");
         }
 
         [Test]
@@ -564,6 +648,37 @@ namespace NeoBuzz.MachineTests
             rig.Surface.Down(c.X + 600, c.Y + 400, 1, false);
             Assert.That(rig.Surface.Menu, Is.Null);
             Assert.That(rig.G.Nodes.Count, Is.EqualTo(1), "the click that closed it added nothing");
+        }
+
+        [Test]
+        public void TheNodeMenuShowsTheWholeDescriptionOfTheHighlightedRowInTheAccentTint()
+        {
+            // UX37 (B-057): the result's description was cut ("3 in · 1 out  A reso…") and the highlight was the app's blue in a pink editor.
+            var rig = new Rig();
+            var c = rig.Surface.CanvasRect;
+            rig.Surface.RightDown(c.X + 50, c.Y + 50);
+            rig.Surface.Text("filter");
+            var menu = rig.Surface.Menu;
+            Assert.That(menu.Visible[0].Label, Is.EqualTo("Filter"));
+            Assert.That(menu.Visible[0].Detail, Is.EqualTo("3 in · 1 out"), "the row's own detail is short");
+            string summary = NodeHelp.For(NodeKind.Filter).Summary;
+            var texts = rig.Texts();
+            Assert.That(texts, Has.Some.EqualTo("3 in · 1 out"));
+            string first = texts.First(t => summary.StartsWith(t.TrimEnd('…')) && t.Length > 20);
+            Assert.That(summary, Does.StartWith(first), "the first line of the description is whole");
+            Assert.That(menu.Box(PatchSurface.Width, PatchSurface.Height).Width, Is.GreaterThanOrEqualTo(340));
+            var fills = rig.Canvas.Of(NeoDrawKind.Rect).Select(r => r.Fill.Color.Argb).ToList();
+            Assert.That(fills, Does.Contain(rig.Surface.Accent.WithAlpha(0x55).Argb), "the highlight is the machine's accent");
+            Assert.That(fills, Does.Not.Contain(Tokens.SelectionFill.Argb), "not the app's blue");
+            // The pointer highlights a row.
+            rig.Surface.Key("Escape", false, false);
+            rig.Surface.RightDown(c.X + 50, c.Y + 50);
+            menu = rig.Surface.Menu;
+            int row = menu.Visible.FindIndex(2, i => !i.Header);
+            var at = menu.Box(PatchSurface.Width, PatchSurface.Height);
+            rig.Surface.Move(at.X + 40, at.Y + 26 + PatchMenu.SearchHeight + (row - menu.Scroll) * PatchMenu.RowHeight + 8, false);
+            Assert.That(menu.Visible[menu.Selected].Label, Is.EqualTo(menu.Visible[row].Label), "the pointer highlights the row under it");
+            Measure.Report("Neo Patch editor: the node menu is 360 px wide, the highlighted row's description is whole under the list, in the accent tint");
         }
 
         [Test]
@@ -716,7 +831,7 @@ namespace NeoBuzz.MachineTests
             rig.ClickNode(f);
             var texts = rig.Texts();
             Assert.That(texts, Has.Some.EqualTo("Filter"));
-            Assert.That(texts, Has.Some.EqualTo("1.2 kHz"), "Cutoff in real units: " + string.Join("|", texts));
+            Assert.That(texts, Has.Some.EqualTo("1.20\u00A0kHz"), "Cutoff in real units: " + string.Join("|", texts));
             Assert.That(texts, Has.Some.EqualTo("Q 1.2"));
             Assert.That(texts, Has.Some.StartsWith("Touch a control to see what it does"));
             var item = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.Slider && i.Control == NodeInfo.FilterCutoff);
@@ -744,7 +859,7 @@ namespace NeoBuzz.MachineTests
             var mode = rig.Surface.PanelItems.First(i => i.Control == NodeInfo.FilterMode && i.Kind != PatchSurface.PK.Scope && i.Kind != PatchSurface.PK.MapChip);
             Assert.That(mode.Kind, Is.EqualTo(PatchSurface.PK.Dropdown));
             rig.Click(mode.Rect.X + 20, mode.Rect.Y + 6);
-            Assert.That(rig.Surface.Menu.Visible.Select(i => i.Label), Is.EqualTo(new[] { "low-pass 12", "band-pass", "high-pass", "notch", "ladder 24", "ladder 12" }));
+            Assert.That(rig.Surface.Menu.Visible.Select(i => i.Label), Is.EqualTo(new[] { "Low-Pass 12", "Band-Pass", "High-Pass", "Notch", "Ladder 24", "Ladder 12" }));
             rig.Surface.Key("Down", false, false); rig.Surface.Key("Down", false, false); rig.Surface.Key("Return", false, false);
             Assert.That(rig.G.Find(f.Id).Controls[NodeInfo.FilterMode], Is.EqualTo(2));
             // Few choices: chips.
@@ -776,7 +891,7 @@ namespace NeoBuzz.MachineTests
                         Assert.That(it.Rect.Bottom, Is.LessThanOrEqualTo(rig.Surface.PanelRect.Bottom - 124 - 34 + 12), $"{kind} control {it.Control} is above the bar");
                         rig.Surface.Move(it.Rect.X + 4, it.Rect.Y + it.Rect.Height / 2, false);
                         var texts = rig.Texts();
-                        Assert.That(texts, Has.Some.EqualTo(info.Name + " · " + info.Controls[it.Control].Name), $"{kind}.{it.Control}");
+                        Assert.That(texts, Has.Some.EqualTo(info.Name + " · " + PatchValueText.Name(info.Controls[it.Control])), $"{kind}.{it.Control}");
                         Assert.That(texts.Any(t => t.StartsWith("How ")), Is.True);
                         Assert.That(texts.Any(t => t.StartsWith("Sound ")), Is.True);
                         if (seen.Add(it.Control)) shown++;
@@ -860,7 +975,10 @@ namespace NeoBuzz.MachineTests
             rig.Surface.Key("Return", false, false);
             Assert.That(rig.Model.MappingOf(f.Id, NodeInfo.FilterCutoff).Value.Macro, Is.EqualTo(2));
             texts = rig.Texts();
-            Assert.That(texts, Has.Some.EqualTo("M3"));
+            var mapped = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.MapChip && i.Control == NodeInfo.FilterCutoff);
+            Assert.That(mapped.Rect.Width, Is.GreaterThan(30), "a mapped chip has room for the macro's number beside the icon");
+            rig.Surface.Move(mapped.Rect.X + 4, mapped.Rect.Y + 4, false);
+            Assert.That(rig.Surface.Tooltip, Does.StartWith("Moved by Macro 3"));
             Assert.That(texts, Has.Some.EqualTo("1 control"));
             Assert.That(texts.Count(t => t == "Cutoff"), Is.GreaterThanOrEqualTo(1), "the macro is labelled by its control");
             // Dragging on the macro's bar sets its value (the machine's parameter), and selects the macro: the panel lists the mapping.
@@ -893,6 +1011,104 @@ namespace NeoBuzz.MachineTests
             var remove = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.MapRemove);
             rig.Click(remove.Rect.X + 4, remove.Rect.Y + 4);
             Assert.That(rig.G.Macros, Is.Empty);
+        }
+
+        [Test]
+        public void AtFitTheTwentyNodePatchShowsADistinctCaptionForEveryNodeAndAShapeForEveryPortKind()
+        {
+            // UX37 (B-055): at Fit (about 46%) six "Osc", four "Envelope", three "Filter" and three "VCA" could not be told apart.
+            var g = PatchTemplates.Big20();
+            var rig = new Rig(g);
+            rig.Surface.Fit();
+            Assert.That(rig.Surface.Zoom, Is.LessThan(0.6), "a small zoom: " + rig.Surface.Zoom);
+            Assert.That(g.Nodes.Count, Is.EqualTo(20));
+            var texts = rig.Texts();
+            var captions = g.Nodes.Select(PatchSurface.Caption).ToList();
+            Assert.That(captions.Distinct().Count(), Is.EqualTo(20), "a distinct caption for each node");
+            foreach (string c in captions) Assert.That(texts, Has.Some.EqualTo(c), c + " is drawn at Fit");
+            // The summary line stays.
+            foreach (var n in g.Nodes.Where(n => PatchSurface.Summary(n).Length > 0))
+                Assert.That(texts, Has.Some.EqualTo(PatchSurface.Summary(n)), "the summary of " + PatchSurface.Caption(n));
+            // A shape for each kind: a circle (Audio), a diamond (Control, 4 points), a square (Gate) and a triangle (Pitch, 3 points) on the legend.
+            rig.Draw();
+            var paths = rig.Canvas.Of(NeoDrawKind.Path).Where(c => c.Path != null && c.Points.Length >= 3 && c.Points.Length <= 5).ToList();
+            Assert.That(paths.Any(p => p.Points.Length == 4), Is.True, "a diamond");
+            Assert.That(paths.Any(p => p.Points.Length == 3), Is.True, "a triangle");
+            // Nodes are opaque, so a wire behind one never shows through it.
+            foreach (var n in g.Nodes)
+            {
+                var box = rig.Surface.NodeRect(n);
+                Assert.That(rig.Canvas.Of(NeoDrawKind.Rect).Any(c => c.Bounds.X == box.X && c.Bounds.Y == box.Y && c.Bounds.Width == box.Width && c.Fill.Color.A == 255), Is.True, PatchSurface.Caption(n) + " has an opaque body");
+            }
+            Measure.Report("Neo Patch editor: at Fit the 20 nodes have 20 distinct captions and the summary line; a shape for each port kind");
+        }
+
+        [Test]
+        public void NodeControlsReadInRealUnitsAndTitleCaseAndTheTimingPickerIsTheDivision()
+        {
+            // UX37 (B-054): "Level 1.00", "Pulse 0.50", "Mix 1.00", "Feedback +0.50", "FM index 0", lower-case choices, an "M" on every row, "Time" twice on a Delay.
+            string F(NodeKind k, int c, float v) => PatchValueText.Format(NodeInfo.For(k).Controls[c], v);
+            Assert.That(F(NodeKind.Osc, NodeInfo.OscLevel, 1f), Is.EqualTo("100%"));
+            Assert.That(F(NodeKind.Osc, NodeInfo.OscPulse, 0.5f), Is.EqualTo("50%"));
+            Assert.That(F(NodeKind.Delay, NodeInfo.DelayMix, 1f), Is.EqualTo("100%"));
+            Assert.That(F(NodeKind.Delay, NodeInfo.DelayFeedback, 0.5f), Is.EqualTo("+50%"));
+            Assert.That(F(NodeKind.Delay, NodeInfo.DelayFeedback, -0.5f), Is.EqualTo("\u221250%"));
+            Assert.That(F(NodeKind.Osc, NodeInfo.OscTune, 7), Is.EqualTo("+7.0\u00A0st"));
+            Assert.That(F(NodeKind.Osc, NodeInfo.OscFine, -12), Is.EqualTo("\u221212\u00A0cents"));
+            Assert.That(F(NodeKind.Filter, NodeInfo.FilterCutoff, 440), Is.EqualTo("440\u00A0Hz"));
+            Assert.That(F(NodeKind.Filter, NodeInfo.FilterCutoff, 1200), Is.EqualTo("1.20\u00A0kHz"));
+            Assert.That(F(NodeKind.Delay, NodeInfo.DelayTime, 250), Is.EqualTo("250.00\u00A0ms"), "one precision for the whole 0.05 ms to 2 s range (ValueFormat.AutoDigits)");
+            Assert.That(F(NodeKind.Filter, NodeInfo.FilterMode, 4), Is.EqualTo("Ladder 24"));
+            Assert.That(PatchValueText.Name(NodeInfo.For(NodeKind.Osc).Controls[NodeInfo.OscFm]), Is.EqualTo("FM Index"));
+            Assert.That(PatchValueText.Name(NodeInfo.For(NodeKind.Filter).Controls[NodeInfo.FilterMod]), Is.EqualTo("Cutoff Mod"));
+            // The engine's own text (the agent API, the saved text) is untouched.
+            Assert.That(ControlScale.Format(NodeInfo.For(NodeKind.Filter).Controls[NodeInfo.FilterMode], 4), Is.EqualTo("ladder 24"));
+            // On every node of the 20-node patch: every control reads with a unit or a name, never a bare 0.00 for a level.
+            foreach (NodeKind k in Enum.GetValues(typeof(NodeKind)))
+                foreach (var c in NodeInfo.For(k).Controls)
+                {
+                    string s = PatchValueText.Format(c, c.Default);
+                    Assert.That(s, Is.Not.Empty, k + " " + c.Name);
+                    if (c.Choices == null) Assert.That(s, Does.Not.Contain("-"), k + " " + c.Name + ": the minus is U+2212");
+                    if (PatchValueText.IsPercent(c)) Assert.That(s, Does.EndWith("%"), k + " " + c.Name);
+                    if (c.Choices != null) Assert.That(s[0], Is.EqualTo(char.ToUpperInvariant(s[0])), k + " " + c.Name + ": Title Case");
+                }
+            // The panel: a Delay in Sync has a "Division" picker, not a second "Time"; the macro icon has no letter M on it.
+            var rig = new Rig();
+            var d = rig.Add(NodeKind.Delay, 0, 0);
+            rig.ClickNode(d);
+            rig.Draw();
+            var sync = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.TimeMode && i.Index == 1);
+            rig.Click(sync.Rect.X + 4, sync.Rect.Y + 4);
+            var texts = rig.Texts();
+            Assert.That(texts, Has.Some.EqualTo("Division"));
+            Assert.That(texts.SkipWhile(t => t != "Timing").Skip(1), Has.None.EqualTo("Time"), "under Timing the picker is the Division, not a second Time");
+            Assert.That(texts, Has.None.EqualTo("M"));
+            var chip = rig.Surface.PanelItems.First(i => i.Kind == PatchSurface.PK.MapChip);
+            rig.Surface.Move(chip.Rect.X + 4, chip.Rect.Y + 4, false);
+            Assert.That(rig.Surface.Tooltip, Does.StartWith("Move this control with a macro"));
+            Measure.Report("Neo Patch editor: node controls in real units and Title Case; the macro icon; the Division picker");
+        }
+
+        [Test]
+        public void AMacroCellShowsOnlyItsNumberUntilItIsNamedAndItsTooltipSaysTheRest()
+        {
+            // UX37 (B-053): "Macro 7" in a cell that is 60 px wide was cut and said the number twice.
+            var rig = new Rig(PatchTemplates.Core8());
+            rig.Surface.Fit();
+            var texts = rig.Texts();
+            for (int i = 1; i <= 16; i++) Assert.That(texts, Has.Some.EqualTo(i.ToString()), "macro " + i);
+            Assert.That(texts.Where(t => t.StartsWith("Macro ")), Is.Empty, "no default name is drawn in the cells");
+            var cell = rig.Surface.MacroCell(9);
+            rig.Surface.Move(cell.X + 10, cell.Y + 10, false);
+            Assert.That(rig.Surface.Tooltip, Does.StartWith("Macro 10.").And.Contain("Nothing is mapped"));
+            rig.Model.SetMacroLabel(9, "Bright");
+            rig.Surface.Move(cell.X + 11, cell.Y + 10, false);
+            Assert.That(rig.Surface.Tooltip, Does.StartWith("Macro 10: Bright."));
+            Assert.That(rig.Texts(), Has.Some.EqualTo("Bright"));
+            rig.Surface.Move(20, 200, false);
+            Assert.That(rig.Surface.Tooltip, Is.Null, "off the cell the tooltip goes");
+            Measure.Report("Neo Patch editor: a macro cell is its number until named; the tooltip has the rest");
         }
 
         [Test]
@@ -936,7 +1152,7 @@ namespace NeoBuzz.MachineTests
             Assert.That(cpu, Is.GreaterThan(0).And.LessThan(100));
             Assert.That(rig.Engine.Runtime.CpuPeak, Is.GreaterThanOrEqualTo(rig.Engine.Runtime.CpuLoad));
             var texts = rig.Texts();
-            Assert.That(texts.Any(t => t.StartsWith("CPU ") && t.EndsWith(" %")), Is.True);
+            Assert.That(texts.Any(t => t.StartsWith("CPU ") && t.EndsWith("%") && !t.EndsWith(" %")), Is.True);
             Assert.That(texts, Has.Some.EqualTo("5/128 nodes"));
             Measure.Report($"Neo Patch editor: the CPU readout of the basic voice, one note: {cpu:F2} % ({RuntimeInfoText()})");
         }

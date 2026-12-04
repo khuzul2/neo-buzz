@@ -274,17 +274,12 @@ namespace NeoBuzz.Patch
                     var kind = (NodeKind)k;
                     items.Add(new MenuItemModel
                     {
-                        Label = info.Name, Detail = info.Ins.Length + " in · " + info.Outs.Length + " out", Colour = GroupColour(group),
+                        Label = info.Name, Detail = info.Ins.Length + " in · " + info.Outs.Length + " out", Colour = GroupColour(group), Description = NodeHelp.For((NodeKind)k).Summary,
                         Pick = () => model.AddNode(kind, (float)at.X, (float)at.Y),
                     });
                 }
             }
-            // The words of the summary are searchable too ("filter" finds Filter and the Shaper's "bend").
-            foreach (var it in items.Where(i => !i.Header))
-            {
-                var kind = Enum.GetValues(typeof(NodeKind)).Cast<NodeKind>().First(kk => NodeInfo.For(kk).Name == it.Label);
-                it.Detail = it.Detail + " " + NodeHelp.For(kind).Summary;
-            }
+            // The words of the summary are searchable too ("filter" finds Filter and the Shaper's "bend"), and shown whole under the list for the highlighted row (UX37, B-057).
             Menu = new PatchMenu("Add a node", items, true, x, y);
         }
 
@@ -347,6 +342,14 @@ namespace NeoBuzz.Patch
             pointerX = x; pointerY = y;
             downX = x; downY = y; dragX = x; dragY = y; moved = false;
             if (Menu != null) return MenuDown(x, y);
+            if (bannerClose.Width > 0 && bannerClose.Contains(x, y))
+            {
+                // The ✕ puts the banner away (UX37, B-058).
+                if (bannerSource == 1 && model.LastRefusal != null) dismissedRefusalAt = model.LastRefusal.At;
+                else if (bannerSource == 2) dismissedNoticeAt = model.NoticeAt;
+                bannerClose = default;
+                return true;
+            }
             if (ToolbarRect.Contains(x, y)) return ToolbarDown(x, y);
             if (MacroRect.Contains(x, y)) return MacroDown(x, y);
             if (PanelRect.Contains(x, y)) return PanelDown(x, y, clicks);
@@ -387,7 +390,12 @@ namespace NeoBuzz.Patch
         public bool Move(double x, double y, bool fine)
         {
             pointerX = x; pointerY = y;
-            if (drag == Drag.None) { UpdateHover(x, y); return true; }
+            if (drag == Drag.None)
+            {
+                if (Menu != null) Menu.Hover(Menu.RowAt(x, y, w, h));
+                UpdateHover(x, y);
+                return true;
+            }
             if (Math.Abs(x - downX) + Math.Abs(y - downY) > 3) moved = true;
             switch (drag)
             {
@@ -468,7 +476,7 @@ namespace NeoBuzz.Patch
         void UpdateHover(double x, double y)
         {
             HoverPort = null; HoverNode = null; HoverWire = null; HoverVerdict = null;
-            hoverHit = null;
+            hoverHit = null; hoverMacro = -1; hoverButton = null;
             if (Menu != null) return;
             if (CanvasRect.Contains(x, y))
             {
@@ -488,6 +496,33 @@ namespace NeoBuzz.Patch
             }
             else if (PanelRect.Contains(x, y)) HoverPanel(x, y);
             else if (MacroRect.Contains(x, y)) HoverMacro(x, y);
+            else if (ToolbarRect.Contains(x, y)) hoverButton = Buttons().Where(b => b.Rect.Contains(x, y)).Select(b => b.Id).FirstOrDefault();
+        }
+
+        string hoverButton;
+
+        /// <summary>UX37: the tooltip of what the pointer rests on (a macro cell, the macro icon beside a control, a toolbar button), or null. Drawn beside the pointer.</summary>
+        public string Tooltip
+        {
+            get
+            {
+                if (Menu != null || drag != Drag.None || pointerX < 0) return null;
+                if (hoverMacro >= 0) return MacroTip(hoverMacro);
+                if (hoverHit != null && hoverHit.Kind == PK.MapChip)
+                {
+                    var n = model.Graph.Find(hoverHit.Node);
+                    var map = n == null ? null : model.MappingOf(hoverHit.Node, hoverHit.Control);
+                    return map == null ? "Move this control with a macro. Click to pick one." : "Moved by Macro " + (map.Value.Macro + 1) + ". Click to change or remove it.";
+                }
+                return hoverButton switch
+                {
+                    "fit" => "Zoom and pan to show every node.",
+                    "tidy" => "Lay the nodes out in columns, signal flowing left to right.",
+                    "learn" => "Explain: label every wire with the signal it carries, and describe a node, a dot or a wire when you point at it.",
+                    "templates" => "Replace the patch with one of the lessons, one for each step of building a synth.",
+                    _ => null,
+                };
+            }
         }
 
         public bool Wheel(double x, double y, int delta, bool fine)
@@ -513,7 +548,7 @@ namespace NeoBuzz.Patch
 
         public bool Leave()
         {
-            if (drag == Drag.None) { HoverPort = null; HoverNode = null; HoverWire = null; hoverHit = null; }
+            if (drag == Drag.None) { HoverPort = null; HoverNode = null; HoverWire = null; hoverHit = null; hoverMacro = -1; hoverButton = null; }
             return true;
         }
 

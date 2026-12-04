@@ -10,6 +10,65 @@ using NeoBuzz.Editor;
 
 namespace NeoBuzz.Patch
 {
+    /// <summary>
+    /// UX37 (B-054): the editor's words for a node control: its name and choices in Title Case and its value in real units, written by <see cref="ValueFormat"/>
+    /// ("100%", "1.20 kHz", "5.0 ms", "+7.0 st", "+12 cents", "2.0×"). A control with no unit that runs from -2 to 2 is a level, a depth or a mix:
+    /// it reads in percent. The engine's own <see cref="ControlScale.Format"/> stays as it is (the agent API and the saved text use it).
+    /// </summary>
+    internal static class PatchValueText
+    {
+        /// <summary>Capitalises the first letter of each word ("ladder 24" is "Ladder 24", "one-shot" is "One-Shot", "Cutoff mod" is "Cutoff Mod").</summary>
+        public static string Title(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            var sb = new System.Text.StringBuilder(s.Length);
+            bool start = true;
+            foreach (char ch in s)
+            {
+                sb.Append(start && char.IsLetter(ch) ? char.ToUpperInvariant(ch) : ch);
+                start = ch == ' ' || ch == '-' || ch == '/' || ch == '(';
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>The control's name as the editor shows it: Title Case, and "FM Index" for the control whose unit is an index.</summary>
+        public static string Name(ControlInfo c) => c.Unit == "index" ? Title(c.Name) + " Index" : Title(c.Name);
+
+        /// <summary>True for a control that is a proportion (no unit, within -2 … 2): it reads as a percentage.</summary>
+        public static bool IsPercent(ControlInfo c) =>
+            c.Choices == null && string.IsNullOrEmpty(c.Unit) && c.Min >= -2 && c.Max <= 2 && c.Name != "Macro" && !c.Name.StartsWith("Pan", StringComparison.Ordinal);
+
+        public static string Format(ControlInfo c, float v)
+        {
+            if (c.Choices != null) return Title(c.Choices[Math.Clamp((int)(v + 0.5f), 0, c.Choices.Length - 1)]);
+            string u = c.Unit ?? "";
+            bool signed = c.Min < 0;
+            if (u.Length == 0)
+            {
+                if (c.Name == "Macro") return "Macro " + (int)(v + 0.5f);
+                if (c.Name.StartsWith("Pan", StringComparison.Ordinal))
+                {
+                    int p = (int)Math.Round(Math.Abs(v) * 100);
+                    return p == 0 ? "C" : (v < 0 ? "L" : "R") + p;
+                }
+                if (IsPercent(c)) return ValueFormat.Percent(v * 100.0, 0, signed);
+                if (c.Name == "Stages") return ValueFormat.Number(v, 0);
+                return ValueFormat.Number(v, 2, signed);
+            }
+            switch (u)
+            {
+                case "s": return ValueFormat.Value(v * 1000.0, "ms", -1, false, c.Min * 1000.0, c.Max * 1000.0);
+                case "semitones": return ValueFormat.Value(v, "st", 1, true, c.Min, c.Max);
+                case "cents": return ValueFormat.Value(v, "cents", 0, true, c.Min, c.Max);
+                case "cycles": return ValueFormat.Join(ValueFormat.Number(v, 2), "cycles");
+                case "index": return ValueFormat.Number(v, 2);
+                case "Q": return "Q " + ValueFormat.Number(v, 1);
+                case "octaves per unit": return ValueFormat.Join(ValueFormat.Number(v, 2), "oct");
+                default: return ValueFormat.Value(v, u, -1, signed, c.Min, c.Max);
+            }
+        }
+    }
+
     internal sealed partial class PatchSurface
     {
         public enum PK { Slider, Chip, Dropdown, MapChip, Scope, Button, WireAmount, MapRange, MapRemove, TimeMode, TimeDivision }
@@ -47,9 +106,11 @@ namespace NeoBuzz.Patch
             yield return new Button("fit", new NeoRect(x, y, 44, 24), "Fit");
             yield return new Button("zoomout", new NeoRect(x + 50, y, 26, 24), "−");
             yield return new Button("zoomin", new NeoRect(x + 122, y, 26, 24), "+");
-            yield return new Button("learn", new NeoRect(x + 158, y, 64, 24), "Learn");
+            // UX37 (B-056): "Explain" says what the old "Learn" did (labels every wire with its signal and describes what the pointer rests on); "Templates…" has the ellipsis the
+            // side panel's "Start from a template…" has, and room for it, and a gap before the legend.
+            yield return new Button("learn", new NeoRect(x + 158, y, 64, 24), "Explain");
             yield return new Button("tidy", new NeoRect(x + 228, y, 44, 24), "Tidy");
-            yield return new Button("templates", new NeoRect(x + 278, y, 68, 24), "Templates");
+            yield return new Button("templates", new NeoRect(x + 278, y, 84, 24), "Templates…");
         }
 
         public NeoRect NameRect => new NeoRect(8, 6, 214, 24);
@@ -115,6 +176,18 @@ namespace NeoBuzz.Patch
             return new NeoRect(12 + i * cw, MacroRect.Y + 24, cw - 4, MacroH - 32);
         }
 
+        /// <summary>UX37 (B-053): a macro is named when the user gave it a label or it moves a control (that control's name); otherwise it is only its number.</summary>
+        static bool MacroIsNamed(PatchGraph g, int macro) => !string.IsNullOrEmpty(g.MacroLabels[macro]) || g.Macros.Any(m => m.Macro == macro && g.Find(m.NodeId) != null);
+
+        /// <summary>The tooltip of a macro cell: its number, its name when it has one, what it moves, and what the pointer does there.</summary>
+        string MacroTip(int i)
+        {
+            var g = model.Graph;
+            int maps = g.Macros.Count(q => q.Macro == i);
+            string head = "Macro " + (i + 1) + (MacroIsNamed(g, i) ? ": " + PatchEditModel.MacroName(g, i) : "");
+            return head + ". " + (maps == 0 ? "Nothing is mapped to it yet." : maps == 1 ? "It moves 1 control." : "It moves " + maps + " controls.") + " Drag to set it, click to see its mappings, right-click to name it.";
+        }
+
         int MacroAt(double x, double y)
         {
             for (int i = 0; i < 16; i++) if (MacroCell(i).Contains(x, y)) return i;
@@ -142,7 +215,7 @@ namespace NeoBuzz.Patch
             {
                 new MenuItemModel { Label = "Name…", Pick = () => OpenMacroRename(i) },
                 new MenuItemModel { Label = "Clear its mappings", Pick = () => { foreach (var m in model.Graph.Macros.Where(m => m.Macro == i).ToArray()) model.UnmapControl(m.NodeId, m.Control); } },
-                new MenuItemModel { Label = "Reset to 50 %", Pick = () => { host.BeginMacro(); host.SetMacro(i, 0.5f); host.EndMacro(); } },
+                new MenuItemModel { Label = "Reset to 50%", Pick = () => { host.BeginMacro(); host.SetMacro(i, 0.5f); host.EndMacro(); } },
             };
             Menu = new PatchMenu("Macro " + (i + 1), items, false, x, y - 90);
             return true;
@@ -201,9 +274,9 @@ namespace NeoBuzz.Patch
                     for (int k = 0; k < info.Choices.Length; k++)
                     {
                         int kk = k;
-                        items.Add(new MenuItemModel { Label = info.Choices[k], Checked = k == cur, Pick = () => model.SetControl(it.Node, it.Control, kk) });
+                        items.Add(new MenuItemModel { Label = PatchValueText.Title(info.Choices[k]), Checked = k == cur, Pick = () => model.SetControl(it.Node, it.Control, kk) });
                     }
-                    Menu = new PatchMenu(info.Name, items, info.Choices.Length > 10, it.Rect.X, it.Rect.Bottom + 2);
+                    Menu = new PatchMenu(PatchValueText.Name(info), items, info.Choices.Length > 10, it.Rect.X, it.Rect.Bottom + 2);
                     return true;
                 }
                 case PK.MapChip:
@@ -219,11 +292,11 @@ namespace NeoBuzz.Patch
                         int mm = m;
                         items.Add(new MenuItemModel
                         {
-                            Label = "Macro " + (m + 1) + "  " + PatchEditModel.MacroName(g, m), Checked = cur != null && cur.Value.Macro == m,
+                            Label = "Macro " + (m + 1) + (MacroIsNamed(g, m) ? "  " + PatchEditModel.MacroName(g, m) : ""), Checked = cur != null && cur.Value.Macro == m,
                             Pick = () => model.MapMacro(mm, it.Node, it.Control),
                         });
                     }
-                    Menu = new PatchMenu("Move " + n.Info.Controls[it.Control].Name + " with a macro", items, false, it.Rect.X - 200, it.Rect.Bottom + 2);
+                    Menu = new PatchMenu("Move " + PatchValueText.Name(n.Info.Controls[it.Control]) + " with a macro", items, false, it.Rect.X - 200, it.Rect.Bottom + 2);
                     return true;
                 }
                 case PK.Scope:
@@ -451,8 +524,9 @@ namespace NeoBuzz.Patch
             {
                 y = limit - 30;
                 if (cv != null) cv.Line(P.X + 8, y - 5, P.Right - 8, y - 5, new NeoStroke(Palette.PanelEdge, 1));
-                Btn("duplicate", "Duplicate", x0, (wi - 6) / 2);
-                Btn("delete", "Delete", x0 + (wi + 6) / 2, (wi - 6) / 2, true);
+                // UX37 (B-059): Delete stands apart at the right, smaller, so the destructive button is not the neighbour of the common one.
+                Btn("duplicate", "Duplicate", x0, 120);
+                Btn("delete", "Delete", x0 + wi - 76, 76, true);
             }
             ExplainBox(cv, new NeoRect(P.X + 8, P.Bottom - explainH, P.Width - 16, explainH - 8));
         }
@@ -479,11 +553,11 @@ namespace NeoBuzz.Patch
             y += 28;
             Text(cv, string.IsNullOrEmpty(g.Name) ? "Untitled patch" : g.Name, x0, y, Tokens.FontBody, accent, true, max: wi);
             y += 22;
-            Text(cv, g.Nodes.Count + " of " + NodeInfo.Cap + " nodes · " + g.Wires.Count + " wires · " + host.Voices + " voices", x0, y, 11, Palette.DimText, max: wi);
+            Text(cv, g.Nodes.Count + (g.Nodes.Count == 1 ? " node · " : " nodes · ") + g.Wires.Count + (g.Wires.Count == 1 ? " wire · " : " wires · ") + host.Voices + " voices", x0, y, 11, Palette.DimText, max: wi);
             y += 24;
             string hint = g.Nodes.Count == 0
-                ? "An empty patch makes no sound. Right-click the canvas to add a node, or start from a basic voice: Keys, Osc, Envelope, VCA and Out."
-                : "Click a node to edit its controls here. Right-click for the node menu. Drag from a dot to wire it to another; a wire into a Feedback node is the only way to loop. Press Learn to hear what each wire carries.";
+                ? "An empty patch makes no sound. Right-click the canvas to add a node, or add a basic voice: Keys, Osc, Envelope, VCA and Out."
+                : "Click a node to edit its controls here. Right-click for the node menu. Drag from a dot to wire it to another; a wire into a Feedback node is the only way to loop. Press Explain to see what each wire carries.";
             foreach (string line in Wrap(cv ?? (INeoTextMeasure)Measure, hint, 11, wi))
             {
                 Text(cv, line, x0, y, 11, Palette.DimText);
@@ -492,10 +566,10 @@ namespace NeoBuzz.Patch
             y += 8;
             Btn("rename", "Name the patch…", x0, wi);
             y += 30;
+            // UX37 (B-056): "Add a basic voice" is the canvas's button (once); the panel offers the templates.
             if (g.Nodes.Count == 0)
             {
-                Btn("starter", "Add a basic voice", x0, wi); y += 30;
-                Btn("templates", "Start from a template…", x0, wi); y += 30;
+                Btn("templates", "Start from a Template…", x0, wi); y += 30;
             }
         }
 
@@ -528,7 +602,7 @@ namespace NeoBuzz.Patch
                     if (cv != null)
                     {
                         cv.Rect(r, on ? col.WithAlpha(0x50) : Tokens.SurfaceControl, new NeoStroke(on ? col : Tokens.SurfaceBorder, 1), 4);
-                        cv.Text(k == 0 ? "for each voice" : "once (global)", r.X + r.Width / 2, r.Y + 4, 11, Palette.Text, on, NeoAlign.Center);
+                        cv.Text(k == 0 ? "Each Voice" : "Once (Global)", r.X + r.Width / 2, r.Y + 4, 11, Palette.Text, on, NeoAlign.Center);
                     }
                 }
                 y += 28;
@@ -551,8 +625,8 @@ namespace NeoBuzz.Patch
                 bool hot = explain == (n.Id, c);
                 bool hasTiming = PatchTiming.TryGet(n.Kind, out var nt);
                 bool timingFree = !hasTiming || PatchTiming.IsFree(n);
-                if (!(hasTiming && c == nt.Sync)) Text(cv, ci.Name, x0, y, 11, hot ? Palette.Text : Palette.DimText, hot);
-                string val = ControlScale.Format(ci, n.Controls[c]);
+                if (!(hasTiming && c == nt.Sync)) Text(cv, PatchValueText.Name(ci), x0, y, 11, hot ? Palette.Text : Palette.DimText, hot);
+                string val = PatchValueText.Format(ci, n.Controls[c]);
                 if (hasTiming && c == nt.Sync)
                 {
                     TimingBlock(cv, n, nt, ref y, x0, wi, col);
@@ -571,7 +645,7 @@ namespace NeoBuzz.Patch
                             if (cv != null)
                             {
                                 cv.Rect(r, on ? col.WithAlpha(0x50) : Tokens.SurfaceControl, new NeoStroke(on ? col : Tokens.SurfaceBorder, 1), 4);
-                                cv.Text(ci.Choices[k], r.X + r.Width / 2, r.Y + 4, 11, Palette.Text, on, NeoAlign.Center, r.Width - 4);
+                                cv.Text(PatchValueText.Title(ci.Choices[k]), r.X + r.Width / 2, r.Y + 4, 11, Palette.Text, on, NeoAlign.Center, r.Width - 4);
                             }
                         }
                     }
@@ -589,12 +663,16 @@ namespace NeoBuzz.Patch
                     y += 30;
                     continue;
                 }
-                var chip = new NeoRect(x0 + wi - 26, y - 1, 26, 15);
+                // UX37 (B-054): the macro icon (a knob) in place of the bare "M"; mapped, the macro's number stands beside it. The tooltip says what it does.
+                double chipW = map != null ? 36 : 24;
+                var chip = new NeoRect(x0 + wi - chipW, y - 1, chipW, 16);
                 panelItems.Add(new PItem { Kind = PK.MapChip, Rect = chip, Node = n.Id, Control = c });
                 if (cv != null)
                 {
-                    cv.Rect(chip, map != null ? accent.WithAlpha(0x60) : NeoColor.FromArgb(0, 0, 0, 0), new NeoStroke(map != null ? accent : Tokens.SurfaceBorder, 1), 3);
-                    cv.Text(map != null ? "M" + (map.Value.Macro + 1) : "M", chip.X + chip.Width / 2, chip.Y + 1, 10, map != null ? Palette.Text : Palette.DimText, map != null, NeoAlign.Center);
+                    bool chipHot = hoverHit != null && hoverHit.Kind == PK.MapChip && hoverHit.Node == n.Id && hoverHit.Control == c;
+                    cv.Rect(chip, map != null ? accent.WithAlpha(0x60) : chipHot ? Tokens.SurfaceControl : NeoColor.FromArgb(0, 0, 0, 0), new NeoStroke(map != null ? accent : Tokens.SurfaceBorder, 1), 3);
+                    MacroIcon(cv, new NeoPoint(map != null ? chip.X + 11 : chip.X + chip.Width / 2, chip.Y + 8), map != null ? Palette.Text : Palette.DimText);
+                    if (map != null) cv.Text((map.Value.Macro + 1).ToString(), chip.X + 25, chip.Y + 2, 10, Palette.Text, true, NeoAlign.Center);
                     cv.Text(val, chip.X - 6, y, 11, accent, true, NeoAlign.Right);
                 }
                 var bar = new NeoRect(x0, y + 17, wi, 8);
@@ -611,6 +689,13 @@ namespace NeoBuzz.Patch
                 y += 34;
             }
             _ = glob;
+        }
+
+        /// <summary>The macro icon: a small knob (a ring with a pointer), drawn in the colour given.</summary>
+        static void MacroIcon(INeoCanvas cv, NeoPoint c, NeoColor col)
+        {
+            cv.Ellipse(c, 4.5, 4.5, NeoFill.None, new NeoStroke(col, 1.3));
+            cv.Line(c.X, c.Y, c.X + 2.4, c.Y - 2.4, new NeoStroke(col, 1.3));
         }
 
         /// <summary>The node's last Sync division, so Free then Sync returns to it (per node, in this session).</summary>
@@ -635,7 +720,7 @@ namespace NeoBuzz.Patch
             }
             y += 30;
             if (free) return;
-            Text(cv, "Time", x0, y, 11, Palette.DimText);
+            Text(cv, "Division", x0, y, 11, Palette.DimText);
             var d = new NeoRect(x0 + 60, y - 2, wi - 60, 22);
             panelItems.Add(new PItem { Kind = PK.TimeDivision, Rect = d, Node = n.Id, Control = t.Sync });
             if (cv != null)
@@ -678,7 +763,7 @@ namespace NeoBuzz.Patch
                     Pick = () => ApplyTiming(n, t, tm.PickDivision(div, feel, ee)),
                 });
             }
-            Menu = new PatchMenu("Time", items, false, it.Rect.X, it.Rect.Bottom + 2);
+            Menu = new PatchMenu("Division", items, false, it.Rect.X, it.Rect.Bottom + 2);
         }
 
         void ApplyTiming(Node n, NodeTiming t, TimingWrite w)
@@ -700,7 +785,7 @@ namespace NeoBuzz.Patch
             y += 28;
             if (from == null || to == null) return;
             var type = from.Info.Outs[wk.FromPort].Type;
-            cv?.Ellipse(new NeoPoint(x0 + 4, y + 7), 5, 5, PortColour(type), NeoStroke.None);
+            if (cv != null) PortShape(cv, type, new NeoPoint(x0 + 5, y + 7), 4.5, PortColour(type), NeoStroke.None);
             Text(cv, from.Info.Name + " " + from.Id + " · " + from.Info.Outs[wk.FromPort].Name, x0 + 16, y, 12, Palette.Text, true, max: wi - 16);
             y += 18;
             Text(cv, "to " + to.Info.Name + " " + to.Id + " · " + to.Info.Ins[wk.ToPort].Name, x0 + 16, y, 12, Palette.Text, true, max: wi - 16);
@@ -740,14 +825,14 @@ namespace NeoBuzz.Patch
             int m = model.SelectedMacro;
             var g = model.Graph;
             Text(cv, "Macro " + (m + 1), x0, y, Tokens.FontTitle, Palette.Text, true);
-            Text(cv, Math.Round(host.Macro(m) * 100) + " %", x0 + wi, y + 3, 11, accent, true, NeoAlign.Right);
+            Text(cv, ValueFormat.Percent(Math.Round(host.Macro(m) * 100)), x0 + wi, y + 3, 11, accent, true, NeoAlign.Right);
             y += 26;
             Text(cv, PatchEditModel.MacroName(g, m), x0, y, Tokens.FontBody, accent, true, max: wi);
             y += 24;
             var maps = g.Macros.Where(q => q.Macro == m).ToList();
             if (maps.Count == 0)
             {
-                foreach (string line in Wrap(cv ?? (INeoTextMeasure)Measure, "Nothing is mapped to this macro. Select a node and press M beside one of its controls to move that control with this macro.", 11, wi))
+                foreach (string line in Wrap(cv ?? (INeoTextMeasure)Measure, "Nothing is mapped to this macro. Select a node and press the macro icon beside one of its controls to move that control with this macro.", 11, wi))
                 {
                     Text(cv, line, x0, y, 11, Palette.DimText);
                     y += 15;
@@ -760,7 +845,7 @@ namespace NeoBuzz.Patch
                 var n = g.Find(mp.NodeId);
                 if (n == null) continue;
                 var ci = n.Info.Controls[mp.Control];
-                Text(cv, n.Info.Name + " " + n.Id + " · " + ci.Name, x0, y, 11, Palette.Text, true, max: wi - 24);
+                Text(cv, n.Info.Name + " " + n.Id + " · " + PatchValueText.Name(ci), x0, y, 11, Palette.Text, true, max: wi - 24);
                 var rm = new NeoRect(x0 + wi - 18, y - 1, 18, 16);
                 panelItems.Add(new PItem { Kind = PK.MapRemove, Rect = rm, Index = i });
                 if (cv != null) { cv.Rect(rm, Tokens.SurfaceControl, NeoStroke.None, 3); cv.Text("×", rm.X + 9, rm.Y, 12, Palette.DimText, align: NeoAlign.Center); }
@@ -774,7 +859,7 @@ namespace NeoBuzz.Patch
                     cv.Rect(new NeoRect(Math.Min(a, b), track.Y, Math.Max(2, Math.Abs(b - a)), track.Height), accent, NeoStroke.None, 3);
                     cv.Ellipse(new NeoPoint(a, track.Y + 3), 5, 5, Palette.Text, new NeoStroke(Palette.Background, 1.5));
                     cv.Ellipse(new NeoPoint(b, track.Y + 3), 5, 5, Palette.Text, new NeoStroke(Palette.Background, 1.5));
-                    cv.Text(ControlScale.Format(ci, mp.Min) + " to " + ControlScale.Format(ci, mp.Max), x0, y + 36, 10, Palette.DimText, maxWidth: wi);
+                    cv.Text(PatchValueText.Format(ci, mp.Min) + " to " + PatchValueText.Format(ci, mp.Max), x0, y + 36, 10, Palette.DimText, maxWidth: wi);
                 }
                 y += 56;
             }
@@ -798,9 +883,9 @@ namespace NeoBuzz.Patch
             }
             var ci = n.Info.Controls[explain.Control];
             var doc = NodeHelp.For(n.Kind);
-            string title = n.Info.Name + " · " + ci.Name;
+            string title = n.Info.Name + " · " + PatchValueText.Name(ci);
             cv.Text(title, x, r.Y + 7, 12, Palette.Text, true, maxWidth: wi * 0.6);
-            cv.Text(ControlScale.Format(ci, n.Controls[explain.Control]), r.Right - 10, r.Y + 7, 12, accent, true, NeoAlign.Right);
+            cv.Text(PatchValueText.Format(ci, n.Controls[explain.Control]), r.Right - 10, r.Y + 7, 12, accent, true, NeoAlign.Right);
             double y = r.Y + 26;
             var map = model.MappingOf(n.Id, explain.Control);
             void Block(string head, string text, NeoColor col, int maxLines)
@@ -824,7 +909,7 @@ namespace NeoBuzz.Patch
             var n = model.Graph.Find(explain.Node);
             if (n == null || explain.Control < 0 || explain.Control >= n.Controls.Length) return null;
             var doc = NodeHelp.For(n.Kind);
-            return new ControlExplain(n.Info.Name + " · " + n.Info.Controls[explain.Control].Name, doc.How[explain.Control], doc.Sound[explain.Control]);
+            return new ControlExplain(n.Info.Name + " · " + PatchValueText.Name(n.Info.Controls[explain.Control]), doc.How[explain.Control], doc.Sound[explain.Control]);
         }
 
         public sealed record ControlExplain(string Title, string How, string Sound);
