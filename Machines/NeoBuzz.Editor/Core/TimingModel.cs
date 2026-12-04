@@ -229,10 +229,11 @@ namespace NeoBuzz.Editor
     }
 
     /// <summary>
-    /// Where the tempo-time control's pieces sit (UX8, BP-5): one layout for every timing. The knob (or the division drop-down of a timing
-    /// with no knob of its own) stands in the middle of the control's height, as a plain knob stands in its row, so a row's knobs keep one
-    /// centre line; the compact line (the Free | Sync switch and the Feel beside it) hangs under it and is the same height in Free and in
-    /// Sync, so it never moves the knob. The control reserves the line's room above the knob as well as under it, for that centre line.
+    /// Where the tempo-time control's pieces sit (UX8, BP-5; UX33 halved its height): one layout for every timing. The knob (or the division
+    /// drop-down of a timing with no knob of its own) stands at the control's top and the compact line (the Free | Sync switch and the Feel
+    /// beside it) hangs under it. The line is the same height in Free and in Sync, so it never moves the knob. The control reserves room for
+    /// the line under the knob only (it cost +48 px of height while it also reserved the same room above, for a shared centre line, and
+    /// +24 px now); in a taller row the knob and its line stay together, centred.
     /// </summary>
     internal static class TempoTimeLayout
     {
@@ -244,11 +245,11 @@ namespace NeoBuzz.Editor
         /// <summary>The control's width: its knob's, the line's, or the least.</summary>
         public static double Width(double knobWidth, bool hasFeel) => Math.Max(Math.Max(MinWidth, knobWidth), LineWidth(hasFeel));
 
-        /// <summary>The control's height for a knob (or drop-down) <paramref name="knobHeight"/> tall.</summary>
-        public static double Height(double knobHeight) => knobHeight + 2 * (LineGap + LineHeight);
+        /// <summary>The control's height for a knob (or drop-down) <paramref name="knobHeight"/> tall: the knob and the line under it (+24 px).</summary>
+        public static double Height(double knobHeight) => knobHeight + LineGap + LineHeight;
 
-        /// <summary>The knob's top in a control <paramref name="height"/> tall: centred, where a plain control of that height in the row would stand.</summary>
-        public static double KnobTop(double height, double knobHeight) => (height - knobHeight) / 2;
+        /// <summary>The knob's top in a control <paramref name="height"/> tall: the knob and its line are centred together (the top, when the control is as tall as it needs).</summary>
+        public static double KnobTop(double height, double knobHeight) => (height - Height(knobHeight)) / 2;
 
         /// <summary>The line's top: under the knob.</summary>
         public static double LineTop(double height, double knobHeight) => KnobTop(height, knobHeight) + knobHeight + LineGap;
