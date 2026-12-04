@@ -80,6 +80,7 @@ namespace ReBuzz.Studio.Tests
                 Click(window, view.PointOf(0.1, 0.85, window), MouseButton.Right);
                 var menu = view.Canvas.OpenMenu;
                 Assert.That(menu?.IsOpen, Is.True, "a right click opens a menu");
+                menus.Add(menu!);
                 ItemOf(menu!, "Add Machine…").Command!.Execute(null);
                 CloseMenus();
                 Settle();
@@ -93,6 +94,7 @@ namespace ReBuzz.Studio.Tests
                 Click(window, view.PointOf(demo.Delay, window), MouseButton.Right);
                 var menu = view.Canvas.OpenMenu;
                 Assert.That(menu?.IsOpen, Is.True, "a right click opens a menu");
+                menus.Add(menu!);
                 try
                 {
                     ItemOf(menu!, "Replace…").Command!.Execute(null);
