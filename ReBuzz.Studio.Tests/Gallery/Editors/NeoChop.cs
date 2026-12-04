@@ -42,8 +42,8 @@ namespace ReBuzz.Studio.Tests
     {
         static void NeoChopShots(List<MachineCore> made)
         {
-            // CHP1: Neo Chop's editor with a preset loaded (the values are set before the editor opens): the mode row with the stutter lit,
-            // the stutter's page, the sixteen steps and Output.
+            // CHP1: Neo Chop's editor with a preset loaded (the values are set before the editor opens): the mode tabs with the stutter on,
+            // the stutter's page, the sixteen steps (dimmed while Gate is off, UX30) and Output.
             void ChopShot(string id, string machineName, int[] raws, string text)
             {
                 Try(id, () =>
@@ -62,9 +62,9 @@ namespace ReBuzz.Studio.Tests
                 });
             }
             ChopShot("811-neo-chop-editor", "Chop", new[] { 1, 0, 2, 2, 0, 7, 120, 5, 170, 0, 0, 0, 1000, 2, 1, 0, 0, 0, 0, 2, 3, 1, 0, 0, 0, 0, 2, 0, 642, 1000, 0, 300, 0, 0, 2, 199, 565, 1000, 40, 2, 1, 0, 1, 1, 0, 1, 0, 2, 1, 0, 1, 1, 0, 1, 1, 0, 3, 500, 1000, 0, 0, 301, 0, 1000, 500 },
-                "Neo Chop with the preset \"Stutter — Sixteenth Stutter\" loaded: the mode row (Stutter lit, the other five dark), the Stutter page below it (Trigger, Every, Repeats, Slice and Feel, Pitch, Decay and Filter per repeat), the sixteen gate steps, and Output with Amount and Mix side by side, Smoothness, Note picks slice and the meters.");
+                "Neo Chop with the preset \"Stutter — Sixteenth Stutter\" loaded: the mode tabs (Stutter on, the other five off), the Stutter page below them (Trigger, Every, Repeats, Slice and Feel, Pitch, Decay and Filter per repeat), the sixteen gate steps as one numbered cell each (Off, On or Acc), dimmed because Gate is off, and Output (OutputSection: Amount and Mix first, Smoothness, Note picks slice, the captioned meters at the right edge).");
             ChopShot("812-neo-chop-gate", "Chop 2", new[] { 0, 0, 2, 2, 0, 3, 120, 0, 200, 0, 0, 0, 1000, 2, 1, 0, 0, 0, 0, 2, 3, 1, 0, 0, 0, 0, 2, 0, 642, 1000, 0, 300, 1, 0, 1, 88, 511, 1000, 25, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 2, 0, 3, 500, 1000, 0, 0, 301, 0, 1000, 500 },
-                "Neo Chop with the preset \"Gate — Pumping Step Gate\" loaded: the Gate lit in the mode row and the sixteen steps as the preset sets them (accents on the beats).");
+                "Neo Chop with the preset \"Gate — Pumping Step Gate\" loaded: the Gate tab open (Lock reads Song | Off, then Rate, Attack, Release, Depth, Accent) and the sixteen steps lit, as the preset sets them (accents on the beats; Off, On and Acc in the cells, the numbers centred over them).");
         }
 
         static void NeoChopSyncShots(List<MachineCore> made)

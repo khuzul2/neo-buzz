@@ -60,4 +60,45 @@ namespace NeoBuzz.Shift
             new ParamDef(P.Output, "output", "Output", 0, 1000, 500, MapKind.Db, a: -24, b: 24, group: "Output", description: "Output level of the wet sound", how: "Sets the level of the processed sound.", sound: "Pitch shifts and ring modulation change the loudness; trim it here."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.Root:
+                {
+                    int v0 = raw(P.Follow);
+                    return v0 == 1;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Root: return "Applies when Follow notes is On";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                default: return null;
+            }
+        }
+    }
 }

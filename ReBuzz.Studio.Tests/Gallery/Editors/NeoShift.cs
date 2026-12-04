@@ -62,11 +62,11 @@ namespace ReBuzz.Studio.Tests
                 });
             }
             ShiftShot("865-neo-shift-pitch", "Shift", new[] { 0, 12, 100, 0, 50, 0, 2000, 500, 500, 0, 4286, 0, 1000, 0, 60, 239, 1000, 1000, 500, 500 },
-                "Neo Shift with the preset \"Pitch — Octave Down\" loaded: the spectrum (in and out) with the input's line moved an octave down over it, the Pitch tab selected (Pitch, Fine, Stereo detune, Quality, Window), Follow notes and Root, and Output with the cuts, Amount, Mix and the meters.");
+                "Neo Shift with the preset \"Pitch — Octave Down\" loaded: the spectrum (in and out) with the input's line moved an octave down over it in the overlay colour and the legend In · Shifted · Out, the Pitch tab selected (Pitch, Fine, Stereo detune, Quality, Window), Follow notes and Root (dimmed: Follow notes is off), and Output (Amount, Mix, Output, the cuts, the captioned meters at the right edge).");
             ShiftShot("866-neo-shift-frequency", "Shift 2", new[] { 1, 12, 100, 0, 30, 0, 2045, 500, 921, 0, 4286, 0, 1000, 0, 60, 0, 673, 700, 500, 500 },
                 "Neo Shift with the preset \"Frequency — Rising Barber Pole\" loaded: the Frequency tab (Shift, Shift fine, Feedback, Spread) and the input's line moved 45 Hz up.");
             ShiftShot("867-neo-shift-ring", "Shift 3", new[] { 2, 12, 100, 0, 30, 0, 2000, 500, 500, 0, 4410, 0, 1000, 0, 60, 0, 804, 1000, 500, 500 },
-                "Neo Shift with the preset \"Ring — Metal Bell\" loaded: the Ring tab (Carrier, Shape, Depth) and the carrier's marker line on the spectrum at 523 Hz.");
+                "Neo Shift with the preset \"Ring — Metal Bell\" loaded: the Ring tab (Carrier, Shape, Depth) and the carrier's marker line on the spectrum at 523 Hz; the legend reads In · Carrier · Out.");
         }
     }
 }

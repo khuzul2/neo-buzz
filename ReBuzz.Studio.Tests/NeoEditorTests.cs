@@ -75,10 +75,10 @@ namespace ReBuzz.Studio.Tests
             ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1004, 300),
             ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1190, 779),   // UX33: 1200 x 836 before (the lanes are two rows of knobs: Controller, Channel, Min, Max) | the live view, key, pitch, triggers with the Train panel, chords and expression
             ("Neo Lo-Fi", "NeoLoFiEditor", "neo-lofi-editor", 1041, 241),   // LF2: Amount and Mix over Tone and Output (1000 x 330 with the three knobs in a column)
-            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 794, 463),   // SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
+            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 794, 433),   // UX30: 463 tall before (the sixteen steps are one row of cells, 48 small buttons before) | SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
             ("Neo Looper", "NeoLooperEditor", "neo-looper-editor", 1095, 533),   // LOO1: the loop, the state banner, the pads, then Timing, Loop, Memory and Output (read from the headless run)
             ("Neo Prism", "NeoPrismEditor", "neo-prism-editor", 558, 531),   // PRI1: the spectrum, the section lights, the section page and Output (the size is read from the first CI run)
-            ("Neo Shift", "NeoShiftEditor", "neo-shift-editor", 558, 652),   // SHF1: the spectrum with the shift, the mode tabs and page, Notes and Output (read from the first CI run)
+            ("Neo Shift", "NeoShiftEditor", "neo-shift-editor", 682, 531),   // UX30: 558 x 652 before (the Notes and Output panels share a row; the spectrum is as wide as the editor) | SHF1: the spectrum with the shift, the mode tabs and page, Notes and Output (read from the first CI run)
             ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 1064, 257),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
             ("Neo Split", "NeoSplitEditor", "neo-split-editor", 920, 422),   // SPL1: the mode tabs, the crossover strip, the controls and four meters (read from the first run)
             ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1207, 331),   // VOC1: Carrier, the live bands, Voice and Output
