@@ -62,4 +62,69 @@ namespace NeoBuzz.Mallet
             new ParamDef(P.Amount, "Amount", "Amount", 0, 1000, 500, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Resonator", description: "Resonator only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (a longer decay)", how: "Scales the decay time of the bodies, so the ringing grows or fades without changing its tuning; at 0 % the machine is out of the signal path and the input passes bit for bit. It does nothing in Mallet mode.", sound: "Turn it down to hear the ringing fade out of the sound, and up to make the resonances longer."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.Hardness:
+                {
+                    int v0 = raw(P.Source);
+                    return v0 == 0;
+                }
+                case P.VelHard:
+                {
+                    int v0 = raw(P.Source);
+                    return v0 == 0;
+                }
+                case P.Noise:
+                {
+                    int v0 = raw(P.Source);
+                    return v0 == 0;
+                }
+                case P.Mix:
+                {
+                    int v0 = raw(P.Source);
+                    return v0 == 1;
+                }
+                case P.Amount:
+                {
+                    int v0 = raw(P.Source);
+                    return v0 == 1;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Hardness: return "Applies when Source is Mallet";
+                case P.VelHard: return "Applies when Source is Mallet";
+                case P.Noise: return "Applies when Source is Mallet";
+                case P.Mix: return "Applies when Source is Resonator";
+                case P.Amount: return "Applies when Source is Resonator";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                default: return null;
+            }
+        }
+    }
 }

@@ -31,7 +31,7 @@ namespace ReBuzz.Studio.Views.Session
             string.Join("\n", Shell.Commands.StudioKeymap.ViewKeys().Where(k => k.Section == "Session").Select(k => k.Keys + "\t" + k.What)) + "\n\n" +
             "Mouse: ▶ launches (hold it for Gate and Repeat clips); click selects and shows the clip in the clip panel; " +
             $"double-click edits a clip or creates one in an empty slot ({ModName}+double-click: its notes in the piano roll); " +
-            $"drag a clip to move it within its track (hold {ModName} to copy); right-click for menus and MIDI learn.\n" +
+            $"drag a clip to move it within its track (hold {ModName} to copy); right-click for menus and the MIDI Map.\n" +
             "Mixer: drag a fader, pan or send (Shift for fine), use the wheel, double-click to reset.";
 
         /// <summary>A key of the keymap as the menus show it ("⇧⌫", "Ctrl+D").</summary>
@@ -573,6 +573,10 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>The menu opened last (tests pick its items).</summary>
         internal ContextMenu LastMenu { get; private set; }
 
+        /// <summary>
+        /// A clip's or an empty slot's menu (UX42, A-039). The words are Title Case; the Tags are the names the tests and the shots look the items up by.
+        /// At most 16 rows: the clip's MIDI commands are one submenu, the choice of another clip of the track is one.
+        /// </summary>
         internal void ShowSlotMenu(SlotCell cell)
         {
             Select(cell.Track, cell.Scene);
@@ -582,40 +586,39 @@ namespace ReBuzz.Studio.Views.Session
 
             if (clip != null)
             {
-                menu.Items.Add(Item("Launch", () => LaunchSlot(cell), "Enter"));
-                menu.Items.Add(Item("Clip settings", ShowClipPanel));
-                menu.Items.Add(Item("Edit clip", () => EditClip(clip), "double-click"));
-                menu.Items.Add(Item("Edit notes (piano roll)…", () => EditNotes(cell.Sequence, clip)));
+                bool audio = layout.IsAudioClip(clip);
+                menu.Items.Add(Item("Launch", () => LaunchSlot(cell), KeyOf("Enter")));
+                menu.Items.Add(Item("Edit Clip", () => EditClip(clip), tag: "Edit clip"));
+                menu.Items.Add(Item("Clip Settings", ShowClipPanel, tag: "Clip settings"));
+                if (!audio) menu.Items.Add(Item("Edit Notes…", () => EditNotes(cell.Sequence, clip), tag: "Edit notes (piano roll)…"));
                 menu.Items.Add(Item("Rename…", () => _ = RenameClip(clip), KeyOf("Cmd+R")));
                 menu.Items.Add(Item("Duplicate", () => DuplicateClip(cell.Track, cell.Scene), KeyOf("Cmd+D")));
                 menu.Items.Add(Item("Send to Arrangement", () => SendToArrangement(cell), null, () => buzz.Arrangement != null));
-                if (layout.IsAudioClip(clip))
+                if (audio)
                 {
-                    menu.Items.Add(Item("Separate stems…", () => _ = ReBuzz.Studio.Shell.StemFlow.SeparateClip(clip), tag: "Separate stems"));
+                    menu.Items.Add(Item("Separate Stems…", () => _ = ReBuzz.Studio.Shell.StemFlow.SeparateClip(clip), tag: "Separate stems"));
                     menu.Items.Add(ReBuzz.Studio.Shell.AutoWarpFlow.Menu(() => new[] { clip }));     // Fork (neo-audio.md, AW5)
                     menu.Items.Add(ReBuzz.Studio.Shell.ConvertFlow.Menu(() => clip));   // Fork (docs/specs/pitch.md section 9)
                     menu.Items.Add(ReBuzz.Studio.Shell.SliceFlow.Menu(() => clip));     // Fork (docs/specs/audio-to-midi.md, SL1)
                 }
-                menu.Items.Add(ColorMenu("Colour", ClipColors.Get(clip), i => layout.SetClipColor(clip, i), MachineColourName));
+                menu.Items.Add(ColorMenu("Color", ClipColors.Get(clip), i => layout.SetClipColor(clip, i), MachineColourName, "Colour"));   // wording-ok: the Tag is the name the tests look the item up by
                 int notes = layout.RecordedNoteCount(clip);
                 if (notes > 0)
-                    menu.Items.Add(Item($"Clear recorded notes ({notes})", () => layout.ClearRecordedNotes(clip)));
+                    menu.Items.Add(Item($"Clear Recorded Notes ({notes})", () => layout.ClearRecordedNotes(clip)));
                 int moves = layout.RecordedAutomationCount(clip);
                 if (moves > 0)
-                    menu.Items.Add(Item($"Clear recorded automation ({moves})", () => layout.ClearRecordedAutomation(clip)));
-                menu.Items.Add(new Separator());
-                menu.Items.Add(Item("Remove from slot", () => layout.ClearSlot(cell.Track, cell.Scene), KeyOf(DeleteKeys)));
-                menu.Items.Add(Item("Delete clip…", () => _ = DeleteClip(clip), KeyOf("Shift+" + DeleteKeys)));
+                    menu.Items.Add(Item($"Clear Recorded Automation ({moves})", () => layout.ClearRecordedAutomation(clip)));
             }
             else
             {
-                menu.Items.Add(Item("Create clip", () => CreateClip(cell.Track, cell.Scene), KeyOf("Shift+Cmd+M"), () => machine != null));
-                menu.Items.Add(Item("Record a take here", () => RecordInto(cell), null, () => layout.IsArmed(cell.Track)));
+                menu.Items.Add(Item("Create Clip", () => CreateClip(cell.Track, cell.Scene), KeyOf("Shift+Cmd+M"), () => machine != null, "Create clip"));
+                menu.Items.Add(Item("Record a Take Here", () => RecordInto(cell), null, () => layout.IsArmed(cell.Track), "Record a take here"));
             }
 
+            menu.Items.Add(new Separator());
             if (machine != null)
             {
-                var assign = new MenuItem { Header = $"Assign clip of {machine.Name}", Tag = "Assign clip" };
+                var assign = new MenuItem { Header = $"Use Another Clip of {machine.Name}", Tag = "Assign clip" };
                 foreach (var p in machine.Clips.ToList())
                 {
                     var choice = p;
@@ -629,13 +632,16 @@ namespace ReBuzz.Studio.Views.Session
                     });
                 }
                 if (assign.Items.Count == 0)
-                    assign.Items.Add(new MenuItem { Header = "(machine has no clips)", IsEnabled = false });
-                menu.Items.Add(new Separator());
+                    assign.Items.Add(new MenuItem { Header = "This Machine Has No Clips", IsEnabled = false });
                 menu.Items.Add(assign);
             }
-
-            menu.Items.Add(new Separator());
             AddMidiItems(menu, SessionTarget.Slot, cell.Track, cell.Scene);
+            if (clip != null)
+            {
+                menu.Items.Add(new Separator());
+                menu.Items.Add(Item("Remove from Slot", () => layout.ClearSlot(cell.Track, cell.Scene), KeyOf(DeleteKeys), tag: "Remove from slot"));
+                menu.Items.Add(Item("Delete Clip…", () => _ = DeleteClip(clip), KeyOf("Shift+" + DeleteKeys), tag: "Delete clip…"));
+            }
             OpenMenu(menu, cell);
         }
 
@@ -646,25 +652,25 @@ namespace ReBuzz.Studio.Views.Session
             var doc = layout.Ensure();
             int scene = cell.Scene;
             var menu = new ContextMenu();
-            menu.Items.Add(Item("Launch scene", () => LaunchScene(scene), scene < 9 ? (scene + 1).ToString() : null));
+            menu.Items.Add(Item("Launch Scene", () => LaunchScene(scene), scene < 9 ? (scene + 1).ToString() : null, tag: "Launch scene"));
             menu.Items.Add(Item("Rename…", () => _ = RenameScene(scene)));
-            menu.Items.Add(ColorMenu("Colour", scene < doc.Scenes.Count ? doc.Scenes[scene].ColorIndex : -1, i => layout.SetSceneColor(scene, i)));
+            menu.Items.Add(ColorMenu("Color", scene < doc.Scenes.Count ? doc.Scenes[scene].ColorIndex : -1, i => layout.SetSceneColor(scene, i), tag: "Colour"));   // wording-ok: the Tag is the name the tests look the item up by
             var info = scene < doc.Scenes.Count ? doc.Scenes[scene] : null;
-            menu.Items.Add(Item(info?.Tempo > 0 ? $"Tempo… ({info.Tempo} BPM)" : "Tempo…", () => _ = AskSceneTempo(scene), tag: "Tempo…"));
-            menu.Items.Add(Item(info?.BeatsPerBar > 0 ? $"Beats per bar… ({info.BeatsPerBar})" : "Beats per bar…", () => _ = AskSceneBeats(scene), tag: "Beats per bar…"));
-            menu.Items.Add(Item(info?.Follow?.On == true ? $"Follow action… ({ClipCellFollow(info.Follow)})" : "Follow action…", () =>
+            menu.Items.Add(Item(info?.Tempo > 0 ? $"Tempo… ({info.Tempo}\u00A0BPM)" : "Tempo…", () => _ = AskSceneTempo(scene), tag: "Tempo…"));
+            menu.Items.Add(Item(info?.BeatsPerBar > 0 ? $"Beats per Bar… ({info.BeatsPerBar})" : "Beats per Bar…", () => _ = AskSceneBeats(scene), tag: "Beats per bar…"));
+            menu.Items.Add(Item(info?.Follow?.On == true ? $"Follow Action… ({ClipCellFollow(info.Follow)})" : "Follow Action…", () =>
             {
                 Select(selected?.Track ?? 0, scene);
                 ShowClipPanel();
             }, tag: "Follow action…"));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Insert scene above", () => layout.InsertScene(scene)));
-            menu.Items.Add(Item("Insert scene below", () => layout.InsertScene(scene + 1), KeyOf("Cmd+I")));
-            menu.Items.Add(Item("Duplicate scene", () => layout.DuplicateScene(scene)));
-            menu.Items.Add(Item("Delete scene", () => layout.RemoveScene(scene)));
+            menu.Items.Add(Item("Insert Scene Above", () => layout.InsertScene(scene), tag: "Insert scene above"));
+            menu.Items.Add(Item("Insert Scene Below", () => layout.InsertScene(scene + 1), KeyOf("Cmd+I"), tag: "Insert scene below"));
+            menu.Items.Add(Item("Duplicate Scene", () => layout.DuplicateScene(scene), tag: "Duplicate scene"));
+            menu.Items.Add(Item("Delete Scene", () => layout.RemoveScene(scene), tag: "Delete scene"));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Insert into arrangement…", () => _ = InsertSceneIntoArrangement(scene), null,
-                () => doc.SceneSlots(scene).Any()));
+            menu.Items.Add(Item("Insert into Arrangement…", () => _ = InsertSceneIntoArrangement(scene), null,
+                () => doc.SceneSlots(scene).Any(), "Insert into arrangement…"));
             menu.Items.Add(new Separator());
             AddMidiItems(menu, SessionTarget.Scene, 0, scene);
             OpenMenu(menu, cell);
@@ -675,7 +681,7 @@ namespace ReBuzz.Studio.Views.Session
             var doc = layout.Ensure();
             int track = header.Track;
             var menu = new ContextMenu();
-            menu.Items.Add(ColorMenu("Track colour", track < doc.Tracks.Count ? doc.Tracks[track].ColorIndex : -1, i => layout.SetTrackColor(track, i), MachineColourName));
+            menu.Items.Add(ColorMenu("Track Color", track < doc.Tracks.Count ? doc.Tracks[track].ColorIndex : -1, i => layout.SetTrackColor(track, i), MachineColourName, "Track colour"));   // wording-ok: the Tag is the name the tests look the item up by
             var machine = header.Machine;
             if (machine != null)
             {
@@ -683,12 +689,12 @@ namespace ReBuzz.Studio.Views.Session
                 menu.Items.Add(Item("Rename…", () => ReBuzz.Studio.Views.Machines.MachineEdits.Rename(machine)));
                 menu.Items.Add(Check("Arm", layout.IsArmed(track), () => ToggleArm(track),
                     "Arm for recording: MIDI you play goes to this track's machine and is recorded (the header's ●)"));
-                menu.Items.Add(Item("Stop clips", () => StopTrack(track)));
+                menu.Items.Add(Item("Stop Clips", () => StopTrack(track), tag: "Stop clips"));
                 menu.Items.Add(new Separator());
                 menu.Items.Add(Check("Mute", machine.IsMuted, () => machine.IsMuted = !machine.IsMuted));
                 menu.Items.Add(Check("Solo", machine.IsSoloed, () => machine.IsSoloed = !machine.IsSoloed));
                 menu.Items.Add(new Separator());
-                var remove = Item("Remove track", () => RemoveTrack(track));
+                var remove = Item("Remove Track", () => RemoveTrack(track), tag: "Remove track");
                 ToolTip.SetTip(remove, "Removes the machine's track (its sequence, with its arrangement) from the song; the machine stays.\nEdit ▸ Undo brings it back.");
                 menu.Items.Add(remove);
             }
@@ -711,13 +717,19 @@ namespace ReBuzz.Studio.Views.Session
             OpenMenu(menu, anchor);
         }
 
+        /// <summary>The submenu a menu's MIDI commands live in (a path through it may leave it out, see <see cref="ClickMenuItem"/>).</summary>
+        const string MidiMapTag = "MIDI Map";
+
+        /// <summary>"MIDI Map ▸ Learn… / Clear Mapping" for one target (UX42, A-039): one row in a menu, whatever the target.</summary>
         void AddMidiItems(ContextMenu menu, SessionTarget target, int track, int scene)
         {
             if (midi == null) return;
             var binding = midi.FindBinding(target, track, scene);
-            menu.Items.Add(Item("MIDI learn…", () => midi.BeginLearn(target, track, scene)));
-            menu.Items.Add(Item(binding is MidiBinding b ? $"Clear MIDI mapping ({b.Control})" : "Clear MIDI mapping",
+            var map = new MenuItem { Header = "MIDI Map", Tag = MidiMapTag };
+            map.Items.Add(Item("Map to a Controller…", () => midi.BeginLearn(target, track, scene), tag: "MIDI learn…")); // wording-ok: the item's name for the tests
+            map.Items.Add(Item(binding is MidiBinding b ? $"Clear Mapping ({b.Control})" : "Clear Mapping",
                 () => midi.Unbind(target, track, scene), null, () => binding != null, tag: "Clear MIDI mapping"));
+            menu.Items.Add(map);
         }
 
         void NewAudioTrackMade(IMachine machine)
@@ -731,9 +743,11 @@ namespace ReBuzz.Studio.Views.Session
         {
             var menu = new ContextMenu();
             // Neo Audio (docs/specs/neo-audio.md): an audio track; drop audio on its slots, or import into one.
-            menu.Items.Add(Item("New audio track", () => NewAudioTrackMade(layout.NewAudioTrack()), null, () => layout.CanMakeAudioTracks, tag: "New audio track"));
-            menu.Items.Add(Item("New resampling track (records the master)", () => NewAudioTrackMade(layout.NewResamplingTrack()), null, () => layout.CanMakeAudioTracks, tag: "New resampling track"));
+            menu.Items.Add(Item("New Audio Track", () => NewAudioTrackMade(layout.NewAudioTrack()), null, () => layout.CanMakeAudioTracks, tag: "New audio track"));
+            menu.Items.Add(Item("New Resampling Track (Records the Master)", () => NewAudioTrackMade(layout.NewResamplingTrack()), null, () => layout.CanMakeAudioTracks, tag: "New resampling track"));
             menu.Items.Add(new Separator());
+            // UX42 (A-038): a heading, then the machines that have no track (never the Master).
+            menu.Items.Add(new MenuItem { Header = "Add a Track for", IsEnabled = false, Tag = "heading" });
             var machines = layout.MachinesWithoutTrack().ToList();
             foreach (var m in machines)
             {
@@ -741,87 +755,122 @@ namespace ReBuzz.Studio.Views.Session
                 menu.Items.Add(Item(machine.Name, () => layout.AddTrackFor(machine)));
             }
             if (machines.Count == 0)
-                menu.Items.Add(new MenuItem { Header = "Every machine already has a track", IsEnabled = false });
+                menu.Items.Add(new MenuItem { Header = "Every Machine Already Has a Track", IsEnabled = false });
             OpenMenu(menu, anchor);
         }
 
+        /// <summary>
+        /// ⚙, the Session Options (UX42, A-040, D8): the song's and the session's settings, each with a line of help under its name. The view toggle that was
+        /// here (Show Mixer) is the toolbar's Mixer button; the MIDI commands are one submenu, MIDI Map ▸.
+        /// </summary>
         void ShowSettingsMenu(Control anchor)
         {
             var doc = layout.Ensure();
             var menu = new ContextMenu();
+            menu.Items.Add(new MenuItem { Header = "Session Options", IsEnabled = false, Tag = "heading" });
 
-            var length = new MenuItem { Header = "New clip length", Tag = "New clip length" };
+            var length = Described(new MenuItem { Tag = "New clip length" }, "New Clip Length", "How long a clip you create is.");
             foreach (int bars in new[] { 1, 2, 4, 8 })
             {
                 int b = bars;
-                length.Items.Add(Check(b == 1 ? "1 bar" : $"{b} bars", doc.ClipBars == b, () => layout.SetClipBars(b)));
+                length.Items.Add(Check(b == 1 ? "1 Bar" : $"{b} Bars", doc.ClipBars == b, () => layout.SetClipBars(b), tag: b == 1 ? "1 bar" : $"{b} bars"));
             }
             menu.Items.Add(length);
 
             // 0.7: recording.
-            var takeLength = new MenuItem { Header = "Record length", Tag = "Record length" };
+            var takeLength = Described(new MenuItem { Tag = "Record length" }, "Record Length", "How long a take records before it stops.");
             foreach (int bars in new[] { 0, 1, 2, 4, 8 })
             {
                 int b = bars;
-                takeLength.Items.Add(Check(b == 0 ? "Until stopped" : b == 1 ? "1 bar" : $"{b} bars", doc.RecordBars == b, () => layout.SetRecordBars(b)));
+                takeLength.Items.Add(Check(b == 0 ? "Until Stopped" : b == 1 ? "1 Bar" : $"{b} Bars", doc.RecordBars == b, () => layout.SetRecordBars(b), tag: b == 0 ? "Until stopped" : b == 1 ? "1 bar" : $"{b} bars"));
             }
             menu.Items.Add(takeLength);
-            var countIn = new MenuItem { Header = "Count-in", Tag = "Count-in" };
+            var countIn = Described(new MenuItem { Tag = "Count-in" }, "Count-In", "Bars of click before a take starts.");
             foreach (int bars in new[] { 0, 1, 2 })
             {
                 int b = bars;
-                countIn.Items.Add(Check(b == 0 ? "None" : b == 1 ? "1 bar" : $"{b} bars", doc.CountInBars == b, () => layout.SetCountInBars(b)));
+                countIn.Items.Add(Check(b == 0 ? "None" : b == 1 ? "1 Bar" : $"{b} Bars", doc.CountInBars == b, () => layout.SetCountInBars(b), tag: b == 0 ? "None" : b == 1 ? "1 bar" : $"{b} bars"));
             }
             menu.Items.Add(countIn);
-            menu.Items.Add(Check("Metronome", doc.Metronome, () => layout.SetMetronome(!doc.Metronome),
-                "A click on every beat while the session plays (louder on the bar line). Heard, never recorded."));
-            menu.Items.Add(new Separator());
-            menu.Items.Add(Check("Scenes stop other clips", doc.ScenesStopOtherClips, () => layout.SetScenesStopOtherClips(!doc.ScenesStopOtherClips),
+            menu.Items.Add(Described(Check("Metronome", doc.Metronome, () => layout.SetMetronome(!doc.Metronome),
+                "A click on every beat while the session plays (louder on the bar line). Heard, never recorded."), "Metronome", "A click on every beat while the session plays."));
+            menu.Items.Add(Described(Check("Scenes Stop Other Clips", doc.ScenesStopOtherClips, () => layout.SetScenesStopOtherClips(!doc.ScenesStopOtherClips),
                 "On: launching a scene also stops the tracks it has no clip for (as if its empty slots\n" +
-                "had stop buttons). Off: those tracks play on. Saved with the song."));
+                "had stop buttons). Off: those tracks play on. Saved with the song.", "Scenes stop other clips"), "Scenes Stop Other Clips", "A scene also stops the tracks it has no clip for."));
             if (session is SessionCore core)
             {
-                menu.Items.Add(Check("Select on launch", core.SelectOnLaunch, () => core.SetSelectOnLaunch(!core.SelectOnLaunch),
-                    "On: launching a clip or scene (mouse, keys or MIDI) selects it and shows it in the clip panel."));
+                menu.Items.Add(Described(Check("Select on Launch", core.SelectOnLaunch, () => core.SetSelectOnLaunch(!core.SelectOnLaunch),
+                    "On: launching a clip or scene (mouse, keys or MIDI) selects it and shows it in the clip panel.", "Select on launch"), "Select on Launch", "Launching a clip or a scene selects it."));
                 double ms = buzz.OutputLatencySamples * 1000.0 / Math.Max(1, ReBuzzCore.masterInfo.SamplesPerSec);
-                menu.Items.Add(Check(ms > 0 ? $"Time launches to what you hear ({ms:F0} ms latency)" : "Time launches to what you hear",
+                menu.Items.Add(Described(Check("Time Launches to What You Hear",
                     core.LatencyCompensation, () => core.SetLatencyCompensation(!core.LatencyCompensation),
                     "On: a launch pressed just before a beat or bar line, as you hear it, lands on that line, even if\n" +
                     "the engine has already rendered past it (the clip starts in step, skipping what already played).\n" +
-                    "Off: launches wait for the next line after what the engine has rendered.", tag: "Time launches to what you hear"));
+                    "Off: launches wait for the next line after what the engine has rendered.", tag: "Time launches to what you hear"),
+                    "Time Launches to What You Hear", ms > 0 ? $"A launch just before a beat lands on it ({ms:F0}\u00A0ms latency)." : "A launch just before a beat lands on it."));
             }
-            AddSyncMenu(menu);
-            AddControllersMenu(menu);
             menu.Items.Add(new Separator());
-            AddMixerMenuItems(menu, doc);
+            var routing = new ContextMenu();
+            AddSyncMenu(routing);
+            AddControllersMenu(routing);
+            AddMixerMenuItems(routing, doc);
+            foreach (var (tag, title, help) in new[]
+            {
+                ("Sync", (string)null, "Link and MIDI clock, in and out."),
+                ("Controllers", "Controllers", "Pads and lights of a control surface."),
+                ("Return tracks", "Return Tracks", "Effects that tracks send to."),
+                ("Cue output", "Cue Output", "Where the Cue buttons play to."),
+            })
+            {
+                var item = routing.Items.OfType<MenuItem>().FirstOrDefault(i => i.Tag as string == tag);
+                if (item == null) continue;
+                routing.Items.Remove(item);
+                // "Show Mixer" is not here: the toolbar's Mixer button is the toggle (D8).
+                Described(item, title ?? (item.Header as string ?? tag), help);
+                menu.Items.Add(item);
+            }
 
             if (midi != null)
             {
                 menu.Items.Add(new Separator());
-                var move = new MenuItem { Header = "MIDI learn: move the note grid", IsEnabled = midi.ActiveMap?.Grid != null };
-                move.Items.Add(Item("Up", () => midi.BeginLearn(SessionTarget.GridUp, 0, 0)));
-                move.Items.Add(Item("Down", () => midi.BeginLearn(SessionTarget.GridDown, 0, 0)));
-                move.Items.Add(Item("Left", () => midi.BeginLearn(SessionTarget.GridLeft, 0, 0)));
-                move.Items.Add(Item("Right", () => midi.BeginLearn(SessionTarget.GridRight, 0, 0)));
-                menu.Items.Add(move);
-                menu.Items.Add(Item("MIDI learn play/stop", () => midi.BeginLearn(SessionTarget.Transport, 0, 0)));
-                menu.Items.Add(Item("MIDI learn launch quantization", () => midi.BeginLearn(SessionTarget.Quantization, 0, 0)));
-                var perform = new MenuItem { Header = "MIDI learn: performance" };
-                perform.Items.Add(Item("Undo the last launch", () => midi.BeginLearn(SessionTarget.UndoLaunch, 0, 0)));
-                perform.Items.Add(Item("Follow actions on/off", () => midi.BeginLearn(SessionTarget.FollowActions, 0, 0)));
-                perform.Items.Add(Item("Tap tempo", () => midi.BeginLearn(SessionTarget.TapTempo, 0, 0)));
-                perform.Items.Add(Item("Nudge down (hold)", () => midi.BeginLearn(SessionTarget.NudgeDown, 0, 0)));
-                perform.Items.Add(Item("Nudge up (hold)", () => midi.BeginLearn(SessionTarget.NudgeUp, 0, 0)));
-                perform.Items.Add(Item("Crossfader (a knob or fader)", () => midi.BeginLearn(SessionTarget.Crossfader, 0, 0)));
-                menu.Items.Add(perform);
-                menu.Items.Add(Check("Store MIDI mapping in this song", midi.UsesSongMap, () => midi.SetUseSongMap(!midi.UsesSongMap),
-                    "On: this song keeps its own mapping, used instead of yours when it's open.\nOff: the song uses your mapping (shared by all songs)."));
-                menu.Items.Add(Item("Clear all MIDI mappings", () => midi.ClearAll(), null, () => midi.ActiveMap?.IsEmpty == false));
+                var map = Described(new MenuItem { Tag = MidiMapTag }, "MIDI Map", "Map a controller to the session's own controls.");
+                map.Items.Add(Item("Map Play/Stop…", () => midi.BeginLearn(SessionTarget.Transport, 0, 0), tag: "MIDI learn play/stop"));         // wording-ok: the items' names for the tests
+                map.Items.Add(Item("Map Launch Quantization…", () => midi.BeginLearn(SessionTarget.Quantization, 0, 0), tag: "MIDI learn launch quantization"));   // wording-ok: the Tag is the name the tests look the item up by
+                var move = new MenuItem { Header = "Map Note Grid Moves", IsEnabled = midi.ActiveMap?.Grid != null };
+                move.Items.Add(Item("Up…", () => midi.BeginLearn(SessionTarget.GridUp, 0, 0), tag: "Up"));
+                move.Items.Add(Item("Down…", () => midi.BeginLearn(SessionTarget.GridDown, 0, 0), tag: "Down"));
+                move.Items.Add(Item("Left…", () => midi.BeginLearn(SessionTarget.GridLeft, 0, 0), tag: "Left"));
+                move.Items.Add(Item("Right…", () => midi.BeginLearn(SessionTarget.GridRight, 0, 0), tag: "Right"));
+                map.Items.Add(move);
+                var perform = new MenuItem { Header = "Map Performance Controls" };
+                perform.Items.Add(Item("Undo the Last Launch…", () => midi.BeginLearn(SessionTarget.UndoLaunch, 0, 0), tag: "Undo the last launch"));
+                perform.Items.Add(Item("Follow Actions On/Off…", () => midi.BeginLearn(SessionTarget.FollowActions, 0, 0), tag: "Follow actions on/off"));
+                perform.Items.Add(Item("Tap Tempo…", () => midi.BeginLearn(SessionTarget.TapTempo, 0, 0), tag: "Tap tempo"));
+                perform.Items.Add(Item("Nudge Down (Hold)…", () => midi.BeginLearn(SessionTarget.NudgeDown, 0, 0), tag: "Nudge down (hold)"));
+                perform.Items.Add(Item("Nudge Up (Hold)…", () => midi.BeginLearn(SessionTarget.NudgeUp, 0, 0), tag: "Nudge up (hold)"));
+                perform.Items.Add(Item("Crossfader (a Knob or Fader)…", () => midi.BeginLearn(SessionTarget.Crossfader, 0, 0), tag: "Crossfader (a knob or fader)"));
+                map.Items.Add(perform);
+                map.Items.Add(new Separator());
+                map.Items.Add(Check("Store Mapping in This Song", midi.UsesSongMap, () => midi.SetUseSongMap(!midi.UsesSongMap),
+                    "On: this song keeps its own mapping, used instead of yours when it's open.\nOff: the song uses your mapping (shared by all songs).", "Store MIDI mapping in this song"));
+                map.Items.Add(Item("Clear All Mappings", () => midi.ClearAll(), null, () => midi.ActiveMap?.IsEmpty == false, "Clear all MIDI mappings"));
+                menu.Items.Add(map);
             }
 
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Keyboard shortcuts…", () => Shell.Commands.ShortcutsWindow.Open(TopLevel.GetTopLevel(this) as Window).Search = "Session"));
+            menu.Items.Add(Item("Keyboard Shortcuts…", () => Shell.Commands.ShortcutsWindow.Open(TopLevel.GetTopLevel(this) as Window).Search = "Session", tag: "Keyboard shortcuts…"));
             OpenMenu(menu, anchor);
+        }
+
+        /// <summary>A menu entry with a line of help under its name (the Session Options).</summary>
+        static MenuItem Described(MenuItem item, string title, string help)
+        {
+            var column = new StackPanel { Spacing = 1 };
+            column.Children.Add(new TextBlock { Text = title });
+            column.Children.Add(new TextBlock { Text = help, FontSize = 11, Foreground = SessionPalette.DimText });
+            item.Header = column;
+            Avalonia.Automation.AutomationProperties.SetName(item, title);
+            return item;
         }
 
         /// <summary>Control surfaces (0.8, ported in S7): the controllers the MIDI ports offer, on or off.</summary>
@@ -857,13 +906,13 @@ namespace ReBuzz.Studio.Views.Session
             }
             if (item.Items.Count == 0)
             {
-                var none = new MenuItem { Header = "No controller found", Tag = "No controller found", IsEnabled = false };
+                var none = new MenuItem { Header = "No Controller Found", Tag = "No controller found", IsEnabled = false };
                 ToolTip.SetTip(none, "Known: " + string.Join(", ", controllers.Scripts.Select(s => s.Name)) +
                                      ".\nMore can be added as scripts (.dll) in the Controllers folder next to " + Product.Name + ".");
                 item.Items.Add(none);
             }
             foreach (var problem in controllers.ScriptProblems)
-                item.Items.Add(new MenuItem { Header = "Script not loaded: " + problem, IsEnabled = false });
+                item.Items.Add(new MenuItem { Header = "Script Not Loaded: " + problem, IsEnabled = false });
             menu.Items.Add(item);
         }
 
@@ -878,19 +927,19 @@ namespace ReBuzz.Studio.Views.Session
                 if (sync.Problem != null) _ = Dialogs.Info(sync.Problem, title);
                 RefreshState();
             }
-            item.Items.Add(Check(!sync.LinkEnabled ? "Link" : sync.LinkPeers > 0 ? $"Link ({sync.LinkPeers} peer{(sync.LinkPeers == 1 ? "" : "s")})" : "Link (no peers yet)",
+            item.Items.Add(Check(!sync.LinkEnabled ? "Link" : sync.LinkPeers > 0 ? $"Link ({sync.LinkPeers} peer{(sync.LinkPeers == 1 ? "" : "s")})" : "Link (No Peers Yet)",
                 sync.LinkEnabled, () => { sync.SetLink(!sync.LinkEnabled); Report("Link"); },
                 "On: tempo and bar phase follow the other Link apps on the network; alone, they follow the session.\n" +
                 "A start waits for Link's next bar line, so it lands in step. Runs Link in a helper program (ReBuzzLink).", tag: "Link"));
-            var startStop = Check("Start and stop with Link peers", sync.LinkStartStop, () => sync.SetLinkStartStop(!sync.LinkStartStop),
-                "On: play and stop are shared with peers that have start/stop sync on (in their own Link settings).");
+            var startStop = Check("Start and Stop with Link Peers", sync.LinkStartStop, () => sync.SetLinkStartStop(!sync.LinkStartStop),
+                "On: play and stop are shared with peers that have start/stop sync on (in their own Link settings).", "Start and stop with Link peers");
             startStop.IsEnabled = sync.LinkEnabled;
             item.Items.Add(startStop);
             item.Items.Add(new Separator());
-            item.Items.Add(Check("Follow MIDI clock in", sync.FollowMidiClock, () => { sync.SetFollowMidiClock(!sync.FollowMidiClock); Report("MIDI clock in"); },
+            item.Items.Add(Check("Follow MIDI Clock In", sync.FollowMidiClock, () => { sync.SetFollowMidiClock(!sync.FollowMidiClock); Report("MIDI clock in"); },
                 "On: tempo and beat follow the MIDI clock coming in (any open MIDI input), and so do Start, Continue and Stop.\n" +
-                "Turns Link off."));
-            var outs = new MenuItem { Header = "Send MIDI clock to", Tag = "Send MIDI clock to" };
+                "Turns Link off.", "Follow MIDI clock in"));
+            var outs = new MenuItem { Header = "Send MIDI Clock to", Tag = "Send MIDI clock to" };
             var open = sync.Outputs;
             foreach (var (_, name) in open)
             {
@@ -901,18 +950,18 @@ namespace ReBuzz.Studio.Views.Session
             foreach (var missing in sync.ClockOutNames.Where(n => open.All(o => o.Name != n)).ToList())
                 outs.Items.Add(Check($"{missing} (not open)", true, () => sync.SetClockOut(missing, false), tag: missing));
             if (outs.Items.Count == 0)
-                outs.Items.Add(new MenuItem { Header = "No MIDI outputs open (Preferences ▸ MIDI)", IsEnabled = false });
+                outs.Items.Add(new MenuItem { Header = "No MIDI Outputs Open (Preferences ▸ MIDI)", IsEnabled = false });
             item.Items.Add(outs);
             menu.Items.Add(new Separator());
             menu.Items.Add(item);
         }
 
         /// <summary>The no-colour entry of a clip's or a track's menu (P3h): its machine's identity colour is what shows.</summary>
-        const string MachineColourName = "Machine's colour";
+        const string MachineColourName = "Machine's Color";
 
-        MenuItem ColorMenu(string header, int current, Action<int> set, string none = "None")
+        MenuItem ColorMenu(string header, int current, Action<int> set, string none = "None", string tag = null)
         {
-            var item = new MenuItem { Header = header, Tag = header };
+            var item = new MenuItem { Header = header, Tag = tag ?? header };
             item.Items.Add(Check(none, current < 0, () => set(-1)));
             // Fork (ux-overhaul.md §3.1): the state colours aren't offered (a colour in use stays, ticked).
             int count = SessionPalette.ColorChoices.Length;
@@ -960,9 +1009,20 @@ namespace ReBuzz.Studio.Views.Session
 
         void OpenMenu(ContextMenu menu, Control anchor)
         {
+            // One menu at a time: the one before it goes, with any submenu (a flyout) it had open (UX42).
+            if (LastMenu is { IsOpen: true } before && before != menu) before.Close();
             LastMenu = menu;
             menu.Placement = PlacementMode.Bottom;
             menu.Open(anchor);
+        }
+
+        /// <summary>The item Tagged <paramref name="name"/> in <paramref name="items"/>, or in the MIDI Map submenu among them (a path may leave that grouping out).</summary>
+        static MenuItem FindItem(IEnumerable<object> items, string name)
+        {
+            var all = items?.OfType<MenuItem>().ToList();
+            if (all == null) return null;
+            return all.FirstOrDefault(i => i.Tag as string == name)
+                ?? all.Where(i => i.Tag as string == MidiMapTag).Select(i => FindItem(i.Items, name)).FirstOrDefault(i => i != null);
         }
 
         /// <summary>Runs the item of <see cref="LastMenu"/> named <paramref name="path"/> ("Colour/Red"), as a click would; false when it is missing or disabled.</summary>
@@ -972,7 +1032,7 @@ namespace ReBuzz.Studio.Views.Session
             MenuItem item = null;
             foreach (var name in path.Split('/'))
             {
-                item = items?.OfType<MenuItem>().FirstOrDefault(i => i.Tag as string == name);
+                item = FindItem(items, name);
                 if (item == null) return false;
                 items = item.Items;
             }

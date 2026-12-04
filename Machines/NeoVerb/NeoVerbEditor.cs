@@ -27,37 +27,67 @@ namespace NeoBuzz.Verb
         {
             var machine = ctx.Machine?.ManagedMachine as NeoVerbMachine;
 
+            // UX31: Space keeps the height the tempo-time pre-delay gives it (UX8); the knobs stand on one grid, the pre-delay (wider than a knob)
+            // in a row of its own. Response and Motion fill that height: the picture takes the slack, with the knobs it shows under it.
             var space = Layout.Row(
                 new ParamChoice(ctx, P.Mode, vertical: true, cellWidth: 70),
                 Layout.Gap(6),
                 Layout.Column(
-                    Layout.Row(new ParamKnob(ctx, P.Decay, diameter: 56), new ParamKnob(ctx, P.Size, diameter: 56)),
-                    Layout.Row(ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.PreSync, Feel = P.PreFeel, Rate = P.PreDelay, MaxSeconds = 0.25 }), new ParamKnob(ctx, P.Diffusion)),
-                    Layout.Row(new ParamKnob(ctx, P.LowDecay), new ParamKnob(ctx, P.Damping))));
+                    Layout.Row(new ParamKnob(ctx, P.Decay, diameter: 56), new ParamKnob(ctx, P.Size, diameter: 56), new ParamKnob(ctx, P.Diffusion)),
+                    Layout.Row(new ParamKnob(ctx, P.LowDecay), new ParamKnob(ctx, P.Damping)),
+                    Layout.Row(ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.PreSync, Feel = P.PreFeel, Rate = P.PreDelay, MaxSeconds = 0.25 }))));
 
-            var response = new GraphView(230, 170, (g, r) => DrawResponse(g, r, ctx));
+            var response = new GraphView(230, 120, (g, r) => DrawResponse(g, r, ctx))
+            {
+                ToolTip = "The reverb's response: the early reflections after the pre-delay, then the decay in three bands (low, mid, high)",
+                Stretch = true,
+            };
             ctx.Changed += response.InvalidateVisual;
+            var responseBody = Layout.Column(response, Layout.Row(new ParamKnob(ctx, P.Early), new ParamKnob(ctx, P.Late)));
 
+            var movement = new GraphView(150, 60, (g, r) => DrawMotion(g, r, ctx))
+            {
+                ToolTip = "The movement in the tail: one pass of the modulation, as fast as the rate and as deep as the depth",
+                Stretch = true,
+            };
+            ctx.Changed += movement.InvalidateVisual;
             var motion = Layout.Column(
+                movement,
                 Layout.Row(new ParamKnob(ctx, P.ModDepth), new ParamKnob(ctx, P.ModRate)),
                 Layout.Row(new ParamKnob(ctx, P.Shimmer), new ParamKnob(ctx, P.Width)),
                 new ParamChoice(ctx, P.Freeze, "Freeze", 36));
 
-            var output = Layout.Row(
-                Layout.Column(
-                    Layout.Row(new ParamKnob(ctx, P.Early), new ParamKnob(ctx, P.Late)),
-                    Layout.Row(new ParamKnob(ctx, P.LowCut), new ParamKnob(ctx, P.HighCut)),
-                    Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40))),
-                Layout.Gap(6),
-                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 200),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 200));
+            var output = OutputSection.Create(ctx, columns: 2, extra: new UIElement[] { new ParamKnob(ctx, P.LowCut), new ParamKnob(ctx, P.HighCut) }, meters: new UIElement[]
+            {
+                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 250),
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 250),
+            });
 
-            return Layout.Row(
+            return Layout.Rows(Layout.Row(
                 new Section("Space", AccentColor, space),
-                new Section("Response", AccentColor, response),
+                new Section("Response", AccentColor, responseBody) { Stretch = true },
                 new Section("Motion", AccentColor, motion),
-                new Section("Output", AccentColor, output));
+                output));
+        }
+
+        /// <summary>One pass of the tail's modulation: a sine as many cycles in view as the rate makes in two seconds, as tall as the depth.</summary>
+        static void DrawMotion(INeoCanvas g, NeoRect r, EditorContext ctx)
+        {
+            double depth = Math.Clamp(Params.Table[P.ModDepth].Value(ctx.Raw(P.ModDepth)), 0, 1);
+            double rate = Params.Table[P.ModRate].Value(ctx.Raw(P.ModRate));
+            var area = new NeoRect(r.X + 6, r.Y + 16, r.Width - 12, r.Height - 22);
+            double mid = area.Y + area.Height / 2;
+            g.Line(area.Left, mid, area.Right, mid, new NeoStroke(Palette.Track, 1));
+            var path = new NeoPath();
+            const int steps = 64;
+            for (int i = 0; i <= steps; i++)
+            {
+                double t = i / (double)steps;
+                double x = area.X + t * area.Width, y = mid - Math.Sin(2 * Math.PI * rate * 2 * t) * depth * (area.Height / 2 - 2);
+                if (i == 0) path.MoveTo(x, y); else path.LineTo(x, y);
+            }
+            g.Path(path, NeoFill.None, new NeoStroke(AccentColor, 1.8));
+            g.Text($"{ParamDef.Time(1 / Math.Max(rate, 1e-3))} cycle", r.X + 6, r.Y + 3, 10, Palette.DimText, maxWidth: r.Width - 12);
         }
 
         static void DrawResponse(INeoCanvas g, NeoRect r, EditorContext ctx)

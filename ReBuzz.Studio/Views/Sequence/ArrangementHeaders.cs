@@ -10,9 +10,12 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
@@ -63,7 +66,7 @@ namespace ReBuzz.Studio.Views.Sequence
             base.OnAttachedToVisualTree(e);
             StudioTheme.Changed += OnThemeChanged;
             if (core.TrackColours is { } colours) colours.Changed += OnThemeChanged;
-            ticker ??= ReBuzz.Studio.Views.Mixer.MixerTicker.Add(f => { foreach (var m in mixerStrips) m.RefreshMeter(f); }, () => { foreach (var m in mixerStrips) m.Refresh(); });
+            ticker ??= ReBuzz.Studio.Views.Mixer.MixerTicker.Add(f => { foreach (var m in mixerStrips) m.RefreshMeter(f); }, () => { foreach (var m in mixerStrips) { m.Refresh(); Label(m); } });
             if (core.Arrangement?.Recorder is { } recorder) recorder.Changed += OnRecorderChanged;
             if (core.Arrangement?.Takes is { } takes) takes.Changed += OnRecorderChanged;
             if (core.SessionCore is { } session)
@@ -91,6 +94,44 @@ namespace ReBuzz.Studio.Views.Sequence
 
         /// <summary>A track's lane was chosen with its header (the view publishes the machine as the studio's selection).</summary>
         public event Action<ISequence> LaneChosen;
+
+        /// <summary>
+        /// UX41 (A-033): the header strip's volume reads "0.0 dB" (the strip writes the bare number, and again at each refresh, so this runs after it), and the small bars say what they are:
+        /// "Pan" and the return's letter on the sends; the meter has a tip.
+        /// </summary>
+        internal static void Label(ReBuzz.Studio.Views.Mixer.MixerStripView strip)
+        {
+            if (strip.Fader is { } fader && fader.ValueText is { Length: > 0 } text && char.IsDigit(text[^1])) fader.ValueText = text + " dB";
+            if (strip.PanBar is { } pan)
+            {
+                // UX55 (A-033): the bar's own caption sat across the centre tick ("Pa|n"), so the word is written beside the bar and the bar keeps only its tick.
+                if (pan.Caption != "") { pan.Caption = ""; pan.InvalidateVisual(); }
+                if (pan.Parent is StackPanel row && !row.Children.OfType<TextBlock>().Any(t => (t.Tag as string) == PanLabelTag))
+                {
+                    var word = new TextBlock { Text = "Pan", Tag = PanLabelTag, FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center };
+                    row.Children.Insert(row.Children.IndexOf(pan), word);
+                    pan.Width = 24;         // the bar no longer holds the word
+                    row.Spacing = 2;        // the row (fader, meter, "Pan", pan, two sends) stays inside the 160 pt header
+                }
+            }
+            for (int i = 0; i < strip.Sends.Count; i++)
+            {
+                string letter = ReBuzz.Studio.Views.Mixer.MixerModel.ReturnLetter(i);
+                if (strip.Sends[i].Caption == letter) continue;
+                strip.Sends[i].Caption = letter;
+                strip.Sends[i].InvalidateVisual();
+            }
+            if (strip.Meter is { } meter && ToolTip.GetTip(meter) == null) ToolTip.SetTip(meter, "Level: the track's output meter");
+        }
+
+        /// <summary>The Tag of the word "Pan" written beside a header's pan bar (tests, the gallery).</summary>
+        internal const string PanLabelTag = "pan-label";
+
+        /// <summary>The gap before the arm switch, in points.</summary>
+        internal const double ArmGap = 6;
+
+        /// <summary>A track's arm switch (tests and the gallery).</summary>
+        internal ToggleButton ArmOf(IMachine machine) => arms.TryGetValue(machine, out var arm) ? arm : null;
 
         /// <summary>The "+" of a track: a lane for its machine.</summary>
         public event Action<IMachine> AddLaneRequested;
@@ -167,9 +208,23 @@ namespace ReBuzz.Studio.Views.Sequence
                 arm.IsChecked = core.Arrangement?.Takes.IsArmed(machine) == true;
         }
 
+        /// <summary>
+        /// UX41 (A-032, A-033): every header button is one size, 28 x 24 pt. The kit's icon style (6 pt side padding, 15 pt glyph; tests pin it) left 12 pt in a 24 pt button,
+        /// and "M" is wider, so it was drawn as "N"; the button is wider instead.
+        /// </summary>
+        internal const double ButtonWidth = 28;
+        internal const double ButtonHeight = StudioStyles.ControlHeight;
+
+        static void Size(TemplatedControl b)
+        {
+            b.Width = ButtonWidth;
+            b.Height = ButtonHeight;
+        }
+
         static ToggleButton Toggle(string content, string name, string tip)
         {
-            var b = new ToggleButton { Content = content, Width = 24, Height = 24, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+            var b = new ToggleButton { Content = content, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+            Size(b);
             AutomationProperties.SetName(b, name);
             ToolTip.SetTip(b, tip);
             b.Classes.Add("icon");
@@ -178,11 +233,30 @@ namespace ReBuzz.Studio.Views.Sequence
 
         static Button PlainButton(string content, string name, string tip)
         {
-            var b = new Button { Content = content, Width = 24, Height = 24, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+            var b = new Button { Content = content, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+            Size(b);
             AutomationProperties.SetName(b, name);
             ToolTip.SetTip(b, tip);
             b.Classes.Add("icon");
             return b;
+        }
+
+        /// <summary>UX41 (A-034): an armed track is red, the record token, as in the inspector, the Session header and the mixer (not the accent blue of the other switches).</summary>
+        static void ArmLook(ToggleButton arm)
+        {
+            var record = StudioTokens.RecordBrush;
+            foreach (var state in new[] { "", "PointerOver", "Pressed" })
+            {
+                arm.Resources["ToggleButtonBackgroundChecked" + state] = record;
+                arm.Resources["ToggleButtonBorderBrushChecked" + state] = record;
+                arm.Resources["ToggleButtonForegroundChecked" + state] = StudioTokens.White;
+            }
+            // The theme's checked rule sets the template's presenter directly, which a resource alone did not beat (the armed R stayed blue in the gallery).
+            var armed = new Style(x => x.OfType<ToggleButton>().Class(":checked").Template().OfType<ContentPresenter>());
+            armed.Setters.Add(new Setter(ContentPresenter.BackgroundProperty, record));
+            armed.Setters.Add(new Setter(ContentPresenter.BorderBrushProperty, record));
+            armed.Setters.Add(new Setter(TextElement.ForegroundProperty, StudioTokens.White));
+            arm.Styles.Add(armed);
         }
 
         static void Style(TemplatedControl c, SequenceLook look)
@@ -309,13 +383,19 @@ namespace ReBuzz.Studio.Views.Sequence
                 fold.IsChecked = row.Folded;
                 Style(fold, look);
                 fold.Click += (s, e) => { if (!building) core.Arrangement?.SetFolded(machine.Name, fold.IsChecked == true); };
-                var top = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { fold } };
+                // UX41 (A-032/A-033): the name on the left, then the arm switch at the right with a 6 pt gap before it (it touched the name).
+                var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), VerticalAlignment = VerticalAlignment.Center };
                 var name = label(machine.Name, true);
-                name.MaxWidth = SequenceGeometry.HeaderWidth - 76;
                 name.Margin = new Thickness(4, 0, 0, 0);
+                ToolTip.SetTip(name, machine.Name);
+                Grid.SetColumn(name, 1);
+                top.Children.Add(fold);
                 top.Children.Add(name);
                 var arm = Toggle("R", $"Arm {machine.Name} for recording", "Arm for recording: the machine plays the keyboard, and Record writes what is played into this track (daw-modes.md AR5)");
                 Style(arm, look);
+                ArmLook(arm);
+                arm.Margin = new Thickness(ArmGap, 0, 0, 0);
+                Grid.SetColumn(arm, 3);
                 arm.IsChecked = core.Arrangement?.Takes.IsArmed(machine) == true;
                 arm.Click += (s, e) => { if (!building) core.Arrangement?.Takes.SetArmed(machine, arm.IsChecked == true); };
                 arms[machine] = arm;
@@ -326,30 +406,32 @@ namespace ReBuzz.Studio.Views.Sequence
                 {
                     var mute = Toggle("M", $"Mute {machine.Name}", "Mute this machine");
                     var solo = Toggle("S", $"Solo {machine.Name}", "Solo this machine");
-                    var add = PlainButton("+", $"Add lane for {machine.Name}", "Add a lane: another sequence for this machine");
-                    var auto = PlainButton("A", $"Add automation lane for {machine.Name}", "Add an automation lane: a parameter of this machine");
+                    var add = PlainButton("+", $"Add lane for {machine.Name}", "Add lane: another sequence lane for this machine, to layer or take clips");
+                    var auto = PlainButton("A", $"Add automation lane for {machine.Name}", "Automation: add a lane that draws one parameter of this machine over time");
                     auto.Flyout = AutomateFlyout(machine, auto);
-                    var curve = PlainButton("\u223F", $"Clip curve of {machine.Name}", "The parameter this track's clips draw as a curve (the Envelopes toggle, key E)");
+                    var curve = PlainButton("\u223F", $"Clip curve of {machine.Name}", "Clip curves: choose the parameter this track's clips draw as a curve (the Envelopes toggle, key E)");
                     curve.Flyout = CurveFlyout(machine);
-                    curve.Width = 22;
-                    foreach (var b in new TemplatedControl[] { mute, solo, add, auto, curve }) Style(b, look);
+                                        foreach (var b in new TemplatedControl[] { mute, solo, add, auto, curve }) Style(b, look);
                     mute.Click += (s, e) => { if (!building) ReBuzz.Studio.Views.Mixer.MixerEdits.SetMute(core, machine, mute.IsChecked == true); };
                     solo.Click += (s, e) => { if (!building) ReBuzz.Studio.Views.Mixer.MixerEdits.SetSolo(core, machine, solo.IsChecked == true); };
                     add.Click += (s, e) => AddLaneRequested?.Invoke(machine);
                     switches[machine] = (mute, solo);
-                    var bottom = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 0), Children = { mute, solo, add, auto, curve } };
+                    var bottom = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 0), Children = { mute, solo, add, auto, curve } };
                     if (row.Lanes.Any(l => core.Arrangement?.RoleOf(l) == LaneRole.Take))
                     {
                         // NA4b: the takes menu: show or collapse the take lanes, delete the takes the comp doesn't play, flatten the comp.
                         var takes = PlainButton("\u2026", $"Takes of {machine.Name}", "Takes: show the take lanes, delete the unused takes, flatten the comp");
                         Style(takes, look);
                         takes.Flyout = TakesMenu(machine);
-                        bottom.Children.Add(takes);
+                        takes.Margin = new Thickness(2, 0, 0, 0);      // the top row: the bottom row has no room for a sixth button at this size
+                        Grid.SetColumn(takes, 2);
+                        top.Children.Add(takes);
                     }
                     Grid.SetRow(bottom, 1);
                     grid.Children.Add(bottom);
                     var spec = new ReBuzz.Studio.Views.Mixer.StripSpec { Kind = ReBuzz.Studio.Views.Mixer.StripKind.Track, Id = "track:" + machine.Name, Machine = machine, Name = machine.Name, Subtitle = "track" };
                     var strip = new ReBuzz.Studio.Views.Mixer.MixerStripView(mixerHost, spec, ReBuzz.Studio.Views.Mixer.MixerDensity.Header) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
+                    Label(strip);
                     mixerStrips.Add(strip);
                     Grid.SetRow(strip, 2);
                     grid.Children.Add(strip);

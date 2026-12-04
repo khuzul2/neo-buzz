@@ -420,7 +420,7 @@ namespace ReBuzz.Studio.Shell
             string header = c.Title;
             bool inText = mac && !c.Native && key != null;
             if (inText) header += " (" + KeyText.Of(key, true) + ")";
-            return new MenuEntry { Header = header, Run = run, CanRun = can, IsChecked = isChecked, Gesture = key, NativeKey = c.Native, KeyInText = inText };
+            return new MenuEntry { Header = header, Run = run, CanRun = can, IsChecked = isChecked, Gesture = key, NativeKey = c.Native, KeyInText = inText, KeySuffix = inText ? header.Substring(c.Title.Length) : null };
         }
 
         /// <summary>
@@ -527,9 +527,8 @@ namespace ReBuzz.Studio.Shell
         {
             // Space is the window's (TransportKeys), not a menu bar key equivalent, which would take it from text boxes; the
             // single-key transport keys likewise (OnSingleKey): the Mac's menu bar shows them in the text.
+            // UX44 (A-071): one Play or Stop item (F5 and F8 stay the window's keys and the buttons' tooltips name them); the single keys follow as right-aligned hints.
             yield return Command("transport.playstop", mac, () => TransportCommands.TogglePlaying(host.Core), running);
-            yield return Command("transport.play", mac, () => transport.Play(), running);
-            yield return Command("transport.stop", mac, () => transport.Stop(), running);
             yield return Command("transport.record", mac, () => transport.ToggleRecord(), running, () => transport.Recording);
             yield return MenuEntry.Separator;
             yield return Command("transport.loop", mac, () => transport.ToggleLoop(), running, () => host.Core?.Looping == true);
@@ -571,15 +570,12 @@ namespace ReBuzz.Studio.Shell
             yield return Command("view.browser", mac, () => browser?.Toggle(), () => browser != null, () => browser?.IsOpen == true);
             yield return Command("view.addmachine", mac, AddMachine, () => host.Core != null);
             yield return Command("view.inspector", mac, () => inspector?.Toggle(), () => inspector != null, () => inspector?.IsOpen == true);
-            yield return Command("view.detail", mac, () => detail?.Toggle(), () => detail != null, () => detail?.IsOpen == true);
-            yield return Command("view.pianoroll", mac, ShowPianoRoll, () => detail != null, () => detail?.IsOpen == true && detail.IsPianoRoll);
+            // UX44 (A-070): the Detail panel's five pages as one group, in tab order on ⌥⌘1 to ⌥⌘5; the one Mixer item is the page's (the Session View's mixer keeps ⌥⌘M, listed under Session).
+            yield return Sub("_Detail", () => DetailItems(mac));
             yield return Command("view.maximise", mac, () => ToggleTrackerMaximised(), () => detail != null, () => detail?.IsMaximised == true);
-            yield return Command("view.device", mac, ShowDevice, () => detail?.DevicePage != null, () => detail?.IsOpen == true && detail.IsDevice);
-            yield return Command("view.detailmixer", mac, ShowMixer, () => detail?.MixerPage != null, () => detail?.IsOpen == true && detail.IsMixer);
             yield return Command("device.find", mac, FindParameter, () => detail?.DevicePage != null);
             yield return Command("view.samples", mac, () => Views.Samples.SamplesWindow.Open(this), () => host.Core != null);
             yield return Command("view.modulation", mac, () => Views.Modulation.ModulationMatrixWindow.Open(null, this), () => host.Core != null);
-            yield return Command("view.mixer", mac, ToggleSessionMixer, () => host.Core?.SessionLayout != null, () => host.Core?.SessionLayout?.Document?.ShowMixer == true);
             // Fork (ux-overhaul.md P6b): ReBuzz.exe's tool windows.
             yield return MenuEntry.Separator;
             yield return Command("view.cpu", mac, () => Tools.CpuMonitorWindow.Open(host, this), () => host.Core?.SongCore != null, () => Tools.CpuMonitorWindow.Current != null);
@@ -587,6 +583,36 @@ namespace ReBuzz.Studio.Shell
             yield return Command("view.console", mac, () => Tools.DebugConsoleWindow.Open(host, this), null, () => Tools.DebugConsoleWindow.Current != null);
             yield return Command("view.midibindings", mac, () => Tools.MidiBindingsWindow.Open(host, this), () => host.Core?.SongCore != null, () => Tools.MidiBindingsWindow.Current != null);
             yield return Command("view.pianokeyboard", mac, () => Tools.PianoKeyboardWindow.Open(host, this), () => host.Core?.SongCore != null, () => Tools.PianoKeyboardWindow.Current != null);
+        }
+
+        /// <summary>View ▸ Detail: the panel's show and hide, then its five pages in tab order (Tracker, Piano Roll, Device, Audio, Mixer).</summary>
+        IEnumerable<MenuEntry> DetailItems(bool mac)
+        {
+            yield return Command("view.detail", mac, () => detail?.Toggle(), () => detail != null, () => detail?.IsOpen == true);
+            yield return MenuEntry.Separator;
+            // The Tracker is also the fourth view (⌘4, above): here it has its page key.
+            var tracker = StudioKeymap.Get("view.pattern");
+            yield return new MenuEntry
+            {
+                Header = tracker.Title,
+                Run = () => UnlessEditorKeeps("view.pattern", () => ShowView("Clip")),
+                CanRun = () => tabs.ItemCount > 0,
+                IsChecked = () => detail?.IsOpen == true && !detail.IsPianoRoll && !detail.IsDevice && !detail.IsAudio && !detail.IsMixer,
+                Gesture = StudioKeymap.DetailKey(0, mac),
+            };
+            yield return Command("view.pianoroll", mac, ShowPianoRoll, () => detail != null, () => detail?.IsOpen == true && detail.IsPianoRoll);
+            yield return Command("view.device", mac, ShowDevice, () => detail?.DevicePage != null, () => detail?.IsOpen == true && detail.IsDevice);
+            yield return Command("view.detailaudio", mac, ShowAudioPage, () => detail?.AudioPage != null, () => detail?.IsOpen == true && detail.IsAudio);
+            yield return Command("view.detailmixer", mac, ShowMixer, () => detail?.MixerPage != null, () => detail?.IsOpen == true && detail.IsMixer);
+        }
+
+        /// <summary>The song's name as the Window menu lists it: "Night Drive", or "Night Drive — edited" once it has changed.</summary>
+        string SongMenuName()
+        {
+            var core = host.Core;
+            if (core?.SongCore == null) return Title;
+            string name = core.SongCore.SongName == null ? "Untitled" : Path.GetFileNameWithoutExtension(core.SongCore.SongName);
+            return core.Modified ? name + " — edited" : name;
         }
 
         IEnumerable<MenuEntry> WindowItems(bool mac, Func<bool> running)
@@ -603,7 +629,9 @@ namespace ReBuzz.Studio.Shell
                 foreach (var w in open)
                 {
                     var window = w;
-                    yield return new MenuEntry { Header = window.Title.Replace("_", "__"), Run = () => window.Activate(), IsChecked = () => window.IsActive };
+                    // UX44 (A-073): the song's window by the song's name, not by its title bar ("Night Drive.nbl • — NeoBuzz Live").
+                    string name = window == this ? SongMenuName() : window.Title;
+                    yield return new MenuEntry { Header = name.Replace("_", "__"), Run = () => window.Activate(), IsChecked = () => window.IsActive };
                 }
             }
             yield return MenuEntry.Separator;
@@ -612,7 +640,12 @@ namespace ReBuzz.Studio.Shell
 
         IEnumerable<MenuEntry> HelpItems(bool mac)
         {
+            // UX44 (A-072): the guide, the shortcuts, then the two ways to report a problem.
+            yield return Command("help.guide", mac, () => HelpActions.OpenGuide(this));
             yield return Command("help.shortcuts", mac, ShowShortcuts);
+            yield return MenuEntry.Separator;
+            yield return Command("help.report", mac, () => HelpActions.ReportProblem(this));
+            yield return Command("help.logfolder", mac, () => HelpActions.ShowLogFolder(this, LogFolder()), () => HelpActions.HasLogFolder(LogFolder()));
             if (!mac)
             {
                 yield return MenuEntry.Separator;
@@ -624,7 +657,14 @@ namespace ReBuzz.Studio.Shell
         internal static string ShortcutsText(bool mac) =>
             string.Join("\n", ShortcutsWindow.AllRows(mac).Select(r => $"{r.Keys}\t{r.What} ({r.Section})"));
 
-        void ShowShortcuts() => ShortcutsWindow.Open(this);
+        void ShowShortcuts() => ShortcutsWindow.Open(this, host);
+
+        /// <summary>The folder with the log files (the agent's), or null before the studio has started.</summary>
+        string LogFolder()
+        {
+            try { return host.Agent?.LogFolder; }
+            catch (Exception) { return null; }
+        }
 
         void BringAllToFront()
         {
@@ -804,7 +844,9 @@ namespace ReBuzz.Studio.Shell
                 Bind(ViewCommand(title), () => ShowView(title), k => k.KeyModifiers == CommandModifiers && k.Key >= Key.D1 && k.Key <= Key.D9);
             }
             Bind("view.notes", () => UnlessEditorKeeps("view.notes", ShowSongNotes), k => k.KeyModifiers == CommandModifiers && k.Key == Key.D5);
+            Bind("view.pattern", () => ShowView("Clip"), k => k.KeyModifiers.HasFlag(KeyModifiers.Alt));      // ⌥⌘1: the Tracker's page key (⌘4 is its view key, above)
             Bind("view.pianoroll", ShowPianoRoll);
+            Bind("view.detailaudio", ShowAudioPage);
             Bind("view.maximise", () => ToggleTrackerMaximised(), k => k.Key == Key.F);
             Bind("view.browser", () => browser?.Toggle());
             Bind("view.addmachine", AddMachine);
@@ -1039,6 +1081,14 @@ namespace ReBuzz.Studio.Shell
             else if (!audioClip && detail.IsAudio && selection.Clip != null) detail.LeaveAudio();
         }
 
+        /// <summary>The detail panel on its Audio page (the selected audio clip).</summary>
+        internal void ShowAudioPage()
+        {
+            if (detail?.AudioPage == null || audioPage == null) return;
+            detail.ShowAudio(detail.IsMaximised);
+            audioPage.Refresh(force: true);
+        }
+
         internal void ShowPianoRoll()
         {
             if (detail == null) return;
@@ -1085,7 +1135,7 @@ namespace ReBuzz.Studio.Shell
             // Without an output the audio-health badge before it says so (it was said twice, ux-overhaul.md P1).
             // UX23 (A-087): "48 kHz · 256 frames · CPU 7%" through ValueFormat, and one dropout count: the status line's (the badge says that it dropped out, amber, without a number).
             health.Refresh();
-            string audio = device != null ? device.Name + " · " + AudioStatusText(core.SelectedAudioDriverSampleRate, core.AudioEngine.CurrentDriver?.BufferSize ?? 0, cpu) + " · " : "";
+            string audio = device != null ? DeviceNames.Display(device.Name) + " · " + AudioStatusText(core.SelectedAudioDriverSampleRate, core.AudioEngine.CurrentDriver?.BufferSize ?? 0, cpu) + " · " : "";
             string dropouts = $"dropouts {ReBuzzCore.DeadlineMisses} · ";
             string agent = host.Agent?.Status;
             status.Text = $"{audio}{dropouts}{MachineCountText(core)}" + SafetyText(core) + (string.IsNullOrEmpty(agent) ? "" : " · " + agent)

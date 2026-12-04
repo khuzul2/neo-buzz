@@ -373,19 +373,19 @@ namespace ReBuzz.Studio.Views.Session
         {
             var doc = layout.Ensure();
             var menu = new ContextMenu();
-            menu.Items.Add(new MenuItem { Header = "Crossfader curve", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = "Crossfader Curve", IsEnabled = false });
             foreach (var curve in SessionCore.CrossfaderCurves)
             {
                 string c = curve;
                 menu.Items.Add(Check(c, doc.CrossfaderCurve == c, () => layout.SetCrossfaderCurve(c), c switch
                 {
-                    "Dipless" => "Both sides at full volume in the centre; each fades out over the far half",
-                    "Constant power" => "Equal power across the travel: each side is -3 dB in the centre",
+                    "Dipless" => "Both sides at full volume in the center; each fades out over the far half",
+                    "Constant power" => "Equal power across the travel: each side is −3 dB in the center",
                     _ => "Each side cuts out right at the far end (scratch style)"
                 }));
             }
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Centre", () => layout.SetCrossfaderPosition(0.5)));
+            menu.Items.Add(Item("Center", () => layout.SetCrossfaderPosition(0.5)));
             menu.Items.Add(new Separator());
             AddMidiItems(menu, SessionTarget.Crossfader, 0, 0);
             OpenMenu(menu, anchor);
@@ -428,7 +428,7 @@ namespace ReBuzz.Studio.Views.Session
         {
             Sends = mixerFit == MixerFit.Full, Arm = true, Cue = true, Crossfader = true, IO = layout.Document?.ShowIO == true,
             Width = columnWidth, CrossfaderMenu = ShowCrossfaderMenu, CrossfaderTip = () => Tip("Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\n" +
-                                      "drag or wheel · Shift for fine · double-click: centre · right-click: curve", SessionTarget.Crossfader, 0, 0),
+                                      "drag or wheel · Shift for fine · double-click: center · right-click: curve", SessionTarget.Crossfader, 0, 0),
         };
 
         void IMixerHost.ToggleFold(string groupId)
@@ -461,8 +461,8 @@ namespace ReBuzz.Studio.Views.Session
         {
             var menu = new ContextMenu();
             bool collapsed = layout.Ensure().CollapsedGroups.Contains(header.Group.Name);
-            menu.Items.Add(Item(collapsed ? "Unfold group" : "Fold group", () => layout.SetGroupCollapsed(header.Group.Name, !collapsed)));
-            menu.Items.Add(Item("Stop group", () => StopTracks(header.Members)));
+            menu.Items.Add(Item(collapsed ? "Unfold Group" : "Fold Group", () => layout.SetGroupCollapsed(header.Group.Name, !collapsed), tag: collapsed ? "Unfold group" : "Fold group"));
+            menu.Items.Add(Item("Stop Group", () => StopTracks(header.Members), tag: "Stop group"));
             menu.Items.Add(new Separator());
             menu.Items.Add(new MenuItem { Header = "Machine groups are made in the Machine View", IsEnabled = false });
             OpenMenu(menu, header);
@@ -475,18 +475,18 @@ namespace ReBuzz.Studio.Views.Session
             menu.Items.Add(Check("Mute", machine.IsMuted, () => machine.IsMuted = !machine.IsMuted));
             menu.Items.Add(Check("Solo", machine.IsSoloed, () => machine.IsSoloed = !machine.IsSoloed));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Remove return track", () => layout.RemoveReturn(machine.Name)));
+            menu.Items.Add(Item("Remove Return Track", () => layout.RemoveReturn(machine.Name), tag: "Remove return track"));
             OpenMenu(menu, header);
         }
 
         void AddMixerMenuItems(ContextMenu menu, SessionDocument doc)
         {
-            var show = Check("Show mixer", doc.ShowMixer, ToggleMixer);
+            var show = Check("Show Mixer", doc.ShowMixer, ToggleMixer, tag: "Show mixer");
             show.InputGesture = new KeyGesture(Key.M, (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control) | KeyModifiers.Alt);
             menu.Items.Add(show);
 
             var effects = SessionMixer.EffectMachines(buzz.Song).ToList();
-            var returnItem = new MenuItem { Header = "Return tracks", Tag = "Return tracks" };
+            var returnItem = new MenuItem { Header = "Return Tracks", Tag = "Return tracks" };
             ToolTip.SetTip(returnItem, "Effect machines that tracks send to from their mixer strips (return tracks)");
             foreach (var m in effects)
             {
@@ -500,7 +500,7 @@ namespace ReBuzz.Studio.Views.Session
                 returnItem.Items.Add(new MenuItem { Header = "(no effect machines: add one in the Machine View)", IsEnabled = false });
             menu.Items.Add(returnItem);
 
-            var cueItem = new MenuItem { Header = "Cue output", Tag = "Cue output" };
+            var cueItem = new MenuItem { Header = "Cue Output", Tag = "Cue output" };
             ToolTip.SetTip(cueItem, "Machine the Cue buttons connect tracks to: one that plays to a second output,\nnot connected to the master");
             cueItem.Items.Add(Check("None", doc.CueMachine.Length == 0, () => layout.SetCueMachine(null)));
             foreach (var m in effects)

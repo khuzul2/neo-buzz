@@ -39,7 +39,7 @@ namespace ReBuzz.Studio.Tests.Ux
 
         static readonly string British =
             @"(?i)\b(?:(?:" + string.Join("|", IseStems) + @")(?:e|ed|es|er|ers|ing|ation|ations)" +
-            @"|colour(?:s|ed|ing|ful)?|centre(?:s|d)?|behaviour(?:s|al)?|favourite(?:s)?|neighbour(?:s|ing)?|licence(?:s|d)?" +
+            @"|colour(?:s|ed|ing|ful)?|centr(?:e|es|ed|ing)|behaviour(?:s|al)?|favourite(?:s)?|neighbour(?:s|ing)?|licence(?:s|d)?" +
             @"|cancelled|labelled|modelling|grey(?:s|ed|er)?|catalogue(?:s)?|metre(?:s)?|analys(?:e|ed|es|ing)|whilst)\b";
 
         sealed class Rule

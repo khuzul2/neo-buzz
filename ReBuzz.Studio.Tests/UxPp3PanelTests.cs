@@ -1,5 +1,5 @@
 // Fork (docs/specs/ux-overhaul.md, the parameter panel redesign PP3): the polish after PP2's gallery. Docked cards that never clip under the
-// sideways bar, a track table cut to the panel, floating cards as a masonry (each to the shortest column), and the keys toggle in the panel's
+// sideways bar, a track table cut to the panel, floating cards in columns (UX39: filled one after the other), and the keys toggle in the panel's
 // bar instead of every knob's menu.
 
 using System;
@@ -125,7 +125,7 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void FloatingCardsFlowInColumnsEachToTheShortestOneInReadingOrder()
+        public void FloatingCardsFlowInColumnsOneAfterTheOtherInReadingOrder()
         {
             var m = Add("Dye Essence", "PP3 Masonry");
             var (window, page, view) = Stage(m, floating: true, width: 1440, height: 900);
@@ -142,21 +142,27 @@ namespace ReBuzz.Studio.Tests
                     Assert.That(host.Columns.Count, Is.GreaterThanOrEqualTo(width >= 1000 ? 2 : 1), where);
                     foreach (var c in cards) Assert.That(At(c, host).X + c.Bounds.Width, Is.LessThanOrEqualTo(room + 1), $"{where}: inside the width");
                     Assert.That(cards.Max(c => At(c, host).X + c.Bounds.Width), Is.GreaterThanOrEqualTo(room - DeviceCards.CardChromeWidth), $"{where}: the columns fill the width");
-                    // each card went to the shortest column (leftmost on a tie), in the cards' order
+                    // UX39: the columns fill one after the other in the cards' order (what the cards are in each is DeviceCardsUx39Tests's)
                     var bottoms = new double[host.Columns.Count];
                     var colOf = cards.Select(c => Math.Round(At(c, host).X)).Distinct().OrderBy(x => x).ToList();
                     Assert.That(colOf.Count, Is.EqualTo(host.Columns.Count), where);
                     bottoms = new double[colOf.Count];
+                    int last = 0;
                     for (int i = 0; i < cards.Count; i++)
                     {
                         var at = At(cards[i], host);
                         int col = colOf.IndexOf(Math.Round(at.X));
-                        Assert.That(at.Y - cards[i].Margin.Top, Is.EqualTo(bottoms.Min()).Within(1), $"{where}: card {i} ({view.Cards.Shown[i].Card.Title}) starts at the shortest column's foot");
+                        Assert.That(col, Is.GreaterThanOrEqualTo(last), $"{where}: card {i} ({view.Cards.Shown[i].Card.Title}) is in the same column as the one before or the next one");
+                        Assert.That(at.Y - cards[i].Margin.Top, Is.EqualTo(bottoms[col]).Within(1), $"{where}: card {i} starts at its column's foot");
+                        last = col;
                         bottoms[col] = at.Y + cards[i].Bounds.Height + cards[i].Margin.Bottom;
-                        if (i < colOf.Count) Assert.That(col, Is.EqualTo(i), $"{where}: the first row reads left to right");
                     }
-                    double tallest = cards.Max(c => c.Bounds.Height);
-                    Assert.That(bottoms.Max() - bottoms.Min(), Is.LessThanOrEqualTo(tallest + 8), $"{where}: the columns end level, to within one card");
+                    // UX55: the columns are balanced as UX39 cuts them (CardFlow.Cuts): the tallest column is never below what the best cut gives and is
+                    // within the quarter above it that lets the cuts fall between sections (DeviceCardsUx39Tests: CutsBalanceTheColumnsAndPreferTheBreaksBetweenSections).
+                    var heights = cards.Select(c => c.Bounds.Height + c.Margin.Top + c.Margin.Bottom).ToList();
+                    CardFlow.Cuts(heights, _ => true, colOf.Count, out double best);
+                    Assert.That(bottoms.Max(), Is.GreaterThanOrEqualTo(best - 1), $"{where}: the tallest column is not below the best balance (no card is lost)");
+                    Assert.That(bottoms.Max(), Is.LessThanOrEqualTo(best * 1.25 + 2), $"{where}: the tallest column stays within a quarter of the best balance");
                 }
             }
             finally { window.Close(); Remove(m); }

@@ -3,7 +3,7 @@
 namespace NeoBuzz.Mutate
 class NeoMutateMachine
 timing Rate feel=Feel mode=Sync rate=FreeMs
-summary A note machine that plays a looping melody which changes bit by bit, on note wires (it makes no sound itself). A 16-bit shift register of Loop steps (2 to 16) turns once a step; the bit that leaves the end comes back in at the start, flipped with the probability Change (0 % locks the loop so it repeats exactly, 100 % flips every bit so it repeats inverted every second pass). The register sets the pitch (spread over Range octaves and held to a Key and Scale type), whether the step plays (Density), and the velocity (Accent). Four buttons act on it: Mutate flips a few bits, Reset returns to the stored loop, Write 1 and Write 0 force the next bit in, and Keep stores the loop as it is now; Lock freezes it. Steps follow the song's tempo or run on a time in milliseconds; a seed makes every play identical. Use it to drive any synth with a melody that never quite repeats, from a locked riff to a slow drift or a restless mutation.
+summary A note machine that plays a looping melody which changes bit by bit, on note wires (it makes no sound itself). A 16-bit shift register of Loop steps (2 to 16) turns once a step; the bit that leaves the end comes back in at the start, flipped with the probability Change (0% locks the loop so it repeats exactly, 100% flips every bit so it repeats inverted every second pass). The register sets the pitch (spread over Range octaves and held to a Key and Scale type), whether the step plays (Density), and the velocity (Accent). Four buttons act on it: Mutate flips a few bits, Reset returns to the stored loop, Write 1 and Write 0 force the next bit in, and Keep stores the loop as it is now; Lock freezes it. Steps follow the song's tempo or run on a time in milliseconds; a seed makes every play identical. Use it to drive any synth with a melody that never quite repeats, from a locked riff to a slow drift or a restless mutation.
 
 group Clock
 Sync        "Timing"            0 1    0    enum Song_tempo Free_time           | Whether steps follow the song's tempo or run on a time in milliseconds
@@ -26,12 +26,12 @@ FreeMs      "Free time"         20 2000 125 lin 20 2000 ms 0                    
 group Loop
 Loop        "Loop"              2 16 8   int 0                                  | The loop length in steps (2 … 16)
     id loop
-    how Sets how many steps the register turns through before the melody comes round again (with Change at 0 %).
+    how Sets how many steps the register turns through before the melody comes round again (with Change at 0%).
     sound Short loops make a tight riff; long loops a melody that takes its time to come round.
-Change      "Change"            0 100 25 int 0 %                                | The probability that the bit coming back round is flipped (0 … 100 %)
+Change      "Change"            0 100 25 int 0 %                                | The probability that the bit coming back round is flipped (0 … 100%)
     id change
-    how Sets the chance that the bit leaving the end of the register is flipped as it comes back in: 0 % locks the loop, 100 % inverts it every pass.
-    sound Low values let the melody drift slowly; around half gives constant change; 100 % alternates the loop and its inverse.
+    how Sets the chance that the bit leaving the end of the register is flipped as it comes back in: 0% locks the loop, 100% inverts it every pass.
+    sound Low values let the melody drift slowly; around half gives constant change; 100% alternates the loop and its inverse.
 Lock        "Lock"              0 1 0    switch                                 | Freezes the loop: no flips, no Mutate, no Write
     id lock
     how Freezes the register at once, whatever Change says: Change, Mutate, Write 1 and Write 0 do nothing until it is off again. Reset still works.
@@ -50,27 +50,27 @@ Range       "Range"             1 4 2    int 0 octaves                          
     id range
     how Sets how many octaves above the lowest note the melody spreads over.
     sound One octave stays close and tuneful; four octaves leap about.
-Octave      "Octave"            0 6 3    int -3 signed                          | Moves the lowest note by whole octaves (-3 … +3)
+Octave      "Octave"            0 6 3    int -3 signed                          | Moves the lowest note by whole octaves (−3 … +3)
     id octave
     how Moves the lowest note up or down by whole octaves; 0 puts the key's first note in the octave of C3.
     sound Negative values give a bass line, positive values a high lead.
 
 group Rhythm
-Density     "Density"           0 100 80 int 0 %                                | The share of steps that play (0 … 100 %)
+Density     "Density"           0 100 80 int 0 %                                | The share of steps that play (0 … 100%)
     id density
-    how Sets how many steps play: a step plays when a second reading of the register is below this value, so 0 % is silent and 100 % plays every step.
-    sound Low values leave a sparse, spaced melody; 100 % is a steady run of notes.
-Gate        "Gate"              5 100 60 int 0 %                                | The length of each note as a share of a step (5 … 100 %)
+    how Sets how many steps play: a step plays when a second reading of the register is below this value, so 0% is silent and 100% plays every step.
+    sound Low values leave a sparse, spaced melody; 100% is a steady run of notes.
+Gate        "Gate"              5 100 60 int 0 %                                | The length of each note as a share of a step (5 … 100%)
     id gate
     how Sets how long each note is held, as a share of one step.
-    sound Short gates are staccato; 100 % joins the notes into legato.
+    sound Short gates are staccato; 100% joins the notes into legato.
 Velocity    "Velocity"          1 127 100 int 0                                 | The loudest velocity (1 … 127)
     id velocity
-    how Sets the velocity of the notes; with Accent above 0 % it is the loudest, and the register lowers some notes from it.
+    how Sets the velocity of the notes; with Accent above 0% it is the loudest, and the register lowers some notes from it.
     sound Higher values play harder and brighter on a velocity-sensitive instrument.
-Accent      "Accent"            0 100 40 int 0 %                                | How far the register lowers the velocity (0 … 100 %)
+Accent      "Accent"            0 100 40 int 0 %                                | How far the register lowers the velocity (0 … 100%)
     id accent
-    how Sets how much the register may lower each note's velocity below Velocity: 0 % plays every note at Velocity.
+    how Sets how much the register may lower each note's velocity below Velocity: 0% plays every note at Velocity.
     sound Higher values give a lively, uneven touch, and the loud notes stand out as accents.
 
 group Output

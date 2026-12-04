@@ -207,7 +207,7 @@ namespace NeoBuzz.Drums
 
             Avalonia.Automation.AutomationProperties.SetName(padView, "Pad grid");
             var strip = new MixStrip(ctx, view, pads, AccentColor, level, pan);
-            Avalonia.Controls.Control mix = new Section("Mix", AccentColor, strip);
+            Avalonia.Controls.Control mix = new Section("Mix", AccentColor, strip) { Stretch = true };
 
             pads.SelectedChanged += v =>
             {
@@ -215,10 +215,12 @@ namespace NeoBuzz.Drums
                 strip.Redraw();
             };
 
-            return Layout.Column(
+            // UX28 (B-019): the rows end together; the Hit picture and the mix take the slack of their rows.
+            ((GraphView)hitView).Stretch = true;
+            return Layout.Rows(
                 Layout.Row(
                     new Section("Pads", AccentColor, padView),
-                    new Section("Hit", AccentColor, hitView),
+                    new Section("Hit", AccentColor, hitView) { Stretch = true },
                     new Section("Kit", AccentColor, kit)),
                 Layout.Row(host, mix));
         }

@@ -160,4 +160,135 @@ namespace NeoBuzz.Chop
             new ParamDef(P.PanFeel, "PanFeel", "Pan feel", 0, 3, 0, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "Pan", description: "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Pan sync)", how: "Stretches a synced pan cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.", sound: "Dotted, triplet and quintuplet lengths put the cuts off the beat grid, in a lilting rhythm."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.Step1:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step2:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step3:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step4:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step5:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step6:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step7:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step8:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step9:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step10:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step11:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step12:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step13:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step14:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step15:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                case P.Step16:
+                {
+                    int v0 = raw(P.GateOn);
+                    return v0 == 1;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Step1: return "Applies when Gate is On";
+                case P.Step2: return "Applies when Gate is On";
+                case P.Step3: return "Applies when Gate is On";
+                case P.Step4: return "Applies when Gate is On";
+                case P.Step5: return "Applies when Gate is On";
+                case P.Step6: return "Applies when Gate is On";
+                case P.Step7: return "Applies when Gate is On";
+                case P.Step8: return "Applies when Gate is On";
+                case P.Step9: return "Applies when Gate is On";
+                case P.Step10: return "Applies when Gate is On";
+                case P.Step11: return "Applies when Gate is On";
+                case P.Step12: return "Applies when Gate is On";
+                case P.Step13: return "Applies when Gate is On";
+                case P.Step14: return "Applies when Gate is On";
+                case P.Step15: return "Applies when Gate is On";
+                case P.Step16: return "Applies when Gate is On";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                default: return null;
+            }
+        }
+    }
 }

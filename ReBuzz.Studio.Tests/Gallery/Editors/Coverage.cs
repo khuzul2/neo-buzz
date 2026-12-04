@@ -192,24 +192,24 @@ namespace ReBuzz.Studio.Tests
             string addFx(string gear) => $"Add {gear}; open its editor (double-click the machine in the Machine View).";
             void Effect(string id, string gear, string what) =>
                 CoverShot(made, id, gear, gear.Replace("Neo ", ""), $"{gear}'s editor at its starting settings. " + Fx(what), addFx(gear));
-            Effect("885-neo-clipper-editor", "Neo Clipper", "The sections of a clipper in one row: the curve, the drive and the output.");
+            Effect("885-neo-clipper-editor", "Neo Clipper", "The sections of a clipper in one row: the curve, the drive and the Output section (Amount, Mix, Output, the meters at its edge).");
             Effect("886-neo-de-esser-editor", "Neo De-esser", "The sibilance band, its detector and the reduction.");
-            Effect("887-neo-dither-editor", "Neo Dither", "The word length, the noise shape and the meters.");
+            Effect("887-neo-dither-editor", "Neo Dither", "The word length, the noise shape and the Output section.");
             Effect("888-neo-exciter-editor", "Neo Exciter", "The bands the harmonics are added to and the blend.");
             Effect("889-neo-gate-editor", "Neo Gate", "The threshold, the timing and the detector.");
             Effect("890-neo-imager-editor", "Neo Imager", "The bands' width and the stereo picture.");
-            Effect("891-neo-low-end-editor", "Neo Low End", "Seven sections in one row, the widest of the one-row editors.");
-            Effect("892-neo-limiter-editor", "Neo Limiter", "Drive, History, Release, Stages and Meters in one row.");
+            Effect("891-neo-low-end-editor", "Neo Low End", "Two justified rows (UX35): the band, response, dynamics and balance over the shaping and the Output section; 1440 pt is no longer the limit.");
+            Effect("892-neo-limiter-editor", "Neo Limiter", "Drive, History, Release, Stages and the Output section (Amount, Mix, the meters at its edge) in one row.");
             Effect("893-neo-spectral-editor", "Neo Spectral", "The spectral processing and its picture.");
-            Effect("894-neo-tape-editor", "Neo Tape", "The tape sections in one row.");
-            Effect("895-neo-transient-editor", "Neo Transient", "The attack and sustain controls and the meters.");
-            Effect("896-neo-ensemble-editor", "Neo Ensemble", "The ensemble's five sections.");
-            Effect("897-neo-multiband-editor", "Neo Multiband", "Two rows of three sections.");
-            Effect("898-neo-strip-editor", "Neo Strip", "Three rows of sections (two, one and three).");
+            Effect("894-neo-tape-editor", "Neo Tape", "The tape sections and the Output section in one row.");
+            Effect("895-neo-transient-editor", "Neo Transient", "The attack and sustain controls and the Output section.");
+            Effect("896-neo-ensemble-editor", "Neo Ensemble", "Two justified rows (UX35): effect, LFO and sweep over the sound and the Output section; the knob reads Center.");
+            Effect("897-neo-multiband-editor", "Neo Multiband", "Two justified rows: the bands picture, the gain change and the Output section over the band, crossovers and detector; the Key row reads Internal and External in full.");
+            Effect("898-neo-strip-editor", "Neo Strip", "Three justified rows of sections (two, one and three) with the Output section last.");
 
             // 2. The analysers, the sound sources and the modulators.
-            Effect("899-neo-analyzer-editor", "Neo Analyzer", "The analyser's picture and its controls.");
-            Effect("972-neo-scope-editor", "Neo Scope", "The scope's picture and its controls.");
+            Effect("899-neo-analyzer-editor", "Neo Analyzer", "The analyser's picture (it stretches with the window) and its controls.");
+            Effect("972-neo-scope-editor", "Neo Scope", "The scope's picture (it stretches with the window) and its controls.");
             CoverShot(made, "973-neo-sampler-editor", "Neo Sampler", "Sampler", "Neo Sampler's editor with no sample loaded, a chord held (the largest editor that had no shot: three rows, 325 parameters).",
                 "Add Neo Sampler; open its editor.");
             CoverShot(made, "974-neo-wave-editor", "Neo Wave", "Wave", "Neo Wave's editor at its starting settings, a chord held (four rows of sections).",
@@ -259,7 +259,7 @@ namespace ReBuzz.Studio.Tests
             var pagesOfDye = new (string Id, string Page, string Text)[]
             {
                 ("803b-dye-oscillators", "Oscillators", "Dye Essence on its Oscillators page (the first of five)."),
-                ("803c-dye-mix-and-filters", "Mix & filters", "Dye Essence on its Mix & filters page: the sub and the noise, the two filters and their routing, the amp and filter envelopes."),
+                ("803c-dye-mix-and-filters", "Mix and Filters", "Dye Essence on its Mix and Filters page: the sub and the noise, the two filters and their routing, the amp and filter envelopes."),
                 ("803d-dye-effects", "Effects", "Dye Essence on its Effects page."),
             };
             foreach (var (id, page, text) in pagesOfDye)

@@ -62,7 +62,7 @@ namespace ReBuzz.Studio.Tests
 
         static void NeoGrainLiveShots(List<MachineCore> made)
         {
-            // AI1b: Neo Grain with Grains from = Live and Freeze on: the live buffer drawing, the Live input section (Freeze, Mix, Amount) lit, the wave source and Scan and Align dimmed.
+            // AI1b: Neo Grain with Grains from = Live and Freeze on: the live buffer drawing, the Live input section (Freeze, Amount, Mix) lit, the wave source and Scan and Align dimmed.
             Try("834-neo-grain-live-editor", () =>
             {
                 var m = Add(made, "Neo Grain", "Grain");
@@ -75,7 +75,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "834-neo-grain-live-editor", "Neo Grain with Grains from set to Live and Freeze on: the display shows the rolling four-second buffer (empty here, nothing is wired in) with Position counted back from now, the Live input section (Freeze, Mix, Amount) is lit and the wave source, Scan and Align are dimmed because they do not apply.", "Add Neo Grain, set Grains from to Live, switch Freeze on, open its editor");
+                Shot(editor!, "834-neo-grain-live-editor", "Neo Grain with Grains from set to Live and Freeze on: the display shows the rolling four-second buffer (empty here, nothing is wired in) with Position counted back from now, the Live input section (Freeze, Amount, Mix) is lit and the wave source, Scan and Align are dimmed because they do not apply.", "Add Neo Grain, set Grains from to Live, switch Freeze on, open its editor");
                 Core.UiHost.CloseWindows(m);
             });
         }

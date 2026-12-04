@@ -41,11 +41,11 @@ namespace NeoBuzz.Utility
             var stereo = Layout.Row(
                 Layout.Column(image, Layout.Gap(1, 6), correlation),
                 Layout.Gap(6),
+                // UX34: the knobs stand on one grid and the Bass mono toggle under its first cell (it hung over the knob column).
                 Layout.Column(
-                    new ParamKnob(ctx, P.Width),
-                    new ParamChoice(ctx, P.BassMono, "Bass mono", ToggleCell),
+                    Layout.Row(new ParamKnob(ctx, P.Width), new ParamKnob(ctx, P.BassFreq, "Mono below")),
                     Layout.Gap(1, 4),
-                    new ParamKnob(ctx, P.BassFreq, "Mono below")));
+                    new ParamChoice(ctx, P.BassMono, "Bass mono", ToggleCell)));
 
             // The switches are toggles (the kit's ToggleFace), all as wide, so the column lines up.
             var channels = Layout.Column(
@@ -55,22 +55,22 @@ namespace NeoBuzz.Utility
                 new ParamChoice(ctx, P.DcRemove, "DC removal", ToggleCell),
                 // The mid/side matrix (docs/specs/mastering-tools.md, M1): a three-way choice (Off, Encode M/S, Decode M/S),
                 // not a switch: a drop-down that keeps the column's width.
-                new ParamDropdown(ctx, P.Matrix, "Matrix", 96),
-                Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)));
+                new ParamDropdown(ctx, P.Matrix, "Matrix", 96));
 
-            var meters = Layout.Row(
+            // UX34: the Output panel every effect has: Amount, Mix, and the meters at its right edge.
+            var output = OutputSection.Create(ctx, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(6),
                 new Meter("Output L", () => machine?.Engine.OutLeft.Peak ?? 0, AccentColor, 196),
-                Layout.Gap(3),
-                new Meter("Output R", () => machine?.Engine.OutRight.Peak ?? 0, AccentColor, 196));
+                new Meter("Output R", () => machine?.Engine.OutRight.Peak ?? 0, AccentColor, 196),
+            });
 
-            return Layout.Row(
-                new Section("Level", AccentColor, level),
-                new Section("Stereo", AccentColor, stereo),
-                new Section("Channels", AccentColor, channels),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Level", AccentColor, level),
+                    new Section("Stereo", AccentColor, stereo),
+                    new Section("Channels", AccentColor, channels),
+                    output));
         }
 
         /// <summary>

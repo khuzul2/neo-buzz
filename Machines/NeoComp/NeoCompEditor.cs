@@ -25,12 +25,15 @@ namespace NeoBuzz.Comp
         {
             var machine = ctx.Machine?.ManagedMachine as NeoCompMachine;
 
+            // UX34: two knob sizes only: Hero (the two that set the curve) and Std (every other knob, Amount and Mix too); the mode list is top-aligned.
+            const double Hero = 56, Std = 40;
+            var mode = new ParamChoice(ctx, P.Mode, vertical: true, cellWidth: 64) { VerticalAlignment = VerticalAlignment.Top };
             var dynamics = Layout.Row(
-                new ParamChoice(ctx, P.Mode, vertical: true, cellWidth: 64),
+                mode,
                 Layout.Gap(6),
                 Layout.Column(
-                    Layout.Row(new ParamKnob(ctx, P.Threshold, diameter: 56), new ParamKnob(ctx, P.Ratio, diameter: 56)),
-                    Layout.Row(new ParamKnob(ctx, P.Attack), new ParamKnob(ctx, P.Release), new ParamKnob(ctx, P.Knee)),
+                    Layout.Row(new ParamKnob(ctx, P.Threshold, diameter: Hero), new ParamKnob(ctx, P.Ratio, diameter: Hero)),
+                    Layout.Row(new ParamKnob(ctx, P.Attack, diameter: Std), new ParamKnob(ctx, P.Release, diameter: Std), new ParamKnob(ctx, P.Knee, diameter: Std)),
                     new ParamChoice(ctx, P.AutoRelease, "Auto release", 36)));
 
             var curve = new GraphView(170, 170, (g, r) => DrawCurve(g, r, ctx, machine), animate: true);
@@ -39,14 +42,14 @@ namespace NeoBuzz.Comp
 
             var sidechain = Layout.Column(
                 new ParamChoice(ctx, P.Sidechain, cellWidth: 62),
-                Layout.Row(new ParamKnob(ctx, P.ScLowCut), new ParamKnob(ctx, P.Lookahead)),
-                new ParamKnob(ctx, P.Link));
+                Layout.Row(new ParamKnob(ctx, P.ScLowCut, diameter: Std), new ParamKnob(ctx, P.Lookahead, diameter: Std)),
+                new ParamKnob(ctx, P.Link, diameter: Std));
 
             var output = Layout.Row(
                 Layout.Column(
-                    Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                    Layout.Row(new ParamKnob(ctx, P.Makeup), new ParamKnob(ctx, P.Character)),
-                    Layout.Row(new ParamKnob(ctx, P.Output), new ParamChoice(ctx, P.AutoMakeup, "Auto makeup", 36))),
+                    Layout.Row(new ParamKnob(ctx, P.Amount, diameter: Std), new ParamKnob(ctx, P.Mix, diameter: Std)),
+                    Layout.Row(new ParamKnob(ctx, P.Makeup, diameter: Std), new ParamKnob(ctx, P.Character, diameter: Std)),
+                    Layout.Row(new ParamKnob(ctx, P.Output, diameter: Std), new ParamChoice(ctx, P.AutoMakeup, "Auto makeup", 36))),
                 Layout.Gap(6),
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 170),
                 Layout.Gap(4),

@@ -72,4 +72,94 @@ namespace NeoBuzz.Grain
             new ParamDef(P.Bloom, "Bloom", "Bloom", 0, 1000, 0, MapKind.Percent, group: "Live input", description: "Live only: lifts the fading end of a decaying note in the cloud, up to 12 dB, so a struck or plucked note blooms instead of dying away (0 % is off; a steady note is not changed)", how: "Raises the cloud while the input falls away from a louder moment just before, by the share set here (up to 12 dB), so a struck note's tail blooms; it does nothing to a steady sound or at 0 %.", sound: "Turn it up and a piano note swells and hangs on in the halo instead of decaying; a pad is left as it is. There is no echo of the note before: the lift follows the note being played."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.Source:
+                {
+                    int v0 = raw(P.Origin);
+                    return v0 == 0;
+                }
+                case P.Wave:
+                {
+                    int v0 = raw(P.Origin);
+                    int v1 = raw(P.Source);
+                    return v0 == 0 && v1 == 3;
+                }
+                case P.Scan:
+                {
+                    int v0 = raw(P.Origin);
+                    return v0 == 0;
+                }
+                case P.Align:
+                {
+                    int v0 = raw(P.Origin);
+                    return v0 == 0;
+                }
+                case P.Freeze:
+                {
+                    int v0 = raw(P.Origin);
+                    return v0 == 1;
+                }
+                case P.Mix:
+                {
+                    int v0 = raw(P.Origin);
+                    return v0 == 1;
+                }
+                case P.Amount:
+                {
+                    int v0 = raw(P.Origin);
+                    return v0 == 1;
+                }
+                case P.LiveStereo:
+                {
+                    int v0 = raw(P.Origin);
+                    return v0 == 1;
+                }
+                case P.Bloom:
+                {
+                    int v0 = raw(P.Origin);
+                    return v0 == 1;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Source: return "Applies when Grains from is Wave";
+                case P.Wave: return "Applies when Grains from is Wave and Source is Song wave";
+                case P.Scan: return "Applies when Grains from is Wave";
+                case P.Align: return "Applies when Grains from is Wave";
+                case P.Freeze: return "Applies when Grains from is not Wave";
+                case P.Mix: return "Applies when Grains from is not Wave";
+                case P.Amount: return "Applies when Grains from is not Wave";
+                case P.LiveStereo: return "Applies when Grains from is not Wave";
+                case P.Bloom: return "Applies when Grains from is not Wave";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                default: return null;
+            }
+        }
+    }
 }

@@ -136,7 +136,7 @@ namespace ReBuzz.Studio.Tests
             }
 
             var view2 = AppMenu.Find(rig.Window.MenuModel(mac: false), "View").Items().ToList();
-            Assert.That(view2.Select(e => e.Text), Does.Contain("Browser").And.Contain("Detail").And.Contain("Maximise Tracker"));
+            Assert.That(view2.Select(e => e.Text), Does.Contain("Browser").And.Contain("Detail").And.Contain("Maximize Detail Panel"));
             AppMenu.Find(rig.Window.MenuModel(mac: false), "View").Items().Single(e => e.Text == "Browser").Run();
             Settle();
             Assert.That(rig.Browser.IsOpen, Is.True, "the menu's entry");

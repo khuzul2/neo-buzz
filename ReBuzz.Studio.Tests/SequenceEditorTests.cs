@@ -157,8 +157,8 @@ namespace ReBuzz.Studio.Tests
                 ItemsControl level = menu;
                 for (int i = 0; i < path.Length; i++)
                 {
-                    var item = level.Items.OfType<MenuItem>().FirstOrDefault(x => x.Header as string == path[i]);
-                    Assert.That(item, Is.Not.Null, $"the menu has {path[i]} (it has {string.Join(", ", level.Items.OfType<MenuItem>().Select(x => x.Header))})");
+                    var item = level.Items.OfType<MenuItem>().FirstOrDefault(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header) == path[i]);
+                    Assert.That(item, Is.Not.Null, $"the menu has {path[i]} (it has {string.Join(", ", level.Items.OfType<MenuItem>().Select(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header)))})");
                     var top = TopLevel.GetTopLevel(item)!;
                     top.UpdateLayout();
                     Assert.That(item!.IsEffectivelyVisible && item.Bounds.Width > 0, Is.True, $"{path[i]} is showing");
@@ -373,13 +373,13 @@ namespace ReBuzz.Studio.Tests
             Song.Sequences[0].Machine.IsSoloed = false;
             Song.Sequences[1].Machine.IsMuted = false;
 
-            // The menu: Quick Create Clips (two new clips from the cursor), Rename Machine... (asked through the engine).
+            // The menu: Quick Create Clips (two new clips from the cursor), Rename Machine… (asked through the engine).
             rig.Click(rig.At(128, 1), MouseButton.Right);
-            rig.Menu("Quick Create Clips", "2");
+            rig.Menu("Clip", "Quick Create Clips", "2");
             Assert.That(Events(1), Is.EqualTo("128:00 144:01"));
             Dialogs.TextResponder = (title, current) => current + " 2";
             rig.Click(rig.At(128, 1), MouseButton.Right);
-            rig.Menu("Rename Machine...");
+            rig.Menu("Track", "Rename Machine…");
             Assert.That(Tracks, Is.EqualTo("Lead, Bass 2"));
             rig.Undo();
             Assert.That(Tracks, Is.EqualTo("Lead, Bass"), "the rename undoes");
@@ -438,7 +438,7 @@ namespace ReBuzz.Studio.Tests
                 }
                 else
                 {
-                    var item = rig.Window.GetLogicalDescendants().OfType<MenuItem>().Single(m => m.Header as string == header);
+                    var item = rig.Window.GetLogicalDescendants().OfType<MenuItem>().Single(m => ReBuzz.Studio.Tests.Ux.MenuText.Of(m.Header) == header);
                     Assert.That(item.Command!.CanExecute(null), Is.True, $"{header} is enabled");
                     item.Command.Execute(null);
                 }
@@ -632,10 +632,10 @@ namespace ReBuzz.Studio.Tests
 
             // The menu: Set Start at bar 1 (right click there).
             rig.Click(rig.At(0, 0), MouseButton.Right);
-            rig.Menu("Set Start");
+            rig.Menu("Loop", "Set Loop Start");
             Assert.That(Song.LoopStart, Is.EqualTo(0));
             rig.Click(rig.At(16, 0), MouseButton.Right);
-            rig.Menu("Set Start");
+            rig.Menu("Loop", "Set Loop Start");
             Assert.That(Song.LoopStart, Is.EqualTo(16));
             rig.Undo();
             Assert.That(Song.LoopStart, Is.EqualTo(0), "markers undo");
@@ -723,11 +723,11 @@ namespace ReBuzz.Studio.Tests
 
             // Colour: Riff lilac, from the menu on its block. Fork (ux-overhaul.md §3.1): the state colours aren't offered.
             rig.Click(rig.At(16, 0, dx: 12), MouseButton.Right);
-            var offered = rig.View.OpenMenu!.Items.OfType<MenuItem>().Single(x => x.Header as string == "Color").Items.OfType<MenuItem>().Select(x => x.Header as string).ToList();
+            var offered = rig.View.OpenMenu!.Items.OfType<MenuItem>().Single(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header) == "Clip").Items.OfType<MenuItem>().Single(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header) == "Color").Items.OfType<MenuItem>().Select(x => ReBuzz.Studio.Tests.Ux.MenuText.Of(x.Header)).ToList();
             Assert.That(offered, Has.None.EqualTo("Red").And.None.EqualTo("Orange").And.None.EqualTo("Ochre").And.None.EqualTo("Kelly Green"),
                 "play green, record red and override orange are the states' colours");
             Assert.That(offered, Does.Contain("Lilac").And.Contain("Default"));
-            rig.Menu("Color", "Lilac");
+            rig.Menu("Clip", "Color", "Lilac");
             int red = SequenceSongState.Palette.ToList().FindIndex(c => c.Name == "Lilac");
             var state = SequenceSongState.For(Core);
             Assert.That(state.ColourIndexOf(Rig.Clip("Lead", "Riff")), Is.EqualTo(red));

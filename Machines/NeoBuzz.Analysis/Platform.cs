@@ -8,7 +8,7 @@
 // attack, 100 ms decay); masters louder than −14 LUFS should peak under −2 dBTP. The others publish no
 // rules: their targets are the observed ones (−16 with a sound-check option, −14 for most video and music
 // services, −15 for one), modelled as turning loud masters down and leaving quiet ones as they are.
-// Every target has a neutral name and id; the old ids (service names, with a mode) still resolve (Find).
+// Every target has a neutral name and id; the old ids (service names, with a mode) still resolve (Find). Targets that behave the same are one.
 
 using System;
 using System.Collections.Generic;
@@ -42,7 +42,6 @@ namespace NeoBuzz.Analysis
             ("streaming-quiet", "Streaming, quiet (−19 LUFS)", -19, true, false, "published"),
             ("streaming-sound-check", "Streaming with sound check (−16 LUFS)", -16, false, false, "observed"),
             ("video-streaming", "Video streaming (−14 LUFS)", -14, false, false, "observed"),
-            ("streaming-lossless", "Lossless streaming (−14 LUFS)", -14, false, false, "observed"),
             ("streaming-turn-down-14", "Streaming, turn-down only (−14 LUFS)", -14, false, false, "observed"),
             ("streaming-turn-down-15", "Streaming, turn-down only (−15 LUFS)", -15, false, false, "observed"),
         };
@@ -53,7 +52,9 @@ namespace NeoBuzz.Analysis
             ("spotify", "streaming-normal"), ("spotify normal", "streaming-normal"),
             ("spotify loud", "streaming-loud"), ("spotify quiet", "streaming-quiet"),
             ("apple music", "streaming-sound-check"), ("apple music sound check", "streaming-sound-check"),
-            ("youtube", "video-streaming"), ("tidal", "streaming-lossless"),
+            ("youtube", "video-streaming"), ("tidal", "streaming-turn-down-14"),
+            // UX55: "Lossless streaming (−14 LUFS)" behaved exactly as "Streaming, turn-down only (−14 LUFS)" (turns loud masters down, leaves quiet ones): one target. Its id and name still resolve.
+            ("streaming lossless", "streaming-turn-down-14"), ("lossless streaming −14 lufs", "streaming-turn-down-14"),
             ("amazon music", "streaming-turn-down-14"), ("deezer", "streaming-turn-down-15"),
         };
 

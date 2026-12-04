@@ -187,7 +187,7 @@ namespace ReBuzz.Studio.Tests
                 var rows = shortcuts.Shown;
                 foreach (var c in StudioKeymap.Commands.Where(c => c.Menu is not "App" && c.Id is not "help.about" and not "file.exit" and not "edit.preferences" and not "window.front" && c.KeyLabel().Length > 0))
                     Assert.That(rows.Any(r => r.Keys == c.KeyLabel() && r.What.StartsWith(c.Text.TrimEnd('…'))), Is.True, $"{c.Id} is listed with its keys");
-                Assert.That(rows.Select(r => r.Section).Distinct(), Is.SupersetOf(new[] { "File", "Edit", "Transport", "View", "Machines", "Session", "Piano roll", "Clip" }));
+                Assert.That(rows.Select(r => r.Section).Distinct(), Is.SupersetOf(new[] { "File", "Edit", "Transport", "View", "Machines", "Session", "Piano Roll", "Clip" }));
 
                 shortcuts.Search = "delete";
                 Settle();

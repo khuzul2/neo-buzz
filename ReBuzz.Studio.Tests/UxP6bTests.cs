@@ -75,9 +75,9 @@ namespace ReBuzz.Studio.Tests
             var menus = new MachineMenus(Core, canvas);
             var voice = menus.ForMachine(Machine("Voice"), new[] { Machine("Voice") });
             var headers = voice.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header?.ToString()).ToList();
-            Assert.That(headers, Is.SupersetOf(new[] { "Duplicate", "Clone with clips", "Latency...", "Signal Analysis..." }));
+            Assert.That(headers, Is.SupersetOf(new[] { "Duplicate", "Duplicate with Clips", "Latency…", "Signal Analysis…" }));
             var master = menus.ForMachine(Machine("Master"), new[] { Machine("Master") });
-            Assert.That(master.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header?.ToString()), Contains.Item("Signal Analysis..."));
+            Assert.That(master.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header?.ToString()), Contains.Item("Signal Analysis…"));
         }
 
         // ------------------------------------------------------------------ Latency
@@ -517,7 +517,7 @@ namespace ReBuzz.Studio.Tests
             canvas.Redraw();
             Settle();
             var canvasMenu = menus.ForCanvas(new Avalonia.Point(10, 10));
-            Assert.That(canvasMenu.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header?.ToString()), Contains.Item("Delete Group"));
+            Assert.That(canvasMenu.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => i.Header?.ToString()), Contains.Item("Ungroup"));
             MachineEdits.DeleteGroup(Core, g);
             Assert.That(Core.SongCore.MachineGroups.Count, Is.EqualTo(groups), "deleted");
             Core.SongCore.ActionStack.Undo();

@@ -1,6 +1,7 @@
 // UX6 (#245): the Output section every effect shows, built the same way: Amount, then Mix, first and at
 // one size; then Output and the editor's own extras; the meters at the section's right edge, each with
 // its caption (Meter). House rule: docs/specs/machines.md "Mix and Amount".
+// UX31: an optional column count puts the knobs in a grid (Neo Delay and Neo Verb, whose Output panel was a wide, mostly empty row); 0 keeps the one row.
 
 using System;
 using System.Collections.Generic;
@@ -19,9 +20,9 @@ namespace NeoBuzz.Editor
         /// <summary>
         /// The section: Amount, Mix, Output (each if the machine has it), then <paramref name="extra"/>, left to right in one
         /// row; <paramref name="meters"/> (Meter) at its right edge. Inside Layout.Rows it takes the slack of its row, so
-        /// the meters end at the row's edge.
+        /// the meters end at the row's edge. <paramref name="columns"/> above 0: the knobs, in the same order, fill a grid of that many columns.
         /// </summary>
-        public static Section Create(EditorContext ctx, Control[] extra = null, Control[] meters = null, string title = "Output", double knobSize = KnobSize)
+        public static Section Create(EditorContext ctx, Control[] extra = null, Control[] meters = null, string title = "Output", double knobSize = KnobSize, int columns = 0)
         {
             var knobs = new List<Control>();
             foreach (string name in new[] { "Amount", "Mix", "Output" })
@@ -32,7 +33,7 @@ namespace NeoBuzz.Editor
             if (extra != null) knobs.AddRange(extra.Where(e => e != null));
 
             var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-            var left = Layout.Row(knobs.ToArray());
+            Control left = columns > 0 ? Layout.Grid(columns, knobs.ToArray()) : Layout.Row(knobs.ToArray());
             left.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
             Grid.SetColumn(left, 0);
             body.Children.Add(left);

@@ -64,7 +64,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "807-neo-arp-editor", "Neo Arp: Pattern (Steps) and Rate on top, the 16-step row with ties (slim bars), accents (bright with a mark), offs (empty) and a transpose bar under each step, then Gate, Swing, Velocity (Accent) and Hold (Latch on).", "Add Neo Arp, set the Steps pattern and a step row, open its editor");
+                Shot(editor!, "807-neo-arp-editor", "Neo Arp: Pattern (Steps, with the Step count) and Clock (Rate) on top, the 16-step row as wide as the editor with ties (slim bars), accents (bright with a mark), offs (empty) and a transpose bar under each step, then Gate, Swing, Velocity (Accent) and Hold (Latch on).", "Add Neo Arp, set the Steps pattern and a step row, open its editor");
                 Core.UiHost.CloseWindows(m);
             });
         }

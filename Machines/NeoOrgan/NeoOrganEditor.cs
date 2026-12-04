@@ -79,6 +79,8 @@ namespace NeoBuzz.Organ
         // 16', 5 1/3' brown; 8', 4' white; 2 2/3' black; 2' white; 1 3/5', 1 1/3' black; 1' white.
         static readonly NeoColor[] CapColour = { Brown, Brown, White, White, Black, White, Black, Black, White };
         const double D = 38, BarsHeight = 176;
+        /// <summary>A toggle's cell width that leaves its button as wide as its text (the toggle's own least width): UX28, not a full-width bar beside small knobs.</summary>
+        const double AtText = 1;
 
         protected override string Title => "Neo Organ";
         protected override NeoColor Accent => AccentColor;
@@ -95,7 +97,7 @@ namespace NeoBuzz.Organ
             ctx.Changed += bars.InvalidateVisual;
 
             var perc = Layout.Column(
-                new ParamChoice(ctx, P.PercOn, "Percussion", 90),
+                new ParamChoice(ctx, P.PercOn, "Percussion", AtText),
                 Layout.Gap(1, 4),
                 new ParamChoice(ctx, P.PercHarm, "Harmonic", 40),
                 Layout.Gap(1, 4),
@@ -106,7 +108,7 @@ namespace NeoBuzz.Organ
             var key = Layout.Column(new ParamKnob(ctx, P.KeyClick, diameter: 46), new ParamKnob(ctx, P.Leakage, diameter: 46));
 
             var vib = Layout.Column(
-                new ParamChoice(ctx, P.VibOn, "Vibrato", 90),
+                new ParamChoice(ctx, P.VibOn, "Vibrato", AtText),
                 Layout.Gap(1, 4),
                 new ParamChoice(ctx, P.VibMode, "Type", 30));
 
@@ -114,7 +116,7 @@ namespace NeoBuzz.Organ
 
             var speeds = new GraphView(190, 44, (g, r) => DrawSpeeds(g, r, machine), animate: true);
             var rotary = Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Rotary, "Rotary", 90), Layout.Gap(10), new ParamChoice(ctx, P.Speed, "Speed", 60), Layout.Gap(10), speeds),
+                Layout.Row(new ParamChoice(ctx, P.Rotary, "Rotary", AtText), Layout.Gap(10), new ParamChoice(ctx, P.Speed, "Speed", 60), Layout.Gap(10), speeds),
                 Layout.Gap(1, 6),
                 Build.Knobs(ctx, 5, D, P.HornSlow, P.HornFast, P.DrumSlow, P.DrumFast, P.HornAccel),
                 Build.Knobs(ctx, 5, D, P.DrumAccel, P.RotDepth, P.Doppler, P.Spread, P.Balance));
@@ -125,7 +127,7 @@ namespace NeoBuzz.Organ
                 Layout.Gap(6),
                 meter);
 
-            return Layout.Column(
+            return Layout.Rows(
                 Layout.Row(S("Drawbars", bars), S("Percussion", perc), S("Key", key), S("Vibrato", vib)),
                 Layout.Row(S("Drive", drive), S("Rotary", rotary), S("Output", output)));
         }

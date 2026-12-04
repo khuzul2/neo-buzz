@@ -45,6 +45,7 @@ namespace NeoBuzz.Multiband
             var spectrum = new SpectrumView();
             var view = new InteractiveGraph(600, 262, (g, r) => Draw(g, r, ctx, graph, handles, machine, spectrum), handles, animate: true)
             {
+                Stretch = true,
                 ToolTip = "Drag a crossover (Shift: fine). Click a band to show its controls; double-click: solo; wheel: its threshold (Shift: 0.1 dB).",
             };
             ctx.Changed += view.InvalidateVisual;
@@ -54,14 +55,12 @@ namespace NeoBuzz.Multiband
                 BandMeter(ctx, machine, 0), Layout.Gap(3), BandMeter(ctx, machine, 1), Layout.Gap(3),
                 BandMeter(ctx, machine, 2), Layout.Gap(3), BandMeter(ctx, machine, 3));
 
-            var output = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                new ParamKnob(ctx, P.Output, diameter: 52),
-                Layout.Gap(1, 6),
-                Layout.Row(
-                    new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 110),
-                    Layout.Gap(4),
-                    new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 110)));
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the meters at its right edge.
+            var output = OutputSection.Create(ctx, meters: new UIElement[]
+            {
+                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 200),
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 200),
+            });
 
             // One row of controls per band; only the selected band's is shown.
             var rows = new Grid();
@@ -81,7 +80,7 @@ namespace NeoBuzz.Multiband
                     Layout.Column(
                         new ParamChoice(ctx, MultibandEngine.Param(b, BP.Solo), "Solo", 34),
                         new ParamChoice(ctx, MultibandEngine.Param(b, BP.Bypass), "Bypass", 34),
-                        new ParamChoice(ctx, MultibandEngine.ExtParam(b, MultibandEngine.ExtraParam.Key), "Key", 34)));
+                        new ParamChoice(ctx, MultibandEngine.ExtParam(b, MultibandEngine.ExtraParam.Key), "Key", 58)));
                 row.Visibility = b == handles.Selected ? Visibility.Visible : Visibility.Collapsed;
                 rowOf[b] = row;
                 rows.Children.Add(row);
@@ -109,11 +108,12 @@ namespace NeoBuzz.Multiband
                     new ParamKnob(ctx, P.Link, diameter: 46)),
                 new ParamKnob(ctx, P.Lookahead, "Lookahead", 46));
 
-            return Layout.Column(
+            // Two rows of panels as one block: both end at the same edge, the picture and the output take the slack.
+            return Layout.Rows(
                 Layout.Row(
-                    new Section("Bands", AccentColor, view),
+                    new Section("Bands", AccentColor, view) { Stretch = true },
                     new Section("Gain change", AccentColor, meters),
-                    new Section("Output", AccentColor, output)),
+                    output),
                 Layout.Row(
                     new Section("Band", AccentColor, Layout.Row(tabs, Layout.Gap(10), rows)),
                     new Section("Crossovers", AccentColor, crossovers),

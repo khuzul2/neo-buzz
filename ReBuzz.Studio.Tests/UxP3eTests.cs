@@ -630,7 +630,7 @@ namespace ReBuzz.Studio.Tests
                 Click(window, Centre(window, view, cutoff, 0.5));
                 Assert.That(view.List.Focused, Is.SameAs(cutoff));
                 Assert.That(view.ExplainFocused, Is.True);
-                Assert.That(view.ExplainTitle, Does.Contain("cutoff"));
+                Assert.That(view.ExplainTitle, Does.Contain("cutoff").IgnoreCase, "the title names the focused parameter (Title Case since UX39)");
                 if (cutoff.HasExplain)
                 {
                     Assert.That(view.ExplainHow, Does.StartWith("How:"));

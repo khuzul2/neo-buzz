@@ -1000,4 +1000,1120 @@ namespace NeoBuzz.DyeEssence
             new ParamDef(P.SeqFreeMs, "SeqFreeMs", "Seq free time", 0, 1000, 422, MapKind.Exp, a: 10, b: 4000, unit: "ms", digits: 0, group: "Seq", description: "Step sequencer: the length of a step in milliseconds when Seq rate is Free (10 ... 4000)", how: "Sets the sequencer step length in milliseconds, from 10 to 4000, when Seq rate is Free; it ignores the song's tempo.", sound: "Short times run a fast, tempo-independent sequence, long ones a slow, spacious one."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.AWarp1:
+                {
+                    int v0 = raw(P.AType);
+                    return (v0 >= 1 && v0 <= 2);
+                }
+                case P.AWarp1Amt:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AWarp1);
+                    return (v0 >= 1 && v0 <= 2) && (v1 >= 1 && v1 <= 11);
+                }
+                case P.AWarp2:
+                {
+                    int v0 = raw(P.AType);
+                    return (v0 >= 1 && v0 <= 2);
+                }
+                case P.AWarp2Amt:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AWarp2);
+                    return (v0 >= 1 && v0 <= 2) && (v1 >= 1 && v1 <= 11);
+                }
+                case P.AMod:
+                {
+                    int v0 = raw(P.AType);
+                    return (v0 >= 1 && v0 <= 2);
+                }
+                case P.BWarp1:
+                {
+                    int v0 = raw(P.BType);
+                    return (v0 >= 1 && v0 <= 2);
+                }
+                case P.BWarp1Amt:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BWarp1);
+                    return (v0 >= 1 && v0 <= 2) && (v1 >= 1 && v1 <= 11);
+                }
+                case P.BWarp2:
+                {
+                    int v0 = raw(P.BType);
+                    return (v0 >= 1 && v0 <= 2);
+                }
+                case P.BWarp2Amt:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BWarp2);
+                    return (v0 >= 1 && v0 <= 2) && (v1 >= 1 && v1 <= 11);
+                }
+                case P.BMod:
+                {
+                    int v0 = raw(P.BType);
+                    return (v0 >= 1 && v0 <= 2);
+                }
+                case P.CWarp1:
+                {
+                    int v0 = raw(P.CType);
+                    return (v0 >= 1 && v0 <= 2);
+                }
+                case P.CWarp1Amt:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CWarp1);
+                    return (v0 >= 1 && v0 <= 2) && (v1 >= 1 && v1 <= 11);
+                }
+                case P.CWarp2:
+                {
+                    int v0 = raw(P.CType);
+                    return (v0 >= 1 && v0 <= 2);
+                }
+                case P.CWarp2Amt:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CWarp2);
+                    return (v0 >= 1 && v0 <= 2) && (v1 >= 1 && v1 <= 11);
+                }
+                case P.CMod:
+                {
+                    int v0 = raw(P.CType);
+                    return (v0 >= 1 && v0 <= 2);
+                }
+                case P.AShape:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 2;
+                }
+                case P.APw:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AShape);
+                    return v0 == 2 && v1 == 4;
+                }
+                case P.ADrift:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 2;
+                }
+                case P.BShape:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 2;
+                }
+                case P.BPw:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BShape);
+                    return v0 == 2 && v1 == 4;
+                }
+                case P.BDrift:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 2;
+                }
+                case P.CShape:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 2;
+                }
+                case P.CPw:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CShape);
+                    return v0 == 2 && v1 == 4;
+                }
+                case P.CDrift:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 2;
+                }
+                case P.ASmpRoot:
+                {
+                    int v0 = raw(P.AType);
+                    return (v0 == 3 || v0 == 7);
+                }
+                case P.ASmpLoop:
+                {
+                    int v0 = raw(P.AType);
+                    return (v0 == 3 || v0 == 7);
+                }
+                case P.ASmpLoopStart:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.ASmpLoop);
+                    return (v0 == 3 || v0 == 7) && (v1 >= 1 && v1 <= 2);
+                }
+                case P.ASmpLoopEnd:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.ASmpLoop);
+                    return (v0 == 3 || v0 == 7) && (v1 >= 1 && v1 <= 2);
+                }
+                case P.ASmpFade:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.ASmpLoop);
+                    return v0 == 3 && (v1 >= 1 && v1 <= 2);
+                }
+                case P.ASmpRev:
+                {
+                    int v0 = raw(P.AType);
+                    return (v0 == 3 || v0 == 7);
+                }
+                case P.AGrSize:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 4;
+                }
+                case P.AGrRate:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 4;
+                }
+                case P.AGrSpray:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 4;
+                }
+                case P.AGrScan:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 4;
+                }
+                case P.AGrJitter:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 4;
+                }
+                case P.AGrShape:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 4;
+                }
+                case P.AGrRev:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 4;
+                }
+                case P.AGrWidth:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 4;
+                }
+                case P.BSmpRoot:
+                {
+                    int v0 = raw(P.BType);
+                    return (v0 == 3 || v0 == 7);
+                }
+                case P.BSmpLoop:
+                {
+                    int v0 = raw(P.BType);
+                    return (v0 == 3 || v0 == 7);
+                }
+                case P.BSmpLoopStart:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BSmpLoop);
+                    return (v0 == 3 || v0 == 7) && (v1 >= 1 && v1 <= 2);
+                }
+                case P.BSmpLoopEnd:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BSmpLoop);
+                    return (v0 == 3 || v0 == 7) && (v1 >= 1 && v1 <= 2);
+                }
+                case P.BSmpFade:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BSmpLoop);
+                    return v0 == 3 && (v1 >= 1 && v1 <= 2);
+                }
+                case P.BSmpRev:
+                {
+                    int v0 = raw(P.BType);
+                    return (v0 == 3 || v0 == 7);
+                }
+                case P.BGrSize:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 4;
+                }
+                case P.BGrRate:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 4;
+                }
+                case P.BGrSpray:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 4;
+                }
+                case P.BGrScan:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 4;
+                }
+                case P.BGrJitter:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 4;
+                }
+                case P.BGrShape:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 4;
+                }
+                case P.BGrRev:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 4;
+                }
+                case P.BGrWidth:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 4;
+                }
+                case P.CSmpRoot:
+                {
+                    int v0 = raw(P.CType);
+                    return (v0 == 3 || v0 == 7);
+                }
+                case P.CSmpLoop:
+                {
+                    int v0 = raw(P.CType);
+                    return (v0 == 3 || v0 == 7);
+                }
+                case P.CSmpLoopStart:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CSmpLoop);
+                    return (v0 == 3 || v0 == 7) && (v1 >= 1 && v1 <= 2);
+                }
+                case P.CSmpLoopEnd:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CSmpLoop);
+                    return (v0 == 3 || v0 == 7) && (v1 >= 1 && v1 <= 2);
+                }
+                case P.CSmpFade:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CSmpLoop);
+                    return v0 == 3 && (v1 >= 1 && v1 <= 2);
+                }
+                case P.CSmpRev:
+                {
+                    int v0 = raw(P.CType);
+                    return (v0 == 3 || v0 == 7);
+                }
+                case P.CGrSize:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 4;
+                }
+                case P.CGrRate:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 4;
+                }
+                case P.CGrSpray:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 4;
+                }
+                case P.CGrScan:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 4;
+                }
+                case P.CGrJitter:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 4;
+                }
+                case P.CGrShape:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 4;
+                }
+                case P.CGrRev:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 4;
+                }
+                case P.CGrWidth:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 4;
+                }
+                case P.AHSet:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AHImp);
+                    return v0 == 5 && v1 == 0;
+                }
+                case P.AHSet2:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AHImp);
+                    return v0 == 5 && v1 == 0;
+                }
+                case P.AHPartials:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 5;
+                }
+                case P.AHTilt:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 5;
+                }
+                case P.AHOddEven:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 5;
+                }
+                case P.AHStretch:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 5;
+                }
+                case P.AHDamp:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 5;
+                }
+                case P.BHSet:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BHImp);
+                    return v0 == 5 && v1 == 0;
+                }
+                case P.BHSet2:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BHImp);
+                    return v0 == 5 && v1 == 0;
+                }
+                case P.BHPartials:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 5;
+                }
+                case P.BHTilt:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 5;
+                }
+                case P.BHOddEven:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 5;
+                }
+                case P.BHStretch:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 5;
+                }
+                case P.BHDamp:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 5;
+                }
+                case P.CHSet:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CHImp);
+                    return v0 == 5 && v1 == 0;
+                }
+                case P.CHSet2:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CHImp);
+                    return v0 == 5 && v1 == 0;
+                }
+                case P.CHPartials:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 5;
+                }
+                case P.CHTilt:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 5;
+                }
+                case P.CHOddEven:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 5;
+                }
+                case P.CHStretch:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 5;
+                }
+                case P.CHDamp:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 5;
+                }
+                case P.AMExc:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 6;
+                }
+                case P.AMForce:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 6;
+                }
+                case P.AMGeom:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.AMModes:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 6;
+                }
+                case P.AMMat:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.AMRing:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.AMHfDamp:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.AMSize:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.BMExc:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 6;
+                }
+                case P.BMForce:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 6;
+                }
+                case P.BMGeom:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.BMModes:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 6;
+                }
+                case P.BMMat:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.BMRing:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.BMHfDamp:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.BMSize:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.CMExc:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 6;
+                }
+                case P.CMForce:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 6;
+                }
+                case P.CMGeom:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.CMModes:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 6;
+                }
+                case P.CMMat:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.CMRing:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.CMHfDamp:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.CMSize:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CMImp);
+                    return v0 == 6 && v1 == 0;
+                }
+                case P.ASpSpeed:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 7;
+                }
+                case P.ASpKey:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 7;
+                }
+                case P.ASpFormant:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 7;
+                }
+                case P.ASpSnap:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 7;
+                }
+                case P.ASpBalance:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 7;
+                }
+                case P.ASpBlur:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 7;
+                }
+                case P.ASpPartials:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 7;
+                }
+                case P.ASpTilt:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 7;
+                }
+                case P.ASpStretch:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 7;
+                }
+                case P.BSpSpeed:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 7;
+                }
+                case P.BSpKey:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 7;
+                }
+                case P.BSpFormant:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 7;
+                }
+                case P.BSpSnap:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 7;
+                }
+                case P.BSpBalance:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 7;
+                }
+                case P.BSpBlur:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 7;
+                }
+                case P.BSpPartials:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 7;
+                }
+                case P.BSpTilt:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 7;
+                }
+                case P.BSpStretch:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 7;
+                }
+                case P.CSpSpeed:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 7;
+                }
+                case P.CSpKey:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 7;
+                }
+                case P.CSpFormant:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 7;
+                }
+                case P.CSpSnap:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 7;
+                }
+                case P.CSpBalance:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 7;
+                }
+                case P.CSpBlur:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 7;
+                }
+                case P.CSpPartials:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 7;
+                }
+                case P.CSpTilt:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 7;
+                }
+                case P.CSpStretch:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 7;
+                }
+                case P.AHImp:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 5;
+                }
+                case P.AHImpFrom:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AHImp);
+                    return v0 == 5 && v1 == 1;
+                }
+                case P.AHImpSpan:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AHImp);
+                    return v0 == 5 && v1 == 1;
+                }
+                case P.AHImpRatio:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AHImp);
+                    return v0 == 5 && v1 == 1;
+                }
+                case P.AMImp:
+                {
+                    int v0 = raw(P.AType);
+                    return v0 == 6;
+                }
+                case P.AMImpStart:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AMImp);
+                    return v0 == 6 && v1 == 1;
+                }
+                case P.AMImpLen:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AMImp);
+                    return v0 == 6 && v1 == 1;
+                }
+                case P.AMImpDecay:
+                {
+                    int v0 = raw(P.AType);
+                    int v1 = raw(P.AMImp);
+                    return v0 == 6 && v1 == 1;
+                }
+                case P.BHImp:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 5;
+                }
+                case P.BHImpFrom:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BHImp);
+                    return v0 == 5 && v1 == 1;
+                }
+                case P.BHImpSpan:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BHImp);
+                    return v0 == 5 && v1 == 1;
+                }
+                case P.BHImpRatio:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BHImp);
+                    return v0 == 5 && v1 == 1;
+                }
+                case P.BMImp:
+                {
+                    int v0 = raw(P.BType);
+                    return v0 == 6;
+                }
+                case P.BMImpStart:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BMImp);
+                    return v0 == 6 && v1 == 1;
+                }
+                case P.BMImpLen:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BMImp);
+                    return v0 == 6 && v1 == 1;
+                }
+                case P.BMImpDecay:
+                {
+                    int v0 = raw(P.BType);
+                    int v1 = raw(P.BMImp);
+                    return v0 == 6 && v1 == 1;
+                }
+                case P.CHImp:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 5;
+                }
+                case P.CHImpFrom:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CHImp);
+                    return v0 == 5 && v1 == 1;
+                }
+                case P.CHImpSpan:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CHImp);
+                    return v0 == 5 && v1 == 1;
+                }
+                case P.CHImpRatio:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CHImp);
+                    return v0 == 5 && v1 == 1;
+                }
+                case P.CMImp:
+                {
+                    int v0 = raw(P.CType);
+                    return v0 == 6;
+                }
+                case P.CMImpStart:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CMImp);
+                    return v0 == 6 && v1 == 1;
+                }
+                case P.CMImpLen:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CMImp);
+                    return v0 == 6 && v1 == 1;
+                }
+                case P.CMImpDecay:
+                {
+                    int v0 = raw(P.CType);
+                    int v1 = raw(P.CMImp);
+                    return v0 == 6 && v1 == 1;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.AWarp1: return "Applies when A engine is Wavetable or Analog";
+                case P.AWarp1Amt: return "Applies when A engine is Wavetable or Analog and A warp 1 is not None";
+                case P.AWarp2: return "Applies when A engine is Wavetable or Analog";
+                case P.AWarp2Amt: return "Applies when A engine is Wavetable or Analog and A warp 2 is not None";
+                case P.AMod: return "Applies when A engine is Wavetable or Analog";
+                case P.BWarp1: return "Applies when B engine is Wavetable or Analog";
+                case P.BWarp1Amt: return "Applies when B engine is Wavetable or Analog and B warp 1 is not None";
+                case P.BWarp2: return "Applies when B engine is Wavetable or Analog";
+                case P.BWarp2Amt: return "Applies when B engine is Wavetable or Analog and B warp 2 is not None";
+                case P.BMod: return "Applies when B engine is Wavetable or Analog";
+                case P.CWarp1: return "Applies when C engine is Wavetable or Analog";
+                case P.CWarp1Amt: return "Applies when C engine is Wavetable or Analog and C warp 1 is not None";
+                case P.CWarp2: return "Applies when C engine is Wavetable or Analog";
+                case P.CWarp2Amt: return "Applies when C engine is Wavetable or Analog and C warp 2 is not None";
+                case P.CMod: return "Applies when C engine is Wavetable or Analog";
+                case P.AShape: return "Applies when A engine is Analog";
+                case P.APw: return "Applies when A engine is Analog and A shape is Pulse";
+                case P.ADrift: return "Applies when A engine is Analog";
+                case P.BShape: return "Applies when B engine is Analog";
+                case P.BPw: return "Applies when B engine is Analog and B shape is Pulse";
+                case P.BDrift: return "Applies when B engine is Analog";
+                case P.CShape: return "Applies when C engine is Analog";
+                case P.CPw: return "Applies when C engine is Analog and C shape is Pulse";
+                case P.CDrift: return "Applies when C engine is Analog";
+                case P.ASmpRoot: return "Applies when A engine is Sample or Spectral";
+                case P.ASmpLoop: return "Applies when A engine is Sample or Spectral";
+                case P.ASmpLoopStart: return "Applies when A engine is Sample or Spectral and A loop is not Off";
+                case P.ASmpLoopEnd: return "Applies when A engine is Sample or Spectral and A loop is not Off";
+                case P.ASmpFade: return "Applies when A engine is Sample and A loop is not Off";
+                case P.ASmpRev: return "Applies when A engine is Sample or Spectral";
+                case P.AGrSize: return "Applies when A engine is Granular";
+                case P.AGrRate: return "Applies when A engine is Granular";
+                case P.AGrSpray: return "Applies when A engine is Granular";
+                case P.AGrScan: return "Applies when A engine is Granular";
+                case P.AGrJitter: return "Applies when A engine is Granular";
+                case P.AGrShape: return "Applies when A engine is Granular";
+                case P.AGrRev: return "Applies when A engine is Granular";
+                case P.AGrWidth: return "Applies when A engine is Granular";
+                case P.BSmpRoot: return "Applies when B engine is Sample or Spectral";
+                case P.BSmpLoop: return "Applies when B engine is Sample or Spectral";
+                case P.BSmpLoopStart: return "Applies when B engine is Sample or Spectral and B loop is not Off";
+                case P.BSmpLoopEnd: return "Applies when B engine is Sample or Spectral and B loop is not Off";
+                case P.BSmpFade: return "Applies when B engine is Sample and B loop is not Off";
+                case P.BSmpRev: return "Applies when B engine is Sample or Spectral";
+                case P.BGrSize: return "Applies when B engine is Granular";
+                case P.BGrRate: return "Applies when B engine is Granular";
+                case P.BGrSpray: return "Applies when B engine is Granular";
+                case P.BGrScan: return "Applies when B engine is Granular";
+                case P.BGrJitter: return "Applies when B engine is Granular";
+                case P.BGrShape: return "Applies when B engine is Granular";
+                case P.BGrRev: return "Applies when B engine is Granular";
+                case P.BGrWidth: return "Applies when B engine is Granular";
+                case P.CSmpRoot: return "Applies when C engine is Sample or Spectral";
+                case P.CSmpLoop: return "Applies when C engine is Sample or Spectral";
+                case P.CSmpLoopStart: return "Applies when C engine is Sample or Spectral and C loop is not Off";
+                case P.CSmpLoopEnd: return "Applies when C engine is Sample or Spectral and C loop is not Off";
+                case P.CSmpFade: return "Applies when C engine is Sample and C loop is not Off";
+                case P.CSmpRev: return "Applies when C engine is Sample or Spectral";
+                case P.CGrSize: return "Applies when C engine is Granular";
+                case P.CGrRate: return "Applies when C engine is Granular";
+                case P.CGrSpray: return "Applies when C engine is Granular";
+                case P.CGrScan: return "Applies when C engine is Granular";
+                case P.CGrJitter: return "Applies when C engine is Granular";
+                case P.CGrShape: return "Applies when C engine is Granular";
+                case P.CGrRev: return "Applies when C engine is Granular";
+                case P.CGrWidth: return "Applies when C engine is Granular";
+                case P.AHSet: return "Applies when A engine is Harmonic and A import partials is Off";
+                case P.AHSet2: return "Applies when A engine is Harmonic and A import partials is Off";
+                case P.AHPartials: return "Applies when A engine is Harmonic";
+                case P.AHTilt: return "Applies when A engine is Harmonic";
+                case P.AHOddEven: return "Applies when A engine is Harmonic";
+                case P.AHStretch: return "Applies when A engine is Harmonic";
+                case P.AHDamp: return "Applies when A engine is Harmonic";
+                case P.BHSet: return "Applies when B engine is Harmonic and B import partials is Off";
+                case P.BHSet2: return "Applies when B engine is Harmonic and B import partials is Off";
+                case P.BHPartials: return "Applies when B engine is Harmonic";
+                case P.BHTilt: return "Applies when B engine is Harmonic";
+                case P.BHOddEven: return "Applies when B engine is Harmonic";
+                case P.BHStretch: return "Applies when B engine is Harmonic";
+                case P.BHDamp: return "Applies when B engine is Harmonic";
+                case P.CHSet: return "Applies when C engine is Harmonic and C import partials is Off";
+                case P.CHSet2: return "Applies when C engine is Harmonic and C import partials is Off";
+                case P.CHPartials: return "Applies when C engine is Harmonic";
+                case P.CHTilt: return "Applies when C engine is Harmonic";
+                case P.CHOddEven: return "Applies when C engine is Harmonic";
+                case P.CHStretch: return "Applies when C engine is Harmonic";
+                case P.CHDamp: return "Applies when C engine is Harmonic";
+                case P.AMExc: return "Applies when A engine is Modal";
+                case P.AMForce: return "Applies when A engine is Modal";
+                case P.AMGeom: return "Applies when A engine is Modal and A mode table is Geometry";
+                case P.AMModes: return "Applies when A engine is Modal";
+                case P.AMMat: return "Applies when A engine is Modal and A mode table is Geometry";
+                case P.AMRing: return "Applies when A engine is Modal and A mode table is Geometry";
+                case P.AMHfDamp: return "Applies when A engine is Modal and A mode table is Geometry";
+                case P.AMSize: return "Applies when A engine is Modal and A mode table is Geometry";
+                case P.BMExc: return "Applies when B engine is Modal";
+                case P.BMForce: return "Applies when B engine is Modal";
+                case P.BMGeom: return "Applies when B engine is Modal and B mode table is Geometry";
+                case P.BMModes: return "Applies when B engine is Modal";
+                case P.BMMat: return "Applies when B engine is Modal and B mode table is Geometry";
+                case P.BMRing: return "Applies when B engine is Modal and B mode table is Geometry";
+                case P.BMHfDamp: return "Applies when B engine is Modal and B mode table is Geometry";
+                case P.BMSize: return "Applies when B engine is Modal and B mode table is Geometry";
+                case P.CMExc: return "Applies when C engine is Modal";
+                case P.CMForce: return "Applies when C engine is Modal";
+                case P.CMGeom: return "Applies when C engine is Modal and C mode table is Geometry";
+                case P.CMModes: return "Applies when C engine is Modal";
+                case P.CMMat: return "Applies when C engine is Modal and C mode table is Geometry";
+                case P.CMRing: return "Applies when C engine is Modal and C mode table is Geometry";
+                case P.CMHfDamp: return "Applies when C engine is Modal and C mode table is Geometry";
+                case P.CMSize: return "Applies when C engine is Modal and C mode table is Geometry";
+                case P.ASpSpeed: return "Applies when A engine is Spectral";
+                case P.ASpKey: return "Applies when A engine is Spectral";
+                case P.ASpFormant: return "Applies when A engine is Spectral";
+                case P.ASpSnap: return "Applies when A engine is Spectral";
+                case P.ASpBalance: return "Applies when A engine is Spectral";
+                case P.ASpBlur: return "Applies when A engine is Spectral";
+                case P.ASpPartials: return "Applies when A engine is Spectral";
+                case P.ASpTilt: return "Applies when A engine is Spectral";
+                case P.ASpStretch: return "Applies when A engine is Spectral";
+                case P.BSpSpeed: return "Applies when B engine is Spectral";
+                case P.BSpKey: return "Applies when B engine is Spectral";
+                case P.BSpFormant: return "Applies when B engine is Spectral";
+                case P.BSpSnap: return "Applies when B engine is Spectral";
+                case P.BSpBalance: return "Applies when B engine is Spectral";
+                case P.BSpBlur: return "Applies when B engine is Spectral";
+                case P.BSpPartials: return "Applies when B engine is Spectral";
+                case P.BSpTilt: return "Applies when B engine is Spectral";
+                case P.BSpStretch: return "Applies when B engine is Spectral";
+                case P.CSpSpeed: return "Applies when C engine is Spectral";
+                case P.CSpKey: return "Applies when C engine is Spectral";
+                case P.CSpFormant: return "Applies when C engine is Spectral";
+                case P.CSpSnap: return "Applies when C engine is Spectral";
+                case P.CSpBalance: return "Applies when C engine is Spectral";
+                case P.CSpBlur: return "Applies when C engine is Spectral";
+                case P.CSpPartials: return "Applies when C engine is Spectral";
+                case P.CSpTilt: return "Applies when C engine is Spectral";
+                case P.CSpStretch: return "Applies when C engine is Spectral";
+                case P.AHImp: return "Applies when A engine is Harmonic";
+                case P.AHImpFrom: return "Applies when A engine is Harmonic and A import partials is Sample";
+                case P.AHImpSpan: return "Applies when A engine is Harmonic and A import partials is Sample";
+                case P.AHImpRatio: return "Applies when A engine is Harmonic and A import partials is Sample";
+                case P.AMImp: return "Applies when A engine is Modal";
+                case P.AMImpStart: return "Applies when A engine is Modal and A mode table is Impulse response";
+                case P.AMImpLen: return "Applies when A engine is Modal and A mode table is Impulse response";
+                case P.AMImpDecay: return "Applies when A engine is Modal and A mode table is Impulse response";
+                case P.BHImp: return "Applies when B engine is Harmonic";
+                case P.BHImpFrom: return "Applies when B engine is Harmonic and B import partials is Sample";
+                case P.BHImpSpan: return "Applies when B engine is Harmonic and B import partials is Sample";
+                case P.BHImpRatio: return "Applies when B engine is Harmonic and B import partials is Sample";
+                case P.BMImp: return "Applies when B engine is Modal";
+                case P.BMImpStart: return "Applies when B engine is Modal and B mode table is Impulse response";
+                case P.BMImpLen: return "Applies when B engine is Modal and B mode table is Impulse response";
+                case P.BMImpDecay: return "Applies when B engine is Modal and B mode table is Impulse response";
+                case P.CHImp: return "Applies when C engine is Harmonic";
+                case P.CHImpFrom: return "Applies when C engine is Harmonic and C import partials is Sample";
+                case P.CHImpSpan: return "Applies when C engine is Harmonic and C import partials is Sample";
+                case P.CHImpRatio: return "Applies when C engine is Harmonic and C import partials is Sample";
+                case P.CMImp: return "Applies when C engine is Modal";
+                case P.CMImpStart: return "Applies when C engine is Modal and C mode table is Impulse response";
+                case P.CMImpLen: return "Applies when C engine is Modal and C mode table is Impulse response";
+                case P.CMImpDecay: return "Applies when C engine is Modal and C mode table is Impulse response";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                case P.VoiceMode: return "Mode";
+                case P.GlideMode: return "Glide Mode";
+                case P.BendRange: return "Bend Range";
+                case P.VelAmp: return "Velocity";
+                case P.AType: return "Engine";
+                case P.ATable: return "Table";
+                case P.AWarp1: return "Warp 1";
+                case P.AWarp2: return "Warp 2";
+                case P.AMod: return "Modulator";
+                case P.BType: return "Engine";
+                case P.BTable: return "Table";
+                case P.BWarp1: return "Warp 1";
+                case P.BWarp2: return "Warp 2";
+                case P.BMod: return "Modulator";
+                case P.CType: return "Engine";
+                case P.CTable: return "Table";
+                case P.CWarp1: return "Warp 1";
+                case P.CWarp2: return "Warp 2";
+                case P.CMod: return "Modulator";
+                case P.SubShape: return "Shape";
+                case P.SubOct: return "Octave";
+                case P.F1Type: return "Type";
+                case P.F1Cutoff: return "Cutoff";
+                case P.F1Reso: return "Resonance";
+                case P.F2Type: return "Type";
+                case P.F2Cutoff: return "Cutoff";
+                case P.F2Reso: return "Resonance";
+                case P.Routing: return "Parallel";
+                case P.AmpA: return "Attack";
+                case P.AmpD: return "Decay";
+                case P.AmpS: return "Sustain";
+                case P.AmpR: return "Release";
+                case P.FltA: return "Attack";
+                case P.FltD: return "Decay";
+                case P.FltS: return "Sustain";
+                case P.FltR: return "Release";
+                case P.AShape: return "Shape";
+                case P.BShape: return "Shape";
+                case P.CShape: return "Shape";
+                case P.E1Sync: return "Sync";
+                case P.E2Sync: return "Sync";
+                case P.ASmpSrc: return "Sample";
+                case P.ASmpLoop: return "Loop";
+                case P.AGrShape: return "Grain Shape";
+                case P.BSmpSrc: return "Sample";
+                case P.BSmpLoop: return "Loop";
+                case P.BGrShape: return "Grain Shape";
+                case P.CSmpSrc: return "Sample";
+                case P.CSmpLoop: return "Loop";
+                case P.CGrShape: return "Grain Shape";
+                case P.ArpMode: return "Mode";
+                case P.SeqMode: return "Mode";
+                default: return null;
+            }
+        }
+    }
 }

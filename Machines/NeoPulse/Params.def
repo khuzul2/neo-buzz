@@ -14,19 +14,19 @@ Feel        "Feel"              0 3    0    enum Straight Dotted Triplet Quintup
     id feel
     how Scales the base step length to straight, dotted (one and a half times as long) triplet (two thirds as long) or quintuplet (four fifths as long).
     sound Dotted steps add a syncopated lilt and triplets create a rolling three-against-two feel.
-Swing       "Swing"             0 75   0    int 0 %                             | Delays every odd step by up to 75 % of a step
+Swing       "Swing"             0 75   0    int 0 %                             | Delays every odd step by up to 75% of a step
     id swing
-    how Delays every second step of each lane by a share of its step length, from 0 to 75 %.
+    how Delays every second step of each lane by a share of its step length, from 0 to 75%.
     sound Higher swing turns straight divisions into a loose, shuffled groove.
 HumTime     "Humanize time"     0 20   0    lin 0 20 ms 0                       | Random positive timing offset per hit (0 … 20 ms)
     id humanize_time
     how Delays each hit by a random offset up to this many milliseconds, repeatable for a fixed seed.
     sound Small amounts soften rigid grid timing so percussion feels played by hand.
-HumVel      "Humanize velocity" 0 30   0    int 0 %                             | Random velocity variation per hit (0 … 30 %)
+HumVel      "Humanize velocity" 0 30   0    int 0 %                             | Random velocity variation per hit (0 … 30%)
     id humanize_velocity
     how Varies each hit velocity randomly up or down by up to this percentage, repeatable for a fixed seed.
     sound Gentle variation stops repeated hits from sounding mechanical.
-Fill        "Fill chance"       0 100  0    int 0 %                             | Probability of adding a random hit on empty steps (0 … 100 %)
+Fill        "Fill chance"       0 100  0    int 0 %                             | Probability of adding a random hit on empty steps (0 … 100%)
     id fill_chance
     how Sets the probability that an empty step on any unmuted lane fires an extra random hit.
     sound Low fill values sprinkle occasional ghost notes and high values turn sparse grooves dense.
@@ -45,8 +45,8 @@ L1Pulses    "L1 pulses"         0 32   4    int 0                               
 L1Rot       "L1 rotation"       0 31   0    int 0                               | Lane 1 step rotation (0 … steps − 1)
     how Shifts lane 1's Euclidean hits forward around its step ring by this many steps (clamped to steps minus 1).
     sound Rotating shifts downbeats into off-beats and locks interlocking lanes around each other.
-L1Chance    "L1 chance"         0 100  100  int 0 %                             | Lane 1 per-hit probability (0 … 100 %)
-    how Sets the probability that each active step on lane 1 fires its note, from 0 to 100 %.
+L1Chance    "L1 chance"         0 100  100  int 0 %                             | Lane 1 per-hit probability (0 … 100%)
+    how Sets the probability that each active step on lane 1 fires its note, from 0 to 100%.
     sound Lowering chance drops occasional hits for breathing, evolving percussion.
 L1AccPulses "L1 accent pulses"  0 32   0    int 0                               | Lane 1 Euclidean accent count (0 … steps)
     how Sets how many steps in lane 1's second Euclidean accent ring use the accent velocity (clamped to steps).
@@ -63,14 +63,14 @@ L1Vel       "L1 velocity"       1 127  110  int 0                               
 L1AccVel    "L1 accent vel"     1 127  127  int 0                               | Lane 1 accented hit velocity (1 … 127)
     how Sets the MIDI velocity sent when a hit on lane 1 lands on an accented step, from 1 to 127.
     sound Setting this above the base velocity makes accented steps punch through the groove.
-L1Gate      "L1 gate"           5 100  50   int 0 %                             | Lane 1 note gate length (5 … 100 % of step)
-    how Sets how long each note from lane 1 is held as a share of its step slot, from 5 to 100 %.
+L1Gate      "L1 gate"           5 100  50   int 0 %                             | Lane 1 note gate length (5 … 100% of step)
+    how Sets how long each note from lane 1 is held as a share of its step slot, from 5 to 100%.
     sound Short gates make tight percussive stabs and long gates let synth notes sustain across the step.
 L1Ratchet   "L1 ratchet"        1 4    1    int 0                               | Lane 1 repeats inside one step (1 … 4)
     how Subdivides a firing step on lane 1 into 1 to 4 rapid evenly spaced repeats when ratchet chance passes.
     sound Adds crisp snare rolls, hi-hat flurries and rapid melodic trills inside the beat.
-L1RatchetCh "L1 ratchet chance" 0 100  100  int 0 %                             | Lane 1 probability of ratcheting a firing hit (0 … 100 %)
-    how Sets the probability that a firing hit on lane 1 triggers its ratchet repeats, from 0 to 100 %.
+L1RatchetCh "L1 ratchet chance" 0 100  100  int 0 %                             | Lane 1 probability of ratcheting a firing hit (0 … 100%)
+    how Sets the probability that a firing hit on lane 1 triggers its ratchet repeats, from 0 to 100%.
     sound Moderate values add occasional surprise rolls without cluttering every hit.
 L1Div       "L1 divider"        0 3    0    enum 1x 2x 3x 4x                    | Lane 1 clock divider (1x … 4x slower)
     how Divides the global step rate for lane 1 by 1, 2, 3 or 4 so the lane steps more slowly.
@@ -92,8 +92,8 @@ L2Pulses    "L2 pulses"         0 32   2    int 0                               
 L2Rot       "L2 rotation"       0 31   4    int 0                               | Lane 2 step rotation (0 … steps − 1)
     how Shifts lane 2's Euclidean hits forward around its step ring by this many steps (clamped to steps minus 1).
     sound Rotating shifts downbeats into off-beats and locks interlocking lanes around each other.
-L2Chance    "L2 chance"         0 100  100  int 0 %                             | Lane 2 per-hit probability (0 … 100 %)
-    how Sets the probability that each active step on lane 2 fires its note, from 0 to 100 %.
+L2Chance    "L2 chance"         0 100  100  int 0 %                             | Lane 2 per-hit probability (0 … 100%)
+    how Sets the probability that each active step on lane 2 fires its note, from 0 to 100%.
     sound Lowering chance drops occasional hits for breathing, evolving percussion.
 L2AccPulses "L2 accent pulses"  0 32   0    int 0                               | Lane 2 Euclidean accent count (0 … steps)
     how Sets how many steps in lane 2's second Euclidean accent ring use the accent velocity (clamped to steps).
@@ -110,14 +110,14 @@ L2Vel       "L2 velocity"       1 127  105  int 0                               
 L2AccVel    "L2 accent vel"     1 127  127  int 0                               | Lane 2 accented hit velocity (1 … 127)
     how Sets the MIDI velocity sent when a hit on lane 2 lands on an accented step, from 1 to 127.
     sound Setting this above the base velocity makes accented steps punch through the groove.
-L2Gate      "L2 gate"           5 100  50   int 0 %                             | Lane 2 note gate length (5 … 100 % of step)
-    how Sets how long each note from lane 2 is held as a share of its step slot, from 5 to 100 %.
+L2Gate      "L2 gate"           5 100  50   int 0 %                             | Lane 2 note gate length (5 … 100% of step)
+    how Sets how long each note from lane 2 is held as a share of its step slot, from 5 to 100%.
     sound Short gates make tight percussive stabs and long gates let synth notes sustain across the step.
 L2Ratchet   "L2 ratchet"        1 4    1    int 0                               | Lane 2 repeats inside one step (1 … 4)
     how Subdivides a firing step on lane 2 into 1 to 4 rapid evenly spaced repeats when ratchet chance passes.
     sound Adds crisp snare rolls, hi-hat flurries and rapid melodic trills inside the beat.
-L2RatchetCh "L2 ratchet chance" 0 100  100  int 0 %                             | Lane 2 probability of ratcheting a firing hit (0 … 100 %)
-    how Sets the probability that a firing hit on lane 2 triggers its ratchet repeats, from 0 to 100 %.
+L2RatchetCh "L2 ratchet chance" 0 100  100  int 0 %                             | Lane 2 probability of ratcheting a firing hit (0 … 100%)
+    how Sets the probability that a firing hit on lane 2 triggers its ratchet repeats, from 0 to 100%.
     sound Moderate values add occasional surprise rolls without cluttering every hit.
 L2Div       "L2 divider"        0 3    0    enum 1x 2x 3x 4x                    | Lane 2 clock divider (1x … 4x slower)
     how Divides the global step rate for lane 2 by 1, 2, 3 or 4 so the lane steps more slowly.
@@ -139,8 +139,8 @@ L3Pulses    "L3 pulses"         0 32   11   int 0                               
 L3Rot       "L3 rotation"       0 31   0    int 0                               | Lane 3 step rotation (0 … steps − 1)
     how Shifts lane 3's Euclidean hits forward around its step ring by this many steps (clamped to steps minus 1).
     sound Rotating shifts downbeats into off-beats and locks interlocking lanes around each other.
-L3Chance    "L3 chance"         0 100  100  int 0 %                             | Lane 3 per-hit probability (0 … 100 %)
-    how Sets the probability that each active step on lane 3 fires its note, from 0 to 100 %.
+L3Chance    "L3 chance"         0 100  100  int 0 %                             | Lane 3 per-hit probability (0 … 100%)
+    how Sets the probability that each active step on lane 3 fires its note, from 0 to 100%.
     sound Lowering chance drops occasional hits for breathing, evolving percussion.
 L3AccPulses "L3 accent pulses"  0 32   4    int 0                               | Lane 3 Euclidean accent count (0 … steps)
     how Sets how many steps in lane 3's second Euclidean accent ring use the accent velocity (clamped to steps).
@@ -157,14 +157,14 @@ L3Vel       "L3 velocity"       1 127  82   int 0                               
 L3AccVel    "L3 accent vel"     1 127  115  int 0                               | Lane 3 accented hit velocity (1 … 127)
     how Sets the MIDI velocity sent when a hit on lane 3 lands on an accented step, from 1 to 127.
     sound Setting this above the base velocity makes accented steps punch through the groove.
-L3Gate      "L3 gate"           5 100  35   int 0 %                             | Lane 3 note gate length (5 … 100 % of step)
-    how Sets how long each note from lane 3 is held as a share of its step slot, from 5 to 100 %.
+L3Gate      "L3 gate"           5 100  35   int 0 %                             | Lane 3 note gate length (5 … 100% of step)
+    how Sets how long each note from lane 3 is held as a share of its step slot, from 5 to 100%.
     sound Short gates make tight percussive stabs and long gates let synth notes sustain across the step.
 L3Ratchet   "L3 ratchet"        1 4    1    int 0                               | Lane 3 repeats inside one step (1 … 4)
     how Subdivides a firing step on lane 3 into 1 to 4 rapid evenly spaced repeats when ratchet chance passes.
     sound Adds crisp snare rolls, hi-hat flurries and rapid melodic trills inside the beat.
-L3RatchetCh "L3 ratchet chance" 0 100  100  int 0 %                             | Lane 3 probability of ratcheting a firing hit (0 … 100 %)
-    how Sets the probability that a firing hit on lane 3 triggers its ratchet repeats, from 0 to 100 %.
+L3RatchetCh "L3 ratchet chance" 0 100  100  int 0 %                             | Lane 3 probability of ratcheting a firing hit (0 … 100%)
+    how Sets the probability that a firing hit on lane 3 triggers its ratchet repeats, from 0 to 100%.
     sound Moderate values add occasional surprise rolls without cluttering every hit.
 L3Div       "L3 divider"        0 3    0    enum 1x 2x 3x 4x                    | Lane 3 clock divider (1x … 4x slower)
     how Divides the global step rate for lane 3 by 1, 2, 3 or 4 so the lane steps more slowly.
@@ -186,8 +186,8 @@ L4Pulses    "L4 pulses"         0 32   0    int 0                               
 L4Rot       "L4 rotation"       0 31   0    int 0                               | Lane 4 step rotation (0 … steps − 1)
     how Shifts lane 4's Euclidean hits forward around its step ring by this many steps (clamped to steps minus 1).
     sound Rotating shifts downbeats into off-beats and locks interlocking lanes around each other.
-L4Chance    "L4 chance"         0 100  100  int 0 %                             | Lane 4 per-hit probability (0 … 100 %)
-    how Sets the probability that each active step on lane 4 fires its note, from 0 to 100 %.
+L4Chance    "L4 chance"         0 100  100  int 0 %                             | Lane 4 per-hit probability (0 … 100%)
+    how Sets the probability that each active step on lane 4 fires its note, from 0 to 100%.
     sound Lowering chance drops occasional hits for breathing, evolving percussion.
 L4AccPulses "L4 accent pulses"  0 32   0    int 0                               | Lane 4 Euclidean accent count (0 … steps)
     how Sets how many steps in lane 4's second Euclidean accent ring use the accent velocity (clamped to steps).
@@ -204,14 +204,14 @@ L4Vel       "L4 velocity"       1 127  90   int 0                               
 L4AccVel    "L4 accent vel"     1 127  118  int 0                               | Lane 4 accented hit velocity (1 … 127)
     how Sets the MIDI velocity sent when a hit on lane 4 lands on an accented step, from 1 to 127.
     sound Setting this above the base velocity makes accented steps punch through the groove.
-L4Gate      "L4 gate"           5 100  50   int 0 %                             | Lane 4 note gate length (5 … 100 % of step)
-    how Sets how long each note from lane 4 is held as a share of its step slot, from 5 to 100 %.
+L4Gate      "L4 gate"           5 100  50   int 0 %                             | Lane 4 note gate length (5 … 100% of step)
+    how Sets how long each note from lane 4 is held as a share of its step slot, from 5 to 100%.
     sound Short gates make tight percussive stabs and long gates let synth notes sustain across the step.
 L4Ratchet   "L4 ratchet"        1 4    1    int 0                               | Lane 4 repeats inside one step (1 … 4)
     how Subdivides a firing step on lane 4 into 1 to 4 rapid evenly spaced repeats when ratchet chance passes.
     sound Adds crisp snare rolls, hi-hat flurries and rapid melodic trills inside the beat.
-L4RatchetCh "L4 ratchet chance" 0 100  100  int 0 %                             | Lane 4 probability of ratcheting a firing hit (0 … 100 %)
-    how Sets the probability that a firing hit on lane 4 triggers its ratchet repeats, from 0 to 100 %.
+L4RatchetCh "L4 ratchet chance" 0 100  100  int 0 %                             | Lane 4 probability of ratcheting a firing hit (0 … 100%)
+    how Sets the probability that a firing hit on lane 4 triggers its ratchet repeats, from 0 to 100%.
     sound Moderate values add occasional surprise rolls without cluttering every hit.
 L4Div       "L4 divider"        0 3    0    enum 1x 2x 3x 4x                    | Lane 4 clock divider (1x … 4x slower)
     how Divides the global step rate for lane 4 by 1, 2, 3 or 4 so the lane steps more slowly.
@@ -233,8 +233,8 @@ L5Pulses    "L5 pulses"         0 32   0    int 0                               
 L5Rot       "L5 rotation"       0 31   0    int 0                               | Lane 5 step rotation (0 … steps − 1)
     how Shifts lane 5's Euclidean hits forward around its step ring by this many steps (clamped to steps minus 1).
     sound Rotating shifts downbeats into off-beats and locks interlocking lanes around each other.
-L5Chance    "L5 chance"         0 100  100  int 0 %                             | Lane 5 per-hit probability (0 … 100 %)
-    how Sets the probability that each active step on lane 5 fires its note, from 0 to 100 %.
+L5Chance    "L5 chance"         0 100  100  int 0 %                             | Lane 5 per-hit probability (0 … 100%)
+    how Sets the probability that each active step on lane 5 fires its note, from 0 to 100%.
     sound Lowering chance drops occasional hits for breathing, evolving percussion.
 L5AccPulses "L5 accent pulses"  0 32   0    int 0                               | Lane 5 Euclidean accent count (0 … steps)
     how Sets how many steps in lane 5's second Euclidean accent ring use the accent velocity (clamped to steps).
@@ -251,14 +251,14 @@ L5Vel       "L5 velocity"       1 127  95   int 0                               
 L5AccVel    "L5 accent vel"     1 127  122  int 0                               | Lane 5 accented hit velocity (1 … 127)
     how Sets the MIDI velocity sent when a hit on lane 5 lands on an accented step, from 1 to 127.
     sound Setting this above the base velocity makes accented steps punch through the groove.
-L5Gate      "L5 gate"           5 100  50   int 0 %                             | Lane 5 note gate length (5 … 100 % of step)
-    how Sets how long each note from lane 5 is held as a share of its step slot, from 5 to 100 %.
+L5Gate      "L5 gate"           5 100  50   int 0 %                             | Lane 5 note gate length (5 … 100% of step)
+    how Sets how long each note from lane 5 is held as a share of its step slot, from 5 to 100%.
     sound Short gates make tight percussive stabs and long gates let synth notes sustain across the step.
 L5Ratchet   "L5 ratchet"        1 4    1    int 0                               | Lane 5 repeats inside one step (1 … 4)
     how Subdivides a firing step on lane 5 into 1 to 4 rapid evenly spaced repeats when ratchet chance passes.
     sound Adds crisp snare rolls, hi-hat flurries and rapid melodic trills inside the beat.
-L5RatchetCh "L5 ratchet chance" 0 100  100  int 0 %                             | Lane 5 probability of ratcheting a firing hit (0 … 100 %)
-    how Sets the probability that a firing hit on lane 5 triggers its ratchet repeats, from 0 to 100 %.
+L5RatchetCh "L5 ratchet chance" 0 100  100  int 0 %                             | Lane 5 probability of ratcheting a firing hit (0 … 100%)
+    how Sets the probability that a firing hit on lane 5 triggers its ratchet repeats, from 0 to 100%.
     sound Moderate values add occasional surprise rolls without cluttering every hit.
 L5Div       "L5 divider"        0 3    0    enum 1x 2x 3x 4x                    | Lane 5 clock divider (1x … 4x slower)
     how Divides the global step rate for lane 5 by 1, 2, 3 or 4 so the lane steps more slowly.
@@ -280,8 +280,8 @@ L6Pulses    "L6 pulses"         0 32   0    int 0                               
 L6Rot       "L6 rotation"       0 31   0    int 0                               | Lane 6 step rotation (0 … steps − 1)
     how Shifts lane 6's Euclidean hits forward around its step ring by this many steps (clamped to steps minus 1).
     sound Rotating shifts downbeats into off-beats and locks interlocking lanes around each other.
-L6Chance    "L6 chance"         0 100  100  int 0 %                             | Lane 6 per-hit probability (0 … 100 %)
-    how Sets the probability that each active step on lane 6 fires its note, from 0 to 100 %.
+L6Chance    "L6 chance"         0 100  100  int 0 %                             | Lane 6 per-hit probability (0 … 100%)
+    how Sets the probability that each active step on lane 6 fires its note, from 0 to 100%.
     sound Lowering chance drops occasional hits for breathing, evolving percussion.
 L6AccPulses "L6 accent pulses"  0 32   0    int 0                               | Lane 6 Euclidean accent count (0 … steps)
     how Sets how many steps in lane 6's second Euclidean accent ring use the accent velocity (clamped to steps).
@@ -298,14 +298,14 @@ L6Vel       "L6 velocity"       1 127  88   int 0                               
 L6AccVel    "L6 accent vel"     1 127  116  int 0                               | Lane 6 accented hit velocity (1 … 127)
     how Sets the MIDI velocity sent when a hit on lane 6 lands on an accented step, from 1 to 127.
     sound Setting this above the base velocity makes accented steps punch through the groove.
-L6Gate      "L6 gate"           5 100  40   int 0 %                             | Lane 6 note gate length (5 … 100 % of step)
-    how Sets how long each note from lane 6 is held as a share of its step slot, from 5 to 100 %.
+L6Gate      "L6 gate"           5 100  40   int 0 %                             | Lane 6 note gate length (5 … 100% of step)
+    how Sets how long each note from lane 6 is held as a share of its step slot, from 5 to 100%.
     sound Short gates make tight percussive stabs and long gates let synth notes sustain across the step.
 L6Ratchet   "L6 ratchet"        1 4    1    int 0                               | Lane 6 repeats inside one step (1 … 4)
     how Subdivides a firing step on lane 6 into 1 to 4 rapid evenly spaced repeats when ratchet chance passes.
     sound Adds crisp snare rolls, hi-hat flurries and rapid melodic trills inside the beat.
-L6RatchetCh "L6 ratchet chance" 0 100  100  int 0 %                             | Lane 6 probability of ratcheting a firing hit (0 … 100 %)
-    how Sets the probability that a firing hit on lane 6 triggers its ratchet repeats, from 0 to 100 %.
+L6RatchetCh "L6 ratchet chance" 0 100  100  int 0 %                             | Lane 6 probability of ratcheting a firing hit (0 … 100%)
+    how Sets the probability that a firing hit on lane 6 triggers its ratchet repeats, from 0 to 100%.
     sound Moderate values add occasional surprise rolls without cluttering every hit.
 L6Div       "L6 divider"        0 3    0    enum 1x 2x 3x 4x                    | Lane 6 clock divider (1x … 4x slower)
     how Divides the global step rate for lane 6 by 1, 2, 3 or 4 so the lane steps more slowly.
@@ -327,8 +327,8 @@ L7Pulses    "L7 pulses"         0 32   0    int 0                               
 L7Rot       "L7 rotation"       0 31   0    int 0                               | Lane 7 step rotation (0 … steps − 1)
     how Shifts lane 7's Euclidean hits forward around its step ring by this many steps (clamped to steps minus 1).
     sound Rotating shifts downbeats into off-beats and locks interlocking lanes around each other.
-L7Chance    "L7 chance"         0 100  100  int 0 %                             | Lane 7 per-hit probability (0 … 100 %)
-    how Sets the probability that each active step on lane 7 fires its note, from 0 to 100 %.
+L7Chance    "L7 chance"         0 100  100  int 0 %                             | Lane 7 per-hit probability (0 … 100%)
+    how Sets the probability that each active step on lane 7 fires its note, from 0 to 100%.
     sound Lowering chance drops occasional hits for breathing, evolving percussion.
 L7AccPulses "L7 accent pulses"  0 32   0    int 0                               | Lane 7 Euclidean accent count (0 … steps)
     how Sets how many steps in lane 7's second Euclidean accent ring use the accent velocity (clamped to steps).
@@ -345,14 +345,14 @@ L7Vel       "L7 velocity"       1 127  95   int 0                               
 L7AccVel    "L7 accent vel"     1 127  122  int 0                               | Lane 7 accented hit velocity (1 … 127)
     how Sets the MIDI velocity sent when a hit on lane 7 lands on an accented step, from 1 to 127.
     sound Setting this above the base velocity makes accented steps punch through the groove.
-L7Gate      "L7 gate"           5 100  60   int 0 %                             | Lane 7 note gate length (5 … 100 % of step)
-    how Sets how long each note from lane 7 is held as a share of its step slot, from 5 to 100 %.
+L7Gate      "L7 gate"           5 100  60   int 0 %                             | Lane 7 note gate length (5 … 100% of step)
+    how Sets how long each note from lane 7 is held as a share of its step slot, from 5 to 100%.
     sound Short gates make tight percussive stabs and long gates let synth notes sustain across the step.
 L7Ratchet   "L7 ratchet"        1 4    1    int 0                               | Lane 7 repeats inside one step (1 … 4)
     how Subdivides a firing step on lane 7 into 1 to 4 rapid evenly spaced repeats when ratchet chance passes.
     sound Adds crisp snare rolls, hi-hat flurries and rapid melodic trills inside the beat.
-L7RatchetCh "L7 ratchet chance" 0 100  100  int 0 %                             | Lane 7 probability of ratcheting a firing hit (0 … 100 %)
-    how Sets the probability that a firing hit on lane 7 triggers its ratchet repeats, from 0 to 100 %.
+L7RatchetCh "L7 ratchet chance" 0 100  100  int 0 %                             | Lane 7 probability of ratcheting a firing hit (0 … 100%)
+    how Sets the probability that a firing hit on lane 7 triggers its ratchet repeats, from 0 to 100%.
     sound Moderate values add occasional surprise rolls without cluttering every hit.
 L7Div       "L7 divider"        0 3    0    enum 1x 2x 3x 4x                    | Lane 7 clock divider (1x … 4x slower)
     how Divides the global step rate for lane 7 by 1, 2, 3 or 4 so the lane steps more slowly.
@@ -374,8 +374,8 @@ L8Pulses    "L8 pulses"         0 32   0    int 0                               
 L8Rot       "L8 rotation"       0 31   0    int 0                               | Lane 8 step rotation (0 … steps − 1)
     how Shifts lane 8's Euclidean hits forward around its step ring by this many steps (clamped to steps minus 1).
     sound Rotating shifts downbeats into off-beats and locks interlocking lanes around each other.
-L8Chance    "L8 chance"         0 100  100  int 0 %                             | Lane 8 per-hit probability (0 … 100 %)
-    how Sets the probability that each active step on lane 8 fires its note, from 0 to 100 %.
+L8Chance    "L8 chance"         0 100  100  int 0 %                             | Lane 8 per-hit probability (0 … 100%)
+    how Sets the probability that each active step on lane 8 fires its note, from 0 to 100%.
     sound Lowering chance drops occasional hits for breathing, evolving percussion.
 L8AccPulses "L8 accent pulses"  0 32   0    int 0                               | Lane 8 Euclidean accent count (0 … steps)
     how Sets how many steps in lane 8's second Euclidean accent ring use the accent velocity (clamped to steps).
@@ -392,14 +392,14 @@ L8Vel       "L8 velocity"       1 127  85   int 0                               
 L8AccVel    "L8 accent vel"     1 127  115  int 0                               | Lane 8 accented hit velocity (1 … 127)
     how Sets the MIDI velocity sent when a hit on lane 8 lands on an accented step, from 1 to 127.
     sound Setting this above the base velocity makes accented steps punch through the groove.
-L8Gate      "L8 gate"           5 100  45   int 0 %                             | Lane 8 note gate length (5 … 100 % of step)
-    how Sets how long each note from lane 8 is held as a share of its step slot, from 5 to 100 %.
+L8Gate      "L8 gate"           5 100  45   int 0 %                             | Lane 8 note gate length (5 … 100% of step)
+    how Sets how long each note from lane 8 is held as a share of its step slot, from 5 to 100%.
     sound Short gates make tight percussive stabs and long gates let synth notes sustain across the step.
 L8Ratchet   "L8 ratchet"        1 4    1    int 0                               | Lane 8 repeats inside one step (1 … 4)
     how Subdivides a firing step on lane 8 into 1 to 4 rapid evenly spaced repeats when ratchet chance passes.
     sound Adds crisp snare rolls, hi-hat flurries and rapid melodic trills inside the beat.
-L8RatchetCh "L8 ratchet chance" 0 100  100  int 0 %                             | Lane 8 probability of ratcheting a firing hit (0 … 100 %)
-    how Sets the probability that a firing hit on lane 8 triggers its ratchet repeats, from 0 to 100 %.
+L8RatchetCh "L8 ratchet chance" 0 100  100  int 0 %                             | Lane 8 probability of ratcheting a firing hit (0 … 100%)
+    how Sets the probability that a firing hit on lane 8 triggers its ratchet repeats, from 0 to 100%.
     sound Moderate values add occasional surprise rolls without cluttering every hit.
 L8Div       "L8 divider"        0 3    0    enum 1x 2x 3x 4x                    | Lane 8 clock divider (1x … 4x slower)
     how Divides the global step rate for lane 8 by 1, 2, 3 or 4 so the lane steps more slowly.

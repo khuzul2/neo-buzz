@@ -1,6 +1,7 @@
 // Fork (docs/specs/ux-overhaul.md §4, UX review mac-331): Help ▸ Keyboard Shortcuts, a searchable window made from the
 // same keymap as the menus (StudioKeymap): the app's commands by menu, then each view's own keys. It replaced a 12-line
 // message box; the Clip editor's keys come from its own help panel, the Session View's from its key list.
+// UX44 (A-082): a tool window (the one header, Close), one line per command, and the sections are the views' names.
 
 using System;
 using System.Collections.Generic;
@@ -12,10 +13,11 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using ReBuzz.Studio.Shell.Design;
+using ReBuzz.Studio.Shell.Tools;
 
 namespace ReBuzz.Studio.Shell.Commands
 {
-    internal sealed class ShortcutsWindow : Window
+    internal sealed class ShortcutsWindow : ToolWindow
     {
         /// <summary>One line of the list: its section, its keys as read, what they do.</summary>
         internal sealed record Row(string Section, string Keys, string What);
@@ -27,12 +29,14 @@ namespace ReBuzz.Studio.Shell.Commands
 
         static ShortcutsWindow current;
 
+        public const string PlacementName = "Shortcuts";
+
         /// <summary>Opens the window (or brings it to the front), its search box focused.</summary>
-        public static ShortcutsWindow Open(Window owner = null)
+        public static ShortcutsWindow Open(Window owner = null, StudioHost host = null)
         {
             if (current == null)
             {
-                current = new ShortcutsWindow(AllRows(KeyText.IsMac));
+                current = new ShortcutsWindow(host, AllRows(KeyText.IsMac));
                 current.Closed += (s, e) => current = null;
                 if (owner != null) current.Show(owner);
                 else current.Show();
@@ -57,9 +61,9 @@ namespace ReBuzz.Studio.Shell.Commands
                     continue;
                 string keys = c.KeyLabel(mac);
                 if (keys.Length == 0) continue;
+                // One line: the command's name, and where a key isn't everywhere (the help line is the tooltip's).
                 string what = c.Text.TrimEnd('…');
-                if (!string.IsNullOrEmpty(c.Help)) what += ": " + Lower(c.Help);
-                if (!string.IsNullOrEmpty(c.Where)) what += ". In " + c.Where;
+                if (!string.IsNullOrEmpty(c.Where)) what += " (" + c.Where + ")";
                 result.Add(new Row(c.Menu, keys, what));
             }
             if (mac) result.Insert(result.FindIndex(r => r.Section == "Edit"), new Row("App", "⌘,", "Preferences"));
@@ -67,8 +71,6 @@ namespace ReBuzz.Studio.Shell.Commands
             foreach (var k in StudioKeymap.ClipKeys(ClipEditorRows(), mac)) result.Add(new Row(k.Section, k.Keys, k.What));
             return result;
         }
-
-        static string Lower(string s) => s.Length > 1 && char.IsUpper(s[0]) && !char.IsUpper(s[1]) ? char.ToLowerInvariant(s[0]) + s.Substring(1) : s;
 
         /// <summary>The Clip editor's key table (its help panel's), from its view's assembly once Gear has loaded it.</summary>
         static IEnumerable<string[]> ClipEditorRows()
@@ -86,15 +88,11 @@ namespace ReBuzz.Studio.Shell.Commands
             }
         }
 
-        ShortcutsWindow(List<Row> rows)
+        ShortcutsWindow(StudioHost host, List<Row> rows) : base(host, "Keyboard Shortcuts", PlacementName, 720, 680)
         {
             this.rows = rows;
-            Title = "Keyboard Shortcuts";
-            Width = 620;
-            Height = 680;
             MinWidth = 420;
             MinHeight = 300;
-            Background = StudioTokens.SurfaceViewBrush;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
             search = new TextBox
@@ -111,7 +109,10 @@ namespace ReBuzz.Studio.Shell.Commands
             DockPanel.SetDock(search, Dock.Top);
             root.Children.Add(search);
             root.Children.Add(scroll);
-            Content = root;
+            var framed = ToolWindowHeader.Wrap(this, "Keyboard Shortcuts", root);
+            // Escape clears the search first and closes only when it is empty (the handler below), so the header's Close is not the cancel button.
+            if (framed.Children[0] is Border { Child: DockPanel bar } && bar.Children.OfType<Button>().FirstOrDefault() is { } close) close.IsCancel = false;
+            Content = framed;
             KeyDown += (s, e) =>
             {
                 if (e.Key == Key.Escape)
@@ -160,7 +161,7 @@ namespace ReBuzz.Studio.Shell.Commands
                 });
                 foreach (var r in section)
                 {
-                    var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("180,*"), Margin = new Thickness(0, 2) };
+                    var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("230,*"), Margin = new Thickness(0, 2) };
                     var keys = new Border
                     {
                         Background = StudioTokens.SurfaceControlBrush,
@@ -171,7 +172,7 @@ namespace ReBuzz.Studio.Shell.Commands
                         Margin = new Thickness(0, 0, 12, 0),
                         Child = new TextBlock { Text = r.Keys, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextWrapping = TextWrapping.Wrap },
                     };
-                    var what = new TextBlock { Text = r.What, FontSize = 12, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+                    var what = new TextBlock { Text = r.What, FontSize = 12, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
                     Grid.SetColumn(what, 1);
                     grid.Children.Add(keys);
                     grid.Children.Add(what);

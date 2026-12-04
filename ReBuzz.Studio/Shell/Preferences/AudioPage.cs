@@ -66,7 +66,7 @@ namespace ReBuzz.Studio.Shell.Preferences
             this.registry = registry;
 
             Heading("Output");
-            missing = Note("The audio library isn't installed here (macOS: brew install portaudio; Linux: libportaudio2), so there are no devices.", Problem);
+            missing = Note("The audio library isn't installed here, so there are no devices to choose from.", Problem);
             Row("Output device", output, OperatingSystem.IsWindows()
                 ? "The default entry follows the system's output device. The installed ASIO drivers come first (they use their own buffer size and rate: see their control panel), then WASAPI and WDM-KS."
                 : "The default entry follows the system's output device.");
@@ -201,12 +201,12 @@ namespace ReBuzz.Studio.Shell.Preferences
                 outputs = listed.ToList();
                 if (!outputs.Contains(saved)) outputs.Add(saved);
                 // "Not connected" only once the devices have been listed (the window draws before it lists them).
-                output.ItemsSource = outputs.Select(n => WasapiChoice.Label(n) + (listed.Contains(n) || !devicesListed ? "" : " (not connected)")).ToList();
+                output.ItemsSource = outputs.Select(n => DeviceNames.Display(n) + (listed.Contains(n) || !devicesListed ? "" : " (not connected)")).ToList();
                 output.SelectedIndex = outputs.IndexOf(saved);
 
                 string savedInput = registry.Read("Input", "", PortAudioDriver.Section) ?? "";
                 if (!inputs.Contains(savedInput)) inputs.Add(savedInput);
-                input.ItemsSource = inputs.Select(n => n == "" ? "None" : n == "default" ? "Default input" : n).ToList();
+                input.ItemsSource = inputs.Select(n => n == "" ? "None" : n == "default" ? "Default input" : DeviceNames.Display(n)).ToList();
                 input.SelectedIndex = inputs.IndexOf(savedInput);
 
                 int deviceRate = core.AudioEngine?.SelectedOutDevice != null ? core.SelectedAudioDriverSampleRate : 0;
@@ -252,12 +252,12 @@ namespace ReBuzz.Studio.Shell.Preferences
             var device = engine?.SelectedOutDevice;
             if (device == null) return "No audio output is open.";
             var driver = engine.CurrentDriver;
-            string text = $"Playing through {device.Name} at {core.SelectedAudioDriverSampleRate} Hz, {driver?.BufferSize} frames";
+            string text = $"Playing through {DeviceNames.Display(device.Name)} at {core.SelectedAudioDriverSampleRate} Hz, {driver?.BufferSize} frames";
             if (driver is PortAudioDriver pa && core.SelectedAudioDriverSampleRate > 0)
                 text += $" ({pa.LatencyFrames * 1000.0 / core.SelectedAudioDriverSampleRate:0.#} ms to the speakers)";
             else if (core.SelectedAudioDriverSampleRate > 0 && core.OutputLatencySamples > 0)
                 text += $" ({core.OutputLatencySamples * 1000.0 / core.SelectedAudioDriverSampleRate:0.#} ms to the speakers)";
-            if (engine.SelectedInDevice != null) text += $"; input from {engine.SelectedInDevice.Name}";
+            if (engine.SelectedInDevice != null) text += $"; input from {DeviceNames.Display(engine.SelectedInDevice.Name)}";
             return text + ".";
         }
 

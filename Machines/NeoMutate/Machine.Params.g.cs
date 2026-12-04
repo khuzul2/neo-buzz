@@ -22,7 +22,7 @@ namespace NeoBuzz.Mutate
         [ParameterDecl(Name = "Loop", Description = "The loop length in steps (2 … 16)", MinValue = 2, MaxValue = 16, DefValue = 8)]
         public int Loop { get => Values[P.Loop]; set => Values.Set(P.Loop, value); }
 
-        [ParameterDecl(Name = "Change", Description = "The probability that the bit coming back round is flipped (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 25)]
+        [ParameterDecl(Name = "Change", Description = "The probability that the bit coming back round is flipped (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 25)]
         public int Change { get => Values[P.Change]; set => Values.Set(P.Change, value); }
 
         [ParameterDecl(Name = "Lock", Description = "Freezes the loop: no flips, no Mutate, no Write", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -37,19 +37,19 @@ namespace NeoBuzz.Mutate
         [ParameterDecl(Name = "Range", Description = "How many octaves the register's pitch is spread over (1 … 4)", MinValue = 1, MaxValue = 4, DefValue = 2)]
         public int Range { get => Values[P.Range]; set => Values.Set(P.Range, value); }
 
-        [ParameterDecl(Name = "Octave", Description = "Moves the lowest note by whole octaves (-3 … +3)", MinValue = 0, MaxValue = 6, DefValue = 3)]
+        [ParameterDecl(Name = "Octave", Description = "Moves the lowest note by whole octaves (−3 … +3)", MinValue = 0, MaxValue = 6, DefValue = 3)]
         public int Octave { get => Values[P.Octave]; set => Values.Set(P.Octave, value); }
 
-        [ParameterDecl(Name = "Density", Description = "The share of steps that play (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 80)]
+        [ParameterDecl(Name = "Density", Description = "The share of steps that play (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 80)]
         public int Density { get => Values[P.Density]; set => Values.Set(P.Density, value); }
 
-        [ParameterDecl(Name = "Gate", Description = "The length of each note as a share of a step (5 … 100 %)", MinValue = 5, MaxValue = 100, DefValue = 60)]
+        [ParameterDecl(Name = "Gate", Description = "The length of each note as a share of a step (5 … 100%)", MinValue = 5, MaxValue = 100, DefValue = 60)]
         public int Gate { get => Values[P.Gate]; set => Values.Set(P.Gate, value); }
 
         [ParameterDecl(Name = "Velocity", Description = "The loudest velocity (1 … 127)", MinValue = 1, MaxValue = 127, DefValue = 100)]
         public int Velocity { get => Values[P.Velocity]; set => Values.Set(P.Velocity, value); }
 
-        [ParameterDecl(Name = "Accent", Description = "How far the register lowers the velocity (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 40)]
+        [ParameterDecl(Name = "Accent", Description = "How far the register lowers the velocity (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 40)]
         public int Accent { get => Values[P.Accent]; set => Values.Set(P.Accent, value); }
 
         [ParameterDecl(Name = "Channel", Description = "The MIDI channel of the notes (1 … 16)", MinValue = 1, MaxValue = 16, DefValue = 1)]

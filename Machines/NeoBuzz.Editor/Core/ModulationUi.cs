@@ -25,26 +25,52 @@ namespace NeoBuzz.Editor
         void EndGesture();
     }
 
-    /// <summary>The target table: drawing, and the pointer.</summary>
+    /// <summary>The target table: drawing, and the pointer. It lays its columns out for the width it is drawn at (UX38): the machine and
+    /// parameter columns take what the others leave, and the rest keep their widths.</summary>
     internal sealed class ModTable : IGraphInput
     {
-        public const double Width = 600, HeaderHeight = 18, RowHeight = 22;
+        /// <summary>The narrowest the table is drawn at (the width it had before it followed its panel).</summary>
+        public const double Width = 656, HeaderHeight = 18, RowHeight = 22;
         public const int Slots = 8;
         public static double Height => HeaderHeight + Slots * RowHeight + 2;
 
-        // Columns: x and width.
-        static readonly (double X, double W) ColSlot = (4, 14), ColMachine = (22, 112), ColParam = (138, 128), ColDepth = (270, 84),
-            ColPolarity = (358, 34), ColRange = (396, 76), ColCurve = (476, 46), ColLive = (526, 54), ColRemove = (582, 14);
+        // The columns that keep their width, from the right edge: the depth bar (84 px) with its value in its own cell right of it.
+        const double SlotW = 14, DepthBarW = 84, DepthValueW = 36, DepthW = DepthBarW + 4 + DepthValueW, PolarityW = 48, RangeW = 76, CurveW = 46, LiveW = 54, RemoveW = 14,
+            Gap = 4, EdgePad = 4, MachineMin = 112, ParamMin = 128;
+
+        /// <summary>The columns at one width: x and width of each.</summary>
+        internal readonly struct Columns
+        {
+            public readonly (double X, double W) Slot, Machine, Param, Depth, Polarity, Range, Curve, Live, Remove;
+
+            public Columns(double width)
+            {
+                width = Math.Max(width, Width);
+                double x = width - EdgePad - RemoveW;
+                Remove = (x, RemoveW);
+                x -= Gap + LiveW; Live = (x, LiveW);
+                x -= Gap + CurveW; Curve = (x, CurveW);
+                x -= Gap + RangeW; Range = (x, RangeW);
+                x -= Gap + PolarityW; Polarity = (x, PolarityW);
+                x -= Gap + DepthW; Depth = (x, DepthW);
+                Slot = (EdgePad, SlotW);
+                double left = EdgePad + SlotW + Gap, room = x - Gap - left - Gap;   // what the machine and parameter columns share, and the gap between them
+                double machine = Math.Floor(room * MachineMin / (MachineMin + ParamMin));
+                Machine = (left, machine);
+                Param = (left + machine + Gap, room - machine);
+            }
+        }
 
         public enum Zone { None, Machine, Param, Depth, Polarity, RangeMin, RangeMax, Curve, Remove }
 
         readonly IModTargetHost host;
         readonly NeoColor accent;
+        Columns cols = new Columns(Width);
         Zone dragZone = Zone.None;
         int dragSlot = -1;
         double dragStartX;
         int dragStartValue;
-        int hoverSlot = -1;
+        int hoverRow = -1;
         Zone hoverZone;
 
         public ModTable(IModTargetHost host, NeoColor accent)
@@ -55,43 +81,58 @@ namespace NeoBuzz.Editor
 
         public bool Capturing => dragZone != Zone.None;
 
-        static double RowY(int slot) => HeaderHeight + slot * RowHeight;
+        /// <summary>The columns as last drawn.</summary>
+        internal Columns Cols => cols;
 
-        ModulationInfo Row(int slot)
+        static double RowY(int index) => HeaderHeight + index * RowHeight;
+
+        /// <summary>The targets in the order they are listed (by slot).</summary>
+        List<ModulationInfo> Listed()
+        {
+            var list = new List<ModulationInfo>(host.Rows);
+            list.Sort((a, b) => a.Slot.CompareTo(b.Slot));
+            return list;
+        }
+
+        ModulationInfo BySlot(int slot)
         {
             foreach (var r in host.Rows) if (r.Slot == slot) return r;
             return null;
         }
 
-        /// <summary>The zone under a point, with the row it is in (−1 outside).</summary>
-        public (int Slot, Zone Zone) HitTest(double x, double y)
+        /// <summary>The zone under a point, with the row it is in, counted from the top (−1 outside). The row after the last target is the
+        /// "+ Add a target…" row (if a slot is free): a click anywhere on it picks a machine.</summary>
+        public (int Row, Zone Zone) HitTest(double x, double y)
         {
             if (y < HeaderHeight || y >= HeaderHeight + Slots * RowHeight) return (-1, Zone.None);
-            int slot = (int)((y - HeaderHeight) / RowHeight);
+            int index = (int)((y - HeaderHeight) / RowHeight);
+            var listed = Listed();
+            if (index > listed.Count || index >= Slots) return (-1, Zone.None);
+            if (index == listed.Count) return (index, Zone.Machine);
             bool In((double X, double W) c) => x >= c.X && x < c.X + c.W;
-            if (In(ColMachine)) return (slot, Zone.Machine);
-            if (In(ColParam)) return (slot, Zone.Param);
-            if (In(ColDepth)) return (slot, Zone.Depth);
-            if (In(ColPolarity)) return (slot, Zone.Polarity);
-            if (In(ColRange)) return (slot, x < ColRange.X + ColRange.W / 2 ? Zone.RangeMin : Zone.RangeMax);
-            if (In(ColCurve)) return (slot, Zone.Curve);
-            if (In(ColRemove)) return (slot, Zone.Remove);
-            return (slot, Zone.None);
+            if (In(cols.Machine)) return (index, Zone.Machine);
+            if (In(cols.Param)) return (index, Zone.Param);
+            if (In(cols.Depth)) return (index, Zone.Depth);
+            if (In(cols.Polarity)) return (index, Zone.Polarity);
+            if (In(cols.Range)) return (index, x < cols.Range.X + cols.Range.W / 2 ? Zone.RangeMin : Zone.RangeMax);
+            if (In(cols.Curve)) return (index, Zone.Curve);
+            if (In(cols.Remove)) return (index, Zone.Remove);
+            return (index, Zone.None);
         }
 
         public bool Down(double x, double y, int clicks, bool fine)
         {
-            var (slot, zone) = HitTest(x, y);
-            if (slot < 0) return false;
-            var row = Row(slot);
+            var (index, zone) = HitTest(x, y);
+            if (index < 0) return false;
+            var listed = Listed();
+            var row = index < listed.Count ? listed[index] : null;
             switch (zone)
             {
                 case Zone.Machine:
                     host.PickMachine(row?.Slot ?? -1, x, y);
                     return true;
                 case Zone.Param:
-                    if (row == null) host.PickMachine(-1, x, y);
-                    else host.PickParam(row.Slot, x, y);
+                    host.PickParam(row.Slot, x, y);
                     return true;
                 case Zone.Remove:
                     if (row != null) host.Remove(row.Slot);
@@ -134,12 +175,12 @@ namespace NeoBuzz.Editor
             if (dragZone == Zone.None)
             {
                 var (s, z) = HitTest(x, y);
-                bool changed = s != hoverSlot || z != hoverZone;
-                hoverSlot = s;
+                bool changed = s != hoverRow || z != hoverZone;
+                hoverRow = s;
                 hoverZone = z;
                 return changed;
             }
-            var row = Row(dragSlot);
+            var row = BySlot(dragSlot);
             if (row == null) return false;
             double dx = x - dragStartX;
             switch (dragZone)
@@ -161,7 +202,7 @@ namespace NeoBuzz.Editor
                 {
                     // The range's two handles, as raw values across the parameter's own range.
                     double span = Math.Max(1, row.Max - row.Min);
-                    int v = dragStartValue + (int)Math.Round(dx / (ColRange.W - 8) * span * (fine ? 0.1 : 1));
+                    int v = dragStartValue + (int)Math.Round(dx / (RangeW - 8) * span * (fine ? 0.1 : 1));
                     v = Math.Clamp(v, row.Min, row.Max);
                     bool lo = dragZone == Zone.RangeMin;
                     host.Edit(dragSlot, i =>
@@ -187,11 +228,12 @@ namespace NeoBuzz.Editor
 
         public bool Wheel(double x, double y, int delta, bool fine)
         {
-            var (slot, zone) = HitTest(x, y);
-            var row = slot >= 0 ? Row(slot) : null;
+            var (index, zone) = HitTest(x, y);
+            var listed = Listed();
+            var row = index >= 0 && index < listed.Count ? listed[index] : null;
             if (row == null || (zone != Zone.Depth && zone != Zone.Curve)) return false;
             int step = (delta > 0 ? 1 : -1) * (fine ? 1 : 5);
-            host.Edit(slot, i =>
+            host.Edit(row.Slot, i =>
             {
                 if (zone == Zone.Depth) i.Depth = Math.Clamp(i.Depth + step, -100, 100);
                 else i.Curve = Math.Clamp(i.Curve + step, -100, 100);
@@ -201,8 +243,8 @@ namespace NeoBuzz.Editor
 
         public bool Leave()
         {
-            bool had = hoverSlot >= 0;
-            hoverSlot = -1;
+            bool had = hoverRow >= 0;
+            hoverRow = -1;
             hoverZone = Zone.None;
             return had;
         }
@@ -216,68 +258,76 @@ namespace NeoBuzz.Editor
             _ => ("not modulated", Palette.Over),
         };
 
+        /// <summary>The text of the row after the last target.</summary>
+        public const string AddRowText = "+ Add a target…";
+
         public void Draw(INeoCanvas g, NeoRect r)
         {
+            cols = new Columns(r.Width);
             var dim = Palette.DimText;
-            g.Text("#", ColSlot.X, r.Y + 3, 10, dim);
-            g.Text("Machine", ColMachine.X, r.Y + 3, 10, dim);
-            g.Text("Parameter", ColParam.X, r.Y + 3, 10, dim);
-            g.Text("Depth", ColDepth.X, r.Y + 3, 10, dim);
-            g.Text("Polarity", ColPolarity.X, r.Y + 3, 10, dim);
-            g.Text("Range", ColRange.X, r.Y + 3, 10, dim);
-            g.Text("Curve", ColCurve.X, r.Y + 3, 10, dim);
-            g.Text("Live", ColLive.X, r.Y + 3, 10, dim);
-            for (int s = 0; s < Slots; s++)
+            g.Text("#", cols.Slot.X, r.Y + 3, 10, dim);
+            g.Text("Machine", cols.Machine.X, r.Y + 3, 10, dim);
+            g.Text("Parameter", cols.Param.X, r.Y + 3, 10, dim);
+            g.Text("Depth", cols.Depth.X, r.Y + 3, 10, dim);
+            // Polarity, Range and Curve sit over their own cells, centred on them.
+            g.Text("Polarity", cols.Polarity.X + cols.Polarity.W / 2, r.Y + 3, 10, dim, align: NeoAlign.Center);
+            g.Text("Range", cols.Range.X + cols.Range.W / 2, r.Y + 3, 10, dim, align: NeoAlign.Center);
+            g.Text("Curve", cols.Curve.X + cols.Curve.W / 2, r.Y + 3, 10, dim, align: NeoAlign.Center);
+            g.Text("Live", cols.Live.X, r.Y + 3, 10, dim);
+            var listed = Listed();
+            int shown = Math.Min(Slots, listed.Count + 1);   // the targets, then one row to add another
+            for (int s = 0; s < shown; s++)
             {
                 double y = r.Y + RowY(s);
-                var row = Row(s);
-                bool hot = s == hoverSlot;
-                g.Rect(new NeoRect(r.X + 2, y + 1, Width - 4, RowHeight - 2), hot ? Palette.PanelEdge : Palette.Panel, NeoStroke.None, 3);
-                g.Text((s + 1).ToString(), ColSlot.X, y + 5, 10, dim);
+                var row = s < listed.Count ? listed[s] : null;
+                bool hot = s == hoverRow;
+                g.Rect(new NeoRect(r.X + 2, y + 1, r.Width - 4, RowHeight - 2), hot ? Palette.PanelEdge : Palette.Panel, NeoStroke.None, 3);
                 if (row == null)
                 {
-                    g.Text("+ add a target: pick a machine", ColMachine.X, y + 5, 11, hot ? Palette.Text : dim);
+                    g.Text(AddRowText, cols.Slot.X, y + 5, 11, hot ? Palette.Text : dim);
                     continue;
                 }
+                g.Text((s + 1).ToString(), cols.Slot.X, y + 5, 10, dim);
                 var (state, stateColour) = StateText(row);
                 bool ok = row.State == ModulationState.Active;
-                g.Text(row.Machine, ColMachine.X, y + 4, 11.5, ok ? Palette.Text : Palette.Over, maxWidth: ColMachine.W - 4);
-                g.Text(row.Param + (row.IsTrack ? " (t" + row.Track + ")" : ""), ColParam.X, y + 4, 11.5, ok ? Palette.Text : Palette.Over, maxWidth: ColParam.W - 4);
+                g.Text(row.Machine, cols.Machine.X, y + 4, 11.5, ok ? Palette.Text : Palette.Over, maxWidth: cols.Machine.W);
+                g.Text(row.Param + (row.IsTrack ? " (t" + row.Track + ")" : ""), cols.Param.X, y + 4, 11.5, ok ? Palette.Text : Palette.Over, maxWidth: cols.Param.W);
                 if (!ok)
                 {
-                    g.Text(state, ColDepth.X, y + 5, 10, stateColour);
+                    g.Text(state, cols.Depth.X, y + 5, 10, stateColour);
                     DrawRemove(g, y, hot && hoverZone == Zone.Remove);
                     continue;
                 }
                 DrawDepth(g, y, row, hot && hoverZone == Zone.Depth);
                 // Polarity chip.
-                var chip = new NeoRect(r.X + ColPolarity.X, y + 3, ColPolarity.W - 2, RowHeight - 6);
+                var chip = new NeoRect(r.X + cols.Polarity.X, y + 3, cols.Polarity.W, RowHeight - 6);
                 g.Rect(chip, (row.Bipolar ? accent.WithAlpha(0x40) : Palette.Track), new NeoStroke(row.Bipolar ? accent : Palette.Grid, 1), 3);
                 g.Text(row.Bipolar ? "bi" : "uni", chip.X + chip.Width / 2, y + 5, 10.5, Palette.Text, align: NeoAlign.Center);
                 DrawRange(g, y, row);
-                g.Text(row.Curve == 0 ? "0" : (row.Curve > 0 ? "+" : "") + row.Curve, ColCurve.X + ColCurve.W / 2, y + 5, 10.5, row.Curve == 0 ? dim : Palette.Text, align: NeoAlign.Center);
+                g.Text(row.Curve == 0 ? "0" : (row.Curve > 0 ? "+" : "") + row.Curve, cols.Curve.X + cols.Curve.W / 2, y + 5, 10.5, row.Curve == 0 ? dim : Palette.Text, align: NeoAlign.Center);
                 DrawLive(g, y, row);
                 DrawRemove(g, y, hot && hoverZone == Zone.Remove);
             }
         }
 
         void DrawRemove(INeoCanvas g, double y, bool hot) =>
-            g.Text("×", ColRemove.X + 3, y + 3, 13, hot ? Palette.Over : Palette.DimText);
+            g.Text("×", cols.Remove.X + 3, y + 3, 13, hot ? Palette.Over : Palette.DimText);
 
         void DrawDepth(INeoCanvas g, double y, ModulationInfo row, bool hot)
         {
-            double x0 = ColDepth.X, w = ColDepth.W - 4, mid = x0 + w / 2;
+            // The bar, then its value in a cell of its own to the right of it (the value never sits on the bar).
+            double x0 = cols.Depth.X, w = DepthBarW, mid = x0 + w / 2;
             g.Rect(new NeoRect(x0, y + 8, w, 6), Palette.Track, NeoStroke.None, 3);
             double len = row.Depth / 100.0 * (w / 2);
             double a = Math.Min(mid, mid + len), b = Math.Max(mid, mid + len);
             if (b - a > 0.5) g.Rect(new NeoRect(a, y + 8, b - a, 6), hot ? accent.Tint(0.25) : accent, NeoStroke.None, 3);
             g.Line(mid, y + 5, mid, y + 17, new NeoStroke(Palette.Grid, 1, false));
-            g.Text(row.Depth + "%", x0 + w, y + 4, 10, Palette.Text, align: NeoAlign.Right);
+            g.Text(row.Depth + "%", cols.Depth.X + cols.Depth.W, y + 4, 10, Palette.Text, align: NeoAlign.Right);
         }
 
         void DrawRange(INeoCanvas g, double y, ModulationInfo row)
         {
-            double x0 = ColRange.X + 4, w = ColRange.W - 8;
+            double x0 = cols.Range.X + 4, w = cols.Range.W - 8;
             g.Rect(new NeoRect(x0, y + 10, w, 2), Palette.Track, NeoStroke.None, 1);
             double span = Math.Max(1, row.Max - row.Min);
             bool custom = row.RangeMin != int.MinValue && row.RangeMax != int.MinValue;
@@ -291,7 +341,7 @@ namespace NeoBuzz.Editor
         void DrawLive(INeoCanvas g, double y, ModulationInfo row)
         {
             // The parameter's whole range as a track: the reach of the modulation as a band, the base as a tick, the value now as a dot.
-            double x0 = ColLive.X, w = ColLive.W - 6;
+            double x0 = cols.Live.X, w = cols.Live.W - 6;
             double span = Math.Max(1, row.Max - row.Min);
             double N(int v) => Math.Clamp((v - row.Min) / span, 0, 1) * w;
             g.Rect(new NeoRect(x0, y + 10, w, 2), Palette.Track, NeoStroke.None, 1);

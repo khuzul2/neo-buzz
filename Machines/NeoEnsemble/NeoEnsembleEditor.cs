@@ -39,6 +39,8 @@ namespace NeoBuzz.Ensemble
         internal override UIElement BuildBody(EditorContext ctx)
         {
             var machine = ctx.Machine?.ManagedMachine as NeoEnsembleMachine;
+            // UX35: "Center" in the editor (the parameter's name and id stay "Centre"): the label line in Params.def.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             for (int i = 0; i < Points; i++) hz[i] = MinHz * Math.Pow(MaxHz / MinHz, i / (double)(Points - 1));
 
             var mode = Layout.Column(
@@ -54,6 +56,7 @@ namespace NeoBuzz.Ensemble
 
             var sweep = new GraphView(300, 196, (g, r) => DrawSweep(g, r, ctx, machine), animate: true)
             {
+                Stretch = true,
                 ToolTip = "Flanger and phaser: the response now (left channel pink, right blue) inside the range the LFO sweeps it over. " +
                           "Chorus: each voice's delay over one LFO cycle. Below: where each voice's LFO is",
             };
@@ -63,19 +66,22 @@ namespace NeoBuzz.Ensemble
                 Layout.Row(new ParamKnob(ctx, P.Delay), new ParamKnob(ctx, P.Centre)),
                 Layout.Row(new ParamKnob(ctx, P.Feedback), new ParamKnob(ctx, P.Tone)));
 
-            var output = Layout.Row(
-                Layout.Column(Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)), new ParamKnob(ctx, P.Output)),
-                Layout.Gap(6),
-                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196));
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the meters at its right edge.
+            var output = OutputSection.Create(ctx, meters: new UIElement[]
+            {
+                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 130),
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 130),
+            });
 
-            return Layout.Row(
-                new Section("Effect", AccentColor, mode),
-                new Section("LFO", AccentColor, lfo),
-                new Section("Sweep", AccentColor, sweep),
-                new Section("Sound", AccentColor, sound),
-                new Section("Output", AccentColor, output));
+            // Two rows as one block: both end at the same edge; the sweep picture and the output take the slack.
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Effect", AccentColor, mode),
+                    new Section("LFO", AccentColor, lfo),
+                    new Section("Sweep", AccentColor, sweep) { Stretch = true }),
+                Layout.Row(
+                    new Section("Sound", AccentColor, sound),
+                    output));
         }
 
         void DrawSweep(INeoCanvas g, NeoRect r, EditorContext ctx, NeoEnsembleMachine machine)

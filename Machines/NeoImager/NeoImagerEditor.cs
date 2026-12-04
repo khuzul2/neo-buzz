@@ -34,7 +34,7 @@ namespace NeoBuzz.Imager
                     new ParamKnob(ctx, P.Stereo1 + b, "Stereoize", 40));
             var width = Layout.Row(columns);
 
-            var graph = new GraphView(230, 196, (g, r) => DrawBands(g, r, machine), animate: true);
+            var graph = new GraphView(230, 196, (g, r) => DrawBands(g, r, machine), animate: true) { Stretch = true };
 
             var split = Layout.Column(
                 Layout.Row(new ParamKnob(ctx, P.Xo1, "Xover 1", 40), new ParamKnob(ctx, P.Xo2, "Xover 2", 40), new ParamKnob(ctx, P.Xo3, "Xover 3", 40)),
@@ -62,24 +62,25 @@ namespace NeoBuzz.Imager
                 }
             });
 
-            var output = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                new ParamKnob(ctx, P.Output, diameter: 40),
+            // Under Amount, Mix and Output: the machine's own choices and the Match button.
+            var extras = Layout.Column(
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),
                 match);
 
-            var meters = Layout.Row(
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
+            var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196));
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
+            });
 
-            return Layout.Row(
-                new Section("Width", AccentColor, width),
-                new Section("Bands", AccentColor, graph),
-                new Section("Split", AccentColor, split),
-                new Section("Output", AccentColor, output),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Width", AccentColor, width),
+                    new Section("Bands", AccentColor, graph) { Stretch = true },
+                    new Section("Split", AccentColor, split),
+                    output));
         }
 
         /// <summary>Per band a bar: the correlation of left and right (−1 … +1, up is mono) and the side against the mid in dB as text.</summary>

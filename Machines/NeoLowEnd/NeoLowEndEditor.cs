@@ -29,9 +29,9 @@ namespace NeoBuzz.LowEnd
 
             var band = Layout.Column(
                 new ParamKnob(ctx, P.Xo, "Crossover", 58),
-                new ParamChoice(ctx, P.Phase, "Phase", 40));
+                new ParamChoice(ctx, P.Phase, "Phase", 62));
 
-            var graph = new GraphView(220, 196, (g, r) => DrawBand(g, r, ctx, machine), animate: true);
+            var graph = new GraphView(220, 196, (g, r) => DrawBand(g, r, ctx, machine), animate: true) { Stretch = true };
 
             var dynamics = Layout.Column(
                 Layout.Row(new ParamKnob(ctx, P.Punch, diameter: 50), new ParamKnob(ctx, P.Sustain, diameter: 50)),
@@ -66,26 +66,28 @@ namespace NeoBuzz.LowEnd
                 }
             });
 
-            var output = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                new ParamKnob(ctx, P.Output, diameter: 40),
+            // Under Amount, Mix and Output: the machine's own choices and the Match button.
+            var extras = Layout.Column(
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),
                 match);
 
-            var meters = Layout.Row(
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
+            var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196));
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
+            });
 
-            return Layout.Row(
-                new Section("Band", AccentColor, band),
-                new Section("Response", AccentColor, graph),
-                new Section("Dynamics", AccentColor, dynamics),
-                new Section("Balance", AccentColor, balance),
-                new Section("Shaping", AccentColor, shaping),
-                new Section("Output", AccentColor, output),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Band", AccentColor, band),
+                    new Section("Response", AccentColor, graph) { Stretch = true },
+                    new Section("Dynamics", AccentColor, dynamics),
+                    new Section("Balance", AccentColor, balance)),
+                Layout.Row(
+                    new Section("Shaping", AccentColor, shaping),
+                    output));
         }
 
         /// <summary>The split: the low share (filled) and the high share, 20 Hz … 20 kHz across, −36 … +6 dB up, and the crest of the low band now.</summary>

@@ -36,7 +36,7 @@ namespace ReBuzz.Studio.Shell.Design
         [BuzzSetting(AppearanceTheme.Dark, Description = "Dark is the studio's look, Light its light twin, System follows the operating system's choice and changes with it. Classic Buzz draws the machine view on beige and the sequence on brown, as Buzz always has; every other view stays dark.")]
         public AppearanceTheme Theme { get => StudioTheme.Kind; set => StudioTheme.Kind = value; }
 
-        [BuzzSetting(false, Description = "The Sequence tab's tracker with time running down the page and the tracks as columns, as Buzz has it (daw-modes.md AR6). The Arrange mode stays horizontal. The Vertical button in the Sequence tab sets the same thing.")]
+        [BuzzSetting(false, Description = "The Sequence tab's tracker with time running down the page and the tracks as columns, as Buzz has it. The Arrange mode stays horizontal. The Vertical button beside the tracker sets the same thing.")]
         public bool VerticalTracker
         {
             get => Views.Sequence.SequenceOrientation.Vertical;

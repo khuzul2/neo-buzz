@@ -36,7 +36,7 @@ namespace NeoBuzz.Spectral
                 Layout.Row(new ParamKnob(ctx, P.Tilt, diameter: 46), new ParamKnob(ctx, P.Lift, diameter: 46)),
                 Layout.Row(new ParamKnob(ctx, P.Attack, diameter: 46), new ParamKnob(ctx, P.Release, diameter: 46)));
 
-            var graph = new GraphView(300, 196, (g, r) => DrawMask(g, r, ctx, machine), animate: true);
+            var graph = new GraphView(300, 196, (g, r) => DrawMask(g, r, ctx, machine), animate: true) { Stretch = true };
 
             var region = Layout.Column(
                 new ParamKnob(ctx, P.Low, diameter: 46),
@@ -63,27 +63,27 @@ namespace NeoBuzz.Spectral
                 }
             });
 
-            var output = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                new ParamKnob(ctx, P.Output, diameter: 40),
+            // Under Amount, Mix and Output: the machine's own choices and the Match button.
+            var extras = Layout.Column(
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),
                 match);
 
-            var meters = Layout.Row(
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
+            var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
-                Layout.Gap(4),
-                new Meter("Cut", () => (float)DspMath.DbToGain(-(machine?.Engine.ReductionDb ?? 0)), AccentColor, 196, reduction: true));
+                new Meter("Cut", () => (float)DspMath.DbToGain(-(machine?.Engine.ReductionDb ?? 0)), AccentColor, 196, reduction: true, caption: "Cut"),
+            });
 
-            return Layout.Row(
-                new Section("Detector", AccentColor, detector),
-                new Section("Time", AccentColor, shape),
-                new Section("Mask", AccentColor, graph),
-                new Section("Region", AccentColor, region),
-                new Section("Output", AccentColor, output),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Detector", AccentColor, detector),
+                    new Section("Time", AccentColor, shape),
+                    new Section("Mask", AccentColor, graph) { Stretch = true },
+                    new Section("Region", AccentColor, region),
+                    output));
         }
 
         /// <summary>The mask now over 30 Hz – 20 kHz (dB, +12 … −24) with the working region marked.</summary>

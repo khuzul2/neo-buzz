@@ -120,7 +120,7 @@ namespace ReBuzz.Studio.Tests
             rig.Click(at, MouseButton.Right);
             Assert.That(wave.LastMenu, Is.Not.Null);
             Assert.That(wave.LastMenu!.IsOpen, Is.True, "a right click opens the waveform's menu");
-            var item = wave.LastMenu.Items.OfType<MenuItem>().First(i => ((string)i.Header!).StartsWith(header, StringComparison.Ordinal));
+            var item = wave.LastMenu.Items.OfType<MenuItem>().First(i => (i.Tag as string ?? "").StartsWith(header, StringComparison.Ordinal));
             Assert.That(item.IsEnabled, Is.True, header + " is enabled");
             var clip = rig.Page.Clip!;
             string before0 = State(clip.Machine.Name, clip.Name);
@@ -367,13 +367,13 @@ namespace ReBuzz.Studio.Tests
             Settle();
             rig.Click(rig.In(wave, 0, 0.6) + new Vector(wave.X(2.5), 0), MouseButton.Right);
             var items = wave.LastMenu!.Items.OfType<MenuItem>().ToList();
-            var headers = items.Select(i => (string)i.Header!).ToList();
+            var headers = items.Select(i => (i.Tag as string ?? "")).ToList();
             foreach (string h in new[] { "Set bar 1 here", "Warp from here, straight", "Warp as a loop of", "Insert markers at the transients", "Insert a marker on every bar", "Delete the selected markers", "Remove all markers (straight)", "Quantize to the grid" })
                 Assert.That(headers.Any(x => x.StartsWith(h)), Is.True, h);
-            Assert.That(items.First(i => ((string)i.Header!).StartsWith("Quantize")).InputGesture, Is.Not.Null, "Quantize shows its shortcut");
-            Assert.That(items.First(i => ((string)i.Header!).StartsWith("Set bar 1")).InputGesture, Is.Not.Null);
-            Assert.That(items.First(i => ((string)i.Header!).StartsWith("Delete")).IsEnabled, Is.False, "nothing selected to delete");
-            Assert.That(items.First(i => ((string)i.Header!).StartsWith("Remove all")).IsEnabled, Is.False, "a straight clip has none");
+            Assert.That(items.First(i => (i.Tag as string ?? "").StartsWith("Quantize")).Header, Is.InstanceOf<Avalonia.Controls.DockPanel>(), "Quantize shows its shortcut (UX55: written beside it, in the platform's notation)");
+            Assert.That(items.First(i => (i.Tag as string ?? "").StartsWith("Set bar 1")).Header, Is.InstanceOf<Avalonia.Controls.DockPanel>());
+            Assert.That(items.First(i => (i.Tag as string ?? "").StartsWith("Delete")).IsEnabled, Is.False, "nothing selected to delete");
+            Assert.That(items.First(i => (i.Tag as string ?? "").StartsWith("Remove all")).IsEnabled, Is.False, "a straight clip has none");
             wave.LastMenu.Close();
         }
 
@@ -740,7 +740,7 @@ namespace ReBuzz.Studio.Tests
             // 9. bar 1 here, by the menu and the tool
             double t = Layout.TransientsOf(page1)[6];
             rig.Click(TransientAt(rig, wave, t, 0.6), MouseButton.Right);
-            wave.LastMenu!.Items.OfType<MenuItem>().First(i => ((string)i.Header!).StartsWith("Set bar 1")).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            wave.LastMenu!.Items.OfType<MenuItem>().First(i => (i.Tag as string ?? "").StartsWith("Set bar 1")).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             wave.LastMenu.Close();
             Settle();
             Ok(Warp(agent1, "set_bar_one", new JsonObject { ["sample"] = t }));

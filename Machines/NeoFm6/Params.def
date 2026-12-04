@@ -27,55 +27,70 @@ group Pitch envelope
 PegR1       "PEG rate 1"    0 99   99   int 0                           | Pitch envelope rate 1 (99: fastest)
     how Sets how fast the pitch envelope moves through stage 1, from 0 to 99.
     sound Fast rates make the pitch change instantly and slow rates make it glide.
+    label Rate 1
 PegR2       "PEG rate 2"    0 99   99   int 0                           | Pitch envelope rate 2 (99: fastest)
     how Sets how fast the pitch envelope moves through stage 2, from 0 to 99.
     sound Fast rates make the pitch change instantly and slow rates make it glide.
+    label Rate 2
 PegR3       "PEG rate 3"    0 99   99   int 0                           | Pitch envelope rate 3 (99: fastest)
     how Sets how fast the pitch envelope moves through stage 3, from 0 to 99.
     sound Fast rates make the pitch change instantly and slow rates make it glide.
+    label Rate 3
 PegR4       "PEG rate 4"    0 99   99   int 0                           | Pitch envelope rate 4 (99: fastest)
     how Sets how fast the pitch envelope moves through stage 4, from 0 to 99.
     sound Fast rates make the pitch change instantly and slow rates make it glide.
+    label Rate 4
 PegL1       "PEG level 1"   0 99   50   int 0                           | Pitch envelope level 1 (50: no shift; 0/99: about −4/+4 octaves)
     how Sets the pitch the envelope reaches at stage 1, where 50 is no shift and the ends are about four octaves down or up.
     sound Moving the levels away from 50 adds pitch swoops, such as a short rise at the start of a note.
+    label Level 1
 PegL2       "PEG level 2"   0 99   50   int 0                           | Pitch envelope level 2 (50: no shift; 0/99: about −4/+4 octaves)
     how Sets the pitch the envelope reaches at stage 2, where 50 is no shift and the ends are about four octaves down or up.
     sound Moving the levels away from 50 adds pitch swoops, such as a short rise at the start of a note.
+    label Level 2
 PegL3       "PEG level 3"   0 99   50   int 0                           | Pitch envelope level 3 (50: no shift; 0/99: about −4/+4 octaves)
     how Sets the pitch the envelope reaches at stage 3, where 50 is no shift and the ends are about four octaves down or up.
     sound Moving the levels away from 50 adds pitch swoops, such as a short rise at the start of a note.
+    label Level 3
 PegL4       "PEG level 4"   0 99   50   int 0                           | Pitch envelope level 4 (50: no shift; 0/99: about −4/+4 octaves)
     how Sets the pitch the envelope reaches at stage 4, where 50 is no shift and the ends are about four octaves down or up.
     sound Moving the levels away from 50 adds pitch swoops, such as a short rise at the start of a note.
+    label Level 4
 
 group LFO
 LfoWave     "LFO wave"      0 5    0    enum Triangle Saw_down Saw_up Square Sine S&H | LFO waveform
     how Chooses the LFO waveform: triangle, falling or rising saw, square, sine or random steps.
     sound Smooth shapes make vibrato, square makes trills, and random steps make stepped, unpredictable movement.
+    label Wave
 LfoSpeed    "LFO speed"     0 99   35   int 0                           | LFO rate (0: 0.06 Hz, 35: about 6 Hz, 99: about 24 Hz)
     how Sets the LFO speed from 0 to 99, about 0.06 Hz to 24 Hz.
     sound Low values are slow drifts and high values a fast flutter.
+    label Speed
 LfoDelay    "LFO delay"     0 99   0    int 0                           | Time before the LFO fades in after a note
     how Sets how long after a note the LFO takes to fade in, from 0 to 99.
     sound A delay lets the note start steady and add vibrato later, as a singer would.
+    label Delay
 LfoPmd      "LFO pitch"     0 99   0    int 0                           | Pitch modulation depth (scaled by Pitch sens)
     how Sets how deeply the LFO modulates pitch, from 0 to 99.
     sound More depth gives a stronger vibrato.
+    label Pitch depth
 LfoAmd      "LFO amp"       0 99   0    int 0                           | Amplitude modulation depth (scaled by each operator's Amp sens)
     how Sets how deeply the LFO modulates amplitude, from 0 to 99.
     sound More depth gives a stronger tremolo on the operators that respond to it.
+    label Amp depth
 LfoSync     "LFO key sync"  0 1    1    switch                          | The LFO restarts with each note
     how Makes the LFO restart with each note.
     sound On gives every note the same vibrato start, and off lets the LFO run freely.
 PitchSens   "Pitch sens"    0 7    3    int 0                           | How far LFO, mod wheel and aftertouch move the pitch
     how Sets how far the LFO, mod wheel and aftertouch can move the pitch, from 0 to 7.
     sound Low values keep vibrato subtle and high values make it wide.
+    label Pitch sensitivity
 
 group Voice
 VoiceMode   "Voice mode"    0 2    0    enum Poly Mono Legato           | Poly; Mono retriggers; Legato glides without retriggering
     how Chooses how notes share voices: Poly plays chords, Mono retriggers on each note, Legato glides between overlapping notes.
     sound Poly suits keys and pads, Mono gives a punchy lead or bass, and Legato gives smooth, connected lines.
+    label Mode
 Polyphony   "Polyphony"     1 16   8    int 0                           | Notes that sound at once
     how Sets how many notes can sound at once, from 1 to 16.
     sound More voices let chords and long releases overlap, and fewer save processing power.
@@ -85,15 +100,18 @@ Unison      "Unison"        1 4    1    int 0                           | Voices
 UniDetune   "Uni detune"    0 1000 150  pct                             | Detune between unison voices (up to ±25 cents)
     how Sets how far apart the unison voices are tuned, up to 25 cents.
     sound Small amounts give a warm thickness and large ones a wide chorus-like swarm.
+    label Unison detune
 UniSpread   "Uni spread"    0 1000 600  pct                             | Stereo spread of unison voices
-    how Sets how widely the unison voices are spread across the stereo field, from 0 to 100 %.
-    sound More spread makes the note wider, and zero keeps it centred.
+    how Sets how widely the unison voices are spread across the stereo field, from 0 to 100%.
+    sound More spread makes the note wider, and zero keeps it centered.
+    label Unison spread
 GlideMode   "Glide mode"    0 2    0    enum Off Always Legato          | When notes glide
     how Chooses when notes slide into each other: never, always, or only on overlapping notes.
     sound Gliding adds a singing slur between notes.
 Glide       "Glide"         0 1000 200  pow 0 2 3 s 3                   | Glide time
     how Sets how long the slide takes, up to 2 seconds.
     sound Short glides are subtle and long ones sweep slowly between pitches.
+    label Glide time
 BendRange   "Bend range"    0 12   2    int 0 st                        | Pitch bend range
     how Sets how far the pitch bend wheel moves the pitch, from 0 to 12 semitones.
     sound A small range gives expressive nudges and a large one gives big sweeps.
@@ -108,9 +126,11 @@ WheelAmp    "Wheel amp"     0 99   0    int 0                           | Mod wh
 AtPitch     "AT pitch"      0 99   0    int 0                           | Aftertouch → pitch modulation
     how Sets how much key pressure after the note starts adds LFO vibrato, from 0 to 99.
     sound Pressing harder on a held key adds vibrato.
+    label Aftertouch pitch
 AtAmp       "AT amp"        0 99   0    int 0                           | Aftertouch → amplitude modulation
     how Sets how much key pressure after the note starts adds LFO tremolo, from 0 to 99.
     sound Pressing harder on a held key adds a pulsing volume change.
+    label Aftertouch amp
 
 group Output
 Tone        "Tone"          0 1000 1000 freq 1000 20000                 | Gentle low-pass on the output (20 kHz: open)
@@ -120,7 +140,7 @@ EngineMode  "Engine"        0 1    0    enum Clean_2× Raw_1×             | Cle
     how Chooses Clean (oversampled twice) or Raw (no oversampling).
     sound Clean is smooth and quiet at the top, and Raw keeps the gritty aliasing of the classic hardware sound.
 Volume      "Volume"        0 1000 739  db -40 6 inf                    | Output level
-    how Sets the output level of the synth, from -40 to +6 dB, or off.
+    how Sets the output level of the synth, from −40 to +6 dB, or off.
     sound Use it to place the instrument in the mix without changing its tone.
 
 group Operator 1
@@ -137,8 +157,8 @@ O1Coarse  "Op1 coarse"   0 31   1    int 0                           | Ratio 0.5
     how Sets the frequency ratio of operator 1 in whole steps, from 0.5 to 31.
     sound Whole-number ratios give harmonic tones and others give bells and metallic sounds.
 O1Fine    "Op1 fine"     0 99   0    int 0                           | Ratio +0 … +99% (Fixed: ×1 … ×9.77)
-    how Adds a fine amount to the frequency ratio of operator 1, from 0 to 99 %.
-    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour.
+    how Adds a fine amount to the frequency ratio of operator 1, from 0 to 99%.
+    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic color.
 O1Detune  "Op1 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 1 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
@@ -208,8 +228,8 @@ O2Coarse  "Op2 coarse"   0 31   1    int 0                           | Ratio 0.5
     how Sets the frequency ratio of operator 2 in whole steps, from 0.5 to 31.
     sound Whole-number ratios give harmonic tones and others give bells and metallic sounds.
 O2Fine    "Op2 fine"     0 99   0    int 0                           | Ratio +0 … +99% (Fixed: ×1 … ×9.77)
-    how Adds a fine amount to the frequency ratio of operator 2, from 0 to 99 %.
-    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour.
+    how Adds a fine amount to the frequency ratio of operator 2, from 0 to 99%.
+    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic color.
 O2Detune  "Op2 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 2 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
@@ -279,8 +299,8 @@ O3Coarse  "Op3 coarse"   0 31   1    int 0                           | Ratio 0.5
     how Sets the frequency ratio of operator 3 in whole steps, from 0.5 to 31.
     sound Whole-number ratios give harmonic tones and others give bells and metallic sounds.
 O3Fine    "Op3 fine"     0 99   0    int 0                           | Ratio +0 … +99% (Fixed: ×1 … ×9.77)
-    how Adds a fine amount to the frequency ratio of operator 3, from 0 to 99 %.
-    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour.
+    how Adds a fine amount to the frequency ratio of operator 3, from 0 to 99%.
+    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic color.
 O3Detune  "Op3 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 3 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
@@ -350,8 +370,8 @@ O4Coarse  "Op4 coarse"   0 31   1    int 0                           | Ratio 0.5
     how Sets the frequency ratio of operator 4 in whole steps, from 0.5 to 31.
     sound Whole-number ratios give harmonic tones and others give bells and metallic sounds.
 O4Fine    "Op4 fine"     0 99   0    int 0                           | Ratio +0 … +99% (Fixed: ×1 … ×9.77)
-    how Adds a fine amount to the frequency ratio of operator 4, from 0 to 99 %.
-    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour.
+    how Adds a fine amount to the frequency ratio of operator 4, from 0 to 99%.
+    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic color.
 O4Detune  "Op4 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 4 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
@@ -421,8 +441,8 @@ O5Coarse  "Op5 coarse"   0 31   1    int 0                           | Ratio 0.5
     how Sets the frequency ratio of operator 5 in whole steps, from 0.5 to 31.
     sound Whole-number ratios give harmonic tones and others give bells and metallic sounds.
 O5Fine    "Op5 fine"     0 99   0    int 0                           | Ratio +0 … +99% (Fixed: ×1 … ×9.77)
-    how Adds a fine amount to the frequency ratio of operator 5, from 0 to 99 %.
-    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour.
+    how Adds a fine amount to the frequency ratio of operator 5, from 0 to 99%.
+    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic color.
 O5Detune  "Op5 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 5 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.
@@ -492,8 +512,8 @@ O6Coarse  "Op6 coarse"   0 31   1    int 0                           | Ratio 0.5
     how Sets the frequency ratio of operator 6 in whole steps, from 0.5 to 31.
     sound Whole-number ratios give harmonic tones and others give bells and metallic sounds.
 O6Fine    "Op6 fine"     0 99   0    int 0                           | Ratio +0 … +99% (Fixed: ×1 … ×9.77)
-    how Adds a fine amount to the frequency ratio of operator 6, from 0 to 99 %.
-    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour.
+    how Adds a fine amount to the frequency ratio of operator 6, from 0 to 99%.
+    sound Small offsets detune the operator for a slow beating, and larger ones give inharmonic color.
 O6Detune  "Op6 detune"   0 14   7    int -7 signed                   | Detune, −7 … +7 (about 1 cent a step at A4)
     how Detunes operator 6 by about 7 cents either way.
     sound A little detune adds a gentle movement against the other operators.

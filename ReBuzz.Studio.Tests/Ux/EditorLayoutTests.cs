@@ -287,9 +287,24 @@ namespace ReBuzz.Studio.Tests.Ux
                         Assert.That(((Meter)meters[0]).Caption, Is.EqualTo("In"));
                         Assert.That(((Meter)meters[1]).Caption, Is.EqualTo("Out"));
                         Assert.That(In(section, window).Right, Is.EqualTo(In(wide, window).Right).Within(0.5), "the section takes the row's slack");
+                        Assert.That(knobs.Select(k => Math.Round(In(k, window).Top)).Distinct().Count(), Is.EqualTo(1), "no columns argument (UX31): the knobs stay in one row");
                     });
                 }
                 finally { window.Close(); }
+                // UX31: with columns, the same knobs in the same order fill a grid of that many columns.
+                var gridded = OutputSection.Create(ctx, new Control[] { new ParamKnob(ctx, attack, diameter: 40) }, null, columns: 2);
+                var window2 = Host(Layout.Rows(Layout.Row(gridded)));
+                try
+                {
+                    var k2 = gridded.GetVisualDescendants().OfType<ParamKnob>().OrderBy(k => In(k, window2).Top).ThenBy(k => In(k, window2).Left).ToList();
+                    Assert.Multiple(() =>
+                    {
+                        Assert.That(k2.Select(k => k.Label), Is.EqualTo(new[] { "Amount", "Mix", "Output", "Attack" }), "Amount, Mix, Output, then the extras, row by row");
+                        Assert.That(k2.Select(k => Math.Round(In(k, window2).Left)).Distinct().Count(), Is.EqualTo(2), "two columns");
+                        Assert.That(k2.Select(k => Math.Round(In(k, window2).Top)).Distinct().Count(), Is.EqualTo(2), "two rows");
+                    });
+                }
+                finally { window2.Close(); }
             }
             finally
             {

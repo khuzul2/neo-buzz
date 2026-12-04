@@ -64,4 +64,91 @@ namespace NeoBuzz.Vocoder
             new ParamDef(P.Output, "Output", "Output", 0, 1000, 500, MapKind.Db, a: -24, b: 24, group: "Output", description: "Level of the vocoded sound", how: "Sets the level of the vocoded sound in dB, from -24 to +24.", sound: "It makes the vocoder louder or quieter without changing the sound."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.Wave:
+                {
+                    int v0 = raw(P.Carrier);
+                    return v0 == 0;
+                }
+                case P.Noise:
+                {
+                    int v0 = raw(P.Carrier);
+                    return v0 == 0;
+                }
+                case P.Detune:
+                {
+                    int v0 = raw(P.Carrier);
+                    return v0 == 0;
+                }
+                case P.Glide:
+                {
+                    int v0 = raw(P.Carrier);
+                    return v0 == 0;
+                }
+                case P.SynAttack:
+                {
+                    int v0 = raw(P.Carrier);
+                    return v0 == 0;
+                }
+                case P.SynDecay:
+                {
+                    int v0 = raw(P.Carrier);
+                    return v0 == 0;
+                }
+                case P.SynSustain:
+                {
+                    int v0 = raw(P.Carrier);
+                    return v0 == 0;
+                }
+                case P.SynRelease:
+                {
+                    int v0 = raw(P.Carrier);
+                    return v0 == 0;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Wave: return "Applies when Carrier is Synth";
+                case P.Noise: return "Applies when Carrier is Synth";
+                case P.Detune: return "Applies when Carrier is Synth";
+                case P.Glide: return "Applies when Carrier is Synth";
+                case P.SynAttack: return "Applies when Carrier is Synth";
+                case P.SynDecay: return "Applies when Carrier is Synth";
+                case P.SynSustain: return "Applies when Carrier is Synth";
+                case P.SynRelease: return "Applies when Carrier is Synth";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                case P.SynAttack: return "Attack";
+                case P.SynDecay: return "Decay";
+                case P.SynSustain: return "Sustain";
+                case P.SynRelease: return "Release";
+                default: return null;
+            }
+        }
+    }
 }

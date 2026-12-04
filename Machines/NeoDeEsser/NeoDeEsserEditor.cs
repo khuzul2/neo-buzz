@@ -32,7 +32,7 @@ namespace NeoBuzz.DeEsser
                 Layout.Row(new ParamKnob(ctx, P.Freq, diameter: 52), new ParamKnob(ctx, P.Width, diameter: 52)),
                 Layout.Row(new ParamKnob(ctx, P.Threshold, diameter: 52), new ParamKnob(ctx, P.Ratio, diameter: 52)));
 
-            var graph = new GraphView(230, 196, (g, r) => DrawBand(g, r, ctx, machine), animate: true);
+            var graph = new GraphView(230, 196, (g, r) => DrawBand(g, r, ctx, machine), animate: true) { Stretch = true };
 
             var reduction = Layout.Column(
                 new ParamDropdown(ctx, P.Action, "Action", 96),
@@ -61,27 +61,27 @@ namespace NeoBuzz.DeEsser
                 }
             });
 
-            var output = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                new ParamKnob(ctx, P.Output, diameter: 40),
+            // Under Amount, Mix and Output: the machine's own choices and the Match button.
+            var extras = Layout.Column(
                 new ParamChoice(ctx, P.Listen, "Listen", 40),
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),
                 match);
 
-            var meters = Layout.Row(
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
+            var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
-                Layout.Gap(4),
-                new Meter("Reduction", () => (float)DspMath.DbToGain(-(machine?.Engine.ReductionDb ?? 0)), AccentColor, 196, reduction: true));
+                new Meter("Reduction", () => (float)DspMath.DbToGain(-(machine?.Engine.ReductionDb ?? 0)), AccentColor, 196, reduction: true),
+            });
 
-            return Layout.Row(
-                new Section("Detector", AccentColor, detector),
-                new Section("Band", AccentColor, graph),
-                new Section("Reduction", AccentColor, reduction),
-                new Section("Output", AccentColor, output),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Detector", AccentColor, detector),
+                    new Section("Band", AccentColor, graph) { Stretch = true },
+                    new Section("Reduction", AccentColor, reduction),
+                    output));
         }
 
         /// <summary>The detector's band over 1 – 20 kHz (the high-pass and low-pass around the frequency, in dB) and the reduction now.</summary>

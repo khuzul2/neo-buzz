@@ -34,10 +34,10 @@ namespace NeoBuzz.Arp
         [ParameterDecl(Name = "Free time", Description = "The length of a step in milliseconds when Timing is Free time (20 … 2000)", MinValue = 20, MaxValue = 2000, DefValue = 125)]
         public int FreeMs { get => Values[P.FreeMs]; set => Values.Set(P.FreeMs, value); }
 
-        [ParameterDecl(Name = "Swing", Description = "Delays every second step by up to 75 % of a step", MinValue = 0, MaxValue = 75, DefValue = 0)]
+        [ParameterDecl(Name = "Swing", Description = "Delays every second step by up to 75% of a step", MinValue = 0, MaxValue = 75, DefValue = 0)]
         public int Swing { get => Values[P.Swing]; set => Values.Set(P.Swing, value); }
 
-        [ParameterDecl(Name = "Gate", Description = "How long each note lasts, as a share of a step (5 … 200 %)", MinValue = 5, MaxValue = 200, DefValue = 80)]
+        [ParameterDecl(Name = "Gate", Description = "How long each note lasts, as a share of a step (5 … 200%)", MinValue = 5, MaxValue = 200, DefValue = 80)]
         public int Gate { get => Values[P.Gate]; set => Values.Set(P.Gate, value); }
 
         [ParameterDecl(Name = "Velocity", Description = "Where the velocity of each note comes from", MinValue = 0, MaxValue = 2, DefValue = 0)]

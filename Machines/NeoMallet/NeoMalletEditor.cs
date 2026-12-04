@@ -29,10 +29,12 @@ namespace NeoBuzz.Mallet
 
         internal override UIElement BuildBody(EditorContext ctx)
         {
+            // Params.def's `when` lines (UX13, UX28): the mallet's contact knobs apply in Mallet mode, Amount and Mix in Resonator mode; each stands dimmed (still editable, its tooltip says when it applies) in the other.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoMalletMachine;
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
 
-            var modes = new GraphView(GraphWidth, GraphHeight, (g, r) => DrawModes(g, r, ctx));
+            var modes = new GraphView(GraphWidth, GraphHeight, (g, r) => DrawModes(g, r, ctx)) { Stretch = true };
             ctx.Changed += modes.InvalidateVisual;
 
             var model = S("Model", Layout.Column(
@@ -41,6 +43,7 @@ namespace NeoBuzz.Mallet
                 modes,
                 Layout.Gap(1, 4),
                 Build.Knobs(ctx, 3, D, P.Modes, P.Stretch, P.Inharm)));
+            model.Stretch = true;
 
             // The mallet's contact (Hardness, Velocity to hardness, Mallet noise) does not apply when the wired audio excites the bodies: those three knobs are dimmed in Resonator mode.
             // Position still does: it weighs the modes either way.
@@ -57,33 +60,19 @@ namespace NeoBuzz.Mallet
                 ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.TremSync, Feel = P.TremFeel, Rate = P.TremRate, Hz = true, KnobDiameter = D }),
                 new ParamKnob(ctx, P.TremDepth, diameter: D)));
 
-            // The resonator: the audio wired into the machine rings the bodies. Mix and Amount act in this mode only, so they stand dimmed and out of reach in Mallet mode; the mallet's own contact knobs are dimmed in Resonator mode.
-            var resonatorKnobs = Layout.Row(new ParamKnob(ctx, P.Mix, diameter: D), new ParamKnob(ctx, P.Amount, diameter: D));
+            // The resonator: the audio wired into the machine rings the bodies. Amount then Mix act in this mode only, so they stand dimmed in Mallet mode; the mallet's own contact knobs are dimmed in Resonator mode.
+            var resonatorKnobs = Layout.Row(new ParamKnob(ctx, P.Amount, diameter: D), new ParamKnob(ctx, P.Mix, diameter: D));
             var resonator = S("Resonator", Layout.Column(
                 new ParamDropdown(ctx, P.Source, width: 110),
                 Layout.Gap(1, 4),
                 resonatorKnobs));
-            void ShowResonator()
-            {
-                bool on = ctx.Raw(P.Source) == 1;
-                resonatorKnobs.Opacity = on ? 1 : Tokens.DimmedOpacity;
-                resonatorKnobs.IsHitTestVisible = on;
-                foreach (var knob in new UIElement[] { strikeTop.Children[0], strikeBottom.Children[0], strikeBottom.Children[1] })
-                {
-                    knob.Opacity = on ? Tokens.DimmedOpacity : 1;
-                    knob.IsHitTestVisible = !on;
-                }
-            }
-            ctx.Changed += ShowResonator;
-            ShowResonator();
-
             var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 100);
             var output = S("Output", Layout.Row(
                 Layout.Column(new ParamKnob(ctx, P.Volume, diameter: 50), new ParamKnob(ctx, P.Spread, diameter: D)),
                 Layout.Gap(6),
                 meter));
 
-            return Layout.Column(
+            return Layout.Rows(
                 Layout.Row(model, exciter, decay),
                 Layout.Row(tremolo, resonator, output));
         }
@@ -95,7 +84,7 @@ namespace NeoBuzz.Mallet
             double span = Math.Log2(HighRatio / LowRatio);
             double X(double ratio) => x0 + (x1 - x0) * Math.Log2(Math.Clamp(ratio, LowRatio, HighRatio) / LowRatio) / span;
 
-            g.Rect(new NeoRect(r.X, r.Y, r.Width, r.Height), Palette.Track, new NeoStroke(Palette.PanelEdge, 1), 4);
+            // The picture sits on the kit's graph background (GraphView draws it), like every other picture.
             // The octaves of the note.
             for (double ratio = 0.5; ratio <= HighRatio; ratio *= 2)
             {

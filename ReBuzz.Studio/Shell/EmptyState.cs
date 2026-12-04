@@ -38,11 +38,48 @@ namespace ReBuzz.Studio.Shell
         }
     }
 
+    /// <summary>The next steps: all in one row when they fit the width, otherwise one deliberate column of equal-width buttons (never a 2 + 1 wrap).</summary>
+    internal sealed class StepsPanel : Panel
+    {
+        /// <summary>True when the last layout stacked the steps (tests, the gallery).</summary>
+        public bool IsColumn { get; private set; }
+
+        protected override Size MeasureOverride(Size available)
+        {
+            double w = 0, h = 0, maxW = 0;
+            foreach (var c in Children)
+            {
+                c.Measure(Size.Infinity);
+                w += c.DesiredSize.Width; h += c.DesiredSize.Height; maxW = Math.Max(maxW, c.DesiredSize.Width);
+            }
+            IsColumn = Children.Count > 1 && w > available.Width;
+            if (IsColumn)
+            {
+                foreach (var c in Children) c.Measure(new Size(maxW, double.PositiveInfinity));
+                return new Size(maxW, h);
+            }
+            double rowH = Children.Count == 0 ? 0 : Children.Max(c => c.DesiredSize.Height);
+            return new Size(w, rowH);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            double x = 0, y = 0;
+            double colW = Children.Count == 0 ? 0 : Children.Max(c => c.DesiredSize.Width);
+            foreach (var c in Children)
+            {
+                if (IsColumn) { c.Arrange(new Rect(0, y, Math.Max(colW, finalSize.Width), c.DesiredSize.Height)); y += c.DesiredSize.Height; }
+                else { c.Arrange(new Rect(x, 0, c.DesiredSize.Width, finalSize.Height)); x += c.DesiredSize.Width; }
+            }
+            return finalSize;
+        }
+    }
+
     internal sealed class EmptyState : Border
     {
         readonly TextBlock title = new TextBlock { FontSize = StudioTokens.FontTitle, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextPrimaryBrush, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
         readonly TextBlock body = new TextBlock { FontSize = 12, Foreground = StudioTokens.TextSecondaryBrush, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
-        readonly WrapPanel steps = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        readonly StepsPanel steps = new StepsPanel { HorizontalAlignment = HorizontalAlignment.Center };
         readonly List<Button> buttons = new List<Button>();
         readonly ReBuzzCore core;
         string shownKey;
@@ -65,6 +102,9 @@ namespace ReBuzz.Studio.Shell
 
         /// <summary>The next steps now shown, in order (tests, the gallery).</summary>
         public IReadOnlyList<Button> Buttons => buttons;
+
+        /// <summary>The steps are stacked in a column (they didn't fit one row at this width).</summary>
+        internal bool StepsAreAColumn => steps.IsColumn;
 
         /// <summary>The step with this label, or null.</summary>
         public Button Step(string label) => buttons.FirstOrDefault(b => (b.Content as string) == label);
@@ -93,7 +133,7 @@ namespace ReBuzz.Studio.Shell
 
         void Add(string label, Action act, string automationName)
         {
-            var b = new Button { Content = label, Margin = new Thickness(4, 4, 4, 0), Tag = label };
+            var b = new Button { Content = label, Margin = new Thickness(4, 4, 4, 0), Tag = label, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
             Avalonia.Automation.AutomationProperties.SetName(b, automationName);
             b.Click += (s, e) => act();
             steps.Children.Add(b);

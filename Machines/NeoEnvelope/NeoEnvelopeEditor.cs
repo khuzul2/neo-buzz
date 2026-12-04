@@ -27,7 +27,7 @@ namespace NeoBuzz.EnvelopeMachine
                 new ParamKnob(ctx, P.Decay, diameter: 48),
                 new ParamKnob(ctx, P.Sustain, diameter: 48),
                 new ParamKnob(ctx, P.Release, diameter: 48))),
-            new Section("Output", AccentColor, Layout.Row(
+            new Section("Response", AccentColor, Layout.Row(
                 new ParamKnob(ctx, P.Threshold, diameter: 48),
                 new ParamKnob(ctx, P.Curve, diameter: 48),
                 new ParamKnob(ctx, P.Glide, diameter: 48),

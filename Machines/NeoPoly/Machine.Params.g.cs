@@ -121,7 +121,7 @@ namespace NeoBuzz.Poly
         [ParameterDecl(Name = "F1 env", Description = "Filter envelope amount (±6 octaves)", MinValue = 0, MaxValue = 1000, DefValue = 650)]
         public int F1Env { get => Values[P.F1Env]; set => Values.Set(P.F1Env, value); }
 
-        [ParameterDecl(Name = "F1 key track", Description = "Cutoff follows the keyboard (100 %: one octave per octave)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "F1 key track", Description = "Cutoff follows the keyboard (100%: one octave per octave)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int F1Key { get => Values[P.F1Key]; set => Values.Set(P.F1Key, value); }
 
         [ParameterDecl(Name = "F1 velocity", Description = "Softer notes close the filter (up to 3 octaves at the lowest velocity)", MinValue = 0, MaxValue = 1000, DefValue = 300)]

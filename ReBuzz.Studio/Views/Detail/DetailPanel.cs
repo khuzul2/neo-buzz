@@ -17,7 +17,7 @@ namespace ReBuzz.Studio.Views.Detail
     internal sealed class DetailPanel : Border
     {
         public const string TrackerTab = "Tracker";
-        public const string RollTab = "Piano roll";
+        public const string RollTab = "Piano Roll";      // UX44 (A-070): one spelling, the menu's
         public const string DeviceTab = "Device";
         public const string AudioTab = "Audio";
         public const string MixerTab = "Mixer";
@@ -330,7 +330,7 @@ namespace ReBuzz.Studio.Views.Detail
             Height = !open ? BarHeight : maximised ? double.NaN : height;
             maximiseButton.Content = maximised ? "⤡" : "⤢";
             ToolTip.SetTip(maximiseButton, maximised ? "Back to the panel (" + Shell.Commands.StudioKeymap.Get("view.maximise").KeyLabel() + ")" : Shell.Commands.StudioKeymap.Tip("view.maximise"));
-            string what = mixerPage ? "Mixer" : audioPage ? "Audio" : devicePage ? "Device" : rollPage ? "Piano roll" : "Tracker";
+            string what = mixerPage ? "Mixer" : audioPage ? "Audio" : devicePage ? "Device" : rollPage ? RollTab : "Tracker";
             AutomationProperties.SetName(maximiseButton, maximised ? "Restore " + what : "Maximise " + what);
             collapseButton.Content = "⌄";
             Mark(trackerButton, open && !rollPage && !devicePage && !audioPage && !mixerPage);

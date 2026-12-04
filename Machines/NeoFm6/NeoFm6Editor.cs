@@ -6,6 +6,8 @@
 // OperatorDiagram.
 
 using System;
+using System.Globalization;
+using System.Linq;
 #if !AVALONIA   // the studio's flavour takes these names from its kit (NeoBuzz.Editor.Avalonia/WpfNames.cs)
 using System.Windows;
 using System.Windows.Controls;
@@ -29,82 +31,79 @@ namespace NeoBuzz.Fm6
 
         internal override UIElement BuildBody(EditorContext ctx)
         {
+            // Params.def's `label` lines (UX13): the full name a control wears in its panel ("Rate 1" in Pitch envelope), the name staying for automation.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoFm6Machine;
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
 
             // Algorithm.
             var algorithm = S("Algorithm", Layout.Column(
-                new AlgorithmView(ctx, machine, 214, 132),
+                new AlgorithmView(ctx, machine, 214, 132) { Stretch = true },
                 Layout.Row(new ParamKnob(ctx, P.Algorithm, diameter: D), new ParamKnob(ctx, P.Feedback, diameter: D),
-                           Layout.Gap(4), new ParamChoice(ctx, P.OscSync, "Key sync", 34))));
+                           Layout.Gap(4), new ParamChoice(ctx, P.OscSync, cellWidth: 34))));
 
             // Pitch envelope.
+            var pegLevels = Compact(ctx, 4, P.PegL1, P.PegL2, P.PegL3, P.PegL4);
+            foreach (ParamKnob k in pegLevels.Children) Real(ctx, k, k.ParamIndex, Semitones);   // D9: a pitch level reads in semitones, its 0 to 99 step in the tooltip
             var peg = S("Pitch envelope", Layout.Column(
                 EnvelopeView(ctx, P.PegR1, P.PegL1, 4 * 54, 52, true),
-                CompactW(ctx, 4, 54, P.PegR1, "R1", P.PegR2, "R2", P.PegR3, "R3", P.PegR4, "R4"),
-                CompactW(ctx, 4, 54, P.PegL1, "L1", P.PegL2, "L2", P.PegL3, "L3", P.PegL4, "L4")));
+                Compact(ctx, 4, P.PegR1, P.PegR2, P.PegR3, P.PegR4),
+                pegLevels));
 
             // LFO and controllers.
+            // SYN1c: the speed is the tempo-time control (Free: the 0 to 99 speed, Sync: 8 bars to 1/64 with a Feel), beside the other four.
+            var speed = ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.LfoTime, Feel = P.LfoFeel, Rate = P.LfoSpeed, Hz = true, RateLabel = ctx.LabelOf(P.LfoSpeed), KnobDiameter = D });
+            Real(ctx, speed.Knob, P.LfoSpeed, LfoHz, () => speed.Controller.IsFree);   // D9: "5.8 Hz", the step in the tooltip
+            var lfoKnobs = Compact(ctx, 2, P.LfoDelay, P.PitchSens, P.LfoPmd, P.LfoAmd);
+            Real(ctx, (ParamKnob)lfoKnobs.Children[0], P.LfoDelay, LfoDelay);
             var lfo = S("LFO", Layout.Column(
-                Layout.Row(new ParamDropdown(ctx, P.LfoWave, width: 96), Layout.Gap(6), new ParamChoice(ctx, P.LfoSync, "Key sync", 34)),
-                // SYN1c: the speed is the tempo-time control (Free: the 0 to 99 speed, Sync: 8 bars to 1/64 with a Feel), beside the other four.
-                Layout.Row(
-                    ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.LfoTime, Feel = P.LfoFeel, Rate = P.LfoSpeed, Hz = true, RateLabel = "Speed", KnobDiameter = D }),
-                    Layout.Gap(4),
-                    CompactW(ctx, 2, 64, P.LfoDelay, "Delay", P.PitchSens, "P sens", P.LfoPmd, "Pitch", P.LfoAmd, "Amp")),
-                Compact(ctx, 4, P.WheelPitch, "Whl P", P.WheelAmp, "Whl A", P.AtPitch, "AT P", P.AtAmp, "AT A")));
+                Layout.Row(new ParamDropdown(ctx, P.LfoWave, width: 96), Layout.Gap(6), new ParamChoice(ctx, P.LfoSync, cellWidth: 34)),
+                Layout.Row(speed, Layout.Gap(4), lfoKnobs),
+                Compact(ctx, 4, P.WheelPitch, P.WheelAmp, P.AtPitch, P.AtAmp)));
 
             var voice = S("Voice", Layout.Column(
                 new ParamChoice(ctx, P.VoiceMode, cellWidth: 52),
                 new ParamChoice(ctx, P.GlideMode, cellWidth: 52),
-                Compact(ctx, 4, P.Polyphony, "Poly", P.Unison, "Unison", P.UniDetune, "Detune", P.UniSpread, "Spread",
-                                P.Glide, "Glide", P.BendRange, "Bend", P.Transpose, "Transp")));
+                Compact(ctx, 4, P.Polyphony, P.Unison, P.UniDetune, P.UniSpread, P.Glide, P.BendRange, P.Transpose)));
 
             var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 118);
-            var output = S("Output", Layout.Row(Layout.Column(
-                new ParamChoice(ctx, P.EngineMode, cellWidth: 56),
-                Layout.Row(new ParamKnob(ctx, P.Tone, diameter: D), new ParamKnob(ctx, P.Volume, diameter: D))), Layout.Gap(6), meter));
+            var output = OutputSection.Create(ctx, extra: new UIElement[]
+            {
+                Layout.Column(
+                    new ParamChoice(ctx, P.EngineMode, cellWidth: 56),
+                    Layout.Row(new ParamKnob(ctx, P.Tone, diameter: D), new ParamKnob(ctx, P.Volume, diameter: D))),
+            }, meters: new UIElement[] { meter });
 
             var bank = S("six-operator FM voices", BankPanel(ctx, machine));
 
             var ops = new UIElement[6];
             for (int op = 0; op < 6; op++) ops[op] = Operator(ctx, machine, op);
 
-#if AVALONIA
-            // ux-overhaul.md P5a: in the studio the six operators are an overview (one tile each: role, frequency, level now) with one
-            // operator open below it. The same controls and parameters as the classic layout; only where they sit differs.
+            // ux-overhaul.md P5a: the six operators are an overview (one tile each: role, frequency, level now) with one operator open
+            // below it. UX27 (B-013): the tiles and the open operator take the width of the row above them (Layout.Rows).
             var overview = new OperatorOverview(ctx, machine);
-            var host = new Grid { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-            for (int op = 0; op < 6; op++)
-            {
-                ops[op].IsVisible = op == overview.Selected;
-                host.Children.Add(ops[op]);
-            }
+            for (int op = 0; op < 6; op++) ops[op].IsVisible = op == overview.Selected;
             overview.SelectedChanged += op =>
             {
                 for (int i = 0; i < ops.Length; i++) ops[i].IsVisible = i == op;
             };
-            var tiles = new InteractiveGraph(OperatorOverview.TileWidth * 6, OperatorOverview.TileHeight,
+            var tiles = new InteractiveGraph(OperatorOverview.MinTileWidth * 6, OperatorOverview.TileHeight,
                 (g, r) => overview.Draw(g, r, AccentColor), overview, animate: true)
             {
+                Stretch = true,
                 ToolTip = "The six operators: click one (or use the arrow keys, or 1 to 6) to open it below. A tile shows its role in the algorithm, its frequency and its level now.",
             };
             Avalonia.Automation.AutomationProperties.SetName(tiles, "Operator overview");
             overview.SelectedChanged += _ => tiles.InvalidateVisual();
             ctx.Changed += tiles.InvalidateVisual;
-            return Layout.Column(
-                Layout.Row(algorithm, peg, lfo, voice, output, bank),
+            // The six operators share one place; the hidden ones take no room, so the open one is as wide as the row.
+            return Layout.Rows(
+                // The bank panel stands under Output (which is short): the row stays within a 1440 pt screen with the full labels.
+                Layout.Row(algorithm, peg, lfo, voice, Layout.Column(output, bank)),
                 S("Operators", tiles),
-                host);
-#else
-            return Layout.Column(
-                Layout.Row(algorithm, peg, lfo, voice, output, bank),
-                Layout.Row(ops[0], ops[1], ops[2]),
-                Layout.Row(ops[3], ops[4], ops[5]));
-#endif
+                Layout.Column(ops));
         }
 
-#if AVALONIA
         /// <summary>
         /// The operator overview (P5a): six tiles. Each names its operator and its role in the algorithm now (carrier or modulator),
         /// gives its frequency and shows its level now, dimmed while the operator is off. One tile is open (outlined); a click, the
@@ -113,10 +112,12 @@ namespace NeoBuzz.Fm6
         /// </summary>
         sealed class OperatorOverview : IGraphInputPlus
         {
-            public const double TileWidth = 196, TileHeight = 64;
+            /// <summary>The least a tile is wide (its text fits); the tiles share the width they are given.</summary>
+            public const double MinTileWidth = 150, TileHeight = 64;
             readonly EditorContext ctx;
             readonly NeoFm6Machine machine;
             int hover = -1;
+            double tileWidth = 196;   // a sixth of the width drawn last (the pointer asks after a draw)
 
             public OperatorOverview(EditorContext ctx, NeoFm6Machine machine)
             {
@@ -137,10 +138,11 @@ namespace NeoBuzz.Fm6
                 SelectedChanged?.Invoke(op);
             }
 
-            public NeoRect Tile(int op) => new NeoRect(op * TileWidth + 2, 1, TileWidth - 4, TileHeight - 2);
+            public NeoRect Tile(int op) => new NeoRect(op * tileWidth + 2, 1, tileWidth - 4, TileHeight - 2);
 
             public void Draw(INeoCanvas c, NeoRect r, NeoColor accent)
             {
+                tileWidth = Math.Max(MinTileWidth, r.Width / 6);
                 var alg = Algorithms.Get(ctx.Raw(P.Algorithm) + 1);
                 for (int op = 0; op < 6; op++)
                 {
@@ -164,7 +166,7 @@ namespace NeoBuzz.Fm6
 
             public bool Down(double x, double y, int clicks, bool fine)
             {
-                int op = (int)(x / TileWidth);
+                int op = (int)(x / tileWidth);
                 if (x < 0 || y < 0 || op > 5) return false;
                 Select(op);
                 return true;
@@ -172,7 +174,7 @@ namespace NeoBuzz.Fm6
 
             public bool Move(double x, double y, bool fine)
             {
-                int op = x < 0 || y < 0 || y >= TileHeight ? -1 : Math.Min(5, (int)(x / TileWidth));
+                int op = x < 0 || y < 0 || y >= TileHeight ? -1 : Math.Min(5, (int)(x / tileWidth));
                 if (op == hover) return false;
                 hover = op;
                 return true;
@@ -207,18 +209,117 @@ namespace NeoBuzz.Fm6
                 return false;
             }
         }
-#endif
 
-        /// <summary>Small knobs with short labels, <paramref name="columns"/> to a row: (parameter, label) pairs.</summary>
-        static UniformGrid Compact(EditorContext ctx, int columns, params object[] pairs) => CompactW(ctx, columns, SmallWidth, pairs);
+        /// <summary>The widest a small knob's label goes on a line (a knob cell is 64 wide); a longer one takes a second line.</summary>
+        const double LabelMax = 56;
 
-        /// <summary>As <see cref="Compact"/>, with cells <paramref name="width"/> wide (for longer value texts).</summary>
-        static UniformGrid CompactW(EditorContext ctx, int columns, double width, params object[] pairs)
+        /// <summary>A small knob: its label wraps at <see cref="LabelMax"/> and it stands at the top of its cell, whatever its neighbours' labels take.</summary>
+        static ParamKnob SmallKnob(EditorContext ctx, int index, string label, double diameter = Small)
+            => new ParamKnob(ctx, index, label, diameter) { MaxLabelWidth = LabelMax, VerticalAlignment = VerticalAlignment.Top };
+
+        /// <summary>Small knobs, <paramref name="columns"/> to a row, each with the label Params.def gives it.</summary>
+        static UniformGrid Compact(EditorContext ctx, int columns, params int[] parameters)
         {
             var g = new UniformGrid { Columns = columns, HorizontalAlignment = HorizontalAlignment.Left };
-            for (int i = 0; i + 1 < pairs.Length; i += 2)
-                g.Children.Add(new ParamKnob(ctx, (int)pairs[i], (string)pairs[i + 1], Small) { Width = width });
+            foreach (int index in parameters) g.Children.Add(SmallKnob(ctx, index, null));
             return g;
+        }
+
+        /// <summary>Small knobs in one row that spans its column (equal cells), under a picture that does the same: (parameter, label) pairs, or a knob already made.</summary>
+        static UniformGrid Spread(EditorContext ctx, params object[] items)
+        {
+            var g = new UniformGrid { HorizontalAlignment = HorizontalAlignment.Stretch };
+            for (int i = 0; i < items.Length;)
+            {
+                if (items[i] is UIElement made) { g.Children.Add(made); i++; }
+                else { g.Children.Add(SmallKnob(ctx, (int)items[i], (string)items[i + 1])); i += 2; }
+            }
+            g.Columns = g.Children.Count;
+            return g;
+        }
+
+        // ---- D9: a value that has a real unit reads in it ("5.8 Hz"); the 0 to 99 step goes in the tooltip.
+
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        static string LfoHz(int raw)
+        {
+            double hz = SixOp.LfoHz(raw);
+            return hz.ToString(hz < 1 ? "F2" : "F1", Inv) + " Hz";
+        }
+
+        static string LfoDelay(int raw)
+        {
+            if (raw == 0) return "none";
+            var (wait, fade) = SixOp.LfoDelay(raw);
+            return (wait + fade).ToString("F2", Inv) + " s";
+        }
+
+        static string Semitones(int raw)
+        {
+            double st = SixOp.PitchLevelOctaves(raw) * 12;
+            return (Math.Abs(st) < 0.05 ? "0" : (st > 0 ? "+" : "\u2212") + Math.Abs(st).ToString("F1", Inv)) + " st";
+        }
+
+        /// <summary>
+        /// Makes <paramref name="knob"/> read <paramref name="text"/> of its parameter's value in place of the table's "35 · 5.8 Hz", and its tooltip
+        /// say the step (the 0 to 99 the machine stores, and the sound's patches quote). The table's own text stays for the Device panel and the agent.
+        /// <paramref name="active"/>: false while the knob shows something else (the speed knob in Sync shows a division).
+        /// </summary>
+        static void Real(EditorContext ctx, Knob knob, int index, Func<int, string> text, Func<bool> active = null)
+        {
+            var def = ctx.Table[index];
+            void Show()
+            {
+                if (active != null && !active()) return;
+                int raw = ctx.Raw(index);
+                string shown = ValueFormat.Normalize(text(raw));
+                if (knob.ValueText == shown) return;
+                knob.ValueText = shown;
+                knob.ToolTip = $"{def.Description}\nStep {raw} of {def.Min}\u2013{def.Max}.";
+                knob.Refresh();
+            }
+            Show();
+            ctx.Changed += Show;   // after the knob's own binding has shown the table's text
+            // A knob that restores its own text on its own clock (the speed knob when the song's tempo moves) gets ours back.
+            if (active != null) Poll.Every(knob, 0.25, Show);
+        }
+
+        /// <summary>Children side by side; the width a row has beyond what they need is shared between them equally.</summary>
+        sealed class ShareRow : Avalonia.Controls.Panel
+        {
+            protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize)
+            {
+                double w = 0, h = 0;
+                foreach (var c in Children)
+                {
+                    if (!c.IsVisible) continue;
+                    c.Measure(Avalonia.Size.Infinity);
+                    w += c.DesiredSize.Width;
+                    h = Math.Max(h, c.DesiredSize.Height);
+                }
+                return new Avalonia.Size(w, h);
+            }
+
+            protected override Avalonia.Size ArrangeOverride(Avalonia.Size finalSize)
+            {
+                var kids = Children.Where(c => c.IsVisible).ToList();
+                double slack = Math.Max(0, finalSize.Width - kids.Sum(c => c.DesiredSize.Width)), x = 0;
+                foreach (var c in kids)
+                {
+                    double w = c.DesiredSize.Width + slack / kids.Count;
+                    c.Arrange(new Avalonia.Rect(x, 0, w, Math.Max(finalSize.Height, c.DesiredSize.Height)));
+                    x += w;
+                }
+                return finalSize;
+            }
+        }
+
+        /// <summary>Stands a control at the top of the row it is in (a row of mixed heights would centre the short ones).</summary>
+        static C Top<C>(C control) where C : UIElement
+        {
+            control.VerticalAlignment = VerticalAlignment.Top;
+            return control;
         }
 
         static int Op(int op, int op1Param) => FmEngine.OpParam(op, op1Param - P.O1On);
@@ -233,8 +334,8 @@ namespace NeoBuzz.Fm6
                 FontWeight = FontWeights.SemiBold,
                 Width = 76,
                 TextAlignment = TextAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 0, 2),
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 22, 0, 0),   // on the buttons' line
                 ToolTip = "Frequency: a ratio to the note, or fixed in Hz",
             };
             void ShowFreq() => freq.Text = FmText.Frequency(ctx.Raw(Op(op, P.O1Mode)) == 1, ctx.Raw(Op(op, P.O1Coarse)), ctx.Raw(Op(op, P.O1Fine)), ctx.Raw(Op(op, P.O1Detune)));
@@ -247,41 +348,50 @@ namespace NeoBuzz.Fm6
                 double db = DspMath.GainToDb(Math.Max(1e-9f, g / 2f));
                 double h = Math.Clamp((db + 60) / 60, 0, 1) * (r.Height - 4);
                 if (h > 0.5) c.Rect(new NeoRect(r.X + 2, r.Bottom - 2 - h, r.Width - 4, h), AccentColor, NeoStroke.None);
-            }, animate: true) { ToolTip = "Operator level now" };
+            }, animate: true) { ToolTip = "Operator level now", VerticalAlignment = VerticalAlignment.Top };
 
-            var top = Layout.Row(
-                new ParamChoice(ctx, Op(op, P.O1On), "On", 30),
+            // One row: what the operator is (on, mode, wave, frequency) and how it is tuned; every control at the top of the row.
+            var coarse = Top(new ParamKnob(ctx, Op(op, P.O1Coarse), "Coarse", 28));
+            var fine = Top(new ParamKnob(ctx, Op(op, P.O1Fine), "Fine", 28));
+            bool Fixed() => ctx.Raw(Op(op, P.O1Mode)) == 1;
+            // D9: the frequency's parts read as they sound (a ratio, Hz in Fixed mode), the 0 to 99 step in the tooltip.
+            Real(ctx, coarse, Op(op, P.O1Coarse), raw => Fixed() ? FmText.Frequency(true, raw, 0, 7) : raw == 0 ? "×0.5" : "×" + raw);
+            Real(ctx, fine, Op(op, P.O1Fine), raw => Fixed() ? "×" + SixOp.FixedHz(0, raw).ToString("F2", Inv) : raw == 0 ? "0%" : "+" + raw + "%");
+            var controls = Layout.Row(
+                Top(new ParamChoice(ctx, Op(op, P.O1On), "On", 30)),
                 Layout.Gap(6),
-                new ParamChoice(ctx, Op(op, P.O1Mode), "Mode", 44),
+                Top(new ParamChoice(ctx, Op(op, P.O1Mode), "Mode", 44)),
                 Layout.Gap(6),
-                new ParamDropdown(ctx, Op(op, P.O1Wave), "Wave", 84),
+                Top(new ParamDropdown(ctx, Op(op, P.O1Wave), "Wave", 84)),
                 freq,
+                Layout.Gap(10),
+                Top(new ParamKnob(ctx, Op(op, P.O1Level), "Level", 40) { MaxLabelWidth = LabelMax }),
+                coarse,
+                fine,
+                Top(new ParamKnob(ctx, Op(op, P.O1Detune), "Detune", 28) { MaxLabelWidth = LabelMax }),
+                Top(new ParamKnob(ctx, Op(op, P.O1VelSens), "Velocity sensitivity", 28) { MaxLabelWidth = LabelMax }),
+                Top(new ParamKnob(ctx, Op(op, P.O1AmpSens), "Amp sensitivity", 28) { MaxLabelWidth = LabelMax }),
                 Layout.Gap(4),
                 activity);
 
-            var tuning = Layout.Row(
-                new ParamKnob(ctx, Op(op, P.O1Level), "Level", 40),
-                new ParamKnob(ctx, Op(op, P.O1Coarse), "Coarse", 28) { Width = 54 },
-                new ParamKnob(ctx, Op(op, P.O1Fine), "Fine", 28) { Width = 54 },
-                new ParamKnob(ctx, Op(op, P.O1Detune), "Detune", 28) { Width = 54 },
-                new ParamKnob(ctx, Op(op, P.O1VelSens), "Vel", 28) { Width = 46 },
-                new ParamKnob(ctx, Op(op, P.O1AmpSens), "AM", 28) { Width = 46 });
-
+            // The two pictures side by side, each over its knobs in one row; they share the width the panel has.
             var envelope = Layout.Column(
-                EnvelopeView(ctx, Op(op, P.O1R1), Op(op, P.O1L1), 4 * SmallWidth, 46, false),
-                Compact(ctx, 4, Op(op, P.O1R1), "R1", Op(op, P.O1R2), "R2", Op(op, P.O1R3), "R3", Op(op, P.O1R4), "R4"),
-                Compact(ctx, 4, Op(op, P.O1L1), "L1", Op(op, P.O1L2), "L2", Op(op, P.O1L3), "L3", Op(op, P.O1L4), "L4"));
+                EnvelopeView(ctx, Op(op, P.O1R1), Op(op, P.O1L1), 4 * SmallWidth, 64, false),
+                Spread(ctx, Op(op, P.O1R1), "Rate 1", Op(op, P.O1R2), "Rate 2", Op(op, P.O1R3), "Rate 3", Op(op, P.O1R4), "Rate 4",
+                            Op(op, P.O1L1), "Level 1", Op(op, P.O1L2), "Level 2", Op(op, P.O1L3), "Level 3", Op(op, P.O1L4), "Level 4"));
 
+            var breakPoint = SmallKnob(ctx, Op(op, P.O1Break), "Break point");
+            Real(ctx, breakPoint, Op(op, P.O1Break), raw => FmText.Note(raw + 21));
             var scaling = Layout.Column(
-                ScalingView(ctx, op, 3 * SmallWidth, 46),
-                Compact(ctx, 3, Op(op, P.O1Break), "Break", Op(op, P.O1LDepth), "L dep", Op(op, P.O1RDepth), "R dep",
-                                Op(op, P.O1RateSc), "Rate sc", Op(op, P.O1LCurve), "L crv", Op(op, P.O1RCurve), "R crv"));
+                ScalingView(ctx, op, 3 * SmallWidth, 64),
+                Spread(ctx, breakPoint, Op(op, P.O1LDepth), "Left depth", Op(op, P.O1RDepth), "Right depth",
+                            Op(op, P.O1RateSc), "Rate scaling", Op(op, P.O1LCurve), "Left curve", Op(op, P.O1RCurve), "Right curve"));
+            scaling.Margin = new Thickness(12, 0, 0, 0);
 
             return new Section($"Operator {op + 1}", AccentColor, Layout.Column(
-                top,
-                Layout.Gap(1, 4),
-                tuning,
-                Layout.Row(envelope, Layout.Gap(10), scaling)));
+                controls,
+                Layout.Gap(1, 6),
+                new ShareRow { Children = { envelope, scaling } }));
         }
 
         /// <summary>A six-operator rate and level envelopes: four rates and four levels; pitch envelopes centre on level 50.</summary>
@@ -318,7 +428,8 @@ namespace NeoBuzz.Fm6
                 // Key-off marker.
                 double off = X(widths[0] + widths[1] + widths[2] + widths[3]);
                 c.Line(off, top, off, top + h, new NeoStroke(ctx.Accent.WithAlpha(0x50), 1, false));
-            });
+            })
+            { Stretch = true };   // the size given is the least: the picture fills its column
             ctx.Changed += view.InvalidateVisual;
             return view;
         }
@@ -341,7 +452,7 @@ namespace NeoBuzz.Fm6
                     curve.LineTo(left + (note - 21) / 99.0 * w, mid - Math.Clamp(s / 127.0, -1, 1) * h);
                 }
                 c.Path(curve, NeoFill.None, new NeoStroke(ctx.Accent, 1.5));
-            }) { ToolTip = "Keyboard level scaling: level offset from the lowest to the highest key" };
+            }) { Stretch = true, ToolTip = "Keyboard level scaling: level offset from the lowest to the highest key" };
             ctx.Changed += view.InvalidateVisual;
             return view;
         }
@@ -492,8 +603,15 @@ namespace NeoBuzz.Fm6
                 return new OperatorDiagram(alg.Number, Algorithms.Layout(alg), alg.Carriers, alg.Modulators, alg.FeedbackFrom, alg.FeedbackTo);
             }
 
+            /// <summary>
+            /// UX27 (B-015): the diagram writes "Algorithm 5" over itself, and the Algorithm knob under it says it again. The kit's diagram sits on
+            /// the bottom of the rectangle it is given, so drawing it on one that starts higher than the picture moves nothing; the picture's clip
+            /// cuts the title off.
+            /// </summary>
+            const double TitleRoom = 20;
+
             static void Draw(INeoCanvas c, NeoRect r, EditorContext ctx, NeoFm6Machine machine) =>
-                Diagram(ctx.Raw(P.Algorithm) + 1).Draw(c, r, ctx.Accent, ctx.Raw(P.Feedback),
+                Diagram(ctx.Raw(P.Algorithm) + 1).Draw(c, new NeoRect(r.X, r.Y - TitleRoom, r.Width, r.Height + TitleRoom), ctx.Accent, ctx.Raw(P.Feedback),
                     op => ctx.Raw(Op(op, P.O1On)) != 0,
                     op => machine?.Engine.OpLevel(op) ?? 0);
         }

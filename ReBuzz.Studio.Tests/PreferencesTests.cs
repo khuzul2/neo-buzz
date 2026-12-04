@@ -144,7 +144,7 @@ namespace ReBuzz.Studio.Tests
                 prefs = Open("Audio");
                 page = prefs.Page<AudioPage>();
                 Assert.That(page.OutputBox.SelectedIndex, Is.EqualTo(1));
-                Assert.That(page.InputBox.SelectedItem, Is.EqualTo(mic));
+                Assert.That(page.InputBox.SelectedItem, Is.EqualTo("Studio Mic"), "the device only: no driver prefix, no host API");
                 Assert.That(page.RateBox.SelectedItem, Is.EqualTo("48000 Hz"));
                 Assert.That((string)page.BufferBox.SelectedItem, Does.StartWith("128 frames"));
                 Assert.That(page.ThreadsBox.SelectedItem, Is.EqualTo("2"));
@@ -154,7 +154,7 @@ namespace ReBuzz.Studio.Tests
                 // A saved device that isn't there now is still shown, as not connected.
                 registry.Write("AudioDriver", "PortAudio: Unplugged (Core Audio)", "Settings");
                 page.Show();
-                Assert.That(page.OutputBox.SelectedItem, Is.EqualTo("PortAudio: Unplugged (Core Audio) (not connected)"));
+                Assert.That(page.OutputBox.SelectedItem, Is.EqualTo("Unplugged (not connected)"));
                 Studio.Screenshot(prefs, "prefs-audio-chosen");
             }
             finally
@@ -186,7 +186,7 @@ namespace ReBuzz.Studio.Tests
                 Settle(prefs);
                 Assert.That(core.AudioEngine.SelectedOutDevice, Is.Not.Null, "the device opened");
                 page.Show();
-                Assert.That(page.StatusText, Does.StartWith("Playing through PortAudio: "));
+                Assert.That(page.StatusText, Does.StartWith("Playing through ").And.Not.Contain("PortAudio"));
                 Studio.Screenshot(prefs, "prefs-audio-open");
                 Close(prefs);
 
@@ -198,7 +198,7 @@ namespace ReBuzz.Studio.Tests
                     System.Threading.Thread.Sleep(50);
                 }
                 window.RefreshNow();
-                Assert.That(window.StatusText, Does.StartWith("PortAudio: "));
+                Assert.That(window.StatusText, Does.Not.Contain("PortAudio"), "the status line shows the device, not the driver");
                 Assert.That(window.CpuLoad, Is.Not.Null);
                 Assert.That(window.StatusText, Does.Contain("CPU "));
             }

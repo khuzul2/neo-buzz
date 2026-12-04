@@ -93,8 +93,8 @@
    "kind": "percent",
    "unit": "%",
    "description": "Stereo spread of unison voices",
-   "how": "Sets how widely the unison voices are spread across the stereo field, from 0 to 100 %.",
-   "sound": "More spread makes the note wider and more enveloping, and zero keeps it centred."
+   "how": "Sets how widely the unison voices are spread across the stereo field, from 0 to 100%.",
+   "sound": "More spread makes the note wider and more enveloping, and zero keeps it centered."
   },
   {
    "index": 5,
@@ -157,8 +157,8 @@
    "kind": "percent",
    "unit": "%",
    "description": "Analog drift of pitch and cutoff per voice",
-   "how": "Adds a slow random wander to the pitch and filter of each voice, from 0 to 100 %.",
-   "sound": "A little makes the sound feel alive and analogue, and a lot makes it unstable and out of tune."
+   "how": "Adds a slow random wander to the pitch and filter of each voice, from 0 to 100%.",
+   "sound": "A little makes the sound feel alive and analog, and a lot makes it unstable and out of tune."
   },
   {
    "index": 9,
@@ -174,7 +174,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Output level",
-   "how": "Sets the output level of the synth, from -40 to +6 dB, or off.",
+   "how": "Sets the output level of the synth, from −40 to +6 dB, or off.",
    "sound": "Use it to place the instrument in the mix without changing its tone."
   },
   {
@@ -188,8 +188,8 @@
    "kind": "percent",
    "unit": "%",
    "description": "How much velocity changes loudness",
-   "how": "Sets how strongly note velocity changes the loudness, from 0 to 100 %.",
-   "sound": "High values make playing dynamics audible, and 0 % makes all notes equally loud."
+   "how": "Sets how strongly note velocity changes the loudness, from 0 to 100%.",
+   "sound": "High values make playing dynamics audible, and 0% makes all notes equally loud."
   },
   {
    "index": 11,
@@ -219,8 +219,8 @@
    "b": 98.0,
    "unit": "%",
    "description": "Pulse width",
-   "how": "Sets the pulse width of oscillator 1, from 2 to 98 %.",
-   "sound": "Near 50 % the pulse sounds full and hollow, and toward the extremes it becomes thin and nasal."
+   "how": "Sets the pulse width of oscillator 1, from 2 to 98%.",
+   "sound": "Near 50% the pulse sounds full and hollow, and toward the extremes it becomes thin and nasal."
   },
   {
    "index": 13,
@@ -281,7 +281,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Level into the filter",
-   "how": "Sets how much of oscillator 1 goes into the filter, from 0 to 100 %.",
+   "how": "Sets how much of oscillator 1 goes into the filter, from 0 to 100%.",
    "sound": "Use it to balance the three oscillators against each other."
   },
   {
@@ -312,8 +312,8 @@
    "b": 98.0,
    "unit": "%",
    "description": "Pulse width",
-   "how": "Sets the pulse width of oscillator 2, from 2 to 98 %.",
-   "sound": "Near 50 % the pulse sounds full and hollow, and toward the extremes it becomes thin and nasal."
+   "how": "Sets the pulse width of oscillator 2, from 2 to 98%.",
+   "sound": "Near 50% the pulse sounds full and hollow, and toward the extremes it becomes thin and nasal."
   },
   {
    "index": 19,
@@ -374,7 +374,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Level into the filter",
-   "how": "Sets how much of oscillator 2 goes into the filter, from 0 to 100 %.",
+   "how": "Sets how much of oscillator 2 goes into the filter, from 0 to 100%.",
    "sound": "Use it to balance the three oscillators against each other."
   },
   {
@@ -484,7 +484,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Level into the filter",
-   "how": "Sets how much of oscillator 3 goes into the filter, from 0 to 100 %.",
+   "how": "Sets how much of oscillator 3 goes into the filter, from 0 to 100%.",
    "sound": "Use it to balance the three oscillators against each other."
   },
   {
@@ -498,7 +498,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Ring modulation of oscillators 1 and 2",
-   "how": "Sets the level of the ring modulation of oscillators 1 and 2, from 0 to 100 %.",
+   "how": "Sets the level of the ring modulation of oscillators 1 and 2, from 0 to 100%.",
    "sound": "Ring modulation adds inharmonic, bell-like and metallic sidebands."
   },
   {
@@ -512,7 +512,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Noise level",
-   "how": "Sets the level of the noise source, from 0 to 100 %.",
+   "how": "Sets the level of the noise source, from 0 to 100%.",
    "sound": "A little adds air and breath, and a lot makes the sound hissy and percussive."
   },
   {
@@ -526,7 +526,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "White → pink",
-   "how": "Sets the colour of the noise from white to pink, from 0 to 100 %.",
+   "how": "Sets the color of the noise from white to pink, from 0 to 100%.",
    "sound": "White noise is bright and hissy, and pink is softer and more like wind or rumble."
   },
   {
@@ -578,7 +578,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Resonance (the ladders self-oscillate at the top)",
-   "how": "Sets the resonance of filter 1, from 0 to 100 %; the ladder rings by itself at the top.",
+   "how": "Sets the resonance of filter 1, from 0 to 100%; the ladder rings by itself at the top.",
    "sound": "More resonance puts a whistling peak at the cutoff, and the top turns it into a sine tone."
   },
   {
@@ -621,9 +621,9 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "Cutoff follows the keyboard (100 %: one octave per octave)",
-   "how": "Sets how much the cutoff of filter 1 follows the note pitch, from 0 to 100 %.",
-   "sound": "At 100 % the brightness stays even over the keyboard, and lower values make high notes duller."
+   "description": "Cutoff follows the keyboard (100%: one octave per octave)",
+   "how": "Sets how much the cutoff of filter 1 follows the note pitch, from 0 to 100%.",
+   "sound": "At 100% the brightness stays even over the keyboard, and lower values make high notes duller."
   },
   {
    "index": 39,
@@ -657,7 +657,7 @@
    ],
    "description": "Filter 2 (SVF)",
    "how": "Chooses the type of filter 2: off, low-pass, band-pass, high-pass or notch.",
-   "sound": "A second filter shapes the tone further, for example a high-pass to thin the sound or a notch for a hollow colour."
+   "sound": "A second filter shapes the tone further, for example a high-pass to thin the sound or a notch for a hollow color."
   },
   {
    "index": 41,
@@ -686,7 +686,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Resonance",
-   "how": "Sets the resonance of filter 2, from 0 to 100 %.",
+   "how": "Sets the resonance of filter 2, from 0 to 100%.",
    "sound": "More resonance adds a ringing peak at the cutoff."
   },
   {
@@ -763,7 +763,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Sustain level",
-   "how": "Sets the level the amp envelope holds while the key stays down, from 0 to 100 %.",
+   "how": "Sets the level the amp envelope holds while the key stays down, from 0 to 100%.",
    "sound": "A low sustain makes the note die away even when held, and a high one keeps it at full volume."
   },
   {
@@ -825,7 +825,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Sustain level",
-   "how": "Sets the level the filter envelope holds while the key stays down, from 0 to 100 %.",
+   "how": "Sets the level the filter envelope holds while the key stays down, from 0 to 100%.",
    "sound": "A high sustain keeps the effect on while the key is held, and a low one lets it fade back."
   },
   {
@@ -887,7 +887,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Sustain level",
-   "how": "Sets the level the mod envelope holds while the key stays down, from 0 to 100 %.",
+   "how": "Sets the level the mod envelope holds while the key stays down, from 0 to 100%.",
    "sound": "A high sustain keeps the effect on while the key is held, and a low one lets it fade back."
   },
   {
@@ -1185,7 +1185,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 1 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 1 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1265,7 +1265,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 2 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 2 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1345,7 +1345,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 3 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 3 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1425,7 +1425,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 4 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 4 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1505,7 +1505,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 5 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 5 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1585,7 +1585,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 6 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 6 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1665,7 +1665,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 7 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 7 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1745,7 +1745,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 8 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 8 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1773,7 +1773,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Extra filter envelope depth on accented notes",
-   "how": "Adds to the filter envelope's depth on accented notes, from 0 to 100 % (100 % is six octaves at the peak).",
+   "how": "Adds to the filter envelope's depth on accented notes, from 0 to 100% (100% is six octaves at the peak).",
    "sound": "Accented notes open the filter further and bite harder than the rest of the line."
   },
   {
@@ -1884,7 +1884,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "The most a run of accents can swell the filter, as a share of 3 octaves",
-   "how": "Caps Accent sweep at this share of 3 octaves (100 % = 3), so a long run of accents charges toward a bound and never runs away.",
+   "how": "Caps Accent sweep at this share of 3 octaves (100% = 3), so a long run of accents charges toward a bound and never runs away.",
    "sound": "Low values keep every accent alike; high values let a run of accents climb, and at the top it can squeal and click."
   },
   {

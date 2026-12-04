@@ -1,7 +1,8 @@
 #nullable disable
 // Neo Harmony's editor (docs/specs/neo-harmony.md section 7): the mode, key and scale along the top, a four-octave keyboard that shows the sung note and each voice's
 // note live (the scale shaded, or the chord held on the note input outlined), the four voices as columns of controls, and the glide, expression, dry level, tracker range,
-// Amount and Mix. One source for WPF and Avalonia (the Neo editor kit); the keyboard draws on the kit's canvas (INeoCanvas), light and dark theme safe.
+// Amount and Mix. The editor lays out in Layout.Rows (UX29): the keyboard takes the editor's width, the voice panels share it, and each voice's color is a dot in its
+// panel that the keyboard repeats on its notes. One source for WPF and Avalonia (the Neo editor kit); the keyboard draws on the kit's canvas (INeoCanvas), light and dark theme safe.
 
 using System;
 using System.Globalization;
@@ -49,26 +50,35 @@ namespace NeoBuzz.Harmony
             var tracker = S("Tracker", Layout.Row(
                 new ParamChoice(ctx, P.Range, "Range", 78), Layout.Gap(8),
                 new ParamKnob(ctx, P.LowNote, "Lowest", D), new ParamKnob(ctx, P.HighNote, "Highest", D)));
-            var output = S("Output", Layout.Row(
+            // Amount and Mix first, then the machine's own (the kit's Output section).
+            var output = OutputSection.Create(ctx, extra: new UIElement[]
+            {
                 new ParamKnob(ctx, P.Glide, diameter: D), new ParamKnob(ctx, P.Expression, diameter: D), new ParamKnob(ctx, P.DryLevel, diameter: D),
-                Layout.Gap(8), new ParamKnob(ctx, P.Amount, diameter: D), new ParamKnob(ctx, P.Mix, diameter: D)));
+            });
 
-            var keys = new GraphView(KeysW, KeysH, (g, r) => DrawKeys(g, r, ctx, engine), animate: true);
-            var keyboard = S("Notes", keys);
+            var keys = new GraphView(KeysW, KeysH, (g, r) => DrawKeys(g, r, ctx, engine), animate: true) { Stretch = true };
+            var keyboard = new Section("Notes", AccentColor, keys) { Stretch = true };
 
-            var voices = new UIElement[4];
+            var voices = new Section[4];
             for (int v = 0; v < 4; v++)
             {
                 int b = P.V1On + v * (P.V2On - P.V1On);
                 string n = (v + 1).ToString(CultureInfo.InvariantCulture);
-                voices[v] = new Section("Voice " + n, VoiceColors[v], Layout.Column(
-                    Layout.Row(new ParamChoice(ctx, b, "On", 0), Layout.Gap(6), new ParamChoice(ctx, b + 7, "Formant", 52)),
+                int vi = v;
+                // One accent for every title; the voice's color is a dot in its panel, and the keyboard's markers are that color.
+                var dot = new GraphView(18, 18, (g, r) => g.Ellipse(new NeoPoint(r.X + r.Width / 2, r.Y + r.Height / 2), 5.5, 5.5, VoiceColors[vi], NeoStroke.None))
+                {
+                    ToolTip = "The color of voice " + n + " on the keyboard.",
+                };
+                voices[v] = new Section("Voice " + n, AccentColor, Layout.Column(
+                    Layout.Row(dot, Layout.Gap(8), new ParamChoice(ctx, b, "On", 0), Layout.Gap(6), new ParamChoice(ctx, b + 7, "Formant", 52)),
                     Layout.Gap(1, 4),
                     Layout.Row(new ParamKnob(ctx, b + 1, "Interval", D), new ParamKnob(ctx, b + 2, "Octave", D), new ParamKnob(ctx, b + 3, "Level", D)),
                     Layout.Row(new ParamKnob(ctx, b + 4, "Pan", D), new ParamKnob(ctx, b + 5, "Detune", D), new ParamKnob(ctx, b + 6, "Delay", D))));
             }
 
-            return Layout.Column(
+            foreach (var voice in voices) voice.Stretch = true;           // the four share the row's width
+            return Layout.Rows(
                 Layout.Row(source, tracker, output),
                 keyboard,
                 Layout.Row(voices[0], voices[1], voices[2], voices[3]));

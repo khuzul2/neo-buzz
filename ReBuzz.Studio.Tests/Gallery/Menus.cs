@@ -69,10 +69,10 @@ namespace ReBuzz.Studio.Tests
                     $"The app menu ({Product.Name}) as the model has it, whole: About {Product.Name}, Preferences… (⌘,), Services (the system fills it), Hide {Product.Name} (⌘H), Hide Others (⌥⌘H), Show All, Quit {Product.Name} (⌘Q). The real Mac's is mac-real-100.",
                     "File: New, Open…, Open Recent ▸, Save, Save As… (no Exit: Quit is in the app menu).",
                     "Edit: Undo, Redo, Cut, Copy, Paste (Preferences is in the app menu).",
-                    "Transport: Play or Stop (Space), Play, Stop, Record, Restart audio.",
-                    "View: the five views, the shown one checked, with their keys.",
-                    "Window: Minimize, Zoom, Agent connection….",
-                    "Help: Keyboard shortcuts… (About is in the app menu).",
+                    "Transport: one Play or Stop item (Space), then Record, Loop, Metronome and Go to Start with their single keys as right-aligned hints, then Restart Audio.",
+                    "View: the five views on ⌘1 to ⌘5, the shown one checked, then Browser, Inspector, the Detail group (its five pages follow, 108), Maximize Detail Panel and the tool windows; one Mixer item, in the Detail group.",
+                    "Window: Minimize, Zoom, the song by its name (\"Night Drive\", \"Night Drive — edited\" once changed), Agent Connection….",
+                    "Help: the guide, Keyboard Shortcuts…, Report a Problem…, Show Log Folder (About is in the app menu).",
                 };
                 for (int i = 0; i < items.Count && i < ids.Length; i++)
                 {
@@ -92,8 +92,21 @@ namespace ReBuzz.Studio.Tests
                     file.IsSubMenuOpen = true;
                     Settle();
                     Hover(ItemOf(file, "Open Recent"));
-                    Shot(window, "107-menu-file-recent", "File ▸ Open Recent: the recent songs (Night Drive.nbl), Clear Menu.", "File ▸ Open Recent.", notes: Bar);
+                    Shot(window, "107-menu-file-recent", "File ▸ Open Recent: each recent song as its name and its folder shortened in the middle, Clear Menu.", "File ▸ Open Recent.", notes: Bar);
                     file.IsSubMenuOpen = false;
+                });
+                Try("108-menu-view-detail", () =>
+                {
+                    var view = items[4];
+                    view.IsSubMenuOpen = true;
+                    Settle();
+                    var detail = ItemOf(view, "Detail");
+                    Hover(detail);
+                    detail.IsSubMenuOpen = true;
+                    Settle();
+                    Shot(window, "108-menu-view-detail", "View ▸ Detail: Show Detail Panel, then the panel's five pages in tab order on consecutive keys (⌥⌘1 to ⌥⌘5): Tracker, Piano Roll, Device, Audio, Mixer.", "View ▸ Detail.", notes: Bar);
+                    detail.IsSubMenuOpen = false;
+                    view.IsSubMenuOpen = false;
                 });
                 ((DockPanel)bar.Parent!).Children.Remove(bar);
             }

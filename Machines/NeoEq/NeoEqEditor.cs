@@ -12,6 +12,7 @@
 // Delta and Match (Output set from the gain-match reading, one undo step) under Output.
 
 using System;
+using System.Linq;
 #if !AVALONIA   // the studio's flavour takes these names from its kit (NeoBuzz.Editor.Avalonia/WpfNames.cs)
 using System.Windows;
 using System.Windows.Controls;
@@ -92,7 +93,10 @@ namespace NeoBuzz.Eq
                 view.InvalidateVisual();
             };
 
+            tabs.VerticalAlignment = VerticalAlignment.Top;   // UX34: the Band panel's controls start at its top
+            rows.VerticalAlignment = VerticalAlignment.Top;
             var band = Layout.Row(tabs, Layout.Gap(14), rows);
+            band.VerticalAlignment = VerticalAlignment.Top;
 
             // Graphic mode: the selected slider's knob (one per slider, the selected one shown) and Flat.
             var knobs = new Grid();
@@ -111,6 +115,7 @@ namespace NeoBuzz.Eq
                 ctx.RaiseChanged();
             };
             var graphicRow = Layout.Row(knobs, Layout.Gap(14), Layout.Column(Layout.Gap(1, 30), flat));
+            graphicRow.VerticalAlignment = VerticalAlignment.Top;
             sliders.SelectedChanged += sel =>
             {
                 for (int k = 0; k < knobOf.Length; k++) knobOf[k].Visibility = k == sel ? Visibility.Visible : Visibility.Collapsed;
@@ -119,8 +124,8 @@ namespace NeoBuzz.Eq
 
             // The mode, and whichever mode's controls apply. Both stay in the layout (the other one transparent and
             // out of reach of the pointer), so the editor keeps its size when the mode changes.
-            var mode = new ParamChoice(ctx, P.Mode, "Mode", 0, vertical: true);
-            var swap = new Grid();
+            var mode = new ParamChoice(ctx, P.Mode, "Mode", 0, vertical: true) { VerticalAlignment = VerticalAlignment.Top };
+            var swap = new Grid { VerticalAlignment = VerticalAlignment.Top };
             swap.Children.Add(band);
             swap.Children.Add(graphicRow);
             int shown = -1;
@@ -338,9 +343,9 @@ namespace NeoBuzz.Eq
                 this.ctx = ctx;
                 this.handles = handles;
                 canvas = new WpfCanvas(this);
-                strip = new ChoiceStrip("Band", Names, 30, false, canvas);
+                strip = new ChoiceStrip("Band", Names.Select(_ => "").ToArray(), 30, false, canvas);   // UX34: the number is in the band's dot
                 Width = strip.Width;
-                Height = strip.Height + 12;
+                Height = strip.Height;
                 Cursor = Cursors.Hand;
                 ToolTip = "The band shown below (also: click its handle in the graph)";
                 ctx.Changed += InvalidateVisual;
@@ -377,9 +382,11 @@ namespace NeoBuzz.Eq
                 {
                     var cell = strip.Cell(i);
                     var colour = BandColors[i];
-                    var centre = new NeoPoint(cell.X + cell.Width / 2, cell.Bottom + 7);
+                    var centre = new NeoPoint(cell.X + cell.Width / 2, cell.Y + cell.Height / 2);
                     bool on = ctx.Value(EqDesign.On(i)) > 0;
-                    c.Ellipse(centre, 3.5, 3.5, on ? (NeoFill)colour : NeoFill.None, new NeoStroke(colour, 1.2));
+                    // UX34: the band's number inside its dot (filled: the band is on); the colour is no longer the only sign.
+                    c.Ellipse(centre, 9, 9, on ? (NeoFill)colour : NeoFill.None, new NeoStroke(colour, 1.5));
+                    c.Text(Names[i], centre.X, centre.Y - 7.5, 10.5, on ? Tokens.TextOn(colour) : Palette.Text, bold: true, align: NeoAlign.Center);
                 }
             }
         }

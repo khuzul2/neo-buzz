@@ -215,7 +215,7 @@ namespace NeoBuzz.Fm6
             new ParamDef(P.Polyphony, "Polyphony", "Polyphony", 1, 16, 8, MapKind.Int, a: 0, b: 0, group: "Voice", description: "Notes that sound at once", how: "Sets how many notes can sound at once, from 1 to 16.", sound: "More voices let chords and long releases overlap, and fewer save processing power."),
             new ParamDef(P.Unison, "Unison", "Unison", 1, 4, 1, MapKind.Int, a: 0, b: 0, group: "Voice", description: "Voices per note", how: "Sets the number of stacked voices per note, from 1 to 4.", sound: "More voices make the note thicker and wider, and one voice is a single clean tone."),
             new ParamDef(P.UniDetune, "UniDetune", "Uni detune", 0, 1000, 150, MapKind.Percent, group: "Voice", description: "Detune between unison voices (up to ±25 cents)", how: "Sets how far apart the unison voices are tuned, up to 25 cents.", sound: "Small amounts give a warm thickness and large ones a wide chorus-like swarm."),
-            new ParamDef(P.UniSpread, "UniSpread", "Uni spread", 0, 1000, 600, MapKind.Percent, group: "Voice", description: "Stereo spread of unison voices", how: "Sets how widely the unison voices are spread across the stereo field, from 0 to 100 %.", sound: "More spread makes the note wider, and zero keeps it centred."),
+            new ParamDef(P.UniSpread, "UniSpread", "Uni spread", 0, 1000, 600, MapKind.Percent, group: "Voice", description: "Stereo spread of unison voices", how: "Sets how widely the unison voices are spread across the stereo field, from 0 to 100%.", sound: "More spread makes the note wider, and zero keeps it centered."),
             new ParamDef(P.GlideMode, "GlideMode", "Glide mode", 0, 2, 0, MapKind.Enum, names: new[] { "Off", "Always", "Legato" }, group: "Voice", description: "When notes glide", how: "Chooses when notes slide into each other: never, always, or only on overlapping notes.", sound: "Gliding adds a singing slur between notes."),
             new ParamDef(P.Glide, "Glide", "Glide", 0, 1000, 200, MapKind.Power, a: 0, b: 2, exponent: 3, unit: "s", digits: 3, group: "Voice", description: "Glide time", how: "Sets how long the slide takes, up to 2 seconds.", sound: "Short glides are subtle and long ones sweep slowly between pitches."),
             new ParamDef(P.BendRange, "BendRange", "Bend range", 0, 12, 2, MapKind.Int, a: 0, b: 0, unit: "st", group: "Voice", description: "Pitch bend range", how: "Sets how far the pitch bend wheel moves the pitch, from 0 to 12 semitones.", sound: "A small range gives expressive nudges and a large one gives big sweeps."),
@@ -225,12 +225,12 @@ namespace NeoBuzz.Fm6
             new ParamDef(P.AtAmp, "AtAmp", "AT amp", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Controllers", description: "Aftertouch → amplitude modulation", how: "Sets how much key pressure after the note starts adds LFO tremolo, from 0 to 99.", sound: "Pressing harder on a held key adds a pulsing volume change."),
             new ParamDef(P.Tone, "Tone", "Tone", 0, 1000, 1000, MapKind.Freq, a: 1000, b: 20000, group: "Output", description: "Gentle low-pass on the output (20 kHz: open)", how: "Applies a gentle low-pass filter to the output, from 1 to 20 kHz.", sound: "Lowering it takes the edge off the top, and fully open it leaves the sound unfiltered."),
             new ParamDef(P.EngineMode, "EngineMode", "Engine", 0, 1, 0, MapKind.Enum, names: new[] { "Clean 2×", "Raw 1×" }, group: "Output", description: "Clean: 2× oversampled; Raw: the original's aliasing grit", how: "Chooses Clean (oversampled twice) or Raw (no oversampling).", sound: "Clean is smooth and quiet at the top, and Raw keeps the gritty aliasing of the classic hardware sound."),
-            new ParamDef(P.Volume, "Volume", "Volume", 0, 1000, 739, MapKind.Db, a: -40, b: 6, flag: true, group: "Output", description: "Output level", how: "Sets the output level of the synth, from -40 to +6 dB, or off.", sound: "Use it to place the instrument in the mix without changing its tone."),
+            new ParamDef(P.Volume, "Volume", "Volume", 0, 1000, 739, MapKind.Db, a: -40, b: 6, flag: true, group: "Output", description: "Output level", how: "Sets the output level of the synth, from −40 to +6 dB, or off.", sound: "Use it to place the instrument in the mix without changing its tone."),
             new ParamDef(P.O1On, "O1On", "Op1 on", 0, 1, 1, MapKind.Switch, group: "Operator 1", description: "Operator 1 sounds (off: silent, as in classic six-operator FM)", how: "Turns operator 1 on or off.", sound: "Muting one operator shows what it adds to the sound."),
             new ParamDef(P.O1Level, "O1Level", "Op1 level", 0, 99, 99, MapKind.Int, a: 0, b: 0, group: "Operator 1", description: "Output level (carriers: loudness; modulators: brightness)", how: "Sets the output level of operator 1, from 0 to 99.", sound: "For a carrier this is loudness, and for a modulator it is brightness: more level makes a harsher, richer tone."),
             new ParamDef(P.O1Mode, "O1Mode", "Op1 mode", 0, 1, 0, MapKind.Enum, names: new[] { "Ratio", "Fixed" }, group: "Operator 1", description: "Ratio: follows the note; Fixed: a fixed frequency", how: "Chooses whether operator 1 follows the note pitch or runs at a fixed frequency.", sound: "Ratio mode plays in tune across the keyboard, and Fixed mode gives a constant tone for noise-like or percussive effects."),
             new ParamDef(P.O1Coarse, "O1Coarse", "Op1 coarse", 0, 31, 1, MapKind.Int, a: 0, b: 0, group: "Operator 1", description: "Ratio 0.5, 1 … 31 (Fixed: 1, 10, 100, 1000 Hz)", how: "Sets the frequency ratio of operator 1 in whole steps, from 0.5 to 31.", sound: "Whole-number ratios give harmonic tones and others give bells and metallic sounds."),
-            new ParamDef(P.O1Fine, "O1Fine", "Op1 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 1", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 1, from 0 to 99 %.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."),
+            new ParamDef(P.O1Fine, "O1Fine", "Op1 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 1", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 1, from 0 to 99%.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."),
             new ParamDef(P.O1Detune, "O1Detune", "Op1 detune", 0, 14, 7, MapKind.Int, a: -7, b: 0, flag: true, group: "Operator 1", description: "Detune, −7 … +7 (about 1 cent a step at A4)", how: "Detunes operator 1 by about 7 cents either way.", sound: "A little detune adds a gentle movement against the other operators."),
             new ParamDef(P.O1Wave, "O1Wave", "Op1 wave", 0, 3, 0, MapKind.Enum, names: new[] { "Sine", "Half sine", "Abs sine", "Pulse sine" }, group: "Operator 1", description: "Operator waveform (Sine: the classic wave)", how: "Chooses the waveform of operator 1: sine, half sine, absolute sine or pulse sine.", sound: "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."),
             new ParamDef(P.O1R1, "O1R1", "Op1 rate 1", 0, 99, 99, MapKind.Int, a: 0, b: 0, group: "Operator 1", description: "Envelope rate 1 (99: fastest)", how: "Sets how fast the envelope of operator 1 moves through stage 1, from 0 to 99.", sound: "Fast rates make instant changes, and slow rates make the level glide over time."),
@@ -253,7 +253,7 @@ namespace NeoBuzz.Fm6
             new ParamDef(P.O2Level, "O2Level", "Op2 level", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 2", description: "Output level (carriers: loudness; modulators: brightness)", how: "Sets the output level of operator 2, from 0 to 99.", sound: "For a carrier this is loudness, and for a modulator it is brightness: more level makes a harsher, richer tone."),
             new ParamDef(P.O2Mode, "O2Mode", "Op2 mode", 0, 1, 0, MapKind.Enum, names: new[] { "Ratio", "Fixed" }, group: "Operator 2", description: "Ratio: follows the note; Fixed: a fixed frequency", how: "Chooses whether operator 2 follows the note pitch or runs at a fixed frequency.", sound: "Ratio mode plays in tune across the keyboard, and Fixed mode gives a constant tone for noise-like or percussive effects."),
             new ParamDef(P.O2Coarse, "O2Coarse", "Op2 coarse", 0, 31, 1, MapKind.Int, a: 0, b: 0, group: "Operator 2", description: "Ratio 0.5, 1 … 31 (Fixed: 1, 10, 100, 1000 Hz)", how: "Sets the frequency ratio of operator 2 in whole steps, from 0.5 to 31.", sound: "Whole-number ratios give harmonic tones and others give bells and metallic sounds."),
-            new ParamDef(P.O2Fine, "O2Fine", "Op2 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 2", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 2, from 0 to 99 %.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."),
+            new ParamDef(P.O2Fine, "O2Fine", "Op2 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 2", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 2, from 0 to 99%.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."),
             new ParamDef(P.O2Detune, "O2Detune", "Op2 detune", 0, 14, 7, MapKind.Int, a: -7, b: 0, flag: true, group: "Operator 2", description: "Detune, −7 … +7 (about 1 cent a step at A4)", how: "Detunes operator 2 by about 7 cents either way.", sound: "A little detune adds a gentle movement against the other operators."),
             new ParamDef(P.O2Wave, "O2Wave", "Op2 wave", 0, 3, 0, MapKind.Enum, names: new[] { "Sine", "Half sine", "Abs sine", "Pulse sine" }, group: "Operator 2", description: "Operator waveform (Sine: the classic wave)", how: "Chooses the waveform of operator 2: sine, half sine, absolute sine or pulse sine.", sound: "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."),
             new ParamDef(P.O2R1, "O2R1", "Op2 rate 1", 0, 99, 99, MapKind.Int, a: 0, b: 0, group: "Operator 2", description: "Envelope rate 1 (99: fastest)", how: "Sets how fast the envelope of operator 2 moves through stage 1, from 0 to 99.", sound: "Fast rates make instant changes, and slow rates make the level glide over time."),
@@ -276,7 +276,7 @@ namespace NeoBuzz.Fm6
             new ParamDef(P.O3Level, "O3Level", "Op3 level", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 3", description: "Output level (carriers: loudness; modulators: brightness)", how: "Sets the output level of operator 3, from 0 to 99.", sound: "For a carrier this is loudness, and for a modulator it is brightness: more level makes a harsher, richer tone."),
             new ParamDef(P.O3Mode, "O3Mode", "Op3 mode", 0, 1, 0, MapKind.Enum, names: new[] { "Ratio", "Fixed" }, group: "Operator 3", description: "Ratio: follows the note; Fixed: a fixed frequency", how: "Chooses whether operator 3 follows the note pitch or runs at a fixed frequency.", sound: "Ratio mode plays in tune across the keyboard, and Fixed mode gives a constant tone for noise-like or percussive effects."),
             new ParamDef(P.O3Coarse, "O3Coarse", "Op3 coarse", 0, 31, 1, MapKind.Int, a: 0, b: 0, group: "Operator 3", description: "Ratio 0.5, 1 … 31 (Fixed: 1, 10, 100, 1000 Hz)", how: "Sets the frequency ratio of operator 3 in whole steps, from 0.5 to 31.", sound: "Whole-number ratios give harmonic tones and others give bells and metallic sounds."),
-            new ParamDef(P.O3Fine, "O3Fine", "Op3 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 3", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 3, from 0 to 99 %.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."),
+            new ParamDef(P.O3Fine, "O3Fine", "Op3 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 3", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 3, from 0 to 99%.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."),
             new ParamDef(P.O3Detune, "O3Detune", "Op3 detune", 0, 14, 7, MapKind.Int, a: -7, b: 0, flag: true, group: "Operator 3", description: "Detune, −7 … +7 (about 1 cent a step at A4)", how: "Detunes operator 3 by about 7 cents either way.", sound: "A little detune adds a gentle movement against the other operators."),
             new ParamDef(P.O3Wave, "O3Wave", "Op3 wave", 0, 3, 0, MapKind.Enum, names: new[] { "Sine", "Half sine", "Abs sine", "Pulse sine" }, group: "Operator 3", description: "Operator waveform (Sine: the classic wave)", how: "Chooses the waveform of operator 3: sine, half sine, absolute sine or pulse sine.", sound: "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."),
             new ParamDef(P.O3R1, "O3R1", "Op3 rate 1", 0, 99, 99, MapKind.Int, a: 0, b: 0, group: "Operator 3", description: "Envelope rate 1 (99: fastest)", how: "Sets how fast the envelope of operator 3 moves through stage 1, from 0 to 99.", sound: "Fast rates make instant changes, and slow rates make the level glide over time."),
@@ -299,7 +299,7 @@ namespace NeoBuzz.Fm6
             new ParamDef(P.O4Level, "O4Level", "Op4 level", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 4", description: "Output level (carriers: loudness; modulators: brightness)", how: "Sets the output level of operator 4, from 0 to 99.", sound: "For a carrier this is loudness, and for a modulator it is brightness: more level makes a harsher, richer tone."),
             new ParamDef(P.O4Mode, "O4Mode", "Op4 mode", 0, 1, 0, MapKind.Enum, names: new[] { "Ratio", "Fixed" }, group: "Operator 4", description: "Ratio: follows the note; Fixed: a fixed frequency", how: "Chooses whether operator 4 follows the note pitch or runs at a fixed frequency.", sound: "Ratio mode plays in tune across the keyboard, and Fixed mode gives a constant tone for noise-like or percussive effects."),
             new ParamDef(P.O4Coarse, "O4Coarse", "Op4 coarse", 0, 31, 1, MapKind.Int, a: 0, b: 0, group: "Operator 4", description: "Ratio 0.5, 1 … 31 (Fixed: 1, 10, 100, 1000 Hz)", how: "Sets the frequency ratio of operator 4 in whole steps, from 0.5 to 31.", sound: "Whole-number ratios give harmonic tones and others give bells and metallic sounds."),
-            new ParamDef(P.O4Fine, "O4Fine", "Op4 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 4", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 4, from 0 to 99 %.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."),
+            new ParamDef(P.O4Fine, "O4Fine", "Op4 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 4", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 4, from 0 to 99%.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."),
             new ParamDef(P.O4Detune, "O4Detune", "Op4 detune", 0, 14, 7, MapKind.Int, a: -7, b: 0, flag: true, group: "Operator 4", description: "Detune, −7 … +7 (about 1 cent a step at A4)", how: "Detunes operator 4 by about 7 cents either way.", sound: "A little detune adds a gentle movement against the other operators."),
             new ParamDef(P.O4Wave, "O4Wave", "Op4 wave", 0, 3, 0, MapKind.Enum, names: new[] { "Sine", "Half sine", "Abs sine", "Pulse sine" }, group: "Operator 4", description: "Operator waveform (Sine: the classic wave)", how: "Chooses the waveform of operator 4: sine, half sine, absolute sine or pulse sine.", sound: "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."),
             new ParamDef(P.O4R1, "O4R1", "Op4 rate 1", 0, 99, 99, MapKind.Int, a: 0, b: 0, group: "Operator 4", description: "Envelope rate 1 (99: fastest)", how: "Sets how fast the envelope of operator 4 moves through stage 1, from 0 to 99.", sound: "Fast rates make instant changes, and slow rates make the level glide over time."),
@@ -322,7 +322,7 @@ namespace NeoBuzz.Fm6
             new ParamDef(P.O5Level, "O5Level", "Op5 level", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 5", description: "Output level (carriers: loudness; modulators: brightness)", how: "Sets the output level of operator 5, from 0 to 99.", sound: "For a carrier this is loudness, and for a modulator it is brightness: more level makes a harsher, richer tone."),
             new ParamDef(P.O5Mode, "O5Mode", "Op5 mode", 0, 1, 0, MapKind.Enum, names: new[] { "Ratio", "Fixed" }, group: "Operator 5", description: "Ratio: follows the note; Fixed: a fixed frequency", how: "Chooses whether operator 5 follows the note pitch or runs at a fixed frequency.", sound: "Ratio mode plays in tune across the keyboard, and Fixed mode gives a constant tone for noise-like or percussive effects."),
             new ParamDef(P.O5Coarse, "O5Coarse", "Op5 coarse", 0, 31, 1, MapKind.Int, a: 0, b: 0, group: "Operator 5", description: "Ratio 0.5, 1 … 31 (Fixed: 1, 10, 100, 1000 Hz)", how: "Sets the frequency ratio of operator 5 in whole steps, from 0.5 to 31.", sound: "Whole-number ratios give harmonic tones and others give bells and metallic sounds."),
-            new ParamDef(P.O5Fine, "O5Fine", "Op5 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 5", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 5, from 0 to 99 %.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."),
+            new ParamDef(P.O5Fine, "O5Fine", "Op5 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 5", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 5, from 0 to 99%.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."),
             new ParamDef(P.O5Detune, "O5Detune", "Op5 detune", 0, 14, 7, MapKind.Int, a: -7, b: 0, flag: true, group: "Operator 5", description: "Detune, −7 … +7 (about 1 cent a step at A4)", how: "Detunes operator 5 by about 7 cents either way.", sound: "A little detune adds a gentle movement against the other operators."),
             new ParamDef(P.O5Wave, "O5Wave", "Op5 wave", 0, 3, 0, MapKind.Enum, names: new[] { "Sine", "Half sine", "Abs sine", "Pulse sine" }, group: "Operator 5", description: "Operator waveform (Sine: the classic wave)", how: "Chooses the waveform of operator 5: sine, half sine, absolute sine or pulse sine.", sound: "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."),
             new ParamDef(P.O5R1, "O5R1", "Op5 rate 1", 0, 99, 99, MapKind.Int, a: 0, b: 0, group: "Operator 5", description: "Envelope rate 1 (99: fastest)", how: "Sets how fast the envelope of operator 5 moves through stage 1, from 0 to 99.", sound: "Fast rates make instant changes, and slow rates make the level glide over time."),
@@ -345,7 +345,7 @@ namespace NeoBuzz.Fm6
             new ParamDef(P.O6Level, "O6Level", "Op6 level", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 6", description: "Output level (carriers: loudness; modulators: brightness)", how: "Sets the output level of operator 6, from 0 to 99.", sound: "For a carrier this is loudness, and for a modulator it is brightness: more level makes a harsher, richer tone."),
             new ParamDef(P.O6Mode, "O6Mode", "Op6 mode", 0, 1, 0, MapKind.Enum, names: new[] { "Ratio", "Fixed" }, group: "Operator 6", description: "Ratio: follows the note; Fixed: a fixed frequency", how: "Chooses whether operator 6 follows the note pitch or runs at a fixed frequency.", sound: "Ratio mode plays in tune across the keyboard, and Fixed mode gives a constant tone for noise-like or percussive effects."),
             new ParamDef(P.O6Coarse, "O6Coarse", "Op6 coarse", 0, 31, 1, MapKind.Int, a: 0, b: 0, group: "Operator 6", description: "Ratio 0.5, 1 … 31 (Fixed: 1, 10, 100, 1000 Hz)", how: "Sets the frequency ratio of operator 6 in whole steps, from 0.5 to 31.", sound: "Whole-number ratios give harmonic tones and others give bells and metallic sounds."),
-            new ParamDef(P.O6Fine, "O6Fine", "Op6 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 6", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 6, from 0 to 99 %.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic colour."),
+            new ParamDef(P.O6Fine, "O6Fine", "Op6 fine", 0, 99, 0, MapKind.Int, a: 0, b: 0, group: "Operator 6", description: "Ratio +0 … +99% (Fixed: ×1 … ×9.77)", how: "Adds a fine amount to the frequency ratio of operator 6, from 0 to 99%.", sound: "Small offsets detune the operator for a slow beating, and larger ones give inharmonic color."),
             new ParamDef(P.O6Detune, "O6Detune", "Op6 detune", 0, 14, 7, MapKind.Int, a: -7, b: 0, flag: true, group: "Operator 6", description: "Detune, −7 … +7 (about 1 cent a step at A4)", how: "Detunes operator 6 by about 7 cents either way.", sound: "A little detune adds a gentle movement against the other operators."),
             new ParamDef(P.O6Wave, "O6Wave", "Op6 wave", 0, 3, 0, MapKind.Enum, names: new[] { "Sine", "Half sine", "Abs sine", "Pulse sine" }, group: "Operator 6", description: "Operator waveform (Sine: the classic wave)", how: "Chooses the waveform of operator 6: sine, half sine, absolute sine or pulse sine.", sound: "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."),
             new ParamDef(P.O6R1, "O6R1", "Op6 rate 1", 0, 99, 99, MapKind.Int, a: 0, b: 0, group: "Operator 6", description: "Envelope rate 1 (99: fastest)", how: "Sets how fast the envelope of operator 6 moves through stage 1, from 0 to 99.", sound: "Fast rates make instant changes, and slow rates make the level glide over time."),
@@ -367,5 +367,60 @@ namespace NeoBuzz.Fm6
             new ParamDef(P.LfoTime, "LfoTime", "LFO time", 0, 10, 0, MapKind.Enum, names: new[] { "Free", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64" }, group: "LFO", description: "One LFO cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the LFO speed (0 to 99)", how: "Locks one LFO cycle to a length of the song's tempo, from 8 bars down to 1/64; Free uses the LFO speed (0 to 99).", sound: "A synced LFO sweeps in time with the music: vibrato and tremolo that land on the beat."),
             new ParamDef(P.LfoFeel, "LfoFeel", "LFO feel", 0, 3, 0, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "LFO", description: "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with LFO time", how: "Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.", sound: "Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat."),
         };
+    }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                case P.PegR1: return "Rate 1";
+                case P.PegR2: return "Rate 2";
+                case P.PegR3: return "Rate 3";
+                case P.PegR4: return "Rate 4";
+                case P.PegL1: return "Level 1";
+                case P.PegL2: return "Level 2";
+                case P.PegL3: return "Level 3";
+                case P.PegL4: return "Level 4";
+                case P.LfoWave: return "Wave";
+                case P.LfoSpeed: return "Speed";
+                case P.LfoDelay: return "Delay";
+                case P.LfoPmd: return "Pitch depth";
+                case P.LfoAmd: return "Amp depth";
+                case P.PitchSens: return "Pitch sensitivity";
+                case P.VoiceMode: return "Mode";
+                case P.UniDetune: return "Unison detune";
+                case P.UniSpread: return "Unison spread";
+                case P.Glide: return "Glide time";
+                case P.AtPitch: return "Aftertouch pitch";
+                case P.AtAmp: return "Aftertouch amp";
+                default: return null;
+            }
+        }
     }
 }

@@ -36,60 +36,60 @@ namespace ReBuzz.Studio.Tests
         /// <summary>Each Neo machine, its editor, its screenshot, and the size its editor was recorded at (CI's neo-*-editor.png; the WPF editors are gone, so this is a reference, kept within 6 % so growth shows).</summary>
         internal static readonly (string Machine, string Editor, string Shot, int WpfWidth, int WpfHeight)[] Editors =
         {
-            ("Neo Organ", "NeoOrganEditor", "neo-organ-editor", 982, 496),
+            ("Neo Organ", "NeoOrganEditor", "neo-organ-editor", 902, 496),
             ("Neo Mallet", "NeoMalletEditor", "neo-mallet-editor", 932, 544),   // MAL1: Model, Exciter and Decay on top, Tremolo and Output below
             ("Neo Grain", "NeoGrainEditor", "neo-grain-editor", 856, 498),   // GRN1: Source and Grain on top, Pitch, Envelope and Output below; measured in CI (GRN1)
             ("Neo Keys", "NeoKeysEditor", "neo-keys-editor", 877, 482),   // KEY1: Model and pickup, Hammer, Decay on top; Preamp, Tremolo and Output below
             ("Neo Chord", "NeoChordEditor", "neo-chord-editor", 1186, 453),   // CHD1: the chord and mode on top, the keyboard, then voicing, velocity and strum (the size the editor draws at)
-            ("Neo Random", "NeoRandomEditor", "neo-random-editor", 692, 793),
-            ("Neo Pulse", "NeoPulseEditor", "neo-pulse-editor", 846, 733),   // PUL1: Clock & Probability, 8-lane Euclidean strips, synced Lane 1..8 detail pages
-            ("Neo Mutate", "NeoMutateEditor", "neo-mutate-editor", 1002, 599),   // TUR1: the ring and the last notes on top, then Clock, Loop and Pitch, Rhythm and Output
-            ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 994, 710),   // SYN1: +38 px for the tempo-time control (624 before); NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
+            ("Neo Random", "NeoRandomEditor", "neo-random-editor", 694, 769),   // UX33: 793 tall before; the tempo control costs +24 px, not +48 | UX38: 692 wide before (the table is 656 px at least)
+            ("Neo Pulse", "NeoPulseEditor", "neo-pulse-editor", 846, 709),   // UX33: 733 tall before; the tempo control costs +24 px, not +48 | PUL1: Clock & Probability, 8-lane Euclidean strips, synced Lane 1..8 detail pages
+            ("Neo Mutate", "NeoMutateEditor", "neo-mutate-editor", 842, 599),   // UX29: 1002 wide before (the rows end together, the roll is narrower) | TUR1: the ring and the last notes on top, then Clock, Loop and Pitch, Rhythm and Output
+            ("Neo Notes", "NeoNotesEditor", "neo-notes-editor", 994, 542),   // UX29: 662 tall before (the stages in three rows of one line each, the title lines carry the On switches) | UX33: 710 tall before; the tempo control costs +24 px, not +48 | SYN1: +38 px for the tempo-time control (624 before); NOT1: the keyboard strip on top, then the seven sections in the order they work (the size the editor draws at)
             ("Neo Groove", "NeoGrooveEditor", "neo-groove-editor", 1044, 543),   // GRV1: the source and grid on top, the template as a bar of steps, then the amounts (the size the editor draws at, measured by this test)
-            ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 963, 875),   // P5a: two pages in the studio; AC1: the Accent and Slide row adds 68; AC3: the Full | Acid switch and the four limits add 104
+            ("Neo Poly", "NeoPolyEditor", "neo-poly-editor", 1005, 721),   // UX26: the Synth page in three rows under one strip and a segmented switch (875 tall before: two strips, a 90 pt blank band, Accent and Slide cut by the keyboard)
             ("Neo Wave", "NeoWaveEditor", "neo-wave-editor", 1146, 1010),
-            ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1386, 725),   // P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
-            ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 880, 315),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (880 x 294 before)
-            ("Neo Drive", "NeoDriveEditor", "neo-drive-editor", 810, 322),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (746 x 322 before)
-            ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 892, 598),
-            ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 940, 363),
-            ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 679, 367),   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
-            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 960, 387),   // SYN1c: the shared tempo-time control for the pre-delay (332 before)
+            ("Neo FM6", "NeoFm6Editor", "neo-fm6-editor", 1347, 747),   // UX27: full labels and the operator at the row's width, the bank under Output (1386 x 725 before) | P5a: an operator overview with one operator open (the classic editor shows all six: 1276 x 946)
+            ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 911, 303),   // UX34: 880 x 315 before   // FX1: Amount and Mix, two 40 px knobs, in its Output section (880 x 294 before)
+            ("Neo Drive", "NeoDriveEditor", "neo-drive-editor", 810, 319),   // UX34: 810 x 322 before   // FX1: Amount and Mix, two 40 px knobs, in its Output section (746 x 322 before)
+            ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 924, 604),   // UX34: 892 x 598 before
+            ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 1070, 363),   // UX35: 940 x 363 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
+            ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 850, 295),   // UX34: 679 x 367 before   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
+            ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 966, 363),   // UX31: Early and Late under the response, the Output section in two columns (960 x 363 before) | UX33: 387 tall before; the tempo control costs +24 px, not +48 | SYN1c: the shared tempo-time control for the pre-delay (332 before)
             ("Neo Analyzer", "NeoAnalyzerEditor", "neo-analyzer-editor", 1118, 398),
-            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1122, 345),   // SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
-            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1065, 385),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
-            ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 578),
+            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 764, 522),   // UX35: 1122 x 321 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |UX33: 345 tall before; the tempo control costs +24 px, not +48 | SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
+            ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1071, 363),   // UX31: Width joins Amount, Mix and Output in two columns of the Output section; the page strip under the title (1065 x 361 before) | UX33: 385 tall before; the tempo control costs +24 px, not +48 | FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
+            ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 564),   // UX33: 578 tall before; the tempo control costs +24 px, not +48
             ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1144, 778),
             ("Neo Scope", "NeoScopeEditor", "neo-scope-editor", 1098, 458),
             ("Neo Drums", "NeoDrumsEditor", "neo-drums-editor", 1126, 484),   // P5a: the pads, the selected pad's panel and the mix strip (the classic editor is 1232 x 738)
-            ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 1044, 648),   // the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
+            ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 1044, 596),   // UX33: 648 tall before; the tempo control costs +24 px, not +48 | the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
             ("Dye Essence", "DyeEssenceEditor", "dye-essence-editor", 1299, 532),
-            ("Neo Clipper", "NeoClipperEditor", "neo-clipper-editor", 956, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (956 x 277 before)
-            ("Neo Transient", "NeoTransientEditor", "neo-transient-editor", 1020, 311),
-            ("Neo Low End", "NeoLowEndEditor", "neo-low-end-editor", 1032, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1032 x 277 before)
-            ("Neo Imager", "NeoImagerEditor", "neo-imager-editor", 1034, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1034 x 277 before)
-            ("Neo Exciter", "NeoExciterEditor", "neo-exciter-editor", 977, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (977 x 277 before)
-            ("Neo Tape", "NeoTapeEditor", "neo-tape-editor", 879, 351),
-            ("Neo De-esser", "NeoDeEsserEditor", "neo-deesser-editor", 833, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (833 x 300 before)
-            ("Neo Gate", "NeoGateEditor", "neo-gate-editor", 1000, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1000 x 277 before)
-            ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1004, 300),
-            ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1200, 836),   // the live view, key, pitch, triggers with the Train panel, chords and expression
+            ("Neo Clipper", "NeoClipperEditor", "neo-clipper-editor", 1096, 277),   // UX35: 956 x 341 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (956 x 277 before)
+            ("Neo Transient", "NeoTransientEditor", "neo-transient-editor", 1160, 311),   // UX35: 1020 x 311 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
+            ("Neo Low End", "NeoLowEndEditor", "neo-low-end-editor", 688, 514),   // UX35: 1032 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (1032 x 277 before)
+            ("Neo Imager", "NeoImagerEditor", "neo-imager-editor", 1195, 277),   // UX35: 1034 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (1034 x 277 before)
+            ("Neo Exciter", "NeoExciterEditor", "neo-exciter-editor", 1138, 277),   // UX35: 977 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (977 x 277 before)
+            ("Neo Tape", "NeoTapeEditor", "neo-tape-editor", 1040, 351),   // UX35: 879 x 351 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
+            ("Neo De-esser", "NeoDeEsserEditor", "neo-deesser-editor", 997, 297),   // UX35: 833 x 341 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (833 x 300 before)
+            ("Neo Gate", "NeoGateEditor", "neo-gate-editor", 1182, 277),   // UX35: 1000 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (1000 x 277 before)
+            ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1144, 300),   // UX35: 1004 x 300 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
+            ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1190, 779),   // UX33: 1200 x 836 before (the lanes are two rows of knobs: Controller, Channel, Min, Max) | the live view, key, pitch, triggers with the Train panel, chords and expression
             ("Neo Lo-Fi", "NeoLoFiEditor", "neo-lofi-editor", 1041, 241),   // LF2: Amount and Mix over Tone and Output (1000 x 330 with the three knobs in a column)
-            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 794, 463),   // SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
-            ("Neo Looper", "NeoLooperEditor", "neo-looper-editor", 1095, 533),   // LOO1: the loop, the state banner, the pads, then Timing, Loop, Memory and Output (read from the headless run)
+            ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 794, 433),   // UX30: 463 tall before (the sixteen steps are one row of cells, 48 small buttons before) | SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
+            ("Neo Looper", "NeoLooperEditor", "neo-looper-editor", 1071, 517),   // UX34: 1095 x 533 before   // LOO1: the loop, the state banner, the pads, then Timing, Loop, Memory and Output (read from the headless run)
             ("Neo Prism", "NeoPrismEditor", "neo-prism-editor", 558, 531),   // PRI1: the spectrum, the section lights, the section page and Output (the size is read from the first CI run)
-            ("Neo Shift", "NeoShiftEditor", "neo-shift-editor", 558, 652),   // SHF1: the spectrum with the shift, the mode tabs and page, Notes and Output (read from the first CI run)
+            ("Neo Shift", "NeoShiftEditor", "neo-shift-editor", 682, 531),   // UX30: 558 x 652 before (the Notes and Output panels share a row; the spectrum is as wide as the editor) | SHF1: the spectrum with the shift, the mode tabs and page, Notes and Output (read from the first CI run)
             ("Neo Space", "NeoSpaceEditor", "neo-space-editor", 1064, 257),   // SPC1: Room, the response picture, Tone and Output (the size is read from the first CI run)
-            ("Neo Split", "NeoSplitEditor", "neo-split-editor", 920, 422),   // SPL1: the mode tabs, the crossover strip, the controls and four meters (read from the first run)
-            ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1207, 331),   // VOC1: Carrier, the live bands, Voice and Output
-            ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1216, 739),   // AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output; AMP2a: the microphones and waves (1190 x 496 before); AMP2d: the Preamp, Power amp and Cabinet model choices, the Tube preamp and Speaker sections in a second row with the Waves, and the Microphones in a third (read from the local headless run)
-            ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1364, 381),   // FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
+            ("Neo Split", "NeoSplitEditor", "neo-split-editor", 920, 444),   // UX32: 422 tall before (the band names in a 22 px strip under the plot) | SPL1: the mode tabs, the crossover strip, the controls and four meters (read from the first run)
+            ("Neo Vocoder", "NeoVocoderEditor", "neo-vocoder-editor", 1044, 492),   // UX32: 1207 x 331 before (two rows: Carrier, Synth envelope, Followers and Voice over Bands and Output) | VOC1: Carrier, the live bands, Voice and Output
+            ("Neo Amp", "NeoAmpEditor", "neo-amp-editor", 1284, 614),   // UX57: Tube preamp, Speaker, Microphones and Waves side by side in the second row, no third row (1284 x 739 after the UX33 merge, 1216 x 739 before it) | AMP1: Input, Amp, Cabinet (with its picture), Tuner and Output; AMP2a: the microphones and waves (1190 x 496 before); AMP2d: the Preamp, Power amp and Cabinet model choices, the Tube preamp and Speaker sections in a second row with the Waves, and the Microphones in a third (read from the local headless run)
+            ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1122, 482),   // UX33: 1364 x 381 before | FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
             ("Neo Harmony", "NeoHarmonyEditor", "neo-harmony-editor", 1252, 527),   // HAR1: the sections and the keyboard over the four voices (read from the local run)
-            ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // the live roll, key, melody, drums with the Calibrate panel
-            ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 667, 277),
-            ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 675),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
-            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 1127, 598),   // SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
-            ("Neo Follow", "NeoFollowEditor", "neo-follow-editor", 664, 737),   // FOL1: the mode tabs, the Envelope controls and Shape, the live meter and the targets (read from the first CI run)
+            ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // UX33: 883 tall before (the per-drum knobs read Note, Velocity, Sensitivity, Interval under the pads) | the live roll, key, melody, drums with the Calibrate panel
+            ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 794, 277),   // UX35: 667 x 277 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
+            ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 605),   // UX35: 966 x 675 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
+            ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 1127, 526),   // UX33: 598 tall before; the tempo control costs +24 px, not +48 | SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
+            ("Neo Follow", "NeoFollowEditor", "neo-follow-editor", 694, 737),   // FOL1: the mode tabs, the Envelope controls and Shape, the live meter and the targets (read from the first CI run)
         };
 
         static ReBuzzCore Core => Studio.Host.Core;
@@ -727,7 +727,7 @@ namespace ReBuzz.Studio.Tests
                 }
                 Dispatcher.UIThread.RunJobs();
                 var frame = Frame(window, "neo-tune-editor-live");
-                var roll = Controls(window, "GraphView").Single(g => Math.Abs(g.Bounds.Width - 380) < 1 && Math.Abs(g.Bounds.Height - 150) < 1);
+                var roll = Controls(window, "GraphView").Single(g => g.Bounds.Width >= 379 && Math.Abs(g.Bounds.Height - 150) < 1);   // UX33: the picture takes the editor's width
                 var area = BoundsIn(roll, window);
                 uint accent = Rgb(MachineCategory.Modulation), grey = 0x8A92A0;
                 int corrected = Count(frame, area, accent, 60), heard = Count(frame, area, grey, 40);
@@ -736,11 +736,11 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(heard, Is.GreaterThan(40), "the voice is drawn");
 
                 // The scale keyboard: C major from C (the default), then a click on E (the third white key) mutes it.
-                var keys = Controls(window, "InteractiveGraph").Single(g => Math.Abs(g.Bounds.Width - 380) < 1 && Math.Abs(g.Bounds.Height - 46) < 1);
+                var keys = Controls(window, "InteractiveGraph").Single(g => g.Bounds.Width >= 379 && Math.Abs(g.Bounds.Height - 46) < 1);
                 var scale = Global(m, "Scale");
                 var notes = Global(m, "Custom notes");
                 Assert.That(scale.GetValue(0), Is.EqualTo(1), "Major to start with");
-                double x = 2 + 2.5 * (380 - 4) / 7.0, y = 2 + (46 - 4) * 0.85;
+                double x = 2 + 2.5 * (keys.Bounds.Width - 4) / 7.0, y = 2 + (46 - 4) * 0.85;
                 Click(window, At(keys, window, x, y));
                 Dispatcher.UIThread.RunJobs();
                 int cMajor = 0b101010110101;
@@ -1005,7 +1005,7 @@ namespace ReBuzz.Studio.Tests
                 var note = poly.ParameterGroups[2].Parameters.First(p => p.Name == "Note");
                 int[] chord = { (3 << 4) + 1, (3 << 4) + 5, (3 << 4) + 8 };   // C-3, E-3, G-3
                 for (int t = 0; t < chord.Length; t++) note.SetValue(t, chord[t]);
-                var echoView = Controls(window, "GraphView").First(g => Math.Abs(g.Bounds.Width - 330) < 1);
+                var echoView = Controls(window, "GraphView").First(g => ToolTip.GetTip(g) is string tip && tip.StartsWith("The echoes"));   // UX31: the picture stretches, so no fixed width to find it by
                 var echoes = BoundsIn(echoView, window);
                 var meter = BoundsIn(Find(window, "Meter", "Output"), window);
                 var ducking = BoundsIn(Find(window, "Meter", "Ducking"), window);
@@ -1591,7 +1591,7 @@ namespace ReBuzz.Studio.Tests
                     foreach (var (m, width) in new[] { (filter, 586.0), (multiband, 600.0) })
                     {
                         var window = OpenEditor(m);
-                        var graph = Controls(window, "InteractiveGraph").Single(g => m == filter ? g.Bounds.Width >= width - 1 : Math.Abs(g.Bounds.Width - width) < 1);   // Neo Filter's Response takes the slack of its row (UX13)
+                        var graph = Controls(window, "InteractiveGraph").Single(g => g.Bounds.Width >= width - 1);   // Neo Filter's Response takes the slack of its row (UX13); Neo Multiband's Bands picture too (UX35)
                         var area = BoundsIn(graph, window);
                         var f = Frame(window);
                         var plot = new Rect(area.Left + 50, area.Top + 30, area.Width - 70, area.Height - 70);
@@ -2348,32 +2348,34 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void NeoPolysTwoPagesSwitchByPointerAndKeyboardAndKeepEveryControl()
         {
+            // UX26: one strip holds the views (Full | Acid); inside Full a segmented switch holds the pages (Synth | Modulation).
             var m = Add("Neo Poly", "P5a Poly", 0, 0);
-            Control pages = null;
+            Control views = null;
             try
             {
                 var window = OpenEditor(m);
-                pages = Controls(window, "Pages").Last();
-                var tabs = Controls(window, "PageTabs").Last();
-                Assert.That((IReadOnlyList<string>)Get(pages, "Names"), Is.EqualTo(new[] { "Synth", "Modulation" }));
-                Assert.That(AutomationProperties.GetName(tabs), Is.EqualTo("Page tabs"));
-                int Shown() => (int)Get(pages, "Selected");
-                pages.GetType().GetProperty("Selected")!.SetValue(pages, 0);   // the page shown last comes back; start on Synth
+                views = Controls(window, "Pages").Single();
+                var switcher = Controls(window, "PageSwitch").Single();
+                Assert.That((IReadOnlyList<string>)Get(views, "Names"), Is.EqualTo(new[] { "Full", "Acid" }));
+                Assert.That((IReadOnlyList<string>)Get(switcher, "Names"), Is.EqualTo(new[] { "Synth", "Modulation" }));
+                Assert.That(AutomationProperties.GetName(Controls(window, "PageTabs").Single()), Is.EqualTo("Page tabs"));
+                int Shown() => (int)Get(switcher, "Selected");
+                views.GetType().GetProperty("Selected")!.SetValue(views, 0);   // the Full view
                 Dispatcher.UIThread.RunJobs();
                 IEnumerable<string> Visible() => Controls(window, "ParamKnob").Concat(Controls(window, "TimingKnob")).Where(k => k.IsEffectivelyVisible).Select(k => AutomationProperties.GetName(k));
 
-                Assert.That(Visible(), Does.Contain("F1 cutoff").And.Not.Contain("amount"), "the Synth page: the filter, not the matrix's amounts");
+                Assert.That(Visible(), Does.Contain("Cutoff").And.Not.Contain("Slot 1 amount"), "the Synth page: the filter, not the matrix's amounts");
                 Studio.Screenshot(window, "neo-poly-p5a-synth");
 
-                // The pointer: the second tab.
-                Click(window, At(tabs, window, 120, 12));
+                // The pointer: the second segment.
+                Click(window, At(switcher, window, 130, 10));
                 Assert.That(Shown(), Is.EqualTo(1), "a click on Modulation");
-                Assert.That(Visible(), Does.Contain("amount").And.Contain("LFO1 rate").And.Not.Contain("F1 cutoff"), "the Modulation page: the LFOs and the matrix, not the filter");
+                Assert.That(Visible(), Does.Contain("Slot 1 amount").And.Contain("Rate").And.Not.Contain("Cutoff"), "the Modulation page: the LFOs and the matrix, not the filter");
                 Studio.Screenshot(window, "neo-poly-p5a-modulation");
 
-                // The keyboard: the tabs take the focus; Left and Right switch, Home and End go to the ends.
-                ((Control)tabs).Focus(NavigationMethod.Tab);
-                Assert.That(tabs.IsFocused && tabs.Focusable, Is.True, "the tabs are a tab stop");
+                // The keyboard: the switch takes the focus; Left and Right switch, Home and End go to the ends.
+                ((Control)switcher).Focus(NavigationMethod.Tab);
+                Assert.That(switcher.IsFocused && switcher.Focusable, Is.True, "the switch is a tab stop");
                 Press(window, PhysicalKey.ArrowLeft);
                 Assert.That(Shown(), Is.EqualTo(0), "Left: Synth");
                 Press(window, PhysicalKey.ArrowRight);
@@ -2384,14 +2386,12 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(Shown(), Is.EqualTo(1), "End");
                 Studio.Screenshot(window, "neo-poly-p5a-tabs-focus");
 
-                // Every parameter the classic layout had has its control, across the two pages, and the page change moves no value.
+                // Every parameter the classic layout had has its control, across the pages, and the page change moves no value.
                 Assert.That(GlobalsOf(m).Except(BoundGlobals(window)), Is.EquivalentTo(NotShown["Neo Poly"]), "every global parameter has its control, as before");
                 AssertNamed(window, "Neo Poly");
             }
             finally
             {
-                // The page shown last comes back in the next Neo Poly editor (a static in the kit): the other tests expect the Synth page.
-                pages?.GetType().GetProperty("Selected")!.SetValue(pages, 0);
                 Remove(m);
             }
         }
@@ -2407,10 +2407,16 @@ namespace ReBuzz.Studio.Tests
                 var window = OpenEditor(m);
                 var tiles = Controls(window, "InteractiveGraph").Single(g => AutomationProperties.GetName(g) == "Operator overview");
                 IEnumerable<string> Open() => Controls(window, "Section").Where(c => (AutomationProperties.GetName(c) ?? "").StartsWith("Operator ") && c.IsEffectivelyVisible).Select(c => AutomationProperties.GetName(c));
-                Point Tile(int op) => At(tiles, window, op * 196 + 98, 32);
+                double TileWidth() => tiles.Bounds.Width / 6;   // UX27: the tiles share the width of the row
+                Point Tile(int op) => At(tiles, window, op * TileWidth() + TileWidth() / 2, 32);
 
                 Assert.That(Open(), Is.EqualTo(new[] { "Operator 1" }), "one operator open, the first");
-                Assert.That(tiles.Bounds.Width, Is.EqualTo(6 * 196).Within(1), "six tiles in a row");
+                double Right(Control c) => c.TranslatePoint(new Point(c.Bounds.Width, 0), window)!.Value.X;
+                var overviewPanel = Controls(window, "Section").Single(c => AutomationProperties.GetName(c) == "Operators");
+                var openPanel = Controls(window, "Section").Single(c => AutomationProperties.GetName(c) == "Operator 1");
+                Assert.That(tiles.Bounds.Width, Is.GreaterThanOrEqualTo(6 * 150), "six tiles in a row, each at least as wide as its text");
+                Assert.That(Right(tiles), Is.EqualTo(Right(overviewPanel) - 11).Within(1.5), "UX27: the tiles run edge to edge in their panel");
+                Assert.That(Right(openPanel), Is.EqualTo(Right(overviewPanel)).Within(1), "and the open operator is as wide as the tiles' panel");
                 for (int op = 0; op < 6; op++)
                 {
                     Click(window, Tile(op));
@@ -2609,9 +2615,11 @@ namespace ReBuzz.Studio.Tests
                 tabs.GetType().GetProperty("Selected")!.SetValue(tabs, 1);
                 Poll();
                 Frame(window, "neo-delay-taps-none");
+                var tapsSize = (window.Bounds.Width, window.Bounds.Height);
                 Assert.Multiple(() =>
                 {
-                    Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "the Taps page has the Main page's size");
+                    Assert.That(window.Bounds.Width, Is.EqualTo(size.Width), "the Taps page has the Main page's width (UX31: the window sizes to the page shown)");
+                    Assert.That(window.Bounds.Height, Is.GreaterThanOrEqualTo(size.Height), "and at least its height: room for all eight taps");
                     Assert.That(Rows(), Is.EqualTo(0), "no track, no row");
                 });
                 m.TrackCount = 3;
@@ -2626,16 +2634,18 @@ namespace ReBuzz.Studio.Tests
                 var after = Frame(window, "neo-delay-taps-3");
                 Assert.Multiple(() =>
                 {
-                    Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(size), "still the same size");
+                    Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(tapsSize), "the Taps page keeps its size whatever number of taps there are");
                     Assert.That(Rows(), Is.EqualTo(3), "a row for each track");
                     Assert.That(Shown(1, "Level"), Is.EqualTo("−3.0\u00A0dB"));
                     Assert.That(Shown(2, "Pan"), Does.Contain("60"));
                     Assert.That(Shown(0, "Level"), Is.EqualTo("−6.0\u00A0dB"), "a new tap starts at -6 dB");
+                    Assert.That((string[])Get(taps, "Labels"), Is.EqualTo(new[] { "1", "2·3" }), "taps 2 and 3 stand at one place: one joined label, not two numbers drawn over each other");
                 });
                 m.TrackCount = 8;
                 Poll();
                 Frame(window, "neo-delay-taps-8");
                 Assert.That(Rows(), Is.EqualTo(8));
+                Assert.That((window.Bounds.Width, window.Bounds.Height), Is.EqualTo(tapsSize), "eight taps: still the Taps page's size");
                 tabs.GetType().GetProperty("Selected")!.SetValue(tabs, 0);
                 Poll();
                 Frame(window, "neo-delay-taps-main");

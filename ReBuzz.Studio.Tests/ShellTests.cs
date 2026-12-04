@@ -124,7 +124,7 @@ namespace ReBuzz.Studio.Tests
                     window.Transport.Tracks.Refresh();
                     Assert.That(window.Transport.Tracks.PreviousButton.IsEnabled, Is.False);
                     Assert.That(window.Transport.Tracks.NextButton.IsEnabled, Is.False);
-                    Assert.That(window.Transport.Tracks.PreviousButton.Opacity, Is.LessThan(1));
+                    Assert.That(window.Transport.Tracks.PreviousButton.Opacity, Is.EqualTo(1), "dimmed by the style's disabled look, not by a local opacity");
                 }
             }
             finally { window.Close(); }
@@ -190,6 +190,190 @@ namespace ReBuzz.Studio.Tests
             window.Transport.Stop();
             Assert.That(host.Core.PlayRequested, Is.False, "stop stops");
             window.Close();
+        }
+
+        // ---- UX44: the app menus, the keymap and the Shortcuts window
+
+        static System.Collections.Generic.IEnumerable<string> TextsOf(System.Collections.Generic.IEnumerable<MenuEntry> items) =>
+            items.Where(e => !e.IsSeparator).Select(e => e.Text);
+
+        [Test]
+        public void NoShortcutIsUsedTwice([Values(true, false)] bool mac)
+        {
+            // The app menu's Preferences… and About are the Edit and Help items on a Mac: the same command, not a second key.
+            var used = new System.Collections.Generic.Dictionary<(Key, KeyModifiers), string>();
+            foreach (var c in ReBuzz.Studio.Shell.Commands.StudioKeymap.Commands.Where(c => c.Menu != "App"))
+            {
+                foreach (var g in c.Gestures(mac).Where(g => g != null))
+                {
+                    Assert.That(used.TryGetValue((g.Key, g.KeyModifiers), out var other), Is.False, $"{c.Id} and {other} both use {ReBuzz.Studio.Shell.Commands.KeyText.Of(g, mac)}");
+                    used[(g.Key, g.KeyModifiers)] = c.Id;
+                }
+            }
+        }
+
+        [Test]
+        public void TheFiveDetailPagesHaveConsecutiveKeysInTabOrder([Values(true, false)] bool mac)
+        {
+            var keymap = ReBuzz.Studio.Shell.Commands.StudioKeymap.DetailPages;
+            Assert.That(keymap.Length, Is.EqualTo(5));
+            var mods = KeyModifiers.Alt | (mac ? KeyModifiers.Meta : KeyModifiers.Control);
+            for (int i = 0; i < 5; i++)
+            {
+                var key = ReBuzz.Studio.Shell.Commands.StudioKeymap.DetailKey(i, mac);
+                Assert.That(key, Is.EqualTo(new KeyGesture(Key.D1 + i, mods)), $"page {i + 1}: {keymap[i]}");
+            }
+            Assert.That(keymap.Select(id => ReBuzz.Studio.Shell.Commands.StudioKeymap.Get(id).Text),
+                Is.EqualTo(new[] { "Tracker", "Piano Roll", "Device", "Audio", "Mixer" }), "in the panel's tab order");
+            Assert.That(new[] { Views.Detail.DetailPanel.TrackerTab, Views.Detail.DetailPanel.RollTab, Views.Detail.DetailPanel.DeviceTab, Views.Detail.DetailPanel.AudioTab, Views.Detail.DetailPanel.MixerTab },
+                Is.EqualTo(keymap.Select(id => ReBuzz.Studio.Shell.Commands.StudioKeymap.Get(id).Text)), "the tabs and the menu say the same words");
+        }
+
+        [AvaloniaTest]
+        public void TheViewMenuHasTheDetailGroupAndOneMixer([Values(true, false)] bool mac)
+        {
+            var window = Open();
+            try
+            {
+                var view = AppMenu.Find(window.MenuModel(mac), "View");
+                var top = view.Items().ToList();
+                var detail = top.Single(e => !e.IsSeparator && e.Text == "Detail");
+                var pages = detail.Items().Where(e => !e.IsSeparator).ToList();
+                Assert.That(pages.Select(e => e.Text), Is.EqualTo(new[] { "Show Detail Panel", "Tracker", "Piano Roll", "Device", "Audio", "Mixer" }));
+                Assert.That(pages.Skip(1).Select(e => e.Gesture), Is.EqualTo(Enumerable.Range(0, 5).Select(i => ReBuzz.Studio.Shell.Commands.StudioKeymap.DetailKey(i, mac))), "consecutive, in tab order");
+                var every = top.Concat(detail.Items()).Where(e => !e.IsSeparator).Select(e => e.Text).ToList();
+                Assert.That(every.Count(t => t.Contains("Mixer")), Is.EqualTo(1), "one Mixer item: " + string.Join(", ", every));
+                Assert.That(every.Count(t => t == "Tracker"), Is.EqualTo(1).Or.EqualTo(2), "the Tracker is the fourth view and the Detail panel's first page");
+                Assert.That(every.Count(t => t == "Piano Roll"), Is.EqualTo(1), "one spelling");
+                Assert.That(every, Does.Not.Contain("Piano roll"));
+            }
+            finally { window.Close(); }
+        }
+
+        [AvaloniaTest]
+        public void TheTransportMenuHasOnePlayOrStopItemAndTheSingleKeysAsHints()
+        {
+            var window = Open();
+            try
+            {
+                foreach (bool mac in new[] { true, false })
+                {
+                    var texts = TextsOf(AppMenu.Find(window.MenuModel(mac), "Transport").Items()).ToList();
+                    Assert.That(texts.Where(t => t.StartsWith("Play") || t.StartsWith("Stop")), Is.EqualTo(new[] { mac ? "Play or Stop (Space)" : "Play or Stop" }), "one Play or Stop item");
+                }
+                // The Mac's items drawn as the window's own menu (the gallery does the same): the key right-aligned, not in the text.
+                var bar = AppMenu.ToMenu(window.MenuModel(mac: true));
+                var transport = bar.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "Transport");
+                var record = transport.Items.OfType<MenuItem>().Single(i => (string)i.Tag == "Record (R)");
+                Assert.That(record.Header, Is.EqualTo("_Record"));
+                Assert.That(record.InputGesture, Is.EqualTo(new KeyGesture(Key.R)), "R as the hint");
+                var native = AppMenu.ToNativeMenu(window.MenuModel(mac: true)).Items.OfType<NativeMenuItem>().Single(i => i.Header == "Transport").Menu;
+                Assert.That(native.Items.OfType<NativeMenuItem>().Any(i => i.Header == "Record (R)" && i.Gesture == null), Is.True, "the menu bar can't draw a hint: it keeps the key in the text, and takes no R from a text box");
+            }
+            finally { window.Close(); }
+        }
+
+        [AvaloniaTest]
+        public void TheHelpMenuHasTheGuideTheShortcutsAndTheWaysToReportAProblem()
+        {
+            var window = Open();
+            var link = HelpActions.LaunchLink;
+            var folder = HelpActions.LaunchFolder;
+            try
+            {
+                var help = AppMenu.Find(window.MenuModel(mac: false), "Help").Items().Where(e => !e.IsSeparator).ToList();
+                Assert.That(help.Select(e => e.Text), Is.EqualTo(new[] { "NeoBuzz Live Guide", "Keyboard Shortcuts…", "Report a Problem…", "Show Log Folder", "About NeoBuzz Live" }));
+                Uri opened = null;
+                HelpActions.LaunchLink = (top, uri) => opened = uri;
+                help.Single(e => e.Text == "NeoBuzz Live Guide").Run();
+                Assert.That(opened?.ToString(), Is.EqualTo(HelpActions.GuideUrl));
+                help.Single(e => e.Text == "Report a Problem…").Run();
+                Assert.That(opened?.AbsoluteUri, Does.StartWith(HelpActions.ReportUrl + "?title=").And.Contain("body="));
+                string shown = null;
+                HelpActions.LaunchFolder = (top, f) => shown = f;
+                string dir = TestTemp.Path("ux44-logs-" + System.Environment.ProcessId);
+                Directory.CreateDirectory(dir);
+                HelpActions.ShowLogFolder(window, dir);
+                Assert.That(shown, Is.EqualTo(dir));
+                shown = null;
+                HelpActions.ShowLogFolder(window, Path.Combine(dir, "missing"));
+                Assert.That(shown, Is.Null, "no folder, nothing opened");
+            }
+            finally
+            {
+                HelpActions.LaunchLink = link;
+                HelpActions.LaunchFolder = folder;
+                window.Close();
+            }
+        }
+
+        [Test]
+        public void RecentSongsShowTheNameAndAFolderShortenedInTheMiddle()
+        {
+            Assert.That(RecentFiles.Label("/Users/ana/Music/Night Drive.nbl", "/Users/ana"), Is.EqualTo("Night Drive.nbl — ~/Music"), "the home folder is ~");
+            string longer = RecentFiles.Label("/var/folders/zz/abcdefghijklmnop/T/rebuzz-studio-songs/Night Drive.nbl", "/Users/ana");
+            Assert.That(longer, Does.StartWith("Night Drive.nbl — /var/").And.Contain("/…/").And.EndWith("rebuzz-studio-songs"));
+            Assert.That(longer.Length, Is.LessThanOrEqualTo("Night Drive.nbl — ".Length + RecentFiles.FolderWidth + 2));
+            Assert.That(RecentFiles.ShortFolder(@"C:\Users\ana\Documents\Songs\Demos\2026\December", @"D:\"), Is.EqualTo(@"C:\…\Songs\Demos\2026\December"));
+            Assert.That(RecentFiles.ShortFolder("/a", null), Is.EqualTo("/a"));
+        }
+
+        [AvaloniaTest]
+        public void TheWindowMenuNamesTheSongAndSaysEdited()
+        {
+            var window = Open();
+            var core = Studio.Host.Core;
+            try
+            {
+                Dialogs.Responder = (m, c, b) => UserAnswer.No;
+                SongFiles.New().Wait();
+                window.RefreshNow();
+                Assert.That(TextsOf(AppMenu.Find(window.MenuModel(mac: false), "Window").Items()), Does.Contain("Untitled").And.Not.Contain("Untitled • — NeoBuzz Live"));
+                core.Modified = true;
+                Assert.That(TextsOf(AppMenu.Find(window.MenuModel(mac: false), "Window").Items()), Does.Contain("Untitled — edited"));
+            }
+            finally
+            {
+                core.Modified = false;
+                Dialogs.Responder = null;
+                window.Close();
+            }
+        }
+
+        [Test]
+        public void TheShortcutsListIsOneShortLinePerCommandUnderTheViewsNames([Values(true, false)] bool mac)
+        {
+            var rows = ReBuzz.Studio.Shell.Commands.ShortcutsWindow.AllRows(mac);
+            // The Clip editor's rows are its own help panel's (another file); everything else is the keymap's.
+            foreach (var r in rows.Where(r => r.Section != "Clip"))
+            {
+                Assert.That(r.What.Length, Is.LessThanOrEqualTo(52), $"{r.Section}: {r.What}");
+                Assert.That(r.What, Does.Not.Contain("\n").And.Not.Contain(". "), $"{r.Section}: {r.What} is one line, a fragment");
+                Assert.That(char.IsUpper(r.What[0]) || char.IsDigit(r.What[0]), Is.True, $"{r.Section}: {r.What} starts with a capital");
+            }
+            var allowed = new[] { "File", "Edit", "Transport", "View", "Window", "Help", "App", "Machines", "Mixer", "Arrangement", "Session", "Piano Roll", "Envelopes", "Audio", "Song Notes", "Machine Windows", "Clip" };
+            Assert.That(rows.Select(r => r.Section).Distinct().Except(allowed), Is.Empty, "a menu's name or a view's");
+            Assert.That(rows.Any(r => r.What.Contains("agent", StringComparison.OrdinalIgnoreCase) || r.What.Contains("export_audio")), Is.False, "no agent tool in a list of keys");
+        }
+
+        [AvaloniaTest]
+        public void TheShortcutsWindowIsAToolWindowWithTheOneHeader()
+        {
+            var window = Open();
+            try
+            {
+                var shortcuts = ReBuzz.Studio.Shell.Commands.ShortcutsWindow.Open(window, Studio.Host);
+                Assert.That(shortcuts, Is.InstanceOf<ReBuzz.Studio.Shell.Tools.ToolWindow>());
+                var texts = shortcuts.GetVisualDescendants().OfType<TextBlock>().ToList();
+                Assert.That(texts.Any(t => (string)t.Tag == ReBuzz.Studio.Shell.Design.ToolWindowHeader.TitleTag && t.Text == "Keyboard Shortcuts"), Is.True, "the tool window's title");
+                Assert.That(shortcuts.GetVisualDescendants().OfType<Button>().Any(b => b.Content as string == "Close"), Is.True, "and its Close");
+                Assert.That(shortcuts.Shown.Select(r => r.Section).Distinct(), Is.SupersetOf(new[] { "Arrangement", "Piano Roll", "Mixer" }));
+            }
+            finally
+            {
+                ReBuzz.Studio.Shell.Commands.ShortcutsWindow.Current?.Close();
+                window.Close();
+            }
         }
 
         [AvaloniaTest]

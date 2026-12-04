@@ -10,6 +10,7 @@ using System.Windows;
 using NeoBuzz.Dsp;
 using NeoBuzz.Editor;
 #if AVALONIA
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -58,12 +59,13 @@ namespace NeoBuzz.Looper
             {
                 Refresh();
                 DrawWave(g, r, machine?.Engine, strips, have);
-            }, animate: true);
+            }, animate: true) { Stretch = true };   // UX34: the picture takes the width the editor has left
 
             var banner = new GraphView(BannerW, WaveH, (g, r) => DrawBanner(g, r, machine?.Engine), animate: true);
 
             // The pads: big, in the order of a performance. The first one's face follows the cycle (what the next press does).
-            var rec = new Pad(ctx, P.Record, () => RecordFace(machine?.Engine), 168, 76, bold: true);
+            // UX34: stopped with a loop, the state pad's press is the Play pad's (the engine plays), so it is hidden then.
+            var rec = new Pad(ctx, P.Record, () => RecordFace(machine?.Engine), 168, 76, bold: true, hidden: () => RecordWord(machine?.Engine?.State ?? LooperState.Empty).Length == 0);
             var stop = new Pad(ctx, P.Stop, () => ("STOP", Tokens.Override), 96, 76);
             var undo = new Pad(ctx, P.Undo, () => ("UNDO", AccentColor), 96, 76);
             var redo = new Pad(ctx, P.Redo, () => ("REDO", AccentColor), 96, 76);
@@ -71,7 +73,7 @@ namespace NeoBuzz.Looper
             var clear = new Pad(ctx, P.Clear, () => ("CLEAR", Tokens.Record), 96, 76);
             var play = new Pad(ctx, P.Play, () => (PlayWord, Tokens.Play), 96, 76);
 
-            var pads = Layout.Row(rec, Layout.Gap(8), play, Layout.Gap(8), stop, Layout.Gap(8), undo, Layout.Gap(8), redo, Layout.Gap(8), mul, Layout.Gap(8), clear);
+            var pads = new PadRow(rec, play, stop, undo, redo, mul, clear);   // UX34: the pads spread over the panel's width
 
             var timing = Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.Sync, "Sync", 52), Layout.Gap(8), new ParamChoice(ctx, P.Quantise, "Quantise", 52)),
@@ -91,19 +93,15 @@ namespace NeoBuzz.Looper
                 Layout.Gap(1, 6),
                 new GraphView(210, 28, (g, r) => DrawMemory(g, r, machine?.Engine), animate: true));
 
-            // House style: Amount, then Mix, two 40 px knobs, in the last section.
-            var output = Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40));
+            // House style: Amount, then Mix, two 40 px knobs, in the Output section (UX34: in rows, so every row ends together).
+            var output = OutputSection.Create(ctx);
 
-            return Layout.Column(
-                Layout.Row(S("Loop", wave), Layout.Gap(8), S("State", banner)),
-                Layout.Gap(1, 8),
+            var waveSection = S("Loop", wave);
+            waveSection.Stretch = true;
+            return Layout.Rows(
+                Layout.Row(waveSection, S("State", banner)),
                 S("Play", pads),
-                Layout.Gap(1, 8),
-                Layout.Row(
-                    S("Timing", timing), Layout.Gap(8),
-                    S("Loop", loop), Layout.Gap(8),
-                    S("Memory", memory), Layout.Gap(8),
-                    S("Output", output)));
+                Layout.Row(S("Timing", timing), S("Loop", loop), S("Memory", memory), output));
         }
 
         // ------------------------------------------------------------------------------------------------ what it shows
@@ -111,13 +109,13 @@ namespace NeoBuzz.Looper
         /// <summary>The Play pad's word: it always plays (UX12, B-003: the state pad never says the same).</summary>
         internal const string PlayWord = "PLAY";
 
-        /// <summary>What the state pad's next press does, in a word that is never the Play pad's.</summary>
+        /// <summary>What the state pad's next press does, in a word that is never the Play pad's; empty: the press would be the Play pad's, so the pad is hidden.</summary>
         internal static string RecordWord(LooperState s) => s switch
         {
             LooperState.Recording => "CLOSE",
             LooperState.Playing => "OVERDUB",
             LooperState.Overdubbing => "END DUB",
-            LooperState.Stopped => "PLAY LOOP",
+            LooperState.Stopped => "",   // UX34: nothing: the Play pad does the same (the state pad is hidden)
             _ => "REC",
         };
 
@@ -252,6 +250,46 @@ namespace NeoBuzz.Looper
         /// A big button for a trigger: it sends the same press a pad or footswitch does (the parameter goes to 1 and, a moment later, back to 0).
         /// Its face (word and colour) is read from the engine every frame.
         /// </summary>
+        /// <summary>The pads in one row, spread over the width they are given: each grows in proportion to its minimum width, with 8 px between.</summary>
+        internal sealed class PadRow : Panel, IStretch
+        {
+            const double Gap = 8;
+
+            public PadRow(params Control[] pads)
+            {
+                foreach (var p in pads) Children.Add(p);
+            }
+
+            public bool Stretch => true;
+
+            protected override Size MeasureOverride(Size availableSize)
+            {
+                double w = 0, h = 0;
+                foreach (var c in Children)
+                {
+                    c.Measure(new Size(double.PositiveInfinity, availableSize.Height));
+                    w += c.DesiredSize.Width;
+                    h = Math.Max(h, c.DesiredSize.Height);
+                }
+                return new Size(w + Gap * Math.Max(0, Children.Count - 1), h);
+            }
+
+            protected override Size ArrangeOverride(Size finalSize)
+            {
+                double basis = 0;
+                foreach (var c in Children) basis += c.DesiredSize.Width;
+                double room = Math.Max(basis, finalSize.Width - Gap * Math.Max(0, Children.Count - 1));
+                double x = 0;
+                foreach (var c in Children)
+                {
+                    double w = basis > 0 ? room * c.DesiredSize.Width / basis : 0;
+                    c.Arrange(new Rect(x, 0, w, c.DesiredSize.Height));
+                    x += w + Gap;
+                }
+                return finalSize;
+            }
+        }
+
         sealed class Pad : NeoElement
         {
             static readonly TimeSpan Hold = TimeSpan.FromMilliseconds(60);
@@ -261,15 +299,20 @@ namespace NeoBuzz.Looper
             readonly AvaloniaCanvas canvas;
             readonly DispatcherTimer repaint, release;
             readonly bool bold;
+            readonly Func<bool> hidden;
             bool hover, down;
 
-            public Pad(EditorContext ctx, int index, Func<(string, NeoColor)> face, double width, double height, bool bold = false)
+            /// <summary>The pad's own text colour: on the light theme the word is the text colour (the state colours are 3.4:1 on their tint there), on dark the state colour.</summary>
+            internal static NeoColor WordColour(NeoColor colour) => Tokens.IsLight ? Palette.Text : colour;
+
+            public Pad(EditorContext ctx, int index, Func<(string, NeoColor)> face, double width, double height, bool bold = false, Func<bool> hidden = null)
             {
+                this.hidden = hidden;
                 this.ctx = ctx;
                 this.index = index;
                 this.face = face;
                 this.bold = bold;
-                Width = width;
+                MinWidth = width;   // the PadRow gives it more
                 Height = height;
                 canvas = new AvaloniaCanvas(this);
                 Cursor = new Cursor(StandardCursorType.Hand);
@@ -288,6 +331,7 @@ namespace NeoBuzz.Looper
 
             protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
             {
+                if (hidden?.Invoke() == true) return;
                 ctx.Set(index, 1);
                 down = true;
                 release.Stop();
@@ -301,9 +345,10 @@ namespace NeoBuzz.Looper
                 double w = Bounds.Width > 0 ? Bounds.Width : Width, h = Bounds.Height > 0 ? Bounds.Height : Height;
                 var (text, colour) = face();
                 var g = canvas.On(dc);
+                if (hidden?.Invoke() == true) return;
                 byte alpha = down ? (byte)0x80 : hover ? (byte)0x48 : (byte)0x28;
                 g.Rect(new NeoRect(1, 1, w - 2, h - 2), colour.WithAlpha(alpha), new NeoStroke(colour, down ? 4 : 2), 8);
-                g.Text(text, w / 2, h / 2 - 12, bold ? 24 : 18, colour, bold: true, align: NeoAlign.Center, maxWidth: w - 12);
+                g.Text(text, w / 2, h / 2 - 12, bold ? 24 : 18, WordColour(colour), bold: true, align: NeoAlign.Center, maxWidth: w - 12);
             }
         }
 #endif

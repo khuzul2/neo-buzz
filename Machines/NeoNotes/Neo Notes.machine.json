@@ -45,7 +45,7 @@
    "a": -48.0,
    "flag": true,
    "unit": "st",
-   "description": "How far every note moves: -48 to +48 semitones (a note that leaves the keyboard's 0 to 127 is dropped)",
+   "description": "How far every note moves: −48 to +48 semitones (a note that leaves the keyboard's 0 to 127 is dropped)",
    "how": "Moves every note up or down by this many semitones.",
    "sound": "Plus lifts the part, minus lowers it; 12 is an octave."
   },
@@ -215,7 +215,7 @@
    "default": 500,
    "kind": "bipolar",
    "unit": "%",
-   "description": "The velocity curve from soft (-100 %) to hard (+100 %); 0 leaves the velocities as played",
+   "description": "The velocity curve from soft (−100%) to hard (+100%); 0 leaves the velocities as played",
    "how": "Bends the velocity curve: minus pulls the middle velocities down, plus lifts them.",
    "sound": "Soft makes only the hardest hits loud; hard makes most notes loud and punchy."
   },
@@ -259,7 +259,7 @@
    "a": 0.0,
    "unit": "%",
    "description": "Each note's velocity changes by a random amount up to this share, from the seed",
-   "how": "Changes each velocity by a random share, up to 50 %.",
+   "how": "Changes each velocity by a random share, up to 50%.",
    "sound": "A little makes a part uneven the way a hand is; a lot makes it unpredictable."
   },
   {
@@ -556,7 +556,7 @@
    "kind": "int",
    "a": 0.0,
    "unit": "%",
-   "description": "How much quieter each repeat is than the one before, as a share of its velocity (0 to 100 %; the echo stops when the velocity would fall below 1)",
+   "description": "How much quieter each repeat is than the one before, as a share of its velocity (0 to 100%; the echo stops when the velocity would fall below 1)",
    "how": "Sets how much of its velocity each repeat loses (the feedback of the echo, read as a loss).",
    "sound": "A small drop gives a long trail; a large drop makes the repeats die quickly."
   },
@@ -572,9 +572,9 @@
    "a": -12.0,
    "flag": true,
    "unit": "st",
-   "description": "Each repeat moves this many semitones from the one before (-12 to +12; a repeat that leaves 0 to 127 is dropped)",
+   "description": "Each repeat moves this many semitones from the one before (−12 to +12; a repeat that leaves 0 to 127 is dropped)",
    "how": "Moves each repeat up or down from the previous one by this many semitones.",
-   "sound": "7 makes rising fifths, -12 falling octaves, 0 a plain echo."
+   "sound": "7 makes rising fifths, −12 falling octaves, 0 a plain echo."
   },
   {
    "index": 32,
@@ -587,7 +587,7 @@
    "kind": "int",
    "a": 0.0,
    "unit": "%",
-   "description": "The length of each repeat as a share of the note's length (10 to 100 %; never longer than the time between repeats)",
+   "description": "The length of each repeat as a share of the note's length (10 to 100%; never longer than the time between repeats)",
    "how": "Sets how long each repeat lasts compared with the note it repeats.",
    "sound": "Short repeats are plucked and clear; long ones blur into each other."
   },
@@ -636,7 +636,7 @@
    "a": 0.0,
    "unit": "%",
    "description": "Each note's velocity changes by a random amount up to this share",
-   "how": "Varies each note's velocity at random by up to 30 %.",
+   "how": "Varies each note's velocity at random by up to 30%.",
    "sound": "It makes repeated notes uneven in the way a hand is."
   },
   {

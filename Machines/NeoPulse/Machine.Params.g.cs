@@ -13,16 +13,16 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "Feel", Description = "Straight, dotted (1.5x), triplet (2/3x) or quintuplet (4/5x) step feel", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int Feel { get => Values[P.Feel]; set => Values.Set(P.Feel, value); }
 
-        [ParameterDecl(Name = "Swing", Description = "Delays every odd step by up to 75 % of a step", MinValue = 0, MaxValue = 75, DefValue = 0)]
+        [ParameterDecl(Name = "Swing", Description = "Delays every odd step by up to 75% of a step", MinValue = 0, MaxValue = 75, DefValue = 0)]
         public int Swing { get => Values[P.Swing]; set => Values.Set(P.Swing, value); }
 
         [ParameterDecl(Name = "Humanize time", Description = "Random positive timing offset per hit (0 … 20 ms)", MinValue = 0, MaxValue = 20, DefValue = 0)]
         public int HumTime { get => Values[P.HumTime]; set => Values.Set(P.HumTime, value); }
 
-        [ParameterDecl(Name = "Humanize velocity", Description = "Random velocity variation per hit (0 … 30 %)", MinValue = 0, MaxValue = 30, DefValue = 0)]
+        [ParameterDecl(Name = "Humanize velocity", Description = "Random velocity variation per hit (0 … 30%)", MinValue = 0, MaxValue = 30, DefValue = 0)]
         public int HumVel { get => Values[P.HumVel]; set => Values.Set(P.HumVel, value); }
 
-        [ParameterDecl(Name = "Fill chance", Description = "Probability of adding a random hit on empty steps (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 0)]
+        [ParameterDecl(Name = "Fill chance", Description = "Probability of adding a random hit on empty steps (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 0)]
         public int Fill { get => Values[P.Fill]; set => Values.Set(P.Fill, value); }
 
         [ParameterDecl(Name = "Seed", Description = "Repeatable random seed (0 = Free, 1 … 9999 = fixed)", MinValue = 0, MaxValue = 9999, DefValue = 1)]
@@ -37,7 +37,7 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L1 rotation", Description = "Lane 1 step rotation (0 … steps − 1)", MinValue = 0, MaxValue = 31, DefValue = 0)]
         public int L1Rot { get => Values[P.L1Rot]; set => Values.Set(P.L1Rot, value); }
 
-        [ParameterDecl(Name = "L1 chance", Description = "Lane 1 per-hit probability (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L1 chance", Description = "Lane 1 per-hit probability (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L1Chance { get => Values[P.L1Chance]; set => Values.Set(P.L1Chance, value); }
 
         [ParameterDecl(Name = "L1 accent pulses", Description = "Lane 1 Euclidean accent count (0 … steps)", MinValue = 0, MaxValue = 32, DefValue = 0)]
@@ -55,13 +55,13 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L1 accent vel", Description = "Lane 1 accented hit velocity (1 … 127)", MinValue = 1, MaxValue = 127, DefValue = 127)]
         public int L1AccVel { get => Values[P.L1AccVel]; set => Values.Set(P.L1AccVel, value); }
 
-        [ParameterDecl(Name = "L1 gate", Description = "Lane 1 note gate length (5 … 100 % of step)", MinValue = 5, MaxValue = 100, DefValue = 50)]
+        [ParameterDecl(Name = "L1 gate", Description = "Lane 1 note gate length (5 … 100% of step)", MinValue = 5, MaxValue = 100, DefValue = 50)]
         public int L1Gate { get => Values[P.L1Gate]; set => Values.Set(P.L1Gate, value); }
 
         [ParameterDecl(Name = "L1 ratchet", Description = "Lane 1 repeats inside one step (1 … 4)", MinValue = 1, MaxValue = 4, DefValue = 1)]
         public int L1Ratchet { get => Values[P.L1Ratchet]; set => Values.Set(P.L1Ratchet, value); }
 
-        [ParameterDecl(Name = "L1 ratchet chance", Description = "Lane 1 probability of ratcheting a firing hit (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L1 ratchet chance", Description = "Lane 1 probability of ratcheting a firing hit (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L1RatchetCh { get => Values[P.L1RatchetCh]; set => Values.Set(P.L1RatchetCh, value); }
 
         [ParameterDecl(Name = "L1 divider", Description = "Lane 1 clock divider (1x … 4x slower)", MinValue = 0, MaxValue = 3, DefValue = 0)]
@@ -82,7 +82,7 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L2 rotation", Description = "Lane 2 step rotation (0 … steps − 1)", MinValue = 0, MaxValue = 31, DefValue = 4)]
         public int L2Rot { get => Values[P.L2Rot]; set => Values.Set(P.L2Rot, value); }
 
-        [ParameterDecl(Name = "L2 chance", Description = "Lane 2 per-hit probability (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L2 chance", Description = "Lane 2 per-hit probability (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L2Chance { get => Values[P.L2Chance]; set => Values.Set(P.L2Chance, value); }
 
         [ParameterDecl(Name = "L2 accent pulses", Description = "Lane 2 Euclidean accent count (0 … steps)", MinValue = 0, MaxValue = 32, DefValue = 0)]
@@ -100,13 +100,13 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L2 accent vel", Description = "Lane 2 accented hit velocity (1 … 127)", MinValue = 1, MaxValue = 127, DefValue = 127)]
         public int L2AccVel { get => Values[P.L2AccVel]; set => Values.Set(P.L2AccVel, value); }
 
-        [ParameterDecl(Name = "L2 gate", Description = "Lane 2 note gate length (5 … 100 % of step)", MinValue = 5, MaxValue = 100, DefValue = 50)]
+        [ParameterDecl(Name = "L2 gate", Description = "Lane 2 note gate length (5 … 100% of step)", MinValue = 5, MaxValue = 100, DefValue = 50)]
         public int L2Gate { get => Values[P.L2Gate]; set => Values.Set(P.L2Gate, value); }
 
         [ParameterDecl(Name = "L2 ratchet", Description = "Lane 2 repeats inside one step (1 … 4)", MinValue = 1, MaxValue = 4, DefValue = 1)]
         public int L2Ratchet { get => Values[P.L2Ratchet]; set => Values.Set(P.L2Ratchet, value); }
 
-        [ParameterDecl(Name = "L2 ratchet chance", Description = "Lane 2 probability of ratcheting a firing hit (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L2 ratchet chance", Description = "Lane 2 probability of ratcheting a firing hit (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L2RatchetCh { get => Values[P.L2RatchetCh]; set => Values.Set(P.L2RatchetCh, value); }
 
         [ParameterDecl(Name = "L2 divider", Description = "Lane 2 clock divider (1x … 4x slower)", MinValue = 0, MaxValue = 3, DefValue = 0)]
@@ -127,7 +127,7 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L3 rotation", Description = "Lane 3 step rotation (0 … steps − 1)", MinValue = 0, MaxValue = 31, DefValue = 0)]
         public int L3Rot { get => Values[P.L3Rot]; set => Values.Set(P.L3Rot, value); }
 
-        [ParameterDecl(Name = "L3 chance", Description = "Lane 3 per-hit probability (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L3 chance", Description = "Lane 3 per-hit probability (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L3Chance { get => Values[P.L3Chance]; set => Values.Set(P.L3Chance, value); }
 
         [ParameterDecl(Name = "L3 accent pulses", Description = "Lane 3 Euclidean accent count (0 … steps)", MinValue = 0, MaxValue = 32, DefValue = 4)]
@@ -145,13 +145,13 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L3 accent vel", Description = "Lane 3 accented hit velocity (1 … 127)", MinValue = 1, MaxValue = 127, DefValue = 115)]
         public int L3AccVel { get => Values[P.L3AccVel]; set => Values.Set(P.L3AccVel, value); }
 
-        [ParameterDecl(Name = "L3 gate", Description = "Lane 3 note gate length (5 … 100 % of step)", MinValue = 5, MaxValue = 100, DefValue = 35)]
+        [ParameterDecl(Name = "L3 gate", Description = "Lane 3 note gate length (5 … 100% of step)", MinValue = 5, MaxValue = 100, DefValue = 35)]
         public int L3Gate { get => Values[P.L3Gate]; set => Values.Set(P.L3Gate, value); }
 
         [ParameterDecl(Name = "L3 ratchet", Description = "Lane 3 repeats inside one step (1 … 4)", MinValue = 1, MaxValue = 4, DefValue = 1)]
         public int L3Ratchet { get => Values[P.L3Ratchet]; set => Values.Set(P.L3Ratchet, value); }
 
-        [ParameterDecl(Name = "L3 ratchet chance", Description = "Lane 3 probability of ratcheting a firing hit (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L3 ratchet chance", Description = "Lane 3 probability of ratcheting a firing hit (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L3RatchetCh { get => Values[P.L3RatchetCh]; set => Values.Set(P.L3RatchetCh, value); }
 
         [ParameterDecl(Name = "L3 divider", Description = "Lane 3 clock divider (1x … 4x slower)", MinValue = 0, MaxValue = 3, DefValue = 0)]
@@ -172,7 +172,7 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L4 rotation", Description = "Lane 4 step rotation (0 … steps − 1)", MinValue = 0, MaxValue = 31, DefValue = 0)]
         public int L4Rot { get => Values[P.L4Rot]; set => Values.Set(P.L4Rot, value); }
 
-        [ParameterDecl(Name = "L4 chance", Description = "Lane 4 per-hit probability (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L4 chance", Description = "Lane 4 per-hit probability (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L4Chance { get => Values[P.L4Chance]; set => Values.Set(P.L4Chance, value); }
 
         [ParameterDecl(Name = "L4 accent pulses", Description = "Lane 4 Euclidean accent count (0 … steps)", MinValue = 0, MaxValue = 32, DefValue = 0)]
@@ -190,13 +190,13 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L4 accent vel", Description = "Lane 4 accented hit velocity (1 … 127)", MinValue = 1, MaxValue = 127, DefValue = 118)]
         public int L4AccVel { get => Values[P.L4AccVel]; set => Values.Set(P.L4AccVel, value); }
 
-        [ParameterDecl(Name = "L4 gate", Description = "Lane 4 note gate length (5 … 100 % of step)", MinValue = 5, MaxValue = 100, DefValue = 50)]
+        [ParameterDecl(Name = "L4 gate", Description = "Lane 4 note gate length (5 … 100% of step)", MinValue = 5, MaxValue = 100, DefValue = 50)]
         public int L4Gate { get => Values[P.L4Gate]; set => Values.Set(P.L4Gate, value); }
 
         [ParameterDecl(Name = "L4 ratchet", Description = "Lane 4 repeats inside one step (1 … 4)", MinValue = 1, MaxValue = 4, DefValue = 1)]
         public int L4Ratchet { get => Values[P.L4Ratchet]; set => Values.Set(P.L4Ratchet, value); }
 
-        [ParameterDecl(Name = "L4 ratchet chance", Description = "Lane 4 probability of ratcheting a firing hit (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L4 ratchet chance", Description = "Lane 4 probability of ratcheting a firing hit (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L4RatchetCh { get => Values[P.L4RatchetCh]; set => Values.Set(P.L4RatchetCh, value); }
 
         [ParameterDecl(Name = "L4 divider", Description = "Lane 4 clock divider (1x … 4x slower)", MinValue = 0, MaxValue = 3, DefValue = 0)]
@@ -217,7 +217,7 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L5 rotation", Description = "Lane 5 step rotation (0 … steps − 1)", MinValue = 0, MaxValue = 31, DefValue = 0)]
         public int L5Rot { get => Values[P.L5Rot]; set => Values.Set(P.L5Rot, value); }
 
-        [ParameterDecl(Name = "L5 chance", Description = "Lane 5 per-hit probability (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L5 chance", Description = "Lane 5 per-hit probability (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L5Chance { get => Values[P.L5Chance]; set => Values.Set(P.L5Chance, value); }
 
         [ParameterDecl(Name = "L5 accent pulses", Description = "Lane 5 Euclidean accent count (0 … steps)", MinValue = 0, MaxValue = 32, DefValue = 0)]
@@ -235,13 +235,13 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L5 accent vel", Description = "Lane 5 accented hit velocity (1 … 127)", MinValue = 1, MaxValue = 127, DefValue = 122)]
         public int L5AccVel { get => Values[P.L5AccVel]; set => Values.Set(P.L5AccVel, value); }
 
-        [ParameterDecl(Name = "L5 gate", Description = "Lane 5 note gate length (5 … 100 % of step)", MinValue = 5, MaxValue = 100, DefValue = 50)]
+        [ParameterDecl(Name = "L5 gate", Description = "Lane 5 note gate length (5 … 100% of step)", MinValue = 5, MaxValue = 100, DefValue = 50)]
         public int L5Gate { get => Values[P.L5Gate]; set => Values.Set(P.L5Gate, value); }
 
         [ParameterDecl(Name = "L5 ratchet", Description = "Lane 5 repeats inside one step (1 … 4)", MinValue = 1, MaxValue = 4, DefValue = 1)]
         public int L5Ratchet { get => Values[P.L5Ratchet]; set => Values.Set(P.L5Ratchet, value); }
 
-        [ParameterDecl(Name = "L5 ratchet chance", Description = "Lane 5 probability of ratcheting a firing hit (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L5 ratchet chance", Description = "Lane 5 probability of ratcheting a firing hit (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L5RatchetCh { get => Values[P.L5RatchetCh]; set => Values.Set(P.L5RatchetCh, value); }
 
         [ParameterDecl(Name = "L5 divider", Description = "Lane 5 clock divider (1x … 4x slower)", MinValue = 0, MaxValue = 3, DefValue = 0)]
@@ -262,7 +262,7 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L6 rotation", Description = "Lane 6 step rotation (0 … steps − 1)", MinValue = 0, MaxValue = 31, DefValue = 0)]
         public int L6Rot { get => Values[P.L6Rot]; set => Values.Set(P.L6Rot, value); }
 
-        [ParameterDecl(Name = "L6 chance", Description = "Lane 6 per-hit probability (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L6 chance", Description = "Lane 6 per-hit probability (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L6Chance { get => Values[P.L6Chance]; set => Values.Set(P.L6Chance, value); }
 
         [ParameterDecl(Name = "L6 accent pulses", Description = "Lane 6 Euclidean accent count (0 … steps)", MinValue = 0, MaxValue = 32, DefValue = 0)]
@@ -280,13 +280,13 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L6 accent vel", Description = "Lane 6 accented hit velocity (1 … 127)", MinValue = 1, MaxValue = 127, DefValue = 116)]
         public int L6AccVel { get => Values[P.L6AccVel]; set => Values.Set(P.L6AccVel, value); }
 
-        [ParameterDecl(Name = "L6 gate", Description = "Lane 6 note gate length (5 … 100 % of step)", MinValue = 5, MaxValue = 100, DefValue = 40)]
+        [ParameterDecl(Name = "L6 gate", Description = "Lane 6 note gate length (5 … 100% of step)", MinValue = 5, MaxValue = 100, DefValue = 40)]
         public int L6Gate { get => Values[P.L6Gate]; set => Values.Set(P.L6Gate, value); }
 
         [ParameterDecl(Name = "L6 ratchet", Description = "Lane 6 repeats inside one step (1 … 4)", MinValue = 1, MaxValue = 4, DefValue = 1)]
         public int L6Ratchet { get => Values[P.L6Ratchet]; set => Values.Set(P.L6Ratchet, value); }
 
-        [ParameterDecl(Name = "L6 ratchet chance", Description = "Lane 6 probability of ratcheting a firing hit (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L6 ratchet chance", Description = "Lane 6 probability of ratcheting a firing hit (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L6RatchetCh { get => Values[P.L6RatchetCh]; set => Values.Set(P.L6RatchetCh, value); }
 
         [ParameterDecl(Name = "L6 divider", Description = "Lane 6 clock divider (1x … 4x slower)", MinValue = 0, MaxValue = 3, DefValue = 0)]
@@ -307,7 +307,7 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L7 rotation", Description = "Lane 7 step rotation (0 … steps − 1)", MinValue = 0, MaxValue = 31, DefValue = 0)]
         public int L7Rot { get => Values[P.L7Rot]; set => Values.Set(P.L7Rot, value); }
 
-        [ParameterDecl(Name = "L7 chance", Description = "Lane 7 per-hit probability (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L7 chance", Description = "Lane 7 per-hit probability (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L7Chance { get => Values[P.L7Chance]; set => Values.Set(P.L7Chance, value); }
 
         [ParameterDecl(Name = "L7 accent pulses", Description = "Lane 7 Euclidean accent count (0 … steps)", MinValue = 0, MaxValue = 32, DefValue = 0)]
@@ -325,13 +325,13 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L7 accent vel", Description = "Lane 7 accented hit velocity (1 … 127)", MinValue = 1, MaxValue = 127, DefValue = 122)]
         public int L7AccVel { get => Values[P.L7AccVel]; set => Values.Set(P.L7AccVel, value); }
 
-        [ParameterDecl(Name = "L7 gate", Description = "Lane 7 note gate length (5 … 100 % of step)", MinValue = 5, MaxValue = 100, DefValue = 60)]
+        [ParameterDecl(Name = "L7 gate", Description = "Lane 7 note gate length (5 … 100% of step)", MinValue = 5, MaxValue = 100, DefValue = 60)]
         public int L7Gate { get => Values[P.L7Gate]; set => Values.Set(P.L7Gate, value); }
 
         [ParameterDecl(Name = "L7 ratchet", Description = "Lane 7 repeats inside one step (1 … 4)", MinValue = 1, MaxValue = 4, DefValue = 1)]
         public int L7Ratchet { get => Values[P.L7Ratchet]; set => Values.Set(P.L7Ratchet, value); }
 
-        [ParameterDecl(Name = "L7 ratchet chance", Description = "Lane 7 probability of ratcheting a firing hit (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L7 ratchet chance", Description = "Lane 7 probability of ratcheting a firing hit (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L7RatchetCh { get => Values[P.L7RatchetCh]; set => Values.Set(P.L7RatchetCh, value); }
 
         [ParameterDecl(Name = "L7 divider", Description = "Lane 7 clock divider (1x … 4x slower)", MinValue = 0, MaxValue = 3, DefValue = 0)]
@@ -352,7 +352,7 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L8 rotation", Description = "Lane 8 step rotation (0 … steps − 1)", MinValue = 0, MaxValue = 31, DefValue = 0)]
         public int L8Rot { get => Values[P.L8Rot]; set => Values.Set(P.L8Rot, value); }
 
-        [ParameterDecl(Name = "L8 chance", Description = "Lane 8 per-hit probability (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L8 chance", Description = "Lane 8 per-hit probability (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L8Chance { get => Values[P.L8Chance]; set => Values.Set(P.L8Chance, value); }
 
         [ParameterDecl(Name = "L8 accent pulses", Description = "Lane 8 Euclidean accent count (0 … steps)", MinValue = 0, MaxValue = 32, DefValue = 0)]
@@ -370,13 +370,13 @@ namespace NeoBuzz.Pulse
         [ParameterDecl(Name = "L8 accent vel", Description = "Lane 8 accented hit velocity (1 … 127)", MinValue = 1, MaxValue = 127, DefValue = 115)]
         public int L8AccVel { get => Values[P.L8AccVel]; set => Values.Set(P.L8AccVel, value); }
 
-        [ParameterDecl(Name = "L8 gate", Description = "Lane 8 note gate length (5 … 100 % of step)", MinValue = 5, MaxValue = 100, DefValue = 45)]
+        [ParameterDecl(Name = "L8 gate", Description = "Lane 8 note gate length (5 … 100% of step)", MinValue = 5, MaxValue = 100, DefValue = 45)]
         public int L8Gate { get => Values[P.L8Gate]; set => Values.Set(P.L8Gate, value); }
 
         [ParameterDecl(Name = "L8 ratchet", Description = "Lane 8 repeats inside one step (1 … 4)", MinValue = 1, MaxValue = 4, DefValue = 1)]
         public int L8Ratchet { get => Values[P.L8Ratchet]; set => Values.Set(P.L8Ratchet, value); }
 
-        [ParameterDecl(Name = "L8 ratchet chance", Description = "Lane 8 probability of ratcheting a firing hit (0 … 100 %)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "L8 ratchet chance", Description = "Lane 8 probability of ratcheting a firing hit (0 … 100%)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int L8RatchetCh { get => Values[P.L8RatchetCh]; set => Values.Set(P.L8RatchetCh, value); }
 
         [ParameterDecl(Name = "L8 divider", Description = "Lane 8 clock divider (1x … 4x slower)", MinValue = 0, MaxValue = 3, DefValue = 0)]
