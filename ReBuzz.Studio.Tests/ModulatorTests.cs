@@ -485,6 +485,56 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
+        [AvaloniaTest]
+        public void TheTargetsTableFillsItsPanelAndListsOneAddRowAfterTheLastTarget()
+        {
+            // UX38 (BP-14, B-029, B-069): the table and the Explain strip are as wide as the widest row, and after the last target
+            // there is one "+ Add a target…" row (not eight identical ones); a click below it hits nothing.
+            NewSong();
+            try
+            {
+                var filter = Add("Neo Filter", "Table Filter");
+                var lfo = Add("Neo LFO", "Table LFO");
+                Assert.That(Mod(lfo).SetTarget(-1, filter, Param(filter, "Cutoff"), 0, Info(40), out _), Is.Null);
+                Assert.That(Mod(lfo).SetTarget(-1, filter, Param(filter, "Resonance"), 0, Info(40), out _), Is.Null);
+                Core.UiHost.OpenGui(lfo, null);
+                try
+                {
+                    var window = StudioMachineUiHost.GuiWindowOf(lfo);
+                    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                    var editor = StudioMachineUiHost.ContentOf(window!)!;
+                    var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                    var baseType = editor.GetType().BaseType!;
+                    var view = (Avalonia.Controls.Control)baseType.GetProperty("TargetView", flags)!.GetValue(editor)!;
+                    var table = baseType.GetProperty("TableModel", flags)!.GetValue(editor)!;
+                    var hit = table.GetType().GetMethod("HitTest", flags)!;
+                    (int Row, string Zone) At(double x, double y)
+                    {
+                        var t = (System.Runtime.CompilerServices.ITuple)hit.Invoke(table, new object[] { x, y })!;
+                        return ((int)t[0]!, t[1]!.ToString()!);
+                    }
+                    const double header = 18, row = 22;
+                    Assert.That(At(30, header + 0.5 * row).Row, Is.EqualTo(0), "the first target");
+                    Assert.That(At(30, header + 1.5 * row).Row, Is.EqualTo(1), "the second target");
+                    Assert.That(At(30, header + 2.5 * row), Is.EqualTo((2, "Machine")), "the row after the last target adds one: a click anywhere on it picks a machine");
+                    Assert.That(At(500, header + 2.5 * row), Is.EqualTo((2, "Machine")), "all along the add row");
+                    Assert.That(At(30, header + 3.5 * row).Row, Is.EqualTo(-1), "no second add row");
+                    var explain = window!.GetVisualDescendants().OfType<Avalonia.Controls.Control>().First(c => c.GetType().Name == "ExplainStrip");
+                    Assert.That(view.Bounds.Width, Is.GreaterThanOrEqualTo(656), "the table is never narrower than its columns");
+                    Assert.That(view.Bounds.Width, Is.EqualTo(explain.Bounds.Width).Within(0.5), "the table and the Explain strip are one width");
+                }
+                finally
+                {
+                    Core.UiHost.ReleaseMachine(lfo);
+                    Core.SongCore.DeleteMachines(new[] { lfo, filter });
+                }
+            }
+            finally
+            {
+                NewSong();
+            }
+        }
+
         // ------------------------------------------------------------------ the editors
 
         static object Static(System.Reflection.Assembly a, string type, string property) =>
