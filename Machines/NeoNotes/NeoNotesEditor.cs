@@ -1,7 +1,8 @@
 #nullable disable
 // Neo Notes' editor (docs/specs/neo-notes.md §8): a strip of the whole keyboard on top (the notes held on the input above, the notes sent below), then the seven
-// sections in the order they work: Transpose, Scale and Spread; Velocity and Length; Echo and Humanize, each with its On switch first. One source for WPF and
-// Avalonia (the Neo editor kit); everything draws through INeoCanvas.
+// sections in the order they work, in three rows: Transpose, Scale and Spread; Velocity and Length; Echo and Humanize. Each has its On switch at the right of its title
+// and its controls in one row of the editor's grid (UX29). The editor lays out in Layout.Rows. One source for WPF and Avalonia (the Neo editor kit); everything draws
+// through INeoCanvas.
 
 using System;
 #if !AVALONIA   // the studio's flavour takes these names from its kit (NeoBuzz.Editor.Avalonia/WpfNames.cs)
@@ -20,6 +21,8 @@ namespace NeoBuzz.Notes
 
         const double D = 44;
         const double StripWidth = 956, StripHeight = 56;
+        /// <summary>Where the On switch's top is, from the top of the section's content: its button (the switch's second line) stands on the title's line.</summary>
+        const double OnRise = -36;
 
         protected override string Title => "Neo Notes";
         protected override NeoColor Accent => AccentColor;
@@ -30,45 +33,52 @@ namespace NeoBuzz.Notes
             var machine = ctx.Machine?.ManagedMachine as NeoNotesMachine;
             var engine = machine?.Engine;
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
-            UIElement Sw(int index) => new ParamChoice(ctx, index, "On");
+            // Params.def's `label` lines (UX13): Humanize's and Echo's knobs lose the word their section already says.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
+            // A stage: its controls in one row, and its On switch at the right of the title (the kit's Section keeps its title above the content, so the switch is
+            // lifted onto that line; it stays a normal control with its own tooltip and keyboard focus).
+            Section Stage(string title, int on, params UIElement[] controls)
+            {
+                var row = Layout.Row(controls);
+                var sw = new ParamChoice(ctx, on, "On") { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, OnRise, 0, 0) };
+                var body = new Grid { MinWidth = title.Length * 8 + 64 };      // the title and the switch side by side, in a narrow stage too
+                body.Children.Add(row);
+                body.Children.Add(sw);
+                return S(title, body);
+            }
 
-            var strip = new GraphView(StripWidth, StripHeight, (g, r) => DrawStrip(g, r, engine), animate: true);
-            var keys = S("Notes: in above, sent below", strip);
+            var strip = new GraphView(StripWidth, StripHeight, (g, r) => DrawStrip(g, r, engine), animate: true) { Stretch = true, ToolTip = "The notes held on the input (the upper row) and the notes sent (the lower row)." };
+            var keys = new Section("Notes", AccentColor, strip) { Stretch = true };
 
-            var transpose = S("1  Transpose", Layout.Row(Sw(P.TransOn), new ParamKnob(ctx, P.Trans, diameter: D)));
-            var scale = S("2  Scale", Layout.Row(
-                Sw(P.ScaleOn), Layout.Gap(8),
+            var transpose = Stage("Transpose", P.TransOn, new ParamKnob(ctx, P.Trans, diameter: D));
+            var scale = Stage("Scale", P.ScaleOn,
                 new ParamDropdown(ctx, P.Key, "Key", 60), Layout.Gap(6),
-                new ParamDropdown(ctx, P.Scale, "Scale", 124), Layout.Gap(6),
-                new ParamDropdown(ctx, P.ScaleMode, "Out of scale", 88)));
-            var spread = S("3  Spread", Layout.Row(
-                Sw(P.SpreadOn), new ParamKnob(ctx, P.SpreadRange, diameter: D), Layout.Gap(6),
-                new ParamDropdown(ctx, P.SpreadPat, "Pattern", 92)));
+                new ParamDropdown(ctx, P.Scale, "Type", 124), Layout.Gap(6),
+                new ParamDropdown(ctx, P.ScaleMode, "Out of scale", 88));
+            var spread = Stage("Spread", P.SpreadOn,
+                new ParamKnob(ctx, P.SpreadRange, diameter: D), Layout.Gap(6),
+                new ParamDropdown(ctx, P.SpreadPat, "Pattern", 92));
 
-            var velocity = S("4  Velocity", Layout.Row(
-                Sw(P.VelOn),
+            var velocity = Stage("Velocity", P.VelOn,
                 new ParamKnob(ctx, P.VelCurve, diameter: D), new ParamKnob(ctx, P.OutMin, diameter: D), new ParamKnob(ctx, P.OutMax, diameter: D),
                 new ParamKnob(ctx, P.VelRandom, diameter: D), Layout.Gap(8),
-                new ParamChoice(ctx, P.VelFixedOn, "Fixed"), new ParamKnob(ctx, P.VelFixed, diameter: D)));
-            var length = S("5  Length", Layout.Column(
-                Layout.Row(Sw(P.LenOn), Layout.Gap(8), new ParamChoice(ctx, P.LenMode, "Mode", 64)),
-                Layout.Row(
-                    ParamTempoTime.Create(ctx, new TempoTimeSpec { Mode = P.LenSync, Division = P.LenRate, Feel = P.LenFeel, Rate = P.LenMs, KnobDiameter = D, Wide = true, MaxSeconds = 4 }), Layout.Gap(8),
-                    new ParamKnob(ctx, P.ClampMin, diameter: D), new ParamKnob(ctx, P.ClampMax, diameter: D))));
+                new ParamChoice(ctx, P.VelFixedOn, "Fixed"), new ParamKnob(ctx, P.VelFixed, diameter: D));
+            var length = Stage("Length", P.LenOn,
+                new ParamChoice(ctx, P.LenMode, "Mode", 64), Layout.Gap(8),
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Mode = P.LenSync, Division = P.LenRate, Feel = P.LenFeel, Rate = P.LenMs, KnobDiameter = D, Wide = true, MaxSeconds = 4 }), Layout.Gap(8),
+                new ParamKnob(ctx, P.ClampMin, diameter: D), new ParamKnob(ctx, P.ClampMax, diameter: D));
 
-            var echo = S("6  Echo", Layout.Column(
-                Layout.Row(
-                    Sw(P.EchoOn), Layout.Gap(8),
-                    new ParamKnob(ctx, P.Repeats, diameter: D), Layout.Gap(6),
-                    ParamTempoTime.Create(ctx, new TempoTimeSpec { Mode = P.EchoSync, Division = P.EchoRate, Feel = P.EchoFeel, Rate = P.EchoMs, KnobDiameter = D, Wide = true, MaxSeconds = 2 })),
-                Layout.Row(
-                    new ParamKnob(ctx, P.EchoDrop, diameter: D), new ParamKnob(ctx, P.EchoStep, diameter: D), new ParamKnob(ctx, P.EchoLen, diameter: D))));
-            var humanize = S("7  Humanize", Layout.Row(
-                Sw(P.HumOn),
+            var echo = Stage("Echo", P.EchoOn,
+                new ParamKnob(ctx, P.Repeats, diameter: D), Layout.Gap(6),
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Mode = P.EchoSync, Division = P.EchoRate, Feel = P.EchoFeel, Rate = P.EchoMs, KnobDiameter = D, Wide = true, MaxSeconds = 2, RateLabel = ctx.LabelOf(P.EchoMs) }), Layout.Gap(6),
+                new ParamKnob(ctx, P.EchoDrop, diameter: D), new ParamKnob(ctx, P.EchoStep, diameter: D), new ParamKnob(ctx, P.EchoLen, diameter: D));
+            var humanize = Stage("Humanize", P.HumOn,
                 new ParamKnob(ctx, P.HumTime, diameter: D), new ParamKnob(ctx, P.HumVel, diameter: D), new ParamKnob(ctx, P.Seed, diameter: D), Layout.Gap(8),
-                new ParamChoice(ctx, P.HumChord, "Keep chords")));
+                new ParamChoice(ctx, P.HumChord, "Keep chords"));
 
-            return Layout.Column(
+            // Three rows of the seven stages in the order they work; the panels of a row share its width.
+            foreach (var stage in new[] { transpose, scale, spread, velocity, length, echo, humanize }) stage.Stretch = true;
+            return Layout.Rows(
                 keys,
                 Layout.Row(transpose, scale, spread),
                 Layout.Row(velocity, length),

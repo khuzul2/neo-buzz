@@ -11,7 +11,7 @@ TransOn     "Transpose"       0 1 0    switch                                 | 
     id transpose_on
     how Switches the Transpose section on or off.
     sound Off passes the pitch of every note on unchanged.
-Trans       "Semitones"       0 96 48  int -48 st signed                     | How far every note moves: -48 to +48 semitones (a note that leaves the keyboard's 0 to 127 is dropped)
+Trans       "Semitones"       0 96 48  int -48 st signed                     | How far every note moves: −48 to +48 semitones (a note that leaves the keyboard's 0 to 127 is dropped)
     id semitones
     how Moves every note up or down by this many semitones.
     sound Plus lifts the part, minus lowers it; 12 is an octave.
@@ -53,7 +53,7 @@ VelOn       "Velocity"        0 1 0    switch                                 | 
     id velocity_on
     how Switches the Velocity section on or off.
     sound Off keeps the velocity of every note as played.
-VelCurve    "Curve"           0 1000 500 bip                                  | The velocity curve from soft (-100 %) to hard (+100 %); 0 leaves the velocities as played
+VelCurve    "Curve"           0 1000 500 bip                                  | The velocity curve from soft (−100%) to hard (+100%); 0 leaves the velocities as played
     id curve
     how Bends the velocity curve: minus pulls the middle velocities down, plus lifts them.
     sound Soft makes only the hardest hits loud; hard makes most notes loud and punchy.
@@ -67,7 +67,7 @@ OutMax      "Out max"         1 127 127 int 0                                 | 
     sound Lowering it keeps the hardest notes from being too loud.
 VelRandom   "Random"          0 50 0   int 0 %                                | Each note's velocity changes by a random amount up to this share, from the seed
     id velocity_random
-    how Changes each velocity by a random share, up to 50 %.
+    how Changes each velocity by a random share, up to 50%.
     sound A little makes a part uneven the way a hand is; a lot makes it unpredictable.
 VelFixedOn  "Fixed"           0 1 0    switch                                 | Plays every note at the fixed velocity when on (the curve and range are skipped)
     id fixed_on
@@ -77,6 +77,7 @@ VelFixed    "Fixed velocity"  1 127 100 int 0                                 | 
     id fixed_velocity
     how Sets the velocity used when Fixed is on.
     sound Higher plays every note harder and brighter on most instruments.
+    label Value
 
 group Length
 LenOn       "Length"          0 1 0    switch                                 | Shapes how long every note lasts when on
@@ -137,18 +138,20 @@ EchoMs      "Echo time"       10 2000 250 lin 10 2000 ms 0                    | 
     id echo_time
     how Sets the time between repeats in milliseconds.
     sound Short times thicken the note, long ones answer it.
-EchoDrop    "Velocity drop"   0 100 30 int 0 %                                | How much quieter each repeat is than the one before, as a share of its velocity (0 to 100 %; the echo stops when the velocity would fall below 1)
+    label Time
+EchoDrop    "Velocity drop"   0 100 30 int 0 %                                | How much quieter each repeat is than the one before, as a share of its velocity (0 to 100%; the echo stops when the velocity would fall below 1)
     id velocity_drop
     how Sets how much of its velocity each repeat loses (the feedback of the echo, read as a loss).
     sound A small drop gives a long trail; a large drop makes the repeats die quickly.
-EchoStep    "Pitch step"      0 24 12  int -12 st signed                      | Each repeat moves this many semitones from the one before (-12 to +12; a repeat that leaves 0 to 127 is dropped)
+EchoStep    "Pitch step"      0 24 12  int -12 st signed                      | Each repeat moves this many semitones from the one before (−12 to +12; a repeat that leaves 0 to 127 is dropped)
     id pitch_step
     how Moves each repeat up or down from the previous one by this many semitones.
-    sound 7 makes rising fifths, -12 falling octaves, 0 a plain echo.
-EchoLen     "Echo length"     10 100 50 int 0 %                               | The length of each repeat as a share of the note's length (10 to 100 %; never longer than the time between repeats)
+    sound 7 makes rising fifths, −12 falling octaves, 0 a plain echo.
+EchoLen     "Echo length"     10 100 50 int 0 %                               | The length of each repeat as a share of the note's length (10 to 100%; never longer than the time between repeats)
     id echo_length
     how Sets how long each repeat lasts compared with the note it repeats.
     sound Short repeats are plucked and clear; long ones blur into each other.
+    label Length
 
 group Humanize
 HumOn       "Humanize"        0 1 0    switch                                 | Loosens the notes when on
@@ -159,10 +162,12 @@ HumTime     "Humanize time"   0 50 0   lin 0 50 ms 0                         | E
     id humanize_time
     how Delays each note by a random time up to 50 ms, from the seed's random stream.
     sound A few milliseconds loosen a part; tens of milliseconds make it sloppy.
+    label Time
 HumVel      "Humanize velocity" 0 30 0 int 0 %                                | Each note's velocity changes by a random amount up to this share
     id humanize_velocity
-    how Varies each note's velocity at random by up to 30 %.
+    how Varies each note's velocity at random by up to 30%.
     sound It makes repeated notes uneven in the way a hand is.
+    label Velocity
 Seed        "Seed"            0 99 0   int 0                                  | The seed of the random stream (Random spread, Random velocity, Humanize): the same seed gives the same notes every time
     id seed
     how Chooses which random sequence the Random controls follow.

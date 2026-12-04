@@ -10,7 +10,7 @@ namespace NeoBuzz.Notes
         [ParameterDecl(Name = "Transpose", Description = "Moves every note by the semitones below when on", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int TransOn { get => Values[P.TransOn]; set => Values.Set(P.TransOn, value); }
 
-        [ParameterDecl(Name = "Semitones", Description = "How far every note moves: -48 to +48 semitones (a note that leaves the keyboard's 0 to 127 is dropped)", MinValue = 0, MaxValue = 96, DefValue = 48)]
+        [ParameterDecl(Name = "Semitones", Description = "How far every note moves: −48 to +48 semitones (a note that leaves the keyboard's 0 to 127 is dropped)", MinValue = 0, MaxValue = 96, DefValue = 48)]
         public int Trans { get => Values[P.Trans]; set => Values.Set(P.Trans, value); }
 
         [ParameterDecl(Name = "Scale", Description = "Moves every note into the key and scale below when on", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -37,7 +37,7 @@ namespace NeoBuzz.Notes
         [ParameterDecl(Name = "Velocity", Description = "Shapes the velocity of every note when on", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int VelOn { get => Values[P.VelOn]; set => Values.Set(P.VelOn, value); }
 
-        [ParameterDecl(Name = "Curve", Description = "The velocity curve from soft (-100 %) to hard (+100 %); 0 leaves the velocities as played", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Curve", Description = "The velocity curve from soft (−100%) to hard (+100%); 0 leaves the velocities as played", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int VelCurve { get => Values[P.VelCurve]; set => Values.Set(P.VelCurve, value); }
 
         [ParameterDecl(Name = "Out min", Description = "The velocity a played velocity of 1 comes out as (1 to 127)", MinValue = 1, MaxValue = 127, DefValue = 1)]
@@ -97,13 +97,13 @@ namespace NeoBuzz.Notes
         [ParameterDecl(Name = "Echo time", Description = "The time between repeats in milliseconds when the timing is Free time (10 to 2000)", MinValue = 10, MaxValue = 2000, DefValue = 250)]
         public int EchoMs { get => Values[P.EchoMs]; set => Values.Set(P.EchoMs, value); }
 
-        [ParameterDecl(Name = "Velocity drop", Description = "How much quieter each repeat is than the one before, as a share of its velocity (0 to 100 %; the echo stops when the velocity would fall below 1)", MinValue = 0, MaxValue = 100, DefValue = 30)]
+        [ParameterDecl(Name = "Velocity drop", Description = "How much quieter each repeat is than the one before, as a share of its velocity (0 to 100%; the echo stops when the velocity would fall below 1)", MinValue = 0, MaxValue = 100, DefValue = 30)]
         public int EchoDrop { get => Values[P.EchoDrop]; set => Values.Set(P.EchoDrop, value); }
 
-        [ParameterDecl(Name = "Pitch step", Description = "Each repeat moves this many semitones from the one before (-12 to +12; a repeat that leaves 0 to 127 is dropped)", MinValue = 0, MaxValue = 24, DefValue = 12)]
+        [ParameterDecl(Name = "Pitch step", Description = "Each repeat moves this many semitones from the one before (−12 to +12; a repeat that leaves 0 to 127 is dropped)", MinValue = 0, MaxValue = 24, DefValue = 12)]
         public int EchoStep { get => Values[P.EchoStep]; set => Values.Set(P.EchoStep, value); }
 
-        [ParameterDecl(Name = "Echo length", Description = "The length of each repeat as a share of the note's length (10 to 100 %; never longer than the time between repeats)", MinValue = 10, MaxValue = 100, DefValue = 50)]
+        [ParameterDecl(Name = "Echo length", Description = "The length of each repeat as a share of the note's length (10 to 100%; never longer than the time between repeats)", MinValue = 10, MaxValue = 100, DefValue = 50)]
         public int EchoLen { get => Values[P.EchoLen]; set => Values.Set(P.EchoLen, value); }
 
         [ParameterDecl(Name = "Humanize", Description = "Loosens the notes when on", MinValue = 0, MaxValue = 1, DefValue = 0)]
