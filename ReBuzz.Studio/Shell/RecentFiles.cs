@@ -25,8 +25,12 @@ namespace ReBuzz.Studio.Shell
         /// <summary>"Night Drive.nbl — ~/Music/…/Songs": the song's name, then its folder with the home folder as ~ and the middle left out when long.</summary>
         public static string Label(string path, string home = null)
         {
-            string folder = ShortFolder(Path.GetDirectoryName(path), home);
-            return string.IsNullOrEmpty(folder) ? Path.GetFileName(path) : $"{Path.GetFileName(path)} — {folder}";
+            // Split at the last separator by hand: Path.GetDirectoryName turns slashes into backslashes on Windows, and a song saved
+            // on one system keeps its own separators in the list.
+            int cut = path.LastIndexOfAny(new[] { '/', '\\' });
+            string name = cut < 0 ? path : path.Substring(cut + 1);
+            string folder = cut <= 0 ? (cut == 0 ? path.Substring(0, 1) : "") : ShortFolder(path.Substring(0, cut), home);
+            return string.IsNullOrEmpty(folder) ? name : $"{name} — {folder}";
         }
 
         /// <summary>A folder in at most <see cref="FolderWidth"/> characters: its first folders and its last ones, joined by an ellipsis.</summary>
