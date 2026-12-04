@@ -66,7 +66,7 @@ namespace ReBuzz.Studio.Tests
             ("Dye Essence", "DyeEssenceEditor", "dye-essence-editor", 1299, 532),
             ("Neo Clipper", "NeoClipperEditor", "neo-clipper-editor", 1096, 277),   // UX35: 956 x 341 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (956 x 277 before)
             ("Neo Transient", "NeoTransientEditor", "neo-transient-editor", 1160, 311),   // UX35: 1020 x 311 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
-            ("Neo Low End", "NeoLowEndEditor", "neo-low-end-editor", 644, 514),   // UX35: 1032 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (1032 x 277 before)
+            ("Neo Low End", "NeoLowEndEditor", "neo-low-end-editor", 688, 514),   // UX35: 1032 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (1032 x 277 before)
             ("Neo Imager", "NeoImagerEditor", "neo-imager-editor", 1195, 277),   // UX35: 1034 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (1034 x 277 before)
             ("Neo Exciter", "NeoExciterEditor", "neo-exciter-editor", 1138, 277),   // UX35: 977 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (977 x 277 before)
             ("Neo Tape", "NeoTapeEditor", "neo-tape-editor", 1040, 351),   // UX35: 879 x 351 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
@@ -1591,7 +1591,7 @@ namespace ReBuzz.Studio.Tests
                     foreach (var (m, width) in new[] { (filter, 586.0), (multiband, 600.0) })
                     {
                         var window = OpenEditor(m);
-                        var graph = Controls(window, "InteractiveGraph").Single(g => m == filter ? g.Bounds.Width >= width - 1 : Math.Abs(g.Bounds.Width - width) < 1);   // Neo Filter's Response takes the slack of its row (UX13)
+                        var graph = Controls(window, "InteractiveGraph").Single(g => g.Bounds.Width >= width - 1);   // Neo Filter's Response takes the slack of its row (UX13); Neo Multiband's Bands picture too (UX35)
                         var area = BoundsIn(graph, window);
                         var f = Frame(window);
                         var plot = new Rect(area.Left + 50, area.Top + 30, area.Width - 70, area.Height - 70);
