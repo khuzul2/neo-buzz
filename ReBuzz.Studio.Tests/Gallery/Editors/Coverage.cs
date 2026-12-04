@@ -259,7 +259,7 @@ namespace ReBuzz.Studio.Tests
             var pagesOfDye = new (string Id, string Page, string Text)[]
             {
                 ("803b-dye-oscillators", "Oscillators", "Dye Essence on its Oscillators page (the first of five)."),
-                ("803c-dye-mix-and-filters", "Mix & filters", "Dye Essence on its Mix & filters page: the sub and the noise, the two filters and their routing, the amp and filter envelopes."),
+                ("803c-dye-mix-and-filters", "Mix and Filters", "Dye Essence on its Mix and Filters page: the sub and the noise, the two filters and their routing, the amp and filter envelopes."),
                 ("803d-dye-effects", "Effects", "Dye Essence on its Effects page."),
             };
             foreach (var (id, page, text) in pagesOfDye)

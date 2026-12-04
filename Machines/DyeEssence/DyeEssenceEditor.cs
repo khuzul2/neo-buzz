@@ -41,7 +41,7 @@ namespace NeoBuzz.DyeEssence
         internal const double ModEnvPageHeight = 150, LfoPageHeight = 150;
 
         /// <summary>The pages, in order.</summary>
-        internal static readonly string[] PageNames = { "Oscillators", "Mix & filters", "Modulation", "Arp & Seq", "Effects" };
+        internal static readonly string[] PageNames = { "Oscillators", "Mix and Filters", "Modulation", "Arpeggiator and Sequencer", "Effects" };
 
         protected override string Title => "Dye Essence";
         protected override NeoColor Accent => AccentColor;
@@ -50,8 +50,10 @@ namespace NeoBuzz.DyeEssence
         internal override UIElement BuildBody(EditorContext ctx)
         {
             var machine = ctx.Machine?.ManagedMachine as DyeEssenceMachine;
+            // Params.def's `label` and `when` lines (UX13, UX36): the short labels, and the controls of an engine that is not chosen dimmed.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
-            // Knobs named for what they are within their section ("position" in Osc A, not "A position"): narrower.
+            // Knobs named for what they are within their section ("Position" in Osc A, not "A position"): narrower.
             UniformGrid Knobs(int columns, params (int Index, string Label)[] knobs)
             {
                 var g = new UniformGrid { Columns = columns };
@@ -167,46 +169,46 @@ namespace NeoBuzz.DyeEssence
                 var loadSample4 = SampleButton();
                 var loadSample5 = SampleButton();
                 var wavetablePanel = Layout.Column(
-                    Layout.Row(new ParamDropdown(ctx, I(P.AWarp1), width: 104), Layout.Gap(4), new ParamKnob(ctx, I(P.AWarp1Amt), "amount", 30),
-                               Layout.Gap(10), new ParamDropdown(ctx, I(P.AWarp2), width: 104), Layout.Gap(4), new ParamKnob(ctx, I(P.AWarp2Amt), "amount", 30)),
+                    Layout.Row(new ParamDropdown(ctx, I(P.AWarp1), width: 104), Layout.Gap(4), new ParamKnob(ctx, I(P.AWarp1Amt), "Amount", 30),
+                               Layout.Gap(10), new ParamDropdown(ctx, I(P.AWarp2), width: 104), Layout.Gap(4), new ParamKnob(ctx, I(P.AWarp2Amt), "Amount", 30)),
                     Layout.Row(new ParamDropdown(ctx, I(P.AMod), width: 104), Layout.Gap(10), new ParamDropdown(ctx, J(P.AShape), width: 92),
-                               Layout.Gap(4), new ParamKnob(ctx, J(P.APw), "width", 30), Layout.Gap(4), new ParamKnob(ctx, J(P.ADrift), "drift", 30)));
+                               Layout.Gap(4), new ParamKnob(ctx, J(P.APw), "Width", 30), Layout.Gap(4), new ParamKnob(ctx, J(P.ADrift), "Drift", 30)));
                 // Sample: the sample, its loop and direction, then the loop's points. Granular: the sample and the grain's shape, then the cloud.
                 var samplePanel = Layout.Column(
                     Layout.Row(new ParamDropdown(ctx, K(P.ASmpSrc), width: 90), Layout.Gap(4), loadSample, Layout.Gap(6),
-                               new ParamDropdown(ctx, K(P.ASmpLoop), width: 84), Layout.Gap(6), new ParamChoice(ctx, K(P.ASmpRev), "reverse", 30)),
+                               new ParamDropdown(ctx, K(P.ASmpLoop), width: 84), Layout.Gap(6), new ParamChoice(ctx, K(P.ASmpRev), "Reverse", 30)),
                     Layout.Gap(1, 4),
-                    Knobs(4, (K(P.ASmpRoot), "root"), (K(P.ASmpLoopStart), "loop in"), (K(P.ASmpLoopEnd), "loop out"), (K(P.ASmpFade), "fade")));
+                    Knobs(4, (K(P.ASmpRoot), "Root Note"), (K(P.ASmpLoopStart), "Loop Start"), (K(P.ASmpLoopEnd), "Loop End"), (K(P.ASmpFade), "Loop Fade")));
                 var granularPanel = Layout.Column(
                     Layout.Row(new ParamDropdown(ctx, K(P.ASmpSrc), width: 90), Layout.Gap(4), loadSample2, Layout.Gap(6),
-                               new ParamDropdown(ctx, K(P.AGrShape), width: 84), Layout.Gap(6), new ParamKnob(ctx, K(P.AGrWidth), "width", 30)),
+                               new ParamDropdown(ctx, K(P.AGrShape), width: 84), Layout.Gap(6), new ParamKnob(ctx, K(P.AGrWidth), "Width", 30)),
                     Layout.Gap(1, 4),
-                    Knobs(6, (K(P.AGrSize), "size"), (K(P.AGrRate), "rate"), (K(P.AGrSpray), "spray"), (K(P.AGrScan), "scan"),
-                        (K(P.AGrJitter), "pitch"), (K(P.AGrRev), "back")));
+                    Knobs(6, (K(P.AGrSize), "Grain Size"), (K(P.AGrRate), "Grain Rate"), (K(P.AGrSpray), "Spray"), (K(P.AGrScan), "Scan"),
+                        (K(P.AGrJitter), "Pitch"), (K(P.AGrRev), "Backwards")));
                 // P5b: with "import" on, the sets' two drop-downs give way to the sample's and the import's knobs take the place of odd/even and damp (those two keep working).
-                var harmSets = Layout.Row(new ParamDropdown(ctx, H(P.AHSet), "from", 112), Layout.Gap(8), new ParamDropdown(ctx, H(P.AHSet2), "to", 112),
-                               Layout.Gap(8), Layout.Column(Layout.Gap(1, 16), load2), Layout.Gap(8), new ParamDropdown(ctx, Hi(P.AHImp), "import", 72));
-                var harmSample = Layout.Row(new ParamDropdown(ctx, K(P.ASmpSrc), "sample", 112), Layout.Gap(8), Layout.Column(Layout.Gap(1, 16), loadSample4),
-                               Layout.Gap(8), new ParamDropdown(ctx, Hi(P.AHImp), "import", 72));
-                var harmKnobs = Knobs(5, (H(P.AHPartials), "partials"), (H(P.AHTilt), "tilt"), (H(P.AHOddEven), "odd/even"), (H(P.AHStretch), "stretch"), (H(P.AHDamp), "damp"));
-                var harmImpKnobs = Knobs(6, (H(P.AHPartials), "partials"), (H(P.AHTilt), "tilt"), (H(P.AHStretch), "stretch"), (Hi(P.AHImpFrom), "from"), (Hi(P.AHImpSpan), "span"), (Hi(P.AHImpRatio), "ratios"));
+                var harmSets = Layout.Row(new ParamDropdown(ctx, H(P.AHSet), "From", 112), Layout.Gap(8), new ParamDropdown(ctx, H(P.AHSet2), "To", 112),
+                               Layout.Gap(8), Layout.Column(Layout.Gap(1, 16), load2), Layout.Gap(8), new ParamDropdown(ctx, Hi(P.AHImp), "Import", 72));
+                var harmSample = Layout.Row(new ParamDropdown(ctx, K(P.ASmpSrc), "Sample", 112), Layout.Gap(8), Layout.Column(Layout.Gap(1, 16), loadSample4),
+                               Layout.Gap(8), new ParamDropdown(ctx, Hi(P.AHImp), "Import", 72));
+                var harmKnobs = Knobs(5, (H(P.AHPartials), "Partials"), (H(P.AHTilt), "Tilt"), (H(P.AHOddEven), "Odd/Even"), (H(P.AHStretch), "Stretch"), (H(P.AHDamp), "Damping"));
+                var harmImpKnobs = Knobs(6, (H(P.AHPartials), "Partials"), (H(P.AHTilt), "Tilt"), (H(P.AHStretch), "Stretch"), (Hi(P.AHImpFrom), "From"), (Hi(P.AHImpSpan), "Span"), (Hi(P.AHImpRatio), "Ratios"));
                 var harmonicPanel = Layout.Column(harmSets, harmSample, Layout.Gap(1, 4), harmKnobs, harmImpKnobs);
                 // P5b: with "modes from" on Impulse response, the body's drop-down gives way to the sample's, and the ir knobs take the place of material, ring, hf damp and size (which do not apply to it).
-                var modalGeom = Layout.Row(new ParamDropdown(ctx, M(P.AMExc), "exciter", 112), Layout.Gap(8), new ParamDropdown(ctx, M(P.AMGeom), "body", 112),
-                               Layout.Gap(8), new ParamDropdown(ctx, Mi(P.AMImp), "modes from", 100));
-                var modalSample = Layout.Row(new ParamDropdown(ctx, M(P.AMExc), "exciter", 112), Layout.Gap(8), new ParamDropdown(ctx, K(P.ASmpSrc), "sample", 90), Layout.Gap(4),
-                               Layout.Column(Layout.Gap(1, 16), loadSample5), Layout.Gap(8), new ParamDropdown(ctx, Mi(P.AMImp), "modes from", 100));
-                var modalKnobs = Knobs(6, (M(P.AMForce), "force"), (M(P.AMModes), "modes"), (M(P.AMMat), "material"), (M(P.AMRing), "ring"), (M(P.AMHfDamp), "hf damp"), (M(P.AMSize), "size"));
-                var modalImpKnobs = Knobs(6, (M(P.AMForce), "force"), (M(P.AMModes), "modes"), (Mi(P.AMImpStart), "ir start"), (Mi(P.AMImpLen), "ir length"), (Mi(P.AMImpDecay), "ir decay"));
+                var modalGeom = Layout.Row(new ParamDropdown(ctx, M(P.AMExc), "Exciter", 112), Layout.Gap(8), new ParamDropdown(ctx, M(P.AMGeom), "Body", 112),
+                               Layout.Gap(8), new ParamDropdown(ctx, Mi(P.AMImp), "Modes From", 100));
+                var modalSample = Layout.Row(new ParamDropdown(ctx, M(P.AMExc), "Exciter", 112), Layout.Gap(8), new ParamDropdown(ctx, K(P.ASmpSrc), "Sample", 90), Layout.Gap(4),
+                               Layout.Column(Layout.Gap(1, 16), loadSample5), Layout.Gap(8), new ParamDropdown(ctx, Mi(P.AMImp), "Modes From", 100));
+                var modalKnobs = Knobs(6, (M(P.AMForce), "Force"), (M(P.AMModes), "Modes"), (M(P.AMMat), "Material"), (M(P.AMRing), "Ring Time"), (M(P.AMHfDamp), "High Damp"), (M(P.AMSize), "Body Size"));
+                var modalImpKnobs = Knobs(6, (M(P.AMForce), "Force"), (M(P.AMModes), "Modes"), (Mi(P.AMImpStart), "Start"), (Mi(P.AMImpLen), "Length"), (Mi(P.AMImpDecay), "Decay"));
                 var modalPanel = Layout.Column(modalGeom, modalSample, Layout.Gap(1, 4), modalKnobs, modalImpKnobs);
                 // Spectral: the sample, the speed, key tracking and partials (reverse and the loop are parameters, not knobs here: the row has no room), then the shaping of what is resynthesised.
                 var spectralPanel = Layout.Column(
                     Layout.Row(new ParamDropdown(ctx, K(P.ASmpSrc), width: 90), Layout.Gap(4), loadSample3,
-                               Layout.Gap(6), new ParamKnob(ctx, Sp(P.ASpSpeed), "speed", 30), Layout.Gap(4), new ParamKnob(ctx, Sp(P.ASpKey), "key", 30),
-                               Layout.Gap(4), new ParamKnob(ctx, Sp(P.ASpPartials), "parts", 30)),
+                               Layout.Gap(6), new ParamKnob(ctx, Sp(P.ASpSpeed), "Speed", 30), Layout.Gap(4), new ParamKnob(ctx, Sp(P.ASpKey), "Key", 30),
+                               Layout.Gap(4), new ParamKnob(ctx, Sp(P.ASpPartials), "Partials", 30)),
                     Layout.Gap(1, 4),
-                    Knobs(6, (Sp(P.ASpFormant), "formant"), (Sp(P.ASpSnap), "snap"), (Sp(P.ASpBalance), "tone"), (Sp(P.ASpBlur), "blur"),
-                        (Sp(P.ASpTilt), "tilt"), (Sp(P.ASpStretch), "stretch")));
+                    Knobs(6, (Sp(P.ASpFormant), "Formant"), (Sp(P.ASpSnap), "Snap"), (Sp(P.ASpBalance), "Tone"), (Sp(P.ASpBlur), "Blur"),
+                        (Sp(P.ASpTilt), "Tilt"), (Sp(P.ASpStretch), "Stretch")));
                 void ShowEngine()
                 {
                     int type = ctx.Raw(I(P.AType));
@@ -232,8 +234,8 @@ namespace NeoBuzz.DyeEssence
                     Layout.Gap(1, 4),
                     SlotView(ctx, machine, slot, 6 * 50, 76),
                     Layout.Gap(1, 2),
-                    Knobs(6, (I(P.APos), "position"), (I(P.AOct), "octave"), (I(P.ASemi), "semi"), (I(P.AFine), "fine"), (I(P.ALevel), "level"), (I(P.APan), "pan"),
-                        (I(P.AUnison), "unison"), (I(P.ADetune), "detune"), (I(P.ASpread), "spread"), (I(P.APhase), "phase"), (I(P.ARandom), "random"), (I(P.AToF2), "→ F2")),
+                    Knobs(6, (I(P.APos), "Position"), (I(P.AOct), "Octave"), (I(P.ASemi), "Semitones"), (I(P.AFine), "Fine"), (I(P.ALevel), "Level"), (I(P.APan), "Pan"),
+                        (I(P.AUnison), "Unison"), (I(P.ADetune), "Detune"), (I(P.ASpread), "Spread"), (I(P.APhase), "Phase"), (I(P.ARandom), "Random"), (I(P.AToF2), "To Filter 2")),
                     Layout.Gap(1, 2),
                     // The engine's own rows: one set shows at a time (the type picks it), so the slot keeps one height.
                     wavetablePanel, samplePanel, granularPanel, harmonicPanel, modalPanel, spectralPanel));
@@ -247,18 +249,18 @@ namespace NeoBuzz.DyeEssence
                     new ParamDropdown(ctx, I(P.F1Type), width: 112),
                     Layout.Gap(1, 4),
                     Layout.Row(new ParamKnob(ctx, I(P.F1Cutoff), diameter: 50), new ParamKnob(ctx, I(P.F1Reso), diameter: 50)),
-                    Knobs(4, (I(P.F1Drive), "drive"), (I(P.F1Env), "env"), (I(P.F1Key), "key"), (I(P.F1Vel), "vel"))));
+                    Knobs(4, (I(P.F1Drive), "Drive"), (I(P.F1Env), "Envelope"), (I(P.F1Key), "Key"), (I(P.F1Vel), "Velocity"))));
             }
 
             var sub = S("Sub", Layout.Column(
                 new ParamChoice(ctx, P.SubShape, cellWidth: 46),
                 Layout.Gap(1, 4),
                 new ParamChoice(ctx, P.SubOct, cellWidth: 46),
-                Knobs(3, (P.SubLevel, "level"), (P.SubPan, "pan"), (P.SubToF2, "→ F2"))));
+                Knobs(3, (P.SubLevel, "Level"), (P.SubPan, "Pan"), (P.SubToF2, "To Filter 2"))));
             var noise = S("Noise", Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.NoiseColor, "color", D), Layout.Gap(8), new ParamKnob(ctx, P.NoiseLevel, "level", D)),
+                Layout.Row(new ParamKnob(ctx, P.NoiseColor, "Color", D), Layout.Gap(8), new ParamKnob(ctx, P.NoiseLevel, "Level", D)),
                 Layout.Gap(1, 6),
-                Layout.Row(new ParamKnob(ctx, P.NoisePan, "pan", D), Layout.Gap(8), new ParamKnob(ctx, P.NoiseToF2, "→ F2", D))));
+                Layout.Row(new ParamKnob(ctx, P.NoisePan, "Pan", D), Layout.Gap(8), new ParamKnob(ctx, P.NoiseToF2, "To Filter 2", D))));
             var routing = S("Routing", Layout.Column(new ParamKnob(ctx, P.Routing, diameter: 50)));
             var voice = S("Voice", Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.VoiceMode, cellWidth: 50), Layout.Gap(6), new ParamChoice(ctx, P.GlideMode, cellWidth: 50)),
@@ -266,6 +268,7 @@ namespace NeoBuzz.DyeEssence
                 new ParamChoice(ctx, P.Quality, cellWidth: 84),
                 Build.Knobs(ctx, 5, D, P.Polyphony, P.Glide, P.BendRange, P.VelAmp, P.Volume)));
             var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 120);
+            var output = OutputSection.Create(ctx, meters: new UIElement[] { meter });
 
             UIElement MakeEnv(string title, int a, int d, int s, int r) => S(title, Layout.Column(
                 Build.Envelope(ctx, a, d, s, r, 4 * 60, 44),
@@ -280,8 +283,8 @@ namespace NeoBuzz.DyeEssence
                     ModEnvView(ctx, b, 196, 124),
                     Layout.Gap(8),
                     Layout.Column(
-                        Knobs(6, (I(P.E1Delay), "delay"), (I(P.E1A), "attack"), (I(P.E1Hold), "hold"), (I(P.E1D), "decay"), (I(P.E1S), "sustain"), (I(P.E1R), "release")),
-                        Layout.Row(Knobs(3, (I(P.E1ACurve), "A curve"), (I(P.E1DCurve), "D curve"), (I(P.E1RCurve), "R curve")), Layout.Gap(12),
+                        Knobs(6, (I(P.E1Delay), "Delay"), (I(P.E1A), "Attack"), (I(P.E1Hold), "Hold"), (I(P.E1D), "Decay"), (I(P.E1S), "Sustain"), (I(P.E1R), "Release")),
+                        Layout.Row(Knobs(3, (I(P.E1ACurve), "Attack Curve"), (I(P.E1DCurve), "Decay Curve"), (I(P.E1RCurve), "Release Curve")), Layout.Gap(12),
                                    Layout.Column(Layout.Gap(1, 10), new ParamChoice(ctx, I(P.E1Sync), cellWidth: 56)))));
             }
             // An LFO's page: its shape, sync and retrig, and its knobs, beside its shape (drawn ones edited in place).
@@ -307,34 +310,37 @@ namespace NeoBuzz.DyeEssence
                 });
                 return Layout.Row(
                     Layout.Column(
-                        Layout.Row(new ParamDropdown(ctx, I(P.L1Shape), "shape", 92), Layout.Gap(6), new ParamChoice(ctx, I(P.L1Retrig), "Retrig", 30)),
+                        Layout.Row(new ParamDropdown(ctx, I(P.L1Shape), "Shape", 92), Layout.Gap(6), new ParamChoice(ctx, I(P.L1Retrig), "Retrigger", 30)),
                         Layout.Gap(1, 4),
                         Layout.Row(
-                            ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = I(P.L1Sync), Feel = P.L1Feel + l, Rate = I(P.L1Rate), Hz = true, KnobDiameter = D, Wide = true, RateLabel = "rate" }),
+                            ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = I(P.L1Sync), Feel = P.L1Feel + l, Rate = I(P.L1Rate), Hz = true, KnobDiameter = D, Wide = true, RateLabel = "Rate" }),
                             Layout.Gap(6),
-                            Knobs(2, (I(P.L1Phase), "phase"), (I(P.L1Fade), "fade")))),
+                            Knobs(2, (I(P.L1Phase), "Phase"), (I(P.L1Fade), "Fade")))),
                     Layout.Gap(8),
                     view);
             }
 
             var envelopes = new Pages(AccentColor, ModPageWidth, ModEnvPageHeight, "Dye Essence/envelopes");
-            for (int e = 0; e < 2; e++) envelopes.Add("Mod env " + (e + 1), ModEnv(e));
+            for (int e = 0; e < 2; e++) envelopes.Add("Envelope " + (e + 1), ModEnv(e));
             var lfos = new Pages(AccentColor, ModPageWidth + MacrosWidth, LfoPageHeight, "Dye Essence/LFOs");
             for (int l = 0; l < 4; l++) lfos.Add("LFO " + (l + 1), Lfo(l));
 
             var pages = new Pages(AccentColor, PageWidth, PageHeight, "Dye Essence");
             pages.Add(PageNames[0], Layout.Row(Slot(0), Slot(1), Slot(2)));
-            pages.Add(PageNames[1], Layout.Column(
+            // UX36 (B-047): the two rows end together, and the Output section (the meter at its right edge) takes what the shorter row has left.
+            pages.Add(PageNames[1], Layout.Rows(
                 Layout.Row(sub, noise, Filter(0), Filter(1), routing),
-                Layout.Row(MakeEnv("Amp envelope", P.AmpA, P.AmpD, P.AmpS, P.AmpR),
-                           MakeEnv("Filter envelope", P.FltA, P.FltD, P.FltS, P.FltR),
+                Layout.Row(MakeEnv("Amp Envelope", P.AmpA, P.AmpD, P.AmpS, P.AmpR),
+                           MakeEnv("Filter Envelope", P.FltA, P.FltD, P.FltS, P.FltR),
                            voice,
-                           S("Out", meter))));
-            pages.Add(PageNames[2], Layout.Row(
-                Layout.Column(
-                    Layout.Row(S("Envelopes", envelopes), S("Macros", Knobs(2, (P.M1, "Macro 1"), (P.M2, "Macro 2"), (P.M3, "Macro 3"), (P.M4, "Macro 4")))),
-                    S("LFOs", lfos)),
-                S("Routes", new RouteList(ctx, RoutesWidth))));
+                           output)));
+            // The envelopes and the macros end where the LFOs do (the macros take the slack); Routes is as tall as the column beside it.
+            pages.Add(PageNames[2], Layout.Rows(
+                Layout.Row(
+                    Layout.Column(
+                        Layout.Row(S("Envelopes", envelopes), new Section("Macros", AccentColor, Knobs(2, (P.M1, "Macro 1"), (P.M2, "Macro 2"), (P.M3, "Macro 3"), (P.M4, "Macro 4"))) { Stretch = true }),
+                        S("LFOs", lfos)),
+                    S("Routes", new RouteList(ctx, RoutesWidth)))));
             pages.Add(PageNames[3], ArpPage(ctx, machine, Knobs, S));
             pages.Add(PageNames[4], new FxPage(ctx, machine, S).Build());
             return pages;
@@ -346,17 +352,34 @@ namespace NeoBuzz.DyeEssence
         /// </summary>
         static UIElement ArpPage(EditorContext ctx, DyeEssenceMachine machine, Func<int, (int Index, string Label)[], UniformGrid> knobs, Func<string, UIElement, UIElement> section)
         {
-            // The mode, Latch and the seed share a row: the tempo-time control is taller than the two drop-downs it replaced, and the page must fit a laptop screen.
+            // UX36 (B-047): the mode and Latch over one grid of knobs: Rate (with its Free | Sync switch) beside two columns of 34 pt knobs, Octaves and Gate over
+            // Swing and Seed, so the seed is no longer alone at the top right.
+            UIElement Cell(UIElement knob, int column, int row)
+            {
+                Grid.SetColumn(knob, column);
+                Grid.SetRow(knob, row);
+                knob.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+                return knob;
+            }
+            var rate = ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.ArpRate, Feel = P.ArpFeel, Rate = P.ArpFreeMs, KnobDiameter = D, Wide = true, RateLabel = "Rate" });
+            Grid.SetRowSpan(rate, 2);
+            rate.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+            var arpGrid = new Grid();
+            for (int i = 0; i < 3; i++) arpGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            for (int i = 0; i < 2; i++) arpGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            arpGrid.Children.Add(rate);
+            arpGrid.Children.Add(Cell(new ParamKnob(ctx, P.ArpOct, "Octaves", D), 1, 0));
+            arpGrid.Children.Add(Cell(new ParamKnob(ctx, P.ArpGate, "Gate", D), 2, 0));
+            arpGrid.Children.Add(Cell(new ParamKnob(ctx, P.ArpSwing, "Swing", D), 1, 1));
+            arpGrid.Children.Add(Cell(new ParamKnob(ctx, P.ArpSeed, "Seed", D), 2, 1));
             var arp = section("Arpeggiator", Layout.Column(
-                Layout.Row(new ParamDropdown(ctx, P.ArpMode, width: 100), Layout.Gap(8), new ParamChoice(ctx, P.ArpLatch, "Latch", 30), Layout.Gap(8), new ParamKnob(ctx, P.ArpSeed, "seed", D)),
+                Layout.Row(new ParamDropdown(ctx, P.ArpMode, width: 100), Layout.Gap(8), new ParamChoice(ctx, P.ArpLatch, "Latch", 30)),
                 Layout.Gap(1, 4),
-                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.ArpRate, Feel = P.ArpFeel, Rate = P.ArpFreeMs, KnobDiameter = D, Wide = true, RateLabel = "rate" }),
-                Layout.Gap(1, 4),
-                knobs(3, new[] { (P.ArpOct, "octaves"), (P.ArpGate, "gate"), (P.ArpSwing, "swing") })));
+                arpGrid));
             var mpe = section("Live MPE", Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.MpeMode, "MPE", 30), Layout.Gap(8), new ParamKnob(ctx, P.MpeBend, "range", D)),
+                Layout.Row(new ParamChoice(ctx, P.MpeMode, "Mode", 30), Layout.Gap(8), new ParamKnob(ctx, P.MpeBend, "Bend Range", D)),
                 Layout.Gap(1, 4),
-                new TextBlock { Foreground = Theme.DimText, FontFamily = Theme.FontFamily, FontSize = 11, Width = 232, TextWrapping = TextWrapping.Wrap, Text = "Per-note bend, pressure and slide, as the sources MPE bend, MPE pressure and MPE slide" }));
+                new TextBlock { Foreground = Theme.DimText, FontFamily = Theme.FontFamily, FontSize = 11, Width = 232, TextWrapping = TextWrapping.Wrap, Text = "Per-note bend, pressure and slide, as the sources MPE bend, MPE pressure and MPE slide." }));
             var edit = new SeqEdit(ctx, machine);
             var lanes = new Pages(AccentColor, StepsWidth, StepsHeight, "Dye Essence/steps");
             string[] laneNames = { "Note", "Velocity", "Gate", "Tie", "Probability" };
@@ -387,17 +410,18 @@ namespace NeoBuzz.DyeEssence
             var seq = section("Sequencer", Layout.Column(
                 Layout.Row(
                     new ParamDropdown(ctx, P.SeqMode, width: 80),
-                    Layout.Gap(8), ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.SeqRate, Feel = P.SeqFeel, Rate = P.SeqFreeMs, KnobDiameter = D, Wide = true, RateLabel = "rate" }),
-                    Layout.Gap(12), new ParamKnob(ctx, P.SeqLength, "length", D),
-                    Layout.Gap(8), new ParamKnob(ctx, P.SeqSwing, "swing", D),
-                    Layout.Gap(8), new ParamKnob(ctx, P.SeqSlew, "slew", D)),
+                    Layout.Gap(8), ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.SeqRate, Feel = P.SeqFeel, Rate = P.SeqFreeMs, KnobDiameter = D, Wide = true, RateLabel = "Rate" }),
+                    Layout.Gap(12), new ParamKnob(ctx, P.SeqLength, "Length", D),
+                    Layout.Gap(8), new ParamKnob(ctx, P.SeqSwing, "Swing", D),
+                    Layout.Gap(8), new ParamKnob(ctx, P.SeqSlew, "Slew", D)),
                 Layout.Gap(1, 6),
                 lanes));
-            return Layout.Row(Layout.Column(arp, mpe), seq);
+            // One row: the Arpeggiator and Live MPE column is as tall as the Sequencer beside it (the last Section of a column takes the height left).
+            return Layout.Rows(Layout.Row(Layout.Column(arp, mpe), seq));
         }
 
         /// <summary>The step view's size: 32 steps across the page beside the arpeggiator's column.</summary>
-        const double StepsWidth = 900, StepsHeight = 250;
+        const double StepsWidth = 860, StepsHeight = 250;
 
         /// <summary>A modulation envelope's shape: delay, attack, hold, decay to the sustain, a stretch of sustain, release; each with its curve.</summary>
         static GraphView ModEnvView(EditorContext ctx, int delay, double width, double height)

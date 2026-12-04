@@ -169,9 +169,9 @@ namespace NeoBuzz.DyeEssence
             ("Osc A", new[] { RouteDest.APitch, RouteDest.APosition, RouteDest.AWarp1, RouteDest.AWarp2, RouteDest.ALevel }),
             ("Osc B", new[] { RouteDest.BPitch, RouteDest.BPosition, RouteDest.BWarp1, RouteDest.BWarp2, RouteDest.BLevel }),
             ("Osc C", new[] { RouteDest.CPitch, RouteDest.CPosition, RouteDest.CWarp1, RouteDest.CWarp2, RouteDest.CLevel }),
-            ("Sub, noise, amp", new[] { RouteDest.SubLevel, RouteDest.NoiseLevel, RouteDest.Amp }),
+            ("Sub, Noise, Amp", new[] { RouteDest.SubLevel, RouteDest.NoiseLevel, RouteDest.Amp }),
             ("Filters", new[] { RouteDest.F1Cutoff, RouteDest.F1Reso, RouteDest.F2Cutoff, RouteDest.F2Reso }),
-            ("LFO rates", new[] { RouteDest.Lfo1Rate, RouteDest.Lfo2Rate, RouteDest.Lfo3Rate, RouteDest.Lfo4Rate }),
+            ("LFO Rates", new[] { RouteDest.Lfo1Rate, RouteDest.Lfo2Rate, RouteDest.Lfo3Rate, RouteDest.Lfo4Rate }),
         };
 
         readonly EditorContext ctx;
@@ -265,9 +265,10 @@ namespace NeoBuzz.DyeEssence
         {
             var c = canvas.On(dc);
             var accent = ctx.Accent;
-            c.Text("SOURCE", NumberWidth + 1, 1, 10.5, Palette.DimText);
-            c.Text("DESTINATION", Part(0, 1).X + 1, 1, 10.5, Palette.DimText);
-            c.Text("AMOUNT", Part(0, 2).X + 1, 1, 10.5, Palette.DimText);
+            // The table's header row, as the modulators' target table writes it (ModulationUi): Title Case, 10 pt, dim.
+            c.Text("Source", NumberWidth + 1, 2, 10, Palette.DimText);
+            c.Text("Destination", Part(0, 1).X + 1, 2, 10, Palette.DimText);
+            c.Text("Amount", Part(0, 2).X + 1, 2, 10, Palette.DimText);
             var shown = Shown();
             for (int row = 0; row < shown.Count; row++)
             {
@@ -281,7 +282,7 @@ namespace NeoBuzz.DyeEssence
                     bool off = ctx.Raw(index) == 0;
                     bool hot = row == hoverRow && part == hoverPart;
                     c.Rect(b, hot ? Palette.Track : Palette.Background, new NeoStroke(hot ? accent : Palette.PanelEdge, 1), 3);
-                    c.Text(off ? "choose…" : Name(index), b.X + 6, b.Y + 2, TextSize, off ? Palette.DimText : Palette.Text, maxWidth: Math.Max(10, b.Width - 20));
+                    c.Text(off ? "Choose…" : Name(index), b.X + 6, b.Y + 2, TextSize, off ? Palette.DimText : Palette.Text, maxWidth: Math.Max(10, b.Width - 20));
                     c.Text("▾", b.Right - 13, b.Y + 2, 11, accent);
                 }
                 var arrow = Part(row, 0);
@@ -306,10 +307,37 @@ namespace NeoBuzz.DyeEssence
             {
                 var add = Part(shown.Count, 0);
                 bool hot = hoverRow == shown.Count && hoverPart == 4;
-                c.Text("+ Add route", add.X + 1, add.Y + 2, TextSize, hot ? accent : Palette.DimText, hot);
+                c.Text("+ Add Route", add.X + 1, add.Y + 2, TextSize, hot ? accent : Palette.DimText, hot);
             }
             if (shown.Count == 0)
-                c.Text("No routes yet: add one, or pick an LFO, envelope or macro and a destination.", NumberWidth + 1, Row(1).Y + 6, 11, Palette.DimText, maxWidth: Width - NumberWidth - 4);
+            {
+                // The empty text wraps at the list's width, on the lines under "+ Add Route" (it was one line, cut at the right edge).
+                double y = Row(1).Y + 6, room = Width - NumberWidth - 8;
+                foreach (var line in Wrap("No routes yet: add one, or pick an LFO, envelope or macro and a destination.", room, 11, c))
+                {
+                    c.Text(line, NumberWidth + 1, y, 11, Palette.DimText);
+                    y += 15;
+                }
+            }
+        }
+
+        /// <summary>The words of a text on lines no wider than <paramref name="room"/>.</summary>
+        static List<string> Wrap(string text, double room, double size, INeoTextMeasure measure)
+        {
+            var lines = new List<string>();
+            string line = "";
+            foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string next = line.Length == 0 ? word : line + " " + word;
+                if (line.Length > 0 && measure.MeasureText(next, size) > room)
+                {
+                    lines.Add(line);
+                    line = word;
+                }
+                else line = next;
+            }
+            if (line.Length > 0) lines.Add(line);
+            return lines;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
