@@ -22,6 +22,7 @@ namespace NeoBuzz.Modulator
 {
     internal abstract class ModulatorEditor : NeoEditor, IModTargetHost
     {
+        /// <summary>The narrowest the Targets table is drawn (its panel is as wide as the widest row of the editor; the table fills it).</summary>
         public const double BodyWidth = ModTable.Width + 24;
 
         IModulator mod;
@@ -55,11 +56,11 @@ namespace NeoBuzz.Modulator
             {
                 int n = mod != null ? mod.ReadScope(scope) : 0;
                 ModScope.Draw(g, r, n > 0 ? scope : null, n, mod?.Output ?? 0f, accent);
-            }, animate: true);
+            }, animate: true) { Stretch = true };   // UX38: the picture is as tall as its panel, which is as tall as the controls beside it
             var outputItems = new List<UIElement> { scopeView };
             if (ListenLabel != null)
             {
-                listenButton = new ActionButton(ListenText(), accent, 210);
+                listenButton = new ActionButton(ListenText(), accent, 210) { Width = double.NaN, MinWidth = 210 };
                 listenButton.Click += () => PickListen(listenButton);
                 outputItems.Add(Layout.Gap(1, 6));
                 outputItems.Add(listenButton);
@@ -68,15 +69,16 @@ namespace NeoBuzz.Modulator
             if (mod != null)
             {
                 outputItems.Add(Layout.Gap(1, 6));
-                outputItems.Add(new ModSourceHandle(mod, accent, 210));
+                outputItems.Add(new ModSourceHandle(mod, accent, 210) { Width = double.NaN, MinWidth = 210 });
             }
 #endif
             var top = Layout.Row(controls, Layout.Gap(6), new Section("Output", accent, Layout.Column(outputItems.ToArray())));
 
             TableModel = new ModTable(this, accent);
-            tableView = new InteractiveGraph(ModTable.Width, ModTable.Height, (g, r) => TableModel.Draw(g, r), TableModel, animate: true);
-            var strip = new ExplainStrip(ctx, BodyWidth - 12);
-            return Layout.Column(top, new Section("Targets", accent, tableView), new Section("Explain", accent, strip));
+            tableView = new InteractiveGraph(ModTable.Width, ModTable.Height, (g, r) => TableModel.Draw(g, r), TableModel, animate: true) { Stretch = true };
+            var strip = new ExplainStrip(ctx, ModTable.Width) { Stretch = true };
+            // One block: the Targets and Explain panels are as wide as the widest row (the controls and the Output, or the table's own width).
+            return Layout.Rows(top, new Section("Targets", accent, tableView), new Section("Explain", accent, strip));
         }
 
         string ListenText()
