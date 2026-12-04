@@ -81,7 +81,9 @@ namespace NeoBuzz.Editor
         readonly BarText octave, readout, badge;
         readonly DispatcherTimer poll;
         bool shown, attached, wasPlaying;
-        int seenVersion = -1, pollCount;
+        int seenVersion = -1, pollCount, lit;
+        /// <summary>How many polls (about 33 ms each) the MIDI badge stays lit after the last note moved.</summary>
+        const int LitPolls = 8;
         Window window;
         INotifyPropertyChanged general;
 
@@ -112,7 +114,7 @@ namespace NeoBuzz.Editor
             AutomationProperties.SetName(up, "Octave up");
             up.ToolTip = "An octave up";
             up.Click += () => ShiftOctave(+1);
-            badge = new BarText(78, KitTheme.DimText, right: true);
+            badge = new BarText(78, KitTheme.DimText, right: true) { LitColour = accent };
             readout = new BarText(0, KitTheme.DimText);
             AddDocked(bar, toggle, Dock.Left);
             AddDocked(bar, new Spacer(10), Dock.Left);
@@ -124,7 +126,8 @@ namespace NeoBuzz.Editor
             bar.Children.Add(readout);
             AddDocked(this, bar, Dock.Top);
 
-            keys = new KeyboardKeys(this) { Margin = new Thickness(Side, 0, Side, Bottom) };
+            // UX28: the hint is a tooltip, not a permanent line on the strip.
+            keys = new KeyboardKeys(this) { Margin = new Thickness(Side, 0, Side, Bottom), ToolTip = "Lower on a key plays louder." };
             Children.Add(keys);
             keys.RefreshNames();     // a drum machine's keys before the first layout: it starts at its drums
 
@@ -162,6 +165,8 @@ namespace NeoBuzz.Editor
         internal string OctaveText => octave.Text;
         internal string ReadoutText => readout.Text;
         internal string BadgeText => badge.Text;
+        /// <summary>Whether the strip's input badge is lit: notes moved a moment ago.</summary>
+        internal bool BadgeLit => badge.Lit;
 
         /// <summary>Whether the keys show (the strip always does).</summary>
         public bool Shown => shown;
@@ -260,8 +265,7 @@ namespace NeoBuzz.Editor
 
         internal void ShowReadout(int note, int velocity)
         {
-            readout.Text = note >= 0 ? KeyboardFace.Readout(note, keys.NameOf(note), velocity)
-                : "Lower on a key plays louder";
+            readout.Text = note >= 0 ? KeyboardFace.Readout(note, keys.NameOf(note), velocity) : "";
         }
 
         // ------------------------------------------------------------------ life
@@ -368,9 +372,14 @@ namespace NeoBuzz.Editor
             }
             if (monitor == null) return;
             int v = monitor.Version;
-            if (v == seenVersion) return;
-            seenVersion = v;
-            keys.RefreshSounding(monitor);
+            if (v != seenVersion)
+            {
+                seenVersion = v;
+                lit = LitPolls;
+                keys.RefreshSounding(monitor);
+            }
+            else if (lit > 0) lit--;
+            badge.Lit = lit > 0;
         }
     }
 
@@ -380,7 +389,7 @@ namespace NeoBuzz.Editor
         readonly MachineKeyboard owner;
         readonly Dictionary<int, KeyElement> elements = new Dictionary<int, KeyElement>();
         readonly byte[] sounding = new byte[NoteMonitor.Keys];
-        IReadOnlyDictionary<int, string> names = new Dictionary<int, string>();
+        IReadOnlyDictionary<int, string> names = new Dictionary<int, string>(), labels = new Dictionary<int, string>();
         KeyboardLayout layout;
         int? first;                 // the lowest key the user moved to; null: where DefaultFirst puts it
         int current = -1, hover = -1;
@@ -417,6 +426,9 @@ namespace NeoBuzz.Editor
 
         /// <summary>A key's drum name (written pitch), or null.</summary>
         public string NameOf(int note) => names.TryGetValue(note, out var n) ? n : null;
+
+        /// <summary>What a key's face says: the drum's code when the machine has codes for all its keys, else its name.</summary>
+        public string LabelOf(int note) => labels.TryGetValue(note, out var code) ? code : NameOf(note);
 
         bool Kit => names.Count > 0;
 
@@ -504,9 +516,13 @@ namespace NeoBuzz.Editor
         public void RefreshNames()
         {
             var found = new Dictionary<int, string>();
+            var foundShort = new Dictionary<int, string>();
             int offset = Route.Offset;
             try
             {
+                // UX28: a machine that has hit-column codes (Neo Drums: BD, SD, CH...) draws every key by its code, as its pads do.
+                if (owner.Machine.ManagedMachine?.GetType().GetProperty("KeyShortNames")?.GetValue(owner.Machine.ManagedMachine) is IEnumerable<KeyValuePair<int, string>> codes)
+                    foreach (var (key, code) in codes) foundShort[key - offset] = code;
                 if (owner.Machine.ManagedMachine?.GetType().GetProperty("KeyNames")?.GetValue(owner.Machine.ManagedMachine) is IEnumerable<KeyValuePair<int, string>> own)
                     foreach (var (key, name) in own) found[key - offset] = name;
                 else if (ReBuzz.Agent.SongModel.Manifest(owner.Machine.DLL)?.Notes?.Map is { Count: > 0 } map)
@@ -518,6 +534,7 @@ namespace NeoBuzz.Editor
             }
             if (found.Count == names.Count && found.All(kv => names.TryGetValue(kv.Key, out var n) && n == kv.Value)) return;
             names = found;
+            labels = foundShort;
             // A drum machine now (Neo Sampler's Kit mode on), or not: the keys follow where they weren't moved, or where
             // none of its drums shows.
             if (layout != null && (first == null || (found.Count > 0 && !found.Keys.Any(layout.Contains))))
@@ -767,6 +784,9 @@ namespace NeoBuzz.Editor
         /// <summary>The key's drum, or null.</summary>
         public string Drum => keys.NameOf(Note);
 
+        /// <summary>What the key's face says for its drum: its code (BD, SD...) where the machine has them, else <see cref="Drum"/>.</summary>
+        public string Label => keys.LabelOf(Note);
+
         public void UpdateName()
         {
             AutomationProperties.SetName(this, KeyboardFace.AccessibleName(Note, Drum));
@@ -788,7 +808,7 @@ namespace NeoBuzz.Editor
             double w = ActualWidth, h = ActualHeight;
 #endif
             if (w <= 0 || h <= 0) return;
-            KeyboardFace.DrawKey(canvas.On(dc), w, h, Note, look, Drum, keys.Accent);
+            KeyboardFace.DrawKey(canvas.On(dc), w, h, Note, look, Label, keys.Accent);
         }
 
         protected override AutomationPeer OnCreateAutomationPeer() => new KeyPeer(this);
@@ -906,6 +926,10 @@ namespace NeoBuzz.Editor
         readonly NeoColor colour;
         readonly bool center, right;
         string text = "";
+        bool lit;
+
+        /// <summary>The colour while <see cref="Lit"/>.</summary>
+        public NeoColor LitColour { get; set; } = Palette.Text;
 
 #if AVALONIA
         public BarText(double width, Avalonia.Media.IBrush brush, bool center = false, bool right = false)
@@ -928,6 +952,18 @@ namespace NeoBuzz.Editor
         static NeoColor ColourOf(Brush b) =>
             b is SolidColorBrush s ? NeoColor.FromArgb(s.Color.A, s.Color.R, s.Color.G, s.Color.B) : Palette.Text;
 #endif
+
+        /// <summary>Drawn in the keyboard's accent while lit (the input badge, as notes arrive).</summary>
+        public bool Lit
+        {
+            get => lit;
+            set
+            {
+                if (lit == value) return;
+                lit = value;
+                InvalidateVisual();
+            }
+        }
 
         public string Text
         {
@@ -953,6 +989,7 @@ namespace NeoBuzz.Editor
             if (w <= 4 || text.Length == 0) return;
             var c = canvas.On(dc);
             double y = (KeyboardLayout.BarHeight - 15) / 2;
+            var colour = lit ? LitColour : this.colour;
             if (center) c.Text(text, w / 2, y, 11.5, colour, true, NeoAlign.Center, w);
             else if (right) c.Text(text, w, y, 11, colour, false, NeoAlign.Right, w);
             else c.Text(text, 0, y, 11, colour, false, NeoAlign.Left, w);

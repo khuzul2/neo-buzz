@@ -199,6 +199,11 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(AutomationProperties.GetName(dk.Keys.ElementOf(38)!), Is.EqualTo("D1, Snare"));
                 Assert.That(dk.Keys.ElementOf(42)!.Drum, Is.EqualTo("Closed hat"));
                 Assert.That(dk.Keys.ElementOf(53)!.Drum, Is.Null, "F3 plays no drum");
+                // UX28: every drum key's face says its code, as the pads do (no "Rim", "Clap" or cut "Cowb"); the name stays for the reader.
+                foreach (var (key, code) in new[] { (36, "BD"), (38, "SD"), (39, "CP"), (37, "RS"), (42, "CH"), (46, "OH"), (56, "CB"), (49, "CC"), (51, "RC") })
+                    Assert.That(dk.Keys.ElementOf(key)?.Label, Is.EqualTo(code), $"key {key}'s face");
+                Assert.That(dk.ReadoutText, Is.Empty, "the hint is no permanent line");
+                Assert.That(dk.Keys.ToolTip?.ToString(), Does.Contain("Lower on a key plays louder"), "it is the keys' tooltip");
                 Studio.Screenshot(dw, "keyboard-neo-drums-editor");
             }
             finally
@@ -604,6 +609,9 @@ namespace ReBuzz.Studio.Tests
                 kb.Poll();
                 Assert.That(kb.Keys.ElementOf(64)!.Look.Velocity, Is.EqualTo(90), "E4 lights up, as hard as it was played");
                 Assert.That(kb.Keys.ElementOf(64)!.Look.Pressed, Is.False, "not this keyboard's");
+                Assert.That(kb.BadgeLit, Is.True, "the MIDI badge lights as a note arrives");
+                for (int i = 0; i < 12; i++) kb.Poll();
+                Assert.That(kb.BadgeLit, Is.False, "and goes dim again a moment later");
                 Studio.Screenshot(w, "keyboard-lit-neo-poly");
                 Core.MachineManager.SendMidiInput(poly, 0x80 | (64 << 8), false);
                 kb.Poll();
