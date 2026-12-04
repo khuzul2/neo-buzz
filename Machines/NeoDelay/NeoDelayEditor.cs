@@ -37,16 +37,18 @@ namespace NeoBuzz.Delay
             var machine = ctx.Machine?.ManagedMachine as NeoDelayMachine;
             for (int i = 0; i < Points; i++) hz[i] = MinHz * Math.Pow(MaxHz / MinHz, i / (double)(Points - 1));
 
+            // Mode is one segmented row (BP-13: an enumeration of up to four short values), above the tempo-time knob.
             var time = Layout.Column(
-                new ParamChoice(ctx, P.Mode, vertical: true, cellWidth: 80),
+                new ParamChoice(ctx, P.Mode, cellWidth: 64),
                 Layout.Gap(1, 6),
-                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.Sync, Feel = P.Feel, Rate = P.Time, KnobDiameter = 52, Wide = true, MaxSeconds = DelayDesign.MaxSeconds }),
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.Sync, Feel = P.Feel, Rate = P.Time, KnobDiameter = 52, MaxSeconds = DelayDesign.MaxSeconds }),
                 new ParamKnob(ctx, P.Offset));
 
-            var echoes = new GraphView(330, 214, (g, r) => DrawEchoes(g, r, ctx, machine), animate: true)
+            var echoes = new GraphView(300, 214, (g, r) => DrawEchoes(g, r, ctx, machine), animate: true)
             {
                 ToolTip = "The echoes of a centred sound: left above the line, right below, as tall as their level; the song's beats behind. " +
                           "Below: one pass through the loop's filters, and the fourth (fainter)",
+                Stretch = true,
             };
             ctx.Changed += echoes.InvalidateVisual;
 
@@ -58,21 +60,21 @@ namespace NeoBuzz.Delay
             var duck = Layout.Row(
                 Layout.Column(new ParamKnob(ctx, P.Duck), new ParamKnob(ctx, P.DuckThresh), new ParamKnob(ctx, P.DuckRelease)),
                 Layout.Gap(4),
-                new Meter("Ducking", () => 1 - (machine?.Engine.DuckMeter.Peak ?? 0), AccentColor, 214, reduction: true));
+                new Meter("Ducking", () => 1 - (machine?.Engine.DuckMeter.Peak ?? 0), AccentColor, 240, reduction: true));
 
-            var output = Layout.Row(
-                Layout.Column(Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)), new ParamKnob(ctx, P.Width), new ParamKnob(ctx, P.Output)),
-                Layout.Gap(6),
-                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 214),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 214));
+            // Amount, Mix and Output, then Width, and the meters at the edge, each captioned (UX6).
+            var output = OutputSection.Create(ctx, columns: 2, extra: new UIElement[] { new ParamKnob(ctx, P.Width) }, meters: new UIElement[]
+            {
+                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 240),
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 240),
+            });
 
-            var main = Layout.Row(
+            var main = Layout.Rows(Layout.Row(
                 new Section("Time", AccentColor, time),
-                new Section("Echoes", AccentColor, echoes),
+                new Section("Echoes", AccentColor, echoes) { Stretch = true },
                 new Section("Loop", AccentColor, loop),
                 new Section("Duck", AccentColor, duck),
-                new Section("Output", AccentColor, output));
+                output));
 #if AVALONIA
             return WithTaps(ctx, main);
 #else
@@ -81,57 +83,30 @@ namespace NeoBuzz.Delay
         }
 
 #if AVALONIA
-        /// <summary>The page last shown (0 Main, 1 Taps), kept while the studio runs.</summary>
-        static int lastPage;
-
-        // EXT2: a Main | Taps switch in the header (after the title: the header keeps its height) and the Taps page over the same area as the
-        // Main page, so the window keeps today's size whichever page shows. Without tracks to show (a plug-in host), only the Main page.
+        // The tab strip under the title (kit Pages, UX31): Main and Taps; the window sizes to the page shown (the Taps page is as tall as it is with eight taps,
+        // whatever number there are). Without tracks to show (a plug-in host), only the Main page.
         UIElement WithTaps(EditorContext ctx, UIElement main)
         {
             var machine = ctx.Machine;
-            if (machine == null || Presets?.Parent is not Avalonia.Controls.DockPanel header) return main;
+            if (machine == null) return main;
             var groups = machine.ParameterGroups;
             if (groups.Count < 3 || groups[2].Parameters.Count < TapP.Count) return main;
 
-            var taps = new TapsPage(machine, ctx, AccentColor, RightColor, 1040) { IsVisible = false, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
-            var host = new Avalonia.Controls.Grid
-            {
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
-                ClipToBounds = true,
-            };
-            host.Children.Add(main);
-            host.Children.Add(taps);
-            var tabs = new TapTabs(AccentColor, 0) { Margin = new Avalonia.Thickness(20, 0, 0, 0) };
-            Avalonia.Controls.DockPanel.SetDock(tabs, Avalonia.Controls.Dock.Left);
-            header.Children.Insert(1, tabs);
-            void Show(int page)
-            {
-                lastPage = page;
-                main.IsVisible = page == 0;
-                taps.IsVisible = page == 1;
-                if (page == 1) taps.Poll();
-            }
-            tabs.SelectedChanged += Show;
-            // The host takes the Main page's size once it has one, so hiding it does not shrink the window; then the page last shown comes back.
-            EventHandler fix = null;
-            fix = (s, e) =>
-            {
-                if (main.Bounds.Width <= 0 || main.Bounds.Height <= 0) return;
-                main.LayoutUpdated -= fix;
-                host.Width = main.Bounds.Width;
-                host.Height = main.Bounds.Height;
-                if (lastPage == 1) tabs.Selected = 1;
-            };
-            main.LayoutUpdated += fix;
-            Pages = new EditorPages(tabs, taps, host);
-            return host;
+            main.Measure(Avalonia.Size.Infinity);
+            double width = Math.Ceiling(main.DesiredSize.Width);
+            var taps = new TapsPage(machine, ctx, AccentColor, RightColor, width);
+            var pages = new Pages(AccentColor, width, 0, "Neo Delay");
+            pages.Add("Main", main);
+            pages.Add("Taps", taps);
+            pages.SelectedChanged += i => { if (i == 1) taps.Poll(); };
+            Pages = new EditorPages(pages, taps);
+            return pages;
         }
 
-        /// <summary>The Main | Taps switch, the Taps page and what holds them (tests).</summary>
+        /// <summary>The Main | Taps tab strip and the Taps page (tests).</summary>
         internal EditorPages Pages { get; private set; }
 
-        internal sealed record EditorPages(TapTabs Tabs, TapsPage Taps, Avalonia.Controls.Grid Host);
+        internal sealed record EditorPages(Pages Tabs, TapsPage Taps);
 #endif
 
         void DrawEchoes(INeoCanvas g, NeoRect r, EditorContext ctx, NeoDelayMachine machine)

@@ -1,10 +1,11 @@
 #nullable disable
 #if AVALONIA   // the taps page is the studio's (Avalonia) editor's; the machine's other flavours show no taps
-// Neo Delay's Taps page (docs/specs/neo-delay.md): a Main | Taps switch in the editor's header, and under it one row for each tap (each track of the
-// machine): On, Free | Sync, the note value and its Feel, the free time, Level, Pan, Feedback and Tone, each a value bar you drag. Above the rows a
-// shared time line shows where each tap sits (its time, as tall as its level, left of the picture in the accent colour and right in the other).
-// The page has the size of the Main page, so the window does not change when the tab does; it shows only the tracks the machine has, and its
-// Add and Remove buttons change the machine's track count (one tap each).
+// Neo Delay's Taps page (docs/specs/neo-delay.md): the second page of the editor's tab strip (kit Pages), in two panels at the page's width. "Timeline"
+// shows where each tap sits (its time, as tall as its level, left of the picture in the accent colour and right in the other; taps at the same place
+// share one label, "1·5"). "Taps" has one row for each tap (each track of the machine): On, Free | Sync, the note value and its Feel, the free time,
+// Level, Pan, Feedback and Tone, each a value bar you drag, under headers in Sentence case. The page has the width of the Main page and at least its
+// height, so the window does not change when the tab does; it shows only the tracks the machine has, and its Add and Remove buttons change the
+// machine's track count (one tap each); with no tap, an empty state with an Add tap button.
 
 using System;
 using System.Collections.Generic;
@@ -57,7 +58,7 @@ namespace NeoBuzz.Delay
 
         public void Refresh()
         {
-            Opacity = active == null || active() ? 1 : 0.45;
+            Opacity = active == null || active() ? 1 : Tokens.DimmedOpacity;   // dim, not faded: at least 3:1 (UX31)
             InvalidateVisual();
         }
 
@@ -165,92 +166,23 @@ namespace NeoBuzz.Delay
         }
     }
 
-    /// <summary>The Main | Taps switch in the editor's header.</summary>
-    internal sealed class TapTabs : NeoElement
-    {
-        readonly NeoColor accent;
-        readonly AvaloniaCanvas canvas;
-        static readonly string[] Names = { "Main", "Taps" };
-        int selected, hover = -1;
-
-        public TapTabs(NeoColor accent, int selected)
-        {
-            this.accent = accent;
-            this.selected = selected;
-            Width = 128;
-            Height = 22;
-            canvas = new AvaloniaCanvas(this);
-            Cursor = Cursors.Hand;
-            VerticalAlignment = VerticalAlignment.Center;
-            AutomationProperties.SetName(this, "Pages");
-            ToolTip = "Main: the delay. Taps: one extra delay for each track of the machine";
-        }
-
-        public int Selected
-        {
-            get => selected;
-            set
-            {
-                if (value == selected) return;
-                selected = value;
-                InvalidateVisual();
-                SelectedChanged?.Invoke(value);
-            }
-        }
-
-        public event Action<int> SelectedChanged;
-
-        int At(MouseEventArgs e)
-        {
-            var p = e.GetPosition(this);
-            return p.X < 0 || p.X >= 128 || p.Y < 0 || p.Y > 22 ? -1 : (int)(p.X / 64);
-        }
-
-        protected override void OnMouseMove(MouseEventArgs e)
-        {
-            int h = At(e);
-            if (h != hover) { hover = h; InvalidateVisual(); }
-        }
-
-        protected override void OnMouseLeave(MouseEventArgs e)
-        {
-            hover = -1;
-            InvalidateVisual();
-        }
-
-        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
-        {
-            int i = At(e);
-            if (i >= 0) Selected = i;
-            e.Handled = true;
-        }
-
-        protected override void OnRender(DrawingContext dc)
-        {
-            var cv = (INeoCanvas)canvas.On(dc);
-            for (int i = 0; i < 2; i++)
-            {
-                var r = new NeoRect(i * 64, 0, 62, 22);
-                bool on = i == selected;
-                cv.Rect(r, on ? accent.WithAlpha(0x38) : i == hover ? Palette.Track : Palette.Panel, new NeoStroke(on ? accent : Palette.PanelEdge, 1), 3);
-                cv.Text(Names[i], r.X + r.Width / 2, 3, 12, on ? accent : Palette.Text, on, NeoAlign.Center);
-            }
-        }
-    }
-
     /// <summary>The Taps page: the shared time line over one row for each tap the machine has.</summary>
     internal sealed class TapsPage : StackPanel
     {
-        const double ColTap = 44, ColOn = 44, ColMode = 72, ColDiv = 92, ColFeel = 96, ColTime = 96, ColValue = 100, Gap = 4;
+        // The fixed columns; Time, Level, Pan, Feedback and Tone share what is left of the panel's width.
+        const double ColTap = 32, ColOn = 48, ColMode = 72, ColDiv = 92, ColFeel = 96, Gap = 4, MinValue = 72;
+        /// <summary>What a Section takes of its width besides its content: margins 2 x 4, border 2 x 1, padding 2 x 10.</summary>
+        const double SectionChrome = 30;
+        readonly double colValue;
         readonly IMachine machine;
         readonly NeoColor accent, partner;
         readonly EditorContext main;
         readonly Func<double> tempo;
         readonly List<TapRow> rows = new List<TapRow>();
         readonly GraphView timeline;
-        readonly TextBlock none;
+        readonly Control none, bar, header;
         readonly StackPanel rowHost;
-        readonly ActionButton add, remove;
+        readonly ActionButton add, remove, addFirst;
         readonly DispatcherTimer timer;
         int shownCount = -1;
         double shownTempo = double.NaN;
@@ -276,6 +208,7 @@ namespace NeoBuzz.Delay
             }
         }
 
+        /// <param name="width">The page's width (the Main page's).</param>
         public TapsPage(IMachine machine, EditorContext main, NeoColor accent, NeoColor partner, double width)
         {
             this.machine = machine;
@@ -286,32 +219,37 @@ namespace NeoBuzz.Delay
             Width = width;
             tempo = () => main.SongTempo();
             AutomationProperties.SetName(this, "Page: Taps");
+            double inner = width - SectionChrome;
+            colValue = Math.Max(MinValue, Math.Floor((inner - (ColTap + ColOn + ColMode + ColDiv + ColFeel) - 9 * Gap) / 5));
 
-            timeline = new GraphView(width - 24, 52, DrawTimeline)
+            timeline = new GraphView(300, 56, DrawTimeline)
             {
-                ToolTip = "Where each tap sits in time (its delay), as tall as its level: left of centre channels in the accent colour, right in the other. The song's beats behind",
+                Stretch = true,
+                ToolTip = "Where each tap sits in time (its delay), as tall as its level: left of centre channels in the accent colour, right in the other. The song's beats behind. Taps at the same time share one label",
             };
-            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
             add = new ActionButton("Add tap", accent, 84);
             remove = new ActionButton("Remove tap", accent, 96);
+            addFirst = new ActionButton("Add tap", accent, 84) { HorizontalAlignment = HorizontalAlignment.Center };
             add.Click += () => SetCount(machine.TrackCount + 1);
+            addFirst.Click += () => SetCount(machine.TrackCount + 1);
             remove.Click += () => SetCount(machine.TrackCount - 1);
             var buttons = Layout.Row(add, Layout.Gap(4), remove);
+            var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
             DockPanel.SetDock(buttons, Dock.Right);
-            head.Children.Add(buttons);
-            head.Children.Add(new TextBlock
+            bar.Children.Add(buttons);
+            bar.Children.Add(new TextBlock
             {
                 Text = "Each track of the machine is a tap: a delay of the dry input with its own time, level, pan, feedback and tone.",
                 Foreground = KitTheme.Brush(Palette.DimText),
                 FontFamily = KitTheme.FontFamily,
                 FontSize = 11,
                 VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
             });
-            Children.Add(Pad(head));
-            Children.Add(Pad(timeline));
-            Children.Add(Pad(Header()));
+            this.bar = bar;
+            header = Header();
 
-            rowHost = new StackPanel { Orientation = Orientation.Vertical, Spacing = 3, Margin = new Thickness(12, 0, 12, 0) };
+            rowHost = new StackPanel { Orientation = Orientation.Vertical, Spacing = 3 };
             var group = machine.ParameterGroups[2];
             for (int t = 0; t < TapBank.MaxTaps; t++)
             {
@@ -319,16 +257,44 @@ namespace NeoBuzz.Delay
                 rows.Add(row);
                 rowHost.Children.Add(row.Panel);
             }
-            none = new TextBlock
+            // With no tap: the message and the button, centred in the panel.
+            var empty = new StackPanel { Orientation = Orientation.Vertical, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 22, 0, 22) };
+            empty.Children.Add(new TextBlock
             {
-                Text = "No taps yet. Press Add tap, or add tracks to the machine (up to 8), and each track is a tap.",
+                Text = "No taps yet",
+                Foreground = KitTheme.Brush(Palette.Text),
+                FontFamily = KitTheme.FontFamily,
+                FontSize = 13,
+                FontWeight = FontWeight.SemiBold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            empty.Children.Add(new TextBlock
+            {
+                Text = "Each track of the machine is a tap, up to 8. Press Add tap, or add tracks to the machine.",
                 Foreground = KitTheme.Brush(Palette.DimText),
                 FontFamily = KitTheme.FontFamily,
                 FontSize = 12,
-                Margin = new Thickness(12, 18, 12, 0),
-            };
-            Children.Add(rowHost);
-            Children.Add(none);
+                TextAlignment = TextAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            empty.Children.Add(addFirst);
+            none = empty;
+
+            var tapsBody = new StackPanel { Orientation = Orientation.Vertical };
+            tapsBody.Children.Add(bar);
+            tapsBody.Children.Add(header);
+            tapsBody.Children.Add(rowHost);
+            tapsBody.Children.Add(none);
+            Children.Add(new Section("Timeline", accent, timeline));
+            Children.Add(new Section("Taps", accent, tapsBody));
+
+            // The page is as tall as it is with all eight taps, whatever number there are, so the window does not change as taps are added.
+            foreach (var r in rows) r.Panel.IsVisible = true;
+            bar.IsVisible = header.IsVisible = rowHost.IsVisible = true;
+            none.IsVisible = false;
+            Measure(new Size(width, double.PositiveInfinity));
+            MinHeight = Math.Ceiling(DesiredSize.Height);
+            foreach (var r in rows) r.Panel.IsVisible = false;
 
             timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
             timer.Tick += (s, e) => Poll();
@@ -359,12 +325,7 @@ namespace NeoBuzz.Delay
         public ActionButton RemoveButton => remove;
         public GraphView Timeline => timeline;
 
-        static Control Pad(Control c)
-        {
-            c.Margin = new Thickness(12, c.Margin.Top, 12, c.Margin.Bottom);
-            return c;
-        }
-
+        /// <summary>The column headers: Sentence case, as the modulators' tables, an On header, the three timing columns under one.</summary>
         Control Header()
         {
             Control H(string text, double w) => new TextBlock
@@ -377,9 +338,9 @@ namespace NeoBuzz.Delay
                 FontWeight = FontWeight.SemiBold,
                 TextAlignment = TextAlignment.Center,
             };
-            var row = Layout.Row(H("TAP", ColTap), H("", ColOn), H("TIMING", ColMode + Gap + ColDiv + Gap + ColFeel), H("TIME", ColTime), H("LEVEL", ColValue), H("PAN", ColValue), H("FEEDBACK", ColValue), H("TONE", ColValue));
-            for (int i = 0; i < row.Children.Count; i++) row.Children[i].Margin = new Thickness(0, 0, i == 0 || i == 1 ? Gap : Gap, 0);
-            row.Margin = new Thickness(0, 2, 0, 1);
+            var row = Layout.Row(H("Tap", ColTap), H("On", ColOn), H("Timing", ColMode + Gap + ColDiv + Gap + ColFeel), H("Time", colValue), H("Level", colValue), H("Pan", colValue), H("Feedback", colValue), H("Tone", colValue));
+            ((StackPanel)row).Spacing = Gap;
+            row.Margin = new Thickness(0, 0, 0, 2);
             return row;
         }
 
@@ -406,12 +367,12 @@ namespace NeoBuzz.Delay
             r.Division = new TimingDropdown("Tap " + n + " note value", ColDiv, accent, () => c.DivisionText, c.DivisionItems, () => !c.IsFree, "The note this tap's delay is, from 8 bars down to 1/64, at the song's tempo (Sync)");
             r.Feel = new TimingDropdown("Tap " + n + " feel", ColFeel, accent, () => c.FeelText, c.FeelItems, () => !c.IsFree, "Straight, dotted (x 3/2), triplet (x 2/3) or quintuplet (x 4/5); in Sync");
             var timeBinding = ctx.Bind(TapP.TapTime, _ => RefreshRow(r));
-            r.Time = new TapSlider(timeBinding, accent, ColTime, "Tap " + n + " time", Params.Taps[TapP.TapTime].Description,
+            r.Time = new TapSlider(timeBinding, accent, colValue, "Tap " + n + " time", Params.Taps[TapP.TapTime].Description,
                 () => c.IsFree ? Params.Taps[TapP.TapTime].Describe(timeBinding.Value) : ParamDef.Time(Seconds(r)), () => c.IsFree);
-            r.Level = Slider(ctx, r, TapP.TapLevel, ColValue, n, "level");
-            r.Pan = Slider(ctx, r, TapP.TapPan, ColValue, n, "pan");
-            r.Feedback = Slider(ctx, r, TapP.TapFeedback, ColValue, n, "feedback");
-            r.Tone = Slider(ctx, r, TapP.TapTone, ColValue, n, "tone");
+            r.Level = Slider(ctx, r, TapP.TapLevel, colValue, n, "level");
+            r.Pan = Slider(ctx, r, TapP.TapPan, colValue, n, "pan");
+            r.Feedback = Slider(ctx, r, TapP.TapFeedback, colValue, n, "feedback");
+            r.Tone = Slider(ctx, r, TapP.TapTone, colValue, n, "tone");
             var label = new TextBlock
             {
                 Text = n,
@@ -458,8 +419,9 @@ namespace NeoBuzz.Delay
                 shownCount = count;
                 for (int i = 0; i < rows.Count; i++) rows[i].Panel.IsVisible = i < count;
                 none.IsVisible = count == 0;
-                add.Opacity = count < TapBank.MaxTaps ? 1 : 0.45;
-                remove.Opacity = count > 0 ? 1 : 0.45;
+                bar.IsVisible = header.IsVisible = rowHost.IsVisible = count > 0;
+                add.Opacity = count < TapBank.MaxTaps ? 1 : Tokens.DimmedOpacity;
+                remove.Opacity = count > 0 ? 1 : Tokens.DimmedOpacity;
                 timeline.InvalidateVisual();
             }
             if (bpm != shownTempo)
@@ -493,6 +455,7 @@ namespace NeoBuzz.Delay
             g.Line(plot.Left, mid, plot.Right, mid, new NeoStroke(Palette.Track, 1));
             g.Line(X(0) + 1, plot.Top, X(0) + 1, plot.Bottom, new NeoStroke(Palette.Text.WithAlpha(0x70), 2));
             g.Text(ParamDef.Time(span), plot.Right - 2, plot.Bottom - 11, 9, Palette.DimText, align: NeoAlign.Right);
+            var labelled = new List<(double X, List<int> Taps, NeoColor Colour)>();
             for (int i = 0; i < count; i++)
             {
                 var row = rows[i];
@@ -513,9 +476,32 @@ namespace NeoBuzz.Delay
                     g.Line(xr, mid - hr, xr, mid + hr, new NeoStroke(colour.WithAlpha(0x40), 1.5));
                 }
                 g.Line(x, mid - h, x, mid + h, new NeoStroke(colour, 2.5));
-                g.Text((i + 1).ToString(), x + 3, plot.Top - 3, 10, colour);
+                // Taps that stand together share one label ("1·5"), so no number is drawn over another.
+                int near = labelled.FindIndex(l => Math.Abs(l.X - x) < 14);
+                if (near >= 0) labelled[near].Taps.Add(i + 1);
+                else labelled.Add((x, new List<int> { i + 1 }, colour));
             }
+            Labels = labelled.ConvertAll(l => JoinLabel(l.Taps)).ToArray();
+            for (int i = 0; i < labelled.Count; i++) g.Text(Labels[i], labelled[i].X + 3, plot.Top - 3, 10, labelled[i].Colour);
         }
+
+        /// <summary>The label of taps standing together: "1·5"; a run of three or more in a row is a range ("2–8").</summary>
+        internal static string JoinLabel(List<int> taps)
+        {
+            var parts = new List<string>();
+            for (int i = 0; i < taps.Count;)
+            {
+                int j = i;
+                while (j + 1 < taps.Count && taps[j + 1] == taps[j] + 1) j++;
+                if (j - i >= 2) parts.Add(taps[i] + "–" + taps[j]);
+                else for (int k = i; k <= j; k++) parts.Add(taps[k].ToString());
+                i = j + 1;
+            }
+            return string.Join("·", parts);
+        }
+
+        /// <summary>The tap labels the time line drew last, left to right ("1·5": taps 1 and 5 at one place) (tests).</summary>
+        internal string[] Labels { get; private set; } = Array.Empty<string>();
     }
 }
 #endif
