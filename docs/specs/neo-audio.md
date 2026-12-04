@@ -462,6 +462,31 @@ The round-3 listening (the new source against shipped AW2: 3 for the new source,
 
 The grid is within 3 ms of the onsets on AAM, GTZAN, Candombe and GuitarSet, and not on Groove MIDI (+5.2: its annotations lag the hits, the network learned that) and Ballroom (-4.4). F at +-25 ms is above AW2's on GTZAN and not on AAM (0.848 against 0.958: AW2 was fitted to AAM's convention; the network's beats scatter about 14 ms around the line). Downbeat F and bar 1 keep all their gains.
 
+#### AW4c as built: the hybrid (today's beats, the network's bar lines)
+
+The round-3 and round-4 listening favored today's auto-warp (9 to 3, then 5 to 0), mostly on beat timing, while the network finds bar 1 far more often. So auto-warp is now a hybrid. **Beats, tempo, the half and double-time choice and the steady or loop decision are exactly main's** (`BeatTracker.Of` with the AW2 network and AW1's DSP; `BeatSource.Auto` no longer takes the network's beats; `BeatThis` is the network's own beats, for the evaluation). The pretrained network only says which beat is bar 1.
+
+**The vote** (`AudioAnalysis.VoteBarPhase`). Each network downbeat is snapped to the nearest of today's beats within 0.25 of the beat gap and dropped if none is that near; the snapped downbeats vote for the beat position (0 to beats per bar - 1) they fall on, each weighted by the network's downbeat confidence (the sigmoid of its downbeat logit at the beat, `BeatTrack.DownConf`). Strength = (best - second) / total confidence of all network downbeats. A strength below `BarVoteMin` keeps today's bar 1. When the network's tempo is half or double today's, only the downbeats that land on today's beats vote. **`BarVoteMin` = 0.34**, from the validation halves of the four AW2 sets (124 files): the mean over the sets of (down F + bar 1) / 2 is flat at 0.913 from 0.26 to 0.42 (0.892 at 0, 0.868 at 1 = today's); the middle of the plateau is taken. The test halves were not read for it.
+
+**Where the phase goes.** The warp markers and the segment BPM labels (`AudioAnalysis.FromTrack`: markers from the chosen bar 1, the tempo line and the steady fit from today's), AW5's grid mode (`ApplyToGrid` reads the same result) and the clip's bar start. No network file, or the network failing: today's result, silently.
+
+**Never waits.** Import and Auto-warp apply today's result at once, as before. In the same background job, after today's analysis, the network runs (`SessionLayout.StartBarPhase`); when it is done the bar phase is applied on the UI thread as one undo step ("Auto-warp bar lines"), and not applied when the clip's markers, tempo or source changed meanwhile. Tests: a slow fake network on a 10-minute file leaves the UI thread free; the markers edited meanwhile; one undo.
+
+**Measured** (test halves, vote minimum 0.34; `pitch-eval` run 47246531887; today's = main's build, the network = AW4b run now; * in the network's training data):
+
+| set | today F25 / down F / bar 1 | hybrid F25 / down F / bar 1 (moved) | AW4b F25 / down F / bar 1 |
+|---|---|---|---|
+| AAM | 0.958 / 0.791 / 0.759 | 0.958 / 0.791 / 0.759 (0%) | 0.848 / 0.855 / 0.870 |
+| GTZAN | 0.582 / 0.427 / 0.434 | 0.581 / 0.603 / 0.618 (22%) | 0.646 / 0.699 / 0.719 |
+| Candombe* | 0.948 / 0.982 / 0.875 | 0.948 / 0.982 / 0.875 (0%) | 0.927 / 0.998 / 1.000 |
+| GuitarSet* | 0.487 / 0.445 / 0.533 | 0.486 / 0.502 / 0.592 (8%) | 0.527 / 0.548 / 0.542 |
+| GMD* | 0.700 / 0.611 / 0.652 | 0.700 / 0.722 / 0.783 (13%) | 0.783 / 0.923 / 0.957 |
+| Ballroom* | 0.638 / 0.439 / 0.375 | 0.638 / 0.558 / 0.486 (13%) | 0.799 / 0.760 / 0.731 |
+
+**Gates.** Beat times, tempo, steadiness and marker counts identical to origin/main's build on all 1,924 files (228 + 1,696): met. Down F and bar 1 never below today's on any set: met. At least AW4b's minus 0.02: **not met on any set but GuitarSet's bar 1** (e.g. GTZAN down F 0.603 against 0.679, GMD bar 1 0.783 against 0.937, AAM 0.759 against 0.850). The limit is structural: where today's tempo is half or double the network's (GMD's today BPM 69 against the network's 138) or today's beats skip a beat, bar 1 on today's beats cannot match the network's own bar lines, and the vote moves bar 1 on 0 to 22 percent of the files. Listening decides.
+
+`beat-this-golden.bin` (the parity data of `BeatThisTests`) is computed from our own synthetic signal (integer linear-congruential noise, clicks every 0.3 s and a 220 Hz tone, 1.2 s; `tools/autowarp/beat_this_golden.py`), not from any recording, so it stays.
+
 ## 18. AW5 as built: auto-warp that sticks to the grid
 
 **Why.** Round 4 (8 blind excerpts): AW2 won 5, the pretrained model (AW4, parked) 0, Neither 2 (solo guitar), Same 1. The user asked whether the warp is dynamic and sticks transients to the grid. Auto-warp puts markers on the beats and bars, so notes played off the beat, and free playing, are not moved. AW5 adds a second mode of the one command.
