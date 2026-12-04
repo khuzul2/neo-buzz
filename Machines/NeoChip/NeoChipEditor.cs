@@ -76,7 +76,7 @@ namespace NeoBuzz.Chip
                 noiseStrip));
 
             // Envelope section with a live 16-step or smooth ADSR / hardware shape picture.
-            var envGraph = new GraphView(314, 78, (g, r) => DrawEnvelope(g, r, ctx), animate: false);
+            var envGraph = new GraphView(314, 78, (g, r) => DrawEnvelope(g, r, ctx), animate: false) { Stretch = true };
             ctx.Changed += envGraph.InvalidateVisual;
 
             var envelope = S("Envelope", Layout.Column(
@@ -133,7 +133,9 @@ namespace NeoBuzz.Chip
                 Layout.Gap(10),
                 meter));
 
-            return Layout.Column(
+            // UX28: the rows end together; the Envelope picture takes the slack of the second row.
+            envelope.Stretch = true;
+            return Layout.Rows(
                 channels,
                 Layout.Row(envelope, arpMotion, output));
         }

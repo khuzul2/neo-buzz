@@ -9,9 +9,12 @@ group Source
 Source      "Source"        0 3    0     enum Chord Bells Noise Song_wave | The sound the grains are cut from: one of three built-in sources made by code (a chord, inharmonic bells, filtered noise), or a wave of the song's wavetable
     how Chooses the source the grains are cut from: a built-in chord, a built-in set of bells, built-in noise, or a wave of the song.
     sound The chord gives pads and drones, the bells glitter, the noise gives breath and wind, and a wave of your own gives clouds made of that sound.
+    when Origin in Wave
 Wave        "Wave"          0 199  0     int 1                     | Song wave: the slot of the song's wavetable (1 to 200) the grains are cut from when Source is Song wave; an empty slot plays silence
     how Sets which wave of the song's wavetable the grains are read from, when Source is Song wave.
     sound Load any sound into that slot and the cloud is made of it; an empty slot is silent and the editor says so.
+    when Origin in Wave
+    when Source in Song_wave
 group Grain
 Size        "Grain size"    0 1000 650   exp 5 500 ms 1            | Length of every grain, 5 to 500 ms, shaped by the window
     how Sets how long each grain is, from 5 ms to 500 ms.
@@ -28,12 +31,14 @@ Spray       "Spray"         0 1000 80    lin 0 500 ms 0            | Random spre
 Scan        "Scan speed"    0 1000 500   lin -200 200 % 0          | How fast the position moves through the source after a note starts: 100 % is the source's own speed, 0 is frozen, negative runs backwards
     how Sets how fast the read position travels through the source, from -200 % (backwards, twice as fast) to +200 %.
     sound At 100 % the source plays through at its own speed whatever the pitch; at 0 it is held still; slow values give slowly evolving textures.
+    when Origin in Wave
 Window      "Window"        0 2    0     enum Hann Tukey Gauss     | The grain's fade in and out: Hann (smooth bell), Tukey (flat top with soft edges) or Gauss (narrow bell)
     how Chooses the shape of each grain's volume curve.
     sound Hann is smooth and even, Tukey keeps more of each grain's body and sounds more distinct, Gauss is soft and diffuse.
 Align       "Align"         0 1000 600   pct                       | Phase alignment: a new grain starts at the point within up to 20 ms of its position where the sound already playing in the same note continues best, so tonal sources keep their pitch
     how Sets how far each grain may move its start to line up with the grains already sounding, from 0 (off) to 100 % (up to 20 ms).
     sound Up, a tonal source stays one clean tone; at 0 the grain rate makes sidebands and the tone turns buzzy or gritty.
+    when Origin in Wave
 group Pitch
 Pitch       "Pitch"         0 1000 500   lin -24 24 st 2           | Transposition of every grain, on top of the note: 0 is the source's pitch at C3
     how Sets the pitch of the grains in semitones, from -24 to +24, on top of the note.
@@ -77,15 +82,20 @@ Origin      "Grains from"   0 1     0     enum Wave Live                  | What
 Freeze      "Freeze"        0 1     0     switch                          | Live only: stops recording, so the last four seconds are held and the input after the switch is not heard; Position then counts back from the moment of the freeze
     how Holds the live buffer where it is while it is on; with it off the buffer records again.
     sound Freeze a moment of the input and the cloud keeps playing it as a pad or a shimmer while the input goes on without it.
+    when Origin in Live
 Mix         "Mix"           0 1000  1000  pct                             | Live only: dry/wet, the audio coming in against the cloud (the dry signal is not delayed: there is no latency)
     how Blends the audio wired into the machine with the cloud made of it; it does nothing in Wave mode.
     sound At 100 % you hear only the cloud; lower values keep the input in the sound with the cloud trailing behind it.
+    when Origin in Live
 Amount      "Amount"        0 1000  500   lin 0 200 % 0                   | Live only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (twice the spray, pitch, detune and reversed share)
     how Scales Spray, Pitch, Pitch spray and Reverse chance together, so the cloud moves away from a plain echo of the input as it goes up; at 0 % the machine is out of the signal path and the input passes bit for bit. It does nothing in Wave mode.
     sound Turn it down and the cloud settles towards the input; turn it up and it scatters, shifts and reverses more.
+    when Origin in Live
 LiveStereo  "Live stereo"   0 2     0     enum Off Keep Wide              | Live only: how the cloud treats the input's two channels: Off cuts the grains from the mono sum (placed by Pan spread), Keep reads the left and right of the input so a stereo input keeps its width, Wide does that and also gives a mono input a stereo image of its own
     how Chooses how the cloud treats the input's two channels: Off uses the mono sum and Pan spread, Keep reads left and right so a stereo input stays as wide, Wide also gives a centred input a stereo image of its own.
     sound Off is the plain cloud, as before. Keep leaves a stereo pad as wide as it came in. Wide opens up a centred sound such as a piano into a wide halo without the random panning thinning the stereo image.
+    when Origin in Live
 Bloom       "Bloom"         0 1000  0     pct                             | Live only: lifts the fading end of a decaying note in the cloud, up to 12 dB, so a struck or plucked note blooms instead of dying away (0 % is off; a steady note is not changed)
     how Raises the cloud while the input falls away from a louder moment just before, by the share set here (up to 12 dB), so a struck note's tail blooms; it does nothing to a steady sound or at 0 %.
     sound Turn it up and a piano note swells and hangs on in the halo instead of decaying; a pad is left as it is. There is no echo of the note before: the lift follows the note being played.
+    when Origin in Live

@@ -33,7 +33,7 @@ namespace NeoBuzz.Keys
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
             for (int n = 0; n < Samples; n++) { cosTable[n] = Math.Cos(2 * Math.PI * n / Samples); sinTable[n] = Math.Sin(2 * Math.PI * n / Samples); }
 
-            var pickupGraph = new GraphView(GraphWidth, GraphHeight, (g, r) => DrawPickup(g, r, ctx));
+            var pickupGraph = new GraphView(GraphWidth, GraphHeight, (g, r) => DrawPickup(g, r, ctx)) { Stretch = true };
             ctx.Changed += pickupGraph.InvalidateVisual;
 
             var model = S("Model and pickup", Layout.Column(
@@ -42,6 +42,7 @@ namespace NeoBuzz.Keys
                 pickupGraph,
                 Layout.Gap(1, 4),
                 Build.Knobs(ctx, 2, D, P.Pickup, P.Bar)));
+            model.Stretch = true;
 
             var hammer = S("Hammer", Layout.Column(
                 Build.Knobs(ctx, 2, D, P.Hardness, P.Touch),
@@ -59,7 +60,7 @@ namespace NeoBuzz.Keys
             var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 100);
             var output = S("Output", Layout.Row(new ParamKnob(ctx, P.Volume, diameter: 50), Layout.Gap(6), meter));
 
-            return Layout.Column(
+            return Layout.Rows(
                 Layout.Row(model, hammer, decay),
                 Layout.Row(preamp, tremolo, output));
         }
@@ -77,7 +78,7 @@ namespace NeoBuzz.Keys
             double cx = r.X + 12 + half, cy = r.Y + r.Height * 0.5 - 6, top = r.Y + 8, bottom = r.Y + r.Height - 20;
             double sx = half / 1.2, sy = (cy - top) / 3.0;
 
-            g.Rect(new NeoRect(r.X, r.Y, r.Width, r.Height), Palette.Track, new NeoStroke(Palette.PanelEdge, 1), 4);
+            // The picture sits on the kit's graph background (GraphView draws it), like every other picture.
             g.Line(new NeoPoint(cx - half, cy), new NeoPoint(cx + half, cy), new NeoStroke(Palette.Grid, 1, false));
             g.Line(new NeoPoint(cx, top), new NeoPoint(cx, bottom), new NeoStroke(Palette.Grid, 1, false));
             g.Line(new NeoPoint(cx - half, cy + sy * 1.2), new NeoPoint(cx + half, cy - sy * 1.2), new NeoStroke(Palette.DimText.WithAlpha(120), 1, true));

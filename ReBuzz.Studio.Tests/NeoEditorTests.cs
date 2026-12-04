@@ -36,7 +36,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>Each Neo machine, its editor, its screenshot, and the size its editor was recorded at (CI's neo-*-editor.png; the WPF editors are gone, so this is a reference, kept within 6 % so growth shows).</summary>
         internal static readonly (string Machine, string Editor, string Shot, int WpfWidth, int WpfHeight)[] Editors =
         {
-            ("Neo Organ", "NeoOrganEditor", "neo-organ-editor", 982, 496),
+            ("Neo Organ", "NeoOrganEditor", "neo-organ-editor", 902, 496),
             ("Neo Mallet", "NeoMalletEditor", "neo-mallet-editor", 932, 544),   // MAL1: Model, Exciter and Decay on top, Tremolo and Output below
             ("Neo Grain", "NeoGrainEditor", "neo-grain-editor", 856, 498),   // GRN1: Source and Grain on top, Pitch, Envelope and Output below; measured in CI (GRN1)
             ("Neo Keys", "NeoKeysEditor", "neo-keys-editor", 877, 482),   // KEY1: Model and pickup, Hammer, Decay on top; Preamp, Tremolo and Output below

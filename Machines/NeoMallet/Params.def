@@ -14,15 +14,18 @@ group Exciter
 Hardness    "Hardness"      0 1000  486   exp 12 0.3 ms 1                 | The mallet's contact time with the body, 12 ms (a soft felt head) down to 0.3 ms (a hard stick): a short contact excites the high modes, a long one only the low
     how Sets how hard the mallet is, from a soft head that touches the bar for 12 ms to a hard stick that touches it for 0.3 ms. The knob reads the contact time.
     sound Soft heads give a round, dull thud with few overtones; hard sticks give a bright, clicking, ringing attack.
+    when Source in Mallet
 Position    "Position"      0 1000  300   pct                             | Where along the body the mallet strikes: each mode n is weighed by the sine of n times pi times the position (bells, glass and plates by their own shape), so a mode at a node is nearly silent
     how Moves the strike across the body from one end (0 %) to the other (100 %).
     sound The centre brings out the fundamental and hides the second mode; towards the ends the overtones take over and the tone turns thin and nasal.
 VelHard     "Velocity to hardness" 0 1000 600 pct                        | How much the note's velocity changes the contact time: at 100 % a hard hit (velocity 127) is about 8 times shorter, and a soft hit 8 times longer, than the Hardness setting
     how Sets how much a hard hit also makes the mallet harder, from 0 % (velocity only changes the level) to 100 %.
     sound Soft hits are dull and quiet, hard hits bright and loud, as with a real mallet.
+    when Source in Mallet
 Noise       "Mallet noise"  0 1000  100   pct                             | The share of noise in the strike, a short burst shaped by the contact: the sound of the mallet's own impact
     how Sets how much noise the strike adds, from 0 to 100 %.
     sound A little adds the knock of the mallet on the wood; a lot makes a breathy, clacking attack.
+    when Source in Mallet
 group Decay
 Decay       "Decay"         0 1000  616   time 0.05 20                    | Decay time of the fundamental, the time it takes to fall by 60 dB (T60)
     how Sets how long the fundamental rings, as the time to fall by 60 dB, from 0.05 to 20 s.
@@ -74,6 +77,8 @@ Source      "Source"        0 1     0     enum Mallet Resonator           | Wher
 Mix         "Mix"           0 1000  1000  pct                             | Resonator only: dry/wet, the audio coming in against the sound of the bodies (the dry signal is not delayed: there is no latency)
     how Blends the audio wired into the machine with the sound of the bodies; it does nothing in Mallet mode.
     sound At 100 % you hear only the bodies; lower values keep the input, so a drum loop stays and gains a pitched ring.
+    when Source in Resonator
 Amount      "Amount"        0 1000  500   lin 0 200 % 0                   | Resonator only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (a longer decay)
     how Scales the decay time of the bodies, so the ringing grows or fades without changing its tuning; at 0 % the machine is out of the signal path and the input passes bit for bit. It does nothing in Mallet mode.
     sound Turn it down to hear the ringing fade out of the sound, and up to make the resonances longer.
+    when Source in Resonator

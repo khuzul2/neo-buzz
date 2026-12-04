@@ -75,7 +75,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "844-neo-mallet-resonator-editor", "Neo Mallet with Source set to Resonator and Mix at 45 %: the audio wired into the machine rings one body for each held note; the Resonator section (Source, Mix, Amount) is lit and the mallet's contact knobs (Hardness, Velocity to hardness, Mallet noise) are dimmed because they do not apply; Position still does.", "Add Neo Mallet, set Source to Resonator, open its editor");
+                Shot(editor!, "844-neo-mallet-resonator-editor", "Neo Mallet with Source set to Resonator and Mix at 45 %: the audio wired into the machine rings one body for each held note; the Resonator section (Source, Amount, Mix) is lit and the mallet's contact knobs (Hardness, Velocity to hardness, Mallet noise) are dimmed because they do not apply; Position still does.", "Add Neo Mallet, set Source to Resonator, open its editor");
                 Core.UiHost.CloseWindows(m);
             });
         }
