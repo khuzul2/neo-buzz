@@ -1,11 +1,13 @@
 // Fork (docs/specs/ui-gallery.md): the UI gallery, the Arrangement (Sequence) View. A part of GalleryTests: the harness and the test methods that call
 // these shots, in their order, are in GalleryTests.cs.
 
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -27,6 +29,7 @@ using ReBuzz.Core.Session;
 using ReBuzz.Gallery;
 using ReBuzz.Studio.Platform;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Shell.Design;
 using ReBuzz.Studio.Shell.Preferences;
 using ReBuzz.Studio.Views;
 using ReBuzz.Studio.Views.Machines;
@@ -143,6 +146,76 @@ namespace ReBuzz.Studio.Tests
                 Close(window);
             }
             AfterAll();
+        }
+
+        /// <summary>UX41 (A-032 to A-034): no header button cuts its glyph, M, S and the arm switch are one size, the arm switch has a 6 pt gap before it, and an armed track uses the record token.</summary>
+        [AvaloniaTest, Order(11)]
+        public void ArrangementHeaderGlyphsAreNotClippedAndArmedIsTheRecordToken()
+        {
+            BeforeAll();
+            var demo = LoadDemo();
+            var window = Open();
+            try
+            {
+                window.ShowView("Sequence");
+                var seq = Tab<SequenceView>(window, "Arrangement");
+                seq.SetArrangementMode(true);
+                Settle();
+                var headers = seq.Headers;
+                headers.Rebuild();
+                Settle();
+                var buttons = headers.GetVisualDescendants().OfType<ContentControl>()
+                    .Where(c => c is Avalonia.Controls.Primitives.TemplatedControl && c.Classes.Contains("icon") && c.Content is string).ToList();
+                Assert.That(buttons.Count, Is.GreaterThan(6), "the headers have their glyph buttons");
+                foreach (var b in buttons)
+                {
+                    string glyph = (string)b.Content;
+                    var ft = new FormattedText(glyph, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(b.FontFamily), b.FontSize, Brushes.Black);
+                    double room = b.Width - b.Padding.Left - b.Padding.Right - b.BorderThickness.Left - b.BorderThickness.Right;
+                    Assert.That(ft.Width, Is.LessThanOrEqualTo(room), $"the glyph \"{glyph}\" ({ft.Width:0.0} pt) fits its {b.Width} pt button ({room:0.0} pt of room)");
+                    Assert.That(b.MinWidth, Is.LessThanOrEqualTo(b.Width), $"the style's minimum width does not widen \"{glyph}\"");
+                    Assert.That(b.Width, Is.EqualTo(ArrangementHeaders.ButtonWidth), $"\"{glyph}\" is the one button size");
+                    Assert.That(b.Height, Is.EqualTo(ArrangementHeaders.ButtonHeight), $"\"{glyph}\" is the one button size");
+                }
+                var bass = Core.Song.Machines.First(m => m.Name == "Bass");
+                var arm = headers.ArmOf(bass);
+                Assert.That(arm, Is.Not.Null, "Bass's track has an arm switch");
+                Assert.That(arm.Margin.Left, Is.EqualTo(ArrangementHeaders.ArmGap), "a gap before R");
+                Assert.That(ArrangementHeaders.ArmGap, Is.EqualTo(6));
+                Assert.That(arm.Resources["ToggleButtonBackgroundChecked"], Is.SameAs(StudioTokens.RecordBrush), "armed is the record token");
+                Assert.That(arm.Resources["ToggleButtonBackgroundCheckedPointerOver"], Is.SameAs(StudioTokens.RecordBrush));
+                Assert.That(arm.Styles, Is.Not.Empty, "a checked rule on the template's presenter");
+                arm.IsChecked = true;
+                Settle();
+                var presenter = arm.GetVisualDescendants().OfType<ContentPresenter>().First();
+                Assert.That(((ISolidColorBrush)presenter.Background).Color, Is.EqualTo(StudioTokens.Record), "the armed R is drawn in the record colour");
+                arm.IsChecked = false;
+                Assert.That(arm.Resources["ToggleButtonBackgroundCheckedPressed"], Is.SameAs(StudioTokens.RecordBrush));
+                // A-033: the volume says its unit; the small bars say what they are.
+                var strip = headers.MixerStrips.First(m => m.Machine == bass);
+                strip.Refresh();
+                ArrangementHeaders.Label(strip);
+                Assert.That(strip.Fader.ValueText, Does.EndWith(" dB"), "the header's volume has its unit");
+                Assert.That(strip.PanBar.Caption, Is.EqualTo("Pan"));
+                foreach (var send in strip.Sends) Assert.That(send.Caption, Is.Not.Empty, "a send names its return");
+                seq.SetArrangementMode(false);
+            }
+            finally
+            {
+                Close(window);
+            }
+            AfterAll();
+        }
+
+        /// <summary>UX41 (A-035): a clip name with room for fewer than 3 characters is hidden, not drawn as "…".</summary>
+        [AvaloniaTest]
+        public void AClipLabelIsHiddenWhenFewerThanThreeCharactersFit()
+        {
+            Assert.That(ArrangementCanvas.LabelFits(0), Is.False);
+            Assert.That(ArrangementCanvas.LabelFits(6), Is.False, "room for one letter");
+            Assert.That(ArrangementCanvas.LabelFits(10), Is.False, "room for about one");
+            Assert.That(ArrangementCanvas.LabelFits(30), Is.True, "room for a few");
+            Assert.That(ArrangementCanvas.LabelFits(200), Is.True);
         }
 
         static void ArrangementShots(MainWindow window)
