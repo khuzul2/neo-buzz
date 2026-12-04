@@ -88,6 +88,23 @@ def tune(a):
     out.append(f"\nChosen: {chosen:.2f} (mean {bestm:.3f}).\n")
     cnt = collections.Counter((i["set"], i["vote"].get("oct_kind", 0)) for i in items)
     out.append("Files whose period is 2x or 0.5x today's (kind +1 double, -1 half), by set: " + ", ".join(f"{s}: +1 {cnt[(s, 1)]}, -1 {cnt[(s, -1)]}" for s in sets) + ".\n")
+    # The vote's minimum again (AW4d found that a bar 1 before today's was not taken in the steady case, which the AW4c numbers had): the level never changes (AW4c's table).
+    out.append("\n## The vote's minimum, level unchanged (AW4c's table, on the same files)\n")
+    out.append("| minimum | " + " | ".join(sets) + " | mean of sets | moved |")
+    out.append("|---|" + "---|" * (len(sets) + 2))
+    taus = [round(t, 3) for t in np.arange(0.0, 1.0001, 0.02)]
+    trows = []
+    for t in taus:
+        per = []
+        for s_ in sets:
+            m = np.array([[metrics(i, pick(i, t))[k] for k in (2, 3)] for i in items if i["set"] == s_], float)
+            per.append(float(np.mean(np.nanmean(m, axis=0))))
+        trows.append((t, per, float(np.mean(per)), mean([1.0 if pick(i, t) != "aw2" else 0.0 for i in items])))
+    tbest = max(r[2] for r in trows)
+    tplateau = [r[0] for r in trows if r[2] >= tbest - 0.002]
+    for t, per, m, moved in trows:
+        out.append(f"| {t:.2f}{' <- plateau' if t in tplateau else ''} | " + " | ".join(f"{v:.3f}" for v in per) + f" | {m:.3f} | {moved:.2f} |")
+    out.append(f"\nThe best mean is {tbest:.3f}; within 0.002 of it from {min(tplateau):.2f} to {max(tplateau):.2f}, the middle of that is {(min(tplateau) + max(tplateau)) / 2:.2f} (the code has {a.tau:.2f}).\n")
     text = "\n".join(out) + "\n"
     open(a.out, "w").write(text)
     print(text)
@@ -130,7 +147,7 @@ def score(a):
         for i in its:
             v = i["vote"]
             pk = pick(i, a.tau, a.oct)
-            if abs(v.get("octave_min", -1) - a.oct) < 1e-9 and abs(v["tau"] - a.tau) < 1e-9 and metrics(i, pk) != metrics(i, "hyb"):
+            if abs(v.get("octave_min", -1) - a.oct) < 1e-9 and abs(v["tau"] - a.tau) < 1e-9 and not np.allclose(metrics(i, pk), metrics(i, "hyb"), equal_nan=True):
                 mism.append(f"{s}/{i['name']}")
             per_file.append((s, i["name"], round(v["strength"], 3), int(v["moved"]), pk, v.get("oct_kind", 0), v.get("oct_agree", -1),
                              *[round(x, 3) for x in metrics(i, "aw2")], *[round(x, 3) for x in metrics(i, pk)], *[round(x, 3) for x in metrics(i, "aw4")]))

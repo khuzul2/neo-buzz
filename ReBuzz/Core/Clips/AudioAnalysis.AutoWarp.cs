@@ -114,13 +114,14 @@ namespace ReBuzz.Core.Clips
             int n = beats.Length;
             if (n < 4) return result;
 
+            int kindOfLevel = 0;
             // AW4d: when the network is confident that the metre is at double or half today's, the beats take its level: today's beats with one between each two, or every second one of today's.
             if (hint != null && hint.Beats != null && bpb > 1 && TryOctave(beats, hint, out int kind, out int off, out double agree))
             {
                 result.OctaveAgree = agree;
                 if (agree >= OctaveMin)
                 {
-                    result.OctaveKind = kind;
+                    result.OctaveKind = kind; kindOfLevel = kind;
                     beats = Resample(beats, kind, off, true);
                     if (downs != null) downs = Resample(downs, kind, off, false);
                     if (low != null) { low = Resample(low, kind, off, false); full = Resample(full, kind, off, false); change = Resample(change, kind, off, false); }
@@ -172,7 +173,7 @@ namespace ReBuzz.Core.Clips
             // A line through the beats: the steady tempo, and whether it is one.
             LineFit(b, out double a0, out double per);
             double bpm = 60.0 * rate / per;
-            int win = Math.Min(16, m - 1);
+            int win = Math.Min(kindOfLevel > 0 ? 32 : kindOfLevel < 0 ? 8 : 16, m - 1);      // 16 of today's beats, in the time they take at whatever level (AW4d)
             bool steady = true;
             for (int w = 0; w + win < m && steady; w += Math.Max(1, win / 4))
             {
@@ -206,6 +207,9 @@ namespace ReBuzz.Core.Clips
                 double spb = rate * 60.0 / result.Bpm;
                 // Today's line, with beat 0 where the chosen bar 1 is on it (whole beats from today's: the line and so every beat time stay what they were).
                 double s0 = a0 + spb * (i1 - i0);
+                // A bar 1 before today's (AW4d: found on the AW4c numbers): the same bar lines, with bar 1 the first of them that is not before the start of the audio.
+                while (s0 < 0 && i1 + bpb < n) { i1 += bpb; s0 += spb * bpb; }
+                if (i1 != i0 && s0 >= 0) { var moved = new double[n - i1]; Array.Copy(beats, i1, moved, 0, moved.Length); result.Beats = moved; }
                 if (s0 < 0) { s0 = a0; result.Phase = todayPhase; result.PhaseFromNetwork = false; result.Beats = b; result.FirstDownbeat = b[0]; i1 = i0; }
                 int last = Math.Max(1, (int)Math.Floor((source.Length - s0) / spb));
                 if (i1 == i0 && Math.Abs(s0) < 0.005 * rate && from <= 0 && Math.Abs(spb - per) < 0.0005 * spb) return result;       // already as the straight map has it
