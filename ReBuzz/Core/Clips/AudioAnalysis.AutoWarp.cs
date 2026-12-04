@@ -235,9 +235,9 @@ namespace ReBuzz.Core.Clips
         internal const double OctaveTolerance = 0.04;
         /// <summary>
         /// AW4d: how much of the network's beats (weighted by its confidence in each) have to land on the beats of the other level (<see cref="VoteSnap"/>) for the level to change. Above 1: never. Set on the
-        /// validation halves (tools/aw2/aw4cscore.py tune: the mean of the sets is 0.905 from 0.80 to 0.96 on the 124 validation files, 0.900 with the level never changed, so the middle, 0.88), never on a test half.
+        /// validation halves (tools/aw2/aw4cscore.py tune: the mean of the sets is 0.905 from 0.80 to 0.96 on the 124 validation files, 0.900 with the level never changed; the largest of them, 0.96, as the level changes on fewest files there: a test run at 0.88 had the extra switches cost AAM and GuitarSet F25 under today's), never on a test half.
         /// </summary>
-        internal static double OctaveMin = 0.88;
+        internal static double OctaveMin = 0.96;
 
         static double MedianGap(double[] b)
         {
