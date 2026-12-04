@@ -124,7 +124,7 @@ namespace ReBuzz.Studio.Tests
 
                 var pages = Pages(window);
                 var names = ((IReadOnlyList<string>)Get(pages, "Names")).ToArray();
-                Assert.That(names, Is.EqualTo(new[] { "Oscillators", "Mix & filters", "Modulation", "Arp & Seq", "Effects" }));
+                Assert.That(names, Is.EqualTo(new[] { "Oscillators", "Mix and Filters", "Modulation", "Arpeggiator and Sequencer", "Effects" }));
                 var pageSize = (Size)Get(pages, "PageSize");
                 Assert.Multiple(() =>
                 {
@@ -218,7 +218,7 @@ namespace ReBuzz.Studio.Tests
                 var dst = Global(m, "R1 dest");
                 var amt = Global(m, "R1 amount");
 
-                // "+ Add route": the sources' list; LFO 1.
+                // "+ Add Route": the sources' list; LFO 1.
                 var add = Part(list, 0, 0);
                 window.MouseDown(At(list, window, add.X + 20, add.Y + 8), MouseButton.Left);
                 window.MouseUp(At(list, window, add.X + 20, add.Y + 8), MouseButton.Left);

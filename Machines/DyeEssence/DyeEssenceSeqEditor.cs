@@ -126,11 +126,11 @@ namespace NeoBuzz.DyeEssence
 
         public static string Text(SeqPattern p, int i, SeqLane lane) => lane switch
         {
-            SeqLane.Note => p.Offset[i] > 0 ? "+" + p.Offset[i] + " st" : p.Offset[i] + " st",
-            SeqLane.Velocity => p.Velocity[i] == 0 ? "rest" : p.Velocity[i].ToString(),
-            SeqLane.Gate => p.Gate[i] + " %",
-            SeqLane.Tie => p.Tie[i] ? "tied" : "not tied",
-            _ => p.Prob[i] + " %",
+            SeqLane.Note => p.Offset[i] > 0 ? "+" + p.Offset[i] + "\u00A0st" : p.Offset[i] < 0 ? "\u2212" + -p.Offset[i] + "\u00A0st" : "0\u00A0st",
+            SeqLane.Velocity => p.Velocity[i] == 0 ? "Rest" : p.Velocity[i].ToString(),
+            SeqLane.Gate => p.Gate[i] + "%",
+            SeqLane.Tie => p.Tie[i] ? "Tied" : "Not tied",
+            _ => p.Prob[i] + "%",
         };
 
         SeqPattern With(SeqPattern p, int i, int value) => lane switch
@@ -251,15 +251,16 @@ namespace NeoBuzz.DyeEssence
                 bool on = i < length;
                 double x = plot.X + i * w;
                 // A beat's worth of steps (4) is a group: a slightly lighter label.
-                c.Text((i + 1).ToString(), x + w / 2, plot.Bottom + 3, 9.5, on ? (i % 4 == 0 ? Palette.Text : Palette.DimText) : Palette.Track, align: NeoAlign.Center);
+                // The steps past the length are unused, and drawn in the control track (3:1 against the graph, they were the surface border at 1.4:1).
+                c.Text((i + 1).ToString(), x + w / 2, plot.Bottom + 3, 9.5, on ? (i % 4 == 0 ? Palette.Text : Palette.DimText) : Palette.KnobTrack, align: NeoAlign.Center);
                 double f = SeqStepInput.Fraction(p, i, lane);
-                var colour = on ? accent : Palette.Track;
+                var colour = on ? accent : Palette.KnobTrack;
                 var bar = new NeoRect(x + 2, 0, Math.Max(1, w - 4), 0);
                 if (lane == SeqLane.Note)
                 {
                     double y = plot.Y + (1 - f) * plot.Height;
                     bar = bar with { Y = Math.Min(y, zero), Height = Math.Max(2, Math.Abs(y - zero)) };
-                    if (p.Velocity[i] == 0) colour = colour.WithAlpha(0x40);
+                    if (on && p.Velocity[i] == 0) colour = colour.WithAlpha(0x40);
                 }
                 else if (lane == SeqLane.Tie)
                 {
@@ -270,7 +271,7 @@ namespace NeoBuzz.DyeEssence
                 {
                     double y = plot.Bottom - f * plot.Height;
                     bar = bar with { Y = y, Height = Math.Max(2, plot.Bottom - y) };
-                    if (lane != SeqLane.Velocity && p.Velocity[i] == 0) colour = colour.WithAlpha(0x40);
+                    if (on && lane != SeqLane.Velocity && p.Velocity[i] == 0) colour = colour.WithAlpha(0x40);
                 }
                 if (i == input.Hover) colour = colour.WithAlpha(0xFF);
                 c.Rect(bar, colour, NeoStroke.None, 1.5);
@@ -282,7 +283,7 @@ namespace NeoBuzz.DyeEssence
             if (length < SeqStepInput.Steps)
                 c.Line(new NeoPoint(Math.Round(endX) + 0.5, plot.Top), new NeoPoint(Math.Round(endX) + 0.5, plot.Bottom), new NeoStroke(accent.WithAlpha(0xA0), 1));
             if (input.Hover >= 0)
-                c.Text($"step {input.Hover + 1}: {SeqStepInput.Text(p, input.Hover, lane)}", plot.Right - 4, plot.Top + 1, 11, Palette.Text, align: NeoAlign.Right);
+                c.Text($"Step {input.Hover + 1}: {SeqStepInput.Text(p, input.Hover, lane)}", plot.Right - 4, plot.Top + 1, 11, Palette.Text, align: NeoAlign.Right);
         }
     }
 }
