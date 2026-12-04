@@ -25,24 +25,28 @@ group Voice
 VoiceMode   "Voice mode"    0 2    0    enum Poly Mono Legato           | Poly; Mono retriggers; Legato glides without retriggering
     how Chooses how notes share the voices: Poly plays chords, Mono plays one note and retriggers, Legato plays one note without retriggering.
     sound Poly is for chords, Mono for punchy basses and leads, and Legato for smooth gliding lines.
+    label Mode
 Polyphony   "Polyphony"     1 32   8    int 0                           | Notes that sound at once
     how Sets how many notes can sound at once, from 1 to 32.
     sound More notes allow bigger chords and long tails but cost more CPU; too few cut off held notes.
 GlideMode   "Glide mode"    0 2    0    enum Off Always Legato          | When notes glide
     how Chooses when notes slide into each other: never, always or only on overlapping notes.
     sound Gliding gives a singing, expressive feel; Legato slides only when you play connected.
+    label Glide Mode
 Glide       "Glide"         0 1000 200  pow 0 2 3 s 3                   | Glide time
     how Sets how long a glide between notes takes, from 0 to 2 seconds.
     sound Short glides sound smooth, long ones swoop like a sliding synth lead.
 BendRange   "Bend range"    0 24   2    int 0 st                        | Pitch bend range
     how Sets how far the pitch wheel moves the pitch, from 0 to 24 semitones.
     sound 2 semitones is a gentle bend; 12 or more gives dramatic dives and risers.
+    label Bend Range
 Quality     "Quality"       0 1    0    enum Standard_2× High_4×        | Voices at 2× or 4× the sample rate: High keeps hard FM, PM and sync cleaner at twice the CPU
     how Chooses Standard (2 times) or High (4 times) oversampling for every voice.
     sound High keeps hard FM, PM and sync cleaner and less aliased, at twice the CPU.
 VelAmp      "Vel → amp"     0 1000 700  pct                             | How much velocity changes loudness
     how Sets how much the key velocity changes the loudness, from 0 to 100 %.
     sound At 0 % every note is equally loud; higher values make soft playing quiet and hard playing loud.
+    label Velocity
 Volume      "Volume"        0 1000 739  db -40 6 inf                    | Output level
     how Sets the machine's output level, from -40 dB up to +6 dB or silence.
     sound It scales the whole sound before the effects rack, so a compressor or clipper there reacts to it; keep the peaks below 0 dB.
@@ -51,9 +55,11 @@ group Osc A
 AType      "A engine"      0 7    1    enum Off Wavetable Analog Sample Granular Harmonic Modal Spectral | What slot A plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analysed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)
     how Chooses what slot A plays: off, a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a resonating body or the resynthesis of a sample.
     sound Each engine has its own character, from bright and digital through warm and analog to glassy, airy, struck and woody, or a sample made to hold, stretch or change pitch.
+    label Engine
 ATable     "A table"       0 10   0    enum Basic PWM Harmonics Formants Sync_sweep FM_sweep Organ Resonant Digital Grit User | Wavetable (User: a table loaded for this slot)
     how Picks the wavetable slot A reads, one of ten built-in sets or a table you loaded.
     sound Basic is plain and clean, the sweep and formant tables are animated and vowel-like, and Grit and Digital are harsh and metallic.
+    label Table
 APos       "A position"    0 1000 667  pct                             | Position in the table (frames morph smoothly)
     how Sets the place the engine reads from: the frame in the table, the start of a sample, the centre grains are taken from, the morph between two partial sets, or the strike point on a body.
     sound Moving it changes the timbre smoothly, so it is the main control to sweep or modulate for a living, evolving tone.
@@ -90,18 +96,28 @@ ARandom    "A random"      0 1000 1000 pct                             | How muc
 AWarp1     "A warp 1"      0 11   0    enum None Bend+ Bend− Squeeze Mirror Asym Sync Window_sync FM PM AM Ring | First warp: how the cycle is read (FM, PM, AM and Ring take the modulator)
     how Chooses the first warp of slot A, a bend, squeeze, mirror, sync, FM, PM, AM or ring change to how the cycle is read.
     sound Warps turn plain waves into sharp, hollow, metallic or growling tones; FM, PM, AM and ring take their sound from the modulator slot.
+    label Warp 1
+    when AType in Wavetable Analog
 AWarp1Amt  "A warp 1 amt"  0 1000 0    pct                             | First warp's amount
     how Sets how strongly slot A's first warp is applied, from 0 to 100 %.
     sound More amount sounds more extreme; sweeping it is the classic way to make a bass growl or a lead scream.
+    when AType in Wavetable Analog
+    when AWarp1 not in None
 AWarp2     "A warp 2"      0 11   0    enum None Bend+ Bend− Squeeze Mirror Asym Sync Window_sync FM PM AM Ring | Second warp, after the first
     how Chooses the second warp of slot A, applied after the first.
     sound Stacking two warps gives harsher and more complex tones than one alone.
+    label Warp 2
+    when AType in Wavetable Analog
 AWarp2Amt  "A warp 2 amt"  0 1000 0    pct                             | Second warp's amount
     how Sets how strongly slot A's second warp is applied, from 0 to 100 %.
     sound It blends in the extra edge and complexity of the second warp.
+    when AType in Wavetable Analog
+    when AWarp2 not in None
 AMod       "A modulator"   0 4    1    enum Osc_A Osc_B Osc_C Sub Noise | What FM, PM, AM and Ring take (not the slot itself)
     how Chooses which source feeds slot A's FM, PM, AM and ring warps: slot A, B or C, the sub or the noise.
     sound A different source changes the harmonic content of the modulation; noise gives rough, breathy results.
+    label Modulator
+    when AType in Wavetable Analog
 AToF2      "A → filter 2"  0 1000 0    pct                             | Balance between filter 1 (0 %) and filter 2 (100 %)
     how Balances slot A between the first filter (0 %) and the second (100 %).
     sound It decides which filter shapes this slot, so two slots can be filtered differently.
@@ -110,9 +126,11 @@ group Osc B
 BType      "B engine"      0 7    0    enum Off Wavetable Analog Sample Granular Harmonic Modal Spectral | What slot B plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analysed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)
     how Chooses what slot B plays: off, a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a resonating body or the resynthesis of a sample.
     sound Each engine has its own character, from bright and digital through warm and analog to glassy, airy, struck and woody, or a sample made to hold, stretch or change pitch.
+    label Engine
 BTable     "B table"       0 10   2    enum Basic PWM Harmonics Formants Sync_sweep FM_sweep Organ Resonant Digital Grit User | Wavetable (User: a table loaded for this slot)
     how Picks the wavetable slot B reads, one of ten built-in sets or a table you loaded.
     sound Basic is plain and clean, the sweep and formant tables are animated and vowel-like, and Grit and Digital are harsh and metallic.
+    label Table
 BPos       "B position"    0 1000 0  pct                             | Position in the table (frames morph smoothly)
     how Sets the place the engine reads from: the frame in the table, the start of a sample, the centre grains are taken from, the morph between two partial sets, or the strike point on a body.
     sound Moving it changes the timbre smoothly, so it is the main control to sweep or modulate for a living, evolving tone.
@@ -149,18 +167,28 @@ BRandom    "B random"      0 1000 1000 pct                             | How muc
 BWarp1     "B warp 1"      0 11   0    enum None Bend+ Bend− Squeeze Mirror Asym Sync Window_sync FM PM AM Ring | First warp: how the cycle is read (FM, PM, AM and Ring take the modulator)
     how Chooses the first warp of slot B, a bend, squeeze, mirror, sync, FM, PM, AM or ring change to how the cycle is read.
     sound Warps turn plain waves into sharp, hollow, metallic or growling tones; FM, PM, AM and ring take their sound from the modulator slot.
+    label Warp 1
+    when BType in Wavetable Analog
 BWarp1Amt  "B warp 1 amt"  0 1000 0    pct                             | First warp's amount
     how Sets how strongly slot B's first warp is applied, from 0 to 100 %.
     sound More amount sounds more extreme; sweeping it is the classic way to make a bass growl or a lead scream.
+    when BType in Wavetable Analog
+    when BWarp1 not in None
 BWarp2     "B warp 2"      0 11   0    enum None Bend+ Bend− Squeeze Mirror Asym Sync Window_sync FM PM AM Ring | Second warp, after the first
     how Chooses the second warp of slot B, applied after the first.
     sound Stacking two warps gives harsher and more complex tones than one alone.
+    label Warp 2
+    when BType in Wavetable Analog
 BWarp2Amt  "B warp 2 amt"  0 1000 0    pct                             | Second warp's amount
     how Sets how strongly slot B's second warp is applied, from 0 to 100 %.
     sound It blends in the extra edge and complexity of the second warp.
+    when BType in Wavetable Analog
+    when BWarp2 not in None
 BMod       "B modulator"   0 4    0    enum Osc_A Osc_B Osc_C Sub Noise | What FM, PM, AM and Ring take (not the slot itself)
     how Chooses which source feeds slot B's FM, PM, AM and ring warps: slot A, B or C, the sub or the noise.
     sound A different source changes the harmonic content of the modulation; noise gives rough, breathy results.
+    label Modulator
+    when BType in Wavetable Analog
 BToF2      "B → filter 2"  0 1000 0    pct                             | Balance between filter 1 (0 %) and filter 2 (100 %)
     how Balances slot B between the first filter (0 %) and the second (100 %).
     sound It decides which filter shapes this slot, so two slots can be filtered differently.
@@ -169,9 +197,11 @@ group Osc C
 CType      "C engine"      0 7    0    enum Off Wavetable Analog Sample Granular Harmonic Modal Spectral | What slot C plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analysed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)
     how Chooses what slot C plays: off, a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a resonating body or the resynthesis of a sample.
     sound Each engine has its own character, from bright and digital through warm and analog to glassy, airy, struck and woody, or a sample made to hold, stretch or change pitch.
+    label Engine
 CTable     "C table"       0 10   3    enum Basic PWM Harmonics Formants Sync_sweep FM_sweep Organ Resonant Digital Grit User | Wavetable (User: a table loaded for this slot)
     how Picks the wavetable slot C reads, one of ten built-in sets or a table you loaded.
     sound Basic is plain and clean, the sweep and formant tables are animated and vowel-like, and Grit and Digital are harsh and metallic.
+    label Table
 CPos       "C position"    0 1000 0  pct                             | Position in the table (frames morph smoothly)
     how Sets the place the engine reads from: the frame in the table, the start of a sample, the centre grains are taken from, the morph between two partial sets, or the strike point on a body.
     sound Moving it changes the timbre smoothly, so it is the main control to sweep or modulate for a living, evolving tone.
@@ -208,18 +238,28 @@ CRandom    "C random"      0 1000 1000 pct                             | How muc
 CWarp1     "C warp 1"      0 11   0    enum None Bend+ Bend− Squeeze Mirror Asym Sync Window_sync FM PM AM Ring | First warp: how the cycle is read (FM, PM, AM and Ring take the modulator)
     how Chooses the first warp of slot C, a bend, squeeze, mirror, sync, FM, PM, AM or ring change to how the cycle is read.
     sound Warps turn plain waves into sharp, hollow, metallic or growling tones; FM, PM, AM and ring take their sound from the modulator slot.
+    label Warp 1
+    when CType in Wavetable Analog
 CWarp1Amt  "C warp 1 amt"  0 1000 0    pct                             | First warp's amount
     how Sets how strongly slot C's first warp is applied, from 0 to 100 %.
     sound More amount sounds more extreme; sweeping it is the classic way to make a bass growl or a lead scream.
+    when CType in Wavetable Analog
+    when CWarp1 not in None
 CWarp2     "C warp 2"      0 11   0    enum None Bend+ Bend− Squeeze Mirror Asym Sync Window_sync FM PM AM Ring | Second warp, after the first
     how Chooses the second warp of slot C, applied after the first.
     sound Stacking two warps gives harsher and more complex tones than one alone.
+    label Warp 2
+    when CType in Wavetable Analog
 CWarp2Amt  "C warp 2 amt"  0 1000 0    pct                             | Second warp's amount
     how Sets how strongly slot C's second warp is applied, from 0 to 100 %.
     sound It blends in the extra edge and complexity of the second warp.
+    when CType in Wavetable Analog
+    when CWarp2 not in None
 CMod       "C modulator"   0 4    0    enum Osc_A Osc_B Osc_C Sub Noise | What FM, PM, AM and Ring take (not the slot itself)
     how Chooses which source feeds slot C's FM, PM, AM and ring warps: slot A, B or C, the sub or the noise.
     sound A different source changes the harmonic content of the modulation; noise gives rough, breathy results.
+    label Modulator
+    when CType in Wavetable Analog
 CToF2      "C → filter 2"  0 1000 0    pct                             | Balance between filter 1 (0 %) and filter 2 (100 %)
     how Balances slot C between the first filter (0 %) and the second (100 %).
     sound It decides which filter shapes this slot, so two slots can be filtered differently.
@@ -228,9 +268,11 @@ group Sub
 SubShape    "Sub shape"     0 3    0    enum Sine Triangle Saw Square   | Sub oscillator wave
     how Chooses the wave of the sub oscillator: sine, triangle, saw or square.
     sound Sine is clean and deep, square is hollow and strong, saw is bright and buzzy.
+    label Shape
 SubOct      "Sub octave"    0 2    1    enum 0 -1 -2                    | Octaves from the note
     how Sets how many octaves below the note the sub sounds: 0, 1 or 2.
     sound Lower adds weight and rumble under the main sound.
+    label Octave
 SubLevel    "Sub level"     0 1000 0    pct                             | Sub level
     how Sets the level of the sub oscillator, from 0 to 100 %.
     sound It adds deep body to basses and thickness under leads; too much eats headroom.
@@ -259,12 +301,15 @@ group Filter 1
 F1Type      "F1 type"       0 12   1    enum Off Ladder_24 Ladder_12 LP_12 LP_24 BP_12 BP_24 HP_12 HP_24 Notch Peak Comb+ Comb− | Filter model (Comb: the cutoff is its pitch)
     how Chooses the model of filter 1: off, ladder, low-pass, band-pass, high-pass, notch, peak or comb.
     sound Ladders sound warm and thick, the others clean or specialised, and combs ring at the pitch of the cutoff.
+    label Type
 F1Cutoff    "F1 cutoff"     0 1000 750  freq 20 20000                   | Cutoff
     how Sets the cutoff frequency of filter 1, from 20 Hz to 20 kHz (for a comb, its pitch).
     sound Lower sounds darker and duller; higher sounds brighter and more open.
+    label Cutoff
 F1Reso      "F1 reso"       0 1000 150  pct                             | Resonance (comb: feedback)
     how Sets the resonance of filter 1 (for a comb, its feedback), from 0 to 100 %.
     sound More resonance adds a whistling peak at the cutoff; a comb near 100 % rings loudly.
+    label Resonance
 F1Drive     "F1 drive"      0 1000 0    lin 0 24 dB 1                   | Drive into the filter
     how Pushes the signal harder into filter 1, from 0 to 24 dB.
     sound More drive adds warmth and grit; too much distorts and gets loud.
@@ -282,12 +327,15 @@ group Filter 2
 F2Type      "F2 type"       0 12   0    enum Off Ladder_24 Ladder_12 LP_12 LP_24 BP_12 BP_24 HP_12 HP_24 Notch Peak Comb+ Comb− | Filter model (Comb: the cutoff is its pitch)
     how Chooses the model of filter 2: off, ladder, low-pass, band-pass, high-pass, notch, peak or comb.
     sound Ladders sound warm and thick, the others clean or specialised, and combs ring at the pitch of the cutoff.
+    label Type
 F2Cutoff    "F2 cutoff"     0 1000 750  freq 20 20000                   | Cutoff
     how Sets the cutoff frequency of filter 2, from 20 Hz to 20 kHz (for a comb, its pitch).
     sound Lower sounds darker and duller; higher sounds brighter and more open.
+    label Cutoff
 F2Reso      "F2 reso"       0 1000 150  pct                             | Resonance (comb: feedback)
     how Sets the resonance of filter 2 (for a comb, its feedback), from 0 to 100 %.
     sound More resonance adds a whistling peak at the cutoff; a comb near 100 % rings loudly.
+    label Resonance
 F2Drive     "F2 drive"      0 1000 0    lin 0 24 dB 1                   | Drive into the filter
     how Pushes the signal harder into filter 2, from 0 to 24 dB.
     sound More drive adds warmth and grit; too much distorts and gets loud.
@@ -303,66 +351,90 @@ F2Vel       "F2 vel"        0 1000 0  lin 0 4 oct 1                   | Softer n
 Routing     "Filter routing" 0 1000 0   pct                             | 0 %: filter 1 into filter 2 (serial); 100 %: side by side (parallel)
     how Sets how the two filters connect, from in series (0 %) to side by side (100 %).
     sound Series cuts more and sounds stronger; parallel blends two different filter tones.
+    label Parallel
 
 group Amp env
 AmpA        "Amp attack"    0 1000 100  time 0.0005 20                  | Attack time
     how Sets how long the amplitude envelope takes to rise, from 0.5 ms to 20 s.
     sound Short is a sharp, immediate start; long fades the note in like a pad.
+    label Attack
 AmpD        "Amp decay"     0 1000 500  time 0.0005 20                  | Decay time
     how Sets how long the amplitude envelope takes to fall to the sustain level, from 0.5 ms to 20 s.
     sound Short with low sustain gives plucks and stabs; long keeps the note open.
+    label Decay
 AmpS        "Amp sustain"   0 1000 800  pct                             | Sustain level
     how Sets the level the amplitude envelope holds while a key is down, from 0 to 100 %.
     sound 100 % holds full volume like an organ; 0 % makes every note decay like a pluck.
+    label Sustain
 AmpR        "Amp release"   0 1000 450  time 0.0005 20                  | Release time
     how Sets how long the sound takes to fade after the key is released, from 0.5 ms to 20 s.
     sound Short stops the note at once; long lets it ring out like a pad tail.
+    label Release
 
 group Filter env
 FltA        "Flt attack"    0 1000 100  time 0.0005 20                  | Attack time
     how Sets how long the filter envelope takes to rise, from 0.5 ms to 20 s.
     sound Long makes the sound open up slowly; short gives an instant bright attack.
+    label Attack
 FltD        "Flt decay"     0 1000 520  time 0.0005 20                  | Decay time
     how Sets how long the filter envelope takes to fall to its sustain, from 0.5 ms to 20 s.
     sound Short sounds plucky and snappy; long keeps the filter movement slow.
+    label Decay
 FltS        "Flt sustain"   0 1000 300  pct                             | Sustain level
     how Sets the level the filter envelope holds while a key is down, from 0 to 100 %.
     sound Higher keeps the filter open and the tone bright during the note.
+    label Sustain
 FltR        "Flt release"   0 1000 450  time 0.0005 20                  | Release time
     how Sets how long the filter envelope takes to close after the key is released, from 0.5 ms to 20 s.
     sound Longer makes the tail go on darkening after the note ends.
+    label Release
 
 # P1b (appended): the Analog engine's parameters for each slot.
 group Osc A
 AShape     "A shape"       0 4    2    enum Sine Triangle Saw Square Pulse | The Analog engine's wave
     how Chooses the wave of slot A's Analog engine: sine, triangle, saw, square or pulse.
     sound Sine is pure, triangle soft, saw bright and buzzy, square hollow and woody, and pulse thin and nasal.
+    label Shape
+    when AType in Analog
 APw        "A pulse width" 0 1000 1000 lin 3 50 % 1                   | The Analog engine's pulse width (Pulse)
     how Sets the pulse width of slot A's Analog engine when the shape is Pulse, from 3 to 50 %.
     sound 50 % is a hollow square; narrower pulses sound thinner and more nasal.
+    when AType in Analog
+    when AShape in Pulse
 ADrift     "A drift"       0 1000 200  pct                             | The Analog engine's voices each a little out of tune (up to ±12 cents), as analog oscillators are
     how Lets each voice of slot A's Analog engine wander a little out of tune, by up to 12 cents.
     sound It adds the slow, imperfect movement of analog oscillators and makes stacks feel alive.
+    when AType in Analog
 group Osc B
 BShape     "B shape"       0 4    2    enum Sine Triangle Saw Square Pulse | The Analog engine's wave
     how Chooses the wave of slot B's Analog engine: sine, triangle, saw, square or pulse.
     sound Sine is pure, triangle soft, saw bright and buzzy, square hollow and woody, and pulse thin and nasal.
+    label Shape
+    when BType in Analog
 BPw        "B pulse width" 0 1000 1000 lin 3 50 % 1                   | The Analog engine's pulse width (Pulse)
     how Sets the pulse width of slot B's Analog engine when the shape is Pulse, from 3 to 50 %.
     sound 50 % is a hollow square; narrower pulses sound thinner and more nasal.
+    when BType in Analog
+    when BShape in Pulse
 BDrift     "B drift"       0 1000 200  pct                             | The Analog engine's voices each a little out of tune (up to ±12 cents), as analog oscillators are
     how Lets each voice of slot B's Analog engine wander a little out of tune, by up to 12 cents.
     sound It adds the slow, imperfect movement of analog oscillators and makes stacks feel alive.
+    when BType in Analog
 group Osc C
 CShape     "C shape"       0 4    2    enum Sine Triangle Saw Square Pulse | The Analog engine's wave
     how Chooses the wave of slot C's Analog engine: sine, triangle, saw, square or pulse.
     sound Sine is pure, triangle soft, saw bright and buzzy, square hollow and woody, and pulse thin and nasal.
+    label Shape
+    when CType in Analog
 CPw        "C pulse width" 0 1000 1000 lin 3 50 % 1                   | The Analog engine's pulse width (Pulse)
     how Sets the pulse width of slot C's Analog engine when the shape is Pulse, from 3 to 50 %.
     sound 50 % is a hollow square; narrower pulses sound thinner and more nasal.
+    when CType in Analog
+    when CShape in Pulse
 CDrift     "C drift"       0 1000 200  pct                             | The Analog engine's voices each a little out of tune (up to ±12 cents), as analog oscillators are
     how Lets each voice of slot C's Analog engine wander a little out of tune, by up to 12 cents.
     sound It adds the slow, imperfect movement of analog oscillators and makes stacks feel alive.
+    when CType in Analog
 
 # P1b (appended): modulation. Two DAHDSR envelopes with curves, four LFOs, four macros and sixteen
 # routes (source, destination, amount), evaluated per note on the control grid.
@@ -397,6 +469,7 @@ E1RCurve   "Env1 rel curve" 0 1000 200 bip                             | Release
 E1Sync     "Env1 sync"     0 1    0    switch Seconds Beats            | Beats: each time is read as beats of the song's tempo (1 s = 1 beat)
     how Chooses whether modulation envelope 1 times are read in seconds or in beats of the song tempo.
     sound Beats keep the envelope locked to the tempo; seconds stay fixed.
+    label Sync
 group Mod env 2
 E2Delay    "Env2 delay"    0 1000 0    pow 0 10 3 s 3                  | Delay before the attack
     how Sets the delay before modulation envelope 2 starts, from 0 to 10 s.
@@ -428,6 +501,7 @@ E2RCurve   "Env2 rel curve" 0 1000 200 bip                             | Release
 E2Sync     "Env2 sync"     0 1    0    switch Seconds Beats            | Beats: each time is read as beats of the song's tempo (1 s = 1 beat)
     how Chooses whether modulation envelope 2 times are read in seconds or in beats of the song tempo.
     sound Beats keep the envelope locked to the tempo; seconds stay fixed.
+    label Sync
 group LFO 1
 L1Shape    "LFO1 shape"    0 7    0    enum Sine Triangle Saw_up Saw_down Square S&H Smooth Drawn | Waveform (Drawn: the LFO's own breakpoints, drawn in the editor)
     how Chooses the wave of LFO 1: sine, triangle, saw up or down, square, sample and hold, smooth random, or your drawn shape.
@@ -670,140 +744,200 @@ group Osc A
 ASmpSrc    "A sample"      0 5    0    enum Choir Strings Bell Pluck Texture User | The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)
     how Picks the sample slot A's Sample and Granular engines play, one of five built-in sounds or one you loaded.
     sound Choir and Strings are smooth and sustained, Bell and Pluck are short and decaying, and Texture is noisy and grainy.
+    label Sample
 ASmpRoot   "A root"        0 127  60   int 0 note                      | The note the sample sounds at its own pitch (MIDI note, 60 is middle C)
     how Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).
     sound Setting it right makes the keyboard play in tune; moving it transposes the whole sample.
+    when AType in Sample Spectral
 ASmpLoop   "A loop"        0 2    0    enum Off Forward Ping_pong      | Sample engine: how the sample loops while a note is held (Off: plays once)
     how Chooses how the Sample engine loops slot A's sample while a key is held: off, forward or back and forth.
     sound Off plays the sample once and then falls silent; looping holds the sound as long as the key is down.
+    label Loop
+    when AType in Sample Spectral
 ASmpLoopStart "A loop start" 0 1000 0  pct                             | Sample engine: where the loop starts, as a share of the sample
     how Sets where the loop of slot A's sample begins, as a share of its length from 0 to 100 %.
     sound Moving it changes which part of the sample is repeated, so the held tone changes colour.
+    when AType in Sample Spectral
+    when ASmpLoop not in Off
 ASmpLoopEnd "A loop end"   0 1000 1000 pct                             | Sample engine: where the loop ends, as a share of the sample
     how Sets where the loop of slot A's sample ends, as a share of its length from 0 to 100 %.
     sound A shorter loop sounds more buzzy and pitched; a longer one keeps more of the sample's movement.
+    when AType in Sample Spectral
+    when ASmpLoop not in Off
 ASmpFade   "A loop fade"    0 1000 0    lin 0 500 ms 0                  | Sample engine: how long the loop's end fades into its start (0: a hard wrap, right for loops of whole periods; raise it when the loop points are not)
     how Sets how long the end of the loop fades into its start, from 0 to 500 ms.
     sound 0 ms is a hard wrap that suits loops of whole cycles; a longer fade hides the join but softens the sound.
+    when AType in Sample
+    when ASmpLoop not in Off
 ASmpRev    "A reverse"     0 1    0    switch                          | Sample engine: plays the sample backwards
     how Plays slot A's sample backwards when switched on.
     sound Reversed samples swell up into the note instead of striking, which sounds eerie and cinematic.
+    when AType in Sample Spectral
 AGrSize    "A grain size"  0 1000 500  time 0.005 0.5                  | Granular engine: length of each grain
     how Sets the length of each grain in slot A's Granular engine, from 5 to 500 ms.
     sound Short grains sound buzzy and rough, long grains smooth and blurred; the longer they are, the more cost.
+    when AType in Granular
 AGrRate    "A grain rate"  0 1000 700  freq 1 100                      | Granular engine: grains started per second (a little uneven, as grains in a cloud are)
     how Sets how many grains start each second in slot A, from 1 to 100.
     sound Low rates sound sparse and rhythmic, high rates form a dense continuous cloud.
+    when AType in Granular
 AGrSpray   "A spray"       0 1000 100  pct                             | Granular engine: how far from the centre grains may start (100%: anywhere in the sample)
     how Sets how far from the centre position grains may start, from 0 to 100 % of the sample.
     sound At 0 % the sound is a stable, focused tone; more spray gives a diffuse, scattered cloud.
+    when AType in Granular
 AGrScan    "A scan"        0 1000 500  lin -2 2 × 2                    | Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)
     how Sets how fast the grain centre moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).
     sound At 0 the sound holds still like a frozen moment; other speeds sweep through the sample's evolution.
+    when AType in Granular
 AGrJitter  "A grain pitch" 0 1000 0    pow 0 1200 2 cents 0               | Granular engine: how far each grain's pitch may wander from the note
     how Sets how far each grain's pitch may wander from the note, from 0 to 1200 cents.
     sound A little adds shimmer and width; a lot gives a detuned, chaotic, glittering cloud.
+    when AType in Granular
 AGrShape   "A grain shape" 0 4    0    enum Hann Triangle Tukey Gauss Percussive | Granular engine: the window every grain fades in and out with
     how Chooses the fade-in and fade-out window each grain uses: Hann, Triangle, Tukey, Gauss or Percussive.
     sound Smooth windows blend grains into a pad; Percussive gives a clicky, rhythmic texture.
+    label Grain Shape
+    when AType in Granular
 AGrRev     "A grain reverse" 0 1000 0  pct                             | Granular engine: the share of grains that play backwards
     how Sets the share of grains that play backwards, from 0 to 100 %.
     sound More reversed grains add a sucking, washy, dreamlike quality.
+    when AType in Granular
 AGrWidth   "A grain width" 0 1000 500  pct                             | Granular engine: how far grains scatter across the stereo field
     how Sets how far grains scatter across the stereo field, from 0 to 100 %.
     sound Higher values make a wide, enveloping cloud; 0 % keeps it in the centre.
+    when AType in Granular
 group Osc B
 BSmpSrc    "B sample"      0 5    0    enum Choir Strings Bell Pluck Texture User | The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)
     how Picks the sample slot B's Sample and Granular engines play, one of five built-in sounds or one you loaded.
     sound Choir and Strings are smooth and sustained, Bell and Pluck are short and decaying, and Texture is noisy and grainy.
+    label Sample
 BSmpRoot   "B root"        0 127  60   int 0 note                      | The note the sample sounds at its own pitch (MIDI note, 60 is middle C)
     how Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).
     sound Setting it right makes the keyboard play in tune; moving it transposes the whole sample.
+    when BType in Sample Spectral
 BSmpLoop   "B loop"        0 2    0    enum Off Forward Ping_pong      | Sample engine: how the sample loops while a note is held (Off: plays once)
     how Chooses how the Sample engine loops slot B's sample while a key is held: off, forward or back and forth.
     sound Off plays the sample once and then falls silent; looping holds the sound as long as the key is down.
+    label Loop
+    when BType in Sample Spectral
 BSmpLoopStart "B loop start" 0 1000 0  pct                             | Sample engine: where the loop starts, as a share of the sample
     how Sets where the loop of slot B's sample begins, as a share of its length from 0 to 100 %.
     sound Moving it changes which part of the sample is repeated, so the held tone changes colour.
+    when BType in Sample Spectral
+    when BSmpLoop not in Off
 BSmpLoopEnd "B loop end"   0 1000 1000 pct                             | Sample engine: where the loop ends, as a share of the sample
     how Sets where the loop of slot B's sample ends, as a share of its length from 0 to 100 %.
     sound A shorter loop sounds more buzzy and pitched; a longer one keeps more of the sample's movement.
+    when BType in Sample Spectral
+    when BSmpLoop not in Off
 BSmpFade   "B loop fade"    0 1000 0    lin 0 500 ms 0                  | Sample engine: how long the loop's end fades into its start (0: a hard wrap, right for loops of whole periods; raise it when the loop points are not)
     how Sets how long the end of the loop fades into its start, from 0 to 500 ms.
     sound 0 ms is a hard wrap that suits loops of whole cycles; a longer fade hides the join but softens the sound.
+    when BType in Sample
+    when BSmpLoop not in Off
 BSmpRev    "B reverse"     0 1    0    switch                          | Sample engine: plays the sample backwards
     how Plays slot B's sample backwards when switched on.
     sound Reversed samples swell up into the note instead of striking, which sounds eerie and cinematic.
+    when BType in Sample Spectral
 BGrSize    "B grain size"  0 1000 500  time 0.005 0.5                  | Granular engine: length of each grain
     how Sets the length of each grain in slot B's Granular engine, from 5 to 500 ms.
     sound Short grains sound buzzy and rough, long grains smooth and blurred; the longer they are, the more cost.
+    when BType in Granular
 BGrRate    "B grain rate"  0 1000 700  freq 1 100                      | Granular engine: grains started per second (a little uneven, as grains in a cloud are)
     how Sets how many grains start each second in slot B, from 1 to 100.
     sound Low rates sound sparse and rhythmic, high rates form a dense continuous cloud.
+    when BType in Granular
 BGrSpray   "B spray"       0 1000 100  pct                             | Granular engine: how far from the centre grains may start (100%: anywhere in the sample)
     how Sets how far from the centre position grains may start, from 0 to 100 % of the sample.
     sound At 0 % the sound is a stable, focused tone; more spray gives a diffuse, scattered cloud.
+    when BType in Granular
 BGrScan    "B scan"        0 1000 500  lin -2 2 × 2                    | Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)
     how Sets how fast the grain centre moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).
     sound At 0 the sound holds still like a frozen moment; other speeds sweep through the sample's evolution.
+    when BType in Granular
 BGrJitter  "B grain pitch" 0 1000 0    pow 0 1200 2 cents 0               | Granular engine: how far each grain's pitch may wander from the note
     how Sets how far each grain's pitch may wander from the note, from 0 to 1200 cents.
     sound A little adds shimmer and width; a lot gives a detuned, chaotic, glittering cloud.
+    when BType in Granular
 BGrShape   "B grain shape" 0 4    0    enum Hann Triangle Tukey Gauss Percussive | Granular engine: the window every grain fades in and out with
     how Chooses the fade-in and fade-out window each grain uses: Hann, Triangle, Tukey, Gauss or Percussive.
     sound Smooth windows blend grains into a pad; Percussive gives a clicky, rhythmic texture.
+    label Grain Shape
+    when BType in Granular
 BGrRev     "B grain reverse" 0 1000 0  pct                             | Granular engine: the share of grains that play backwards
     how Sets the share of grains that play backwards, from 0 to 100 %.
     sound More reversed grains add a sucking, washy, dreamlike quality.
+    when BType in Granular
 BGrWidth   "B grain width" 0 1000 500  pct                             | Granular engine: how far grains scatter across the stereo field
     how Sets how far grains scatter across the stereo field, from 0 to 100 %.
     sound Higher values make a wide, enveloping cloud; 0 % keeps it in the centre.
+    when BType in Granular
 group Osc C
 CSmpSrc    "C sample"      0 5    0    enum Choir Strings Bell Pluck Texture User | The sample the Sample and Granular engines play (built-in ones are made by code; User: one loaded for this slot)
     how Picks the sample slot C's Sample and Granular engines play, one of five built-in sounds or one you loaded.
     sound Choir and Strings are smooth and sustained, Bell and Pluck are short and decaying, and Texture is noisy and grainy.
+    label Sample
 CSmpRoot   "C root"        0 127  60   int 0 note                      | The note the sample sounds at its own pitch (MIDI note, 60 is middle C)
     how Sets the MIDI note at which the sample plays at its own pitch, from 0 to 127 (60 is middle C).
     sound Setting it right makes the keyboard play in tune; moving it transposes the whole sample.
+    when CType in Sample Spectral
 CSmpLoop   "C loop"        0 2    0    enum Off Forward Ping_pong      | Sample engine: how the sample loops while a note is held (Off: plays once)
     how Chooses how the Sample engine loops slot C's sample while a key is held: off, forward or back and forth.
     sound Off plays the sample once and then falls silent; looping holds the sound as long as the key is down.
+    label Loop
+    when CType in Sample Spectral
 CSmpLoopStart "C loop start" 0 1000 0  pct                             | Sample engine: where the loop starts, as a share of the sample
     how Sets where the loop of slot C's sample begins, as a share of its length from 0 to 100 %.
     sound Moving it changes which part of the sample is repeated, so the held tone changes colour.
+    when CType in Sample Spectral
+    when CSmpLoop not in Off
 CSmpLoopEnd "C loop end"   0 1000 1000 pct                             | Sample engine: where the loop ends, as a share of the sample
     how Sets where the loop of slot C's sample ends, as a share of its length from 0 to 100 %.
     sound A shorter loop sounds more buzzy and pitched; a longer one keeps more of the sample's movement.
+    when CType in Sample Spectral
+    when CSmpLoop not in Off
 CSmpFade   "C loop fade"    0 1000 0    lin 0 500 ms 0                  | Sample engine: how long the loop's end fades into its start (0: a hard wrap, right for loops of whole periods; raise it when the loop points are not)
     how Sets how long the end of the loop fades into its start, from 0 to 500 ms.
     sound 0 ms is a hard wrap that suits loops of whole cycles; a longer fade hides the join but softens the sound.
+    when CType in Sample
+    when CSmpLoop not in Off
 CSmpRev    "C reverse"     0 1    0    switch                          | Sample engine: plays the sample backwards
     how Plays slot C's sample backwards when switched on.
     sound Reversed samples swell up into the note instead of striking, which sounds eerie and cinematic.
+    when CType in Sample Spectral
 CGrSize    "C grain size"  0 1000 500  time 0.005 0.5                  | Granular engine: length of each grain
     how Sets the length of each grain in slot C's Granular engine, from 5 to 500 ms.
     sound Short grains sound buzzy and rough, long grains smooth and blurred; the longer they are, the more cost.
+    when CType in Granular
 CGrRate    "C grain rate"  0 1000 700  freq 1 100                      | Granular engine: grains started per second (a little uneven, as grains in a cloud are)
     how Sets how many grains start each second in slot C, from 1 to 100.
     sound Low rates sound sparse and rhythmic, high rates form a dense continuous cloud.
+    when CType in Granular
 CGrSpray   "C spray"       0 1000 100  pct                             | Granular engine: how far from the centre grains may start (100%: anywhere in the sample)
     how Sets how far from the centre position grains may start, from 0 to 100 % of the sample.
     sound At 0 % the sound is a stable, focused tone; more spray gives a diffuse, scattered cloud.
+    when CType in Granular
 CGrScan    "C scan"        0 1000 500  lin -2 2 × 2                    | Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)
     how Sets how fast the grain centre moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).
     sound At 0 the sound holds still like a frozen moment; other speeds sweep through the sample's evolution.
+    when CType in Granular
 CGrJitter  "C grain pitch" 0 1000 0    pow 0 1200 2 cents 0               | Granular engine: how far each grain's pitch may wander from the note
     how Sets how far each grain's pitch may wander from the note, from 0 to 1200 cents.
     sound A little adds shimmer and width; a lot gives a detuned, chaotic, glittering cloud.
+    when CType in Granular
 CGrShape   "C grain shape" 0 4    0    enum Hann Triangle Tukey Gauss Percussive | Granular engine: the window every grain fades in and out with
     how Chooses the fade-in and fade-out window each grain uses: Hann, Triangle, Tukey, Gauss or Percussive.
     sound Smooth windows blend grains into a pad; Percussive gives a clicky, rhythmic texture.
+    label Grain Shape
+    when CType in Granular
 CGrRev     "C grain reverse" 0 1000 0  pct                             | Granular engine: the share of grains that play backwards
     how Sets the share of grains that play backwards, from 0 to 100 %.
     sound More reversed grains add a sucking, washy, dreamlike quality.
+    when CType in Granular
 CGrWidth   "C grain width" 0 1000 500  pct                             | Granular engine: how far grains scatter across the stereo field
     how Sets how far grains scatter across the stereo field, from 0 to 100 %.
     sound Higher values make a wide, enveloping cloud; 0 % keeps it in the centre.
+    when CType in Granular
 
 # P3a (appended): the Harmonic engine's parameters for each slot. "position" (above) morphs from the first set to the
 # second; tuning, level, pan, unison, detune, spread and phase are the slot's own. Partials take no warps.
@@ -811,68 +945,95 @@ group Osc A
 AHSet     "A harmonics"  0 13   0    enum Saw Square Triangle Organ Reed Brass Strings Vowel_A Vowel_O Bright Comb Random Octaves User | Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analysed)
     how Picks the first set of partial levels in slot A's Harmonic engine, such as Saw, Organ, Strings or a vowel.
     sound The set decides the basic tone colour, from bright and full to hollow, reedy or vocal.
+    when AType in Harmonic
+    when AHImp in Off
 AHSet2    "A harmonics 2" 0 13  1    enum Saw Square Triangle Organ Reed Brass Strings Vowel_A Vowel_O Bright Comb Random Octaves User | Harmonic engine: the second set, which "position" morphs to (User: the last frame of the slot's loaded wavetable)
     how Picks the second set of partial levels, which the position control morphs towards.
     sound Sweeping the position glides the tone from the first set to this one.
+    when AType in Harmonic
+    when AHImp in Off
 AHPartials "A partials"  1 128  32   int 0                           | Harmonic engine: how many partials sound (those above the Nyquist limit are dropped on high notes anyway); each added partial costs CPU
     how Sets how many sine partials sound in slot A, from 1 to 128.
     sound More partials sound fuller and brighter but cost CPU for each one; fewer sound plainer and mellower.
+    when AType in Harmonic
 AHTilt    "A tilt"      0 1000 500  lin -24 24 dB/oct 1                 | Harmonic engine: brightness; each octave of partials louder (+) or softer (−) by this many dB on top of the set (loudness stays)
     how Tilts the brightness of the partials by up to 24 dB per octave either way, keeping the loudness.
     sound Positive values sound brighter and sharper, negative values darker and softer.
+    when AType in Harmonic
 AHOddEven "A odd even"  0 1000 500  lin -100 100 % 0                | Harmonic engine: + weakens the even partials (towards a hollow, odd-only tone), − weakens the odd ones (towards the octave above)
     how Weakens the even partials (positive) or the odd ones (negative), from -100 to +100 %.
     sound Weaker even partials sound hollow like a clarinet; weaker odd ones sound thin, an octave higher.
+    when AType in Harmonic
 AHStretch "A stretch"   0 1000 500  lin -100 100 % 0                | Harmonic engine: spreads the partials from whole multiples of the pitch: + stretches them apart (bells, glass, plucked wire), − bunches them (clusters)
     how Moves the partials away from whole multiples of the pitch, from -100 to +100 %.
     sound Stretching sounds like bells, glass or plucked wire; compressing bunches them into clusters.
+    when AType in Harmonic
 AHDamp    "A damp"      0 1000 0    pct                             | Harmonic engine: how fast the upper partials die away while a note is held (0: they last; 100%: a pluck)
     how Sets how fast the upper partials die away while a note is held, from 0 to 100 %.
     sound At 0 % they last; at 100 % the sound dies away like a pluck.
+    when AType in Harmonic
 group Osc B
 BHSet     "B harmonics"  0 13   0    enum Saw Square Triangle Organ Reed Brass Strings Vowel_A Vowel_O Bright Comb Random Octaves User | Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analysed)
     how Picks the first set of partial levels in slot B's Harmonic engine, such as Saw, Organ, Strings or a vowel.
     sound The set decides the basic tone colour, from bright and full to hollow, reedy or vocal.
+    when BType in Harmonic
+    when BHImp in Off
 BHSet2    "B harmonics 2" 0 13  1    enum Saw Square Triangle Organ Reed Brass Strings Vowel_A Vowel_O Bright Comb Random Octaves User | Harmonic engine: the second set, which "position" morphs to (User: the last frame of the slot's loaded wavetable)
     how Picks the second set of partial levels, which the position control morphs towards.
     sound Sweeping the position glides the tone from the first set to this one.
+    when BType in Harmonic
+    when BHImp in Off
 BHPartials "B partials"  1 128  32   int 0                           | Harmonic engine: how many partials sound (those above the Nyquist limit are dropped on high notes anyway); each added partial costs CPU
     how Sets how many sine partials sound in slot B, from 1 to 128.
     sound More partials sound fuller and brighter but cost CPU for each one; fewer sound plainer and mellower.
+    when BType in Harmonic
 BHTilt    "B tilt"      0 1000 500  lin -24 24 dB/oct 1                 | Harmonic engine: brightness; each octave of partials louder (+) or softer (−) by this many dB on top of the set (loudness stays)
     how Tilts the brightness of the partials by up to 24 dB per octave either way, keeping the loudness.
     sound Positive values sound brighter and sharper, negative values darker and softer.
+    when BType in Harmonic
 BHOddEven "B odd even"  0 1000 500  lin -100 100 % 0                | Harmonic engine: + weakens the even partials (towards a hollow, odd-only tone), − weakens the odd ones (towards the octave above)
     how Weakens the even partials (positive) or the odd ones (negative), from -100 to +100 %.
     sound Weaker even partials sound hollow like a clarinet; weaker odd ones sound thin, an octave higher.
+    when BType in Harmonic
 BHStretch "B stretch"   0 1000 500  lin -100 100 % 0                | Harmonic engine: spreads the partials from whole multiples of the pitch: + stretches them apart (bells, glass, plucked wire), − bunches them (clusters)
     how Moves the partials away from whole multiples of the pitch, from -100 to +100 %.
     sound Stretching sounds like bells, glass or plucked wire; compressing bunches them into clusters.
+    when BType in Harmonic
 BHDamp    "B damp"      0 1000 0    pct                             | Harmonic engine: how fast the upper partials die away while a note is held (0: they last; 100%: a pluck)
     how Sets how fast the upper partials die away while a note is held, from 0 to 100 %.
     sound At 0 % they last; at 100 % the sound dies away like a pluck.
+    when BType in Harmonic
 group Osc C
 CHSet     "C harmonics"  0 13   0    enum Saw Square Triangle Organ Reed Brass Strings Vowel_A Vowel_O Bright Comb Random Octaves User | Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analysed)
     how Picks the first set of partial levels in slot C's Harmonic engine, such as Saw, Organ, Strings or a vowel.
     sound The set decides the basic tone colour, from bright and full to hollow, reedy or vocal.
+    when CType in Harmonic
+    when CHImp in Off
 CHSet2    "C harmonics 2" 0 13  1    enum Saw Square Triangle Organ Reed Brass Strings Vowel_A Vowel_O Bright Comb Random Octaves User | Harmonic engine: the second set, which "position" morphs to (User: the last frame of the slot's loaded wavetable)
     how Picks the second set of partial levels, which the position control morphs towards.
     sound Sweeping the position glides the tone from the first set to this one.
+    when CType in Harmonic
+    when CHImp in Off
 CHPartials "C partials"  1 128  32   int 0                           | Harmonic engine: how many partials sound (those above the Nyquist limit are dropped on high notes anyway); each added partial costs CPU
     how Sets how many sine partials sound in slot C, from 1 to 128.
     sound More partials sound fuller and brighter but cost CPU for each one; fewer sound plainer and mellower.
+    when CType in Harmonic
 CHTilt    "C tilt"      0 1000 500  lin -24 24 dB/oct 1                 | Harmonic engine: brightness; each octave of partials louder (+) or softer (−) by this many dB on top of the set (loudness stays)
     how Tilts the brightness of the partials by up to 24 dB per octave either way, keeping the loudness.
     sound Positive values sound brighter and sharper, negative values darker and softer.
+    when CType in Harmonic
 CHOddEven "C odd even"  0 1000 500  lin -100 100 % 0                | Harmonic engine: + weakens the even partials (towards a hollow, odd-only tone), − weakens the odd ones (towards the octave above)
     how Weakens the even partials (positive) or the odd ones (negative), from -100 to +100 %.
     sound Weaker even partials sound hollow like a clarinet; weaker odd ones sound thin, an octave higher.
+    when CType in Harmonic
 CHStretch "C stretch"   0 1000 500  lin -100 100 % 0                | Harmonic engine: spreads the partials from whole multiples of the pitch: + stretches them apart (bells, glass, plucked wire), − bunches them (clusters)
     how Moves the partials away from whole multiples of the pitch, from -100 to +100 %.
     sound Stretching sounds like bells, glass or plucked wire; compressing bunches them into clusters.
+    when CType in Harmonic
 CHDamp    "C damp"      0 1000 0    pct                             | Harmonic engine: how fast the upper partials die away while a note is held (0: they last; 100%: a pluck)
     how Sets how fast the upper partials die away while a note is held, from 0 to 100 %.
     sound At 0 % they last; at 100 % the sound dies away like a pluck.
+    when CType in Harmonic
 
 # P3b (appended): the Modal engine's parameters for each slot: a bank of resonating modes (spacing by geometry, loss by material,
 # ring time and body size) excited by a mallet, a pluck or a continuous bow/breath. "position" (above) is where on the body it is
@@ -881,85 +1042,125 @@ group Osc A
 AMExc     "A exciter" 0 2 0 enum Struck Plucked Continuous | Modal engine: what excites the body: a mallet strike, a plucked release, or a continuous noise-driven bow or breath that sounds while the key is held
     how Chooses what excites the resonating body of slot A: a mallet strike, a pluck or a continuous bow or breath.
     sound Struck rings and fades, plucked sounds like a string, and continuous keeps sounding as long as the key is held.
+    when AType in Modal
 AMForce   "A force" 0 1000 500 pct | Modal engine: how hard it is excited: harder is brighter (a harder mallet, a sharper pluck, a pressed bow); loudness stays
     how Sets how hard the body of slot A is excited, from 0 to 100 %.
     sound Harder sounds brighter, like a hard mallet or a pressed bow, at the same loudness.
+    when AType in Modal
 AMGeom    "A geometry" 0 5 0 enum String Tube Bar Membrane Plate Bell | Modal engine: the body whose modes sound: a string (whole multiples), a tube closed at one end (odd multiples), a free bar, a drum membrane, a plate or a bell (the spacings of each, not whole multiples)
     how Chooses the shape of the body: string, tube, bar, membrane, plate or bell.
     sound A string sounds harmonic, a tube hollow, a bar and plate metallic, a membrane drum-like and a bell clangorous.
+    when AType in Modal
+    when AMImp in Geometry
 AMModes   "A modes" 1 64 24 int 0 | Modal engine: how many modes sound, lowest first (a membrane has 31, a bell 12; those above the Nyquist limit are dropped on high notes); each mode costs CPU
     how Sets how many resonating modes the body has, from 1 to 64, lowest first.
     sound More modes sound richer and more detailed and cost CPU for each one; fewer sound simpler and duller.
+    when AType in Modal
 AMMat     "A material" 0 1000 500 pct | Modal engine: soft to hard: 0 is gut, felt or skin (exact spacing, the upper modes die fast), 100% is glass or steel (stiffness stretches the spacing, the upper modes ring on)
     how Sets how hard the body's material is, from soft (0 %, like gut or felt) to hard (100 %, like glass or steel).
     sound Soft is warm and dies quickly; hard is bright, stiff and rings on.
+    when AType in Modal
+    when AMImp in Geometry
 AMRing    "A ring time" 0 1000 568 time 0.05 20 | Modal engine: how long the lowest mode takes to fall by 60 dB (the damping of the body)
     how Sets how long the lowest mode takes to fall by 60 dB, from 50 ms to 20 s.
     sound Short is a dry thud or click; long is a ringing, sustained tone.
+    when AType in Modal
+    when AMImp in Geometry
 AMHfDamp  "A hf damp" 0 1000 300 pct | Modal engine: how much faster the upper modes die than the lowest (the loss grows with the square of the frequency; the material softens or hardens it)
     how Sets how much faster the upper modes die than the lowest, from 0 to 100 %.
     sound Higher values make a warm, mellow sound where the brightness fades quickly.
+    when AType in Modal
+    when AMImp in Geometry
 AMSize    "A body size" 0 1000 500 pct | Modal engine: small to large body: a larger one rings longer and favours the low modes, a smaller one the high ones
     how Sets the size of the body from small to large, from 0 to 100 %.
     sound A larger body rings longer and favours the lows; a smaller one is brighter and shorter.
+    when AType in Modal
+    when AMImp in Geometry
 
 group Osc B
 BMExc     "B exciter" 0 2 0 enum Struck Plucked Continuous | Modal engine: what excites the body: a mallet strike, a plucked release, or a continuous noise-driven bow or breath that sounds while the key is held
     how Chooses what excites the resonating body of slot B: a mallet strike, a pluck or a continuous bow or breath.
     sound Struck rings and fades, plucked sounds like a string, and continuous keeps sounding as long as the key is held.
+    when BType in Modal
 BMForce   "B force" 0 1000 500 pct | Modal engine: how hard it is excited: harder is brighter (a harder mallet, a sharper pluck, a pressed bow); loudness stays
     how Sets how hard the body of slot B is excited, from 0 to 100 %.
     sound Harder sounds brighter, like a hard mallet or a pressed bow, at the same loudness.
+    when BType in Modal
 BMGeom    "B geometry" 0 5 0 enum String Tube Bar Membrane Plate Bell | Modal engine: the body whose modes sound: a string (whole multiples), a tube closed at one end (odd multiples), a free bar, a drum membrane, a plate or a bell (the spacings of each, not whole multiples)
     how Chooses the shape of the body: string, tube, bar, membrane, plate or bell.
     sound A string sounds harmonic, a tube hollow, a bar and plate metallic, a membrane drum-like and a bell clangorous.
+    when BType in Modal
+    when BMImp in Geometry
 BMModes   "B modes" 1 64 24 int 0 | Modal engine: how many modes sound, lowest first (a membrane has 31, a bell 12; those above the Nyquist limit are dropped on high notes); each mode costs CPU
     how Sets how many resonating modes the body has, from 1 to 64, lowest first.
     sound More modes sound richer and more detailed and cost CPU for each one; fewer sound simpler and duller.
+    when BType in Modal
 BMMat     "B material" 0 1000 500 pct | Modal engine: soft to hard: 0 is gut, felt or skin (exact spacing, the upper modes die fast), 100% is glass or steel (stiffness stretches the spacing, the upper modes ring on)
     how Sets how hard the body's material is, from soft (0 %, like gut or felt) to hard (100 %, like glass or steel).
     sound Soft is warm and dies quickly; hard is bright, stiff and rings on.
+    when BType in Modal
+    when BMImp in Geometry
 BMRing    "B ring time" 0 1000 568 time 0.05 20 | Modal engine: how long the lowest mode takes to fall by 60 dB (the damping of the body)
     how Sets how long the lowest mode takes to fall by 60 dB, from 50 ms to 20 s.
     sound Short is a dry thud or click; long is a ringing, sustained tone.
+    when BType in Modal
+    when BMImp in Geometry
 BMHfDamp  "B hf damp" 0 1000 300 pct | Modal engine: how much faster the upper modes die than the lowest (the loss grows with the square of the frequency; the material softens or hardens it)
     how Sets how much faster the upper modes die than the lowest, from 0 to 100 %.
     sound Higher values make a warm, mellow sound where the brightness fades quickly.
+    when BType in Modal
+    when BMImp in Geometry
 BMSize    "B body size" 0 1000 500 pct | Modal engine: small to large body: a larger one rings longer and favours the low modes, a smaller one the high ones
     how Sets the size of the body from small to large, from 0 to 100 %.
     sound A larger body rings longer and favours the lows; a smaller one is brighter and shorter.
+    when BType in Modal
+    when BMImp in Geometry
 
 group Osc C
 CMExc     "C exciter" 0 2 0 enum Struck Plucked Continuous | Modal engine: what excites the body: a mallet strike, a plucked release, or a continuous noise-driven bow or breath that sounds while the key is held
     how Chooses what excites the resonating body of slot C: a mallet strike, a pluck or a continuous bow or breath.
     sound Struck rings and fades, plucked sounds like a string, and continuous keeps sounding as long as the key is held.
+    when CType in Modal
 CMForce   "C force" 0 1000 500 pct | Modal engine: how hard it is excited: harder is brighter (a harder mallet, a sharper pluck, a pressed bow); loudness stays
     how Sets how hard the body of slot C is excited, from 0 to 100 %.
     sound Harder sounds brighter, like a hard mallet or a pressed bow, at the same loudness.
+    when CType in Modal
 CMGeom    "C geometry" 0 5 0 enum String Tube Bar Membrane Plate Bell | Modal engine: the body whose modes sound: a string (whole multiples), a tube closed at one end (odd multiples), a free bar, a drum membrane, a plate or a bell (the spacings of each, not whole multiples)
     how Chooses the shape of the body: string, tube, bar, membrane, plate or bell.
     sound A string sounds harmonic, a tube hollow, a bar and plate metallic, a membrane drum-like and a bell clangorous.
+    when CType in Modal
+    when CMImp in Geometry
 CMModes   "C modes" 1 64 24 int 0 | Modal engine: how many modes sound, lowest first (a membrane has 31, a bell 12; those above the Nyquist limit are dropped on high notes); each mode costs CPU
     how Sets how many resonating modes the body has, from 1 to 64, lowest first.
     sound More modes sound richer and more detailed and cost CPU for each one; fewer sound simpler and duller.
+    when CType in Modal
 CMMat     "C material" 0 1000 500 pct | Modal engine: soft to hard: 0 is gut, felt or skin (exact spacing, the upper modes die fast), 100% is glass or steel (stiffness stretches the spacing, the upper modes ring on)
     how Sets how hard the body's material is, from soft (0 %, like gut or felt) to hard (100 %, like glass or steel).
     sound Soft is warm and dies quickly; hard is bright, stiff and rings on.
+    when CType in Modal
+    when CMImp in Geometry
 CMRing    "C ring time" 0 1000 568 time 0.05 20 | Modal engine: how long the lowest mode takes to fall by 60 dB (the damping of the body)
     how Sets how long the lowest mode takes to fall by 60 dB, from 50 ms to 20 s.
     sound Short is a dry thud or click; long is a ringing, sustained tone.
+    when CType in Modal
+    when CMImp in Geometry
 CMHfDamp  "C hf damp" 0 1000 300 pct | Modal engine: how much faster the upper modes die than the lowest (the loss grows with the square of the frequency; the material softens or hardens it)
     how Sets how much faster the upper modes die than the lowest, from 0 to 100 %.
     sound Higher values make a warm, mellow sound where the brightness fades quickly.
+    when CType in Modal
+    when CMImp in Geometry
 CMSize    "C body size" 0 1000 500 pct | Modal engine: small to large body: a larger one rings longer and favours the low modes, a smaller one the high ones
     how Sets the size of the body from small to large, from 0 to 100 %.
     sound A larger body rings longer and favours the lows; a smaller one is brighter and shorter.
+    when CType in Modal
+    when CMImp in Geometry
 
 # P4a: the arpeggiator, the step sequencer (its steps are in the machine state) and live MPE.
 group Arp
 ArpMode    "Arp mode"      0 6    0    enum Off Up Down Up_Down Played Random Chord | Arpeggiator: how the held notes are played one by one on the song's grid (Off: the notes sound as played; Played: in the order they were pressed; Random: a seeded draw; Chord: all held notes at once, shifted up each step across the octave range). Overridden by the sequencer in Notes mode
     how Chooses how the arpeggiator plays held notes one at a time: up, down, up and down, as played, random or as a chord.
     sound Off passes notes through; the other modes turn held chords into a running pattern.
+    label Mode
 ArpRate    "Arp rate"      0 10   1    enum 1/32 1/16 1/8 1/4 1/2 1_bar 1/64 2_bars 4_bars 8_bars Free | Arpeggiator: the length of a step (a quarter note is a beat; Free: Arp free time)
     how Sets the arpeggiator step length, from a 64th note to 8 bars, or leaves it Free to use the Arp free time in milliseconds.
     sound Short steps sound fast and busy, long ones slow and spacious.
@@ -986,6 +1187,7 @@ group Seq
 SeqMode    "Seq mode"      0 2    0    enum Off Notes Mod | Step sequencer: Notes plays the steps on the held key (the arpeggiator stands aside), Mod only runs the steps as modulation sources (Seq step, Seq velocity). The steps are edited on the Arp page and kept in the song
     how Chooses what the step sequencer does: off, play the steps as notes on the held key, or only run them as modulation sources.
     sound Notes turns a held key into a melodic pattern; Mod moves other controls in steps.
+    label Mode
 SeqLength  "Seq length"    0 31   15   int 1 | Step sequencer: the number of steps (1 to 32)
     how Sets how many steps the sequencer plays, from 1 to 32.
     sound Short loops repeat quickly and feel tight; long ones evolve.
@@ -1396,88 +1598,115 @@ group Osc A
 ASpSpeed   "A spectral speed" 0 1000 250 lin 0 400 % 0 | Spectral engine: how fast the sample is read, as a share of its own speed, without changing its pitch (100 %: as recorded, 25 %: four times slower, 0: frozen at "A position")
     how Sets how fast the model of the sample is read, from frozen at 0 % through as recorded at 100 % to four times faster at 400 %.
     sound Slower reads stretch the sound out without lowering it; 0 % holds one moment of it as a steady drone; faster reads squeeze it.
+    when AType in Spectral
 ASpKey     "A key tracking" 0 1000 1000 pct | Spectral engine: how much the pitch follows the key played (100 %: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)
     how Sets how far the pitch follows the played key, from every key at the sample's own pitch at 0 % to a full semitone per key at 100 %.
     sound At 100 % the sample plays as a melody instrument; lower values make the keys change less than a semitone each, and at 0 % they only retrigger it.
+    when AType in Spectral
 ASpFormant "A formant keep" 0 1000 0 pct | Spectral engine: holds the sample's spectral envelope (its vowel or body colour) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant
     how Sets how much of the sample's spectral envelope stays where it was when the pitch is shifted, instead of moving with the partials.
     sound At 100 % a voice pitched up keeps its vowel and size; at 0 % the whole timbre moves with the pitch, as in a sped-up recording.
+    when AType in Spectral
 ASpSnap    "A harmonic snap" 0 1000 0 pct | Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100 %: all partials exactly harmonic; frames without a clear pitch are left alone)
     how Sets how far each partial is pulled to the nearest whole multiple of the sample's fundamental, from untouched at 0 % to exactly harmonic at 100 %.
     sound Snapping cleans a rough or slightly out-of-tune tone into a pure one and takes the beating out of inharmonic partials.
+    when AType in Spectral
 ASpBalance "A tonal noise" 0 1000 500 pct | Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analysed, 100 % the partials only
     how Sets the balance between the sample's noise and its partials: 0 % plays only the noise, 50 % both as recorded, 100 % only the partials.
     sound Toward 100 % the sound becomes clean and pitched; toward 0 % it turns into a breathy, pitchless wash that keeps the sample's colour.
+    when AType in Spectral
 ASpBlur    "A blur" 0 1000 0 pct | Spectral engine: smooths the model over time (up to 300 ms either side), so that attacks and changes are spread out and drift into each other
     how Sets how far in time the model is smoothed, from exact at 0 % to blurred over about a third of a second at 100 %.
     sound Higher values soften attacks and slur changes together into a smeared, dreamy texture.
+    when AType in Spectral
 ASpPartials "A spectral partials" 1 64 48 int 0 | Spectral engine: how many partials sound (the model keeps up to 64 a frame, roughly loudest first); each added partial costs CPU
     how Sets how many of the sample's partials are played, from the first one to all 64 the model can hold.
     sound Fewer partials sound thinner and simpler; they cost less CPU, and the noise keeps the missing body.
+    when AType in Spectral
 ASpTilt    "A spectral tilt" 0 1000 500 lin -24 24 dB/oct 1 | Spectral engine: brightness; each octave above the middle of the sample's spectrum louder (+) or softer (-) by this many dB
     how Sets the slope of the partials' levels around the middle of the spectrum, in dB per octave, from darker at negative values to brighter at positive ones.
     sound Positive values make the sound brighter and thinner; negative values make it darker and rounder.
+    when AType in Spectral
 ASpStretch "A spectral stretch" 0 1000 500 lin -100 100 % 0 | Spectral engine: spreads the partials from whole multiples of the fundamental: + stretches them apart (bells, glass), - bunches them
     how Sets how far the partials are spread from the whole multiples of the fundamental, from bunched together at negative values to stretched apart at positive ones.
     sound Stretching turns a tone into something bell-like or metallic; bunching it makes it dense and clustered.
+    when AType in Spectral
 
 group Osc B
 BSpSpeed   "B spectral speed" 0 1000 250 lin 0 400 % 0 | Spectral engine: how fast the sample is read, as a share of its own speed, without changing its pitch (100 %: as recorded, 25 %: four times slower, 0: frozen at "B position")
     how Sets how fast the model of the sample is read, from frozen at 0 % through as recorded at 100 % to four times faster at 400 %.
     sound Slower reads stretch the sound out without lowering it; 0 % holds one moment of it as a steady drone; faster reads squeeze it.
+    when BType in Spectral
 BSpKey     "B key tracking" 0 1000 1000 pct | Spectral engine: how much the pitch follows the key played (100 %: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)
     how Sets how far the pitch follows the played key, from every key at the sample's own pitch at 0 % to a full semitone per key at 100 %.
     sound At 100 % the sample plays as a melody instrument; lower values make the keys change less than a semitone each, and at 0 % they only retrigger it.
+    when BType in Spectral
 BSpFormant "B formant keep" 0 1000 0 pct | Spectral engine: holds the sample's spectral envelope (its vowel or body colour) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant
     how Sets how much of the sample's spectral envelope stays where it was when the pitch is shifted, instead of moving with the partials.
     sound At 100 % a voice pitched up keeps its vowel and size; at 0 % the whole timbre moves with the pitch, as in a sped-up recording.
+    when BType in Spectral
 BSpSnap    "B harmonic snap" 0 1000 0 pct | Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100 %: all partials exactly harmonic; frames without a clear pitch are left alone)
     how Sets how far each partial is pulled to the nearest whole multiple of the sample's fundamental, from untouched at 0 % to exactly harmonic at 100 %.
     sound Snapping cleans a rough or slightly out-of-tune tone into a pure one and takes the beating out of inharmonic partials.
+    when BType in Spectral
 BSpBalance "B tonal noise" 0 1000 500 pct | Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analysed, 100 % the partials only
     how Sets the balance between the sample's noise and its partials: 0 % plays only the noise, 50 % both as recorded, 100 % only the partials.
     sound Toward 100 % the sound becomes clean and pitched; toward 0 % it turns into a breathy, pitchless wash that keeps the sample's colour.
+    when BType in Spectral
 BSpBlur    "B blur" 0 1000 0 pct | Spectral engine: smooths the model over time (up to 300 ms either side), so that attacks and changes are spread out and drift into each other
     how Sets how far in time the model is smoothed, from exact at 0 % to blurred over about a third of a second at 100 %.
     sound Higher values soften attacks and slur changes together into a smeared, dreamy texture.
+    when BType in Spectral
 BSpPartials "B spectral partials" 1 64 48 int 0 | Spectral engine: how many partials sound (the model keeps up to 64 a frame, roughly loudest first); each added partial costs CPU
     how Sets how many of the sample's partials are played, from the first one to all 64 the model can hold.
     sound Fewer partials sound thinner and simpler; they cost less CPU, and the noise keeps the missing body.
+    when BType in Spectral
 BSpTilt    "B spectral tilt" 0 1000 500 lin -24 24 dB/oct 1 | Spectral engine: brightness; each octave above the middle of the sample's spectrum louder (+) or softer (-) by this many dB
     how Sets the slope of the partials' levels around the middle of the spectrum, in dB per octave, from darker at negative values to brighter at positive ones.
     sound Positive values make the sound brighter and thinner; negative values make it darker and rounder.
+    when BType in Spectral
 BSpStretch "B spectral stretch" 0 1000 500 lin -100 100 % 0 | Spectral engine: spreads the partials from whole multiples of the fundamental: + stretches them apart (bells, glass), - bunches them
     how Sets how far the partials are spread from the whole multiples of the fundamental, from bunched together at negative values to stretched apart at positive ones.
     sound Stretching turns a tone into something bell-like or metallic; bunching it makes it dense and clustered.
+    when BType in Spectral
 
 group Osc C
 CSpSpeed   "C spectral speed" 0 1000 250 lin 0 400 % 0 | Spectral engine: how fast the sample is read, as a share of its own speed, without changing its pitch (100 %: as recorded, 25 %: four times slower, 0: frozen at "C position")
     how Sets how fast the model of the sample is read, from frozen at 0 % through as recorded at 100 % to four times faster at 400 %.
     sound Slower reads stretch the sound out without lowering it; 0 % holds one moment of it as a steady drone; faster reads squeeze it.
+    when CType in Spectral
 CSpKey     "C key tracking" 0 1000 1000 pct | Spectral engine: how much the pitch follows the key played (100 %: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)
     how Sets how far the pitch follows the played key, from every key at the sample's own pitch at 0 % to a full semitone per key at 100 %.
     sound At 100 % the sample plays as a melody instrument; lower values make the keys change less than a semitone each, and at 0 % they only retrigger it.
+    when CType in Spectral
 CSpFormant "C formant keep" 0 1000 0 pct | Spectral engine: holds the sample's spectral envelope (its vowel or body colour) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant
     how Sets how much of the sample's spectral envelope stays where it was when the pitch is shifted, instead of moving with the partials.
     sound At 100 % a voice pitched up keeps its vowel and size; at 0 % the whole timbre moves with the pitch, as in a sped-up recording.
+    when CType in Spectral
 CSpSnap    "C harmonic snap" 0 1000 0 pct | Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100 %: all partials exactly harmonic; frames without a clear pitch are left alone)
     how Sets how far each partial is pulled to the nearest whole multiple of the sample's fundamental, from untouched at 0 % to exactly harmonic at 100 %.
     sound Snapping cleans a rough or slightly out-of-tune tone into a pure one and takes the beating out of inharmonic partials.
+    when CType in Spectral
 CSpBalance "C tonal noise" 0 1000 500 pct | Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analysed, 100 % the partials only
     how Sets the balance between the sample's noise and its partials: 0 % plays only the noise, 50 % both as recorded, 100 % only the partials.
     sound Toward 100 % the sound becomes clean and pitched; toward 0 % it turns into a breathy, pitchless wash that keeps the sample's colour.
+    when CType in Spectral
 CSpBlur    "C blur" 0 1000 0 pct | Spectral engine: smooths the model over time (up to 300 ms either side), so that attacks and changes are spread out and drift into each other
     how Sets how far in time the model is smoothed, from exact at 0 % to blurred over about a third of a second at 100 %.
     sound Higher values soften attacks and slur changes together into a smeared, dreamy texture.
+    when CType in Spectral
 CSpPartials "C spectral partials" 1 64 48 int 0 | Spectral engine: how many partials sound (the model keeps up to 64 a frame, roughly loudest first); each added partial costs CPU
     how Sets how many of the sample's partials are played, from the first one to all 64 the model can hold.
     sound Fewer partials sound thinner and simpler; they cost less CPU, and the noise keeps the missing body.
+    when CType in Spectral
 CSpTilt    "C spectral tilt" 0 1000 500 lin -24 24 dB/oct 1 | Spectral engine: brightness; each octave above the middle of the sample's spectrum louder (+) or softer (-) by this many dB
     how Sets the slope of the partials' levels around the middle of the spectrum, in dB per octave, from darker at negative values to brighter at positive ones.
     sound Positive values make the sound brighter and thinner; negative values make it darker and rounder.
+    when CType in Spectral
 CSpStretch "C spectral stretch" 0 1000 500 lin -100 100 % 0 | Spectral engine: spreads the partials from whole multiples of the fundamental: + stretches them apart (bells, glass), - bunches them
     how Sets how far the partials are spread from the whole multiples of the fundamental, from bunched together at negative values to stretched apart at positive ones.
     sound Stretching turns a tone into something bell-like or metallic; bunching it makes it dense and clustered.
+    when CType in Spectral
 
 # P5b (appended): the Spectral engine's analysis turned into the Harmonic engine's partial table and the Modal engine's mode table. Both read the slot's
 # "A sample" (built-in or User; its model is made once, when it is loaded, and kept in the song) and are worked out from that model and these parameters, so a
@@ -1486,77 +1715,119 @@ group Osc A
 AHImp      "A import partials" 0 1 0 enum Off Sample | Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analysed) instead of the two sets
     how Replaces the two sets in the slot's Harmonic engine with the partials of the slot's sample, found by the same analysis as the Spectral engine's: each partial's level and where it sits against the pitch.
     sound The slot plays the sample's own tone colour, as a steady chord of sines: a clarinet, a bell or a voice with its real overtones, inharmonic ones included.
+    when AType in Harmonic
 AHImpFrom  "A import from" 0 1000 500 pct | Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)
     how Sets where in the sample the partial table is read, as a share of its length.
     sound Moving it changes the tone colour to that of another moment of the sample, from an attack's bright mix to the settled body.
+    when AType in Harmonic
+    when AHImp in Sample
 AHImpSpan  "A import span" 0 1000 0 pct | Harmonic engine: how much of the sample after "import from" is averaged into the partials (0: the single frame)
     how Sets how much of the sample, from the starting point on, is averaged into one table, as a share of its length; 0 % takes a single frame.
     sound A single frame is a snapshot and can be thin or sharp; a longer span gives the average colour of that part of the sound.
+    when AType in Harmonic
+    when AHImp in Sample
 AHImpRatio "A import ratios" 0 1000 1000 pct | Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analysed, bell-like or reedy; 0: whole multiples of the pitch)
     how Blends the spacing of the imported partials between whole multiples of the pitch at 0 % and exactly as analysed at 100 %.
     sound At 100 % an inharmonic sample keeps its metallic or noisy character; at 0 % the same levels sound like a clean, tuned tone.
+    when AType in Harmonic
+    when AHImp in Sample
 AMImp      "A mode table" 0 1 0 enum Geometry Impulse_response | Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response
     how Chooses whether the body's modes come from the geometry or from the slot's sample, read as an impulse response and analysed into its modes.
     sound The geometry gives the idealised bodies; the impulse response gives the body that was recorded: a bell, a box, a room or a plate.
+    when AType in Modal
 AMImpStart "A ir start" 0 1000 0 pct | Modal engine: where in the sample the impulse response starts, as a share of its length
     how Sets where in the sample the impulse response starts, as a share of its length.
     sound Moving it skips the click or the strike at the start, so the modes are those of the ringing that follows.
+    when AType in Modal
+    when AMImp in Impulse_response
 AMImpLen   "A ir length" 0 1000 624 time 0.05 2 | Modal engine: how long a stretch of the sample is analysed for modes
     how Sets the length of the stretch analysed, from 50 ms to 2 s; the modes are those that ring through at least three analysis frames in it.
     sound Short finds only the fast, bright modes; long finds the slow, low ones too, and takes more of the body in.
+    when AType in Modal
+    when AMImp in Impulse_response
 AMImpDecay "A ir decay" 0 1000 200 lin 25 400 % 0 | Modal engine: scales the decay of every imported mode (100 %: as measured)
     how Scales how long each imported mode rings: 100 % is as measured, 25 % four times shorter and 400 % four times longer.
     sound Shorter damps the body into a dry thud; longer lets it ring on like a larger, harder one.
+    when AType in Modal
+    when AMImp in Impulse_response
 group Osc B
 BHImp      "B import partials" 0 1 0 enum Off Sample | Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analysed) instead of the two sets
     how Replaces the two sets in the slot's Harmonic engine with the partials of the slot's sample, found by the same analysis as the Spectral engine's: each partial's level and where it sits against the pitch.
     sound The slot plays the sample's own tone colour, as a steady chord of sines: a clarinet, a bell or a voice with its real overtones, inharmonic ones included.
+    when BType in Harmonic
 BHImpFrom  "B import from" 0 1000 500 pct | Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)
     how Sets where in the sample the partial table is read, as a share of its length.
     sound Moving it changes the tone colour to that of another moment of the sample, from an attack's bright mix to the settled body.
+    when BType in Harmonic
+    when BHImp in Sample
 BHImpSpan  "B import span" 0 1000 0 pct | Harmonic engine: how much of the sample after "import from" is averaged into the partials (0: the single frame)
     how Sets how much of the sample, from the starting point on, is averaged into one table, as a share of its length; 0 % takes a single frame.
     sound A single frame is a snapshot and can be thin or sharp; a longer span gives the average colour of that part of the sound.
+    when BType in Harmonic
+    when BHImp in Sample
 BHImpRatio "B import ratios" 0 1000 1000 pct | Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analysed, bell-like or reedy; 0: whole multiples of the pitch)
     how Blends the spacing of the imported partials between whole multiples of the pitch at 0 % and exactly as analysed at 100 %.
     sound At 100 % an inharmonic sample keeps its metallic or noisy character; at 0 % the same levels sound like a clean, tuned tone.
+    when BType in Harmonic
+    when BHImp in Sample
 BMImp      "B mode table" 0 1 0 enum Geometry Impulse_response | Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response
     how Chooses whether the body's modes come from the geometry or from the slot's sample, read as an impulse response and analysed into its modes.
     sound The geometry gives the idealised bodies; the impulse response gives the body that was recorded: a bell, a box, a room or a plate.
+    when BType in Modal
 BMImpStart "B ir start" 0 1000 0 pct | Modal engine: where in the sample the impulse response starts, as a share of its length
     how Sets where in the sample the impulse response starts, as a share of its length.
     sound Moving it skips the click or the strike at the start, so the modes are those of the ringing that follows.
+    when BType in Modal
+    when BMImp in Impulse_response
 BMImpLen   "B ir length" 0 1000 624 time 0.05 2 | Modal engine: how long a stretch of the sample is analysed for modes
     how Sets the length of the stretch analysed, from 50 ms to 2 s; the modes are those that ring through at least three analysis frames in it.
     sound Short finds only the fast, bright modes; long finds the slow, low ones too, and takes more of the body in.
+    when BType in Modal
+    when BMImp in Impulse_response
 BMImpDecay "B ir decay" 0 1000 200 lin 25 400 % 0 | Modal engine: scales the decay of every imported mode (100 %: as measured)
     how Scales how long each imported mode rings: 100 % is as measured, 25 % four times shorter and 400 % four times longer.
     sound Shorter damps the body into a dry thud; longer lets it ring on like a larger, harder one.
+    when BType in Modal
+    when BMImp in Impulse_response
 group Osc C
 CHImp      "C import partials" 0 1 0 enum Off Sample | Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analysed) instead of the two sets
     how Replaces the two sets in the slot's Harmonic engine with the partials of the slot's sample, found by the same analysis as the Spectral engine's: each partial's level and where it sits against the pitch.
     sound The slot plays the sample's own tone colour, as a steady chord of sines: a clarinet, a bell or a voice with its real overtones, inharmonic ones included.
+    when CType in Harmonic
 CHImpFrom  "C import from" 0 1000 500 pct | Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)
     how Sets where in the sample the partial table is read, as a share of its length.
     sound Moving it changes the tone colour to that of another moment of the sample, from an attack's bright mix to the settled body.
+    when CType in Harmonic
+    when CHImp in Sample
 CHImpSpan  "C import span" 0 1000 0 pct | Harmonic engine: how much of the sample after "import from" is averaged into the partials (0: the single frame)
     how Sets how much of the sample, from the starting point on, is averaged into one table, as a share of its length; 0 % takes a single frame.
     sound A single frame is a snapshot and can be thin or sharp; a longer span gives the average colour of that part of the sound.
+    when CType in Harmonic
+    when CHImp in Sample
 CHImpRatio "C import ratios" 0 1000 1000 pct | Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analysed, bell-like or reedy; 0: whole multiples of the pitch)
     how Blends the spacing of the imported partials between whole multiples of the pitch at 0 % and exactly as analysed at 100 %.
     sound At 100 % an inharmonic sample keeps its metallic or noisy character; at 0 % the same levels sound like a clean, tuned tone.
+    when CType in Harmonic
+    when CHImp in Sample
 CMImp      "C mode table" 0 1 0 enum Geometry Impulse_response | Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response
     how Chooses whether the body's modes come from the geometry or from the slot's sample, read as an impulse response and analysed into its modes.
     sound The geometry gives the idealised bodies; the impulse response gives the body that was recorded: a bell, a box, a room or a plate.
+    when CType in Modal
 CMImpStart "C ir start" 0 1000 0 pct | Modal engine: where in the sample the impulse response starts, as a share of its length
     how Sets where in the sample the impulse response starts, as a share of its length.
     sound Moving it skips the click or the strike at the start, so the modes are those of the ringing that follows.
+    when CType in Modal
+    when CMImp in Impulse_response
 CMImpLen   "C ir length" 0 1000 624 time 0.05 2 | Modal engine: how long a stretch of the sample is analysed for modes
     how Sets the length of the stretch analysed, from 50 ms to 2 s; the modes are those that ring through at least three analysis frames in it.
     sound Short finds only the fast, bright modes; long finds the slow, low ones too, and takes more of the body in.
+    when CType in Modal
+    when CMImp in Impulse_response
 CMImpDecay "C ir decay" 0 1000 200 lin 25 400 % 0 | Modal engine: scales the decay of every imported mode (100 %: as measured)
     how Scales how long each imported mode rings: 100 % is as measured, 25 % four times shorter and 400 % four times longer.
     sound Shorter damps the body into a dry thud; longer lets it ring on like a larger, harder one.
+    when CType in Modal
+    when CMImp in Impulse_response
 
 # Tempo sync (SYN1b): a Feel for each LFO, and a free time in milliseconds for the arpeggiator and the step sequencer (their rate lists gained Free).
 # Appended: older songs and presets are Straight, and the rate they saved is a note value.
