@@ -316,7 +316,7 @@ namespace NeoBuzz.Pulse
                 DrawCell(ColRot, Zone.Rot, rot.ToString(CultureInfo.InvariantCulture), hasHits);
                 DrawCell(ColChance, Zone.Chance, chance.ToString(CultureInfo.InvariantCulture) + "%", hasHits);
                 DrawCell(ColNote, Zone.Note, PulseText.FormatNote(note) + " " + note.ToString(CultureInfo.InvariantCulture), hasHits);
-                DrawCell(ColDiv, Zone.Div, (divIdx + 1).ToString(CultureInfo.InvariantCulture) + "x", hasHits);
+                DrawCell(ColDiv, Zone.Div, (divIdx + 1).ToString(CultureInfo.InvariantCulture) + "×", hasHits);
             }
         }
     }
@@ -343,7 +343,7 @@ namespace NeoBuzz.Pulse
                 Layout.Gap(12),
                 new ParamKnob(ctx, P.Swing, "Swing", D),
                 new ParamKnob(ctx, P.Fill, "Fill chance", D),
-                new ParamKnob(ctx, P.HumTime, "Humanize time", D),
+                new ParamKnob(ctx, P.HumTime, "Humanize time", D), Layout.Gap(8),
                 new ParamKnob(ctx, P.HumVel, "Humanize velocity", D),
                 new ParamKnob(ctx, P.Seed, "Seed", D));
 
@@ -359,7 +359,7 @@ namespace NeoBuzz.Pulse
                     new ParamKnob(ctx, b + PulseEngine.FPulses, "Pulses", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FRot, "Rotation", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FChance, "Chance", SmallD),
-                    new ParamKnob(ctx, b + PulseEngine.FAccPulses, "Accent pulses", SmallD),
+                    new ParamKnob(ctx, b + PulseEngine.FAccPulses, "Accent pulses", SmallD), Layout.Gap(8),
                     new ParamKnob(ctx, b + PulseEngine.FAccRot, "Accent rotation", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FNote, "Note", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FVel, "Velocity", SmallD),
@@ -369,7 +369,7 @@ namespace NeoBuzz.Pulse
                     new ParamKnob(ctx, b + PulseEngine.FRatchet, "Ratchet", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FRatchetCh, "Ratchet chance", SmallD),
                     Layout.Gap(10),
-                    new ParamDropdown(ctx, b + PulseEngine.FDiv, "Divider", 66),
+                    new ParamDropdown(ctx, b + PulseEngine.FDiv, "Divider", 66, new[] { "1×", "2×", "3×", "4×" }),
                     Layout.Gap(10),
                     new ParamKnob(ctx, b + PulseEngine.FCh, "Channel", SmallD),
                     Layout.Gap(10),

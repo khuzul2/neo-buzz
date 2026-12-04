@@ -28,6 +28,9 @@ namespace NeoBuzz.Chop
         readonly byte[] trackNote = new byte[16];
         readonly NoteSink sink;
 
+        // UX49: the Lock reads "Song | Off" in the editor; its text (the Device panel, the agent) says the same where Params.def's value is "Free".
+        static NeoChopMachine() => Params.Table[P.GateLock].Describer = raw => raw == 0 ? "Song" : "Off";
+
         public NeoChopMachine(IBuzzMachineHost host) : base(host, Params.Table)
         {
             Engine = new ChopEngine(Values);
