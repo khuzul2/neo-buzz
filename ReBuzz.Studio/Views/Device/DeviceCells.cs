@@ -280,6 +280,7 @@ namespace ReBuzz.Studio.Views.Device
         {
             p = param;
             this.core = core;
+            rules = DeviceRules.Of(machine);
             face = p.Kind == DeviceKind.Slider ? new DeviceKnob(machine, p, core, accent) : new DeviceChoice(p, core, accent);
             var f = (IDeviceFace)face;
             f.ContextRequested += () => context?.Invoke(this);
@@ -353,13 +354,34 @@ namespace ReBuzz.Studio.Views.Device
             ((IDeviceFace)face).Sync();
             bool locked = p.CanLock && p.Locked;
             if (lockMark.IsVisible != locked) lockMark.IsVisible = locked;
+            Dim();
+        }
+
+        readonly DeviceRules rules;
+        bool? applied;
+
+        /// <summary>The parameter applies (Params.def's `when`) with the others as they are now.</summary>
+        public bool Applies => applied ?? true;
+
+        /// <summary>Draws the cell lit or dimmed by whether its parameter applies (a hidden one is dimmer still); it stays editable.</summary>
+        void Dim()
+        {
+            bool applies = rules.Applies(p);
+            if (applied == applies) return;
+            bool first = applied == null;
+            applied = applies;
+            Opacity = p.Hidden ? 0.5 : applies ? 1 : Tokens.DimmedOpacity;
+            if (first || !applies)
+                if (rules.When(p) is { } when) ToolTip.SetTip(this, when);
         }
 
         /// <summary>The lock mark, and the dimming of a hidden parameter (shown while "Show hidden" is on).</summary>
         public void RefreshMarks()
         {
             lockMark.IsVisible = p.CanLock && p.Locked;
-            Opacity = p.Hidden ? 0.5 : 1;
+            applied = null;
+            Dim();
+            if (p.Hidden) Opacity = 0.5;
         }
 
         public bool LockShown => lockMark.IsVisible;
