@@ -106,9 +106,11 @@ namespace NeoBuzz.Patch
             yield return new Button("fit", new NeoRect(x, y, 44, 24), "Fit");
             yield return new Button("zoomout", new NeoRect(x + 50, y, 26, 24), "−");
             yield return new Button("zoomin", new NeoRect(x + 122, y, 26, 24), "+");
-            yield return new Button("learn", new NeoRect(x + 158, y, 64, 24), "Learn");
+            // UX37 (B-056): "Explain" says what the old "Learn" did (labels every wire with its signal and describes what the pointer rests on); "Templates…" has the ellipsis the
+            // side panel's "Start from a template…" has, and room for it, and a gap before the legend.
+            yield return new Button("learn", new NeoRect(x + 158, y, 64, 24), "Explain");
             yield return new Button("tidy", new NeoRect(x + 228, y, 44, 24), "Tidy");
-            yield return new Button("templates", new NeoRect(x + 278, y, 68, 24), "Templates");
+            yield return new Button("templates", new NeoRect(x + 278, y, 84, 24), "Templates…");
         }
 
         public NeoRect NameRect => new NeoRect(8, 6, 214, 24);
@@ -550,11 +552,11 @@ namespace NeoBuzz.Patch
             y += 28;
             Text(cv, string.IsNullOrEmpty(g.Name) ? "Untitled patch" : g.Name, x0, y, Tokens.FontBody, accent, true, max: wi);
             y += 22;
-            Text(cv, g.Nodes.Count + " of " + NodeInfo.Cap + " nodes · " + g.Wires.Count + " wires · " + host.Voices + " voices", x0, y, 11, Palette.DimText, max: wi);
+            Text(cv, g.Nodes.Count + (g.Nodes.Count == 1 ? " node · " : " nodes · ") + g.Wires.Count + (g.Wires.Count == 1 ? " wire · " : " wires · ") + host.Voices + " voices", x0, y, 11, Palette.DimText, max: wi);
             y += 24;
             string hint = g.Nodes.Count == 0
-                ? "An empty patch makes no sound. Right-click the canvas to add a node, or start from a basic voice: Keys, Osc, Envelope, VCA and Out."
-                : "Click a node to edit its controls here. Right-click for the node menu. Drag from a dot to wire it to another; a wire into a Feedback node is the only way to loop. Press Learn to hear what each wire carries.";
+                ? "An empty patch makes no sound. Right-click the canvas to add a node, or add a basic voice: Keys, Osc, Envelope, VCA and Out."
+                : "Click a node to edit its controls here. Right-click for the node menu. Drag from a dot to wire it to another; a wire into a Feedback node is the only way to loop. Press Explain to see what each wire carries.";
             foreach (string line in Wrap(cv ?? (INeoTextMeasure)Measure, hint, 11, wi))
             {
                 Text(cv, line, x0, y, 11, Palette.DimText);
@@ -563,10 +565,10 @@ namespace NeoBuzz.Patch
             y += 8;
             Btn("rename", "Name the patch…", x0, wi);
             y += 30;
+            // UX37 (B-056): "Add a basic voice" is the canvas's button (once); the panel offers the templates.
             if (g.Nodes.Count == 0)
             {
-                Btn("starter", "Add a basic voice", x0, wi); y += 30;
-                Btn("templates", "Start from a template…", x0, wi); y += 30;
+                Btn("templates", "Start from a Template…", x0, wi); y += 30;
             }
         }
 

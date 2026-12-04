@@ -333,14 +333,15 @@ namespace NeoBuzz.Patch
             cv.Text(name, nr.X + 4, nr.Y + 3, Tokens.FontTitle, accent, true, maxWidth: nr.Width - 8);
             foreach (var b in Buttons())
             {
+                // One face for every button: only Explain, a switch, changes it while it is on.
                 bool on = b.Id == "learn" && Learn;
-                cv.Rect(b.Rect, on ? accent.WithAlpha(0x50) : Tokens.SurfaceControl, new NeoStroke(on ? accent : Tokens.SurfaceBorder, 1), 4);
-                string label = b.Id == "learn" ? "Learn" : b.Label;
-                cv.Text(label, b.Rect.X + b.Rect.Width / 2, b.Rect.Y + 4, 12, Palette.Text, on, NeoAlign.Center);
+                bool hot = hoverButton == b.Id;
+                cv.Rect(b.Rect, on ? accent.WithAlpha(0x50) : hot ? Tokens.SurfaceBorder : Tokens.SurfaceControl, new NeoStroke(on ? accent : Tokens.SurfaceBorder, 1), 4);
+                cv.Text(b.Label, b.Rect.X + b.Rect.Width / 2, b.Rect.Y + 4, 12, Palette.Text, on, NeoAlign.Center);
                 if (b.Id == "zoomout") cv.Text(Math.Round(Zoom * 100) + "%", b.Rect.Right + 22, b.Rect.Y + 5, 11, Palette.DimText, align: NeoAlign.Center);
             }
             // The port types.
-            double x = 584;
+            double x = 616;
             foreach (PortType pt in new[] { PortType.Audio, PortType.Control, PortType.Gate, PortType.Pitch })
             {
                 PortShape(cv, pt, new NeoPoint(x, 18), 4.5, PortColour(pt), NeoStroke.None);
@@ -350,7 +351,7 @@ namespace NeoBuzz.Patch
             // The CPU readout and the node count, at the right.
             float cpu = model.Engine.CpuPercent;
             var cc = cpu >= 90 ? Tokens.MeterOver : cpu >= 60 ? Tokens.MeterHot : Tokens.MeterNormal;
-            string cpuText = "CPU " + (cpu < 10 ? cpu.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : Math.Round(cpu).ToString(System.Globalization.CultureInfo.InvariantCulture)) + " %";
+            string cpuText = "CPU " + (cpu < 10 ? cpu.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : Math.Round(cpu).ToString(System.Globalization.CultureInfo.InvariantCulture)) + "%";
             cv.Text(cpuText, t.Right - 12, 10, 12, cc, true, NeoAlign.Right);
             double cw = cv.MeasureText(cpuText, 12, true);
             cv.Text(model.Graph.Nodes.Count + "/" + NodeInfo.Cap + " nodes", t.Right - 24 - cw, 11, 11, Palette.DimText, align: NeoAlign.Right);

@@ -109,8 +109,34 @@ namespace NeoBuzz.MachineTests
         public void AnEmptyPatchOffersTheTemplatesAndTheTemplatesButtonDrawsInsideTheToolbar()
         {
             var rig = new Rig();
-            Assert.That(rig.Texts(), Has.Some.Contains("template"));
+            Assert.That(rig.Texts(), Has.Some.Contains("Template"));
             foreach (var b in rig.Surface.Buttons()) Assert.That(b.Rect.Right, Is.LessThanOrEqualTo(PatchSurface.Width), b.Id);
+        }
+
+        [Test]
+        public void TheToolbarHasOneFaceTemplatesWithItsEllipsisAnExplainButtonAndOneNodeCount()
+        {
+            // UX37 (B-056): "Templates" had another face and touched the legend's first dot and had no "…"; "Learn" did not say what it does;
+            // "Add a basic voice" was offered twice; "0/128 nodes" and "0 of 128 nodes" both showed.
+            var rig = new Rig();
+            var texts = rig.Texts();
+            Assert.That(texts, Has.Some.EqualTo("Templates…"));
+            Assert.That(texts, Has.Some.EqualTo("Explain"));
+            Assert.That(texts, Has.None.EqualTo("Learn"));
+            Assert.That(texts.Count(t => t == "Add a basic voice"), Is.EqualTo(1), "the canvas's button only");
+            Assert.That(texts.Count(t => t.Contains("128")), Is.EqualTo(1), "one node count: " + string.Join("|", texts.Where(t => t.Contains("128"))));
+            Assert.That(texts, Has.Some.EqualTo("0/128 nodes"));
+            var tpl = rig.Surface.Buttons().Single(b => b.Id == "templates");
+            var legend = rig.Canvas.Of(NeoDrawKind.Text).First(c => c.Text == "Audio");
+            Assert.That(legend.Points[0].X - 10 - 4.5, Is.GreaterThanOrEqualTo(tpl.Rect.Right + 16), "a gap between the last button and the legend's first shape");
+            var faces = rig.Canvas.Of(NeoDrawKind.Rect).Where(c => rig.Surface.Buttons().Any(b => b.Rect.X == c.Bounds.X && b.Rect.Y == c.Bounds.Y && b.Rect.Width == c.Bounds.Width)).ToList();
+            Assert.That(faces.Count, Is.EqualTo(rig.Surface.Buttons().Count()));
+            Assert.That(faces.Select(c => (c.Fill.Color.Argb, c.Stroke.Color.Argb, c.Radius)).Distinct().Count(), Is.EqualTo(1), "every button has the one face");
+            rig.Surface.Move(tpl.Rect.X + 6, tpl.Rect.Y + 6, false);
+            Assert.That(rig.Surface.Tooltip, Does.Contain("lessons"));
+            rig.Surface.Move(rig.Surface.Buttons().Single(b => b.Id == "learn").Rect.X + 6, 14, false);
+            Assert.That(rig.Surface.Tooltip, Does.StartWith("Explain:"));
+            Measure.Report("Neo Patch editor: one button face, Templates…, Explain with a tooltip, one node count");
         }
 
         [Test]
@@ -1037,7 +1063,7 @@ namespace NeoBuzz.MachineTests
             Assert.That(cpu, Is.GreaterThan(0).And.LessThan(100));
             Assert.That(rig.Engine.Runtime.CpuPeak, Is.GreaterThanOrEqualTo(rig.Engine.Runtime.CpuLoad));
             var texts = rig.Texts();
-            Assert.That(texts.Any(t => t.StartsWith("CPU ") && t.EndsWith(" %")), Is.True);
+            Assert.That(texts.Any(t => t.StartsWith("CPU ") && t.EndsWith("%") && !t.EndsWith(" %")), Is.True);
             Assert.That(texts, Has.Some.EqualTo("5/128 nodes"));
             Measure.Report($"Neo Patch editor: the CPU readout of the basic voice, one note: {cpu:F2} % ({RuntimeInfoText()})");
         }
