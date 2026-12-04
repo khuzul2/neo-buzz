@@ -2,13 +2,11 @@
 // Neo Prism's editor (docs/specs/neo-prism.md): the live spectrum (what comes in, what goes out) over 30 Hz – 20 kHz with the spectral
 // delay's time curve drawn over it; one strip of five tabs, one for each section in the order they run, each with its own on/off dot
 // (the dot switches the section, the name opens its page, a section that is off is dimmed; the first page shown is the first section that
-// is on; the classic app keeps its row of lights); and Output last (FFT size, Amount, Mix, the meters). One source for WPF and Avalonia (the Neo
-// editor kit); the picture draws on the kit's canvas (INeoCanvas) from a lock-free snapshot, with no allocation per frame.
+// is on); and Output last (OutputSection: Amount, Mix, FFT size, the meters). It lays out in Layout.Rows. One source for WPF and Avalonia (the
+// Neo editor kit); the picture draws on the kit's canvas (INeoCanvas) from a lock-free snapshot, with no allocation per frame. The delay's curve
+// and legend are Tokens.Overlay and are drawn only while the Delay section is on.
 
 using System;
-#if !AVALONIA   // the studio's flavour takes these names from its kit (NeoBuzz.Editor.Avalonia/WpfNames.cs)
-using System.Windows;
-#endif
 using NeoBuzz.Dsp;
 using NeoBuzz.Editor;
 
@@ -37,23 +35,12 @@ namespace NeoBuzz.Prism
         internal override UIElement BuildBody(EditorContext ctx)
         {
             var machine = ctx.Machine?.ManagedMachine as NeoPrismMachine;
-            Section S(string title, UIElement content) => new Section(title, AccentColor, content);
-
-#if !AVALONIA
-            // The classic app's sections in the order they run, each with its light. The studio's tabs carry these lights.
-            var sections = Layout.Row(
-                new ParamChoice(ctx, P.PitchOn, "Pitch", 70), Layout.Gap(4),
-                new ParamChoice(ctx, P.ScrOn, "Scramble", 70), Layout.Gap(4),
-                new ParamChoice(ctx, P.FreezeOn, "Freeze", 70), Layout.Gap(4),
-                new ParamChoice(ctx, P.BlurOn, "Blur", 70), Layout.Gap(4),
-                new ParamChoice(ctx, P.DelayOn, "Delay", 70));
-#endif
 
             var view = new PrismView();
             var inPath = new NeoPath();
             var outPath = new NeoPath();
             var curve = new NeoPath();
-            var graph = new GraphView(520, 160, (g, r) => DrawSpectrum(g, r, ctx, machine, view, inPath, outPath, curve), animate: true);
+            var graph = new GraphView(520, 160, (g, r) => DrawSpectrum(g, r, ctx, machine, view, inPath, outPath, curve), animate: true) { Stretch = true };
 
             var pitch = Layout.Row(
                 Layout.Row(new ParamKnob(ctx, P.Semi), new ParamKnob(ctx, P.Cents)),
@@ -75,27 +62,26 @@ namespace NeoBuzz.Prism
 
             var blur = Layout.Row(new ParamKnob(ctx, P.BlurTime), new ParamKnob(ctx, P.Smear));
 
+            // The delay's time is the standard tempo-time control (Free | Sync, and the Feel in Sync), named "Time" like the others. Free leaves Low and High time as
+            // they are; Sync rounds both to a multiple of the note (a grid longer than the longest delay is greyed out). The delay has no time of its own for a knob
+            // to be, so the control keeps its division list where the other machines' knob stands (a kit gap, reported in #277), under a caption.
+            var time = Layout.Column(
+                new TextBlock { Text = "Time", Foreground = Theme.DimText, FontFamily = Theme.FontFamily, FontSize = Tokens.FontCaption, Margin = new Thickness(1, 0, 0, 2) },
+                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.DelSync, Feel = P.DelFeel, RateLabel = "Time", MaxSeconds = 2 }));
             var delay = Layout.Row(
-                // No time of its own: Free leaves Low and High time as they are, Sync rounds both to a note (a grid longer than the longest delay is greyed out).
-                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.DelSync, Feel = P.DelFeel, RateLabel = "Round to", MaxSeconds = 2 }),
+                time,
                 Layout.Gap(8),
                 Layout.Row(new ParamKnob(ctx, P.DelLow), new ParamKnob(ctx, P.DelHigh), new ParamKnob(ctx, P.DelFeedback), new ParamKnob(ctx, P.DelDamping)));
 
-            var meters = Layout.Row(
-                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 96),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 96));
+            // Amount and Mix first and at one size (OutputSection, machines.md "Mix and Amount"), then the frame size; the captioned meters at the section's edge.
+            var output = OutputSection.Create(ctx,
+                extra: new UIElement[] { new ParamDropdown(ctx, P.FftSize, "FFT size", 80) },
+                meters: new UIElement[]
+                {
+                    new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 96),
+                    new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 96),
+                });
 
-            // FFT size, then Amount and Mix side by side, Amount first, the same size as on every Neo effect (machines.md, "Mix and Amount"); Mix last.
-            var output = Layout.Row(
-                new ParamDropdown(ctx, P.FftSize, "FFT size", 80),
-                Layout.Gap(10),
-                new ParamKnob(ctx, P.Amount, diameter: 40),
-                new ParamKnob(ctx, P.Mix, diameter: 40),
-                Layout.Gap(10),
-                meters);
-
-#if AVALONIA
             // The pages are as wide as the widest, and each as tall as it is: the window sizes to the section shown.
             var pages = new Pages(AccentColor, PageWidth(pitch, scramble, freeze, blur, delay), 0, "Neo Prism");
             pages.Add("Pitch", pitch, ctx, P.PitchOn);
@@ -104,19 +90,10 @@ namespace NeoBuzz.Prism
             pages.Add("Blur", blur, ctx, P.BlurOn);
             pages.Add("Delay", delay, ctx, P.DelayOn);
             pages.ShowFirstOn();
-            return Layout.Column(
-                S("Spectrum", graph),
-                S("Sections", pages),
-                S("Output", output));
-#else
-            return Layout.Column(
-                S("Spectrum", graph),
-                S("Sections", sections),
-                Layout.Row(S("Pitch", pitch), S("Scramble", scramble)),
-                Layout.Row(S("Freeze", freeze), S("Blur", blur)),
-                S("Delay", delay),
-                S("Output", output));
-#endif
+            return Layout.Rows(
+                new Section("Spectrum", AccentColor, graph),
+                new Section("Sections", AccentColor, pages),
+                output);
         }
 
         /// <summary>The spectrum in and out (dB, −90 … 0) over 30 Hz – 20 kHz, with the delay's time curve over it (0 … 2000 ms on the right).</summary>
@@ -191,7 +168,6 @@ namespace NeoBuzz.Prism
             g.Text(TopLabel, plot.Right + 4, plot.Top, 9, cc);
         }
 
-#if AVALONIA
         // A page is as wide as the widest of the five, so that the tabs do not move from page to page.
         static double PageWidth(params UIElement[] pages)
         {
@@ -199,6 +175,5 @@ namespace NeoBuzz.Prism
             foreach (var p in pages) { p.Measure(Avalonia.Size.Infinity); w = Math.Max(w, p.DesiredSize.Width); }
             return Math.Ceiling(w);
         }
-#endif
     }
 }

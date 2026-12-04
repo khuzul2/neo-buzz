@@ -155,5 +155,20 @@ namespace NeoBuzz.MachineTests
             Assert.That(source, Does.Contain("OutputSection.Create(ctx"));
             Assert.That(source, Does.Contain("Layout.Rows("));
         }
+
+        // ---- block 4: Prism's Delay time
+
+        [Test]
+        public void PrismsDelayTimeIsTheStandardTempoTimeControlNamedTimeAndOutputIsTheKitsSection()
+        {
+            string source = Source("Prism");
+            Assert.That(source, Does.Contain("Division = P.DelSync, Feel = P.DelFeel, RateLabel = \"Time\""));
+            Assert.That(source, Does.Contain("Text = \"Time\""), "its caption");
+            Assert.That(source, Does.Not.Contain("Round to"));
+            Assert.That(source, Does.Contain("OutputSection.Create(ctx"));
+            Assert.That(source, Does.Contain("Layout.Rows("));
+            Assert.That(source, Does.Not.Contain("new ParamKnob(ctx, P.Amount"), "Amount and Mix come from the section, first and at one size");
+            Assert.That(source, Does.Not.Contain("new ParamKnob(ctx, P.Mix"));
+        }
     }
 }

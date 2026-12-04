@@ -42,8 +42,8 @@ namespace ReBuzz.Studio.Tests
     {
         static void NeoPrismShots(List<MachineCore> made)
         {
-            // PRI1: Neo Prism's editor with a preset loaded (the values are set before the editor opens): the spectrum with the delay's time curve,
-            // the five section lights, the selected section's page and Output.
+            // PRI1: Neo Prism's editor with a preset loaded (the values are set before the editor opens): the spectrum with the delay's time curve
+            // (and its legend, drawn only while Delay is on, UX30), the five section tabs, the selected section's page and Output.
             void PrismShot(string id, string machineName, int[] raws, string text)
             {
                 Try(id, () =>
@@ -62,15 +62,15 @@ namespace ReBuzz.Studio.Tests
                 });
             }
             PrismShot("858-neo-prism-editor", "Prism", new[] { 1, 36, 100, 0, 0, 500, 8, 0, 565, 1, 0, 0, 2, 3, 1000, 1, 418, 4, 1, 300, 300, 0, 606, 400, 2, 600, 500 },
-                "Neo Prism with the preset \"Pitch — Octave Up Shimmer\" loaded: the spectrum (in and out) with the delay's time curve over it, the five section lights (Pitch and Delay lit), the section page below, and Output with FFT size, Amount, Mix and the meters.");
+                "Neo Prism with the preset \"Pitch — Octave Up Shimmer\" loaded: the spectrum (in and out) with the delay's time curve and its legend (the Low and High time, 2 s on the axis) over it in the overlay colour, the five section tabs (Pitch and Delay on), the section page below, and Output (Amount and Mix first, then FFT size, the captioned meters at the right edge).");
             PrismShot("859-neo-prism-scramble", "Prism 2", new[] { 0, 24, 100, 0, 1, 700, 6, 2, 565, 7, 0, 0, 2, 3, 1000, 0, 354, 0, 0, 224, 447, 0, 404, 300, 2, 1000, 500 },
-                "Neo Prism with the preset \"Scramble — Bin Shuffle Glitch\" loaded: the Scramble light on and its page (synced to an eighth note).");
+                "Neo Prism with the preset \"Scramble — Bin Shuffle Glitch\" loaded: the Scramble tab on and its page (synced to an eighth note); Delay is off, so the spectrum has no delay curve and no legend.");
         }
 
         static void NeoPrismSyncShots(List<MachineCore> made)
         {
             SyncPageShot(made, "860-neo-prism-delay-sync", "Neo Prism", "Prism 3", new[] { ("Delay", 1), ("Delay sync", 2), ("Delay feel", 1) }, "Delay",
-                "Neo Prism, the Delay page in Sync: the times rounded to a dotted eighth (the control has a division drop-down where the other machines have a knob).");
+                "Neo Prism, the Delay page in Sync: the times rounded to a dotted eighth (the control, captioned Time, has a division drop-down where the other machines have a knob).");
             SyncPageShot(made, "861-neo-prism-delay-free", "Neo Prism", "Prism 4", new[] { ("Delay", 1), ("Delay sync", 0) }, "Delay",
                 "Neo Prism, the Delay page in Free: the times as set, the drop-down reads Free, the Feel greyed.");
             SyncPageShot(made, "862-neo-prism-scramble-sync", "Neo Prism", "Prism 5", new[] { ("Scramble", 1), ("Scramble sync", 3), ("Scramble feel", 2) }, "Scramble",
