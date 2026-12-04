@@ -128,16 +128,17 @@ namespace ReBuzz.Studio.Views.Device
         public static bool HasTrackRange(IMachine machine) => machine?.DLL?.Info is { } info && info.MaxTracks > info.MinTracks;
 
         /// <summary>The header's Tracks menu (UX47: it was at the end of every knob's menu): add a track, delete the last.</summary>
-        public static ContextMenu Tracks(IMachine machine, Action changed)
+        public static ContextMenu Tracks(IMachine machine, Action changed) => new ContextMenu { FontSize = 12, ItemsSource = TrackItems(machine, changed) };
+
+        static List<Control> TrackItems(IMachine machine, Action changed)
         {
             int tracks = machine.TrackCount;
             var info = machine.DLL.Info;
-            var items = new List<Control>
+            return new List<Control>
             {
                 Item("A_dd Track", () => { SetTrackCount(machine, tracks + 1); changed?.Invoke(); }, tracks < info.MaxTracks),
                 Item("D_elete Last Track", () => { SetTrackCount(machine, tracks - 1); changed?.Invoke(); }, tracks > info.MinTracks),
             };
-            return new ContextMenu { FontSize = 12, ItemsSource = items };
         }
 
         /// <summary>Opens the MIDI popover of a parameter (the main window sets it, MM1).</summary>
@@ -180,7 +181,7 @@ namespace ReBuzz.Studio.Views.Device
         // ---------------------------------------------------------------- presets
 
         /// <summary>The page's Presets menu: apply one, the Presets… dialog, copy and paste.</summary>
-        public static ContextMenu Presets(IMachine machine, Visual owner, Action changed)
+        public static ContextMenu Presets(IMachine machine, Visual owner, Action changed, bool tracks = false)
         {
             var core = DeviceEdits.CoreOf(machine);
             var items = new List<Control>();
@@ -194,6 +195,11 @@ namespace ReBuzz.Studio.Views.Device
             items.Add(Item("Randomize a _Little", () => DeviceFunctions.Run(core, machine, ParameterFunction.Nudge, 0.3, changed), DeviceFunctions.HasTargets(core, machine)));
             items.Add(Item("_Morph Between A and B...", () => DeviceFunctions.OpenMorph(machine, owner, changed), DeviceFunctions.HasTargets(core, machine)));
             items.Add(new Separator());
+            if (tracks && HasTrackRange(machine))
+            {
+                items.AddRange(TrackItems(machine, changed));   // a bar too narrow for the Tracks button
+                items.Add(new Separator());
+            }
             items.Add(Check("_Keyboard Sends MIDI Notes", DeviceKeys.Enabled, () => DeviceKeys.Enabled = !DeviceKeys.Enabled, true, DeviceKeys.Tip));
             items.Add(Item("_Presets...", () => OpenPresets(machine, owner)));
             var paste = Item("_Paste Preset", async () => await Paste(machine, owner, changed), false);

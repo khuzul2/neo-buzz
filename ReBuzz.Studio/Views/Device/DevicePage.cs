@@ -74,7 +74,7 @@ namespace ReBuzz.Studio.Views.Device
             AutomationProperties.SetName(keysButton, "Keyboard Sends MIDI Notes");
             keysButton.Click += (s, e) => DeviceKeys.Enabled = !DeviceKeys.Enabled;
             presetsButton = Tab("Presets", "Apply a preset, randomize or morph the unlocked parameters, edit the presets, copy and paste one");
-            presetsButton.Click += (s, e) => DeviceMenus.Presets(machine, presetsButton, () => view.Refresh()).Open(presetsButton);    // the morph flyout opens under this button
+            presetsButton.Click += (s, e) => DeviceMenus.Presets(machine, presetsButton, () => view.Refresh(), tracks: narrow).Open(presetsButton);    // the morph flyout opens under this button
             tracksButton = Tab("Tracks", "Add a voice track or delete the last one");
             tracksButton.IsVisible = DeviceMenus.HasTrackRange(machine);
             tracksButton.Click += (s, e) => DeviceMenus.Tracks(machine, () => view.Refresh()).Open(tracksButton);
@@ -134,6 +134,7 @@ namespace ReBuzz.Studio.Views.Device
         {
             bool wrap = width < NarrowBar;
             narrow = wrap;
+            if (tracksButton != null) tracksButton.IsVisible = DeviceMenus.HasTrackRange(machine) && !wrap;     // on two lines the Presets menu holds them
             void At(Avalonia.Controls.Control c, int row, int col, int span = 1)
             {
                 Grid.SetRow(c, row);
@@ -145,7 +146,8 @@ namespace ReBuzz.Studio.Views.Device
             At(barParts.Tabs, 0, 1);
             At(barParts.Right, 0, 4);
             if (wrap) At(view.Toolbar, 1, 0, 5);
-            else At(view.Toolbar, 0, 3);
+            else At(view.Toolbar, 0, 2);        // the stretching column: the search gives way to the buttons (a Tracks button joined them, UX47)
+            view.Toolbar.HorizontalAlignment = wrap ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
             view.Toolbar.Margin = wrap ? new Thickness(0, 0, 0, 4) : new Thickness(12, 0, 8, 0);
             view.Toolbar.MaxWidth = wrap && !double.IsInfinity(width) ? Math.Max(120, width) : double.PositiveInfinity;   // the search shrinks to the line
         }
