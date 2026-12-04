@@ -136,9 +136,9 @@ namespace ReBuzz.Studio.Tests.Ux
                     string w = (string)word.Invoke(null, new[] { s })!;
                     words.Add(w);
                     Assert.That(w, Is.Not.EqualTo(play), $"the state pad in {s} is not the Play pad's word");
-                    Assert.That(w, Is.Not.Empty);
+                    if (s.ToString() != "Stopped") Assert.That(w, Is.Not.Empty);   // UX34: stopped, the pad's press is Play's, so it has no word and is hidden
                 }
-                Assert.That(words, Is.EqualTo(new[] { "REC", "CLOSE", "OVERDUB", "END DUB", "PLAY LOOP" }), "Empty, Recording, Playing, Overdubbing, Stopped: the next action");
+                Assert.That(words, Is.EqualTo(new[] { "REC", "CLOSE", "OVERDUB", "END DUB", "" }), "Empty, Recording, Playing, Overdubbing, Stopped: the next action (none when stopped: the Play pad does it)");
             }
             finally { Remove(m); }
         }
