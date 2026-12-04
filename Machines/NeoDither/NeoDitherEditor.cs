@@ -33,22 +33,23 @@ namespace NeoBuzz.Dither
             var noise = Layout.Column(
                 new ParamDropdown(ctx, P.Dither, "Dither", 96),
                 Layout.Gap(1, 4),
-                new ParamDropdown(ctx, P.Shaping, "Shaping", 96),
-                Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)));
+                new ParamDropdown(ctx, P.Shaping, "Shaping", 96));
 
-            var graph = new GraphView(260, 196, (g, r) => DrawNoise(g, r, ctx), animate: false);
+            var graph = new GraphView(260, 196, (g, r) => DrawNoise(g, r, ctx), animate: false) { Stretch = true };
 
-            var meters = Layout.Row(
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
+            var output = OutputSection.Create(ctx, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196));
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
+            });
 
-            return Layout.Row(
-                new Section("Word length", AccentColor, word),
-                new Section("Noise", AccentColor, noise),
-                new Section("Noise spectrum", AccentColor, graph),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Word length", AccentColor, word),
+                    new Section("Noise", AccentColor, noise),
+                    new Section("Noise spectrum", AccentColor, graph) { Stretch = true },
+                    output));
         }
 
         /// <summary>The noise the chosen shaping makes against frequency (dB against the unshaped noise, 20 Hz … 20 kHz at 48 kHz).</summary>

@@ -181,6 +181,7 @@ namespace NeoBuzz.Scope
                 ScopeGraph.Draw(g, r, view);
             }, animate: true)
             {
+                Stretch = true,
                 ToolTip = "The waveform: each sweep left to right, its lowest and highest value per pixel. " +
                           "Synced: the sweeps start on the song's beats and bars, so a loop stands still. Free: Time/div, and the trigger",
             };
@@ -248,10 +249,12 @@ namespace NeoBuzz.Scope
                 Layout.Gap(1, 10),
                 new ParamChoice(ctx, P.Freeze, "Freeze", 34));
 
-            return Layout.Row(
-                new Section("Scope", AccentColor, Layout.Column(scope, Layout.Gap(1, 6), scopeControls)),
-                new Section("Vector", AccentColor, vectorSection),
-                new Section("View", AccentColor, viewSection));
+            // The waveform takes the room the window gives (the picture grows with it); the vector and the view keep their size.
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Scope", AccentColor, Layout.Column(scope, Layout.Gap(1, 6), scopeControls)) { Stretch = true },
+                    new Section("Vector", AccentColor, vectorSection),
+                    new Section("View", AccentColor, viewSection)));
         }
     }
 }

@@ -30,7 +30,7 @@ namespace NeoBuzz.Gate
                 Layout.Row(new ParamKnob(ctx, P.Threshold, diameter: 56), new ParamKnob(ctx, P.Hysteresis, diameter: 56)),
                 Layout.Row(new ParamKnob(ctx, P.Ratio, diameter: 56), new ParamKnob(ctx, P.Range, diameter: 56)));
 
-            var curve = new GraphView(190, 196, (g, r) => DrawCurve(g, r, ctx, machine), animate: true);
+            var curve = new GraphView(190, 196, (g, r) => DrawCurve(g, r, ctx, machine), animate: true) { Stretch = true };
 
             var timing = Layout.Column(
                 Layout.Row(new ParamKnob(ctx, P.Attack), new ParamKnob(ctx, P.Hold)),
@@ -62,27 +62,27 @@ namespace NeoBuzz.Gate
                 }
             });
 
-            var output = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                new ParamKnob(ctx, P.Output, diameter: 40),
+            // Under Amount, Mix and Output: the machine's own choices and the Match button.
+            var extras = Layout.Column(
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),
                 match);
 
-            var meters = Layout.Row(
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
+            var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
-                Layout.Gap(4),
-                new Meter("Gain", () => (float)DspMath.DbToGain(machine?.Engine.GainDb ?? 0), AccentColor, 196, reduction: true));
+                new Meter("Gain", () => (float)DspMath.DbToGain(machine?.Engine.GainDb ?? 0), AccentColor, 196, reduction: true),
+            });
 
-            return Layout.Row(
-                new Section("Gate", AccentColor, gate),
-                new Section("Curve", AccentColor, curve),
-                new Section("Timing", AccentColor, timing),
-                new Section("Key", AccentColor, key),
-                new Section("Output", AccentColor, output),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Gate", AccentColor, gate),
+                    new Section("Curve", AccentColor, curve) { Stretch = true },
+                    new Section("Timing", AccentColor, timing),
+                    new Section("Key", AccentColor, key),
+                    output));
         }
 
         /// <summary>Output level against input level (−80 … 0 dB): the open gate on the diagonal, the closed one at its floor (Range, or the expander's slope).</summary>

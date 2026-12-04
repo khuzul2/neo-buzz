@@ -30,11 +30,9 @@ namespace NeoBuzz.Limiter
 
             var drive = Layout.Column(
                 new ParamKnob(ctx, P.InputGain, diameter: 58),
-                new ParamKnob(ctx, P.Ceiling, diameter: 58),
-                Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)));
+                new ParamKnob(ctx, P.Ceiling, diameter: 58));
 
-            var graph = new GraphView(330, 196, (g, r) => DrawHistory(g, r, ctx, machine, history), animate: true);
+            var graph = new GraphView(330, 196, (g, r) => DrawHistory(g, r, ctx, machine, history), animate: true) { Stretch = true };
 
             var release = Layout.Column(
                 new ParamKnob(ctx, P.Release),
@@ -55,19 +53,21 @@ namespace NeoBuzz.Limiter
                 Layout.Row(new ParamChoice(ctx, P.Unity, "Unity", 34), new ParamChoice(ctx, P.Delta, "Delta", 34)),
                 unityText);
 
-            var meters = Layout.Row(
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
+            var output = OutputSection.Create(ctx, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
                 new Meter("Output (true peak)", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
-                Layout.Gap(4),
-                new Meter("Gain reduction", () => (float)DspMath.DbToGain(-(machine?.Engine.GainReductionDb ?? 0)), AccentColor, 196, reduction: true));
+                new Meter("Gain reduction", () => (float)DspMath.DbToGain(-(machine?.Engine.GainReductionDb ?? 0)), AccentColor, 196, reduction: true),
+            });
 
-            return Layout.Row(
-                new Section("Drive", AccentColor, drive),
-                new Section("History", AccentColor, graph),
-                new Section("Release", AccentColor, release),
-                new Section("Stages", AccentColor, stages),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Drive", AccentColor, drive),
+                    new Section("History", AccentColor, graph) { Stretch = true },
+                    new Section("Release", AccentColor, release),
+                    new Section("Stages", AccentColor, stages),
+                    output));
         }
 
         sealed class HistoryBuffers

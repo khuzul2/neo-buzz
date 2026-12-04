@@ -35,7 +35,7 @@ namespace NeoBuzz.Strip
                 new ParamKnob(ctx, P.GateHold, "Hold", k),
                 new ParamKnob(ctx, P.GateRelease, "Release", k));
 
-            var graph = new GraphView(250, 112, (g, r) => DrawEq(g, r, ctx), animate: false);
+            var graph = new GraphView(250, 112, (g, r) => DrawEq(g, r, ctx), animate: false) { Stretch = true };
             var eq = Layout.Column(
                 Layout.Row(
                     Layout.Column(new ParamChoice(ctx, P.EqOn, "EQ", 40), Layout.Gap(1, 6), new ParamChoice(ctx, P.LoCutOn, "Low cut", 40)),
@@ -93,17 +93,19 @@ namespace NeoBuzz.Strip
                 }
             });
 
-            var output = Layout.Row(
-                Layout.Column(Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)), new ParamKnob(ctx, P.Output, diameter: k), Layout.Gap(1, 4), new ParamChoice(ctx, P.Delta, "Delta", 40), Layout.Gap(1, 4), match),
-                Layout.Gap(8),
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, Delta and Match, the meters at its right edge.
+            var extras = Layout.Column(new ParamChoice(ctx, P.Delta, "Delta", 40), Layout.Gap(1, 4), match);
+            var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 150),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 150));
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 150),
+            });
 
-            return Layout.Column(
+            // Three rows as one block: every row ends at the same edge (the widest's); the compressor, the EQ and the output take the slack.
+            return Layout.Rows(
                 Layout.Row(new Section("Gate", AccentColor, gate), new Section("Compressor", AccentColor, comp)),
                 new Section("EQ", AccentColor, eq),
-                Layout.Row(new Section("Drive", AccentColor, drive), new Section("Clipper and limiter", AccentColor, ceiling), new Section("Output", AccentColor, output)));
+                Layout.Row(new Section("Drive", AccentColor, drive), new Section("Clipper and limiter", AccentColor, ceiling), output));
         }
 
         /// <summary>The EQ stage's response, 20 Hz … 20 kHz, ±18 dB, from the six bands' settings.</summary>

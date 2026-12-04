@@ -52,11 +52,11 @@ namespace ReBuzz.Studio.Tests
             ("Neo Comp", "NeoCompEditor", "neo-comp-editor", 911, 303),   // UX34: 880 x 315 before   // FX1: Amount and Mix, two 40 px knobs, in its Output section (880 x 294 before)
             ("Neo Drive", "NeoDriveEditor", "neo-drive-editor", 810, 319),   // UX34: 810 x 322 before   // FX1: Amount and Mix, two 40 px knobs, in its Output section (746 x 322 before)
             ("Neo EQ", "NeoEqEditor", "neo-eq-editor", 924, 604),   // UX34: 892 x 598 before
-            ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 940, 363),
+            ("Neo Limiter", "NeoLimiterEditor", "neo-limiter-editor", 1070, 363),   // UX35: 940 x 363 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
             ("Neo Utility", "NeoUtilityEditor", "neo-utility-editor", 850, 295),   // UX34: 679 x 367 before   // its switches as toggles, 92 px each (627 before); M1's Matrix drop-down, 96 px, widens the column (675 before); FX1: Amount and Mix, two 40 px knobs, under its channel switches (679 x 296 before)
             ("Neo Verb", "NeoVerbEditor", "neo-verb-editor", 966, 363),   // UX31: Early and Late under the response, the Output section in two columns (960 x 363 before) | UX33: 387 tall before; the tempo control costs +24 px, not +48 | SYN1c: the shared tempo-time control for the pre-delay (332 before)
             ("Neo Analyzer", "NeoAnalyzerEditor", "neo-analyzer-editor", 1118, 398),
-            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 1122, 321),   // UX33: 345 tall before; the tempo control costs +24 px, not +48 | SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
+            ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 764, 522),   // UX35: 1122 x 321 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |UX33: 345 tall before; the tempo control costs +24 px, not +48 | SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
             ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1071, 363),   // UX31: Width joins Amount, Mix and Output in two columns of the Output section; the page strip under the title (1065 x 361 before) | UX33: 385 tall before; the tempo control costs +24 px, not +48 | FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
             ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 564),   // UX33: 578 tall before; the tempo control costs +24 px, not +48
             ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1144, 778),
@@ -64,15 +64,15 @@ namespace ReBuzz.Studio.Tests
             ("Neo Drums", "NeoDrumsEditor", "neo-drums-editor", 1126, 484),   // P5a: the pads, the selected pad's panel and the mix strip (the classic editor is 1232 x 738)
             ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 1044, 596),   // UX33: 648 tall before; the tempo control costs +24 px, not +48 | the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
             ("Dye Essence", "DyeEssenceEditor", "dye-essence-editor", 1299, 532),
-            ("Neo Clipper", "NeoClipperEditor", "neo-clipper-editor", 956, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (956 x 277 before)
-            ("Neo Transient", "NeoTransientEditor", "neo-transient-editor", 1020, 311),
-            ("Neo Low End", "NeoLowEndEditor", "neo-low-end-editor", 1032, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1032 x 277 before)
-            ("Neo Imager", "NeoImagerEditor", "neo-imager-editor", 1034, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1034 x 277 before)
-            ("Neo Exciter", "NeoExciterEditor", "neo-exciter-editor", 977, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (977 x 277 before)
-            ("Neo Tape", "NeoTapeEditor", "neo-tape-editor", 879, 351),
-            ("Neo De-esser", "NeoDeEsserEditor", "neo-deesser-editor", 833, 341),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (833 x 300 before)
-            ("Neo Gate", "NeoGateEditor", "neo-gate-editor", 1000, 299),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (1000 x 277 before)
-            ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1004, 300),
+            ("Neo Clipper", "NeoClipperEditor", "neo-clipper-editor", 1096, 277),   // UX35: 956 x 341 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (956 x 277 before)
+            ("Neo Transient", "NeoTransientEditor", "neo-transient-editor", 1160, 311),   // UX35: 1020 x 311 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
+            ("Neo Low End", "NeoLowEndEditor", "neo-low-end-editor", 688, 514),   // UX35: 1032 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (1032 x 277 before)
+            ("Neo Imager", "NeoImagerEditor", "neo-imager-editor", 1195, 277),   // UX35: 1034 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (1034 x 277 before)
+            ("Neo Exciter", "NeoExciterEditor", "neo-exciter-editor", 1138, 277),   // UX35: 977 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (977 x 277 before)
+            ("Neo Tape", "NeoTapeEditor", "neo-tape-editor", 1040, 351),   // UX35: 879 x 351 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
+            ("Neo De-esser", "NeoDeEsserEditor", "neo-deesser-editor", 997, 297),   // UX35: 833 x 341 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (833 x 300 before)
+            ("Neo Gate", "NeoGateEditor", "neo-gate-editor", 1182, 277),   // UX35: 1000 x 299 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (1000 x 277 before)
+            ("Neo Spectral", "NeoSpectralEditor", "neo-spectral-editor", 1144, 300),   // UX35: 1004 x 300 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
             ("Neo Voice to MIDI", "NeoVoiceToMidiEditor", "neo-voice-to-midi-editor", 1190, 779),   // UX33: 1200 x 836 before (the lanes are two rows of knobs: Controller, Channel, Min, Max) | the live view, key, pitch, triggers with the Train panel, chords and expression
             ("Neo Lo-Fi", "NeoLoFiEditor", "neo-lofi-editor", 1041, 241),   // LF2: Amount and Mix over Tone and Output (1000 x 330 with the three knobs in a column)
             ("Neo Chop", "NeoChopEditor", "neo-chop-editor", 794, 433),   // UX30: 463 tall before (the sixteen steps are one row of cells, 48 small buttons before) | SYN1b: +49 px for the tempo-time controls (546 before); CHP1: the mode row, the mode pages, the sixteen steps and Output (the size is read from the first CI run)
@@ -86,8 +86,8 @@ namespace ReBuzz.Studio.Tests
             ("Neo Tune", "NeoTuneEditor", "neo-tune-editor", 1122, 482),   // UX33: 1364 x 381 before | FX1: Amount and Mix, two 40 px knobs, in its Engine column (1364 x 341 before)
             ("Neo Harmony", "NeoHarmonyEditor", "neo-harmony-editor", 1252, 527),   // HAR1: the sections and the keyboard over the four voices (read from the local run)
             ("Neo Audio to MIDI", "NeoAudioToMidiEditor", "neo-audio-to-midi-editor", 936, 883),   // UX33: 883 tall before (the per-drum knobs read Note, Velocity, Sensitivity, Interval under the pads) | the live roll, key, melody, drums with the Calibrate panel
-            ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 667, 277),
-            ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 675),   // FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
+            ("Neo Dither", "NeoDitherEditor", "neo-dither-editor", 794, 277),   // UX35: 667 x 277 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)
+            ("Neo Strip", "NeoStripEditor", "neo-strip-editor", 966, 605),   // UX35: 966 x 675 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |FX1: Amount and Mix, two 40 px knobs, in its Output section (966 x 605 before)
             ("Neo Chip", "NeoChipEditor", "neo-chip-editor", 1127, 526),   // UX33: 598 tall before; the tempo control costs +24 px, not +48 | SYN1b: the tempo-time controls under the PWM rates, the envelope period, the arpeggio rate and the vibrato rate (496 before)
             ("Neo Follow", "NeoFollowEditor", "neo-follow-editor", 664, 737),   // FOL1: the mode tabs, the Envelope controls and Shape, the live meter and the targets (read from the first CI run)
         };
@@ -1591,7 +1591,7 @@ namespace ReBuzz.Studio.Tests
                     foreach (var (m, width) in new[] { (filter, 586.0), (multiband, 600.0) })
                     {
                         var window = OpenEditor(m);
-                        var graph = Controls(window, "InteractiveGraph").Single(g => m == filter ? g.Bounds.Width >= width - 1 : Math.Abs(g.Bounds.Width - width) < 1);   // Neo Filter's Response takes the slack of its row (UX13)
+                        var graph = Controls(window, "InteractiveGraph").Single(g => g.Bounds.Width >= width - 1);   // Neo Filter's Response takes the slack of its row (UX13); Neo Multiband's Bands picture too (UX35)
                         var area = BoundsIn(graph, window);
                         var f = Frame(window);
                         var plot = new Rect(area.Left + 50, area.Top + 30, area.Width - 70, area.Height - 70);
