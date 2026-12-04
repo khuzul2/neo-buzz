@@ -30,7 +30,7 @@ namespace NeoBuzz.Clipper
                 new ParamKnob(ctx, P.Drive, diameter: 58),
                 new ParamKnob(ctx, P.Ceiling, diameter: 58));
 
-            var graph = new GraphView(220, 196, (g, r) => DrawCurve(g, r, ctx, machine), animate: true);
+            var graph = new GraphView(220, 196, (g, r) => DrawCurve(g, r, ctx, machine), animate: true) { Stretch = true };
 
             var shape = Layout.Column(
                 new ParamDropdown(ctx, P.Shape, "Shape", 96),
@@ -65,28 +65,28 @@ namespace NeoBuzz.Clipper
                 }
             });
 
-            var output = Layout.Column(
+            // Under Amount, Mix and Output: the machine's own choices and the Match button.
+            var extras = Layout.Column(
                 new ParamChoice(ctx, P.Stereo, "Stereo", 40),
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                new ParamKnob(ctx, P.Output, diameter: 40),
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),
                 match);
 
-            var meters = Layout.Row(
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
+            var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
-                Layout.Gap(4),
-                new Meter("Clipped", () => (float)DspMath.DbToGain(-(machine?.Engine.ClipDb ?? 0)), AccentColor, 196, reduction: true));
+                new Meter("Clipped", () => (float)DspMath.DbToGain(-(machine?.Engine.ClipDb ?? 0)), AccentColor, 196, reduction: true, caption: "Clip"),
+            });
 
-            return Layout.Row(
-                new Section("Clip", AccentColor, clip),
-                new Section("Curve", AccentColor, graph),
-                new Section("Shape", AccentColor, shape),
-                new Section("Bands", AccentColor, bands),
-                new Section("Output", AccentColor, output),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Clip", AccentColor, clip),
+                    new Section("Curve", AccentColor, graph) { Stretch = true },
+                    new Section("Shape", AccentColor, shape),
+                    new Section("Bands", AccentColor, bands),
+                    output));
         }
 
         /// <summary>

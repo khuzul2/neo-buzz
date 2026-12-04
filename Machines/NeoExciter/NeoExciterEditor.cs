@@ -32,7 +32,7 @@ namespace NeoBuzz.Exciter
                 Layout.Gap(1, 4),
                 new ParamChoice(ctx, P.Stereo, "Stereo", 40));
 
-            var graph = new GraphView(210, 196, (g, r) => DrawCurve(g, r, ctx), animate: false);
+            var graph = new GraphView(210, 196, (g, r) => DrawCurve(g, r, ctx), animate: false) { Stretch = true };
 
             string[] names = { "Low", "Low mid", "High mid", "High" };
             var amounts = new UIElement[4];
@@ -68,25 +68,26 @@ namespace NeoBuzz.Exciter
                 }
             });
 
-            var output = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                new ParamKnob(ctx, P.Output, diameter: 40),
+            // Under Amount, Mix and Output: the machine's own choices and the Match button.
+            var extras = Layout.Column(
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),
                 match);
 
-            var meters = Layout.Row(
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
+            var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196));
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
+            });
 
-            return Layout.Row(
-                new Section("Curve", AccentColor, curve),
-                new Section("Shape", AccentColor, graph),
-                new Section("Bands", AccentColor, bandBox),
-                new Section("Shelf", AccentColor, shelf),
-                new Section("Output", AccentColor, output),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Curve", AccentColor, curve),
+                    new Section("Shape", AccentColor, graph) { Stretch = true },
+                    new Section("Bands", AccentColor, bandBox),
+                    new Section("Shelf", AccentColor, shelf),
+                    output));
         }
 
         /// <summary>The shaper's transfer curve at the current drive (input −1 … +1, output as the audio sees it) and the harmonics a sine makes.</summary>

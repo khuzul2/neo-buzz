@@ -32,7 +32,7 @@ namespace NeoBuzz.Tape
                 Layout.Row(new ParamKnob(ctx, P.Drive, diameter: 52), new ParamKnob(ctx, P.Bias, diameter: 52)),
                 new ParamKnob(ctx, P.Emphasis, diameter: 40));
 
-            var graph = new GraphView(210, 196, (g, r) => DrawResponse(g, r, ctx), animate: false);
+            var graph = new GraphView(210, 196, (g, r) => DrawResponse(g, r, ctx), animate: false) { Stretch = true };
             var head = Layout.Column(
                 graph,
                 Layout.Row(new ParamKnob(ctx, P.Bump, diameter: 40), new ParamKnob(ctx, P.Loss, diameter: 40)));
@@ -66,26 +66,27 @@ namespace NeoBuzz.Tape
                 }
             });
 
-            var output = Layout.Column(
+            // Under Amount, Mix and Output: the machine's own choices and the Match button.
+            var extras = Layout.Column(
                 new ParamChoice(ctx, P.Quality, "Quality", 40),
-                Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                new ParamKnob(ctx, P.Output, diameter: 40),
                 new ParamChoice(ctx, P.Delta, "Delta", 40),
                 Layout.Gap(1, 4),
                 match);
 
-            var meters = Layout.Row(
+            // UX35: the Output section every effect shows (UX6): Amount, Mix, Output, the extras, the meters at its right edge.
+            var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
+            {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                Layout.Gap(4),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196));
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
+            });
 
-            return Layout.Row(
-                new Section("Tape", AccentColor, tape),
-                new Section("Head", AccentColor, head),
-                new Section("Character", AccentColor, character),
-                new Section("Motion", AccentColor, motion),
-                new Section("Output", AccentColor, output),
-                new Section("Meters", AccentColor, meters));
+            return Layout.Rows(
+                Layout.Row(
+                    new Section("Tape", AccentColor, tape),
+                    new Section("Head", AccentColor, head) { Stretch = true },
+                    new Section("Character", AccentColor, character),
+                    new Section("Motion", AccentColor, motion),
+                    output));
         }
 
         /// <summary>The small-signal response the head bump and the high-frequency loss make, 20 Hz – 20 kHz, ±6 dB.</summary>
