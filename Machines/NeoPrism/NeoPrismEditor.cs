@@ -17,12 +17,15 @@ namespace NeoBuzz.Prism
     internal sealed class NeoPrismEditor : NeoEditor
     {
         // Violet in the classic app; the Modulation identity in the studio (ux-overhaul.md P2a).
-        static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.Modulation, NeoColor.FromRgb(0x9B, 0x7B, 0xFF));
-        static readonly NeoColor CurveColor = NeoColor.FromRgb(0xFF, 0xB0, 0x40);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Modulation, NeoColor.FromRgb(0x9B, 0x7B, 0xFF));
+        // The delay's time curve and its legend are Tokens.Overlay (UX7, UX30): 4.5:1 or more on the picture in both themes. They show only while the
+        // Delay section is on (B-009): a dimmed legend read 1.54:1 in the light theme.
         static readonly double[] DbLines = { 0.0, -30.0, -60.0, -90.0 };
-        static readonly string[] DbLabels = { "0", "-30", "-60", "-90" };
+        // Through ValueFormat (UX10): a real minus, and a no-break space before the unit.
+        static readonly string[] DbLabels = { ValueFormat.Number(0, 0), ValueFormat.Number(-30, 0), ValueFormat.Number(-60, 0), ValueFormat.Number(-90, 0) };
         static readonly double[] HzLines = { 100.0, 1000.0, 10000.0 };
-        static readonly string[] HzLabels = { "100 Hz", "1 kHz", "10 kHz" };
+        static readonly string[] HzLabels = { ValueFormat.Hz(100, 0, 0), ValueFormat.Hz(1000, 0, 0), ValueFormat.Hz(10000, 0, 0) };
+        static readonly string TopLabel = ValueFormat.Seconds(2, 0, 0);   // the delay axis's top: 2 s
         // The delay's label, rebuilt only when its numbers change (the picture is drawn 30 times a second).
         static double labelLow = double.NaN, labelHigh = double.NaN;
         static string label = "";
@@ -164,11 +167,12 @@ namespace NeoBuzz.Prism
             g.Path(outPath, AccentColor.WithAlpha(0x55), new NeoStroke(AccentColor, 1.5));
 
             // The delay's time curve: Low time at 20 Hz to High time at 20 kHz, straight on the log-frequency axis (what the engine runs).
+            // With the Delay section off there is no curve and no legend: nothing to read, so nothing drawn (B-009).
+            if (ctx.Value(P.DelayOn) <= 0) return;
             var eff = machine?.Engine.Effective;
             double lowMs = eff != null ? eff.Value(P.DelLow) : ctx.Value(P.DelLow), highMs = eff != null ? eff.Value(P.DelHigh) : ctx.Value(P.DelHigh);
-            bool on = ctx.Value(P.DelayOn) > 0;
             double TimeY(double ms) => plot.Bottom - Math.Clamp(ms, 0, 2000) / 2000.0 * plot.Height;
-            var cc = on ? CurveColor : CurveColor.WithAlpha(0x70);
+            var cc = Tokens.Overlay;
             curve.Clear();
             for (int i = 0; i <= 48; i++)
             {
@@ -181,10 +185,10 @@ namespace NeoBuzz.Prism
             {
                 labelLow = lowMs;
                 labelHigh = highMs;
-                label = $"delay {lowMs:0} → {highMs:0} ms";
+                label = "Delay " + ValueFormat.Scaled(lowMs, "ms", 0, -1) + " → " + ValueFormat.Scaled(highMs, "ms", 0, -1);
             }
             g.Text(label, plot.Right - 4, plot.Top + 2, 9, cc, align: NeoAlign.Right);
-            g.Text("2 s", plot.Right + 4, plot.Top, 9, Palette.DimText);
+            g.Text(TopLabel, plot.Right + 4, plot.Top, 9, cc);
         }
 
 #if AVALONIA

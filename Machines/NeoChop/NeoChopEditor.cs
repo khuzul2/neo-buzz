@@ -16,7 +16,7 @@ namespace NeoBuzz.Chop
     internal sealed class NeoChopEditor : NeoEditor
     {
         // Fork (ux-overhaul.md P2a): the Modulation identity in the studio, its own colour in the classic app.
-        static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.Modulation, NeoColor.FromRgb(0x4F, 0xC3, 0xA1));
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Modulation, NeoColor.FromRgb(0x4F, 0xC3, 0xA1));
 
         static readonly string[] StepNames = { "Off", "On", "Acc" };   // short enough for a 30 px cell
 

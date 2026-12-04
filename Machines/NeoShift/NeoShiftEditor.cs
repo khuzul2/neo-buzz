@@ -17,12 +17,15 @@ namespace NeoBuzz.Shift
     internal sealed class NeoShiftEditor : NeoEditor
     {
         // Violet in the classic app; the Modulation identity in the studio (ux-overhaul.md P2a).
-        static readonly NeoColor AccentColor = Tokens.Identity(MachineCategory.Modulation, NeoColor.FromRgb(0x9B, 0x7B, 0xFF));
-        static readonly NeoColor ShiftColor = NeoColor.FromRgb(0xFF, 0xB0, 0x40);
+        static NeoColor AccentColor => Tokens.Identity(MachineCategory.Modulation, NeoColor.FromRgb(0x9B, 0x7B, 0xFF));
+        // The second curve (the input's line moved, or the carrier's marker) and its legend are Tokens.Overlay (UX7, UX30): 4.5:1 or more on the picture in both themes.
+        static NeoColor ShiftColor => Tokens.Overlay;
         static readonly double[] DbLines = { 0.0, -30.0, -60.0, -90.0 };
-        static readonly string[] DbLabels = { "0", "-30", "-60", "-90" };
+        // Through ValueFormat (UX10): a real minus, and a no-break space before the unit.
+        static readonly string[] DbLabels = { ValueFormat.Number(0, 0), ValueFormat.Number(-30, 0), ValueFormat.Number(-60, 0), ValueFormat.Number(-90, 0) };
         static readonly double[] HzLines = { 100.0, 1000.0, 10000.0 };
-        static readonly string[] HzLabels = { "100 Hz", "1 kHz", "10 kHz" };
+        static readonly string[] HzLabels = { ValueFormat.Hz(100, 0, 0), ValueFormat.Hz(1000, 0, 0), ValueFormat.Hz(10000, 0, 0) };
+        const string InWord = "In", ShiftedWord = "Shifted", CarrierWord = "Carrier", OutWord = "Out", Dot = " · ";
         // The picture's label, rebuilt only when its numbers change (the picture is drawn 30 times a second).
         static int labelMode = -1;
         static double labelValue = double.NaN;
@@ -189,11 +192,25 @@ namespace NeoBuzz.Shift
             {
                 labelMode = mode;
                 labelValue = value;
-                label = mode == 0 ? $"shift {12 * Math.Log2(Math.Max(ratio, 1e-6)):+0.00;-0.00;0.00} st"
-                      : mode == 1 ? $"shift {shiftHz:+0.0;-0.0;0.0} Hz"
-                      : $"carrier {carrier:0.0} Hz";
+                label = mode == 0 ? "Shift " + ValueFormat.Join(ValueFormat.Number(12 * Math.Log2(Math.Max(ratio, 1e-6)), 2, true), "st")
+                      : mode == 1 ? "Shift " + ValueFormat.Hz(shiftHz, 1, 1, true)
+                      : "Carrier " + ValueFormat.Hz(carrier, 1, 2);
             }
             g.Text(label, plot.Right - 4, plot.Top + 2, 9, ShiftColor, align: NeoAlign.Right);
+
+            // The legend, in the colour of each curve: the grey line is what comes in, the second what the shift makes of it (in Ring, the carrier's
+            // marker), the filled one what goes out (B-041).
+            double lx = plot.Left + 4, ly = plot.Top + 2;
+            void Word(string text, NeoColor color)
+            {
+                g.Text(text, lx, ly, 9, color);
+                lx += g.MeasureText(text, 9);
+            }
+            Word(InWord, Palette.DimText);
+            Word(Dot, Palette.DimText);
+            Word(mode == 2 ? CarrierWord : ShiftedWord, ShiftColor);
+            Word(Dot, Palette.DimText);
+            Word(OutWord, AccentColor);
         }
 
 #if AVALONIA
