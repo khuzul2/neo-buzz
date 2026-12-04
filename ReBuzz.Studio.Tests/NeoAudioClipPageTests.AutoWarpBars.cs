@@ -89,7 +89,11 @@ namespace ReBuzz.Studio.Tests
             WaitBarPhase();
             var moved = Marks(clip);
             Assert.That(moved, Is.Not.EqualTo(today), "the bar lines moved");
-            Assert.That(moved.Length, Is.EqualTo(today.Length).Within(today.Length / 20), "about as many markers: the bars are the same ones, one beat over");   // the marker logic of a drifting file drops a few more or fewer on a different bar 1 (340 and 350 on CI)
+            // The markers are one on every bar line and one more wherever a beat of a bar is more than 10 ms off the line of its bar (AudioAnalysis.Split). Another bar 1 puts other beats in each bar, so
+            // the bar-line markers are the same count (one more or fewer at the ends) and only the extra ones, which depend on which beats share a bar, differ (340 and 350 on CI).
+            int barsToday = today.Count(m => m.Beat % 4 == 0), barsMoved = moved.Count(m => m.Beat % 4 == 0);
+            Assert.That(barsMoved, Is.EqualTo(barsToday).Within(1), "a marker on every bar line, as many as before");
+            Assert.That(moved.Length - barsMoved, Is.LessThanOrEqualTo(3 * barsMoved), "and the extra ones inside a bar are at most one for every beat of it but the first");
             Assert.That(WarpMath.Validate(moved.ToList()), Is.Null, "markers that can be played");
             // One undo step: one undo is today's auto-warp, the next is before it.
             rig.Undo();

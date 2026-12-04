@@ -38,6 +38,12 @@ namespace ReBuzz.Core.Clips
         public bool PhaseFromNetwork;
         /// <summary>The beats the phase counts in (the tracker's beats after the tempo octave, as today's auto-warp has them): the same whatever the vote says.</summary>
         public double[] TrackBeats = Array.Empty<double>();
+        /// <summary>
+        /// AW4d: the metrical level. <see cref="OctaveKind"/>: 0 today's level kept, +1 the network's double time (today's beats with a beat between each two), -1 its half time (every second one of today's).
+        /// <see cref="OctaveAgree"/> (-1: not tested, no network beats or no period 2x or 0.5x today's): the confidence-weighted share of the network's beats that land on the grid of the other level.
+        /// </summary>
+        public int OctaveKind;
+        public double OctaveAgree = -1;
 
         public void Deconstruct(out List<(double Sample, double Beat)> markers, out double bpm) { markers = Markers; bpm = Bpm; }
     }
@@ -49,6 +55,8 @@ namespace ReBuzz.Core.Clips
         public double[] Conf = Array.Empty<double>();
         /// <summary>The network's median beat tempo, BPM (0 when it found none).</summary>
         public double Bpm;
+        /// <summary>AW4d: all the network's beats (samples) and its confidence in each (0 to 1); null when the hint has only downbeats (then the metrical level is not touched).</summary>
+        public double[] Beats, BeatConf;
     }
 
     internal static partial class AudioAnalysis
@@ -105,6 +113,21 @@ namespace ReBuzz.Core.Clips
             if (track.FromModel && track.BarsFromDownbeats && BarsByDownbeats(beats, track.Down, bpb) is (double[] rb, double[] rd)) { beats = rb; downs = rd; }
             int n = beats.Length;
             if (n < 4) return result;
+
+            // AW4d: when the network is confident that the metre is at double or half today's, the beats take its level: today's beats with one between each two, or every second one of today's.
+            if (hint != null && hint.Beats != null && bpb > 1 && TryOctave(beats, hint, out int kind, out int off, out double agree))
+            {
+                result.OctaveAgree = agree;
+                if (agree >= OctaveMin)
+                {
+                    result.OctaveKind = kind;
+                    beats = Resample(beats, kind, off, true);
+                    if (downs != null) downs = Resample(downs, kind, off, false);
+                    if (low != null) { low = Resample(low, kind, off, false); full = Resample(full, kind, off, false); change = Resample(change, kind, off, false); }
+                    n = beats.Length;
+                    if (n < 4) return new AutoWarpResult { BeatsPerBar = bpb };
+                }
+            }
 
             // The downbeat: the phase of the beats per bar that is accented most over the piece.
             int todayPhase = track.FromModel ? ModelPhase(downs, bpb) : DownbeatPhase(low, full, change, bpb);
@@ -202,6 +225,86 @@ namespace ReBuzz.Core.Clips
             for (int k = 0; k + 1 < bars2.Count; k++) Split(bb, bars2[k], bars2[k + 1], tol, marks);
             foreach (int j in marks) result.Markers.Add((bb[j], j));
             return result;
+        }
+
+        /// <summary>AW4d: the network's beat period has to be within this share of 2x or 0.5x today's for its level to be considered.</summary>
+        internal const double OctaveTolerance = 0.04;
+        /// <summary>
+        /// AW4d: how much of the network's beats (weighted by its confidence in each) have to land on the beats of the other level (<see cref="VoteSnap"/>) for the level to change. Above 1: never. Set on the
+        /// validation halves (tools/aw2/aw4cscore.py tune), never on a test half.
+        /// </summary>
+        internal static double OctaveMin = 0.9;
+
+        static double MedianGap(double[] b)
+        {
+            var g = new double[b.Length - 1];
+            for (int i = 1; i < b.Length; i++) g[i - 1] = b[i] - b[i - 1];
+            Array.Sort(g);
+            return g[g.Length / 2];
+        }
+
+        /// <summary>
+        /// AW4d: whether the network's beat period is within <see cref="OctaveTolerance"/> of double or half today's: <paramref name="kind"/> +1 (the network is at double time) or -1 (half), for half the
+        /// <paramref name="off"/>set (0 or 1) of today's beats that the network's beats sit on best, and the <paramref name="agree"/>ment of the network's beats with the new level's beats.
+        /// </summary>
+        internal static bool TryOctave(double[] beats, DownbeatHint hint, out int kind, out int off, out double agree)
+        {
+            kind = 0; off = 0; agree = 0;
+            if (beats == null || beats.Length < 4 || hint?.Beats == null || hint.Beats.Length < 4) return false;
+            double pt = MedianGap(beats), pn = MedianGap(hint.Beats);
+            if (pt <= 0 || pn <= 0) return false;
+            double r = pn / pt;
+            if (Math.Abs(r - 0.5) <= 0.5 * OctaveTolerance) kind = 1;
+            else if (Math.Abs(r - 2) <= 2 * OctaveTolerance) kind = -1;
+            else return false;
+            double best = -1;
+            for (int o = 0; o < (kind > 0 ? 1 : 2); o++)
+            {
+                var grid = Resample(beats, kind, o, true);
+                if (grid.Length < 2) continue;
+                double a = Landing(grid, hint);
+                if (a > best) { best = a; off = o; }
+            }
+            if (best < 0) return false;
+            agree = best;
+            return true;
+        }
+
+        /// <summary>The share (by the network's confidence in each beat) of the network's beats that land within <see cref="VoteSnap"/> of a beat of <paramref name="grid"/>.</summary>
+        static double Landing(double[] grid, DownbeatHint hint)
+        {
+            double on = 0, all = 0;
+            for (int k = 0; k < hint.Beats.Length; k++)
+            {
+                double t = hint.Beats[k], c = hint.BeatConf != null ? Math.Clamp(hint.BeatConf[k], 0, 1) : 1;
+                all += c;
+                int j = Array.BinarySearch(grid, t);
+                if (j < 0) j = ~j;
+                int lo = Math.Max(0, j - 1), hi = Math.Min(grid.Length - 1, j);
+                double gap = hi > lo ? grid[hi] - grid[lo] : j >= grid.Length ? grid[grid.Length - 1] - grid[grid.Length - 2] : grid[1] - grid[0];
+                double d = Math.Min(Math.Abs(grid[lo] - t), Math.Abs(grid[hi] - t));
+                if (d <= VoteSnap * gap) on += c;
+            }
+            return all > 0 ? on / all : 0;
+        }
+
+        /// <summary>The beats (or their per-beat values: a beat between is 0) at another level: double (+1) puts one between each two, half (-1) keeps every second one from <paramref name="off"/>.</summary>
+        static double[] Resample(double[] a, int kind, int off, bool interpolate)
+        {
+            if (kind > 0)
+            {
+                var r = new double[2 * a.Length - 1];
+                for (int i = 0; i < a.Length; i++)
+                {
+                    r[2 * i] = a[i];
+                    if (i + 1 < a.Length) r[2 * i + 1] = interpolate ? 0.5 * (a[i] + a[i + 1]) : 0;
+                }
+                return r;
+            }
+            int k = Math.Max(0, (a.Length - off + 1) / 2);
+            var h = new double[k];
+            for (int j = 0; j < k; j++) h[j] = a[off + 2 * j];
+            return h;
         }
 
         /// <summary>AW4c: a network downbeat has to land within this share of a beat of one of today's beats to vote.</summary>

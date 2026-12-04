@@ -1891,10 +1891,11 @@ jobs:
             json.dump(rows, open(f"{k}-ref.json", "w"))
             print(k, len(rows), "files")
         PY
-        python3 tools/aw2/aw4cscore.py tune results/gmd.json results/guitarset.json results/candombe.json results/aam.json --out hy-tune.md | tee hy-tune-log.txt
         CODE_TAU=$(grep -oP 'BarVoteMin = \K[0-9.]+' ReBuzz/Core/Clips/AudioAnalysis.AutoWarp.cs | head -1)
-        echo "the code's minimum: $CODE_TAU"
-        python3 tools/aw2/aw4cscore.py score results/gmd.json results/guitarset.json results/candombe.json results/aam.json --tau "$CODE_TAU" --out hy-report.md --csv hy-per-file.csv --main main-ref.json --branch branch-ref.json | tee hy-score-log.txt || echo "THE GATES OF THIS RUN ARE NOT ALL MET (see hy-report.md)"
+        CODE_OCT=$(grep -oP 'OctaveMin = \K[0-9.]+' ReBuzz/Core/Clips/AudioAnalysis.AutoWarp.cs | head -1)
+        echo "the code's minimums: vote $CODE_TAU, octave $CODE_OCT"
+        python3 tools/aw2/aw4cscore.py tune results/gmd.json results/guitarset.json results/candombe.json results/aam.json --tau "$CODE_TAU" --out hy-tune.md | tee hy-tune-log.txt
+        python3 tools/aw2/aw4cscore.py score results/gmd.json results/guitarset.json results/candombe.json results/aam.json --tau "$CODE_TAU" --oct "$CODE_OCT" --out hy-report.md --csv hy-per-file.csv --main main-ref.json --branch branch-ref.json | tee hy-score-log.txt || echo "THE GATES OF THIS RUN ARE NOT ALL MET (see hy-report.md)"
     - name: Job summary
       if: always()
       run: |
@@ -1970,7 +1971,8 @@ jobs:
             print(k, len(rows), "files")
         PY
         CODE_TAU=$(grep -oP 'BarVoteMin = \K[0-9.]+' ReBuzz/Core/Clips/AudioAnalysis.AutoWarp.cs | head -1)
-        python3 tools/aw2/aw4cscore.py score $files --tau "$CODE_TAU" --out hy-measure-report.md --main main-ref.json --branch branch-ref.json | tee hy-measure-log.txt || echo "THE GATES OF THIS RUN ARE NOT ALL MET (see hy-measure-report.md)"
+        CODE_OCT=$(grep -oP 'OctaveMin = \K[0-9.]+' ReBuzz/Core/Clips/AudioAnalysis.AutoWarp.cs | head -1)
+        python3 tools/aw2/aw4cscore.py score $files --tau "$CODE_TAU" --oct "$CODE_OCT" --out hy-measure-report.md --main main-ref.json --branch branch-ref.json | tee hy-measure-log.txt || echo "THE GATES OF THIS RUN ARE NOT ALL MET (see hy-measure-report.md)"
         # Only the metrics table is kept: no audio, no per-file results, no labels.
         rm -rf /mnt/aw2/measure results
     - name: Job summary

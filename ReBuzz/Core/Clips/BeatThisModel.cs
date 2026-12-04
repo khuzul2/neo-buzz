@@ -302,7 +302,7 @@ namespace ReBuzz.Core.Clips
             var c = new System.Collections.Generic.List<double>();
             for (int i = 0; i < t.Beats.Length; i++)
                 if (t.Down[i] >= 0.5) { s.Add(t.Beats[i]); c.Add(t.DownConf[i]); }
-            return s.Count == 0 ? null : new DownbeatHint { Samples = s.ToArray(), Conf = c.ToArray(), Bpm = t.MedianBpm };
+            return s.Count == 0 ? null : new DownbeatHint { Samples = s.ToArray(), Conf = c.ToArray(), Bpm = t.MedianBpm, Beats = (double[])t.Beats.Clone(), BeatConf = t.Low == null ? null : (double[])t.Low.Clone() };
         }
 
         /// <summary>The track of an answer already computed (the evaluation tool varies the settings after this point).</summary>

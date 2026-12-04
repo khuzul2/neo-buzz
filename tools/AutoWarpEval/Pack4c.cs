@@ -13,7 +13,7 @@ namespace NeoBuzz.AutoWarpEval
 {
     internal static class Pack4c
     {
-        sealed record Cand(string Set, string Name, string Wav, float[] W, int Rate, double Song, string Source, string Licence, AutoWarpResult Today, AutoWarpResult Hyb, bool TodayRight, bool HybRight);
+        sealed record Cand(string Set, string Name, string Wav, float[] W, int Rate, double Song, string Source, string Licence, AutoWarpResult Today, AutoWarpResult Hyb, bool TodayRight, bool HybRight, bool TodayLevel, bool HybLevel);
 
         public static int Run(string[] a, int at)
         {
@@ -57,7 +57,7 @@ namespace NeoBuzz.AutoWarpEval
                     var net = BeatThisTracker.TrackFrom(srcH, BeatThisTracker.Run(srcH, bt));
                     var hint = net == null ? null : BeatThisTracker.HintOf(net);
                     var rHyb = AudioAnalysis.FromTrack(srcT, today, 4, 0, hint);
-                    if (!rHyb.Found || !rHyb.PhaseFromNetwork) continue;
+                    if (!rHyb.Found || !(rHyb.PhaseFromNetwork || rHyb.OctaveKind != 0)) continue;
                     // The render tempo: the annotation's, folded to 80..160 and rounded to 5 BPM.
                     var gap = gtB.Zip(gtB.Skip(1), (p, q) => q - p).OrderBy(v => v).ToArray();
                     double bpm = gap.Length == 0 ? 120 : 60 / gap[gap.Length / 2];
@@ -68,20 +68,30 @@ namespace NeoBuzz.AutoWarpEval
                     double t0 = s0 / (double)rate;
                     var first = gtD.Where(v => v >= t0 + 1.0 && v < t0 + seconds - 1.0).Select(v => v - t0).DefaultIfEmpty(double.NaN).First();
                     bool Right(AutoWarpResult r) => !double.IsNaN(first) && Aw3Commands.Describe(srcT, r, rate, 4)["downbeats"] is double[] ds && ds.Any(v => Math.Abs(v - first) <= 0.07);
-                    cands.Add(new Cand(set, Path.GetFileNameWithoutExtension(wav), wav, w, rate, song, source, licence, rToday, rHyb, Right(rToday), Right(rHyb)));
+                    // The metrical level against the annotation: the median gap of the grid's beats within 12 % of the annotated beats' (not half, not double).
+                    double annGap = gap.Length == 0 ? 0 : gap[gap.Length / 2];
+                    bool Level(AutoWarpResult r)
+                    {
+                        if (annGap <= 0 || Aw3Commands.Describe(srcT, r, rate, 4)["beats"] is not double[] bs || bs.Length < 3) return false;
+                        var g = bs.Zip(bs.Skip(1), (p, q) => q - p).OrderBy(v => v).ToArray();
+                        return Math.Abs(g[g.Length / 2] / annGap - 1) <= 0.12;
+                    }
+                    cands.Add(new Cand(set, Path.GetFileNameWithoutExtension(wav), wav, w, rate, song, source, licence, rToday, rHyb, Right(rToday), Right(rHyb), Level(rToday), Level(rHyb)));
                 }
             }
-            log.Add($"clips read (test half, CC BY or CC0): {seen}; set aside for another licence: {noLicence}; whose bar 1 the hybrid moves on the cut: {cands.Count}");
-            foreach (var g in cands.GroupBy(c => c.Set)) log.Add($"  {g.Key}: {g.Count()} (hybrid's bar 1 right {g.Count(c => c.HybRight)}, today's right {g.Count(c => c.TodayRight)})");
+            log.Add($"clips read (test half, CC BY or CC0): {seen}; set aside for another licence: {noLicence}; whose bar 1 or metrical level the hybrid changes on the cut: {cands.Count} (the level: {cands.Count(c => c.Hyb.OctaveKind != 0)})");
+            foreach (var g in cands.GroupBy(c => c.Set)) log.Add($"  {g.Key}: {g.Count()} (hybrid's bar 1 right {g.Count(c => c.HybRight)}, today's right {g.Count(c => c.TodayRight)}; level changed {g.Count(c => c.Hyb.OctaveKind != 0)}: hybrid's level right {g.Count(c => c.Hyb.OctaveKind != 0 && c.HybLevel)}, today's {g.Count(c => c.Hyb.OctaveKind != 0 && c.TodayLevel)})");
             // A seeded shuffle, at most ceil(N/4) from one set (a rule of the pack: no one set fills it).
             var rng = new Random(seed);
             var order = cands.OrderBy(c => c.Set, StringComparer.Ordinal).ThenBy(c => c.Name, StringComparer.Ordinal).OrderBy(_ => rng.Next()).ToList();
             int cap = (want + 3) / 4;
             var pick = new List<Cand>();
-            foreach (var c in order) if (pick.Count < want && pick.Count(p => p.Set == c.Set) < cap) pick.Add(c);
+            int minLevel = 3;                                                                  // AW4d: at least this many where the level switched (fewer if the clean sources have fewer)
+            foreach (var c in order) if (pick.Count < minLevel && c.Hyb.OctaveKind != 0 && pick.Count(p => p.Set == c.Set) < cap) pick.Add(c);
+            foreach (var c in order) if (pick.Count < want && !pick.Contains(c) && pick.Count(p => p.Set == c.Set) < cap) pick.Add(c);
             foreach (var c in order) if (pick.Count < want && !pick.Contains(c)) pick.Add(c);          // fewer sets than that: the cap gives way
-            log.Add($"taken: {pick.Count} of {want} wanted (seed {seed}, at most {cap} from one set)");
-            var rows = new List<string> { "n\tname\tset\tsource\tlicence\tsong_bpm\ttoday_phase\thyb_phase\tstrength\ttoday_right\thyb_right\tclicks_today\tclicks_hyb\tbpm\tmarkers_today\tmarkers_hyb" };
+            log.Add($"taken: {pick.Count} of {want} wanted (seed {seed}, at most {cap} from one set), {pick.Count(c => c.Hyb.OctaveKind != 0)} where the level switched");
+            var rows = new List<string> { "n\tname\tset\tsource\tlicence\tsong_bpm\ttoday_phase\thyb_phase\tstrength\ttoday_right\thyb_right\tclicks_today\tclicks_hyb\tbpm\tmarkers_today\tmarkers_hyb\toct_kind\ttoday_level_right\thyb_level_right" };
             int n = 0;
             foreach (var c in pick)
             {
@@ -92,7 +102,7 @@ namespace NeoBuzz.AutoWarpEval
                 Pack.WriteWav(Path.Combine(outDir, $"{n:00}-{c.Name}--hyb.wav"), cH, c.Rate);
                 int kt = Pack5.Clicks(yT, c.Rate), kh = Pack5.Clicks(yH, c.Rate);
                 rows.Add(string.Join("\t", n, c.Name, c.Set, c.Source, c.Licence, c.Song.ToString(CultureInfo.InvariantCulture), c.Today.Phase, c.Hyb.Phase, c.Hyb.VoteStrength.ToString("0.000", CultureInfo.InvariantCulture),
-                    c.TodayRight ? "yes" : "no", c.HybRight ? "yes" : "no", kt, kh, c.Today.Bpm.ToString("0.0", CultureInfo.InvariantCulture), c.Today.Markers.Count, c.Hyb.Markers.Count));
+                    c.TodayRight ? "yes" : "no", c.HybRight ? "yes" : "no", kt, kh, c.Today.Bpm.ToString("0.0", CultureInfo.InvariantCulture), c.Today.Markers.Count, c.Hyb.Markers.Count, c.Hyb.OctaveKind, c.TodayLevel ? "yes" : "no", c.HybLevel ? "yes" : "no"));
                 log.Add($"{n:00}-{c.Name} ({c.Set}): render {c.Song} BPM, today's bar 1 on beat {c.Today.Phase} ({(c.TodayRight ? "right" : "wrong")}), the hybrid's on beat {c.Hyb.Phase} ({(c.HybRight ? "right" : "wrong")}), vote strength {c.Hyb.VoteStrength:0.000}; clicks today {kt} hybrid {kh}");
             }
             File.WriteAllLines(Path.Combine(outDir, "pack-info.tsv"), rows);

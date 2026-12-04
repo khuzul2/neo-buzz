@@ -134,28 +134,41 @@ namespace NeoBuzz.AutoWarpEval
                 var d4 = Aw3Commands.Describe(s4, r4, rate, it.Bpb); d4["source"] = r4.Source;
                 res["aw4"] = d4;
 
-                // The hybrid: today's track and today's result, the bar lines from the vote. hyb0 takes every vote; hyb is the app's (a weak vote keeps today's bar 1).
-                double was = AudioAnalysis.BarVoteMin;
+                // The hybrid: today's track and today's result, the bar lines from the vote, and (AW4d) the metrical level from the network when it is confident. All at their loosest here, the scorer
+                // applies the minimums: hyb0 takes every vote and keeps today's level (AW4c); oct0 takes the network's level when its period is 2x or 0.5x today's and keeps that level's own bar 1; octv takes
+                // the level and every vote; hyb is the app's (the minimums as set, --tau and the code's octave minimum).
+                double was = AudioAnalysis.BarVoteMin, wasO = AudioAnalysis.OctaveMin;
                 try
                 {
-                    AudioAnalysis.BarVoteMin = 0;
+                    AudioAnalysis.BarVoteMin = 0; AudioAnalysis.OctaveMin = 2;
                     sw.Restart();
                     var h0 = AudioAnalysis.FromTrack(s2, today, it.Bpb, 0, hint);
                     ms["hyb0"] = sw.Elapsed.TotalMilliseconds;
                     res["hyb0"] = Aw3Commands.Describe(s2, h0, rate, it.Bpb);
-                    AudioAnalysis.BarVoteMin = tau;
+                    AudioAnalysis.OctaveMin = 0;
+                    var ov = AudioAnalysis.FromTrack(s2, today, it.Bpb, 0, hint);
+                    AudioAnalysis.BarVoteMin = 2;
+                    var o0 = AudioAnalysis.FromTrack(s2, today, it.Bpb, 0, hint);
+                    res["octv"] = Aw3Commands.Describe(s2, ov, rate, it.Bpb);
+                    res["oct0"] = Aw3Commands.Describe(s2, o0, rate, it.Bpb);
+                    AudioAnalysis.BarVoteMin = tau; AudioAnalysis.OctaveMin = wasO;
                     var h = AudioAnalysis.FromTrack(s2, today, it.Bpb, 0, hint);
                     res["hyb"] = Aw3Commands.Describe(s2, h, rate, it.Bpb);
                     var vote = new Dictionary<string, object>
                     {
                         ["strength"] = Math.Round(h0.VoteStrength, 4), ["today_phase"] = h0.TodayPhase, ["vote_phase"] = h0.Phase, ["moved"] = h0.PhaseFromNetwork, ["moved_at_tau"] = h.PhaseFromNetwork,
                         ["downbeats"] = hint?.Samples.Length ?? 0, ["net_bpm"] = Math.Round(hint?.Bpm ?? 0, 2), ["today_bpm"] = Math.Round(today.MedianBpm, 2), ["tau"] = tau,
-                        // Beat times, tempo and the steady/loop choice are today's whatever the vote: bit for bit.
-                        ["identical"] = r2.Found == h.Found && Same(r2.TrackBeats, h.TrackBeats) && Same(r2.TrackBeats, h0.TrackBeats) && r2.Bpm == h.Bpm && r2.Bpm == h0.Bpm && r2.Steady == h.Steady && r2.Steady == h0.Steady && r2.Loop == h.Loop,
+                        // AW4d: the metrical level the network would give (kind +1 double, -1 half, 0 none: the period is not 2x or 0.5x today's), how much of its beats land on that level's beats, and the
+                        // vote on that level's bar lines.
+                        ["oct_kind"] = ov.OctaveKind, ["oct_agree"] = Math.Round(ov.OctaveAgree, 4), ["oct_strength"] = Math.Round(ov.VoteStrength, 4), ["oct_moved"] = ov.PhaseFromNetwork,
+                        ["octave_at_min"] = h.OctaveKind, ["octave_min"] = wasO,
+                        // Where the level is today's, the beat times, tempo and the steady/loop choice are today's whatever the vote: bit for bit.
+                        ["identical"] = r2.Found == h0.Found && Same(r2.TrackBeats, h0.TrackBeats) && r2.Bpm == h0.Bpm && r2.Steady == h0.Steady && r2.Loop == h0.Loop
+                                        && (h.OctaveKind != 0 || (r2.Found == h.Found && Same(r2.TrackBeats, h.TrackBeats) && r2.Bpm == h.Bpm && r2.Steady == h.Steady && r2.Loop == h.Loop)),
                     };
                     item["vote"] = vote;
                 }
-                finally { AudioAnalysis.BarVoteMin = was; }
+                finally { AudioAnalysis.BarVoteMin = was; AudioAnalysis.OctaveMin = wasO; }
                 item["res"] = res;
                 if (onsets) item["onsets"] = Aw3Commands.Onsets(s2);
                 item["ms"] = ms.ToDictionary(k => k.Key, k => Math.Round(k.Value, 1));

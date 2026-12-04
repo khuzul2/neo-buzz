@@ -12,7 +12,7 @@ namespace ReBuzz.SessionTests.AutoWarp
     {
         IDisposable? noNetwork;
         Func<AudioSource, DownbeatHint>? hint;
-        double minVote;
+        double minVote, minOctave;
 
         [SetUp]
         public void SetUp()
@@ -20,6 +20,7 @@ namespace ReBuzz.SessionTests.AutoWarp
             noNetwork = BeatThis.Scope(null);      // these tests inject the vote; the real network has its own tests below
             hint = BeatThis.HintOverride;
             minVote = AudioAnalysis.BarVoteMin;
+            minOctave = AudioAnalysis.OctaveMin;
         }
 
         [TearDown]
@@ -27,6 +28,7 @@ namespace ReBuzz.SessionTests.AutoWarp
         {
             BeatThis.HintOverride = hint;
             AudioAnalysis.BarVoteMin = minVote;
+            AudioAnalysis.OctaveMin = minOctave;
             noNetwork?.Dispose();
             noNetwork = null;
         }
@@ -208,6 +210,95 @@ namespace ReBuzz.SessionTests.AutoWarp
             Assert.That(r.Loop && !r.PhaseFromNetwork, "the start of a loop is its bar 1");
             Assert.That(r.Markers, Is.Empty);
             Assert.That(r.Bpm, Is.EqualTo(today.Bpm));
+        }
+
+        // ---- AW4d: the metrical level ----
+
+        /// <summary>A network that hears the given beats (a confidence in each) and downbeats on today's beats of a phase of the new level.</summary>
+        static DownbeatHint NetworkWith(double[] netBeats, int downPhase, int bpb = 4, double conf = 0.9)
+        {
+            var downs = netBeats.Where((_, i) => i % bpb == downPhase).ToArray();
+            return new DownbeatHint { Beats = netBeats, BeatConf = netBeats.Select(_ => conf).ToArray(), Samples = downs, Conf = downs.Select(_ => conf).ToArray(), Bpm = 120 };
+        }
+
+        static double[] Between(double[] b) => Enumerable.Range(0, 2 * b.Length - 1).Select(i => i % 2 == 0 ? b[i / 2] : 0.5 * (b[i / 2] + b[i / 2 + 1])).ToArray();
+
+        [Test]
+        public void ANetworkAtDoubleTimeThatIsSureGivesADoubleLevelOfTodaysBeatsWithOneBetweenEachTwo()
+        {
+            var line = WarpSignals.Make(WarpSignals.Tempo.Drift, WarpSignals.Style.Drums, 48, seed: 1);
+            var src = Source(line);
+            var today = AudioAnalysis.AutoWarp(src, 4);
+            var twice = Between(today.TrackBeats);
+            AudioAnalysis.OctaveMin = 0.9;
+            var r = AudioAnalysis.AutoWarp(src, 4, 0, NetworkWith(twice.Select(v => v + 5).ToArray(), 1));     // 5 samples off: well inside a quarter of a beat
+            Assert.That(r.OctaveKind, Is.EqualTo(1));
+            Assert.That(r.OctaveAgree, Is.GreaterThan(0.99));
+            Assert.That(SameBits(r.TrackBeats, twice), "today's beats, with their midpoints");
+            Assert.That(r.Bpm, Is.EqualTo(2 * today.Bpm).Within(0.02 * today.Bpm), "the tempo follows the level");
+            Assert.That(r.Phase, Is.EqualTo(1), "bar 1 on the network's downbeats of the doubled beats");
+            Assert.That(r.Markers.Count, Is.GreaterThan(today.Markers.Count), "markers on the bars of the new level, twice as many");
+        }
+
+        [Test]
+        public void ANetworkAtHalfTimeKeepsEverySecondBeatOfTodaysTheOnesItsBeatsSitOn()
+        {
+            var line = WarpSignals.Make(WarpSignals.Tempo.Drift, WarpSignals.Style.Drums, 48, seed: 1);
+            var src = Source(line);
+            var today = AudioAnalysis.AutoWarp(src, 4);
+            for (int off = 0; off < 2; off++)
+            {
+                var kept = today.TrackBeats.Where((_, i) => i % 2 == off).ToArray();
+                var r = AudioAnalysis.AutoWarp(src, 4, 0, NetworkWith(kept, 0));
+                Assert.That(r.OctaveKind, Is.EqualTo(-1), $"offset {off}");
+                Assert.That(SameBits(r.TrackBeats, kept), "every second beat of today's, the ones the network's beats sit on");
+                Assert.That(r.Bpm, Is.EqualTo(today.Bpm / 2).Within(0.02 * today.Bpm));
+            }
+        }
+
+        [Test]
+        public void ANetworkThatIsNotSureOrNotAtDoubleOrHalfLeavesTheLevelAsAW4cHasIt()
+        {
+            var line = WarpSignals.Make(WarpSignals.Tempo.Drift, WarpSignals.Style.Drums, 48, seed: 1);
+            var src = Source(line);
+            var today = AudioAnalysis.AutoWarp(src, 4);
+            var h4c = HintForPhase(today.TrackBeats, (today.TodayPhase + 1) % 4);
+            var as4c = AudioAnalysis.AutoWarp(src, 4, 0, h4c);
+            // Half a gap off the new level's beats: nothing lands, not sure.
+            var twice = Between(today.TrackBeats);
+            var off = NetworkWith(twice.Select((v, i) => v + 0.5 * (i + 1 < twice.Length ? twice[i + 1] - twice[i] : 0)).ToArray(), 0);
+            var r = AudioAnalysis.AutoWarp(src, 4, 0, off);
+            Assert.That(r.OctaveKind, Is.EqualTo(0));
+            Assert.That(r.OctaveAgree, Is.LessThan(0.5));
+            // A period of 1.5x today's is not a level to take.
+            var threeHalves = Enumerable.Range(0, today.TrackBeats.Length * 2 / 3).Select(i => today.TrackBeats[0] + i * 1.5 * (today.TrackBeats[1] - today.TrackBeats[0])).ToArray();
+            var r15 = AudioAnalysis.AutoWarp(src, 4, 0, NetworkWith(threeHalves, 0));
+            Assert.That(r15.OctaveKind, Is.EqualTo(0));
+            Assert.That(r15.OctaveAgree, Is.EqualTo(-1), "not tested");
+            // A hint with downbeats only, or the minimum raised above 1: the same as AW4c, bit for bit.
+            Assert.That(AudioAnalysis.AutoWarp(src, 4, 0, h4c).Markers.SequenceEqual(as4c.Markers));
+            AudioAnalysis.OctaveMin = 2;
+            var never = AudioAnalysis.AutoWarp(src, 4, 0, NetworkWith(twice, 0));
+            Assert.That(never.OctaveKind, Is.EqualTo(0));
+            Assert.That(SameBits(never.TrackBeats, today.TrackBeats), "the minimum above 1 never changes the level");
+            Assert.That(never.Bpm, Is.EqualTo(today.Bpm));
+        }
+
+        [Test]
+        public void AfterTheLevelChangesTheBarLinesFollowTheNetworksDownbeatsOfThatLevel()
+        {
+            var line = WarpSignals.Make(WarpSignals.Tempo.Steady, WarpSignals.Style.Drums, 41, seed: 2);
+            var src = Source(line);
+            var today = AudioAnalysis.AutoWarp(src, 4);
+            var twice = Between(today.TrackBeats);
+            AudioAnalysis.BarVoteMin = 0;
+            AudioAnalysis.OctaveMin = 0.9;
+            for (int p = 0; p < 4; p++)
+            {
+                var r = AudioAnalysis.AutoWarp(src, 4, 0, NetworkWith(twice, p));
+                Assert.That(r.OctaveKind, Is.EqualTo(1));
+                Assert.That(r.Phase, Is.EqualTo(p), "bar 1 is the network's, on the doubled beats");
+            }
         }
 
         // ---- fallbacks ----

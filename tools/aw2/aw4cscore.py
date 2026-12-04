@@ -33,9 +33,12 @@ def metrics(it, key):
     return tuple(float('nan') if v is None else v for v in (f25, f70, d, b1))
 
 
-def pick(it, tau):
-    """The hybrid at tau: the vote's result when it is strong enough, else today's (what the app does)."""
+def pick(it, tau, theta=None):
+    """The hybrid at tau (and, AW4d, the octave minimum theta): the network's metrical level when it is confident (its beats land on that level's beats at least theta), the vote's bar 1 when it is
+    strong enough, else today's (what the app does). theta None: AW4c, today's level."""
     v = it["vote"]
+    if theta is not None and v.get("oct_kind", 0) != 0 and v["oct_agree"] >= theta:
+        return "octv" if v["oct_strength"] >= tau and v["oct_moved"] else "oct0"
     return "hyb0" if v["strength"] >= tau and v["moved"] else "aw2"
 
 
@@ -52,72 +55,90 @@ def mean(xs):
 
 
 def tune(a):
+    """AW4d: the octave minimum theta on the validation halves, at the vote minimum tau (--tau, the code's). The score per file is the mean of F25, down F and bar 1; the table is the mean over the
+    sets. The one taken is the best mean among the minimums that leave no set below today's on F25, down F or bar 1 (else the best mean), the largest on a tie."""
     items = load(a.results, a.half)
     sets = sorted({i["set"] for i in items})
-    taus = [round(t, 3) for t in np.arange(0.0, 1.0001, 0.02)]
-    out = [f"# AW4c: the vote's minimum strength, on the validation halves ({a.half}); the test halves are not read\n",
-           f"{len(items)} files in {', '.join(f'{s} ({sum(1 for i in items if i['set'] == s)})' for s in sets)}. Per file the score is (down F + bar 1) / 2 of the hybrid at that minimum; the "
-           "table is the mean over the sets (each set counts once). 'moved' is the share of files whose bar 1 the vote moves; today's is the minimum of 1 (the vote never moves it).\n",
-           "| minimum | " + " | ".join(sets) + " | mean of sets | moved |", "|---|" + "---|" * (len(sets) + 2)]
-    best = None
+    n_of = collections.Counter(i["set"] for i in items)
+    thetas = [round(t, 3) for t in np.arange(0.5, 1.0001, 0.02)] + [2.0]
+    out = [f"# AW4d: the octave minimum, on the validation halves ({a.half}); the test halves are not read\n",
+           f"{len(items)} files in {', '.join(f'{s} ({n_of[s]})' for s in sets)}; the vote's minimum is {a.tau:.2f}. Per file the score is the mean of F25, down F and bar 1 of the hybrid; "
+           "the table is the mean over the sets (each counts once). 'switch' is the number of files whose metrical level the network changes (all sets), 'below today' the sets under today's on F25, down F or bar 1 "
+           "(by more than 0.001). The last row is the minimum 2: the level never changes (AW4c).\n",
+           "| minimum | " + " | ".join(sets) + " | mean of sets | switch | below today |", "|---|" + "---|" * (len(sets) + 3)]
+    def agg(theta, s, k):
+        its = [i for i in items if i["set"] == s]
+        m = np.array([list(metrics(i, pick(i, a.tau, theta))) for i in its], float)
+        return np.nanmean(m, axis=0)[k]
+    today = {s: [float(np.nanmean(np.array([metrics(i, "aw2")[k] for i in items if i["set"] == s], float))) for k in (0, 2, 3)] for s in sets}
     rows = []
-    for t in taus:
-        per = []
+    for t in thetas:
+        per, below = [], 0
         for s in sets:
-            sc = [(lambda m: mean([m[2], m[3]]))(metrics(i, pick(i, t))) for i in items if i["set"] == s]
-            per.append(mean(sc))
-        moved = mean([1.0 if pick(i, t) == "hyb0" else 0.0 for i in items])
-        m = mean(per)
-        rows.append((t, per, m, moved))
-        if best is None or m >= best[1] - 1e-12:
-            best = (t, m)
-    today = [mean([(lambda m: mean([m[2], m[3]]))(metrics(i, "aw2")) for i in items if i["set"] == s]) for s in sets]
-    net = [mean([(lambda m: mean([m[2], m[3]]))(metrics(i, "aw4")) for i in items if i["set"] == s]) for s in sets]
-    for t, per, m, moved in rows:
-        out.append(f"| {t:.2f}{' <- chosen' if t == best[0] else ''} | " + " | ".join(f"{v:.3f}" for v in per) + f" | {m:.3f} | {moved:.2f} |")
-    out.append("| today's (aw2) | " + " | ".join(f"{v:.3f}" for v in today) + f" | {mean(today):.3f} | 0 |")
-    out.append("| the network alone (aw4) | " + " | ".join(f"{v:.3f}" for v in net) + f" | {mean(net):.3f} | - |")
-    out.append(f"\nChosen: the largest minimum with the best mean, {best[0]:.2f} (mean {best[1]:.3f}).\n")
+            v = [agg(t, s, k) for k in (0, 2, 3)]
+            per.append(float(np.mean(v)))
+            if any(x < y - 0.001 for x, y in zip(v, today[s])): below += 1
+        sw = sum(1 for i in items if pick(i, a.tau, t) in ("octv", "oct0"))
+        rows.append((t, per, float(np.mean(per)), sw, below))
+    ok = [r for r in rows if r[4] == 0] or rows
+    bestm = max(r[2] for r in ok)
+    chosen = max(r[0] for r in ok if r[2] >= bestm - 1e-9 and r[0] <= 1.0) if any(r[2] >= bestm - 1e-9 and r[0] <= 1.0 for r in ok) else 2.0
+    for t, per, m, sw, below in rows:
+        out.append(f"| {t:.2f}{' <- chosen' if t == chosen else ''} | " + " | ".join(f"{v:.3f}" for v in per) + f" | {m:.3f} | {sw} | {below} |")
+    out.append(f"\nChosen: {chosen:.2f} (mean {bestm:.3f}).\n")
+    cnt = collections.Counter((i["set"], i["vote"].get("oct_kind", 0)) for i in items)
+    out.append("Files whose period is 2x or 0.5x today's (kind +1 double, -1 half), by set: " + ", ".join(f"{s}: +1 {cnt[(s, 1)]}, -1 {cnt[(s, -1)]}" for s in sets) + ".\n")
     text = "\n".join(out) + "\n"
     open(a.out, "w").write(text)
     print(text)
-    print(f"TAU={best[0]:.2f}")
+    print(f"OCT={chosen:.2f}")
 
 
 def score(a):
     items = load(a.results, a.half)
     sets = sorted({i["set"] for i in items})
-    out = [f"# AW4c measurements, {a.half} halves, the vote's minimum {a.tau:.2f}\n",
+    out = [f"# AW4d measurements, {a.half} halves, the vote's minimum {a.tau:.2f}, the octave minimum {a.oct:.2f}\n",
            "Beat F at +-25 and +-70 ms, downbeat F at +-70 ms, bar 1 correct (share of files). aw2: today's auto-warp as main has it; hybrid: today's beats and tempo, bar 1 and the bar lines from the vote; "
            "aw4: the network alone (AW4b, run now). Sets marked * are in the network's own training data (GMD, GuitarSet, Candombe, Ballroom: its own downbeats there are not a fair test).\n",
            "| set | method | files | F25 | F70 | down F | bar 1 | bar 1 moved | ms/file |", "|---|---|---|---|---|---|---|---|---|"]
-    gates = ["\n## Gates\n", "| set | down F hybrid | aw4 - 0.02 | today's | down F ok | bar 1 hybrid | aw4 - 0.02 | today's | bar 1 ok |", "|---|---|---|---|---|---|---|---|---|"]
+    gates = ["\n## Gates (AW4d)\n", "(a) F25, down F and bar 1 of the hybrid never below today's (0.002 allowed: the same beats on a different bar 1 move the scored F by a hair); (b) at least half of the bar-1 gap to AW4b closed on GMD and Ballroom.\n",
+             "| set | F25 hybrid | today's | down F hybrid | today's | bar 1 hybrid | today's | (a) | bar 1 gap closed | AW4b bar 1 | (b) | files switched (+1 / -1) |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     allok = True
     per_file = []
+    mism = []
     for s in sets:
         its = [i for i in items if i["set"] == s]
         res = {}
-        for name, pickkey in (("aw2", lambda i: "aw2"), ("hybrid", lambda i: pick(i, a.tau)), ("aw4", lambda i: "aw4")):
+        for name, pickkey in (("aw2", lambda i: "aw2"), ("hybrid", lambda i: pick(i, a.tau, a.oct)), ("aw4c", lambda i: pick(i, a.tau)), ("aw4", lambda i: "aw4")):
             m = np.array([[np.nan if v is None else v for v in metrics(i, pickkey(i))] for i in its], float)
             res[name] = np.nanmean(m, axis=0)
-            moved = mean([1.0 if (name == "hybrid" and pick(i, a.tau) == "hyb0") else 0.0 for i in its]) if name == "hybrid" else 0.0
-            ms = mean([i["ms"].get("aw2" if name != "aw4" else "network", float("nan")) + (i["ms"].get("network", 0) if name == "hybrid" else 0) for i in its])
+            moved = mean([1.0 if pick(i, a.tau, a.oct if name == "hybrid" else None) != "aw2" else 0.0 for i in its]) if name in ("hybrid", "aw4c") else 0.0
+            ms = mean([i["ms"].get("aw2" if name != "aw4" else "network", float("nan")) + (i["ms"].get("network", 0) if name in ("hybrid", "aw4c") else 0) for i in its])
             out.append(f"| {s}{'*' if s in SEEN else ''} | {name} | {len(its)} | {res[name][0]:.3f} | {res[name][1]:.3f} | {res[name][2]:.3f} | {res[name][3]:.3f} | {moved:.2f} | {ms:.0f} |")
         if s in AW4B:
             r = AW4B[s]
             out.append(f"| {s}{'*' if s in SEEN else ''} | AW4b report | | {r[0]:.3f} | {r[1]:.3f} | {r[2]:.3f} | {r[3]:.3f} | | |")
-        h, t, n = res["hybrid"], res["aw2"], (AW4B[s] if s in AW4B else res["aw4"])      # the gate is against the AW4b report's figures
-        okd = h[2] >= n[2] - 0.02 - 1e-9 and h[2] >= t[2] - 1e-9
-        okb = h[3] >= n[3] - 0.02 - 1e-9 and h[3] >= t[3] - 1e-9
-        allok &= okd and okb
-        gates.append(f"| {s}{'*' if s in SEEN else ''} | {h[2]:.3f} | {n[2] - 0.02:.3f} | {t[2]:.3f} | {'yes' if okd else 'NO'} | {h[3]:.3f} | {n[3] - 0.02:.3f} | {t[3]:.3f} | {'yes' if okb else 'NO'} |")
+        h, t = res["hybrid"], res["aw2"]
+        n = AW4B[s] if s in AW4B else res["aw4"]                    # the gap is to the AW4b report's figures
+        oka = all(h[k] >= t[k] - 0.002 for k in (0, 2, 3))
+        closed = (h[3] - t[3]) / (n[3] - t[3]) if n[3] - t[3] > 1e-9 else float("nan")
+        okb = (not (s in ("gmd", "ballroom"))) or (closed == closed and closed >= 0.5 - 1e-9)
+        allok &= oka and okb
+        up = sum(1 for i in its if pick(i, a.tau, a.oct) in ("octv", "oct0") and i["vote"]["oct_kind"] == 1)
+        dn = sum(1 for i in its if pick(i, a.tau, a.oct) in ("octv", "oct0") and i["vote"]["oct_kind"] == -1)
+        gates.append(f"| {s}{'*' if s in SEEN else ''} | {h[0]:.3f} | {t[0]:.3f} | {h[2]:.3f} | {t[2]:.3f} | {h[3]:.3f} | {t[3]:.3f} | {'yes' if oka else 'NO'} | {closed:.2f} | {n[3]:.3f} | {('yes' if okb else 'NO') if s in ('gmd', 'ballroom') else '-'} | {up} / {dn} |")
         for i in its:
             v = i["vote"]
-            per_file.append((s, i["name"], round(v["strength"], 3), int(v["moved"]), int(pick(i, a.tau) == "hyb0"),
-                             *[round(x, 3) for x in metrics(i, "aw2")], *[round(x, 3) for x in metrics(i, "hyb0" if pick(i, a.tau) == "hyb0" else "aw2")], *[round(x, 3) for x in metrics(i, "aw4")]))
-    gates.append(f"\nAccuracy gate over these sets: {'met' if allok else 'NOT met'}.")
+            pk = pick(i, a.tau, a.oct)
+            if abs(v.get("octave_min", -1) - a.oct) < 1e-9 and abs(v["tau"] - a.tau) < 1e-9 and metrics(i, pk) != metrics(i, "hyb"):
+                mism.append(f"{s}/{i['name']}")
+            per_file.append((s, i["name"], round(v["strength"], 3), int(v["moved"]), pk, v.get("oct_kind", 0), v.get("oct_agree", -1),
+                             *[round(x, 3) for x in metrics(i, "aw2")], *[round(x, 3) for x in metrics(i, pk)], *[round(x, 3) for x in metrics(i, "aw4")]))
+    gates.append(f"\nAccuracy gates over these sets: {'met' if allok else 'NOT met'}. The scorer's pick agrees with the build's own hybrid on {len(per_file) - len(mism)} of {len(per_file)} files" + ("." if not mism else " (differs on " + ", ".join(mism[:10]) + ")."))
+    allok &= not mism
     ident = sum(1 for i in items if i["vote"]["identical"])
-    gates.append(f"\n## Beat times, tempo and the steady or loop choice against today's, in this build\n\n{ident} of {len(items)} files: the hybrid's tracker beats, tempo and steadiness are today's bit for bit"
+    sw = sum(1 for i in items if i["vote"].get("octave_at_min", 0) != 0)
+    gates.append(f"\n## Beat times, tempo and the steady or loop choice against today's, in this build\n\n{sw} of {len(items)} files switch their metrical level; on the other {len(items) - sw}, and for the AW4c variant on all, the hybrid's tracker beats, tempo and steadiness are today's bit for bit"
                  + ("" if ident == len(items) else f" (**{len(items) - ident} differ**: " + ", ".join(f"{i['set']}/{i['name']}" for i in items if not i["vote"]["identical"])[:600] + ")") + ".")
     if a.main and a.branch:
         m = {(r["set"], r["name"]): r for r in json.load(open(a.main))}
@@ -134,7 +155,7 @@ def score(a):
     print(text)
     if a.csv:
         with open(a.csv, "w") as fh:
-            fh.write("set,name,vote_strength,vote_moves,moved_at_tau,aw2_F25,aw2_F70,aw2_down,aw2_bar1,hyb_F25,hyb_F70,hyb_down,hyb_bar1,aw4_F25,aw4_F70,aw4_down,aw4_bar1\n")
+            fh.write("set,name,vote_strength,vote_moves,pick,oct_kind,oct_agree,aw2_F25,aw2_F70,aw2_down,aw2_bar1,hyb_F25,hyb_F70,hyb_down,hyb_bar1,aw4_F25,aw4_F70,aw4_down,aw4_bar1\n")
             for r in per_file:
                 fh.write(",".join(str(v) for v in r) + "\n")
     return 0 if allok else 1
@@ -144,7 +165,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["tune", "score"]); ap.add_argument("results", nargs="+")
     ap.add_argument("--out", default="aw4c-report.md"); ap.add_argument("--csv"); ap.add_argument("--half", default=None); ap.add_argument("--tau", type=float, default=0.0)
-    ap.add_argument("--main"); ap.add_argument("--branch")
+    ap.add_argument("--main"); ap.add_argument("--branch"); ap.add_argument("--oct", type=float, default=2.0)
     a = ap.parse_args()
     a.half = a.half or ("val" if a.mode == "tune" else "test")
     if a.mode == "tune":

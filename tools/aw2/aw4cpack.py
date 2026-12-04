@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The blind A/B pack of AW4c round 5: the renders NN-name--hyb.wav (the hybrid: today's beats, the network's bar lines) and NN-name--today.wav (today's auto-warp) of AutoWarpEval --pack4c
+"""The blind A/B pack of AW4d round 6: the renders NN-name--hyb.wav (the hybrid: today's beats, the network's bar lines) and NN-name--today.wav (today's auto-warp) of AutoWarpEval --pack4c
 become NN-a.wav and NN-b.wav, 48 kHz, 24-bit PCM (lossless), loudness matched.
 
     aw4cpack.py RENDER_DIR OUT_DIR [--seed 5] [--info RENDER_DIR/pack-info.tsv]
@@ -76,9 +76,9 @@ def main():
         rows.append((i, f"A={'the hybrid (network bar lines)' if first == 'hyb' else 'today' + chr(39) + 's auto-warp'}", clip, m))
     assert sum("hybrid" in r[1] for r in rows) == len(rows) // 2
     with open(os.path.join(a.out, "KEY.txt"), "w") as fh:
-        fh.write("NN\tslot A\tclip\tset\trender tempo\ttoday's bar 1 (beat)\thybrid's bar 1 (beat)\tvote strength\ttoday's bar 1 right\thybrid's bar 1 right\tclicks today\tclicks hybrid\n")
+        fh.write("NN\tslot A\tclip\tset\trender tempo\ttoday's bar 1 (beat)\thybrid's bar 1 (beat)\tmetrical level (hybrid vs today: +1 double, -1 half, 0 same)\ttoday's level right\thybrid's level right\tvote strength\ttoday's bar 1 right\thybrid's bar 1 right\tclicks today\tclicks hybrid\n")
         for i, who, clip, m in rows:
-            fh.write(f"{i:02d}\t{who}\t{clip}\t{m['set']}\t{m['song_bpm']} BPM\t{m['today_phase']}\t{m['hyb_phase']}\t{m['strength']}\t{m['today_right']}\t{m['hyb_right']}\t{m['clicks_today']}\t{m['clicks_hyb']}\n")
+            fh.write(f"{i:02d}\t{who}\t{clip}\t{m['set']}\t{m['song_bpm']} BPM\t{m['today_phase']}\t{m['hyb_phase']}\t{m['oct_kind']}\t{m['today_level_right']}\t{m['hyb_level_right']}\t{m['strength']}\t{m['today_right']}\t{m['hyb_right']}\t{m['clicks_today']}\t{m['clicks_hyb']}\n")
         fh.write(f"\nbar 1 right: the first annotated downbeat of the excerpt (from 1 s on) has a bar line of the grid within 70 ms.\nSeed {a.seed}; the hybrid is in slot A in {len(rows) // 2} of {len(rows)} items.\n")
     with open(os.path.join(a.out, "SOURCES.txt"), "w") as fh:
         fh.write("Each item is a 15 s excerpt of a recording of a CC BY or CC0 dataset, starting 10 s into it (or a quarter of it).\n\n")
@@ -88,11 +88,11 @@ def main():
         fh.write("Integrated loudness (ITU-R BS.1770-4, K-weighted, gated) of each pair before and after matching, then one common gain so that the higher sample peak is -3 dBFS.\n"
                  "'after' is read back from the 24-bit files.\n\n" + "\n".join(loud) + "\n")
     with open(os.path.join(a.out, "README.txt"), "w") as fh:
-        fh.write("Auto-warp listening pack, round 5 (AW4c).\n\n"
+        fh.write("Auto-warp listening pack, round 6 (AW4d).\n\n"
                  "For each item NN, NN-a.wav and NN-b.wav are the same 15 s of music, warped to the same song tempo and played against a click on the grid the auto-warp found (a higher, louder\n"
-                 "tick on each bar line). One is today's auto-warp, the other finds the beats the same way and lets a trained network say where the first beat of the bar is; which is which is in\n"
+                 "tick on each bar line). One is today's auto-warp, the other finds the beats the same way and lets a trained network say where the first beat of the bar is and, when it is sure, whether the music is at double or half the speed the beats were counted at; which is which is in\n"
                  "KEY.txt, which you should not open until you have chosen. For each item say: A is better, B is better, same, or neither (both off). Better = the high tick falls on the first beat\n"
-                 "of the bar, where the music's bar starts, and the beats of the click sit on the beats of the music.\n"
+                 "of the bar, where the music's bar starts, and the click's beats sit on the beats of the music at their natural speed (not twice as fast or half as slow).\n"
                  f"48 kHz, 24-bit WAV; each pair has the same integrated loudness (within 0.1 LU). Seed {a.seed}; the hybrid is in slot A in {len(rows) // 2} of {len(rows)} items.\n")
     print(open(os.path.join(a.out, "KEY.txt")).read())
     print("\n".join(loud))
