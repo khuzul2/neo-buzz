@@ -55,7 +55,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(editor, Is.Not.Null, "its GUI opened");
                 Dispatcher.UIThread.RunJobs();
                 Wait(200);
-                Shot(editor!, "845-neo-mutate-editor", "Neo Mutate: the register as a ring of sixteen lights (the loop length marked, the newest bit lit) with the Mutate, Reset, Write 1, Write 0 and Keep buttons under it, the last sixteen notes as a small piano roll with the scale's notes shaded, and the Clock, Loop, Output, Pitch and Rhythm groups below.", "Add Neo Mutate, set Loop 16, Change 20, Minor pentatonic over three octaves, play six beats and open its editor");
+                Shot(editor!, "845-neo-mutate-editor", "Neo Mutate: the register as a ring of sixteen lights (the loop length marked, the newest bit lit) with the Mutate, Reset, Write 1, Write 0 and Keep buttons under it, the last sixteen notes as a small piano roll with the scale's notes shaded, and the Clock, Loop, Pitch, Rhythm and Output groups below, every row as wide as the top one.", "Add Neo Mutate, set Loop 16, Change 20, Minor pentatonic over three octaves, play six beats and open its editor");
                 Core.Playing = false;
                 Core.UiHost.CloseWindows(m);
             });

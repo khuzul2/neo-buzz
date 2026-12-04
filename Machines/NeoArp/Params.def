@@ -44,16 +44,16 @@ FreeMs      "Free time"      20 2000 125 lin 20 2000 ms 0                       
     id free_time
     how Sets the length of a step in milliseconds when Timing is Free time.
     sound Shorter times are faster; the pattern no longer follows the song's tempo.
-Swing       "Swing"          0 75 0     int 0 %                              | Delays every second step by up to 75 % of a step
+Swing       "Swing"          0 75 0     int 0 %                              | Delays every second step by up to 75% of a step
     id swing
-    how Delays every second step by a share of a step, up to 75 %.
+    how Delays every second step by a share of a step, up to 75%.
     sound The arpeggio takes a shuffled, off-beat lilt.
 
 group Gate
-Gate        "Gate"           5 200 80   int 0 %                             | How long each note lasts, as a share of a step (5 … 200 %)
+Gate        "Gate"           5 200 80   int 0 %                             | How long each note lasts, as a share of a step (5 … 200%)
     id gate
-    how Sets how long each note sounds as a share of one step; above 100 % the notes overlap.
-    sound Low values are short and detached; 100 % just touches the next note; higher values run together, legato.
+    how Sets how long each note sounds as a share of one step; above 100% the notes overlap.
+    sound Low values are short and detached; 100% just touches the next note; higher values run together, legato.
 
 group Velocity
 VelMode     "Velocity"       0 2 0      enum As_played Fixed Accent         | Where the velocity of each note comes from

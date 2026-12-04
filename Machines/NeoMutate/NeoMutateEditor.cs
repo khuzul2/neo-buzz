@@ -1,6 +1,7 @@
 #nullable disable
 // Neo Mutate's editor (docs/specs/neo-mutate.md): the register as a ring of sixteen lights (the loop length marked, the newest bit lit as the current step) beside a small
 // piano roll of the last notes played, the five buttons and Lock under the ring, and the controls in groups: Clock, Loop, Pitch, Rhythm, Output.
+// The editor lays out in Layout.Rows (UX29): every row ends where the widest does, and the piano roll takes the slack of the top row.
 // One source for WPF and Avalonia (the Neo editor kit); everything draws through INeoCanvas, light and dark theme safe.
 
 using System;
@@ -19,7 +20,7 @@ namespace NeoBuzz.Mutate
         static readonly bool[] IsBlack = { false, true, false, true, false, false, true, false, true, false, true, false };
 
         const double D = 40;
-        const double RingSize = 236, RollWidth = 560, RollHeight = 236;
+        const double RingSize = 236, RollWidth = 400, RollHeight = 236;
 
         protected override string Title => "Neo Mutate";
         protected override NeoColor Accent => AccentColor;
@@ -34,7 +35,7 @@ namespace NeoBuzz.Mutate
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
 
             var ring = new GraphView(RingSize, RingSize, (g, r) => DrawRing(g, r, ctx, engine), animate: true);
-            var roll = new GraphView(RollWidth, RollHeight, (g, r) => DrawRoll(g, r, ctx, engine), animate: true);
+            var roll = new GraphView(RollWidth, RollHeight, (g, r) => DrawRoll(g, r, ctx, engine), animate: true) { Stretch = true };
 
             UIElement Trigger(string text, int index) => Button(ctx, text, index);
             var keep = new ActionButton("Keep", AccentColor, 70);
@@ -48,7 +49,7 @@ namespace NeoBuzz.Mutate
                 Trigger("Write 1", P.Write1), Layout.Gap(4), Trigger("Write 0", P.Write0), Layout.Gap(4), keep);
 
             var loopSection = S("Register", Layout.Column(ring, Layout.Gap(1, 4), buttons));
-            var rollSection = S("Last notes", roll);
+            var rollSection = new Section("Last notes", AccentColor, roll) { Stretch = true };
 
             var clock = S("Clock", ParamTempoTime.Create(ctx, new TempoTimeSpec { Mode = P.Sync, Division = P.Rate, Feel = P.Feel, Rate = P.FreeMs, KnobDiameter = D, Wide = true, MaxSeconds = 2 }));
             var loop = S("Loop", Layout.Row(
@@ -63,7 +64,8 @@ namespace NeoBuzz.Mutate
                 new ParamKnob(ctx, P.Velocity, diameter: D), new ParamKnob(ctx, P.Accent, diameter: D)));
             var output = S("Output", Layout.Row(new ParamKnob(ctx, P.Channel, diameter: D), new ParamKnob(ctx, P.Seed, diameter: D)));
 
-            return Layout.Column(
+            rhythm.Stretch = output.Stretch = true;                       // the last row's two panels share its width
+            return Layout.Rows(
                 Layout.Row(loopSection, rollSection),
                 Layout.Row(clock, loop, pitch),
                 Layout.Row(rhythm, output));

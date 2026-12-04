@@ -34,7 +34,7 @@ namespace NeoBuzz.Harmony
         [ParameterDecl(Name = "Glide", Description = "How long a voice takes to move to its new note (0 ms: at once)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int Glide { get => Values[P.Glide]; set => Values.Set(P.Glide, value); }
 
-        [ParameterDecl(Name = "Expression", Description = "How much of the singer's vibrato, scoops and glides the voices follow: 0 % sits flat on the notes, 100 % moves as the singer does", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Expression", Description = "How much of the singer's vibrato, scoops and glides the voices follow: 0% sits flat on the notes, 100% moves as the singer does", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Expression { get => Values[P.Expression]; set => Values.Set(P.Expression, value); }
 
         [ParameterDecl(Name = "Dry level", Description = "The lead voice in the output, dB (Off: harmonies only)", MinValue = 0, MaxValue = 1100, DefValue = 1000)]
@@ -43,10 +43,10 @@ namespace NeoBuzz.Harmony
         [ParameterDecl(Name = "V1 on", Description = "Voice 1 on or off", MinValue = 0, MaxValue = 1, DefValue = 1)]
         public int V1On { get => Values[P.V1On]; set => Values.Set(P.V1On, value); }
 
-        [ParameterDecl(Name = "V1 interval", Description = "Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, -2 a third below). Chords mode: chord tones from the sung note (+1 the next above, -1 the next below, 0 the nearest)", MinValue = 0, MaxValue = 14, DefValue = 9)]
+        [ParameterDecl(Name = "V1 interval", Description = "Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, −2 a third below). Chords mode: chord tones from the sung note (+1 the next above, −1 the next below, 0 the nearest)", MinValue = 0, MaxValue = 14, DefValue = 9)]
         public int V1Step { get => Values[P.V1Step]; set => Values.Set(P.V1Step, value); }
 
-        [ParameterDecl(Name = "V1 octave", Description = "Moves the voice by whole octaves on top of its interval (-2 … +2)", MinValue = 0, MaxValue = 4, DefValue = 2)]
+        [ParameterDecl(Name = "V1 octave", Description = "Moves the voice by whole octaves on top of its interval (−2 … +2)", MinValue = 0, MaxValue = 4, DefValue = 2)]
         public int V1Oct { get => Values[P.V1Oct]; set => Values.Set(P.V1Oct, value); }
 
         [ParameterDecl(Name = "V1 level", Description = "Voice level, dB", MinValue = 0, MaxValue = 1100, DefValue = 900)]
@@ -61,16 +61,16 @@ namespace NeoBuzz.Harmony
         [ParameterDecl(Name = "V1 delay", Description = "How late the voice sings after the lead (a looser ensemble)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int V1Delay { get => Values[P.V1Delay]; set => Values.Set(P.V1Delay, value); }
 
-        [ParameterDecl(Name = "V1 formant", Description = "Keep: the vowel colour stays the singer's. Follow: the vowel colour moves with the pitch", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "V1 formant", Description = "Keep: the vowel color stays the singer's. Follow: the vowel color moves with the pitch", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int V1Formant { get => Values[P.V1Formant]; set => Values.Set(P.V1Formant, value); }
 
         [ParameterDecl(Name = "V2 on", Description = "Voice 2 on or off", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int V2On { get => Values[P.V2On]; set => Values.Set(P.V2On, value); }
 
-        [ParameterDecl(Name = "V2 interval", Description = "Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, -2 a third below). Chords mode: chord tones from the sung note (+1 the next above, -1 the next below, 0 the nearest)", MinValue = 0, MaxValue = 14, DefValue = 11)]
+        [ParameterDecl(Name = "V2 interval", Description = "Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, −2 a third below). Chords mode: chord tones from the sung note (+1 the next above, −1 the next below, 0 the nearest)", MinValue = 0, MaxValue = 14, DefValue = 11)]
         public int V2Step { get => Values[P.V2Step]; set => Values.Set(P.V2Step, value); }
 
-        [ParameterDecl(Name = "V2 octave", Description = "Moves the voice by whole octaves on top of its interval (-2 … +2)", MinValue = 0, MaxValue = 4, DefValue = 2)]
+        [ParameterDecl(Name = "V2 octave", Description = "Moves the voice by whole octaves on top of its interval (−2 … +2)", MinValue = 0, MaxValue = 4, DefValue = 2)]
         public int V2Oct { get => Values[P.V2Oct]; set => Values.Set(P.V2Oct, value); }
 
         [ParameterDecl(Name = "V2 level", Description = "Voice level, dB", MinValue = 0, MaxValue = 1100, DefValue = 900)]
@@ -85,16 +85,16 @@ namespace NeoBuzz.Harmony
         [ParameterDecl(Name = "V2 delay", Description = "How late the voice sings after the lead (a looser ensemble)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int V2Delay { get => Values[P.V2Delay]; set => Values.Set(P.V2Delay, value); }
 
-        [ParameterDecl(Name = "V2 formant", Description = "Keep: the vowel colour stays the singer's. Follow: the vowel colour moves with the pitch", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "V2 formant", Description = "Keep: the vowel color stays the singer's. Follow: the vowel color moves with the pitch", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int V2Formant { get => Values[P.V2Formant]; set => Values.Set(P.V2Formant, value); }
 
         [ParameterDecl(Name = "V3 on", Description = "Voice 3 on or off", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int V3On { get => Values[P.V3On]; set => Values.Set(P.V3On, value); }
 
-        [ParameterDecl(Name = "V3 interval", Description = "Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, -2 a third below). Chords mode: chord tones from the sung note (+1 the next above, -1 the next below, 0 the nearest)", MinValue = 0, MaxValue = 14, DefValue = 5)]
+        [ParameterDecl(Name = "V3 interval", Description = "Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, −2 a third below). Chords mode: chord tones from the sung note (+1 the next above, −1 the next below, 0 the nearest)", MinValue = 0, MaxValue = 14, DefValue = 5)]
         public int V3Step { get => Values[P.V3Step]; set => Values.Set(P.V3Step, value); }
 
-        [ParameterDecl(Name = "V3 octave", Description = "Moves the voice by whole octaves on top of its interval (-2 … +2)", MinValue = 0, MaxValue = 4, DefValue = 2)]
+        [ParameterDecl(Name = "V3 octave", Description = "Moves the voice by whole octaves on top of its interval (−2 … +2)", MinValue = 0, MaxValue = 4, DefValue = 2)]
         public int V3Oct { get => Values[P.V3Oct]; set => Values.Set(P.V3Oct, value); }
 
         [ParameterDecl(Name = "V3 level", Description = "Voice level, dB", MinValue = 0, MaxValue = 1100, DefValue = 900)]
@@ -109,16 +109,16 @@ namespace NeoBuzz.Harmony
         [ParameterDecl(Name = "V3 delay", Description = "How late the voice sings after the lead (a looser ensemble)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int V3Delay { get => Values[P.V3Delay]; set => Values.Set(P.V3Delay, value); }
 
-        [ParameterDecl(Name = "V3 formant", Description = "Keep: the vowel colour stays the singer's. Follow: the vowel colour moves with the pitch", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "V3 formant", Description = "Keep: the vowel color stays the singer's. Follow: the vowel color moves with the pitch", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int V3Formant { get => Values[P.V3Formant]; set => Values.Set(P.V3Formant, value); }
 
         [ParameterDecl(Name = "V4 on", Description = "Voice 4 on or off", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int V4On { get => Values[P.V4On]; set => Values.Set(P.V4On, value); }
 
-        [ParameterDecl(Name = "V4 interval", Description = "Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, -2 a third below). Chords mode: chord tones from the sung note (+1 the next above, -1 the next below, 0 the nearest)", MinValue = 0, MaxValue = 14, DefValue = 0)]
+        [ParameterDecl(Name = "V4 interval", Description = "Scale mode: steps of the scale from the sung note (+2 a third above, +4 a fifth, −2 a third below). Chords mode: chord tones from the sung note (+1 the next above, −1 the next below, 0 the nearest)", MinValue = 0, MaxValue = 14, DefValue = 0)]
         public int V4Step { get => Values[P.V4Step]; set => Values.Set(P.V4Step, value); }
 
-        [ParameterDecl(Name = "V4 octave", Description = "Moves the voice by whole octaves on top of its interval (-2 … +2)", MinValue = 0, MaxValue = 4, DefValue = 2)]
+        [ParameterDecl(Name = "V4 octave", Description = "Moves the voice by whole octaves on top of its interval (−2 … +2)", MinValue = 0, MaxValue = 4, DefValue = 2)]
         public int V4Oct { get => Values[P.V4Oct]; set => Values.Set(P.V4Oct, value); }
 
         [ParameterDecl(Name = "V4 level", Description = "Voice level, dB", MinValue = 0, MaxValue = 1100, DefValue = 900)]
@@ -133,13 +133,13 @@ namespace NeoBuzz.Harmony
         [ParameterDecl(Name = "V4 delay", Description = "How late the voice sings after the lead (a looser ensemble)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int V4Delay { get => Values[P.V4Delay]; set => Values.Set(P.V4Delay, value); }
 
-        [ParameterDecl(Name = "V4 formant", Description = "Keep: the vowel colour stays the singer's. Follow: the vowel colour moves with the pitch", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "V4 formant", Description = "Keep: the vowel color stays the singer's. Follow: the vowel color moves with the pitch", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int V4Formant { get => Values[P.V4Formant]; set => Values.Set(P.V4Formant, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
     }
 }
