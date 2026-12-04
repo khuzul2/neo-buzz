@@ -284,7 +284,13 @@ namespace NeoBuzz.Amp
                 var built = machine?.Engine.CurrentCab;
                 var status = machine?.Engine.Status ?? AmpCabStatus.Preparing;
                 if (!ReferenceEquals(built, shown)) Measure(built);
-                var plot = new NeoRect(r.X + 8, r.Y + 10, r.Width - 16, r.Height - 28);
+                bool classic = built == null || built.Key.Engine == 0;
+                string note = AmpCabs.WaveNote(status, machine?.Engine.MissingWaves ?? 0, ctx.Raw(P.CabWave) + 1, ctx.Raw(P.Wave2));
+                if (note == null && !classic && ctx.Raw(P.Cabinet) == AmpCabs.WaveCab) note = "A wave is a recording: its microphone is in it";
+                // A long note ("Waves 5 and 6 are not in the song: the closed 4x12 plays") is two lines, cut after the colon, never cut off.
+                string note2 = null;
+                if (note != null && note.Length > 38 && note.IndexOf(": ", StringComparison.Ordinal) is int colon and > 0) { note2 = note.Substring(colon + 2); note = note.Substring(0, colon + 1); }
+                var plot = new NeoRect(r.X + 8, r.Y + 10, r.Width - 16, r.Height - (note2 != null ? 40 : 28));
                 double X(double hz) => plot.Left + Math.Log(hz / 40.0) / Math.Log(400.0) * plot.Width;
                 double Y(double db) => plot.Top + (12 - Math.Clamp(db, -30, 12)) / 42.0 * plot.Height;
                 var grid = new NeoStroke(Palette.Grid, 1, false);
@@ -292,7 +298,6 @@ namespace NeoBuzz.Amp
                 foreach (double f in new[] { 100.0, 1000.0, 10000.0 }) g.Line(X(f), plot.Top, X(f), plot.Bottom, grid);
                 // Mic position and cuts, as the signal gets them (the same shapes the engine uses). On Circuit the microphones are in the
                 // response itself: only the cuts are drawn on top.
-                bool classic = built == null || built.Key.Engine == 0;
                 double pos = ctx.Value(P.MicPos) / 100.0;
                 bool lowOn = ctx.Raw(P.LowCut) > Params.Table[P.LowCut].Min, highOn = ctx.Raw(P.HighCut) < Params.Table[P.HighCut].Max;
                 double low = ctx.Value(P.LowCut), high = ctx.Value(P.HighCut);
@@ -315,10 +320,13 @@ namespace NeoBuzz.Amp
                     if (i == 0) path.MoveTo(X(hz), Y(db)); else path.LineTo(X(hz), Y(db));
                 }
                 g.Path(path, NeoFill.None, new NeoStroke(AccentColor, 2));
-                string note = AmpCabs.WaveNote(status, machine?.Engine.MissingWaves ?? 0, ctx.Raw(P.CabWave) + 1, ctx.Raw(P.Wave2));
-                if (note == null && !classic && ctx.Raw(P.Cabinet) == AmpCabs.WaveCab) note = "A wave is a recording: its microphone is in it";
                 bool warn = status == AmpCabStatus.WaveMissing;
-                if (note != null) g.Text(note, r.X + 8, r.Bottom - 15, 10, warn ? WarnColor : Palette.DimText, maxWidth: r.Width - 12);
+                if (note2 != null)
+                {
+                    g.Text(note, r.X + 8, r.Bottom - 27, 10, warn ? WarnColor : Palette.DimText, maxWidth: r.Width - 12);
+                    g.Text(note2, r.X + 8, r.Bottom - 15, 10, warn ? WarnColor : Palette.DimText, maxWidth: r.Width - 12);
+                }
+                else if (note != null) g.Text(note, r.X + 8, r.Bottom - 15, 10, warn ? WarnColor : Palette.DimText, maxWidth: r.Width - 12);
                 else g.Text("40 Hz", plot.Left, r.Bottom - 15, 9, Palette.DimText);
                 if (note == null) g.Text("16 kHz", plot.Right, r.Bottom - 15, 9, Palette.DimText, align: NeoAlign.Right);
             }
