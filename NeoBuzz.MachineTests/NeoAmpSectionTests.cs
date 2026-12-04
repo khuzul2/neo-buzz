@@ -168,6 +168,8 @@ namespace NeoBuzz.MachineTests
             var lines = new List<string>();
             var irLen = new int[8];
             double worst = 0;
+            // AMP2p (#231): 15 % of one core on x64, 20 % on arm64
+            double floor = Throughput.Floor(x64: 100.0 / 15, arm64: 5.0);
             for (int mix = 0; mix < 8; mix++)
             {
                 int m = mix;
@@ -186,9 +188,9 @@ namespace NeoBuzz.MachineTests
                 double pct = 100.0 / res.Speed;
                 worst = Math.Max(worst, pct);
                 lines.Add($"{MixNames[m]} {pct:0.0} %");
-                Assert.That(res.Speed, Is.GreaterThan(5.0), MixNames[m] + ": at most 20 % of one core");
+                Assert.That(res.Speed, Is.GreaterThan(floor), MixNames[m] + $": at most {100.0 / floor:F0} % of one core");
             }
-            Measure.Report($"Neo Amp sections, Lead at 4x with four stages and two microphones, one core at 48 kHz (gate 20 %): {string.Join("; ", lines)}; worst {worst:0.0} %. The cabinet is a convolver of the same kind in both models (the impulse response of {irLen[0]} samples Designed, {irLen[4]} Physical), so the Physical cabinet costs the same per block; what it costs more is made once, off the audio thread, when a parameter moves");
+            Measure.Report($"Neo Amp sections, Lead at 4x with four stages and two microphones, one core at 48 kHz (gate {100.0 / floor:F0} %): {string.Join("; ", lines)}; worst {worst:0.0} %. The cabinet is a convolver of the same kind in both models (the impulse response of {irLen[0]} samples Designed, {irLen[4]} Physical), so the Physical cabinet costs the same per block; what it costs more is made once, off the audio thread, when a parameter moves");
         }
 
         // ================================================================================== loudness of a swapped section

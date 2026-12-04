@@ -262,7 +262,7 @@ The number of stages, how tight the lows are (a small bypass and coupling capaci
 | Speaker load, closed 4x12, resonance 84.5 Hz | no feedback: the output voltage rises 2.19 times at the resonance over 1 kHz (the model of a current source into the transformer and the speaker 2.32, within 6 %, gate 15 %); with the voicing's feedback it rises 1.45 times (flattened) |
 | Sag, Classic rock, full gain, 110 Hz sine of 2.5 s | the rail droops 7.7, 31.3, 45.7 V at Sag 0, 50, 100 %; the output is 0.0, 0.2, 0.6 dB lower at 2 s than in the first 100 ms; 2 s after, the rail is within 0.03 % of rest |
 | Aliasing, High gain at Gain 40 dB, 2.5 kHz sine | **NOT MET**: every non-harmonic component is 36.8 dB (DI -12 dBFS) and 43.2 dB (0 dBFS) under the fundamental at 4x (gate 70 dB); 2x 32.9 and 27.4 dB; 8x 53.9 and 45.1 dB. Classic gets 77 and 74 dB at 4x. What was tried and why it stops here: Limits |
-| CPU, Lead, 4x, closed 4x12 with two mics, 48 kHz | 16.1 % of one core locally (gate 20 %) against 3.9 % for Classic (CI number in the issue report) |
+| CPU, Lead, 4x, closed 4x12 with two mics, 48 kHz | 10.3 % of one core locally after AMP2p (16.1 % before; gate 15 % on x64, 20 % on arm64) against 4.0 % for Classic |
 | Audio thread | 0 bytes over 2000 blocks with Gain, tone stack, Sag, Presence, Resonance, Master and Trim moving every block; 0 bytes over the engine, voicing, cabinet and quality changes; 0 denormals in 30 s tails of Clean, Classic rock, Bass drive (peak under -143 dBFS after 3 s) and of High gain with two mics; PortableMath only (no `Math.Log`, `Exp`, `Pow`, `Tanh`, `Atan` in an Engine file) |
 
 ### Literature (AMP2b)
@@ -393,7 +393,7 @@ The old **Engine** parameter stays in the state for loading only. Version 1 to 2
 | New instance all Classic, own values, 55 parameters | holds |
 | Own values give the original circuit or driver | holds, every voicing and cabinet |
 | 8 mixes: clicks, switching while playing, bytes | 0 clicks, 0 bytes in 22 changes |
-| CPU, Lead, 4x, 4 stages, 2 mics, one core | worst 15.6 % (Tube + Push-pull + Designed); gate 20 % |
+| CPU, Lead, 4x, 4 stages, 2 mics, one core | worst 10.3 % after AMP2p (Tube + Push-pull + Designed; 15.6 % before); gate 15 % on x64, 20 % on arm64 |
 | Loudness (BS.1770-4), real presets on our own material (CI), unmatched, any single-section swap | median over the sources at most 0.85 LU (gate 1 LU); worst source 2.31 LU (Clean, Warm Jazz, Shaped to Tube; gate 3 LU); all-Classic to all-Circuit at most 1.25 LU. The GuitarSet excerpts of the pack are reported in an Explicit test and not asserted: the swaps reach 5.99 LU there (Classic Rock, cabinet model) and the all-Classic to all-Circuit gap 5.96 LU |
 | Every single-section swap on every factory preset, from both ends | changes the output by more than -40 dB against the signal; smallest -12.7 dB |
 | Box resonance | peak within 0.9 %, height within 0.03 dB of the second-order high-pass |
@@ -417,3 +417,7 @@ CPU per mix (% of one core): Shaped + Simple + Designed 3.9; Tube + Simple + Des
 ### Literature (AMP2d)
 
 As AMP2a to AMP2c: Koren (triode model), Yeh and Smith (DK method), Small (closed-box loudspeaker), Eargle (microphone near field and proximity), Frankort (cone breakup modes).
+
+## 21. AMP2p: the Tube preamp and the Push-pull power amp made cheaper
+
+The sound is unchanged. The solvers keep their equations, start values, tolerances and iteration caps; the work around them changed. Tube stages and the power stage run as a wavefront (stage k on sample t-k, the power stage on sample t-stages), stepping Newton in lockstep with a convergence mask per stage, so the independent chains overlap. Per-parameter reciprocals are precomputed, the softplus table stores per-cell polynomial coefficients, and the supply update uses precomputed constants. In Push-pull mode the preamp rails read the supply a few samples old, which the 5 Hz rail filters make negligible. The pipeline drains every 32 input samples. `NeoAmpNullTests` renders the wave-80 solvers (copied into the test project) against the product for every factory preset, all 8 mixes and 2x, 4x and 8x: worst difference -117.1 dB of the signal, worst peak -98.0 dBFS (gates -80 dB and -90 dBFS); Shaped + Simple is bit-identical. Any change of a solver's start, tolerance or cap breaks the -90 dBFS gate, because the 6-iteration cap is hit in cycling events at transients.

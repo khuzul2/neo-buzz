@@ -22,11 +22,18 @@ using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Amp
 {
-    /// <summary>A function tabulated with its slope on a uniform grid and read by cubic Hermite interpolation.</summary>
+    /// <summary>One cell of a <see cref="HermiteTable"/>: the cubic through its two nodes, as a polynomial in the position f (0 … 1) inside the cell.</summary>
+    internal struct HermiteCell
+    {
+        public double A0, A1, A2, A3;
+    }
+
+    /// <summary>A function tabulated with its slope on a uniform grid and read by cubic Hermite interpolation (each cell kept as its polynomial: four multiply-adds a value, three a slope).</summary>
     internal sealed class HermiteTable
     {
         readonly double lo, hi, step, inv;
-        readonly double[] y, m;
+        readonly HermiteCell[] cells;
+        readonly double endSlope0, endSlopeN, endValue0, endValueN;
         readonly Func<double, double> tail;
         readonly Func<double, double> tailSlope;
 
@@ -34,14 +41,22 @@ namespace NeoBuzz.Amp
         {
             this.lo = lo; this.hi = hi; this.step = step; inv = 1.0 / step;
             int n = (int)Math.Round((hi - lo) / step) + 2;
-            y = new double[n];
-            m = new double[n];
+            var y = new double[n];
+            var m = new double[n];
             for (int i = 0; i < n; i++)
             {
                 double x = lo + i * step;
                 y[i] = f(x);
                 m[i] = df(x);
             }
+            cells = new HermiteCell[n - 1];
+            for (int i = 0; i < n - 1; i++)
+            {
+                double y0 = y[i], y1 = y[i + 1], m0 = m[i] * step, m1 = m[i + 1] * step;
+                cells[i] = new HermiteCell { A0 = y0, A1 = m0, A2 = -3 * y0 + 3 * y1 - 2 * m0 - m1, A3 = 2 * y0 - 2 * y1 + m0 + m1 };
+            }
+            endSlope0 = m[0]; endValue0 = y[0];
+            endSlopeN = m[n - 2]; endValueN = y[n - 2];
             tail = tailF; tailSlope = tailDf;
         }
 
@@ -51,25 +66,24 @@ namespace NeoBuzz.Amp
         {
             if (x <= lo)
             {
-                slope = m[0];
-                return y[0] + m[0] * (x - lo);
+                slope = endSlope0;
+                return endValue0 + endSlope0 * (x - lo);
             }
-            if (x >= hi)
-            {
-                if (tail != null) { slope = tailSlope(x); return tail(x); }
-                slope = m[m.Length - 2];
-                return y[m.Length - 2] + slope * (x - hi);
-            }
+            if (x >= hi) return Tail(x, out slope);
             double t = (x - lo) * inv;
             int i = (int)t;
             double f = t - i;
-            double f2 = f * f, f3 = f2 * f;
-            double y0 = y[i], y1 = y[i + 1], m0 = m[i] * step, m1 = m[i + 1] * step;
-            double h00 = 2 * f3 - 3 * f2 + 1, h10 = f3 - 2 * f2 + f, h01 = -2 * f3 + 3 * f2, h11 = f3 - f2;
-            double v = h00 * y0 + h10 * m0 + h01 * y1 + h11 * m1;
-            double d00 = 6 * f2 - 6 * f, d10 = 3 * f2 - 4 * f + 1, d01 = -6 * f2 + 6 * f, d11 = 3 * f2 - 2 * f;
-            slope = (d00 * y0 + d10 * m0 + d01 * y1 + d11 * m1) * inv;
-            return v;
+            ref readonly HermiteCell c = ref cells[i];
+            double f2 = f * f;
+            slope = ((c.A1 + 2 * f * c.A2) + 3 * f2 * c.A3) * inv;
+            return (c.A0 + f * c.A1) + f2 * (c.A2 + f * c.A3);
+        }
+
+        double Tail(double x, out double slope)
+        {
+            if (tail != null) { slope = tailSlope(x); return tail(x); }
+            slope = endSlopeN;
+            return endValueN + slope * (x - hi);
         }
     }
 
