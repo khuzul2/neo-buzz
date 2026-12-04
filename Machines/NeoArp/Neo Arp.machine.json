@@ -195,8 +195,8 @@
    "kind": "int",
    "a": 0.0,
    "unit": "%",
-   "description": "Delays every second step by up to 75 % of a step",
-   "how": "Delays every second step by a share of a step, up to 75 %.",
+   "description": "Delays every second step by up to 75% of a step",
+   "how": "Delays every second step by a share of a step, up to 75%.",
    "sound": "The arpeggio takes a shuffled, off-beat lilt."
   },
   {
@@ -210,9 +210,9 @@
    "kind": "int",
    "a": 0.0,
    "unit": "%",
-   "description": "How long each note lasts, as a share of a step (5 … 200 %)",
-   "how": "Sets how long each note sounds as a share of one step; above 100 % the notes overlap.",
-   "sound": "Low values are short and detached; 100 % just touches the next note; higher values run together, legato."
+   "description": "How long each note lasts, as a share of a step (5 … 200%)",
+   "how": "Sets how long each note sounds as a share of one step; above 100% the notes overlap.",
+   "sound": "Low values are short and detached; 100% just touches the next note; higher values run together, legato."
   },
   {
    "index": 11,
