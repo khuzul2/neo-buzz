@@ -29,8 +29,26 @@ namespace ReBuzz.Core.Clips
         public bool FromModel;
         /// <summary>Where the beats came from: "beatthis", "aw2" or "dsp" (AW4).</summary>
         public string Source = "dsp";
+        /// <summary>
+        /// AW4c: which beat of the tracker's beats is the first of its bar (0 to beats-per-bar-1), where the tracker would have put it (<see cref="TodayPhase"/>), the strength of the pretrained network's vote
+        /// (<see cref="AudioAnalysis.VoteBarPhase"/>; -1 when there was no vote) and whether the bar lines follow it (the vote was strong enough and chose another phase).
+        /// </summary>
+        public int Phase, TodayPhase;
+        public double VoteStrength = -1;
+        public bool PhaseFromNetwork;
+        /// <summary>The beats the phase counts in (the tracker's beats after the tempo octave, as today's auto-warp has them): the same whatever the vote says.</summary>
+        public double[] TrackBeats = Array.Empty<double>();
 
         public void Deconstruct(out List<(double Sample, double Beat)> markers, out double bpm) { markers = Markers; bpm = Bpm; }
+    }
+
+    /// <summary>AW4c: the downbeats the pretrained network found (sample positions, with its confidence in each, 0 to 1) and its tempo: what the bar-phase vote counts.</summary>
+    internal sealed class DownbeatHint
+    {
+        public double[] Samples = Array.Empty<double>();
+        public double[] Conf = Array.Empty<double>();
+        /// <summary>The network's median beat tempo, BPM (0 when it found none).</summary>
+        public double Bpm;
     }
 
     internal static partial class AudioAnalysis
@@ -47,16 +65,33 @@ namespace ReBuzz.Core.Clips
         /// bars none at all (it stays as <see cref="Tempo(AudioSource,int)"/> has it); a tempo that moves gives a marker on every bar and
         /// on every beat that is more than 10 ms off the line of its bar. Off the audio thread; the beats are found once per source.
         /// </summary>
-        public static AutoWarpResult AutoWarp(AudioSource source, int beatsPerBar = 4, double fromSeconds = 0)
+        public static AutoWarpResult AutoWarp(AudioSource source, int beatsPerBar = 4, double fromSeconds = 0, DownbeatHint hint = null)
         {
             var result = new AutoWarpResult { BeatsPerBar = Math.Clamp(beatsPerBar, 1, 16) };
             int bpb = result.BeatsPerBar;
             if (source == null || source.Length < 1) return result;
-            return FromTrack(source, BeatTracker.Of(source), beatsPerBar, fromSeconds);
+            return FromTrack(source, BeatTracker.Of(source), beatsPerBar, fromSeconds, hint);
         }
 
-        /// <summary>The markers for a beat track already found (AW3: the evaluation tool tries settings on one track).</summary>
-        internal static AutoWarpResult FromTrack(AudioSource source, BeatTrack track, int beatsPerBar = 4, double fromSeconds = 0)
+        /// <summary>
+        /// Auto-warp as the app has it once the pretrained network has answered (AW4c): today's beats, tempo and markers, with the bar lines where the network's downbeats vote for them. Blocks for
+        /// the network (a long file: seconds): the app never calls it on the UI thread (SessionLayout starts it after today's result is in); the evaluation and the listening pack do.
+        /// </summary>
+        public static AutoWarpResult AutoWarpHybrid(AudioSource source, int beatsPerBar = 4, double fromSeconds = 0)
+            => AutoWarp(source, beatsPerBar, fromSeconds, NetworkHint(source));
+
+        /// <summary>The pretrained network's downbeats of the audio for the vote (cached per source), or null: no network file, the source setting asks for another, or the network failed (then today's result stands).</summary>
+        public static DownbeatHint NetworkHint(AudioSource source)
+        {
+            if (source == null || AutoWarpPolicy.Source != BeatSource.Auto) return null;
+            return BeatThis.HintOf(source);
+        }
+
+        /// <summary>Whether the pretrained network could vote on this audio's bar lines (its file is here, or a hint is injected): a quick check, no analysis.</summary>
+        public static bool CanVoteOnBars => AutoWarpPolicy.Source == BeatSource.Auto && BeatThis.CanHint;
+
+        /// <summary>The markers for a beat track already found (AW3: the evaluation tool tries settings on one track). <paramref name="hint"/> (AW4c): the pretrained network's downbeats, which choose the bar phase when they vote strongly.</summary>
+        internal static AutoWarpResult FromTrack(AudioSource source, BeatTrack track, int beatsPerBar = 4, double fromSeconds = 0, DownbeatHint hint = null)
         {
             var result = new AutoWarpResult { BeatsPerBar = Math.Clamp(beatsPerBar, 1, 16) };
             int bpb = result.BeatsPerBar;
@@ -72,20 +107,44 @@ namespace ReBuzz.Core.Clips
             if (n < 4) return result;
 
             // The downbeat: the phase of the beats per bar that is accented most over the piece.
-            int phase = track.FromModel ? ModelPhase(downs, bpb) : DownbeatPhase(low, full, change, bpb);
+            int todayPhase = track.FromModel ? ModelPhase(downs, bpb) : DownbeatPhase(low, full, change, bpb);
+            // AW4c: the beats, the tempo and the choice of octave are today's; only where bar 1 is can the network's downbeats change (a vote of those that land on the beats).
+            int phase = todayPhase;
+            if (hint != null && bpb > 1)
+            {
+                int voted = VoteBarPhase(beats, bpb, hint, out double strength, out _);
+                if (voted >= 0)
+                {
+                    result.VoteStrength = strength;
+                    if (strength >= BarVoteMin) phase = voted;
+                }
+            }
             double from = Math.Max(0, fromSeconds) * rate;
-            int i0 = -1;
-            for (int i = 0; i < n; i++)
-                if (i % bpb == phase && beats[i] >= from - 0.02 * rate) { i0 = i; break; }
+            int First(int ph)
+            {
+                for (int i = 0; i < n; i++)
+                    if (i % bpb == ph && beats[i] >= from - 0.02 * rate) return i;
+                return -1;
+            }
+            int i0 = First(todayPhase);
             if (i0 < 0 || n - i0 < 2) return result;
+            int i1 = phase == todayPhase ? i0 : First(phase);
+            if (i1 < 0 || n - i1 < 2) { i1 = i0; phase = todayPhase; }
             int m = n - i0;
-            var b = new double[m];
+            var b = new double[m];                       // today's beats from today's bar 1: the line, the tempo and the steady test are read from these whatever the phase
             Array.Copy(beats, i0, b, 0, m);
-            result.Beats = b;
-            result.FirstDownbeat = b[0];
+            int m1 = n - i1;
+            var bb = new double[m1];                     // the beats from the chosen bar 1: where the markers go
+            Array.Copy(beats, i1, bb, 0, m1);
+            result.Beats = bb;
+            result.FirstDownbeat = bb[0];
             result.Found = true;
             result.FromModel = track.FromModel;
             result.Source = track.Source;
+            result.Phase = phase;
+            result.TodayPhase = todayPhase;
+            result.PhaseFromNetwork = phase != todayPhase;
+            result.TrackBeats = beats;
 
             // A line through the beats: the steady tempo, and whether it is one.
             LineFit(b, out double a0, out double per);
@@ -108,6 +167,8 @@ namespace ReBuzz.Core.Clips
                     result.Steady = true;
                     result.Bpm = bars;
                     result.Loop = true;
+                    // The loop's bar 1 is its start: the vote has nothing to move.
+                    result.Beats = b; result.FirstDownbeat = b[0]; result.Phase = todayPhase; result.PhaseFromNetwork = false;
                     return result;
                 }
                 // AW3: a tempo within 1 % over 16 beats can still wander: the phase adds up (a human performance), and one straight line then lands tens of ms off the hits.
@@ -119,10 +180,12 @@ namespace ReBuzz.Core.Clips
             if (steady)
             {
                 result.Bpm = Math.Round(bpm, 3);
-                double s0 = a0;
                 double spb = rate * 60.0 / result.Bpm;
+                // Today's line, with beat 0 where the chosen bar 1 is on it (whole beats from today's: the line and so every beat time stay what they were).
+                double s0 = a0 + spb * (i1 - i0);
+                if (s0 < 0) { s0 = a0; result.Phase = todayPhase; result.PhaseFromNetwork = false; result.Beats = b; result.FirstDownbeat = b[0]; i1 = i0; }
                 int last = Math.Max(1, (int)Math.Floor((source.Length - s0) / spb));
-                if (Math.Abs(s0) < 0.005 * rate && from <= 0 && Math.Abs(spb - per) < 0.0005 * spb) return result;       // already as the straight map has it
+                if (i1 == i0 && Math.Abs(s0) < 0.005 * rate && from <= 0 && Math.Abs(spb - per) < 0.0005 * spb) return result;       // already as the straight map has it
                 result.Markers.Add((s0, 0));
                 result.Markers.Add((s0 + spb * last, last));
                 result.FirstDownbeat = s0;
@@ -131,14 +194,59 @@ namespace ReBuzz.Core.Clips
 
             result.Bpm = Math.Round(60.0 * rate * (m - 1) / (b[m - 1] - b[0]), 3);
             var marks = new SortedSet<int>();
-            for (int j = 0; j < m; j += bpb) marks.Add(j);
-            marks.Add(m - 1);
+            for (int j = 0; j < m1; j += bpb) marks.Add(j);
+            marks.Add(m1 - 1);
             // The beats within a bar that are off the straight line of their bar: split where most off, until none is.
             var bars2 = new List<int>(marks);
             double tol = BeatMarkerTolerance * rate;
-            for (int k = 0; k + 1 < bars2.Count; k++) Split(b, bars2[k], bars2[k + 1], tol, marks);
-            foreach (int j in marks) result.Markers.Add((b[j], j));
+            for (int k = 0; k + 1 < bars2.Count; k++) Split(bb, bars2[k], bars2[k + 1], tol, marks);
+            foreach (int j in marks) result.Markers.Add((bb[j], j));
             return result;
+        }
+
+        /// <summary>AW4c: a network downbeat has to land within this share of a beat of one of today's beats to vote.</summary>
+        internal const double VoteSnap = 0.25;
+        /// <summary>
+        /// AW4c: how strong the network's vote has to be (<see cref="VoteBarPhase"/>'s strength, 0 to 1) for the bar lines to follow it; a weaker vote keeps today's bar 1. Set on the validation half of the
+        /// sets (tools/aw2/aw4cscore.py), never on a test half.
+        /// </summary>
+        internal static double BarVoteMin = 0;
+
+        /// <summary>
+        /// AW4c: the bar phase the pretrained network's downbeats vote for, among the tracker's <paramref name="beats"/> (bar phase p: beats p, p+bpb, p+2bpb...). Each network downbeat is snapped to the nearest
+        /// of the beats if that is within <see cref="VoteSnap"/> of a beat (the beat gap it lies in), else dropped (a network at double or half today's tempo votes with those that land on today's beats only);
+        /// two landing on the same beat count once. A snapped downbeat votes for its beat's phase with the network's confidence. Returns the phase with most votes, or -1 when none landed; the
+        /// <paramref name="strength"/> is its lead over the second phase as a share of all the network's downbeats' confidence (the dropped ones too), 0 to 1: high when the downbeats are many, land on
+        /// the beats and agree. A tie or no agreement is 0.
+        /// </summary>
+        internal static int VoteBarPhase(double[] beats, int bpb, DownbeatHint hint, out double strength, out int snapped)
+        {
+            strength = 0; snapped = 0;
+            if (hint == null || beats == null || beats.Length < 2 || bpb < 2 || hint.Samples.Length == 0) return -1;
+            var best = new Dictionary<int, double>();            // the beat -> the highest confidence of a downbeat that landed on it
+            double total = 0;
+            for (int k = 0; k < hint.Samples.Length; k++)
+            {
+                double t = hint.Samples[k], c = Math.Clamp(hint.Conf[k], 0, 1);
+                total += c;
+                int j = Array.BinarySearch(beats, t);
+                if (j < 0) j = ~j;                               // the first beat at or after t
+                int lo = Math.Max(0, j - 1), hi = Math.Min(beats.Length - 1, j);
+                double gap = hi > lo ? beats[hi] - beats[lo] : j >= beats.Length ? beats[beats.Length - 1] - beats[beats.Length - 2] : beats[1] - beats[0];
+                int nearest = Math.Abs(beats[lo] - t) <= Math.Abs(beats[hi] - t) ? lo : hi;
+                if (Math.Abs(beats[nearest] - t) > VoteSnap * gap) continue;
+                if (!best.TryGetValue(nearest, out double old) || c > old) best[nearest] = c;
+            }
+            if (best.Count == 0 || total <= 0) return -1;
+            var score = new double[bpb];
+            foreach (var kv in best) score[kv.Key % bpb] += kv.Value;
+            snapped = best.Count;
+            int top = 0;
+            for (int p = 1; p < bpb; p++) if (score[p] > score[top] + 1e-12) top = p;
+            double second = double.NegativeInfinity;
+            for (int p = 0; p < bpb; p++) if (p != top && score[p] > second) second = score[p];
+            strength = Math.Max(0, (score[top] - second) / total);
+            return top;
         }
 
         /// <summary>AW3: the largest and the 95th percentile of the beats' distance from the line through them (ms) that still counts as steady. Infinite: not checked. Set on the validation split.</summary>

@@ -18,6 +18,8 @@
     <RootNamespace>NeoBuzz.AutoWarpEval</RootNamespace>
     <Optimize>true</Optimize>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- AW4c: the hybrid command (Aw4cCommands.cs); the file also builds in main's tree for the main-ref command, without it. -->
+    <DefineConstants>$(DefineConstants);AW4C</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

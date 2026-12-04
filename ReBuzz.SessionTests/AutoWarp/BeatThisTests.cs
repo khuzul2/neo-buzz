@@ -207,20 +207,26 @@ namespace ReBuzz.SessionTests.AutoWarp
         }
 
         [Test]
-        public void AutoWarpUsesTheNetworkAndKeepsItsSessionOnceOnABeat()
+        public void TheNetworksOwnBeatsAreUsedWhenTheSettingAsksAndItsSessionIsKeptOnce()
         {
             var net = NetOrSkip();
             var line = WarpSignals.Make(WarpSignals.Tempo.Steady, WarpSignals.Style.Drums, 60, seed: 3);
             var src = new AudioSource(line.Audio, line.Audio, line.Rate);
-            using (BeatThis.Scope(net))
+            var old = AutoWarpPolicy.Source;
+            try
             {
-                var r = AudioAnalysis.AutoWarp(src, 4);
-                Assert.That(r.Found);
-                Assert.That(r.Source, Is.EqualTo("beatthis"));
-                int runs = BeatTracker.Runs;
-                Assert.That(AudioAnalysis.AutoWarp(src, 4).Source, Is.EqualTo("beatthis"));
-                Assert.That(BeatTracker.Runs, Is.EqualTo(runs), "the analysis of a source is computed once");
+                AutoWarpPolicy.Source = BeatSource.BeatThis;          // AW4c: the default takes today's beats and only the network's bar lines; this is the network's own beats
+                using (BeatThis.Scope(net))
+                {
+                    var r = AudioAnalysis.AutoWarp(src, 4);
+                    Assert.That(r.Found);
+                    Assert.That(r.Source, Is.EqualTo("beatthis"));
+                    int runs = BeatTracker.Runs;
+                    Assert.That(AudioAnalysis.AutoWarp(src, 4).Source, Is.EqualTo("beatthis"));
+                    Assert.That(BeatTracker.Runs, Is.EqualTo(runs), "the analysis of a source is computed once");
+                }
             }
+            finally { AutoWarpPolicy.Source = old; }
             Assert.That(BeatThis.Found(), Is.SameAs(net), "the model is loaded once and kept");
         }
 

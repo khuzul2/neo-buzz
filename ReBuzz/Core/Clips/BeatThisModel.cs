@@ -191,6 +191,55 @@ namespace ReBuzz.Core.Clips
             return null;
         }
 
+        // ---- AW4c: the network's downbeats for the vote on the bar lines ---------------------------------------------------------------------------------------
+
+        sealed class HintHolder { public BeatThisNet Net; public Lazy<DownbeatHint> Lazy; }
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AudioSource, HintHolder> hints = new();
+
+        /// <summary>Tests and tools: answers the vote instead of the network (a slow or a fake one). Null: the network.</summary>
+        internal static volatile Func<AudioSource, DownbeatHint> HintOverride;
+
+        /// <summary>Whether a vote could be had: the network's file is here (or a test answers for it). No analysis is done to find out.</summary>
+        public static bool CanHint => HintOverride != null || Current != null;
+
+        /// <summary>
+        /// The network's downbeats of the audio (cached per source and network), or null when there is no network, it fails, or finds no downbeats: the caller keeps today's result, with no message.
+        /// Blocks for the network (seconds for a long file): never call it where the UI waits.
+        /// </summary>
+        public static DownbeatHint HintOf(AudioSource source)
+        {
+            if (source == null) return null;
+            var over = HintOverride;
+            if (over != null)
+            {
+                try { return over(source); } catch (Exception) { return null; }
+            }
+            var net = Current;
+            if (net == null) return null;
+            var holder = hints.GetOrCreateValue(source);
+            Lazy<DownbeatHint> lazy;
+            lock (holder)
+            {
+                if (holder.Lazy == null || !ReferenceEquals(holder.Net, net))
+                {
+                    holder.Net = net;
+                    holder.Lazy = new Lazy<DownbeatHint>(() => Compute(source, net), System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
+                }
+                lazy = holder.Lazy;
+            }
+            return lazy.Value;
+        }
+
+        static DownbeatHint Compute(AudioSource source, BeatThisNet net)
+        {
+            try
+            {
+                var t = BeatThisTracker.TrackFrom(source, BeatThisTracker.Run(source, net));
+                return t == null ? null : BeatThisTracker.HintOf(t);
+            }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>Uses this network (null: none, the AW2 path answers) for every thread until changed (the evaluation tools).</summary>
         public static void Use(BeatThisNet net) { global = net; globalSet = true; }
 
@@ -245,6 +294,17 @@ namespace ReBuzz.Core.Clips
 
         public static BeatTrack Track(AudioSource src, BeatThisNet net) => TrackFrom(src, Run(src, net));
 
+        /// <summary>AW4c: the downbeats of a track (the picked ones, with the network's confidence in each) for the vote on the bar lines; null when it has none.</summary>
+        internal static DownbeatHint HintOf(BeatTrack t)
+        {
+            if (t?.Down == null || t.DownConf == null) return null;
+            var s = new System.Collections.Generic.List<double>();
+            var c = new System.Collections.Generic.List<double>();
+            for (int i = 0; i < t.Beats.Length; i++)
+                if (t.Down[i] >= 0.5) { s.Add(t.Beats[i]); c.Add(t.DownConf[i]); }
+            return s.Count == 0 ? null : new DownbeatHint { Samples = s.ToArray(), Conf = c.ToArray(), Bpm = t.MedianBpm };
+        }
+
         /// <summary>The track of an answer already computed (the evaluation tool varies the settings after this point).</summary>
         internal static BeatTrack TrackFrom(AudioSource src, Result r)
         {
@@ -254,6 +314,7 @@ namespace ReBuzz.Core.Clips
             var beats = new double[n];
             var down = new double[n];
             var conf = new double[n];
+            var downConf = new double[n];
             int di = 0;
             for (int i = 0; i < n; i++)
             {
@@ -265,8 +326,9 @@ namespace ReBuzz.Core.Clips
                 for (int u = Math.Max(0, f - 1); u <= Math.Min(r.Frames - 1, f + 1); u++) { lb = Math.Max(lb, r.Beat[u]); ld = Math.Max(ld, r.Down[u]); }
                 down[i] = (isDown ? 1.0 : 0.0) + 0.01 / (1.0 + Math.Exp(-ld));         // the picked downbeats vote; the activation settles a tie
                 conf[i] = 1.0 / (1.0 + Math.Exp(-lb));
+                downConf[i] = 1.0 / (1.0 + Math.Exp(-ld));
             }
-            var track = new BeatTrack { Rate = rate, Length = src.Length, Beats = beats, Down = down, FromModel = true, ModelVersion = BeatThis.Version, Source = "beatthis", BarsFromDownbeats = BarsFromDownbeats,
+            var track = new BeatTrack { Rate = rate, Length = src.Length, Beats = beats, Down = down, FromModel = true, ModelVersion = BeatThis.Version, Source = "beatthis", BarsFromDownbeats = BarsFromDownbeats, DownConf = downConf,
                                         Low = (double[])conf.Clone(), Full = (double[])conf.Clone(), Change = new double[n] };
             if (AttackReachMs > 0) BeatModelTracker.SnapToAttacks(src, track, AttackReachMs);
             var intervals = new System.Collections.Generic.List<double>(n);

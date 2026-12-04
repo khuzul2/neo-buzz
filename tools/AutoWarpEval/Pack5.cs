@@ -104,7 +104,7 @@ namespace NeoBuzz.AutoWarpEval
         /// The clip played at the song's tempo: the audio from the first marker at or after beat 0 warped between the markers (Signalsmith Stretch, as the app's Pro mode), and the same
         /// with a click on the song's grid (a higher, louder tick on each bar line). Output time 0 is that marker's beat, so plain auto-warp (first marker at beat 0) is as Pack2 renders it.
         /// </summary>
-        static (float[] Warped, float[] WithClick) Render(float[] w, int rate, List<(double Sample, double Beat)> m, double song, string warp)
+        internal static (float[] Warped, float[] WithClick) Render(float[] w, int rate, List<(double Sample, double Beat)> m, double song, string warp)
         {
             double perBeat = 60.0 / song;
             int first = m.FindIndex(x => x.Beat >= -0.01);

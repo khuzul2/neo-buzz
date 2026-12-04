@@ -141,19 +141,122 @@ namespace ReBuzz.Core.Session
         /// A file just imported (not yet in a slot) that is longer than eight bars and has a tempo is warped by its beats where they move; false when it isn't
         /// (the preference is off, it is shorter, or no beats were found: it keeps the one tempo the import found).
         /// </summary>
-        bool AutoWarpOnImport(SessionDocument.AudioSettings settings, AudioSource source, double beats)
+        bool AutoWarpOnImport(SessionDocument.AudioSettings settings, AudioSource source, double beats, out Action<IClip> barPhase)
         {
+            barPhase = null;
             if (!AutoWarpPolicy.Enabled || beats <= AutoWarpPolicy.LongBars * Math.Max(1, Session.BeatsPerBar)) return false;
+            var before = settings.Clone();
             var found = AudioAnalysis.AutoWarp(source, Session.BeatsPerBar);
             bool grid = AutoWarpPolicy.Mode == AutoWarpMode.Grid;
             if (!found.Found && !grid) return false;
             if (found.Found) ApplyAutoWarp(settings, source, found, 0);
+            List<double> onsets = null;
+            int gated = 0;
             if (grid)
             {
-                var onsets = AudioAnalysis.GridOnsets(source, settings.AutoSensitivity, out int gated);
+                onsets = AudioAnalysis.GridOnsets(source, settings.AutoSensitivity, out gated);
                 ApplyToGrid(settings, source, onsets, new GridWarpReport { Gated = gated }, 0, found.Found);
                 if (!found.Found && settings.Markers.Count < 2) return false;
             }
+            if (found.Found)
+            {
+                // AW4c: the bar lines are today's now; the pretrained network may move them a little later (see StartBarPhase).
+                int perBar = Session.BeatsPerBar;
+                var afterMarkers = settings.Markers.ToList();
+                double afterBpm = settings.Bpm;
+                barPhase = clip => StartBarPhase(clip, source, perBar, 0, null, afterMarkers, afterBpm, w2 =>
+                {
+                    var s2 = before.Clone();
+                    ApplyAutoWarp(s2, source, w2, 0);
+                    if (onsets != null) WithGridReport(() => ApplyToGrid(s2, source, onsets, new GridWarpReport { Gated = gated }, 0, true));
+                    return (s2.Markers, s2.Bpm);
+                });
+            }
+            return true;
+        }
+
+        /// <summary>Runs <paramref name="work"/> and leaves <see cref="LastGridReport"/> as it was (a later bar-phase step is not an "Auto-warp to grid" the user ran).</summary>
+        void WithGridReport(Action work)
+        {
+            var saved = LastGridReport;
+            try { work(); }
+            finally { LastGridReport = saved; }
+        }
+
+        // ------------------------------------------------------------------ AW4c: the bar lines from the pretrained network, later
+
+        /// <summary>Bar-phase steps still running or waiting for the UI (tests and tools wait for 0).</summary>
+        internal int BarPhasePending => System.Threading.Volatile.Read(ref barPhasePending);
+        int barPhasePending;
+        /// <summary>Raised on the UI thread when a bar-phase step is over: the clip, and whether it moved the bar lines (one undo step) or left the clip as it was.</summary>
+        internal event Action<IClip, bool> BarPhaseDone;
+
+        /// <summary>
+        /// AW4c: today's auto-warp has just been applied to <paramref name="clip"/> (<paramref name="afterMarkers"/> and <paramref name="afterBpm"/> are what it left). The pretrained network now
+        /// runs on a worker thread, in the background: the clip is usable with today's result and the UI never waits. When the network is done and its downbeats vote strongly for another bar 1
+        /// (<see cref="AudioAnalysis.VoteBarPhase"/>), <paramref name="rebuild"/> makes what the same command would have made with that bar phase and it replaces the markers and tempo as one
+        /// undo step, unless the clip's markers or tempo are not what auto-warp left (the user has edited them, or the clip is gone), when nothing is done and nothing goes on the undo stack. No
+        /// network file, or a network that fails: today's result stays, silently.
+        /// </summary>
+        void StartBarPhase(IClip clip, AudioSource source, int beatsPerBar, double fromSeconds, double? toSeconds, List<(double Sample, double Beat)> afterMarkers, double afterBpm,
+                           Func<AutoWarpResult, (List<(double Sample, double Beat)> Markers, double Bpm)?> rebuild)
+        {
+            if (clip == null || source == null || !AudioAnalysis.CanVoteOnBars) return;
+            System.Threading.Interlocked.Increment(ref barPhasePending);
+            void Finish(bool moved)
+            {
+                System.Threading.Interlocked.Decrement(ref barPhasePending);
+                BarPhaseDone?.Invoke(clip, moved);
+            }
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                AutoWarpResult voted = null;
+                try
+                {
+                    var hint = AudioAnalysis.NetworkHint(source);
+                    if (hint != null) voted = AudioAnalysis.AutoWarp(source, beatsPerBar, fromSeconds, hint);
+                }
+                catch (Exception) { voted = null; }
+                if (voted == null || !voted.Found || !voted.PhaseFromNetwork) { dispatcher.BeginInvoke(() => Finish(false)); return; }
+                dispatcher.BeginInvoke(() =>
+                {
+                    bool moved = false;
+                    try { moved = ApplyBarPhase(clip, source, afterMarkers, afterBpm, voted, rebuild); }
+                    catch (Exception) { moved = false; }
+                    Finish(moved);
+                });
+            });
+        }
+
+        /// <summary>The step of <see cref="StartBarPhase"/> on the UI thread; whether it changed the clip.</summary>
+        bool ApplyBarPhase(IClip clip, AudioSource source, List<(double Sample, double Beat)> afterMarkers, double afterBpm, AutoWarpResult voted,
+                           Func<AutoWarpResult, (List<(double Sample, double Beat)> Markers, double Bpm)?> rebuild)
+        {
+            var now = clip?.Machine == null ? null : ClipOf(clip)?.Audio;
+            if (now == null || !ReferenceEquals(AudioSourceOf(clip), source)) return false;
+            // The user has edited the markers or the tempo since auto-warp: their work is not undone, and no step is made.
+            if (now.Bpm != afterBpm || !SameMarkers(now.Markers, afterMarkers)) return false;
+            var made = rebuild(voted);
+            if (made == null || (made.Value.Bpm == now.Bpm && SameMarkers(made.Value.Markers, now.Markers))) return false;
+            UndoStack.BeginActionGroup();
+            try
+            {
+                UndoStack.Label("Auto-warp bar lines");
+                var settings = ClipOf(clip).Clone();
+                settings.Audio.Markers = made.Value.Markers.ToList();
+                settings.Audio.Bpm = Math.Clamp(made.Value.Bpm, 1, 999);
+                SetAudio(clip, settings.Audio);
+                SetClipSettings(clip, settings);
+            }
+            finally { UndoStack.EndActionGroup(); }
+            return true;
+        }
+
+        static bool SameMarkers(IReadOnlyList<(double Sample, double Beat)> a, IReadOnlyList<(double Sample, double Beat)> b)
+        {
+            if (a == null || b == null) return a == b;
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if (a[i].Sample != b[i].Sample || a[i].Beat != b[i].Beat) return false;
             return true;
         }
     }

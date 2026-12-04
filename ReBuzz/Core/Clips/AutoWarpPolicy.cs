@@ -8,7 +8,10 @@ using ReBuzz.Core.AudioLibrary;
 
 namespace ReBuzz.Core.Clips
 {
-    /// <summary>Where auto-warp takes the beats from (AW4): the pretrained network when its file is here, else the AW2 network, else AW1's DSP (Auto); or one of them only (the evaluation and support).</summary>
+    /// <summary>
+    /// Where auto-warp takes the beats from (AW4c). Auto, the default: today's beats (the AW2 network, AW1's DSP where AW2 is not sure) and, where the pretrained network's file is here, its vote on where bar 1
+    /// and the bar lines are (AW4c, <see cref="AudioAnalysis.VoteBarPhase"/>). BeatThis: the pretrained network's own beats (AW4 and AW4b, the evaluation); Aw2 and Dsp: that source only, no vote (the evaluation and support).
+    /// </summary>
     internal enum BeatSource { Auto, BeatThis, Aw2, Dsp }
 
     /// <summary>What a long file gets on import (AW5): nothing, the beats followed, or the beats and then every transient on the grid.</summary>
@@ -48,11 +51,31 @@ namespace ReBuzz.Core.Clips
         {
             get
             {
-                if (Enum.TryParse<BeatSource>(Environment.GetEnvironmentVariable("NEO_BEAT_SOURCE"), true, out var fromEnv)) return fromEnv;
+                if (Enum.TryParse<BeatSource>(Environment.GetEnvironmentVariable("NEO_BEAT_SOURCE"), true, out var fromEnv)) return Publish(fromEnv);
                 Load();
-                return source;
+                return Publish(source);
             }
-            set { loaded = true; source = value; }
+            set { loaded = true; source = value; Publish(value); }
+        }
+
+        static BeatSource published = BeatSource.Auto;
+
+        /// <summary>Tells the beat tracker which source is asked for (it does not know this class: Neo Groove links the tracker alone). Auto and Aw2 are the tracker's own choice.</summary>
+        static BeatSource Publish(BeatSource s)
+        {
+            if (s == published && (s == BeatSource.Auto) == (BeatTracker.Variant == null)) return s;
+            published = s;
+            BeatTracker.Variant = s switch
+            {
+                BeatSource.BeatThis => new BeatTracker.SourceVariant
+                {
+                    Version = () => BeatThis.Current != null ? BeatThis.Version : 0,
+                    First = src => { var bt = BeatThis.Current; return bt == null ? null : BeatThisTracker.Track(src, bt); }
+                },
+                BeatSource.Dsp => new BeatTracker.SourceVariant { NoModel = true },
+                _ => null
+            };
+            return s;
         }
 
         static string SettingsFile => Path.Combine(AudioCache.DataFolder, "autowarp.txt");
@@ -93,6 +116,6 @@ namespace ReBuzz.Core.Clips
         }
 
         /// <summary>Forces the next read to go to the file again (tests that change the data folder).</summary>
-        internal static void Reload() { loaded = false; mode = AutoWarpMode.Beat; source = BeatSource.Auto; }
+        internal static void Reload() { loaded = false; mode = AutoWarpMode.Beat; source = BeatSource.Auto; Publish(BeatSource.Auto); }
     }
 }
