@@ -69,7 +69,7 @@ namespace NeoBuzz.Amp
                 Layout.Row(tubeStages, Layout.Gap(10), tubeTriode),
                 Layout.Row(tubeBypass, Layout.Gap(10), tubeBright),
                 Layout.Row(tubeKnobs));
-            var tubeSection = new Section("Tube preamp", AccentColor, tube);
+            var tubeSection = new Section("Tube preamp", AccentColor, tube) { Stretch = true };
 
             // The speaker (AMP2d): the cabinet's own values when it is picked, then bent. Dimmed on the Designed cabinets.
             var spkSize = new ParamChoice(ctx, P.SpkSize, "Size", 40);
@@ -82,7 +82,7 @@ namespace NeoBuzz.Amp
                 Layout.Row(spkSize, Layout.Gap(10), spkCount),
                 Layout.Row(spkBack),
                 Layout.Row(spkKnobs));
-            var speakerSection = new Section("Speaker", AccentColor, speaker);
+            var speakerSection = new Section("Speaker", AccentColor, speaker) { Stretch = true };
 
             // The microphones (AMP2a, AMP2d, UX57): the Mics choice with the blend and Align, then one row per microphone under its caption (Mic 1, Mic 2) with the same
             // short labels. Position also works on the Designed cabinets (a tone shelf); the rest belongs to the Physical cabinet (dimmed for Designed, Off and a wave:
@@ -113,12 +113,12 @@ namespace NeoBuzz.Amp
                 Layout.Row(Layout.Gap(44), mics, Layout.Gap(14), micBlend, Layout.Gap(8), mic2Align),
                 Layout.Row(RowCaption("Mic 1"), micType, micPos, micDist, micAngle),
                 Layout.Row(RowCaption("Mic 2"), mic2Type, mic2Pos, mic2Dist, mic2Angle));
-            var micSection = new Section("Microphones", AccentColor, microphones);
+            var micSection = new Section("Microphones", AccentColor, microphones) { Stretch = true };
 
             var wave1 = new ParamKnob(ctx, P.CabWave);
             var wave2 = new ParamKnob(ctx, P.Wave2);
             var waveBlend = new ParamKnob(ctx, P.WaveBlend);
-            var wavesSection = new Section("Waves", AccentColor, Layout.Row(wave1, wave2, waveBlend));
+            var wavesSection = new Section("Waves", AccentColor, Layout.Column(wave1, wave2, waveBlend));
 
             // Dim only (the kit's rule): the control keeps its pointer and its tooltip, and its text stays at 3:1 in both themes (Tokens.DimmedOpacity).
             void Dim(UIElement e, bool on) => AppliesDim.Apply(e, on);
