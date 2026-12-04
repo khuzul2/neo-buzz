@@ -36,9 +36,15 @@ namespace NeoBuzz.Editor
         /// As wide as the knob needs, and as its label (measured by <see cref="FitLabel"/>): a long label ("Duck
         /// threshold") never runs into the control beside it.
         /// </summary>
-        public double Width => Math.Max(Math.Max(Diameter + 18, 64), Math.Ceiling(LabelWidth) + 6);
-        /// <summary>The knob, its label (one line or two) and its value.</summary>
-        public double Height => Diameter + 34 + (LabelLines.Length - 1) * LineHeight;
+        public double Width => ShowLabel ? Math.Max(Math.Max(Diameter + 18, 64), Math.Ceiling(LabelWidth) + 6) : Math.Max(Diameter + 18, 48);
+        /// <summary>The knob, its label (one line or two) and its value; without a label line (<see cref="ShowLabel"/> false), the knob and its value.</summary>
+        public double Height => ShowLabel ? Diameter + 34 + (LabelLines.Length - 1) * LineHeight : Diameter + 20;
+
+        /// <summary>
+        /// UX49: false draws no label line, the knob and its value only: a cell of a table, whose header says what the column is (Neo Poly's
+        /// modulation matrix). The label is still the knob's name for the keyboard and screen readers.
+        /// </summary>
+        public bool ShowLabel { get; set; } = true;
 
         public string Label { get; set; } = "";
 
@@ -226,6 +232,11 @@ namespace NeoBuzz.Editor
 
             // Label (one line, or two), then the value while hovered or dragged.
             double y = 6 + Diameter;
+            if (!ShowLabel)
+            {
+                c.Text(ValueText, w / 2, y, 11, OutsideSafe ? Unsafe : lit ? accent : Palette.DimText, align: NeoAlign.Center);
+                return;
+            }
             var label = lit ? Palette.DimText : Palette.Text;
             double cut = double.IsPositiveInfinity(MaxLabelWidth) ? 0 : Math.Max(1, Math.Min(MaxLabelWidth, w - 2));
             var lines = LabelLines.Length > 1 || LabelLines[0] == (Label ?? "") ? LabelLines : new[] { Label ?? "" };

@@ -48,6 +48,17 @@ namespace NeoBuzz.Editor
             }
         }
 
+        /// <summary>False: no label line is drawn or reserved (a table's cell, KnobModel.ShowLabel); the label stays the knob's accessible name.</summary>
+        public bool ShowLabel
+        {
+            get => model.ShowLabel;
+            set
+            {
+                model.ShowLabel = value;
+                Fit();
+            }
+        }
+
         /// <summary>The widest its label goes on a line before it wraps onto a second (KnobModel.MaxLabelWidth).</summary>
         public double MaxLabelWidth
         {
