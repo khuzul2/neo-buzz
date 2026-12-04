@@ -86,18 +86,21 @@ namespace NeoBuzz.AutoWarpEval
             var order = cands.OrderBy(c => c.Set, StringComparer.Ordinal).ThenBy(c => c.Name, StringComparer.Ordinal).OrderBy(_ => rng.Next()).ToList();
             int cap = (want + 3) / 4;
             var pick = new List<Cand>();
-            var done = new Dictionary<Cand, (float[] cT, float[] cH, int kt, int kh)>();
+            var done = new Dictionary<Cand, (float[] cT, float[] cH, int kt, int kh, double tT, double tH)>();
             var clicky = new List<string>();
             // Rendering is part of the choice: a clip whose hybrid render has clicks that today's has not is set aside (the pack's rule: no clicks beyond what both share).
             bool Clean(Cand c)
             {
                 if (done.ContainsKey(c)) return true;
                 if (clicky.Contains(c.Name)) return false;
-                var (yT, cT) = Pack5.Render(c.W, c.Rate, Markers(c.W, c.Rate, c.Today, c.Song), c.Song, warp);
-                var (yH, cH) = Pack5.Render(c.W, c.Rate, Markers(c.W, c.Rate, c.Hyb, c.Song), c.Song, warp);
+                // Each version at its own tempo, the one it found, with no fold: the music plays at its natural speed and the level shows only as the click's rate and the bar length.
+                double tT = RenderTempo(c.Today, c.Song), tH = RenderTempo(c.Hyb, c.Song);
+                var (yT, cT) = Pack5.Render(c.W, c.Rate, Markers(c.W, c.Rate, c.Today, tT), tT, warp);
+                var (yH, cH) = Pack5.Render(c.W, c.Rate, Markers(c.W, c.Rate, c.Hyb, tH), tH, warp);
                 int kt = Pack5.Clicks(yT, c.Rate), kh = Pack5.Clicks(yH, c.Rate);
+                if (Math.Abs(yT.Length / (double)yH.Length - 1) > 0.05) { clicky.Add(c.Name); log.Add($"set aside, the two renders differ in length by more than 5% ({yT.Length / (double)c.Rate:0.00} s against {yH.Length / (double)c.Rate:0.00} s): {c.Name} ({c.Set})"); return false; }
                 if (kh > kt) { clicky.Add(c.Name); log.Add($"set aside, clicks (today {kt}, hybrid {kh}): {c.Name} ({c.Set})"); return false; }
-                done[c] = (cT, cH, kt, kh);
+                done[c] = (cT, cH, kt, kh, tT, tH);
                 return true;
             }
             int minLevel = 3;                                                                  // AW4d: at least this many where the level switched (fewer if the clean sources have fewer)
@@ -105,23 +108,26 @@ namespace NeoBuzz.AutoWarpEval
             foreach (var c in order) if (pick.Count < want && !pick.Contains(c) && pick.Count(p => p.Set == c.Set) < cap && Clean(c)) pick.Add(c);
             foreach (var c in order) if (pick.Count < want && !pick.Contains(c) && Clean(c)) pick.Add(c);          // fewer sets than that: the cap gives way
             log.Add($"taken: {pick.Count} of {want} wanted (seed {seed}, at most {cap} from one set), {pick.Count(c => c.Hyb.OctaveKind != 0)} where the level switched, {clicky.Count} set aside for clicks");
-            var rows = new List<string> { "n\tname\tset\tsource\tlicence\tsong_bpm\ttoday_phase\thyb_phase\tstrength\ttoday_right\thyb_right\tclicks_today\tclicks_hyb\tbpm\tmarkers_today\tmarkers_hyb\toct_kind\ttoday_level_right\thyb_level_right" };
+            var rows = new List<string> { "n\tname\tset\tsource\tlicence\tsong_bpm\ttoday_phase\thyb_phase\tstrength\ttoday_right\thyb_right\tclicks_today\tclicks_hyb\tbpm\tmarkers_today\tmarkers_hyb\trender_today\trender_hyb\tsecs_today\tsecs_hyb\toct_kind\ttoday_level_right\thyb_level_right" };
             int n = 0;
             foreach (var c in pick)
             {
                 n++;
-                var (cT, cH, kt, kh) = done[c];
+                var (cT, cH, kt, kh, tT, tH) = done[c];
                 Pack.WriteWav(Path.Combine(outDir, $"{n:00}-{c.Name}--today.wav"), cT, c.Rate);
                 Pack.WriteWav(Path.Combine(outDir, $"{n:00}-{c.Name}--hyb.wav"), cH, c.Rate);
                 rows.Add(string.Join("\t", n, c.Name, c.Set, c.Source, c.Licence, c.Song.ToString(CultureInfo.InvariantCulture), c.Today.Phase, c.Hyb.Phase, c.Hyb.VoteStrength.ToString("0.000", CultureInfo.InvariantCulture),
-                    c.TodayRight ? "yes" : "no", c.HybRight ? "yes" : "no", kt, kh, c.Today.Bpm.ToString("0.0", CultureInfo.InvariantCulture), c.Today.Markers.Count, c.Hyb.Markers.Count, c.Hyb.OctaveKind, c.TodayLevel ? "yes" : "no", c.HybLevel ? "yes" : "no"));
-                log.Add($"{n:00}-{c.Name} ({c.Set}): render {c.Song} BPM, today's bar 1 on beat {c.Today.Phase} ({(c.TodayRight ? "right" : "wrong")}), the hybrid's on beat {c.Hyb.Phase} ({(c.HybRight ? "right" : "wrong")}), vote strength {c.Hyb.VoteStrength:0.000}; clicks today {kt} hybrid {kh}");
+                    c.TodayRight ? "yes" : "no", c.HybRight ? "yes" : "no", kt, kh, c.Today.Bpm.ToString("0.0", CultureInfo.InvariantCulture), c.Today.Markers.Count, c.Hyb.Markers.Count, tT.ToString("0.0", CultureInfo.InvariantCulture), tH.ToString("0.0", CultureInfo.InvariantCulture), (cT.Length / (double)c.Rate).ToString("0.00", CultureInfo.InvariantCulture), (cH.Length / (double)c.Rate).ToString("0.00", CultureInfo.InvariantCulture), c.Hyb.OctaveKind, c.TodayLevel ? "yes" : "no", c.HybLevel ? "yes" : "no"));
+                log.Add($"{n:00}-{c.Name} ({c.Set}): render {tT:0.0} / {tH:0.0} BPM (today / hybrid), today's bar 1 on beat {c.Today.Phase} ({(c.TodayRight ? "right" : "wrong")}), the hybrid's on beat {c.Hyb.Phase} ({(c.HybRight ? "right" : "wrong")}), vote strength {c.Hyb.VoteStrength:0.000}; clicks today {kt} hybrid {kh}");
             }
             File.WriteAllLines(Path.Combine(outDir, "pack-info.tsv"), rows);
             File.WriteAllLines(Path.Combine(outDir, "pack-log.txt"), log);
             Console.WriteLine(string.Join("\n", log));
             return 0;
         }
+
+        /// <summary>The tempo a version is rendered at: the one it found (AW4d: no fold to 80..160, so a version at the annotated level is not stretched against one at another).</summary>
+        static double RenderTempo(AutoWarpResult r, double fallback) => r.Bpm > 0 ? r.Bpm : fallback;
 
         /// <summary>What the app has after auto-warp: its markers, or the clip's own straight line (from the tempo found) when there are none (as Pack5 has it).</summary>
         static List<(double Sample, double Beat)> Markers(float[] w, int rate, AutoWarpResult r, double song) => WarpMath.Effective(r.Markers, w.Length, rate, r.Bpm > 0 ? r.Bpm : song);

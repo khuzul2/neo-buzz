@@ -54,7 +54,7 @@ def main():
     order = list(clips); rng.shuffle(order)
     hyb_in_a = set(rng.sample(range(len(order)), len(order) // 2))
     os.makedirs(a.out, exist_ok=True)
-    rows, loud = [], ["item\tLUFS A before\tLUFS B before\tgain applied to B (dB)\tcommon gain (dB)\tLUFS A after\tLUFS B after\tdifference (LU)\tpeak A (dBFS)\tpeak B (dBFS)"]
+    rows, loud = [], ["item\tLUFS A before\tLUFS B before\tgain applied to B (dB)\tcommon gain (dB)\tLUFS A after\tLUFS B after\tdifference (LU)\tpeak A (dBFS)\tpeak B (dBFS)\tlength A (s)\tlength B (s)\tlength ratio"]
     for i, clip in enumerate(order, 1):
         src = {k: glob.glob(os.path.join(a.render, f"*-{clip}--{k}.wav"))[0] for k in ("hyb", "today")}
         first = "hyb" if (i - 1) in hyb_in_a else "today"
@@ -71,14 +71,15 @@ def main():
         ra, _ = sf.read(os.path.join(a.out, f"{i:02d}-a.wav"), dtype="float64"); rb, _ = sf.read(os.path.join(a.out, f"{i:02d}-b.wav"), dtype="float64")
         fa, fb = lufs(ra), lufs(rb)
         assert abs(fa - fb) < 0.1, f"item {i}: {fa:.3f} against {fb:.3f} LU"
-        loud.append(f"{i:02d}\t{la:.2f}\t{lb:.2f}\t{la - lb:+.2f}\t{20 * np.log10(common):+.2f}\t{fa:.2f}\t{fb:.2f}\t{abs(fa - fb):.3f}\t{20 * np.log10(np.abs(ra).max()):.2f}\t{20 * np.log10(np.abs(rb).max()):.2f}")
+        loud.append(f"{i:02d}\t{la:.2f}\t{lb:.2f}\t{la - lb:+.2f}\t{20 * np.log10(common):+.2f}\t{fa:.2f}\t{fb:.2f}\t{abs(fa - fb):.3f}\t{20 * np.log10(np.abs(ra).max()):.2f}\t{20 * np.log10(np.abs(rb).max()):.2f}\t{len(ra) / 48000:.2f}\t{len(rb) / 48000:.2f}\t{len(ra) / len(rb):.3f}")
+        assert abs(len(ra) / len(rb) - 1) <= 0.05, f"item {i}: the two lengths differ by more than 5%"
         m = info[clip]
         rows.append((i, f"A={'the hybrid (network bar lines)' if first == 'hyb' else 'today' + chr(39) + 's auto-warp'}", clip, m))
     assert sum("hybrid" in r[1] for r in rows) == len(rows) // 2
     with open(os.path.join(a.out, "KEY.txt"), "w") as fh:
-        fh.write("NN\tslot A\tclip\tset\trender tempo\ttoday's bar 1 (beat)\thybrid's bar 1 (beat)\tmetrical level (hybrid vs today: +1 double, -1 half, 0 same)\ttoday's level right\thybrid's level right\tvote strength\ttoday's bar 1 right\thybrid's bar 1 right\tclicks today\tclicks hybrid\n")
+        fh.write("NN\tslot A\tclip\tset\trender tempo today / hybrid (BPM)\tlength today / hybrid (s)\ttoday's bar 1 (beat)\thybrid's bar 1 (beat)\tmetrical level (hybrid vs today: +1 double, -1 half, 0 same)\ttoday's level right\thybrid's level right\tvote strength\ttoday's bar 1 right\thybrid's bar 1 right\tclicks today\tclicks hybrid\n")
         for i, who, clip, m in rows:
-            fh.write(f"{i:02d}\t{who}\t{clip}\t{m['set']}\t{m['song_bpm']} BPM\t{m['today_phase']}\t{m['hyb_phase']}\t{m['oct_kind']}\t{m['today_level_right']}\t{m['hyb_level_right']}\t{m['strength']}\t{m['today_right']}\t{m['hyb_right']}\t{m['clicks_today']}\t{m['clicks_hyb']}\n")
+            fh.write(f"{i:02d}\t{who}\t{clip}\t{m['set']}\t{m['render_today']} / {m['render_hyb']}\t{m['secs_today']} / {m['secs_hyb']}\t{m['today_phase']}\t{m['hyb_phase']}\t{m['oct_kind']}\t{m['today_level_right']}\t{m['hyb_level_right']}\t{m['strength']}\t{m['today_right']}\t{m['hyb_right']}\t{m['clicks_today']}\t{m['clicks_hyb']}\n")
         fh.write(f"\nbar 1 right: the first annotated downbeat of the excerpt (from 1 s on) has a bar line of the grid within 70 ms.\nSeed {a.seed}; the hybrid is in slot A in {len(rows) // 2} of {len(rows)} items.\n")
     with open(os.path.join(a.out, "SOURCES.txt"), "w") as fh:
         fh.write("Each item is a 15 s excerpt of a recording of a CC BY or CC0 dataset, starting 10 s into it (or a quarter of it).\n\n")
@@ -89,10 +90,12 @@ def main():
                  "'after' is read back from the 24-bit files.\n\n" + "\n".join(loud) + "\n")
     with open(os.path.join(a.out, "README.txt"), "w") as fh:
         fh.write("Auto-warp listening pack, round 6 (AW4d).\n\n"
-                 "For each item NN, NN-a.wav and NN-b.wav are the same 15 s of music, warped to the same song tempo and played against a click on the grid the auto-warp found (a higher, louder\n"
-                 "tick on each bar line). One is today's auto-warp, the other finds the beats the same way and lets a trained network say where the first beat of the bar is and, when it is sure, whether the music is at double or half the speed the beats were counted at; which is which is in\n"
-                 "KEY.txt, which you should not open until you have chosen. For each item say: A is better, B is better, same, or neither (both off). Better = the high tick falls on the first beat\n"
-                 "of the bar, where the music's bar starts, and the click's beats sit on the beats of the music at their natural speed (not twice as fast or half as slow).\n"
+                 "For each item NN, NN-a.wav and NN-b.wav are the same 15 s of music, each played at the tempo its auto-warp found (so the music is at its natural speed in both) against a click on the grid\n"
+                 "that auto-warp found (a higher, louder tick on each bar line). One is today's auto-warp, the other finds the beats the same way and lets a trained network say where the first beat of the\n"
+                 "bar is and, when it is sure, whether the music is at double or half the speed the beats were counted at; which is which, and the tempo each played at, is in KEY.txt, which you should not\n"
+                 "open until you have chosen. Each version plays at the tempo it found, so the click shows its beats and bar lines: judge which grid fits the music. For each item say: A is better, B is better,\n"
+                 "same, or neither (both off). Better = the high tick falls on the first beat of the bar, where the music's bar starts, and the click's beats sit on the beats of the music at their natural\n"
+                 "speed (not twice as fast or half as slow).\n"
                  f"48 kHz, 24-bit WAV; each pair has the same integrated loudness (within 0.1 LU). Seed {a.seed}; the hybrid is in slot A in {len(rows) // 2} of {len(rows)} items.\n")
     print(open(os.path.join(a.out, "KEY.txt")).read())
     print("\n".join(loud))
