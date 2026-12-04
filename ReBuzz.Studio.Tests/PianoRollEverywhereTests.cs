@@ -1032,6 +1032,46 @@ namespace ReBuzz.Studio.Tests
             Assert.That(roll.Roll.Selection.Count, Is.EqualTo(2), "Select All (⌘A) is under More");
         }
 
+        [AvaloniaTest]
+        public void FoldGrowsTheLanesToFillTheViewUpToAReadableMaximumAndOffPutsThemBack()
+        {
+            using var rig = new SessionRoll();
+            var clip = rig.Clip;
+            Core.SessionLayout.EditNotes(clip, null, Enumerable.Range(0, 20).Select(i => N(i, 40 + 2 * i)).ToArray());
+            rig.Window.Detail.ShowPage(true, true);
+            ClipView.Edit(clip);
+            Settle();
+            var roll = ClipView.Page!.Roll;
+            roll.Poll();
+            var notes = roll.Roll!;
+            double h = roll.Scroll.Viewport.Height;
+            Assert.That(h, Is.GreaterThan(200), "a maximised page has room");
+            Assert.That(notes.RowHeight, Is.EqualTo(TrackerRollRows), "all 128 keys: the standard rows");
+
+            roll.FoldBox.SelectedIndex = 1;       // used
+            Settle();
+            int rows = notes.Rows!.Count;
+            Assert.That(rows, Is.EqualTo(20));
+            Assert.That(notes.RowHeight, Is.EqualTo(Math.Clamp(Math.Floor(h / rows), TrackerRollRows, 40)), "the lanes grow to fill the view");
+            Assert.That(notes.RowHeight, Is.GreaterThan(TrackerRollRows));
+            Assert.That(rows * notes.RowHeight, Is.LessThanOrEqualTo(h), "and fit in it");
+
+            // Few lanes (a kit's seven): a readable maximum, not a wall.
+            notes.SelectAll();
+            notes.DeleteSelected();
+            for (int i = 0; i < 3; i++) notes.AddNote(i * TB, 36 + i);
+            roll.Poll();
+            Settle();
+            Assert.That(notes.Rows!.Count, Is.EqualTo(3));
+            Assert.That(notes.RowHeight, Is.EqualTo(40), "the readable maximum");
+
+            roll.FoldBox.SelectedIndex = 0;
+            Settle();
+            Assert.That(notes.RowHeight, Is.EqualTo(TrackerRollRows), "Fold off: the standard rows again");
+        }
+
+        const double TrackerRollRows = 13;
+
         static string Snapshot(IClip clip) =>
             string.Join(";", clip.Columns.Select(c => c.Parameter?.Name + "/" + c.Track + ":" + string.Join(",", c.GetEvents(int.MinValue, int.MaxValue).Select(e => $"{e.Time}.{e.Value}.{e.Duration}"))));
     }

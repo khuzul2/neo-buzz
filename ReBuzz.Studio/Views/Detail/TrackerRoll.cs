@@ -594,6 +594,7 @@ namespace ReBuzz.Studio.Views.Detail
             {
                 seen = now;
                 roll.Reload();
+                FitRows();
                 loopUndoable = loopRedoable = false;
             }
             if (controllers != null)
@@ -621,6 +622,7 @@ namespace ReBuzz.Studio.Views.Detail
         void UpdateSummary()
         {
             if (roll == null) return;
+            FitRows();          // a fold's rows follow the notes
             int count = roll.Notes.Count, sel = roll.Selection.Count;
             slideButton.IsEnabled = roll.CanSlide && sel > 0;
             summary.Text = roll.Refusal is string why ? why
@@ -695,13 +697,29 @@ namespace ReBuzz.Studio.Views.Detail
 
         public ToggleButton ColourBox => colourBox;
 
-        /// <summary>Row height to the room there is: more of the picture when a fold leaves few rows (as the canvas draws it), never under what a chip needs.</summary>
+        /// <summary>The standard lane height of the roll; the one a fold goes back to.</summary>
+        const double BaseRowHeight = 13;
+
+        /// <summary>The tallest lane a fold grows to: readable, not a wall (UX45, the playable kit's seven lanes).</summary>
+        public const double MaxFoldRowHeight = 40;
+
+        bool rowsFitted;
+
+        /// <summary>
+        /// Row height to the room there is: more of the picture when a fold leaves few rows (as the canvas draws it), never under what a chip needs.
+        /// With Fold on, the lanes grow to fill the view up to <see cref="MaxFoldRowHeight"/>; with it off they are the standard height again.
+        /// </summary>
         void FitRows()
         {
-            if (roll == null || !roll.PerNoteSamples) return;
+            if (roll == null) return;
             double h = scroll.Viewport.Height;
             int n = roll.Rows?.Count ?? 0;
-            double want = n > 0 && h > 0 ? Math.Clamp(Math.Floor(h / n), 30, 56) : 30;
+            double want;
+            if (roll.PerNoteSamples) want = n > 0 && h > 0 ? Math.Clamp(Math.Floor(h / n), 30, 56) : 30;
+            else if (roll.Fold != FoldMode.Off && n > 0 && h > 0) want = Math.Clamp(Math.Floor(h / n), BaseRowHeight, MaxFoldRowHeight);
+            else if (rowsFitted) want = BaseRowHeight;
+            else return;
+            rowsFitted = want != BaseRowHeight;
             if (Math.Abs(want - roll.RowHeight) < 0.5) return;
             roll.RowHeight = want;
             roll.InvalidateMeasure();
