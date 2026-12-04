@@ -573,6 +573,42 @@ namespace ReBuzz.Studio.Tests
             rig.Screenshot("session-piano-roll-playing", piano);
         }
 
+        [AvaloniaTest]
+        public void TheClipMenuHasNoSentenceCaseItemAndOpensTheOneRoll()
+        {
+            using var rig = new SessionRig("Keys");
+            rig.Layout.Ensure();
+            rig.Layout.CreateClip(0, 0);
+            var view = rig.Show();
+            view.RefreshState();
+            view.ShowSlotMenu(view.SlotAt(0, 0));
+            var minor = new HashSet<string> { "a", "an", "the", "of", "to", "in", "on", "off", "for", "from", "into", "and", "or", "with", "at", "by" };
+            var headers = new List<string>();
+            void Walk(System.Collections.IEnumerable items)
+            {
+                foreach (var item in items.OfType<MenuItem>())
+                {
+                    // An item with a shortcut has its words and its key side by side (the words come second).
+                    string h = item.Header as string ?? (item.Header as DockPanel)?.Children.OfType<TextBlock>().LastOrDefault()?.Text;
+                    if (h != null) headers.Add(h);
+                    Walk(item.Items);
+                }
+            }
+            Walk(view.LastMenu.Items);
+            Assert.That(headers, Does.Contain("Remove from Slot"));
+            Assert.That(headers, Does.Contain("Edit Notes…"));
+            foreach (var h in headers)
+                foreach (var word in h.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    if (char.IsLetter(word[0]) && char.IsLower(word[0]) && !minor.Contains(word))
+                        Assert.Fail($"'{h}': '{word}' is not Title Case");
+
+            // "Edit Notes…" opens the one roll; this window has no detail panel, so it floats.
+            view.LastMenu.Close();
+            rig.Settle();
+            view.EditNotes(rig.Layout.SequenceOf(0), rig.Layout.ClipAt(0, 0));
+            Assert.That(FloatingRoll.OpenWindows.Count(), Is.EqualTo(1));
+        }
+
         // ------------------------------------------------------------------ recording (SessionRecordingTests)
 
         [AvaloniaTest]
