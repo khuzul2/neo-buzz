@@ -287,7 +287,7 @@ namespace ReBuzz.Studio.Views.Sequence
             catch (Exception e)
             {
                 // The WPF editor swallows these too (Do: catch {}); the log says what failed.
-                Global.Buzz?.DCWriteLine("Sequence editor: " + e.Message);
+                Global.Buzz?.DCWriteLine("Arrangement: " + e.Message);
             }
         }
 

@@ -741,7 +741,7 @@ namespace ReBuzz.Studio.Views.Sequence
             }
             catch (Exception e)
             {
-                core.DCWriteLine("Sequence editor: " + e.Message);
+                core.DCWriteLine("Arrangement: " + e.Message);
             }
             if (!activate) return;
             ClipChosen?.Invoke(p);
@@ -759,7 +759,7 @@ namespace ReBuzz.Studio.Views.Sequence
             }
             catch (Exception e)
             {
-                core.DCWriteLine("Sequence editor: " + e.Message);
+                core.DCWriteLine("Arrangement: " + e.Message);
             }
             rollPanel.Open(p);
         }
@@ -1005,54 +1005,58 @@ namespace ReBuzz.Studio.Views.Sequence
             return false;
         }
 
-        /// <summary>The arrangement's context menu: the clip commands (each also a key), the loop, and Add Lane.</summary>
+        /// <summary>
+        /// The arrangement's context menu (UX42, A-037): the clip commands in Clip ▸, the loop in Loop ▸, the track's in Track ▸; at most 16 rows, so it is never
+        /// taller than the window. Each command is also a key.
+        /// </summary>
         bool OpenArrangementMenu(Control at)
         {
             var a = Arrangement;
             bool clip = a.Selected != null;
             bool inside = clip && a.CursorTime > a.Selected.Time && a.CursorTime < a.Selected.End;
-            var lane = new MenuItem { Header = "Add Lane", IsEnabled = a.CursorLane?.Machine != null };
-            var add = new MenuItem { Header = "Add Track" };
-            foreach (var i in MachineItems()) add.Items.Add(i);
-            var menu = new ContextMenu
+            bool audio = a.IsAudioSelected;
+            bool take = clip && core.Arrangement.RoleOf(a.Selected.Sequence) == LaneRole.Take;
+            bool launched = core.Arrangement?.Links.AnyLaunched == true;
+            bool lane = a.CursorLane?.Machine != null;
+            var items = new List<object>
             {
-                Items =
-                {
-                    Item("Piano Roll", () => OpenPianoRoll(a.Selected?.Clip), new KeyGesture(Key.P), clip),
-                    Item("Edit Clip", () => ChooseClip(a.Selected?.Clip, true), new KeyGesture(Key.Return), clip),
-                    new Separator(),
+                Item("Edit Clip", () => ChooseClip(a.Selected?.Clip, true), new KeyGesture(Key.Return), clip),
+                Item("Piano Roll", () => OpenPianoRoll(a.Selected?.Clip), new KeyGesture(Key.P), clip),
+                Sub("Clip", clip,
                     Item("Split at Cursor", () => a.SplitAtCursor(), new KeyGesture(Key.S), inside),
                     Item("Join with Next", () => a.JoinWithNext(), new KeyGesture(Key.J), clip),
-                    Item(clip && a.Selected.Spec.Loop ? "Loop Off" : "Loop On", () => a.ToggleLoop(), new KeyGesture(Key.L), clip),
-                    Item(clip && a.UsesOf(a.Selected.Clip) > 1 ? $"Make Unique ({a.UsesOf(a.Selected.Clip)} places use it)" : "Make Unique", () => a.MakeUnique(), new KeyGesture(Key.U), clip),
-                    new Separator(),
-                    Item("Split at Playhead", () => a.SplitAtPlayhead(), Gesture(Key.E), a.IsAudioSelected),
-                    Item("Consolidate", () => a.ConsolidateSelected(), Gesture(Key.J), a.IsAudioSelected),
-                    Item("Reverse", () => a.ReverseSelected(), new KeyGesture(Key.R), a.IsAudioSelected),
-                    Item("Reset Gain", () => a.ResetGain(), null, a.IsAudioSelected),
-                    // Fork (neo-audio.md, AW5): auto-warp the selected audio clip: follow the beat, to grid, or with options.
-                    ReBuzz.Studio.Shell.AutoWarpFlow.Menu(() => a.Selected?.Clip is { } ap ? new[] { ap } : System.Array.Empty<IClip>(), null, a.IsAudioSelected),
-                    new Separator(),
-                    Item("Comp to Main Lane", () => a.CompAtCursor(), new KeyGesture(Key.C), clip && core.Arrangement.RoleOf(a.Selected.Sequence) == LaneRole.Take),
-                    Item("Launch in Session", () => a.LaunchSelected(), null, clip),
-                    Item("Send to Session Slot", () => a.SendSelectedToSession(), null, clip),
-                    Item("Back to Arrangement", () => core.Arrangement.Links.BackToArrangement(), null, core.Arrangement?.Links.AnyLaunched == true),
-                    new Separator(),
+                    Item(clip && a.Selected.Spec.Loop ? "Turn Loop Off" : "Turn Loop On", () => a.ToggleLoop(), new KeyGesture(Key.L), clip),
+                    Item(clip && a.UsesOf(a.Selected.Clip) > 1 ? $"Make Unique ({a.UsesOf(a.Selected.Clip)} Places Use It)" : "Make Unique", () => a.MakeUnique(), new KeyGesture(Key.U), clip),
                     Item("Duplicate", () => a.DuplicateSelected(), Gesture(Key.D), clip),
-                    Item("Cut", () => Cut(), Gesture(Key.X), clip),
-                    Item("Copy", () => Copy(), Gesture(Key.C), clip),
-                    Item("Paste", () => Paste(), Gesture(Key.V), a.HasClipboard),
-                    Item("Delete", () => a.DeleteSelected(), new KeyGesture(Key.Delete), clip),
                     new Separator(),
-                    Item("Set Start", SetLoopStart, Gesture(Key.B)),
-                    Item("Set End", SetEnd, Gesture(Key.E)),
-                    Item("Set Time Signature...", () => _ = AskTimeSignature(), Gesture(Key.T)),
-                    new Separator(),
-                    add,
-                    Item("Add Lane", () => { if (a.CursorLane?.Machine is { } m) Canvas.Edits.AddTrack(m); }, null, a.CursorLane?.Machine != null),
-                    Item("Rename Machine...", RenameMachine, Gesture(Key.R), a.CursorLane?.Machine != null),
-                },
+                    Item("Split at Playhead", () => a.SplitAtPlayhead(), Gesture(Key.E), audio),
+                    Item("Consolidate", () => a.ConsolidateSelected(), Gesture(Key.J), audio),
+                    Item("Reverse", () => a.ReverseSelected(), new KeyGesture(Key.R), audio),
+                    Item("Reset Gain", () => a.ResetGain(), null, audio)),
+                // Fork (neo-audio.md, AW5): auto-warp the selected audio clip: follow the beat, to grid, or with options.
+                ReBuzz.Studio.Shell.AutoWarpFlow.Menu(() => a.Selected?.Clip is { } ap ? new[] { ap } : System.Array.Empty<IClip>(), null, audio),
             };
+            if (take) items.Add(Item("Comp to Main Lane", () => a.CompAtCursor(), new KeyGesture(Key.C)));
+            items.Add(Item("Launch in Session", () => a.LaunchSelected(), null, clip));
+            items.Add(Item("Send to Session Slot", () => a.SendSelectedToSession(), null, clip));
+            if (launched) items.Add(Item("Back to Arrangement", () => core.Arrangement.Links.BackToArrangement()));
+            items.Add(new Separator());
+            items.Add(Item("Cut", () => Cut(), Gesture(Key.X), clip));
+            items.Add(Item("Copy", () => Copy(), Gesture(Key.C), clip));
+            items.Add(Item("Paste", () => Paste(), Gesture(Key.V), a.HasClipboard));
+            items.Add(Item("Delete", () => a.DeleteSelected(), new KeyGesture(Key.Delete), clip));
+            items.Add(new Separator());
+            items.Add(Sub("Loop", true,
+                Item("Set Loop Start", SetLoopStart, Gesture(Key.B)),
+                Item("Set Loop End", SetEnd, Gesture(Key.E))));
+            items.Add(TimeSignatureItem());
+            items.Add(Sub("Track", true,
+                AddTrackMenu(),
+                Item("Add Lane", () => { if (a.CursorLane?.Machine is { } m) Canvas.Edits.AddTrack(m); }, null, lane),
+                Item("Rename Machine…", RenameMachine, Gesture(Key.R), lane)));
+            var menu = new ContextMenu();
+            foreach (var i in items) menu.Items.Add(i);
+            OpenMenu?.Close();
             OpenMenu = menu;
             menu.Open(at);
             return true;
@@ -1109,18 +1113,60 @@ namespace ReBuzz.Studio.Views.Sequence
             return item;
         }
 
-        IEnumerable<MenuItem> MachineItems() => core.Song.Machines
-            .Where(m => !(m is MachineCore mc && mc.Hidden))
-            .OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(m => Item(m.Name, () => Canvas.Edits.AddTrack(m)));
+        /// <summary>A submenu of <paramref name="items"/> (null entries are left out).</summary>
+        static MenuItem Sub(string header, bool enabled, params object[] items)
+        {
+            var m = new MenuItem { Header = header, IsEnabled = enabled };
+            foreach (var i in items) if (i != null) m.Items.Add(i);
+            return m;
+        }
 
-        /// <summary>The context menu (SequenceEditor.xaml's Grid.ContextMenu, less VU meter target, MIDI export and settings).</summary>
+        /// <summary>A line of text over the entries that follow it: not a command, so it is dimmed and never takes a click.</summary>
+        static MenuItem Heading(string text) => new MenuItem { Header = text, IsEnabled = false, Tag = "heading" };
+
+        /// <summary>The machines a track can be added for (UX42, A-038): not the Master, and not one that has a track already.</summary>
+        IEnumerable<IMachine> MachinesForNewTrack() => core.Song.Machines
+            .Where(m => !(m is MachineCore mc && mc.Hidden) && m.DLL?.Info?.Type != MachineType.Master && !core.Song.Sequences.Any(s => s.Machine == m))
+            .OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The entries of every "Add Track" menu: the heading, then a machine each.</summary>
+        IEnumerable<object> AddTrackItems()
+        {
+            yield return Heading("Add a Track for");
+            bool any = false;
+            foreach (var m in MachinesForNewTrack().ToList())
+            {
+                var machine = m;
+                any = true;
+                yield return Item(machine.Name, () => Canvas.Edits.AddTrack(machine));
+            }
+            if (!any) yield return new MenuItem { Header = "Every Machine Already Has a Track", IsEnabled = false };
+        }
+
+        MenuItem AddTrackMenu()
+        {
+            var add = new MenuItem { Header = "Add Track" };
+            foreach (var i in AddTrackItems()) add.Items.Add(i);
+            return add;
+        }
+
+        /// <summary>"Set Time Signature…" (its Tag keeps the name the gallery's dialog shot looks the item up by).</summary>
+        MenuItem TimeSignatureItem()
+        {
+            var item = Item("Set Time Signature…", () => _ = AskTimeSignature(), Gesture(Key.T));
+            item.Tag = "Set Time Signature..."; // wording-ok: the item's name for the tests
+            return item;
+        }
+
+        /// <summary>
+        /// The context menu (SequenceEditor.xaml's Grid.ContextMenu, less VU meter target, MIDI export and settings). UX42 (A-037): the track's commands, the time's and
+        /// the loop's are submenus, the clip's own are in Clip ▸, so it is 13 rows.
+        /// </summary>
         bool OpenContextMenu(Control at)
         {
             var c = Canvas;
             bool hasTrack = c.CursorSequence != null;
-            var add = new MenuItem { Header = "Add Track" };
-            foreach (var i in MachineItems()) add.Items.Add(i);
+            bool audio = c.CursorClip != null && core.SessionLayout?.IsAudioClip(c.CursorClip) == true;
 
             var colour = new MenuItem { Header = "Color", IsEnabled = c.CursorClip != null };
             var palette = SequenceSongState.Palette;
@@ -1149,35 +1195,40 @@ namespace ReBuzz.Studio.Views.Sequence
             {
                 Items =
                 {
-                    add,
-                    Item("Delete Track", DeleteTrack, Gesture(Key.Delete), hasTrack),
-                    Item(c.Vertical ? "Move Track Left" : "Move Track Up", () => MoveTrack(-1), Gesture(c.Vertical ? Key.Left : Key.Up), hasTrack && c.CursorRow > 0),
-                    Item(c.Vertical ? "Move Track Right" : "Move Track Down", () => MoveTrack(1), Gesture(c.Vertical ? Key.Right : Key.Down), hasTrack && c.CursorRow < c.Rows - 1),
+                    AddTrackMenu(),
+                    Sub("Track", hasTrack,
+                        Item("Delete Track", DeleteTrack, Gesture(Key.Delete), hasTrack),
+                        Item(c.Vertical ? "Move Track Left" : "Move Track Up", () => MoveTrack(-1), Gesture(c.Vertical ? Key.Left : Key.Up), hasTrack && c.CursorRow > 0),
+                        Item(c.Vertical ? "Move Track Right" : "Move Track Down", () => MoveTrack(1), Gesture(c.Vertical ? Key.Right : Key.Down), hasTrack && c.CursorRow < c.Rows - 1),
+                        new Separator(),
+                        Item("Rename Machine…", RenameMachine, Gesture(Key.R), hasTrack)),
                     new Separator(),
-                    Item("Set Start", SetLoopStart, Gesture(Key.B)),
-                    Item("Set End", SetEnd, Gesture(Key.E)),
-                    Item("Set Time Signature...", () => _ = AskTimeSignature(), Gesture(Key.T)),
+                    TimeSignatureItem(),
+                    Sub("Time", hasTrack,
+                        Item("Insert Time on All Tracks", InsertAll, Gesture(Key.I), hasTrack),
+                        Item("Delete Time on All Tracks", DeleteAll, new KeyGesture(IsMac ? Key.Back : Key.Delete, (IsMac ? KeyModifiers.Meta : KeyModifiers.Control) | KeyModifiers.Shift), hasTrack)),
+                    Sub("Loop", true,
+                        Item("Set Loop Start", SetLoopStart, Gesture(Key.B)),
+                        Item("Set Loop End", SetEnd, Gesture(Key.E))),
                     new Separator(),
-                    Item("Insert (All Tracks)", InsertAll, Gesture(Key.I), hasTrack),
-                    Item("Delete (All Tracks)", DeleteAll, new KeyGesture(IsMac ? Key.Back : Key.Delete, (IsMac ? KeyModifiers.Meta : KeyModifiers.Control) | KeyModifiers.Shift), hasTrack),
-                    Item("Duplicate", () => Duplicate(), Gesture(Key.D), hasTarget),
-                    // Fork (docs/specs/stem-separation.md): an audio clip into stems on new tracks.
-                    Item("Separate Stems…", () => _ = ReBuzz.Studio.Shell.StemFlow.SeparateClip(c.CursorClip), null, c.CursorClip != null && core.SessionLayout?.IsAudioClip(c.CursorClip) == true),
-                    // Fork (docs/specs/pitch.md section 9): an audio clip into MIDI on a new track.
-                    ReBuzz.Studio.Shell.ConvertFlow.Menu(() => c.CursorClip, c.CursorClip != null && core.SessionLayout?.IsAudioClip(c.CursorClip) == true),
-                    // Fork (docs/specs/audio-to-midi.md, SL1): an audio clip cut into slices played from a Neo Sampler on a new MIDI track.
-                    ReBuzz.Studio.Shell.SliceFlow.Menu(() => c.CursorClip, c.CursorClip != null && core.SessionLayout?.IsAudioClip(c.CursorClip) == true),
-                    new Separator(),
-                    colour,
-                    new Separator(),
-                    Item("Rename Machine...", RenameMachine, Gesture(Key.R), hasTrack),
-                    quick,
+                    Sub("Clip", true,
+                        colour,
+                        quick,
+                        new Separator(),
+                        // Fork (docs/specs/stem-separation.md): an audio clip into stems on new tracks.
+                        Item("Separate Stems…", () => _ = ReBuzz.Studio.Shell.StemFlow.SeparateClip(c.CursorClip), null, audio),
+                        // Fork (docs/specs/pitch.md section 9): an audio clip into MIDI on a new track.
+                        ReBuzz.Studio.Shell.ConvertFlow.Menu(() => c.CursorClip, audio),
+                        // Fork (docs/specs/audio-to-midi.md, SL1): an audio clip cut into slices played from a Neo Sampler on a new MIDI track.
+                        ReBuzz.Studio.Shell.SliceFlow.Menu(() => c.CursorClip, audio)),
                     new Separator(),
                     Item("Cut", () => Cut(), Gesture(Key.X), hasTarget),
                     Item("Copy", () => Copy(), Gesture(Key.C), hasTarget),
                     Item("Paste", () => Paste(), Gesture(Key.V), c.Edits.CanPaste && hasTrack),
+                    Item("Duplicate", () => Duplicate(), Gesture(Key.D), hasTarget),
                 },
             };
+            OpenMenu?.Close();
             OpenMenu = menu;
             menu.Open(at);
             return true;
@@ -1189,7 +1240,8 @@ namespace ReBuzz.Studio.Views.Sequence
         void OpenAddTrackMenu()
         {
             var menu = new ContextMenu();
-            foreach (var i in MachineItems()) menu.Items.Add(i);
+            foreach (var i in AddTrackItems()) menu.Items.Add(i);
+            OpenMenu?.Close();
             OpenMenu = menu;
             menu.Open(addTrack);
         }
