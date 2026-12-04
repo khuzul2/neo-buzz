@@ -479,8 +479,12 @@ namespace NeoBuzz.Editor
             foreach (var c in kids)
             {
                 double w = c.DesiredSize.Width + (takers.Contains(c) ? slack / takers.Count : 0);
-                bool onTheLine = align && c is Knob or ParamTempoTime;
-                c.Arrange(new Rect(x, 0, w, onTheLine ? c.DesiredSize.Height : Math.Max(finalSize.Height, c.DesiredSize.Height)));
+                // The knobs' centres stand on one line: the tempo control's knob is at the top, so a smaller knob (or a row of them) is lowered by the difference of the radii.
+                double lineD = align ? Children.OfType<ParamTempoTime>().First(t => t.IsVisible).Knob.Diameter : 0;
+                double d = c is Knob k ? k.Diameter : c is RowPanel inner && inner.Children.Count > 0 && inner.Children.All(g => g is Knob || !g.IsVisible || g.Height == 1) && inner.Children.OfType<Knob>().Any() ? inner.Children.OfType<Knob>().First().Diameter : -1;
+                if (align && c is ParamTempoTime) c.Arrange(new Rect(x, 0, w, c.DesiredSize.Height));
+                else if (align && d >= 0) c.Arrange(new Rect(x, Math.Max(0, (lineD - d) / 2), w, c.DesiredSize.Height));
+                else c.Arrange(new Rect(x, 0, w, Math.Max(finalSize.Height, c.DesiredSize.Height)));
                 x += w + Spacing;
             }
             return finalSize;
