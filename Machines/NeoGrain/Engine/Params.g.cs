@@ -144,11 +144,11 @@ namespace NeoBuzz.Grain
                 case P.Wave: return "Applies when Grains from is Wave and Source is Song wave";
                 case P.Scan: return "Applies when Grains from is Wave";
                 case P.Align: return "Applies when Grains from is Wave";
-                case P.Freeze: return "Applies when Grains from is Live";
-                case P.Mix: return "Applies when Grains from is Live";
-                case P.Amount: return "Applies when Grains from is Live";
-                case P.LiveStereo: return "Applies when Grains from is Live";
-                case P.Bloom: return "Applies when Grains from is Live";
+                case P.Freeze: return "Applies when Grains from is not Wave";
+                case P.Mix: return "Applies when Grains from is not Wave";
+                case P.Amount: return "Applies when Grains from is not Wave";
+                case P.LiveStereo: return "Applies when Grains from is not Wave";
+                case P.Bloom: return "Applies when Grains from is not Wave";
                 default: return null;
             }
         }
