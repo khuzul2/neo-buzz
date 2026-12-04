@@ -26,17 +26,19 @@ namespace NeoBuzz.Drive
             var machine = ctx.Machine?.ManagedMachine as NeoDriveMachine;
             var curve = new GraphView(180, 180, (g, r) => DrawCurve(g, r, ctx, machine), animate: true);
 
+            // UX34: two knob sizes only: Hero (Drive) and Std (every other knob, Amount and Mix too); the mode list is top-aligned.
+            const double Hero = 56, Std = 40;
             var drive = Layout.Row(
-                new ParamChoice(ctx, P.Mode, vertical: true, cellWidth: 78),
+                new ParamChoice(ctx, P.Mode, vertical: true, cellWidth: 78) { VerticalAlignment = VerticalAlignment.Top },
                 Layout.Gap(8),
                 Layout.Column(
-                    new ParamKnob(ctx, P.Drive, diameter: 58),
-                    Layout.Row(new ParamKnob(ctx, P.Bias), new ParamKnob(ctx, P.Character))));
+                    new ParamKnob(ctx, P.Drive, diameter: Hero),
+                    Layout.Row(new ParamKnob(ctx, P.Bias, diameter: Std), new ParamKnob(ctx, P.Character, diameter: Std))));
 
             var tone = Layout.Column(
-                new ParamKnob(ctx, P.LowCut),
-                new ParamKnob(ctx, P.Tone),
-                new ParamKnob(ctx, P.HighCut));
+                new ParamKnob(ctx, P.LowCut, diameter: Std),
+                new ParamKnob(ctx, P.Tone, diameter: Std),
+                new ParamKnob(ctx, P.HighCut, diameter: Std));
 
             var meters = Layout.Row(
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 150),
@@ -45,8 +47,8 @@ namespace NeoBuzz.Drive
 
             var output = Layout.Row(
                 Layout.Column(
-                    Layout.Row(new ParamKnob(ctx, P.Amount, diameter: 40), new ParamKnob(ctx, P.Mix, diameter: 40)),
-                    new ParamKnob(ctx, P.Output),
+                    Layout.Row(new ParamKnob(ctx, P.Amount, diameter: Std), new ParamKnob(ctx, P.Mix, diameter: Std)),
+                    new ParamKnob(ctx, P.Output, diameter: Std),
                     new ParamChoice(ctx, P.AutoGain, "Auto gain", 32)),
                 Layout.Gap(6),
                 Layout.Column(
