@@ -229,7 +229,7 @@ namespace NeoBuzz.Editor
         // Fork (ux-overhaul.md P4b): ivory and ebony are ivory and ebony in either theme.
         static KeyboardFace() => Tokens.KeepAsIs(WhiteTop, WhiteBottom, WhiteHover, WhiteOff, WhiteUnnamed, BlackTop, BlackBottom, BlackHover, BlackOff, Seam, LabelOnWhite, LabelOnBlack);
 
-        public const double LabelSize = 9, DrumLabelSize = 8.5;
+        public const double LabelSize = 11, DrumLabelSize = 11;      // UX48: nothing under the 11 pt floor
 
         /// <summary>
         /// Draws one key in its own box (0, 0, width, height): its face, lit with the accent while it
@@ -266,7 +266,9 @@ namespace NeoBuzz.Editor
                 c.Rect(new NeoRect(lit.X, lit.Y, lit.Width, depth), accent.WithAlpha(look.Pressed ? (byte)0xE0 : (byte)0xB4), NeoStroke.None, radius);
             }
             // The label at the foot of the key.
-            if (!string.IsNullOrEmpty(drum))
+            // UX48: the labels are 11 pt and sit on the white keys; a black key is too narrow for one, so it has a tip (the keys' tooltip names
+            // the key under the pointer, and the strip's readout does too).
+            if (!string.IsNullOrEmpty(drum) && !black)
             {
                 string text = Fit(drum, width - 3, DrumLabelSize, c);
                 var colour = black ? LabelOnBlack : (look.Velocity > 0 ? Palette.Background : LabelOnWhite);
@@ -279,13 +281,13 @@ namespace NeoBuzz.Editor
             }
         }
 
-        /// <summary>A small button of the strip over the keys: outlined, filled while hovered or on.</summary>
+        /// <summary>A small button of the strip over the keys, in the studio's ghost style (UX48): no fill and no border until hovered, tinted while on.</summary>
         public static void DrawButton(INeoCanvas c, double width, double height, string text, bool hover, bool on, bool enabled, NeoColor accent)
         {
             var r = new NeoRect(0.5, 0.5, width - 1, height - 1);
-            var edge = enabled ? (on ? accent : Palette.PanelEdge) : Palette.Grid;
-            c.Rect(r, hover && enabled ? accent.WithAlpha(0x38) : on ? accent.WithAlpha(0x22) : Palette.Background, new NeoStroke(edge, 1), 4);
-            c.Text(text, width / 2, (height - 14) / 2, 11, enabled ? (on || hover ? accent : Palette.Text) : Palette.DimText, false, NeoAlign.Center);
+            if (hover && enabled) c.Rect(r, Palette.PanelEdge.WithAlpha(0x60), NeoStroke.None, 4);
+            else if (on && enabled) c.Rect(r, accent.WithAlpha(0x22), NeoStroke.None, 4);
+            c.Text(text, width / 2, (height - 14) / 2, 11, enabled ? (on ? accent : Palette.Text) : Palette.DimText, false, NeoAlign.Center);
         }
 
         /// <summary>The strip's readout: the key under the pointer or played, its drum and its velocity ("D1 · Snare · velocity 96").</summary>

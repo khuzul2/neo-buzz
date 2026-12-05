@@ -127,7 +127,7 @@ namespace NeoBuzz.Editor
             AddDocked(this, bar, Dock.Top);
 
             // UX28: the hint is a tooltip, not a permanent line on the strip.
-            keys = new KeyboardKeys(this) { Margin = new Thickness(Side, 0, Side, Bottom), ToolTip = "Lower on a key plays louder." };
+            keys = new KeyboardKeys(this) { Margin = new Thickness(Side, 0, Side, Bottom), ToolTip = KeysTip };
             Children.Add(keys);
             keys.RefreshNames();     // a drum machine's keys before the first layout: it starts at its drums
 
@@ -263,9 +263,13 @@ namespace NeoBuzz.Editor
             if (!Equals(badge.ToolTip, tip)) badge.ToolTip = tip;
         }
 
+        const string KeysTip = "Lower on a key plays louder.";
+
         internal void ShowReadout(int note, int velocity)
         {
             readout.Text = note >= 0 ? KeyboardFace.Readout(note, keys.NameOf(note), velocity) : "";
+            // UX48: a black key carries no label; its name is the keys' tip while the pointer is on it.
+            keys.ToolTip = note >= 0 && KeyboardLayout.IsBlack(note) ? KeyboardFace.NoteName(note) + (string.IsNullOrEmpty(keys.NameOf(note)) ? "" : " · " + keys.NameOf(note)) : KeysTip;
         }
 
         // ------------------------------------------------------------------ life
