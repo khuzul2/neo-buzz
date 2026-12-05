@@ -325,7 +325,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(run.Result, Is.False);
             Assert.That(barShown, Is.True, "the progress bar was there");
             Assert.That(reports, Is.GreaterThanOrEqualTo(1));
-            Assert.That(sheet.Status.Text, Does.StartWith("Cancelled"));
+            Assert.That(sheet.Status.Text, Does.StartWith("Canceled"));
             Assert.That(Directory.GetFiles(folder), Is.Empty, "nothing is left behind");
             Assert.That(opened, Is.False);
             Assert.That(sheet.IsVisible, Is.True, "the sheet stays, to change a setting or try again");
