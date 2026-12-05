@@ -98,8 +98,8 @@ namespace ReBuzz.Studio.Shell.Tools
 
         readonly CpuMonitorModel model = new CpuMonitorModel();
         readonly Grid grid = new Grid();
-        readonly TextBlock total = Label("Total: -", size: StudioTokens.FontHeading);
-        readonly TextBlock overhead = Label("Overhead: -", secondary: true);
+        readonly TextBlock total = Label(Measuring("Total"));
+        readonly TextBlock overhead = Label(Measuring("Overhead"), secondary: true);
         readonly Dictionary<object, RowControls> controls = new Dictionary<object, RowControls>();
         string shown = "";
 
@@ -117,10 +117,12 @@ namespace ReBuzz.Studio.Shell.Tools
             grid.ColumnDefinitions.Add(new ColumnDefinition(60, GridUnitType.Pixel));
             grid.ColumnDefinitions.Add(new ColumnDefinition(110, GridUnitType.Pixel));
             grid.ColumnDefinitions.Add(new ColumnDefinition(90, GridUnitType.Pixel));
-            var reset = new Button { Content = "Reset lock times" };
+            var reset = new Button { Content = "Reset Longest Holds" };
             reset.Click += (s, e) => { model.ResetLocks(); Tick(); };
-            AutomationProperties.SetName(reset, "Reset lock times");
-            ToolTip.SetTip(reset, "Start counting the longest time each machine held the engine's lock from zero");
+            AutomationProperties.SetName(reset, "Reset Longest Holds");
+            ToolTip.SetTip(reset, "Start counting the longest time each machine kept the audio engine waiting from zero");
+            ToolTip.SetTip(total, "How much of the time available for each block of audio the engine used");
+            ToolTip.SetTip(overhead, "The part of the engine's time that no machine accounts for");
             var footer = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Margin = new Thickness(12, 8), Children = { total, overhead, reset } };
             var header = Header();
             var dock = new DockPanel();
@@ -133,14 +135,26 @@ namespace ReBuzz.Studio.Shell.Tools
             Closed += (s, e) => { if (current == this) current = null; };
         }
 
+        /// <summary>What a total reads before the first reading (a dash read as a value).</summary>
+        static string Measuring(string name) => name + ": measuring…";
+
         Grid Header()
         {
             var h = new Grid { Margin = new Thickness(12, 8, 12, 4) };
             foreach (var d in grid.ColumnDefinitions) h.ColumnDefinitions.Add(new ColumnDefinition(d.Width));
-            string[] names = { "Machine", "Load", "CPU", "Cycles/sample", "Max lock" };
+            string[] names = { "Machine", "Load", "CPU", "Cycles", "Longest Hold" };
+            string[] tips =
+            {
+                "The machine",
+                "How much of the engine's time the machine uses, as a bar",
+                "The same, as a percentage",
+                "Processor cycles the machine spends on each sample of audio",
+                "The longest the machine kept the audio engine waiting since the last reset",
+            };
             for (int i = 0; i < names.Length; i++)
             {
                 var t = Label(names[i], secondary: true);
+                ToolTip.SetTip(t, tips[i]);
                 Grid.SetColumn(t, i);
                 h.Children.Add(t);
             }
@@ -192,10 +206,10 @@ namespace ReBuzz.Studio.Shell.Tools
                 c.Cycles.Text = r.CyclesPerSample.ToString(CultureInfo.InvariantCulture);
                 c.Lock.Text = r.MaxLockTime.ToString(CultureInfo.InvariantCulture);
                 c.Fill.Width = Math.Clamp(r.Cpu, 0, 100) / 100.0 * Math.Max(0, c.Fill.Parent is Border b && b.Bounds.Width > 0 ? b.Bounds.Width : 100);
-                c.Fill.Background = r.Cpu >= 50 ? StudioTokens.MeterHotBrush : StudioTokens.MeterNormalBrush;
+                c.Fill.Background = StudioTokens.AccentBrush;
             }
-            total.Text = m.HasReading ? "Total: " + m.Total.ToString("0.0", CultureInfo.InvariantCulture) + "%" : "Total: -";
-            overhead.Text = m.HasReading ? "Overhead: " + m.Overhead.ToString("0.0", CultureInfo.InvariantCulture) + "%" : "Overhead: -";
+            total.Text = m.HasReading ? "Total: " + m.Total.ToString("0.0", CultureInfo.InvariantCulture) + "%" : Measuring("Total");
+            overhead.Text = m.HasReading ? "Overhead: " + m.Overhead.ToString("0.0", CultureInfo.InvariantCulture) + "%" : Measuring("Overhead");
         }
 
         void Rebuild(CpuMonitorModel m)
@@ -209,7 +223,7 @@ namespace ReBuzz.Studio.Shell.Tools
                 grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
                 var c = new RowControls { Name = Label(r.Name), Cpu = Label(""), Cycles = Label(""), Lock = Label("") };
                 c.Fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Height = 10, CornerRadius = new CornerRadius(2) };
-                var track = new Border { Background = StudioTokens.ControlTrackBrush, Height = 10, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 8, 0), Child = c.Fill };
+                var track = new Border { Background = StudioTokens.SurfaceControlBrush, Height = 10, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 8, 0), Child = c.Fill };
                 track.SizeChanged += (s, e) => Show(model);
                 AutomationProperties.SetName(c.Name, r.Name);
                 var cells = new Avalonia.Controls.Control[] { c.Name, track, c.Cpu, c.Cycles, c.Lock };
