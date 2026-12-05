@@ -205,7 +205,7 @@ namespace ReBuzz.Studio.Shell.Tools
                 c.Cpu.Text = r.Cpu.ToString("0.0", CultureInfo.InvariantCulture) + "%";
                 c.Cycles.Text = r.CyclesPerSample.ToString(CultureInfo.InvariantCulture);
                 c.Lock.Text = r.MaxLockTime.ToString(CultureInfo.InvariantCulture);
-                c.Fill.Width = Math.Clamp(r.Cpu, 0, 100) / 100.0 * Math.Max(0, c.Fill.Parent is Border b && b.Bounds.Width > 0 ? b.Bounds.Width : 100);
+                c.Fill.Width = Math.Clamp(r.Cpu, 0, 100) / 100.0 * Math.Max(0, c.Fill.Parent is Border b && b.Bounds.Width > 2 ? b.Bounds.Width - 2 : 100);
                 c.Fill.Background = StudioTokens.AccentBrush;
             }
             total.Text = m.HasReading ? "Total: " + m.Total.ToString("0.0", CultureInfo.InvariantCulture) + "%" : Measuring("Total");
@@ -223,7 +223,7 @@ namespace ReBuzz.Studio.Shell.Tools
                 grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
                 var c = new RowControls { Name = Label(r.Name), Cpu = Label(""), Cycles = Label(""), Lock = Label("") };
                 c.Fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Height = 10, CornerRadius = new CornerRadius(2) };
-                var track = new Border { Background = StudioTokens.SurfaceControlBrush, Height = 10, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 8, 0), Child = c.Fill };
+                var track = new Border { Background = StudioTokens.SurfaceControlBrush, BorderBrush = StudioTokens.SurfaceBorderBrush, BorderThickness = new Thickness(1), Height = 10, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 8, 0), Child = c.Fill };
                 track.SizeChanged += (s, e) => Show(model);
                 AutomationProperties.SetName(c.Name, r.Name);
                 var cells = new Avalonia.Controls.Control[] { c.Name, track, c.Cpu, c.Cycles, c.Lock };
