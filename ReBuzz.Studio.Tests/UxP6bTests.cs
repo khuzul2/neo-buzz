@@ -128,7 +128,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(d.Problem.Text, Does.Contain("Tempo"));
             d.Bpm.Text = "140"; d.Tpb.Text = "33";
             Assert.That(d.Problem.Text, Does.Contain("Ticks per beat"));
-            d.Tpb.Text = "8"; d.Speed.Text = "20";
+            d.Tpb.Text = "8"; d.Speed.Text = "50%";      // UX48: percent of normal speed; 50% is the engine's setting 20
             Assert.That(d.Apply(), Is.True);
             Settle();
             Assert.That((Core.BPM, Core.TPB, Core.Speed), Is.EqualTo((140, 8, 20)));
