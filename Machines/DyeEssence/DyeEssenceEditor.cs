@@ -209,9 +209,18 @@ namespace NeoBuzz.DyeEssence
                     Layout.Gap(1, 4),
                     Knobs(6, (Sp(P.ASpFormant), "Formant"), (Sp(P.ASpSnap), "Snap"), (Sp(P.ASpBalance), "Tone"), (Sp(P.ASpBlur), "Blur"),
                         (Sp(P.ASpTilt), "Tilt"), (Sp(P.ASpStretch), "Stretch")));
+                // UX59: a slot whose engine is Off dims everything under the Engine drop-down (the table, the view, the knobs, the engine's rows).
+                var tableChoice = new ParamDropdown(ctx, I(P.ATable), width: 112);
+                var loadColumn = Layout.Column(Layout.Gap(1, 16), load);
+                var slotView = SlotView(ctx, machine, slot, 6 * 50, 76);
+                var slotKnobs = Knobs(6, (I(P.APos), "Position"), (I(P.AOct), "Octave"), (I(P.ASemi), "Semitones"), (I(P.AFine), "Fine"), (I(P.ALevel), "Level"), (I(P.APan), "Pan"),
+                    (I(P.AUnison), "Unison"), (I(P.ADetune), "Detune"), (I(P.ASpread), "Spread"), (I(P.APhase), "Phase"), (I(P.ARandom), "Random"), (I(P.AToF2), "To Filter 2"));
                 void ShowEngine()
                 {
                     int type = ctx.Raw(I(P.AType));
+                    double dim = type == (int)SlotType.Off ? 0.4 : 1;
+                    foreach (UIElement c in new UIElement[] { tableChoice, loadColumn, userName, slotView, slotKnobs, wavetablePanel, samplePanel, granularPanel, harmonicPanel, modalPanel, spectralPanel })
+                        c.Opacity = dim;
                     wavetablePanel.Visibility = type < (int)SlotType.Sample ? Visibility.Visible : Visibility.Collapsed;
                     samplePanel.Visibility = type == (int)SlotType.Sample ? Visibility.Visible : Visibility.Collapsed;
                     granularPanel.Visibility = type == (int)SlotType.Granular ? Visibility.Visible : Visibility.Collapsed;
@@ -227,21 +236,20 @@ namespace NeoBuzz.DyeEssence
                 ShowEngine();
                 ctx.Changed += ShowEngine;
                 return S("Osc " + DyeEssenceMachine.SlotNames[slot], Layout.Column(
-                    Layout.Row(new ParamDropdown(ctx, I(P.AType), width: 96), Layout.Gap(6), new ParamDropdown(ctx, I(P.ATable), width: 112),
-                               Layout.Gap(8), Layout.Column(Layout.Gap(1, 16), load)),
+                    Layout.Row(new ParamDropdown(ctx, I(P.AType), width: 96), Layout.Gap(6), tableChoice,
+                               Layout.Gap(8), loadColumn),
                     Layout.Gap(1, 2),
                     userName,
                     Layout.Gap(1, 4),
-                    SlotView(ctx, machine, slot, 6 * 50, 76),
+                    slotView,
                     Layout.Gap(1, 2),
-                    Knobs(6, (I(P.APos), "Position"), (I(P.AOct), "Octave"), (I(P.ASemi), "Semitones"), (I(P.AFine), "Fine"), (I(P.ALevel), "Level"), (I(P.APan), "Pan"),
-                        (I(P.AUnison), "Unison"), (I(P.ADetune), "Detune"), (I(P.ASpread), "Spread"), (I(P.APhase), "Phase"), (I(P.ARandom), "Random"), (I(P.AToF2), "To Filter 2")),
+                    slotKnobs,
                     Layout.Gap(1, 2),
                     // The engine's own rows: one set shows at a time (the type picks it), so the slot keeps one height.
                     wavetablePanel, samplePanel, granularPanel, harmonicPanel, modalPanel, spectralPanel));
             }
 
-            UIElement Filter(int f)
+            Section Filter(int f)
             {
                 int b = f == 0 ? P.F1Type : P.F2Type;
                 int I(int f1Param) => b + (f1Param - P.F1Type);
@@ -270,7 +278,7 @@ namespace NeoBuzz.DyeEssence
             var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 120);
             var output = OutputSection.Create(ctx, meters: new UIElement[] { meter });
 
-            UIElement MakeEnv(string title, int a, int d, int s, int r) => S(title, Layout.Column(
+            Section MakeEnv(string title, int a, int d, int s, int r) => S(title, Layout.Column(
                 Build.Envelope(ctx, a, d, s, r, 4 * 60, 44),
                 Build.Knobs(ctx, 4, D, a, d, s, r)));
 
@@ -328,12 +336,18 @@ namespace NeoBuzz.DyeEssence
             var pages = new Pages(AccentColor, PageWidth, PageHeight, "Dye Essence");
             pages.Add(PageNames[0], Layout.Row(Slot(0), Slot(1), Slot(2)));
             // UX36 (B-047): the two rows end together, and the Output section (the meter at its right edge) takes what the shorter row has left.
+            // UX59: the page's width (it ended at 1057 of 1244): the first row is as wide as the page, the filters take the slack in it, and the envelopes in the row under it.
+            var filter1 = Filter(0);
+            var filter2 = Filter(1);
+            filter1.Stretch = filter2.Stretch = true;
+            var ampEnv = MakeEnv("Amp Envelope", P.AmpA, P.AmpD, P.AmpS, P.AmpR);
+            var filterEnv = MakeEnv("Filter Envelope", P.FltA, P.FltD, P.FltS, P.FltR);
+            ampEnv.Stretch = filterEnv.Stretch = true;
+            var topRow = Layout.Row(sub, noise, filter1, filter2, routing);
+            topRow.MinWidth = PageWidth;
             pages.Add(PageNames[1], Layout.Rows(
-                Layout.Row(sub, noise, Filter(0), Filter(1), routing),
-                Layout.Row(MakeEnv("Amp Envelope", P.AmpA, P.AmpD, P.AmpS, P.AmpR),
-                           MakeEnv("Filter Envelope", P.FltA, P.FltD, P.FltS, P.FltR),
-                           voice,
-                           output)));
+                topRow,
+                Layout.Row(ampEnv, filterEnv, voice, output)));
             // The envelopes and the macros end where the LFOs do (the macros take the slack); Routes is as tall as the column beside it.
             pages.Add(PageNames[2], Layout.Rows(
                 Layout.Row(
