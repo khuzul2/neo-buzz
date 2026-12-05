@@ -56,7 +56,7 @@ Also "Init — Basic" (a plain saw) and the `Rack — …` presets, one per effe
 - Samples are normalised to a peak of 0.9, and decaying ones (Bell, Pluck) are quiet: raise `Volume` or layer a second slot.
 - `Sub octave` takes the text "0", "-1" or "-2" (quoted), not a number.
 - Free LFOs (retrig Off) take no LFO-rate destinations; per-note ones do.
-- The arpeggiator and sequencer play only while notes are held (the sequencer's Mod mode always runs); Notes mode takes over from the arpeggiator. Steps live in the song: import a `sequence` file or edit them on the Arp & Seq page, since `param_set` cannot change them.
+- The arpeggiator and sequencer play only while notes are held (the sequencer's Mod mode always runs); Notes mode takes over from the arpeggiator. Steps live in the song: import a `sequence` file or edit them on the Arpeggiator and Sequencer page, since `param_set` cannot change them.
 - Effect chains are machine data: `param_set` cannot move a slot between chains.
 
 ## Pairs well with

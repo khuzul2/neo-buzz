@@ -60,11 +60,13 @@ namespace NeoBuzz.DyeEssence
             {
                 Label = "—";
                 ValueText = "";
+                Opacity = 0.35;   // UX59: an empty slot's knobs have nothing to set
                 ToolTip = "Choose a type for this slot";
             }
             else
             {
                 var info = FxTypes.Info((FxType)type);
+                Opacity = 1;
                 Label = info.Params[k].Label;
                 ValueText = info.Describe(k, raw);
                 ToolTip = $"{info.Name}: {info.Params[k].Label} (50 % is the default)";

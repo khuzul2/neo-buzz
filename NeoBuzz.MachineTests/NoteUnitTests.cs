@@ -28,7 +28,7 @@ namespace NeoBuzz.MachineTests
             NeoBuzz.Fm6.FmText.Install();
             var p = NeoBuzz.Fm6.Params.Table[NeoBuzz.Fm6.FmEngine.OpParam(0, NeoBuzz.Fm6.P.O1Break - NeoBuzz.Fm6.P.O1On)];
             Assert.That(p.Default, Is.EqualTo(39));
-            InEachNaming(() => Assert.That(p.Describe(39), Is.EqualTo("39 · " + KeyboardFace.NoteName(60))));
+            InEachNaming(() => Assert.That(p.Describe(39), Is.EqualTo(KeyboardFace.NoteName(60) + " · 39")));
         }
 
         [Test]
