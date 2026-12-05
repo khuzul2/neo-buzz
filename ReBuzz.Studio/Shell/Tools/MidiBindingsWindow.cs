@@ -65,10 +65,10 @@ namespace ReBuzz.Studio.Shell.Tools
 
         internal static MidiBindingsWindow Current => current;
 
-        /// <summary>The rows as "machine parameter track: Chan 1, Ctrl 7" lines (tests).</summary>
+        /// <summary>The rows as "machine parameter track: Chan 1, Ctrl 7" lines (tests); the track is counted from 1, as everywhere (the engine counts from 0).</summary>
         internal IReadOnlyList<string> Lines => rows.Select(Describe).ToList();
 
-        static string Describe(MidiBindingInfo b) => $"{b.Machine} {b.Parameter} {b.Track}: Chan {b.Channel}, Ctrl {b.Controller}";
+        static string Describe(MidiBindingInfo b) => $"{b.Machine} {b.Parameter} {b.Track + 1}: Chan {b.Channel}, Ctrl {b.Controller}";
 
         MidiBackend Backend => new MidiBackend(Core);
 
@@ -113,7 +113,7 @@ namespace ReBuzz.Studio.Shell.Tools
                 grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
                 Cell(Label(b.Machine), r, 0);
                 Cell(Label(b.Parameter), r, 1);
-                Cell(Label(b.Track.ToString()), r, 2);
+                Cell(Label((b.Track + 1).ToString()), r, 2);
                 Cell(Label(b.Channel.ToString()), r, 3);
                 Cell(Label(b.Controller.ToString()), r, 4);
                 var clear = new Button { Content = "Clear", Margin = new Thickness(8, 2) };

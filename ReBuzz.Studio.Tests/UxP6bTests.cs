@@ -438,7 +438,7 @@ namespace ReBuzz.Studio.Tests
             var baseline = w.Lines.ToList();      // a machine can come with bindings of its own
             backend.Bind("Voice", param.Name, 0, 3, 74);
             w.Tick();
-            string mine = $"Voice {param.Name} 0: Chan 3, Ctrl 74";
+            string mine = $"Voice {param.Name} 1: Chan 3, Ctrl 74";      // UX48: track 0 is listed as track 1
             Assert.That(w.Lines.Except(baseline), Is.EqualTo(new[] { mine }));
             Assert.That(w.ClearAll.IsEnabled, Is.True);
             w.Filter.Text = "nothing like it";
