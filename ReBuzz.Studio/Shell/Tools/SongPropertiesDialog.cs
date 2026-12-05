@@ -33,8 +33,6 @@ namespace ReBuzz.Studio.Shell.Tools
 
         static string PercentText(int speed) => PercentOf(speed).ToString("0.#", CultureInfo.InvariantCulture) + "%";
 
-        readonly string shownSpeed;
-
         readonly ReBuzzCore core;
         internal readonly TextBox Bpm = Field("Tempo in beats per minute");
         internal readonly TextBox Tpb = Field("Ticks per beat");
@@ -60,7 +58,7 @@ namespace ReBuzz.Studio.Shell.Tools
             Background = StudioTokens.SurfaceBaseBrush;
             Bpm.Text = core.BPM.ToString(CultureInfo.InvariantCulture);
             Tpb.Text = core.TPB.ToString(CultureInfo.InvariantCulture);
-            Speed.Text = shownSpeed = PercentText(core.Speed);
+            Speed.Text = PercentText(core.Speed);
             var grid = new Grid { RowSpacing = 8, ColumnSpacing = 12 };
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
@@ -68,7 +66,7 @@ namespace ReBuzz.Studio.Shell.Tools
             AddRow(grid, 0, "Tempo", Bpm, $"BPM, {MinBpm} to {MaxBpm}");
             AddRow(grid, 1, "Ticks per beat", Tpb, $"{MinTpb} to {MaxTpb}; a bar of 4/4 is four times this");
             AddRow(grid, 2, "Playback speed", Speed, $"{MinPercent}% to 100%; 100% is normal speed");
-            Content = StudioDialog.Compose("Song Properties", new Control[] { grid, Problem }, Ok, CancelButton);
+            Content = StudioDialog.Compose("Song Properties", new Avalonia.Controls.Control[] { grid, Problem }, Ok, CancelButton);
             foreach (var t in new[] { Bpm, Tpb, Speed }) t.PropertyChanged += (s, e) => { if (e.Property == TextBox.TextProperty) Validate(); };
             Ok.Click += (s, e) => { if (Apply()) Close(true); };
             CancelButton.Click += (s, e) => Close(false);
@@ -89,6 +87,9 @@ namespace ReBuzz.Studio.Shell.Tools
         double? ParsePercent() =>
             double.TryParse((Speed.Text ?? "").Trim().TrimEnd('%').Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= MinPercent && v <= 100 ? v : null;
 
+        /// <summary>True while the box still shows the song's own setting (an out-of-range or rounded one is then left as it is).</summary>
+        bool SpeedUntouched() => (Speed.Text ?? "").Trim() == PercentText(core.Speed);
+
         static int? Parse(TextBox t, int min, int max) =>
             int.TryParse(t.Text?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) && v >= min && v <= max ? v : null;
 
@@ -97,7 +98,7 @@ namespace ReBuzz.Studio.Shell.Tools
         {
             if (Parse(Bpm, MinBpm, MaxBpm) == null) return $"Tempo is a whole number from {MinBpm} to {MaxBpm}.";
             if (Parse(Tpb, MinTpb, MaxTpb) == null) return $"Ticks per beat is a whole number from {MinTpb} to {MaxTpb}.";
-            if (ParsePercent() == null && (Speed.Text ?? "").Trim() != shownSpeed) return $"Playback speed is a percentage from {MinPercent}% to 100%.";
+            if (ParsePercent() == null && !SpeedUntouched()) return $"Playback speed is a percentage from {MinPercent}% to 100%.";
             return null;
         }
 
@@ -114,7 +115,7 @@ namespace ReBuzz.Studio.Shell.Tools
             int bpm = Parse(Bpm, MinBpm, MaxBpm).Value, tpb = Parse(Tpb, MinTpb, MaxTpb).Value;
             if (bpm != core.BPM || tpb != core.TPB) AgentActions.SetTransport(core, bpm, tpb, core.Looping);
             // An untouched box leaves the engine's setting as it is (a negative one means the same slow-down; the rounding of the percent is not applied).
-            if ((Speed.Text ?? "").Trim() != shownSpeed)
+            if (!SpeedUntouched())
             {
                 int speed = Math.Clamp(SpeedOf(ParsePercent().Value), 0, MaxSpeed);
                 if (speed != core.Speed) core.Speed = speed;

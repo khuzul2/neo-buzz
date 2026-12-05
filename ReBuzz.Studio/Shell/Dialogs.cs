@@ -137,7 +137,7 @@ namespace ReBuzz.Studio.Shell
         /// <summary>The error's window: its title, the message, Details as a disclosure (closed), OK (Return and Escape).</summary>
         internal static Window BuildError(string message, string caption, string details)
         {
-            var window = StudioDialog.Create(caption);
+            var window = StudioDialog.Create(ErrorHeading(caption));
             var ok = StudioDialog.Primary("OK");
             ok.IsCancel = true;
             ok.Click += (s, e) => window.Close();
