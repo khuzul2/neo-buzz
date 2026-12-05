@@ -38,7 +38,7 @@ namespace ReBuzz.Studio.Shell.Tools
             DockPanel.SetDock(heading, Dock.Top);
             dock.Children.Add(heading);
             dock.Children.Add(body);
-            Content = dock;
+            Content = ToolWindowHeader.Wrap(this, "Piano Keyboard", dock);
             Closed += (s, e) => { if (current == this) current = null; };
         }
 

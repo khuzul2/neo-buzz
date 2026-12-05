@@ -59,7 +59,7 @@ namespace ReBuzz.Studio.Shell.Tools
         /// <summary>Tests: answers "Choose…" without a picker.</summary>
         internal Func<string> Chooser { get; set; }
 
-        HardDiskRecorderWindow(StudioHost host) : base(host, "Hard Disk Recorder", PlacementName, 560, 290, refreshMs: 100)
+        HardDiskRecorderWindow(StudioHost host) : base(host, "Hard Disk Recorder", PlacementName, 560, 326, refreshMs: 100)
         {
             AutomationProperties.SetName(this, "Hard Disk Recorder");
             Bits.ItemsSource = Array.ConvertAll(Depths, d => d.Name);
@@ -88,7 +88,7 @@ namespace ReBuzz.Studio.Shell.Tools
             Status.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
             OpenAudio.Click += (s, e) => PreferencesWindow.Open(Host, PreferencesWindow.AudioPageName);
             ToolTip.SetTip(OpenAudio, "Choose the audio output the recorder listens to");
-            Content = new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { Status, OpenAudio, file, depth, buttons, progress } };
+            Content = ToolWindowHeader.Wrap(this, "Hard Disk Recorder", new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { Status, OpenAudio, file, depth, buttons, progress } });
             Closed += (s, e) => { Finish(); if (current == this) current = null; };
         }
 

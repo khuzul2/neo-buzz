@@ -131,7 +131,7 @@ namespace ReBuzz.Studio.Shell.Tools
             dock.Children.Add(footer);
             dock.Children.Add(header);
             dock.Children.Add(new ScrollViewer { Content = grid, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
-            Content = dock;
+            Content = ToolWindowHeader.Wrap(this, "CPU Monitor", dock);
             Closed += (s, e) => { if (current == this) current = null; };
         }
 

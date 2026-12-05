@@ -44,7 +44,7 @@ namespace ReBuzz.Studio.Shell.Tools
         bool listening;
         DateTime lastTick = DateTime.UtcNow;
 
-        SignalAnalysisWindow(StudioHost host, IMachine machine) : base(host, "Signal Analysis - " + machine.Name, PlacementName, 720, 460, refreshMs: 33)
+        SignalAnalysisWindow(StudioHost host, IMachine machine) : base(host, "Signal Analysis: " + machine.Name, PlacementName, 720, 460, refreshMs: 33)
         {
             this.machine = machine;
             master = machine.DLL.Info.Type == MachineType.Master;
@@ -82,7 +82,7 @@ namespace ReBuzz.Studio.Shell.Tools
             dock.Children.Add(bar);
             dock.Children.Add(foot);
             dock.Children.Add(plot);
-            Content = dock;
+            Content = ToolWindowHeader.Wrap(this, Title, dock);
             RefreshOutputs();
             Closed += (s, e) => { if (current == this) current = null; };
         }

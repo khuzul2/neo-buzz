@@ -46,7 +46,7 @@ namespace ReBuzz.Studio.Shell.Tools
             DockPanel.SetDock(bar, Dock.Top);
             dock.Children.Add(bar);
             dock.Children.Add(new ScrollViewer { Content = new StackPanel { Children = { grid, empty } } });
-            Content = dock;
+            Content = ToolWindowHeader.Wrap(this, "MIDI Bindings", dock);
             Closed += (s, e) => { if (current == this) current = null; };
         }
 
