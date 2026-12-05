@@ -190,4 +190,235 @@ namespace NeoBuzz.Wave
             new ParamDef(P.L2Feel, "L2Feel", "LFO2 feel", 0, 3, 0, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "LFO", description: "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with LFO2 sync)", how: "Stretches a synced cycle to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.", sound: "Dotted, triplet and quintuplet cycles give the movement an off-grid, lilting pulse against the beat."),
         };
     }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.Glide:
+                {
+                    int v0 = raw(P.GlideMode);
+                    return (v0 >= 1 && v0 <= 2);
+                }
+                case P.AWarpAmt:
+                {
+                    int v0 = raw(P.AWarp);
+                    return (v0 >= 1 && v0 <= 7);
+                }
+                case P.BWarpAmt:
+                {
+                    int v0 = raw(P.BWarp);
+                    return (v0 >= 1 && v0 <= 7);
+                }
+                case P.FCutoff:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 0 && v0 <= 5);
+                }
+                case P.FReso:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 0 && v0 <= 5);
+                }
+                case P.FDrive:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 0 && v0 <= 5);
+                }
+                case P.FEnv:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 0 && v0 <= 5);
+                }
+                case P.FKey:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 0 && v0 <= 5);
+                }
+                case P.FVel:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 0 && v0 <= 5);
+                }
+                case P.M1Dst:
+                {
+                    int v0 = raw(P.M1Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M1Amt:
+                {
+                    int v0 = raw(P.M1Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M2Dst:
+                {
+                    int v0 = raw(P.M2Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M2Amt:
+                {
+                    int v0 = raw(P.M2Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M3Dst:
+                {
+                    int v0 = raw(P.M3Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M3Amt:
+                {
+                    int v0 = raw(P.M3Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M4Dst:
+                {
+                    int v0 = raw(P.M4Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M4Amt:
+                {
+                    int v0 = raw(P.M4Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M5Dst:
+                {
+                    int v0 = raw(P.M5Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M5Amt:
+                {
+                    int v0 = raw(P.M5Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M6Dst:
+                {
+                    int v0 = raw(P.M6Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M6Amt:
+                {
+                    int v0 = raw(P.M6Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M7Dst:
+                {
+                    int v0 = raw(P.M7Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M7Amt:
+                {
+                    int v0 = raw(P.M7Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M8Dst:
+                {
+                    int v0 = raw(P.M8Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                case P.M8Amt:
+                {
+                    int v0 = raw(P.M8Src);
+                    return (v0 >= 1 && v0 <= 11);
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.Glide: return "Applies when Glide mode is Always or Legato";
+                case P.AWarpAmt: return "Applies when A warp is not None";
+                case P.BWarpAmt: return "Applies when B warp is not None";
+                case P.FCutoff: return "Applies when Filter type is not Off";
+                case P.FReso: return "Applies when Filter type is not Off";
+                case P.FDrive: return "Applies when Filter type is not Off";
+                case P.FEnv: return "Applies when Filter type is not Off";
+                case P.FKey: return "Applies when Filter type is not Off";
+                case P.FVel: return "Applies when Filter type is not Off";
+                case P.M1Dst: return "Applies when M1 source is not Off";
+                case P.M1Amt: return "Applies when M1 source is not Off";
+                case P.M2Dst: return "Applies when M2 source is not Off";
+                case P.M2Amt: return "Applies when M2 source is not Off";
+                case P.M3Dst: return "Applies when M3 source is not Off";
+                case P.M3Amt: return "Applies when M3 source is not Off";
+                case P.M4Dst: return "Applies when M4 source is not Off";
+                case P.M4Amt: return "Applies when M4 source is not Off";
+                case P.M5Dst: return "Applies when M5 source is not Off";
+                case P.M5Amt: return "Applies when M5 source is not Off";
+                case P.M6Dst: return "Applies when M6 source is not Off";
+                case P.M6Amt: return "Applies when M6 source is not Off";
+                case P.M7Dst: return "Applies when M7 source is not Off";
+                case P.M7Amt: return "Applies when M7 source is not Off";
+                case P.M8Dst: return "Applies when M8 source is not Off";
+                case P.M8Amt: return "Applies when M8 source is not Off";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                case P.VoiceMode: return "Mode";
+                case P.UniDetune: return "Unison Detune";
+                case P.UniSpread: return "Unison Spread";
+                case P.GlideMode: return "Glide Mode";
+                case P.BendRange: return "Bend Range";
+                case P.VelAmp: return "Vel → Amp";
+                case P.ATable: return "Table";
+                case P.APos: return "Position";
+                case P.AWarp: return "Warp";
+                case P.AWarpAmt: return "Warp Amount";
+                case P.AOct: return "Octave";
+                case P.ASemi: return "Semitones";
+                case P.AFine: return "Fine";
+                case P.ALevel: return "Level";
+                case P.BTable: return "Table";
+                case P.BPos: return "Position";
+                case P.BWarp: return "Warp";
+                case P.BWarpAmt: return "Warp Amount";
+                case P.BOct: return "Octave";
+                case P.BSemi: return "Semitones";
+                case P.BFine: return "Fine";
+                case P.BLevel: return "Level";
+                case P.SubShape: return "Shape";
+                case P.SubOct: return "Octave";
+                case P.SubLevel: return "Level";
+                case P.FType: return "Type";
+                case P.FReso: return "Resonance";
+                case P.FEnv: return "Envelope";
+                case P.FKey: return "Key Track";
+                case P.FVel: return "Velocity";
+                case P.AmpA: return "Attack";
+                case P.AmpD: return "Decay";
+                case P.AmpS: return "Sustain";
+                case P.AmpR: return "Release";
+                case P.FltA: return "Attack";
+                case P.FltD: return "Decay";
+                case P.FltS: return "Sustain";
+                case P.FltR: return "Release";
+                case P.ModA: return "Attack";
+                case P.ModD: return "Decay";
+                case P.ModS: return "Sustain";
+                case P.ModR: return "Release";
+                case P.L1Shape: return "Shape";
+                case P.L1Fade: return "Fade";
+                case P.L2Shape: return "Shape";
+                case P.L2Fade: return "Fade";
+                default: return null;
+            }
+        }
+    }
 }

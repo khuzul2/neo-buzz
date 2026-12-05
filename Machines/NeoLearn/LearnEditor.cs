@@ -50,7 +50,7 @@ namespace NeoBuzz.Learn
             var accent = Accent;
 
             // Header zone.
-            var header = new GraphView(BodyWidth, 22, (g, r) => DrawHeader(g, r, host, accent, Category), animate: true);
+            var header = new GraphView(BodyWidth, 22, (g, r) => DrawHeader(g, r, host, accent, Category), animate: true) { Stretch = true };
 
             // Picture zone.
             var target = new PadTarget(ctx, PadX, PadY);
@@ -63,7 +63,7 @@ namespace NeoBuzz.Learn
                 int n = 0;
                 if (host != null) { host.CopyScope(scope); n = scope.Length; }
                 DrawPicture(g, r, ctx, host != null ? scope : null, n, input.Handle, input.Capturing, accent);
-            }, input, animate: true);
+            }, input, animate: true) { Stretch = true };
 
             // Deck zone: the six core controls, then the six global ones.
             var core = new UIElement[6];
@@ -74,13 +74,14 @@ namespace NeoBuzz.Learn
                 global[i] = new ParamKnob(ctx, 6 + i, diameter: 50);
             }
             var deck = Layout.Row(
-                new Section("Core", accent, Layout.Row(core)),
-                new Section("Global", accent, Layout.Row(global)));
+                new Section("Core", accent, Layout.Row(core)) { Stretch = true },
+                new Section("Global", accent, Layout.Row(global)) { Stretch = true });
 
             // Explain strip.
-            var strip = new ExplainStrip(ctx, BodyWidth);
+            var strip = new ExplainStrip(ctx, BodyWidth) { Stretch = true };
 
-            return Layout.Column(header, new Section("Picture", accent, picture), deck, new Section("Explain", accent, strip));
+            // Layout.Rows (UX62): the picture, the deck and the strip are as wide as the widest, the picture and the strip fill their panels.
+            return Layout.Rows(header, new Section("Picture", accent, picture), deck, new Section("Explain", accent, strip));
         }
 
         static void DrawHeader(INeoCanvas g, NeoRect r, LearnHost host, NeoColor accent, string category)

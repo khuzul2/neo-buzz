@@ -671,6 +671,1431 @@ namespace NeoBuzz.Sampler
         };
     }
 
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.KitBase:
+                {
+                    int v0 = raw(P.Mode);
+                    return v0 == 1;
+                }
+                case P.FCutoff:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 1 && v0 <= 4);
+                }
+                case P.FReso:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 1 && v0 <= 4);
+                }
+                case P.FEnv:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 1 && v0 <= 4);
+                }
+                case P.FKey:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 1 && v0 <= 4);
+                }
+                case P.FVel:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 1 && v0 <= 4);
+                }
+                case P.FltA:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 1 && v0 <= 4);
+                }
+                case P.FltD:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 1 && v0 <= 4);
+                }
+                case P.FltS:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 1 && v0 <= 4);
+                }
+                case P.FltR:
+                {
+                    int v0 = raw(P.FType);
+                    return (v0 >= 1 && v0 <= 4);
+                }
+                case P.Z1KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z1KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z1VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z1VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z1Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z1Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z1LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z1Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z1LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z1Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z1Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z1Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z1Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z2KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z2KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z2VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z2VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z2Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z2Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z2LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z2Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z2LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z2Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z2Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z2Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z2Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z3KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z3KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z3VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z3VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z3Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z3Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z3LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z3Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z3LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z3Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z3Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z3Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z3Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z4KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z4KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z4VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z4VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z4Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z4Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z4LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z4Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z4LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z4Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z4Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z4Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z4Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z5KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z5KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z5VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z5VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z5Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z5Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z5LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z5Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z5LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z5Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z5Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z5Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z5Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z6KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z6KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z6VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z6VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z6Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z6Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z6LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z6Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z6LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z6Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z6Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z6Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z6Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z7KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z7KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z7VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z7VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z7Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z7Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z7LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z7Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z7LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z7Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z7Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z7Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z7Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z8KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z8KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z8VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z8VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z8Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z8Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z8LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z8Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z8LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z8Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z8Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z8Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z8Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z9KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z9KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z9VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z9VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z9Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z9Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z9LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z9Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z9LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z9Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z9Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z9Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z9Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z10KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z10KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z10VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z10VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z10Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z10Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z10LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z10Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z10LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z10Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z10Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z10Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z10Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z11KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z11KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z11VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z11VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z11Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z11Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z11LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z11Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z11LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z11Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z11Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z11Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z11Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z12KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z12KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z12VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z12VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z12Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z12Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z12LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z12Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z12LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z12Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z12Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z12Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z12Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z13KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z13KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z13VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z13VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z13Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z13Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z13LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z13Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z13LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z13Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z13Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z13Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z13Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z14KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z14KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z14VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z14VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z14Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z14Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z14LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z14Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z14LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z14Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z14Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z14Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z14Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z15KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z15KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z15VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z15VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z15Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z15Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z15LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z15Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z15LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z15Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z15Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z15Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z15Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z16KeyLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z16KeyHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z16VelLo:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z16VelHi:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z16Root:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z16Loop:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                case P.Z16LoopS:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z16Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z16LoopE:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z16Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 >= 2 && v1 <= 3);
+                }
+                case P.Z16Xfade:
+                {
+                    int v0 = raw(P.Mode);
+                    int v1 = raw(P.Z16Loop);
+                    return (v0 == 0 || v0 == 2) && (v1 == 0 || (v1 >= 2 && v1 <= 3));
+                }
+                case P.Z16Trig:
+                {
+                    int v0 = raw(P.Mode);
+                    return (v0 == 0 || v0 == 2);
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.KitBase: return "Applies when Mode is Kit";
+                case P.FCutoff: return "Applies when Filter is not Off";
+                case P.FReso: return "Applies when Filter is not Off";
+                case P.FEnv: return "Applies when Filter is not Off";
+                case P.FKey: return "Applies when Filter is not Off";
+                case P.FVel: return "Applies when Filter is not Off";
+                case P.FltA: return "Applies when Filter is not Off";
+                case P.FltD: return "Applies when Filter is not Off";
+                case P.FltS: return "Applies when Filter is not Off";
+                case P.FltR: return "Applies when Filter is not Off";
+                case P.Z1KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z1KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z1VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z1VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z1Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z1Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z1LoopS: return "Applies when Mode is not Kit and Z1 loop is Forward or Ping-pong";
+                case P.Z1LoopE: return "Applies when Mode is not Kit and Z1 loop is Forward or Ping-pong";
+                case P.Z1Xfade: return "Applies when Mode is not Kit and Z1 loop is Wave, Forward or Ping-pong";
+                case P.Z1Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z2KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z2KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z2VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z2VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z2Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z2Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z2LoopS: return "Applies when Mode is not Kit and Z2 loop is Forward or Ping-pong";
+                case P.Z2LoopE: return "Applies when Mode is not Kit and Z2 loop is Forward or Ping-pong";
+                case P.Z2Xfade: return "Applies when Mode is not Kit and Z2 loop is Wave, Forward or Ping-pong";
+                case P.Z2Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z3KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z3KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z3VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z3VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z3Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z3Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z3LoopS: return "Applies when Mode is not Kit and Z3 loop is Forward or Ping-pong";
+                case P.Z3LoopE: return "Applies when Mode is not Kit and Z3 loop is Forward or Ping-pong";
+                case P.Z3Xfade: return "Applies when Mode is not Kit and Z3 loop is Wave, Forward or Ping-pong";
+                case P.Z3Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z4KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z4KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z4VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z4VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z4Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z4Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z4LoopS: return "Applies when Mode is not Kit and Z4 loop is Forward or Ping-pong";
+                case P.Z4LoopE: return "Applies when Mode is not Kit and Z4 loop is Forward or Ping-pong";
+                case P.Z4Xfade: return "Applies when Mode is not Kit and Z4 loop is Wave, Forward or Ping-pong";
+                case P.Z4Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z5KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z5KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z5VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z5VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z5Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z5Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z5LoopS: return "Applies when Mode is not Kit and Z5 loop is Forward or Ping-pong";
+                case P.Z5LoopE: return "Applies when Mode is not Kit and Z5 loop is Forward or Ping-pong";
+                case P.Z5Xfade: return "Applies when Mode is not Kit and Z5 loop is Wave, Forward or Ping-pong";
+                case P.Z5Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z6KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z6KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z6VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z6VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z6Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z6Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z6LoopS: return "Applies when Mode is not Kit and Z6 loop is Forward or Ping-pong";
+                case P.Z6LoopE: return "Applies when Mode is not Kit and Z6 loop is Forward or Ping-pong";
+                case P.Z6Xfade: return "Applies when Mode is not Kit and Z6 loop is Wave, Forward or Ping-pong";
+                case P.Z6Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z7KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z7KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z7VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z7VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z7Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z7Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z7LoopS: return "Applies when Mode is not Kit and Z7 loop is Forward or Ping-pong";
+                case P.Z7LoopE: return "Applies when Mode is not Kit and Z7 loop is Forward or Ping-pong";
+                case P.Z7Xfade: return "Applies when Mode is not Kit and Z7 loop is Wave, Forward or Ping-pong";
+                case P.Z7Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z8KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z8KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z8VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z8VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z8Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z8Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z8LoopS: return "Applies when Mode is not Kit and Z8 loop is Forward or Ping-pong";
+                case P.Z8LoopE: return "Applies when Mode is not Kit and Z8 loop is Forward or Ping-pong";
+                case P.Z8Xfade: return "Applies when Mode is not Kit and Z8 loop is Wave, Forward or Ping-pong";
+                case P.Z8Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z9KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z9KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z9VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z9VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z9Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z9Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z9LoopS: return "Applies when Mode is not Kit and Z9 loop is Forward or Ping-pong";
+                case P.Z9LoopE: return "Applies when Mode is not Kit and Z9 loop is Forward or Ping-pong";
+                case P.Z9Xfade: return "Applies when Mode is not Kit and Z9 loop is Wave, Forward or Ping-pong";
+                case P.Z9Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z10KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z10KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z10VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z10VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z10Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z10Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z10LoopS: return "Applies when Mode is not Kit and Z10 loop is Forward or Ping-pong";
+                case P.Z10LoopE: return "Applies when Mode is not Kit and Z10 loop is Forward or Ping-pong";
+                case P.Z10Xfade: return "Applies when Mode is not Kit and Z10 loop is Wave, Forward or Ping-pong";
+                case P.Z10Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z11KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z11KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z11VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z11VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z11Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z11Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z11LoopS: return "Applies when Mode is not Kit and Z11 loop is Forward or Ping-pong";
+                case P.Z11LoopE: return "Applies when Mode is not Kit and Z11 loop is Forward or Ping-pong";
+                case P.Z11Xfade: return "Applies when Mode is not Kit and Z11 loop is Wave, Forward or Ping-pong";
+                case P.Z11Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z12KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z12KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z12VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z12VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z12Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z12Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z12LoopS: return "Applies when Mode is not Kit and Z12 loop is Forward or Ping-pong";
+                case P.Z12LoopE: return "Applies when Mode is not Kit and Z12 loop is Forward or Ping-pong";
+                case P.Z12Xfade: return "Applies when Mode is not Kit and Z12 loop is Wave, Forward or Ping-pong";
+                case P.Z12Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z13KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z13KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z13VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z13VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z13Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z13Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z13LoopS: return "Applies when Mode is not Kit and Z13 loop is Forward or Ping-pong";
+                case P.Z13LoopE: return "Applies when Mode is not Kit and Z13 loop is Forward or Ping-pong";
+                case P.Z13Xfade: return "Applies when Mode is not Kit and Z13 loop is Wave, Forward or Ping-pong";
+                case P.Z13Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z14KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z14KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z14VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z14VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z14Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z14Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z14LoopS: return "Applies when Mode is not Kit and Z14 loop is Forward or Ping-pong";
+                case P.Z14LoopE: return "Applies when Mode is not Kit and Z14 loop is Forward or Ping-pong";
+                case P.Z14Xfade: return "Applies when Mode is not Kit and Z14 loop is Wave, Forward or Ping-pong";
+                case P.Z14Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z15KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z15KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z15VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z15VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z15Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z15Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z15LoopS: return "Applies when Mode is not Kit and Z15 loop is Forward or Ping-pong";
+                case P.Z15LoopE: return "Applies when Mode is not Kit and Z15 loop is Forward or Ping-pong";
+                case P.Z15Xfade: return "Applies when Mode is not Kit and Z15 loop is Wave, Forward or Ping-pong";
+                case P.Z15Trig: return "Applies when Mode is Instrument or Tracker";
+                case P.Z16KeyLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z16KeyHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z16VelLo: return "Applies when Mode is Instrument or Tracker";
+                case P.Z16VelHi: return "Applies when Mode is Instrument or Tracker";
+                case P.Z16Root: return "Applies when Mode is Instrument or Tracker";
+                case P.Z16Loop: return "Applies when Mode is Instrument or Tracker";
+                case P.Z16LoopS: return "Applies when Mode is not Kit and Z16 loop is Forward or Ping-pong";
+                case P.Z16LoopE: return "Applies when Mode is not Kit and Z16 loop is Forward or Ping-pong";
+                case P.Z16Xfade: return "Applies when Mode is not Kit and Z16 loop is Wave, Forward or Ping-pong";
+                case P.Z16Trig: return "Applies when Mode is Instrument or Tracker";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                case P.KitBase: return "Kit Base";
+                case P.Polyphony: return "Voices";
+                case P.BendRange: return "Bend";
+                case P.VelAmp: return "Vel → Amp";
+                case P.VelXfade: return "Vel Crossfade";
+                case P.AmpA: return "Attack";
+                case P.AmpD: return "Decay";
+                case P.AmpS: return "Sustain";
+                case P.AmpR: return "Release";
+                case P.FType: return "Type";
+                case P.FReso: return "Resonance";
+                case P.FEnv: return "Env";
+                case P.FKey: return "Key Track";
+                case P.FVel: return "Velocity";
+                case P.FltA: return "Attack";
+                case P.FltD: return "Decay";
+                case P.FltS: return "Sustain";
+                case P.FltR: return "Release";
+                case P.Z1Wave: return "Wave";
+                case P.Z1KeyLo: return "Key Low";
+                case P.Z1KeyHi: return "Key High";
+                case P.Z1VelLo: return "Vel Low";
+                case P.Z1VelHi: return "Vel High";
+                case P.Z1Root: return "Root";
+                case P.Z1Tune: return "Tune";
+                case P.Z1Fine: return "Fine";
+                case P.Z1Level: return "Level";
+                case P.Z1Pan: return "Pan";
+                case P.Z1Start: return "Start";
+                case P.Z1End: return "End";
+                case P.Z1Loop: return "Loop";
+                case P.Z1LoopS: return "Loop Start";
+                case P.Z1LoopE: return "Loop End";
+                case P.Z1Xfade: return "Crossfade";
+                case P.Z1Trig: return "Trigger";
+                case P.Z1Rev: return "Reverse";
+                case P.Z1Choke: return "Choke";
+                case P.Z2Wave: return "Wave";
+                case P.Z2KeyLo: return "Key Low";
+                case P.Z2KeyHi: return "Key High";
+                case P.Z2VelLo: return "Vel Low";
+                case P.Z2VelHi: return "Vel High";
+                case P.Z2Root: return "Root";
+                case P.Z2Tune: return "Tune";
+                case P.Z2Fine: return "Fine";
+                case P.Z2Level: return "Level";
+                case P.Z2Pan: return "Pan";
+                case P.Z2Start: return "Start";
+                case P.Z2End: return "End";
+                case P.Z2Loop: return "Loop";
+                case P.Z2LoopS: return "Loop Start";
+                case P.Z2LoopE: return "Loop End";
+                case P.Z2Xfade: return "Crossfade";
+                case P.Z2Trig: return "Trigger";
+                case P.Z2Rev: return "Reverse";
+                case P.Z2Choke: return "Choke";
+                case P.Z3Wave: return "Wave";
+                case P.Z3KeyLo: return "Key Low";
+                case P.Z3KeyHi: return "Key High";
+                case P.Z3VelLo: return "Vel Low";
+                case P.Z3VelHi: return "Vel High";
+                case P.Z3Root: return "Root";
+                case P.Z3Tune: return "Tune";
+                case P.Z3Fine: return "Fine";
+                case P.Z3Level: return "Level";
+                case P.Z3Pan: return "Pan";
+                case P.Z3Start: return "Start";
+                case P.Z3End: return "End";
+                case P.Z3Loop: return "Loop";
+                case P.Z3LoopS: return "Loop Start";
+                case P.Z3LoopE: return "Loop End";
+                case P.Z3Xfade: return "Crossfade";
+                case P.Z3Trig: return "Trigger";
+                case P.Z3Rev: return "Reverse";
+                case P.Z3Choke: return "Choke";
+                case P.Z4Wave: return "Wave";
+                case P.Z4KeyLo: return "Key Low";
+                case P.Z4KeyHi: return "Key High";
+                case P.Z4VelLo: return "Vel Low";
+                case P.Z4VelHi: return "Vel High";
+                case P.Z4Root: return "Root";
+                case P.Z4Tune: return "Tune";
+                case P.Z4Fine: return "Fine";
+                case P.Z4Level: return "Level";
+                case P.Z4Pan: return "Pan";
+                case P.Z4Start: return "Start";
+                case P.Z4End: return "End";
+                case P.Z4Loop: return "Loop";
+                case P.Z4LoopS: return "Loop Start";
+                case P.Z4LoopE: return "Loop End";
+                case P.Z4Xfade: return "Crossfade";
+                case P.Z4Trig: return "Trigger";
+                case P.Z4Rev: return "Reverse";
+                case P.Z4Choke: return "Choke";
+                case P.Z5Wave: return "Wave";
+                case P.Z5KeyLo: return "Key Low";
+                case P.Z5KeyHi: return "Key High";
+                case P.Z5VelLo: return "Vel Low";
+                case P.Z5VelHi: return "Vel High";
+                case P.Z5Root: return "Root";
+                case P.Z5Tune: return "Tune";
+                case P.Z5Fine: return "Fine";
+                case P.Z5Level: return "Level";
+                case P.Z5Pan: return "Pan";
+                case P.Z5Start: return "Start";
+                case P.Z5End: return "End";
+                case P.Z5Loop: return "Loop";
+                case P.Z5LoopS: return "Loop Start";
+                case P.Z5LoopE: return "Loop End";
+                case P.Z5Xfade: return "Crossfade";
+                case P.Z5Trig: return "Trigger";
+                case P.Z5Rev: return "Reverse";
+                case P.Z5Choke: return "Choke";
+                case P.Z6Wave: return "Wave";
+                case P.Z6KeyLo: return "Key Low";
+                case P.Z6KeyHi: return "Key High";
+                case P.Z6VelLo: return "Vel Low";
+                case P.Z6VelHi: return "Vel High";
+                case P.Z6Root: return "Root";
+                case P.Z6Tune: return "Tune";
+                case P.Z6Fine: return "Fine";
+                case P.Z6Level: return "Level";
+                case P.Z6Pan: return "Pan";
+                case P.Z6Start: return "Start";
+                case P.Z6End: return "End";
+                case P.Z6Loop: return "Loop";
+                case P.Z6LoopS: return "Loop Start";
+                case P.Z6LoopE: return "Loop End";
+                case P.Z6Xfade: return "Crossfade";
+                case P.Z6Trig: return "Trigger";
+                case P.Z6Rev: return "Reverse";
+                case P.Z6Choke: return "Choke";
+                case P.Z7Wave: return "Wave";
+                case P.Z7KeyLo: return "Key Low";
+                case P.Z7KeyHi: return "Key High";
+                case P.Z7VelLo: return "Vel Low";
+                case P.Z7VelHi: return "Vel High";
+                case P.Z7Root: return "Root";
+                case P.Z7Tune: return "Tune";
+                case P.Z7Fine: return "Fine";
+                case P.Z7Level: return "Level";
+                case P.Z7Pan: return "Pan";
+                case P.Z7Start: return "Start";
+                case P.Z7End: return "End";
+                case P.Z7Loop: return "Loop";
+                case P.Z7LoopS: return "Loop Start";
+                case P.Z7LoopE: return "Loop End";
+                case P.Z7Xfade: return "Crossfade";
+                case P.Z7Trig: return "Trigger";
+                case P.Z7Rev: return "Reverse";
+                case P.Z7Choke: return "Choke";
+                case P.Z8Wave: return "Wave";
+                case P.Z8KeyLo: return "Key Low";
+                case P.Z8KeyHi: return "Key High";
+                case P.Z8VelLo: return "Vel Low";
+                case P.Z8VelHi: return "Vel High";
+                case P.Z8Root: return "Root";
+                case P.Z8Tune: return "Tune";
+                case P.Z8Fine: return "Fine";
+                case P.Z8Level: return "Level";
+                case P.Z8Pan: return "Pan";
+                case P.Z8Start: return "Start";
+                case P.Z8End: return "End";
+                case P.Z8Loop: return "Loop";
+                case P.Z8LoopS: return "Loop Start";
+                case P.Z8LoopE: return "Loop End";
+                case P.Z8Xfade: return "Crossfade";
+                case P.Z8Trig: return "Trigger";
+                case P.Z8Rev: return "Reverse";
+                case P.Z8Choke: return "Choke";
+                case P.Z9Wave: return "Wave";
+                case P.Z9KeyLo: return "Key Low";
+                case P.Z9KeyHi: return "Key High";
+                case P.Z9VelLo: return "Vel Low";
+                case P.Z9VelHi: return "Vel High";
+                case P.Z9Root: return "Root";
+                case P.Z9Tune: return "Tune";
+                case P.Z9Fine: return "Fine";
+                case P.Z9Level: return "Level";
+                case P.Z9Pan: return "Pan";
+                case P.Z9Start: return "Start";
+                case P.Z9End: return "End";
+                case P.Z9Loop: return "Loop";
+                case P.Z9LoopS: return "Loop Start";
+                case P.Z9LoopE: return "Loop End";
+                case P.Z9Xfade: return "Crossfade";
+                case P.Z9Trig: return "Trigger";
+                case P.Z9Rev: return "Reverse";
+                case P.Z9Choke: return "Choke";
+                case P.Z10Wave: return "Wave";
+                case P.Z10KeyLo: return "Key Low";
+                case P.Z10KeyHi: return "Key High";
+                case P.Z10VelLo: return "Vel Low";
+                case P.Z10VelHi: return "Vel High";
+                case P.Z10Root: return "Root";
+                case P.Z10Tune: return "Tune";
+                case P.Z10Fine: return "Fine";
+                case P.Z10Level: return "Level";
+                case P.Z10Pan: return "Pan";
+                case P.Z10Start: return "Start";
+                case P.Z10End: return "End";
+                case P.Z10Loop: return "Loop";
+                case P.Z10LoopS: return "Loop Start";
+                case P.Z10LoopE: return "Loop End";
+                case P.Z10Xfade: return "Crossfade";
+                case P.Z10Trig: return "Trigger";
+                case P.Z10Rev: return "Reverse";
+                case P.Z10Choke: return "Choke";
+                case P.Z11Wave: return "Wave";
+                case P.Z11KeyLo: return "Key Low";
+                case P.Z11KeyHi: return "Key High";
+                case P.Z11VelLo: return "Vel Low";
+                case P.Z11VelHi: return "Vel High";
+                case P.Z11Root: return "Root";
+                case P.Z11Tune: return "Tune";
+                case P.Z11Fine: return "Fine";
+                case P.Z11Level: return "Level";
+                case P.Z11Pan: return "Pan";
+                case P.Z11Start: return "Start";
+                case P.Z11End: return "End";
+                case P.Z11Loop: return "Loop";
+                case P.Z11LoopS: return "Loop Start";
+                case P.Z11LoopE: return "Loop End";
+                case P.Z11Xfade: return "Crossfade";
+                case P.Z11Trig: return "Trigger";
+                case P.Z11Rev: return "Reverse";
+                case P.Z11Choke: return "Choke";
+                case P.Z12Wave: return "Wave";
+                case P.Z12KeyLo: return "Key Low";
+                case P.Z12KeyHi: return "Key High";
+                case P.Z12VelLo: return "Vel Low";
+                case P.Z12VelHi: return "Vel High";
+                case P.Z12Root: return "Root";
+                case P.Z12Tune: return "Tune";
+                case P.Z12Fine: return "Fine";
+                case P.Z12Level: return "Level";
+                case P.Z12Pan: return "Pan";
+                case P.Z12Start: return "Start";
+                case P.Z12End: return "End";
+                case P.Z12Loop: return "Loop";
+                case P.Z12LoopS: return "Loop Start";
+                case P.Z12LoopE: return "Loop End";
+                case P.Z12Xfade: return "Crossfade";
+                case P.Z12Trig: return "Trigger";
+                case P.Z12Rev: return "Reverse";
+                case P.Z12Choke: return "Choke";
+                case P.Z13Wave: return "Wave";
+                case P.Z13KeyLo: return "Key Low";
+                case P.Z13KeyHi: return "Key High";
+                case P.Z13VelLo: return "Vel Low";
+                case P.Z13VelHi: return "Vel High";
+                case P.Z13Root: return "Root";
+                case P.Z13Tune: return "Tune";
+                case P.Z13Fine: return "Fine";
+                case P.Z13Level: return "Level";
+                case P.Z13Pan: return "Pan";
+                case P.Z13Start: return "Start";
+                case P.Z13End: return "End";
+                case P.Z13Loop: return "Loop";
+                case P.Z13LoopS: return "Loop Start";
+                case P.Z13LoopE: return "Loop End";
+                case P.Z13Xfade: return "Crossfade";
+                case P.Z13Trig: return "Trigger";
+                case P.Z13Rev: return "Reverse";
+                case P.Z13Choke: return "Choke";
+                case P.Z14Wave: return "Wave";
+                case P.Z14KeyLo: return "Key Low";
+                case P.Z14KeyHi: return "Key High";
+                case P.Z14VelLo: return "Vel Low";
+                case P.Z14VelHi: return "Vel High";
+                case P.Z14Root: return "Root";
+                case P.Z14Tune: return "Tune";
+                case P.Z14Fine: return "Fine";
+                case P.Z14Level: return "Level";
+                case P.Z14Pan: return "Pan";
+                case P.Z14Start: return "Start";
+                case P.Z14End: return "End";
+                case P.Z14Loop: return "Loop";
+                case P.Z14LoopS: return "Loop Start";
+                case P.Z14LoopE: return "Loop End";
+                case P.Z14Xfade: return "Crossfade";
+                case P.Z14Trig: return "Trigger";
+                case P.Z14Rev: return "Reverse";
+                case P.Z14Choke: return "Choke";
+                case P.Z15Wave: return "Wave";
+                case P.Z15KeyLo: return "Key Low";
+                case P.Z15KeyHi: return "Key High";
+                case P.Z15VelLo: return "Vel Low";
+                case P.Z15VelHi: return "Vel High";
+                case P.Z15Root: return "Root";
+                case P.Z15Tune: return "Tune";
+                case P.Z15Fine: return "Fine";
+                case P.Z15Level: return "Level";
+                case P.Z15Pan: return "Pan";
+                case P.Z15Start: return "Start";
+                case P.Z15End: return "End";
+                case P.Z15Loop: return "Loop";
+                case P.Z15LoopS: return "Loop Start";
+                case P.Z15LoopE: return "Loop End";
+                case P.Z15Xfade: return "Crossfade";
+                case P.Z15Trig: return "Trigger";
+                case P.Z15Rev: return "Reverse";
+                case P.Z15Choke: return "Choke";
+                case P.Z16Wave: return "Wave";
+                case P.Z16KeyLo: return "Key Low";
+                case P.Z16KeyHi: return "Key High";
+                case P.Z16VelLo: return "Vel Low";
+                case P.Z16VelHi: return "Vel High";
+                case P.Z16Root: return "Root";
+                case P.Z16Tune: return "Tune";
+                case P.Z16Fine: return "Fine";
+                case P.Z16Level: return "Level";
+                case P.Z16Pan: return "Pan";
+                case P.Z16Start: return "Start";
+                case P.Z16End: return "End";
+                case P.Z16Loop: return "Loop";
+                case P.Z16LoopS: return "Loop Start";
+                case P.Z16LoopE: return "Loop End";
+                case P.Z16Xfade: return "Crossfade";
+                case P.Z16Trig: return "Trigger";
+                case P.Z16Rev: return "Reverse";
+                case P.Z16Choke: return "Choke";
+                default: return null;
+            }
+        }
+    }
+
     /// <summary>Track parameters after Note and Velocity, in declaration order (OnTrackParameter).</summary>
     internal static class TP
     {
