@@ -69,7 +69,7 @@ namespace ReBuzz.Studio.Shell
                     CanRun = () => File.Exists(path),
                 };
             }
-            if (files.Count == 0) yield return new MenuEntry { Header = "No recent songs", Run = () => { }, CanRun = () => false };
+            if (files.Count == 0) yield return new MenuEntry { Header = "No Recent Songs", Run = () => { }, CanRun = () => false };
             yield return MenuEntry.Separator;
             yield return new MenuEntry { Header = "Clear Menu", Run = () => Clear(registry), CanRun = () => files.Count > 0 };
         }

@@ -943,7 +943,7 @@ namespace ReBuzz.Studio.Tests
             {
                 var wave = page.Wave;
                 Assert.That(page.DetectButton.Content, Is.EqualTo("Auto-warp: Follow the beat"));
-                Assert.That(page.ChipText, Is.EqualTo($"1/16 · {Layout.QuantizeStrength} % · reach 40 %"));
+                Assert.That(page.ChipText, Is.EqualTo($"1/16 · {Layout.QuantizeStrength}% · reach 40%"));
                 // The arrow opens the same menu as the right click.
                 rig.Click(rig.Of(page.DetectMoreButton));
                 var items = page.AutoWarpMenuOpen.Items.OfType<MenuItem>().Where(i => i.Tag is string).Select(i => (string)i.Tag).ToList();

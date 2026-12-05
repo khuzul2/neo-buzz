@@ -310,7 +310,7 @@ namespace ReBuzz.Studio.Views.Inspector
                 ToolTip.SetTip(keysBox, "This controller's notes play the selected track's generator");
                 string device = id;
                 keysBox.IsCheckedChanged += (s, e) => { if (!updating && Mapping != null) Mapping.SetKeysRole(device, keysBox.IsChecked == true); };
-                row.Children.Add(new TextBlock { Text = id + (connected ? "" : " (not connected)"), FontSize = StudioTokens.FontCaption, VerticalAlignment = VerticalAlignment.Center, MinWidth = 70, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 120 });
+                row.Children.Add(new TextBlock { Text = id + (connected ? "" : " (offline)"), FontSize = StudioTokens.FontCaption, VerticalAlignment = VerticalAlignment.Center, MinWidth = 70, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 120 });
                 row.Children.Add(new TextBlock { Text = knobs == 0 ? "no knobs taught" : knobs + " knobs", FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center });
                 row.Children.Add(keysBox);
                 controllers.Children.Add(row);

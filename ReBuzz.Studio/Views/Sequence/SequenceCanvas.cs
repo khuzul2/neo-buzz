@@ -718,7 +718,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 if (ArrangementCanvas.LabelFits(NameRoom(r)))
                 {
                     ctx.DrawRectangle(NameBackBrush, NameBackPen, new Rect(4.5 + shift, 2.5, Math.Max(0, w - 8 - shift), 15));
-                    var ft = new FormattedText(text, Culture, FlowDirection.LeftToRight, Font, 12, textBrush) { MaxTextWidth = Math.Max(1, w - 10 - shift), MaxLineCount = 1, Trimming = TextTrimming.None };
+                    var ft = new FormattedText(text, Culture, FlowDirection.LeftToRight, Font, 12, textBrush) { MaxTextWidth = Math.Max(1, w - 10 - shift), MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
                     ctx.DrawText(ft, new Point(6 + shift, 1));
                 }
             }
