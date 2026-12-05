@@ -143,6 +143,7 @@ namespace ReBuzz.Studio.Tests
                 CoverNarrow();                                    // UX50 block 2
                 CoverStates(window);                              // UX50 block 3
                 CoverBrowser(window, demo);                       // UX50 block 4
+                CoverInspector(window, demo);                     // UX50 block 5
             }
             finally
             {
