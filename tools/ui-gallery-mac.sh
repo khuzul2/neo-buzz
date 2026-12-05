@@ -25,10 +25,23 @@ for i in $(seq 1 60); do
   sleep 1
 done
 sleep 8
+dismiss_alerts
 
 front="tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true"
 osascript -e "$front" > /dev/null 2> "$out/osascript.txt" || echo "frontmost: $(cat "$out/osascript.txt")"
 sleep 2
+
+# macOS asks "Allow ... to find devices on local networks?" when the app starts (the Link helper looks for peers) and the dialog covers the
+# window in every shot: it is answered Don't Allow through System Events, where the runner lets it (best effort, a few tries).
+dismiss_alerts() {
+  for proc in UserNotificationCenter "Notification Center"; do
+    for i in 1 2 3; do
+      osascript -e "tell application \"System Events\" to tell process \"$proc\" to click button \"Don't Allow\" of window 1" > /dev/null 2>&1 && echo "dismissed the network question ($proc)" && return 0
+      sleep 1
+    done
+  done
+  return 0
+}
 
 shot() {
   if screencapture -x "$out/$1.png"; then echo "captured $1"; else echo "screencapture failed: $1"; fi
@@ -99,6 +112,7 @@ shot mac-real-220-pattern
 coverage() {
   local label="$1" base="$2"
   osascript -e "$front" > /dev/null 2>&1 || true
+  dismiss_alerts
   # The window to 1440 × 900 pt below the menu bar (a screen smaller than that holds it to what fits).
   if ! osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to tell window 1 to set position to {0, 25}" -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to tell window 1 to set size to {1440, 900}" > /dev/null 2> "$out/osascript.txt"; then
     echo "window size ($label): $(tr '\n' ' ' < "$out/osascript.txt")"
@@ -166,6 +180,7 @@ for i in $(seq 1 60); do
   sleep 1
 done
 sleep 8
+dismiss_alerts
 front="tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true"
 osascript -e "$front" > /dev/null 2>&1 || true
 sleep 2

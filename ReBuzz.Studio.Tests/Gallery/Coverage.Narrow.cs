@@ -47,7 +47,7 @@ namespace ReBuzz.Studio.Tests
                     w => Tab<SequenceView>(w, "Arrangement").SetArrangementMode(true)),
                 ("624-narrow-clip-1024x768", "Clip", "The Clip View (the tracker) in a 1024 × 768 window.", "Make the window 1024 × 768, then Cmd+4.", null),
                 ("625-narrow-mixer-1024x768", "Machines", "Detail > Mixer, Compact, under the Machine View in a 1024 × 768 window.", "Make the window 1024 × 768, then Alt+Cmd+6.", w => w.Detail.ShowMixer()),
-                ("626-narrow-song-notes-1024x768", "Song Notes", "The Song Notes tab in a 1024 × 768 window.", "Make the window 1024 × 768, then F10.", null),
+                ("626-narrow-song-notes-1024x768", "Song Notes", "The Song tab of the Inspector (the song's notes) beside the Machine View in a 1024 × 768 window: Song Notes is the Inspector's tab, not a view of its own, so the Machines tab stays lit.", "Make the window 1024 × 768, then F10.", null),
             };
             foreach (var (id, view, what, how, setup) in views)
             {
