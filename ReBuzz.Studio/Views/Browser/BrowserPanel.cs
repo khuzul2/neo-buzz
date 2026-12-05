@@ -352,7 +352,7 @@ namespace ReBuzz.Studio.Views.Browser
                     if (src.Id.StartsWith("place:", StringComparison.Ordinal))
                     {
                         string path = src.Id[6..];
-                        var remove = new MenuItem { Header = "Remove this place" };
+                        var remove = new MenuItem { Header = "Remove This Place" };
                         remove.Click += (s, e) => model.Library.RemovePlace(path);
                         item.ContextMenu = new ContextMenu { ItemsSource = new[] { remove } };
                         ToolTip.SetTip(item, path);
@@ -410,7 +410,7 @@ namespace ReBuzz.Studio.Views.Browser
             {
                 var top = TopLevel.GetTopLevel(this);
                 if (top == null) return;
-                var picked = await top.StorageProvider.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = "Add a folder of samples", AllowMultiple = false });
+                var picked = await top.StorageProvider.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = "Add a Folder of Samples", AllowMultiple = false });
                 var path = picked.Count > 0 ? picked[0].Path?.LocalPath : null;
                 if (path != null) AddPlaceFolder(path);
             }
