@@ -521,6 +521,37 @@ namespace ReBuzz.Studio.Tests.Ux
             Assert.That(found, Is.EqualTo(want), $"rules that matched \"{text}\"");
         }
 
+        // UX58: the one label formatter (Machines/NeoBuzz.Editor/Core/LabelCase.cs), for the editor kit and the Device panel.
+        [TestCase("Voice mode", "Voice Mode")]
+        [TestCase("Velocity to amp", "Velocity to Amp", TestName = "SmallWordsStayLower")]
+        [TestCase("Send To Return", "Send to Return")]
+        [TestCase("Out of scale", "Out of Scale")]
+        [TestCase("The mix", "The Mix", TestName = "ASmallWordOpeningTheLabelIsCapitalized")]
+        [TestCase("LFO rate", "LFO Rate", TestName = "AnAcronymStays")]
+        [TestCase("Osc A level", "Osc A Level", TestName = "ALetterStays")]
+        [TestCase("Cutoff Hz", "Cutoff Hz", TestName = "AUnitStays")]
+        [TestCase("Correlation (3 s)", "Correlation (3 s)", TestName = "AUnitAfterANumberStays")]
+        [TestCase("odd/even", "Odd/Even")]
+        [TestCase("Pre-delay", "Pre-Delay")]
+        [TestCase("Built-in groove", "Built-in Groove", TestName = "ASmallWordAfterAHyphenStaysLower")]
+        [TestCase("(linear)", "(Linear)", TestName = "ABracketIsSkipped")]
+        [TestCase("1/4 dotted", "1/4 Dotted", TestName = "ADigitOpeningAWordStays")]
+        [TestCase("Warp 1 amt", "Warp 1 Amount", TestName = "AnAbbreviationIsWrittenOut")]
+        [TestCase("Hf damp", "High Damping")]
+        [TestCase("Ir start", "Reverb Start")]
+        [TestCase("HF loss", "HF Loss", TestName = "CapitalsAreNotExpanded")]
+        [TestCase("LM freq", "Low Mid Freq")]
+        [TestCase("XO 1", "Crossover 1")]
+        [TestCase("Xover", "Crossover")]
+        [TestCase("Vel \u2192 amp", "Velocity to Amp", TestName = "AnArrowBetweenWordsReadsTo")]
+        [TestCase("\u2192 filter 2", "To Filter 2", TestName = "AnArrowOpeningALabelReadsTo")]
+        [TestCase("", "")]
+        public void LabelCaseWritesTitleCase(string text, string expected)
+        {
+            Assert.That(NeoBuzz.Editor.LabelCase.Format(text), Is.EqualTo(expected));
+            Assert.That(NeoBuzz.Editor.LabelCase.Format(expected), Is.EqualTo(expected), "it is idempotent");
+        }
+
         [Test]
         public void TheScannerReadsLiteralsAndSkipsComments()
         {
