@@ -59,7 +59,7 @@ namespace ReBuzz.Studio.Tests
             ("Neo Ensemble", "NeoEnsembleEditor", "neo-ensemble-editor", 764, 522),   // UX35: 1122 x 321 before (the Output section: Amount, Mix, Output, the choices and the meters in one panel; rows justified)  |UX33: 345 tall before; the tempo control costs +24 px, not +48 | SYN1: the tempo-time control; this build draws the old editor 1032 wide (978 in the WPF table)
             ("Neo Delay", "NeoDelayEditor", "neo-delay-editor", 1071, 363),   // UX31: Width joins Amount, Mix and Output in two columns of the Output section; the page strip under the title (1065 x 361 before) | UX33: 385 tall before; the tempo control costs +24 px, not +48 | FX1: Amount and Mix, two 40 px knobs, in its Output section (994 x 343 before)
             ("Neo Multiband", "NeoMultibandEditor", "neo-multiband-editor", 1170, 564),   // UX33: 578 tall before; the tempo control costs +24 px, not +48
-            ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1144, 778),
+            ("Neo Sampler", "NeoSamplerEditor", "neo-sampler-editor", 1317, 778),   // UX62: Layout.Rows, the Output section and the rule labels; 1144 wide before
             ("Neo Scope", "NeoScopeEditor", "neo-scope-editor", 1098, 458),
             ("Neo Drums", "NeoDrumsEditor", "neo-drums-editor", 1126, 484),   // P5a: the pads, the selected pad's panel and the mix strip (the classic editor is 1232 x 738)
             ("Neo Filter", "NeoFilterEditor", "neo-filter-editor", 1044, 596),   // UX33: 648 tall before; the tempo control costs +24 px, not +48 | the WPF editor was 802 wide: the Vowel section (EXT1, #190) is 78 px more
@@ -1305,7 +1305,7 @@ namespace ReBuzz.Studio.Tests
                 var note = m.ParameterGroups[2].Parameters.First(p => p.Name == "Note");
                 note.SetValue(0, (4 << 4) + 1);
                 Run(0.3);
-                var waveView = Controls(window, "InteractiveGraph").Single(g => Math.Abs(g.Bounds.Width - 514) < 1);
+                var waveView = Controls(window, "InteractiveGraph").Last(g => g.Bounds.Width >= 513);   // UX62: the wave takes the slack of its row (the zone map, 560 wide, comes first)
                 var area = BoundsIn(waveView, window);
                 var f = Frame(window, "neo-sampler-editor-playing");
                 Assert.That(Count(f, area, 0xFF6B6B, 60), Is.GreaterThan(300), "the wave drawn in zone 1's colour");
@@ -1603,7 +1603,7 @@ namespace ReBuzz.Studio.Tests
 
                     var waveWindow = OpenEditor(wave);
                     WaitReady(wave, waveWindow);
-                    var tables = Controls(waveWindow, "GraphView").Where(g => Math.Abs(g.Bounds.Width - 384) < 1).ToList();
+                    var tables = Controls(waveWindow, "GraphView").Where(g => g.Bounds.Width >= 383 && Math.Abs(g.Bounds.Height - 112) < 1).ToList();   // UX62: the table pictures take the slack of their row
                     Assert.That(tables, Has.Count.EqualTo(2), "Neo Wave: a picture per oscillator");
                     var w = Frame(waveWindow, "neo-wave-editor-captions");
                     foreach (var t in tables)

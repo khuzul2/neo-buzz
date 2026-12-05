@@ -72,24 +72,29 @@ namespace NeoBuzz.Sampler
 
         internal override UIElement BuildBody(EditorContext ctx)
         {
+            // Params.def's `when` and `label` lines (UX62): in Kit mode the key and velocity ranges, root, loop and trigger do not apply and Kit Base does; the
+            // loop points need a loop; the filter's knobs and envelope need a filter. They stand dimmed (still editable) until they apply.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoSamplerMachine;
             var view = new View(ctx, machine);
             var map = new ZoneMap(view);
             var wave = new WaveView(view, () => map.Selected);
 
-            var mapView = new InteractiveGraph(560, 210, (g, r) => map.Draw(g, r, AccentColor), map, animate: true)
+            var mapView = new InteractiveGraph(560, 190, (g, r) => map.Draw(g, r, AccentColor), map, animate: true)
             {
                 ToolTip = "The zones over the keys (across) and velocities (up); in Kit mode zone n sits on key Kit base + n − 1. " +
                           "Click a zone to select it; drag the selected zone's edges to move its keys or velocities.",
             };
-            var waveView = new InteractiveGraph(514, 210, (g, r) => wave.Draw(g, r, AccentColor), wave, animate: true)
+            var waveView = new InteractiveGraph(514, 190, (g, r) => wave.Draw(g, r, AccentColor), wave, animate: true)
             {
                 ToolTip = "The selected zone's wave: drag S and E (start, end) and, with a Forward or Ping-pong loop, L and L (loop start, end); " +
                           "the crossfade is shaded. Lines show where its voices are.",
             };
+            waveView.Stretch = true;
             ctx.Changed += mapView.InvalidateVisual;
             ctx.Changed += waveView.InvalidateVisual;
 
+            UIElement Knob(int index) => new ParamKnob(ctx, index, diameter: 40);
             // One panel of controls per zone; only the selected zone's is shown.
             var panels = new Grid();
             var panelOf = new UIElement[SamplerEngine.ZoneCount];
@@ -103,23 +108,23 @@ namespace NeoBuzz.Sampler
                     path => LoadInto(ctx, machine, zone, path));
                 var panel = Layout.Column(
                     Layout.Row(picker, Layout.Gap(6), Layout.Column(Layout.Gap(1, 16), load), Layout.Gap(14),
-                        new ParamKnob(ctx, Q(SamplerEngine.FKeyLo), "Key low", 40), new ParamKnob(ctx, Q(SamplerEngine.FKeyHi), "Key high", 40),
-                        new ParamKnob(ctx, Q(SamplerEngine.FVelLo), "Vel low", 40), new ParamKnob(ctx, Q(SamplerEngine.FVelHi), "Vel high", 40),
-                        new ParamKnob(ctx, Q(SamplerEngine.FRoot), "Root", 40), new ParamKnob(ctx, Q(SamplerEngine.FTune), "Tune", 40),
-                        new ParamKnob(ctx, Q(SamplerEngine.FFine), "Fine", 40), new ParamKnob(ctx, Q(SamplerEngine.FLevel), "Level", 40),
-                        new ParamKnob(ctx, Q(SamplerEngine.FPan), "Pan", 40), new ParamKnob(ctx, Q(SamplerEngine.FChoke), "Choke", 40)),
+                        Knob(Q(SamplerEngine.FKeyLo)), Knob(Q(SamplerEngine.FKeyHi)),
+                        Knob(Q(SamplerEngine.FVelLo)), Knob(Q(SamplerEngine.FVelHi)),
+                        Knob(Q(SamplerEngine.FRoot)), Knob(Q(SamplerEngine.FTune)),
+                        Knob(Q(SamplerEngine.FFine)), Knob(Q(SamplerEngine.FLevel)),
+                        Knob(Q(SamplerEngine.FPan)), Knob(Q(SamplerEngine.FChoke))),
                     Layout.Gap(1, 4),
                     Layout.Row(
-                        new ParamKnob(ctx, Q(SamplerEngine.FStart), "Start", 40), new ParamKnob(ctx, Q(SamplerEngine.FEnd), "End", 40),
+                        Knob(Q(SamplerEngine.FStart)), Knob(Q(SamplerEngine.FEnd)),
                         Layout.Gap(8),
-                        new ParamChoice(ctx, Q(SamplerEngine.FLoop), "Loop", 64),
+                        new ParamChoice(ctx, Q(SamplerEngine.FLoop), cellWidth: 64),
                         Layout.Gap(8),
-                        new ParamKnob(ctx, Q(SamplerEngine.FLoopS), "Loop start", 40), new ParamKnob(ctx, Q(SamplerEngine.FLoopE), "Loop end", 40),
-                        new ParamKnob(ctx, Q(SamplerEngine.FXfade), "Crossfade", 40),
+                        Knob(Q(SamplerEngine.FLoopS)), Knob(Q(SamplerEngine.FLoopE)),
+                        Knob(Q(SamplerEngine.FXfade)),
                         Layout.Gap(8),
-                        new ParamChoice(ctx, Q(SamplerEngine.FTrig), "Trigger", 64),
+                        new ParamChoice(ctx, Q(SamplerEngine.FTrig), cellWidth: 64),
                         Layout.Gap(8),
-                        new ParamChoice(ctx, Q(SamplerEngine.FRev), "Reverse", 40)));
+                        new ParamChoice(ctx, Q(SamplerEngine.FRev), cellWidth: 40)));
                 panel.Visibility = z == map.Selected ? Visibility.Visible : Visibility.Collapsed;
                 panelOf[z] = panel;
                 panels.Children.Add(panel);
@@ -134,43 +139,38 @@ namespace NeoBuzz.Sampler
             };
 
             var play = Layout.Column(
-                new ParamChoice(ctx, P.Mode, "Mode", 76),
+                new ParamChoice(ctx, P.Mode, cellWidth: 76),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.KitBase, "Kit base", 40), new ParamKnob(ctx, P.Polyphony, "Voices", 40), new ParamKnob(ctx, P.BendRange, "Bend", 40)),
-                Layout.Row(new ParamKnob(ctx, P.VelAmp, "Vel → amp", 40), new ParamKnob(ctx, P.VelXfade, "Vel fade", 40)));
+                Build.Knobs(ctx, 3, 40, P.KitBase, P.Polyphony, P.BendRange, P.VelAmp, P.VelXfade));
 
-            var amp = Layout.Column(
-                Build.Envelope(ctx, P.AmpA, P.AmpD, P.AmpS, P.AmpR, 170, 54),
-                Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.AmpA, "A", 38), new ParamKnob(ctx, P.AmpD, "D", 38), new ParamKnob(ctx, P.AmpS, "S", 38), new ParamKnob(ctx, P.AmpR, "R", 38)));
+            UIElement Envelope(int a, int d, int s, int r)
+            {
+                var picture = Build.Envelope(ctx, a, d, s, r, 170, 54);
+                picture.Stretch = true;
+                return Layout.Column(picture, Layout.Gap(1, 4), Build.Knobs(ctx, 4, 38, a, d, s, r));
+            }
 
             var filter = Layout.Column(
-                new ParamDropdown(ctx, P.FType, "Filter", 120),
+                new ParamDropdown(ctx, P.FType, width: 120),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.FCutoff, "Cutoff", 40), new ParamKnob(ctx, P.FReso, "Reso", 40), new ParamKnob(ctx, P.FEnv, "Env", 40)),
-                Layout.Row(new ParamKnob(ctx, P.FKey, "Key", 40), new ParamKnob(ctx, P.FVel, "Vel", 40)));
+                Build.Knobs(ctx, 5, 40, P.FCutoff, P.FReso, P.FEnv, P.FKey, P.FVel));
 
-            var fenv = Layout.Column(
-                Build.Envelope(ctx, P.FltA, P.FltD, P.FltS, P.FltR, 170, 54),
-                Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.FltA, "A", 38), new ParamKnob(ctx, P.FltD, "D", 38), new ParamKnob(ctx, P.FltS, "S", 38), new ParamKnob(ctx, P.FltR, "R", 38)));
+            // The Output section the kit builds for every machine: Volume, then the level meter at the section's right edge.
+            var output = OutputSection.Create(ctx, new UIElement[] { new ParamKnob(ctx, P.Volume, diameter: OutputSection.KnobSize) },
+                new UIElement[] { new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 96) });
 
-            var output = Layout.Row(
-                new ParamKnob(ctx, P.Volume, "Volume", 50),
-                Layout.Gap(6),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 150));
+            Section Box(string title, UIElement content, bool stretch = false) => new Section(title, AccentColor, content) { Stretch = stretch };
 
-            return Layout.Column(
+            // Layout.Rows (UX62): every row is as wide as the widest, the stretching sections take the slack, so no row ends raggedly.
+            return Layout.Rows(
+                Layout.Row(Box("Zones", mapView), Box("Wave", waveView, stretch: true)),
+                Box("Zone", Layout.Column(Layout.Row(tabs), Layout.Gap(1, 4), panels)),
                 Layout.Row(
-                    new Section("Zones", AccentColor, mapView),
-                    new Section("Wave", AccentColor, waveView)),
-                new Section("Zone", AccentColor, Layout.Column(tabs, Layout.Gap(1, 4), panels)),
-                Layout.Row(
-                    new Section("Play", AccentColor, play),
-                    new Section("Amp", AccentColor, amp),
-                    new Section("Filter", AccentColor, filter),
-                    new Section("Filter env", AccentColor, fenv),
-                    new Section("Output", AccentColor, output)));
+                    Box("Play", play),
+                    Box("Amp Envelope", Envelope(P.AmpA, P.AmpD, P.AmpS, P.AmpR), stretch: true),
+                    Box("Filter", filter),
+                    Box("Filter Envelope", Envelope(P.FltA, P.FltD, P.FltS, P.FltR), stretch: true),
+                    output));
         }
 
         /// <summary>Loads a file into the song's wavetable and points the zone at it (the UI thread, which owns the song).</summary>

@@ -5,6 +5,7 @@
 # fork-package (Windows); run from the repository root in bash (Git Bash on Windows).
 #
 #   tools/ci-plugin-host.sh            env: RUNNER_OS, RUNNER_TEMP, GH_TOKEN (for Surge XT's release list)
+#   tools/ci-plugin-host.sh fixtures   only the native build and the test plug-ins, for the Mac gallery (see below); env: RUNNER_OS, RUNNER_TEMP, GITHUB_ENV
 set -euo pipefail
 
 if [ "$RUNNER_OS" = Windows ]; then T=$(cygpath -m "$RUNNER_TEMP"); W=$(pwd -W); X=.exe; L=neoplug.dll; PY=python
@@ -35,6 +36,28 @@ cmake -S PluginHost -B "$B" "${gen[@]}" -DCMAKE_BUILD_TYPE=Release -DNEOPLUG_VST
 cmake --build "$B" --config Release -j 4
 ls -la "$B/bin"
 echo "::endgroup::"
+
+# The Mac gallery's Neo Plug shots (UX62, mac-977 and mac-978): "fixtures" builds only the native library and the test plug-ins above, puts the test
+# plug-ins in a folder of their own and tells the next steps of the job where everything is (GITHUB_ENV), so the studio finds "NeoPlug Test Synth" and
+# "NeoPlug Test Gain" and the shots show a loaded plug-in, not "Load a plug-in". Nothing else runs (no Surge XT, no tests); the standard plug-in folders
+# stay off, so the shot never shows what a runner happens to have installed.
+if [ "${1:-}" = fixtures ]; then
+  F="$T/plugin-fixtures"
+  mkdir -p "$F"
+  cp -R "$B/bin/neoplug-test.clap" "$F/"
+  ls -la "$F"
+  if [ -n "${GITHUB_ENV:-}" ]; then
+    {
+      echo "NEOBUZZ_PLUGIN_PATH=$F"
+      echo "NEOBUZZ_PLUGIN_DIR=$T/gallery-plugin-data"
+      echo "NEOBUZZ_PLUGIN_STANDARD=0"
+      echo "NEOPLUG_LIB=$B/bin/$L"
+      echo "NEOPLUG_SCAN=$B/bin/neoplug-scan$X"
+      echo "NEOPLUG_PLACEMENT=inprocess"
+    } >> "$GITHUB_ENV"
+  fi
+  exit 0
+fi
 
 # Note names (NM1): the VST3 adapter against a fake IUnitInfo (the SDK's examples name no pitch), and the CLAP test plug-ins' names through
 # the C ABI: static names, then names that change at run time and are signalled (np_poll's NP_POLL_NOTE_NAMES).
