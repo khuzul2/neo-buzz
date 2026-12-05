@@ -348,7 +348,7 @@ namespace ReBuzz.Core.Session
     /// redo makes it again (under another name if its own was taken meanwhile), putting its
     /// slots back.
     /// </summary>
-    [BuzzGUI.Common.HistoryName("New clip")]
+    [BuzzGUI.Common.HistoryName("New Clip")]
     internal sealed class SessionCreateClipAction : IAction
     {
         readonly SessionLayout layout;
@@ -418,7 +418,7 @@ namespace ReBuzz.Core.Session
     /// Deletes a clip; undo makes it again with its contents (under another name if its own
     /// was taken meanwhile) and puts its slots and settings back. Holds the object, not its name.
     /// </summary>
-    [BuzzGUI.Common.HistoryName("Delete clip")]
+    [BuzzGUI.Common.HistoryName("Delete Clip")]
     internal sealed class SessionDeleteClipAction : IAction
     {
         readonly SessionLayout layout;

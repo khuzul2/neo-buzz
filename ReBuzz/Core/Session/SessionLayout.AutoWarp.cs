@@ -103,7 +103,7 @@ namespace ReBuzz.Core.Session
         /// <summary>Auto-warps a clip (undoable as one step); the tempo it found, or 0 and a reason in <paramref name="error"/>.</summary>
         public double AutoWarp(IClip clip, double fromSeconds, out string error, bool toGrid = false)
         {
-            error = EditAudio(clip, new AudioClipEdit { AutoWarp = true, ToGrid = toGrid, FromSeconds = fromSeconds }, null, toGrid ? "Auto-warp to grid" : "Auto-warp");
+            error = EditAudio(clip, new AudioClipEdit { AutoWarp = true, ToGrid = toGrid, FromSeconds = fromSeconds }, null, toGrid ? "Auto-warp to Grid" : "Auto-warp");
             return error == null ? AudioOf(clip)?.Bpm ?? 0 : 0;
         }
 
@@ -120,7 +120,7 @@ namespace ReBuzz.Core.Session
             UndoStack.BeginActionGroup();
             try
             {
-                UndoStack.Label(label ?? ((toSeconds != null ? "Auto-warp selection" : "Auto-warp") + (toGrid ? " to grid" : "")));
+                UndoStack.Label(label ?? ((toSeconds != null ? "Auto-warp Selection" : "Auto-warp") + (toGrid ? " to Grid" : "")));
                 foreach (var clip in clips)
                 {
                     var edit = new AudioClipEdit { AutoWarp = true, ToGrid = toGrid, AutoGrid = options?.AutoGrid, AutoSensitivity = options?.AutoSensitivity, AutoReach = options?.AutoReach, AutoLeaveSustained = options?.AutoLeaveSustained, FromSeconds = fromSeconds, ToSeconds = toSeconds };

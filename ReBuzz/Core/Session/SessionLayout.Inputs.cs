@@ -146,7 +146,7 @@ namespace ReBuzz.Core.Session
                 this.after = after;
             }
 
-            string IHistoryAction.HistoryName => "Set monitor";
+            string IHistoryAction.HistoryName => "Set Monitor";
             long IHistoryAction.HistoryBytes => 64;
             IEnumerable<KeyValuePair<object, long>> IHistoryAction.HistoryBlobs => null;
 

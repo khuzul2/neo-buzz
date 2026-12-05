@@ -49,7 +49,7 @@ namespace ReBuzz.Studio.Shell
         }
 
         /// <summary>
-        /// "Auto-warp ▸ Follow the beat / To grid · 1/16 · 100 % / Options…" for the audio clips <paramref name="clips"/> gives when the menu opens; "Auto-warp selection" when
+        /// "Auto-warp ▸ Follow the beat / To grid · 1/16 · 100% / Options…" for the audio clips <paramref name="clips"/> gives when the menu opens; "Auto-warp selection" when
         /// <paramref name="range"/> gives a range. A menu is built each time one opens, so it names the clip's own grid and the song's strength.
         /// </summary>
         public static MenuItem Menu(Func<IReadOnlyList<IClip>> clips, Func<Range?> range = null, bool enabled = true)
@@ -246,9 +246,9 @@ namespace ReBuzz.Studio.Shell
 
             void Sync()
             {
-                strengthText.Text = $"{(int)Math.Round(strength.Value)} %";
-                sensitivityText.Text = $"{(int)Math.Round(sensitivity.Value)} %";
-                reachText.Text = $"{(int)Math.Round(reach.Value)} % of a step";
+                strengthText.Text = $"{(int)Math.Round(strength.Value)}%";
+                sensitivityText.Text = $"{(int)Math.Round(sensitivity.Value)}%";
+                reachText.Text = $"{(int)Math.Round(reach.Value)}% of a step";
                 bool grid = toGrid.IsChecked == true;
                 foreach (var b in bases) b.IsEnabled = grid;
                 triplets.IsEnabled = grid;

@@ -761,8 +761,8 @@ namespace ReBuzz.Studio.Views.Sequence
             if (isSelected) ctx.DrawRectangle(null, new Pen(Look.SelectionBorder.Brush, 2), new Rect(1, 1, Math.Max(1, w - 1), Math.Max(1, h - 1)));
         }
 
-        /// <summary>UX41 (A-035): whether a clip's name has room for at least 3 characters (a clip of one bar is about 20 pt wide: its whole label was "…").</summary>
-        internal static bool LabelFits(double room) => room >= Text("WWW", Brushes.Black, 12).Width * 0.6;
+        /// <summary>UX41 (A-035), UX61: whether a clip's name has room for at least 2 characters and the ellipsis ("Be…"); a name that does not fit whole ends in the ellipsis, never in a bare cut, and below this room it is not drawn (its tooltip names the clip).</summary>
+        internal static bool LabelFits(double room) => room >= Text("ab\u2026", Brushes.Black, 12).Width;
 
         /// <summary>UX41 (A-035): where the shared badge is drawn on a clip, in the canvas's points (null when the clip is not shared).</summary>
         Rect? SharedBadgeRect(ClipItem item)

@@ -45,10 +45,10 @@ namespace ReBuzz.Core.Session
 
         public string Label => Action switch
         {
-            Add => "Add warp marker", Move => "Move warp markers", MoveAlong => "Move warp marker along the audio", SegmentTempo => "Segment tempo",
-            HalveSegment => "Halve segment tempo", DoubleSegment => "Double segment tempo", SetBarOne => "Set bar 1 here", WarpStraight => "Warp from here, straight", WarpFollow => "Warp from here",
-            WarpLoop => "Warp as a loop", InsertAtTransients => "Insert markers at the transients", InsertEveryBar => "Insert a marker on every bar",
-            Delete => "Delete warp markers", RemoveAll => "Remove all warp markers", Quantize => "Quantize warp markers", _ => "Warp markers",
+            Add => "Add Warp Marker", Move => "Move Warp Markers", MoveAlong => "Move Warp Marker Along the Audio", SegmentTempo => "Segment Tempo",
+            HalveSegment => "Halve Segment Tempo", DoubleSegment => "Double Segment Tempo", SetBarOne => "Set Bar 1 Here", WarpStraight => "Warp from Here, Straight", WarpFollow => "Warp from Here",
+            WarpLoop => "Warp as a Loop", InsertAtTransients => "Insert Markers at the Transients", InsertEveryBar => "Insert a Marker on Every Bar",
+            Delete => "Delete Warp Markers", RemoveAll => "Remove All Warp Markers", Quantize => "Quantize Warp Markers", _ => "Warp Markers",
         };
     }
 
