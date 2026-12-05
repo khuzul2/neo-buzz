@@ -4,7 +4,7 @@ A resonance suppressor that works on a short-time spectrum: every frame (2048 sa
 
 - `Mode` Suppress compares each frequency with the spectrum around it (`Selectivity` octaves either side): it catches narrow peaks. Balance moves the whole spectrum toward a pink slope (-3 dB per octave), with `Tilt` added above 300 Hz: it evens out a tonal tilt, broadly. Stabilize compares the short-term spectrum with its own long-term average (4 s): it pulls down moments that jump out, for instance a sudden loud passage or a note that rings.
 - `Depth` is how much of what stands out is taken out (100 % brings it to the reference); `Knee` is how far over the reference a frequency must stand before it is touched at all.
-- `Smoothing` spreads each cut over neighbouring bins (0 is the most surgical); `Lift` lets it also raise dips by up to that many dB (0: cut only).
+- `Smoothing` spreads each cut over neighboring bins (0 is the most surgical); `Lift` lets it also raise dips by up to that many dB (0: cut only).
 - `Attack` and `Release` are the speed of each cut (both faster in the highs); `Low limit` and `High limit` keep it to a frequency range.
 - `Mix` blends in the dry (delayed to match); `Delta` plays only what is taken out. With nothing to take out the output is the input, delayed, within -138 dB; at `Mix` 0 % it is the input bit for bit.
 

@@ -28,7 +28,7 @@ Beyond that, each band can work on one channel (`B1 channel`: Stereo, Left, Righ
 
 `Amount` (default 100 %) scales every band gain and graphic slider (dB): 0 % is the bypassed dry, 200 % exaggerates. `Mix` (default 100 %) blends in the dry, delayed by the latency so it never combs.
 
-Find the frequency with `analyze_mix` (it names masking bands) or `plot(kind="spectrum", sources=["r1"])`. One labelled move per band. Check each move with `compare` against the render before.
+Find the frequency with `analyze_mix` (it names masking bands) or `plot(kind="spectrum", sources=["r1"])`. One labeled move per band. Check each move with `compare` against the render before.
 
 ## Starting points
 

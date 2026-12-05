@@ -7,7 +7,7 @@ A live looper that sits on a track: it records what comes in, plays it back in a
 - An overdub keeps `Feedback` of what was there (100% keeps everything). `Undo` takes back the last pass, multiply or clear, up to `Undo levels` (1-8); `Redo` brings it back until the next new pass. The history is not saved with the song, the loop is.
 - `Monitor` lets the input through beside the loop. `Reverse` plays the loop backwards. `Half speed` plays an octave down, exactly twice as long; an overdub made at half speed comes back an octave up at normal speed. `Crossfade` (1-50 ms) hides the loop point and every punch in and out.
 - `Max loop` (15, 30, 60, 120 s) and `Undo levels` set the memory (30 s and 4 levels take 69 MB at 48 kHz; the pool never passes 320 MB, so a long loop gets fewer undo levels). They change only while the loop is empty.
-- The loop's audio is saved with the song, bit for bit, about 0.3 MB for each second of loop. Presets set the behaviour and never the audio.
+- The loop's audio is saved with the song, bit for bit, about 0.3 MB for each second of loop. Presets set the behavior and never the audio.
 - `Amount` (0-200%) scales the loop's level against the input; `Amount` 0 or `Mix` 0 passes the input bit for bit.
 
 ## Use it for

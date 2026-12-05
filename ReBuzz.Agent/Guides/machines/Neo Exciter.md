@@ -5,7 +5,7 @@ A harmonic exciter. The input is split into four bands; each band goes through a
 - Tape adds odd harmonics (3rd, 5th), smooth. Tube is asymmetric: 2nd and 3rd. Transistor is harder (more upper harmonics). Diode is soft and asymmetric. Warm adds even harmonics only (2nd, 4th): body without edge.
 - `Drive` (0-36 dB) sets how hard the shaper works: more drive, more and higher harmonics. `Amount` sets how much of them is added.
 - `Shelf freq` and `Shelf gain` (+-12 dB) shape the added harmonics only: brighter or duller excitation without touching the audio.
-- `Stereo` M/S excites mid and side separately (harmonics of the side widen, of the mid centre). `Auto gain` keeps the loudness within 6 dB of the input. Latency is constant and reported.
+- `Stereo` M/S excites mid and side separately (harmonics of the side widen, of the mid center). `Auto gain` keeps the loudness within 6 dB of the input. Latency is constant and reported.
 
 ## Use it for
 
