@@ -227,7 +227,7 @@ namespace NeoBuzz.Groove
         {
             new MenuItemVM
             {
-                Text = "Analyse the wave",
+                Text = "Analyze the Wave",
                 Command = new SimpleCommand { CanExecuteDelegate = _ => true, ExecuteDelegate = _ => Analyse() },
             },
             new MenuItemVM

@@ -26,9 +26,9 @@ namespace NeoBuzz.Dither
             var machine = ctx.Machine?.ManagedMachine as NeoDitherMachine;
 
             var word = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Bits, diameter: 58), new ParamKnob(ctx, P.BlankAfter, "Blank after", 40)),
+                Layout.Row(new ParamKnob(ctx, P.Bits, diameter: 58), new ParamKnob(ctx, P.BlankAfter, "Blank After", 40)),
                 Layout.Gap(1, 4),
-                new ParamChoice(ctx, P.Blank, "Auto blank", 40));
+                new ParamChoice(ctx, P.Blank, "Auto Blank", 40));
 
             var noise = Layout.Column(
                 new ParamDropdown(ctx, P.Dither, "Dither", 96),
@@ -46,9 +46,9 @@ namespace NeoBuzz.Dither
 
             return Layout.Rows(
                 Layout.Row(
-                    new Section("Word length", AccentColor, word),
+                    new Section("Word Length", AccentColor, word),
                     new Section("Noise", AccentColor, noise),
-                    new Section("Noise spectrum", AccentColor, graph) { Stretch = true },
+                    new Section("Noise Spectrum", AccentColor, graph) { Stretch = true },
                     output));
         }
 

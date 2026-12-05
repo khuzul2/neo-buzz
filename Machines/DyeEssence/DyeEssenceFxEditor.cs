@@ -263,7 +263,7 @@ namespace NeoBuzz.DyeEssence
                 var grid1 = new UniformGrid { Columns = 5 };
                 var grid2 = new UniformGrid { Columns = 5 };
                 for (int k = 0; k < FxTypes.PerType; k++) (k < 5 ? grid1 : grid2).Children.Add(new FxKnob(ctx, s, k, D));
-                var panel = Layout.Column(grid1, Layout.Gap(1, 4), grid2, Layout.Gap(1, 4), new ParamKnob(ctx, FxRack.MixParam(s), "mix", D));
+                var panel = Layout.Column(grid1, Layout.Gap(1, 4), grid2, Layout.Gap(1, 4), new ParamKnob(ctx, FxRack.MixParam(s), "Mix", D));
                 panels[s] = panel;
                 detail.Children.Add(panel);
             }
@@ -304,9 +304,9 @@ namespace NeoBuzz.DyeEssence
             var buses = section("Buses", Layout.Column(
                 new ParamChoice(ctx, P.FxLayout, "Layout", 56),
                 Layout.Gap(1, 6),
-                Layout.Row(new ParamKnob(ctx, P.FxSendA, "send A", D), new ParamKnob(ctx, P.FxRetA, "return A", D)),
+                Layout.Row(new ParamKnob(ctx, P.FxSendA, "Send A", D), new ParamKnob(ctx, P.FxRetA, "Return A", D)),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.FxSendB, "send B", D), new ParamKnob(ctx, P.FxRetB, "return B", D)),
+                Layout.Row(new ParamKnob(ctx, P.FxSendB, "Send B", D), new ParamKnob(ctx, P.FxRetB, "Return B", D)),
                 Layout.Gap(1, 6),
                 chains));
 

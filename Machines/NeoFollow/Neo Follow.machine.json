@@ -345,8 +345,8 @@
    "default": 500,
    "kind": "bipolar",
    "unit": "%",
-   "description": "Shifts the centre or floor of the control signal (-100 % to +100 %)",
-   "how": "Offsets the control signal's floor in Unipolar range or its centre in Bipolar range before clamping to 0 to 100 %.",
+   "description": "Shifts the center or floor of the control signal (-100 % to +100 %)",
+   "how": "Offsets the control signal's floor in Unipolar range or its center in Bipolar range before clamping to 0 to 100 %.",
    "sound": "Positive bias keeps the target higher and negative bias pulls it lower."
   },
   {
@@ -362,7 +362,7 @@
     "Unipolar",
     "Bipolar"
    ],
-   "description": "Unipolar rises from Bias; Bipolar centres symmetrically around 50 % + Bias",
+   "description": "Unipolar rises from Bias; Bipolar centers symmetrically around 50 % + Bias",
    "how": "Selects whether the control signal rises from its floor (Unipolar) or swings around the middle (Bipolar).",
    "sound": "Unipolar opens a target from its set value; Bipolar swings it both ways around that value."
   },
@@ -370,7 +370,7 @@
    "index": 22,
    "id": "glide",
    "name": "Write glide",
-   "group": "Behaviour",
+   "group": "Behavior",
    "min": 0,
    "max": 1000,
    "default": 492,

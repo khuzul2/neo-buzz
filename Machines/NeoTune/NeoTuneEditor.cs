@@ -34,7 +34,7 @@ namespace NeoBuzz.Tune
             var machine = ctx.Machine?.ManagedMachine as NeoTuneMachine;
 
             var key = Layout.Column(
-                new ParamChoice(ctx, P.Source, "Key from", 52),
+                new ParamChoice(ctx, P.Source, "Key From", 52),
                 Layout.Gap(1, 4),
                 new ParamDropdown(ctx, P.Key, "Key", 96),
                 Layout.Gap(1, 4),
@@ -101,7 +101,7 @@ namespace NeoBuzz.Tune
                     new Section("Pitch", AccentColor, display) { Stretch = true }),
                 Layout.Row(
                     new Section("Natural", AccentColor, Layout.Column(natural, Layout.Gap(1, 4), edited)),
-                    new Section("Fine controls", AccentColor, correction),
+                    new Section("Fine Controls", AccentColor, correction),
                     new Section("Voice", AccentColor, voice),
                     new Section("Engine", AccentColor, engine),
                     OutputSection.Create(ctx)));

@@ -350,20 +350,20 @@ namespace NeoBuzz.Sampler
             new ParamDef(P.VelAmp, "VelAmp", "Vel → amp", 0, 1000, 700, MapKind.Percent, group: "Play", description: "How much velocity sets the level: the gain is velocity^(2 × this) (100 %: velocity 64 is −12 dB; 0 %: every note at full level)", how: "Sets how strongly note velocity changes the loudness, from 0 to 100 %.", sound: "High values make dynamics audible, and 0 % makes all notes equally loud."),
             new ParamDef(P.VelXfade, "VelXfade", "Vel crossfade", 0, 64, 0, MapKind.Int, a: 0, b: 0, group: "Play", description: "Zones whose velocity ranges meet crossfade (equal power) over this many velocity steps around the boundary instead of switching; 0 switches", how: "Sets how many velocity steps zones crossfade over where their velocity ranges meet, from 0 to 64.", sound: "Zero switches abruptly between layers, and higher values blend them smoothly as you play harder."),
             new ParamDef(P.Volume, "Volume", "Volume", 0, 720, 600, MapKind.Db, a: -60, b: 12, flag: true, group: "Play", description: "Output level", how: "Sets the output level of the sampler, from -60 to +12 dB, or off.", sound: "Use it to place the instrument in the mix without changing its tone."),
-            new ParamDef(P.AmpA, "AmpA", "Amp attack", 0, 1000, 0, MapKind.Time, a: 0.0005, b: 20, group: "Amp env", description: "Attack time (the shortest, 0.5 ms, keeps a note starting mid-wave from clicking)", how: "Sets how long the loudness envelope takes to rise at the start of a note, from 0.5 ms to 20 seconds.", sound: "Short attacks keep the sample's own start, and long ones fade it in slowly like a pad."),
-            new ParamDef(P.AmpD, "AmpD", "Amp decay", 0, 1000, 700, MapKind.Time, a: 0.0005, b: 20, group: "Amp env", description: "Decay time (to −60 dB of the way to sustain)", how: "Sets how long the loudness envelope takes to fall to its sustain level, from 0.5 ms to 20 seconds.", sound: "Short decays make a plucky note, and long ones let it ring down slowly."),
-            new ParamDef(P.AmpS, "AmpS", "Amp sustain", 0, 1000, 1000, MapKind.Percent, group: "Amp env", description: "Sustain level", how: "Sets the loudness the note holds while the key stays down, from 0 to 100 %.", sound: "A low sustain makes the note die away even when held, and 100 % keeps it at full volume."),
-            new ParamDef(P.AmpR, "AmpR", "Amp release", 0, 1000, 538, MapKind.Time, a: 0.0005, b: 20, group: "Amp env", description: "Release time after the note ends (to −60 dB)", how: "Sets how long the note takes to fade out after the key is released, from 0.5 ms to 20 seconds.", sound: "Short releases stop the note cleanly, and long ones let it fade out after you let go."),
+            new ParamDef(P.AmpA, "AmpA", "Amp attack", 0, 1000, 0, MapKind.Time, a: 0.0005, b: 20, group: "Amp Env", description: "Attack time (the shortest, 0.5 ms, keeps a note starting mid-wave from clicking)", how: "Sets how long the loudness envelope takes to rise at the start of a note, from 0.5 ms to 20 seconds.", sound: "Short attacks keep the sample's own start, and long ones fade it in slowly like a pad."),
+            new ParamDef(P.AmpD, "AmpD", "Amp decay", 0, 1000, 700, MapKind.Time, a: 0.0005, b: 20, group: "Amp Env", description: "Decay time (to −60 dB of the way to sustain)", how: "Sets how long the loudness envelope takes to fall to its sustain level, from 0.5 ms to 20 seconds.", sound: "Short decays make a plucky note, and long ones let it ring down slowly."),
+            new ParamDef(P.AmpS, "AmpS", "Amp sustain", 0, 1000, 1000, MapKind.Percent, group: "Amp Env", description: "Sustain level", how: "Sets the loudness the note holds while the key stays down, from 0 to 100 %.", sound: "A low sustain makes the note die away even when held, and 100 % keeps it at full volume."),
+            new ParamDef(P.AmpR, "AmpR", "Amp release", 0, 1000, 538, MapKind.Time, a: 0.0005, b: 20, group: "Amp Env", description: "Release time after the note ends (to −60 dB)", how: "Sets how long the note takes to fade out after the key is released, from 0.5 ms to 20 seconds.", sound: "Short releases stop the note cleanly, and long ones let it fade out after you let go."),
             new ParamDef(P.FType, "FType", "Filter", 0, 4, 0, MapKind.Enum, names: new[] { "Off", "LP 24", "LP 12", "BP", "HP" }, group: "Filter", description: "Filter on every voice: off, ladder low-pass 24 or 12 dB/oct, state-variable band-pass or high-pass", how: "Chooses the filter on every voice: off, a 24 or 12 dB low-pass, band-pass or high-pass.", sound: "The low-pass darkens the sample, the band-pass makes it thin and nasal, and the high-pass removes its body."),
             new ParamDef(P.FCutoff, "FCutoff", "Cutoff", 0, 1000, 1000, MapKind.Freq, a: 20, b: 20000, group: "Filter", description: "Sets the filter cutoff frequency, from 20 Hz to 20 kHz.", how: "Sets the filter cutoff frequency, from 20 Hz to 20 kHz.", sound: "Low values make the sound dark and muffled, and high values open it up."),
             new ParamDef(P.FReso, "FReso", "Resonance", 0, 1000, 0, MapKind.Percent, group: "Filter", description: "Resonance (the ladder self-oscillates at the top)", how: "Sets the filter resonance, from 0 to 100 %.", sound: "More resonance puts a whistling peak at the cutoff, and the top turns it into a ringing tone."),
             new ParamDef(P.FEnv, "FEnv", "Filter env", 0, 1000, 500, MapKind.Bipolar, group: "Filter", description: "Filter envelope amount (±6 octaves)", how: "Sets how much the filter envelope moves the cutoff, up to six octaves either way.", sound: "Positive amounts make each note open and close, and negative ones sweep the other way."),
             new ParamDef(P.FKey, "FKey", "Key track", 0, 1000, 0, MapKind.Percent, group: "Filter", description: "Cutoff follows the keyboard around C4 (100 %: an octave per octave)", how: "Sets how much the cutoff follows the note pitch, from 0 to 100 %.", sound: "At 100 % the brightness stays even over the keyboard, and lower values make high notes duller."),
             new ParamDef(P.FVel, "FVel", "Filter vel", 0, 1000, 0, MapKind.Percent, group: "Filter", description: "Softer notes close the filter (up to 3 octaves at the lowest velocity)", how: "Sets how much soft notes close the filter, up to three octaves.", sound: "Harder playing sounds brighter, which makes the instrument feel more expressive."),
-            new ParamDef(P.FltA, "FltA", "Flt attack", 0, 1000, 0, MapKind.Time, a: 0.0005, b: 20, group: "Filter env", description: "Attack time", how: "Sets how long the filter envelope takes to rise, from 0.5 ms to 20 seconds.", sound: "Short attacks open the filter at once, and long ones make the brightness swell in."),
-            new ParamDef(P.FltD, "FltD", "Flt decay", 0, 1000, 520, MapKind.Time, a: 0.0005, b: 20, group: "Filter env", description: "Decay time", how: "Sets how long the filter envelope takes to fall to its sustain level, from 0.5 ms to 20 seconds.", sound: "Short decays make a quick wah-like snap, and long ones a slow sweep down."),
-            new ParamDef(P.FltS, "FltS", "Flt sustain", 0, 1000, 0, MapKind.Percent, group: "Filter env", description: "Sustain level", how: "Sets the level the filter envelope holds while the key stays down, from 0 to 100 %.", sound: "A high sustain keeps the filter open while a key is held, and a low one lets it close."),
-            new ParamDef(P.FltR, "FltR", "Flt release", 0, 1000, 538, MapKind.Time, a: 0.0005, b: 20, group: "Filter env", description: "Release time", how: "Sets how long the filter envelope takes to fall back after the key is released, from 0.5 ms to 20 seconds.", sound: "Short releases close the filter at once, and long ones let the tone fade out."),
+            new ParamDef(P.FltA, "FltA", "Flt attack", 0, 1000, 0, MapKind.Time, a: 0.0005, b: 20, group: "Filter Env", description: "Attack time", how: "Sets how long the filter envelope takes to rise, from 0.5 ms to 20 seconds.", sound: "Short attacks open the filter at once, and long ones make the brightness swell in."),
+            new ParamDef(P.FltD, "FltD", "Flt decay", 0, 1000, 520, MapKind.Time, a: 0.0005, b: 20, group: "Filter Env", description: "Decay time", how: "Sets how long the filter envelope takes to fall to its sustain level, from 0.5 ms to 20 seconds.", sound: "Short decays make a quick wah-like snap, and long ones a slow sweep down."),
+            new ParamDef(P.FltS, "FltS", "Flt sustain", 0, 1000, 0, MapKind.Percent, group: "Filter Env", description: "Sustain level", how: "Sets the level the filter envelope holds while the key stays down, from 0 to 100 %.", sound: "A high sustain keeps the filter open while a key is held, and a low one lets it close."),
+            new ParamDef(P.FltR, "FltR", "Flt release", 0, 1000, 538, MapKind.Time, a: 0.0005, b: 20, group: "Filter Env", description: "Release time", how: "Sets how long the filter envelope takes to fall back after the key is released, from 0.5 ms to 20 seconds.", sound: "Short releases close the filter at once, and long ones let the tone fade out."),
             new ParamDef(P.Z1Wave, "Z1Wave", "Z1 wave", 0, 254, 1, MapKind.Int, a: 0, b: 0, unit: "wave", group: "Zone 1", description: "Zone 1's wave: 0 off, 1–200 a slot of the song's wavetable (wave_import), 201 on a built-in sample (the manual lists them)", how: "Chooses the sound zone 1 plays: off, a wave slot of the song, or a built-in sample.", sound: "The wave is the raw material of the zone; each slot or sample has its own character."),
             new ParamDef(P.Z1KeyLo, "Z1KeyLo", "Z1 key low", 0, 127, 0, MapKind.Int, a: 0, b: 0, unit: "note", group: "Zone 1", description: "Zone 1: the lowest key it plays (Instrument mode)", how: "Sets the lowest key zone 1 plays in Instrument mode.", sound: "Together with the high key it decides which part of the keyboard triggers this zone."),
             new ParamDef(P.Z1KeyHi, "Z1KeyHi", "Z1 key high", 0, 127, 127, MapKind.Int, a: 0, b: 0, unit: "note", group: "Zone 1", description: "Zone 1: the highest key it plays (Instrument mode)", how: "Sets the highest key zone 1 plays in Instrument mode.", sound: "Together with the low key it decides which part of the keyboard triggers this zone."),
@@ -1772,8 +1772,8 @@ namespace NeoBuzz.Sampler
                 case P.KitBase: return "Kit Base";
                 case P.Polyphony: return "Voices";
                 case P.BendRange: return "Bend";
-                case P.VelAmp: return "Vel → Amp";
-                case P.VelXfade: return "Vel Crossfade";
+                case P.VelAmp: return "Velocity to Amp";
+                case P.VelXfade: return "Velocity Crossfade";
                 case P.AmpA: return "Attack";
                 case P.AmpD: return "Decay";
                 case P.AmpS: return "Sustain";
@@ -1790,8 +1790,8 @@ namespace NeoBuzz.Sampler
                 case P.Z1Wave: return "Wave";
                 case P.Z1KeyLo: return "Key Low";
                 case P.Z1KeyHi: return "Key High";
-                case P.Z1VelLo: return "Vel Low";
-                case P.Z1VelHi: return "Vel High";
+                case P.Z1VelLo: return "Velocity Low";
+                case P.Z1VelHi: return "Velocity High";
                 case P.Z1Root: return "Root";
                 case P.Z1Tune: return "Tune";
                 case P.Z1Fine: return "Fine";
@@ -1809,8 +1809,8 @@ namespace NeoBuzz.Sampler
                 case P.Z2Wave: return "Wave";
                 case P.Z2KeyLo: return "Key Low";
                 case P.Z2KeyHi: return "Key High";
-                case P.Z2VelLo: return "Vel Low";
-                case P.Z2VelHi: return "Vel High";
+                case P.Z2VelLo: return "Velocity Low";
+                case P.Z2VelHi: return "Velocity High";
                 case P.Z2Root: return "Root";
                 case P.Z2Tune: return "Tune";
                 case P.Z2Fine: return "Fine";
@@ -1828,8 +1828,8 @@ namespace NeoBuzz.Sampler
                 case P.Z3Wave: return "Wave";
                 case P.Z3KeyLo: return "Key Low";
                 case P.Z3KeyHi: return "Key High";
-                case P.Z3VelLo: return "Vel Low";
-                case P.Z3VelHi: return "Vel High";
+                case P.Z3VelLo: return "Velocity Low";
+                case P.Z3VelHi: return "Velocity High";
                 case P.Z3Root: return "Root";
                 case P.Z3Tune: return "Tune";
                 case P.Z3Fine: return "Fine";
@@ -1847,8 +1847,8 @@ namespace NeoBuzz.Sampler
                 case P.Z4Wave: return "Wave";
                 case P.Z4KeyLo: return "Key Low";
                 case P.Z4KeyHi: return "Key High";
-                case P.Z4VelLo: return "Vel Low";
-                case P.Z4VelHi: return "Vel High";
+                case P.Z4VelLo: return "Velocity Low";
+                case P.Z4VelHi: return "Velocity High";
                 case P.Z4Root: return "Root";
                 case P.Z4Tune: return "Tune";
                 case P.Z4Fine: return "Fine";
@@ -1866,8 +1866,8 @@ namespace NeoBuzz.Sampler
                 case P.Z5Wave: return "Wave";
                 case P.Z5KeyLo: return "Key Low";
                 case P.Z5KeyHi: return "Key High";
-                case P.Z5VelLo: return "Vel Low";
-                case P.Z5VelHi: return "Vel High";
+                case P.Z5VelLo: return "Velocity Low";
+                case P.Z5VelHi: return "Velocity High";
                 case P.Z5Root: return "Root";
                 case P.Z5Tune: return "Tune";
                 case P.Z5Fine: return "Fine";
@@ -1885,8 +1885,8 @@ namespace NeoBuzz.Sampler
                 case P.Z6Wave: return "Wave";
                 case P.Z6KeyLo: return "Key Low";
                 case P.Z6KeyHi: return "Key High";
-                case P.Z6VelLo: return "Vel Low";
-                case P.Z6VelHi: return "Vel High";
+                case P.Z6VelLo: return "Velocity Low";
+                case P.Z6VelHi: return "Velocity High";
                 case P.Z6Root: return "Root";
                 case P.Z6Tune: return "Tune";
                 case P.Z6Fine: return "Fine";
@@ -1904,8 +1904,8 @@ namespace NeoBuzz.Sampler
                 case P.Z7Wave: return "Wave";
                 case P.Z7KeyLo: return "Key Low";
                 case P.Z7KeyHi: return "Key High";
-                case P.Z7VelLo: return "Vel Low";
-                case P.Z7VelHi: return "Vel High";
+                case P.Z7VelLo: return "Velocity Low";
+                case P.Z7VelHi: return "Velocity High";
                 case P.Z7Root: return "Root";
                 case P.Z7Tune: return "Tune";
                 case P.Z7Fine: return "Fine";
@@ -1923,8 +1923,8 @@ namespace NeoBuzz.Sampler
                 case P.Z8Wave: return "Wave";
                 case P.Z8KeyLo: return "Key Low";
                 case P.Z8KeyHi: return "Key High";
-                case P.Z8VelLo: return "Vel Low";
-                case P.Z8VelHi: return "Vel High";
+                case P.Z8VelLo: return "Velocity Low";
+                case P.Z8VelHi: return "Velocity High";
                 case P.Z8Root: return "Root";
                 case P.Z8Tune: return "Tune";
                 case P.Z8Fine: return "Fine";
@@ -1942,8 +1942,8 @@ namespace NeoBuzz.Sampler
                 case P.Z9Wave: return "Wave";
                 case P.Z9KeyLo: return "Key Low";
                 case P.Z9KeyHi: return "Key High";
-                case P.Z9VelLo: return "Vel Low";
-                case P.Z9VelHi: return "Vel High";
+                case P.Z9VelLo: return "Velocity Low";
+                case P.Z9VelHi: return "Velocity High";
                 case P.Z9Root: return "Root";
                 case P.Z9Tune: return "Tune";
                 case P.Z9Fine: return "Fine";
@@ -1961,8 +1961,8 @@ namespace NeoBuzz.Sampler
                 case P.Z10Wave: return "Wave";
                 case P.Z10KeyLo: return "Key Low";
                 case P.Z10KeyHi: return "Key High";
-                case P.Z10VelLo: return "Vel Low";
-                case P.Z10VelHi: return "Vel High";
+                case P.Z10VelLo: return "Velocity Low";
+                case P.Z10VelHi: return "Velocity High";
                 case P.Z10Root: return "Root";
                 case P.Z10Tune: return "Tune";
                 case P.Z10Fine: return "Fine";
@@ -1980,8 +1980,8 @@ namespace NeoBuzz.Sampler
                 case P.Z11Wave: return "Wave";
                 case P.Z11KeyLo: return "Key Low";
                 case P.Z11KeyHi: return "Key High";
-                case P.Z11VelLo: return "Vel Low";
-                case P.Z11VelHi: return "Vel High";
+                case P.Z11VelLo: return "Velocity Low";
+                case P.Z11VelHi: return "Velocity High";
                 case P.Z11Root: return "Root";
                 case P.Z11Tune: return "Tune";
                 case P.Z11Fine: return "Fine";
@@ -1999,8 +1999,8 @@ namespace NeoBuzz.Sampler
                 case P.Z12Wave: return "Wave";
                 case P.Z12KeyLo: return "Key Low";
                 case P.Z12KeyHi: return "Key High";
-                case P.Z12VelLo: return "Vel Low";
-                case P.Z12VelHi: return "Vel High";
+                case P.Z12VelLo: return "Velocity Low";
+                case P.Z12VelHi: return "Velocity High";
                 case P.Z12Root: return "Root";
                 case P.Z12Tune: return "Tune";
                 case P.Z12Fine: return "Fine";
@@ -2018,8 +2018,8 @@ namespace NeoBuzz.Sampler
                 case P.Z13Wave: return "Wave";
                 case P.Z13KeyLo: return "Key Low";
                 case P.Z13KeyHi: return "Key High";
-                case P.Z13VelLo: return "Vel Low";
-                case P.Z13VelHi: return "Vel High";
+                case P.Z13VelLo: return "Velocity Low";
+                case P.Z13VelHi: return "Velocity High";
                 case P.Z13Root: return "Root";
                 case P.Z13Tune: return "Tune";
                 case P.Z13Fine: return "Fine";
@@ -2037,8 +2037,8 @@ namespace NeoBuzz.Sampler
                 case P.Z14Wave: return "Wave";
                 case P.Z14KeyLo: return "Key Low";
                 case P.Z14KeyHi: return "Key High";
-                case P.Z14VelLo: return "Vel Low";
-                case P.Z14VelHi: return "Vel High";
+                case P.Z14VelLo: return "Velocity Low";
+                case P.Z14VelHi: return "Velocity High";
                 case P.Z14Root: return "Root";
                 case P.Z14Tune: return "Tune";
                 case P.Z14Fine: return "Fine";
@@ -2056,8 +2056,8 @@ namespace NeoBuzz.Sampler
                 case P.Z15Wave: return "Wave";
                 case P.Z15KeyLo: return "Key Low";
                 case P.Z15KeyHi: return "Key High";
-                case P.Z15VelLo: return "Vel Low";
-                case P.Z15VelHi: return "Vel High";
+                case P.Z15VelLo: return "Velocity Low";
+                case P.Z15VelHi: return "Velocity High";
                 case P.Z15Root: return "Root";
                 case P.Z15Tune: return "Tune";
                 case P.Z15Fine: return "Fine";
@@ -2075,8 +2075,8 @@ namespace NeoBuzz.Sampler
                 case P.Z16Wave: return "Wave";
                 case P.Z16KeyLo: return "Key Low";
                 case P.Z16KeyHi: return "Key High";
-                case P.Z16VelLo: return "Vel Low";
-                case P.Z16VelHi: return "Vel High";
+                case P.Z16VelLo: return "Velocity Low";
+                case P.Z16VelHi: return "Velocity High";
                 case P.Z16Root: return "Root";
                 case P.Z16Tune: return "Tune";
                 case P.Z16Fine: return "Fine";

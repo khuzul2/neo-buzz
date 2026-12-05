@@ -604,8 +604,8 @@ namespace NeoBuzz.DyeEssence
                 path.Close();
                 g.Path(path, ctx.Accent.WithAlpha(0x70), new NeoStroke(ctx.Accent, 1));
                 g.Line(x0 + pos * w, r.Top + 12, x0 + pos * w, r.Bottom - 3, new NeoStroke(ctx.Accent, 2));
-                string state = type == (int)SlotType.Spectral && src >= SampleSources.Count && machine != null && machine.AnalysisProgress(slot) >= 0f ? $" · analysing {machine.AnalysisProgress(slot) * 100:0} %"
-                    : type == (int)SlotType.Spectral && src < SampleSources.Count && !SpectralSources.AllBuilt() ? " · analysing" : "";
+                string state = type == (int)SlotType.Spectral && src >= SampleSources.Count && machine != null && machine.AnalysisProgress(slot) >= 0f ? $" · analyzing {machine.AnalysisProgress(slot) * 100:0}%"
+                    : type == (int)SlotType.Spectral && src < SampleSources.Count && !SpectralSources.AllBuilt() ? " · analyzing" : "";
                 g.Text($"{layer.Name} · {layer.Length / (double)layer.Rate:0.0#} s{(layer.Stereo ? " · stereo" : "")}{state}", r.Left + 7, r.Top + 4, 11, Palette.DimText);
             });
             ctx.Changed += view.InvalidateVisual;

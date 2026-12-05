@@ -36,8 +36,8 @@ namespace NeoBuzz.Keys
             var pickupGraph = new GraphView(GraphWidth, GraphHeight, (g, r) => DrawPickup(g, r, ctx)) { Stretch = true };
             ctx.Changed += pickupGraph.InvalidateVisual;
 
-            var model = S("Model and pickup", Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Model, "Model", 70), Layout.Gap(10), new ParamChoice(ctx, P.PickupSel, "Pickup select", 56), Layout.Gap(10), new ParamChoice(ctx, P.Mute, "Mute", 56)),
+            var model = S("Model and Pickup", Layout.Column(
+                Layout.Row(new ParamChoice(ctx, P.Model, "Model", 70), Layout.Gap(10), new ParamChoice(ctx, P.PickupSel, "Pickup Select", 56), Layout.Gap(10), new ParamChoice(ctx, P.Mute, "Mute", 56)),
                 Layout.Gap(1, 4),
                 pickupGraph,
                 Layout.Gap(1, 4),
@@ -48,7 +48,7 @@ namespace NeoBuzz.Keys
                 Build.Knobs(ctx, 2, D, P.Hardness, P.Touch),
                 Build.Knobs(ctx, 2, D, P.VelCurve, P.KeyNoise)));
 
-            var decay = S("Decay and damper", Layout.Column(new ParamKnob(ctx, P.Decay, diameter: D), new ParamKnob(ctx, P.Release, diameter: D)));
+            var decay = S("Decay and Damper", Layout.Column(new ParamKnob(ctx, P.Decay, diameter: D), new ParamKnob(ctx, P.Release, diameter: D)));
 
             var preamp = S("Preamp", Layout.Row(new ParamKnob(ctx, P.Drive, diameter: D), new ParamKnob(ctx, P.Tone, diameter: D)));
 
@@ -90,7 +90,7 @@ namespace NeoBuzz.Keys
                 curve.LineTo(cx + y * sx, cy - f * sy, true);
             }
             g.Path(curve, NeoFill.None, new NeoStroke(AccentColor, 2));
-            g.Text("swing", cx, bottom + 4, 11, Palette.DimText, false, NeoAlign.Center);
+            g.Text("Swing", cx, bottom + 4, 11, Palette.DimText, false, NeoAlign.Center);
 
             // The harmonics of the difference of the flux of a full-speed swing: the voltage the coil makes.
             double A = 0.8 / scale;

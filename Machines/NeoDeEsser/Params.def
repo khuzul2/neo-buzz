@@ -8,8 +8,8 @@ group Detector
 Mode       "Detector"       0 1     0     enum Relative Absolute            | Relative: the band's level against the whole signal's (follows the singer). Absolute: the band's level in dBFS
     how Chooses what the detector compares: Relative uses the band against the whole signal, Absolute uses the band's level in dBFS.
     sound Relative follows the singer's level so quiet and loud passages are treated alike; Absolute reacts only when the band gets loud.
-Freq       "Frequency"      0 10000 5669  freq 2000 16000                    | Centre of the sibilance band
-    how Sets the centre of the sibilance band, from 2 to 16 kHz.
+Freq       "Frequency"      0 10000 5669  freq 2000 16000                    | Center of the sibilance band
+    how Sets the center of the sibilance band, from 2 to 16 kHz.
     sound Aim it at the harsh hiss of the voice, typically 5 to 9 kHz, so only that sound is turned down.
 Width      "Width"          0 1000  400   lin 0.5 3 oct 2                   | Width of the band in octaves: the detector's band, the split band and the bell
     how Sets how wide the band is, from 0.5 to 3 octaves.

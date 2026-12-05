@@ -240,8 +240,8 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Mode colour: Glue VCA, FET and Opto saturation (Clean ignores it)",
-   "how": "Sets how strongly the chosen mode adds its own colour: Glue VCA, FET and Opto saturation (Clean ignores it).",
+   "description": "Mode color: Glue VCA, FET and Opto saturation (Clean ignores it)",
+   "how": "Sets how strongly the chosen mode adds its own color: Glue VCA, FET and Opto saturation (Clean ignores it).",
    "sound": "More character adds warmth and density to the compressed sound."
   },
   {

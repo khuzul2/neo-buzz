@@ -46,8 +46,8 @@ Makeup      "Makeup"        0 1000 0    lin 0 24 dB 1                  | Gain af
 AutoMakeup  "Auto makeup"   0 1    0    switch                         | Adds the gain a −12 dBFS signal loses
     how Adds the gain that a -12 dBFS signal loses to compression, automatically.
     sound The level stays about the same as you change Threshold and Ratio, so you hear the character, not the volume.
-Character   "Character"     0 1000 0    pct                            | Mode colour: Glue VCA, FET and Opto saturation (Clean ignores it)
-    how Sets how strongly the chosen mode adds its own colour: Glue VCA, FET and Opto saturation (Clean ignores it).
+Character   "Character"     0 1000 0    pct                            | Mode color: Glue VCA, FET and Opto saturation (Clean ignores it)
+    how Sets how strongly the chosen mode adds its own color: Glue VCA, FET and Opto saturation (Clean ignores it).
     sound More character adds warmth and density to the compressed sound.
 Mix         "Mix"           0 1000 1000 pct                            | Dry/wet (parallel compression)
     how Blends the compressed signal with the dry signal.

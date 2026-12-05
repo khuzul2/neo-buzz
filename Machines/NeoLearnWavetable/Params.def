@@ -5,7 +5,7 @@
 namespace NeoBuzz.LearnWt
 class NeoLearnWavetableMachine
 tracks 16
-summary Teaching wavetable synth: one Dye Essence patch driven by 12 controls. A table (ten built in, or your own WAV) read at a position that an LFO can sweep, with Bend on the left of centre and hard Sync on the right of the phase warp (at High quality), a sine sub, an ADSR, unison and an output gain. Every control says what it does and what you will hear. Use it for evolving pads, sync leads, vocal and digital textures, or to learn how wavetable synthesis works.
+summary Teaching wavetable synth: one Dye Essence patch driven by 12 controls. A table (ten built in, or your own WAV) read at a position that an LFO can sweep, with Bend on the left of center and hard Sync on the right of the phase warp (at High quality), a sine sub, an ADSR, unison and an output gain. Every control says what it does and what you will hear. Use it for evolving pads, sync leads, vocal and digital textures, or to learn how wavetable synthesis works.
 import wavetable .wav | A WAV wavetable: frames of 2048 samples (or a clm chunk saying the frame size), or one short single cycle. It becomes the machine's "User" table (item 0), and Wavetable is set to User.
 
 group Core
@@ -15,7 +15,7 @@ WtPosition       "Frame Pos" 0 1000 500 pct
     sound Sweeps smoothly through changing timbral shapes, from dark fundamentals to complex harmonic structures.
 PhaseWarp        "Phase Warp" 0 1000 500 bip
     id phase_warp
-    how Bends the phase read within each cycle: left of centre pinches it (Bend), right of centre hard-syncs it (Sync).
+    how Bends the phase read within each cycle: left of center pinches it (Bend), right of center hard-syncs it (Sync).
     sound Pinches the waveform for nasal hard-sync tones or hollow pulse-width effects regardless of the selected table.
 TableSelect      "Wavetable" 0 10 0 enum Basic PWM Harmonics Formants Sync_sweep FM_sweep Organ Resonant Digital Grit User
     id table_select

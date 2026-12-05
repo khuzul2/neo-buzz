@@ -209,8 +209,8 @@
    "a": 20.0,
    "b": 20000.0,
    "unit": "Hz",
-   "description": "Low-mid bell centre",
-   "how": "Sets the low-mid bell's centre frequency, from 20 Hz to 20 kHz.",
+   "description": "Low-mid bell center",
+   "how": "Sets the low-mid bell's center frequency, from 20 Hz to 20 kHz.",
    "sound": "It chooses which part of the lower midrange, where mud and body live, you shape."
   },
   {
@@ -256,8 +256,8 @@
    "a": 20.0,
    "b": 20000.0,
    "unit": "Hz",
-   "description": "High-mid bell centre",
-   "how": "Sets the high-mid bell's centre frequency, from 20 Hz to 20 kHz.",
+   "description": "High-mid bell center",
+   "how": "Sets the high-mid bell's center frequency, from 20 Hz to 20 kHz.",
    "sound": "It chooses which part of the upper midrange, where presence and harshness live, you shape."
   },
   {
@@ -538,7 +538,7 @@
    "unit": "%",
    "description": "Dry/wet of the saturation",
    "how": "Blends the saturated signal with the dry signal.",
-   "sound": "Lower values add the colour as a subtle layer under the original sound."
+   "sound": "Lower values add the color as a subtle layer under the original sound."
   },
   {
    "index": 32,

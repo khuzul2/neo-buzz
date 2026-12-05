@@ -49,7 +49,7 @@ namespace NeoBuzz.Drums
         [ParameterDecl(Name = "Snare tune", Description = "The body's lower tone, once its short fall has settled (the upper sits an octave above)", MinValue = 0, MaxValue = 1000, DefValue = 424)]
         public int SnareTune { get => Values[P.SnareTune]; set => Values.Set(P.SnareTune, value); }
 
-        [ParameterDecl(Name = "Snare tone", Description = "Centre of the snappy noise's band (from about half of it to 1.3 times it): brighter up", MinValue = 0, MaxValue = 1000, DefValue = 702)]
+        [ParameterDecl(Name = "Snare tone", Description = "Center of the snappy noise's band (from about half of it to 1.3 times it): brighter up", MinValue = 0, MaxValue = 1000, DefValue = 702)]
         public int SnareTone { get => Values[P.SnareTone]; set => Values.Set(P.SnareTone, value); }
 
         [ParameterDecl(Name = "Snare snap", Description = "The snappy noise against the body (0 %: the body alone)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
@@ -64,7 +64,7 @@ namespace NeoBuzz.Drums
         [ParameterDecl(Name = "Snare pan", Description = "Where the snare sits, from −100 % (left) to +100 % (right)", MinValue = 0, MaxValue = 200, DefValue = 100)]
         public int SnarePan { get => Values[P.SnarePan]; set => Values.Set(P.SnarePan, value); }
 
-        [ParameterDecl(Name = "Clap tune", Description = "Centre of the clap's band-pass", MinValue = 0, MaxValue = 1000, DefValue = 301)]
+        [ParameterDecl(Name = "Clap tune", Description = "Center of the clap's band-pass", MinValue = 0, MaxValue = 1000, DefValue = 301)]
         public int ClapTune { get => Values[P.ClapTune]; set => Values.Set(P.ClapTune, value); }
 
         [ParameterDecl(Name = "Clap spread", Description = "Time between the clap's three bursts", MinValue = 0, MaxValue = 1000, DefValue = 630)]
@@ -94,7 +94,7 @@ namespace NeoBuzz.Drums
         [ParameterDecl(Name = "Closed hat tune", Description = "Pitch of the six metallic oscillators, in semitones from a classic analog kit's", MinValue = 0, MaxValue = 240, DefValue = 120)]
         public int ChTune { get => Values[P.ChTune]; set => Values.Set(P.ChTune, value); }
 
-        [ParameterDecl(Name = "Closed hat tone", Description = "Centre of the band the hats ring in (more above it, a little across the mids): brighter up", MinValue = 0, MaxValue = 1000, DefValue = 636)]
+        [ParameterDecl(Name = "Closed hat tone", Description = "Center of the band the hats ring in (more above it, a little across the mids): brighter up", MinValue = 0, MaxValue = 1000, DefValue = 636)]
         public int ChTone { get => Values[P.ChTone]; set => Values.Set(P.ChTone, value); }
 
         [ParameterDecl(Name = "Closed hat decay", Description = "Time to fall 60 dB", MinValue = 0, MaxValue = 1000, DefValue = 452)]
@@ -109,7 +109,7 @@ namespace NeoBuzz.Drums
         [ParameterDecl(Name = "Open hat tune", Description = "Pitch of the six metallic oscillators, in semitones from a classic analog kit's", MinValue = 0, MaxValue = 240, DefValue = 120)]
         public int OhTune { get => Values[P.OhTune]; set => Values.Set(P.OhTune, value); }
 
-        [ParameterDecl(Name = "Open hat tone", Description = "Centre of the band the hats ring in (more above it, a little across the mids): brighter up", MinValue = 0, MaxValue = 1000, DefValue = 636)]
+        [ParameterDecl(Name = "Open hat tone", Description = "Center of the band the hats ring in (more above it, a little across the mids): brighter up", MinValue = 0, MaxValue = 1000, DefValue = 636)]
         public int OhTone { get => Values[P.OhTone]; set => Values.Set(P.OhTone, value); }
 
         [ParameterDecl(Name = "Open hat decay", Description = "Time to fall 60 dB (a closed hat cuts it in 5 ms)", MinValue = 0, MaxValue = 1000, DefValue = 567)]
@@ -181,7 +181,7 @@ namespace NeoBuzz.Drums
         [ParameterDecl(Name = "Crash tune", Description = "Pitch of the six metallic oscillators, in semitones from where they sit", MinValue = 0, MaxValue = 240, DefValue = 120)]
         public int CcTune { get => Values[P.CcTune]; set => Values.Set(P.CcTune, value); }
 
-        [ParameterDecl(Name = "Crash tone", Description = "Centre of the wide band it rings in (more above it, a little across the mids): brighter up", MinValue = 0, MaxValue = 1000, DefValue = 452)]
+        [ParameterDecl(Name = "Crash tone", Description = "Center of the wide band it rings in (more above it, a little across the mids): brighter up", MinValue = 0, MaxValue = 1000, DefValue = 452)]
         public int CcTone { get => Values[P.CcTone]; set => Values.Set(P.CcTone, value); }
 
         [ParameterDecl(Name = "Crash decay", Description = "Time to fall 60 dB", MinValue = 0, MaxValue = 1000, DefValue = 546)]
@@ -196,7 +196,7 @@ namespace NeoBuzz.Drums
         [ParameterDecl(Name = "Ride tune", Description = "Pitch of the six metallic oscillators, in semitones from where they sit", MinValue = 0, MaxValue = 240, DefValue = 120)]
         public int RcTune { get => Values[P.RcTune]; set => Values.Set(P.RcTune, value); }
 
-        [ParameterDecl(Name = "Ride tone", Description = "Centre of the band it pings in (more above it, a little across the mids): brighter up", MinValue = 0, MaxValue = 1000, DefValue = 615)]
+        [ParameterDecl(Name = "Ride tone", Description = "Center of the band it pings in (more above it, a little across the mids): brighter up", MinValue = 0, MaxValue = 1000, DefValue = 615)]
         public int RcTone { get => Values[P.RcTone]; set => Values.Set(P.RcTone, value); }
 
         [ParameterDecl(Name = "Ride decay", Description = "Time to fall 60 dB", MinValue = 0, MaxValue = 1000, DefValue = 596)]

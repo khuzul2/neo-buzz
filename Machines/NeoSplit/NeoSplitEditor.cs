@@ -59,7 +59,7 @@ namespace NeoBuzz.Split
                 Layout.Gap(8),
                 new ParamChoice(ctx, P.Slope, "Slope", 78),
                 Layout.Gap(10),
-                new ParamKnob(ctx, P.Xo1, "XO 1", 44), new ParamKnob(ctx, P.Xo2, "XO 2", 44), new ParamKnob(ctx, P.Xo3, "XO 3", 44));
+                new ParamKnob(ctx, P.Xo1, "Crossover 1", 44), new ParamKnob(ctx, P.Xo2, "Crossover 2", 44), new ParamKnob(ctx, P.Xo3, "Crossover 3", 44));
             var bandsPage = Layout.Column(strip, Layout.Gap(1, 4), bandControls);
 
             // Transient and Body.
@@ -179,7 +179,7 @@ namespace NeoBuzz.Split
                 g.Text(LevelText(db), r.X + r.Width / 2, r.Bottom - 20, 9.5, Palette.DimText, align: NeoAlign.Center);
             }, animate: true)
             {
-                ToolTip = $"Output {o + 1}: what it carries depends on the mode (Bands: low to high; Transient and Body: the hit, then the rest; Mid and Side: the centre, then the sides)",
+                ToolTip = $"Output {o + 1}: what it carries depends on the mode (Bands: low to high; Transient and Body: the hit, then the rest; Mid and Side: the center, then the sides)",
             };
             return view;
         }

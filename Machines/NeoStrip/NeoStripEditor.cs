@@ -38,25 +38,25 @@ namespace NeoBuzz.Strip
             var graph = new GraphView(250, 112, (g, r) => DrawEq(g, r, ctx), animate: false) { Stretch = true };
             var eq = Layout.Column(
                 Layout.Row(
-                    Layout.Column(new ParamChoice(ctx, P.EqOn, "EQ", 40), Layout.Gap(1, 6), new ParamChoice(ctx, P.LoCutOn, "Low cut", 40)),
-                    new ParamKnob(ctx, P.LoCutFreq, "Cut freq", k),
-                    new ParamKnob(ctx, P.LoShelfFreq, "Shelf freq", k),
-                    new ParamKnob(ctx, P.LoShelfGain, "Shelf gain", k),
-                    new ParamKnob(ctx, P.LmFreq, "LM freq", k),
-                    new ParamKnob(ctx, P.LmGain, "LM gain", k),
-                    new ParamKnob(ctx, P.LmQ, "LM Q", k),
-                    new ParamKnob(ctx, P.HmFreq, "HM freq", k),
-                    new ParamKnob(ctx, P.HmGain, "HM gain", k),
-                    new ParamKnob(ctx, P.HmQ, "HM Q", k),
-                    new ParamKnob(ctx, P.HiShelfFreq, "Shelf freq", k),
-                    new ParamKnob(ctx, P.HiShelfGain, "Shelf gain", k),
-                    new ParamKnob(ctx, P.HiCutFreq, "Cut freq", k),
-                    Layout.Column(new ParamChoice(ctx, P.HiCutOn, "High cut", 40))),
+                    Layout.Column(new ParamChoice(ctx, P.EqOn, "EQ", 40), Layout.Gap(1, 6), new ParamChoice(ctx, P.LoCutOn, "Low Cut", 40)),
+                    new ParamKnob(ctx, P.LoCutFreq, "Cut Freq", k),
+                    new ParamKnob(ctx, P.LoShelfFreq, "Shelf Freq", k),
+                    new ParamKnob(ctx, P.LoShelfGain, "Shelf Gain", k),
+                    new ParamKnob(ctx, P.LmFreq, "Low Mid Freq", k),
+                    new ParamKnob(ctx, P.LmGain, "Low Mid Gain", k),
+                    new ParamKnob(ctx, P.LmQ, "Low Mid Q", k),
+                    new ParamKnob(ctx, P.HmFreq, "High Mid Freq", k),
+                    new ParamKnob(ctx, P.HmGain, "High Mid Gain", k),
+                    new ParamKnob(ctx, P.HmQ, "High Mid Q", k),
+                    new ParamKnob(ctx, P.HiShelfFreq, "Shelf Freq", k),
+                    new ParamKnob(ctx, P.HiShelfGain, "Shelf Gain", k),
+                    new ParamKnob(ctx, P.HiCutFreq, "Cut Freq", k),
+                    Layout.Column(new ParamChoice(ctx, P.HiCutOn, "High Cut", 40))),
                 Layout.Gap(1, 4),
                 graph);
 
             var comp = Layout.Row(
-                Layout.Column(new ParamChoice(ctx, P.CompOn, "Comp", 40), Layout.Gap(1, 4), new ParamDropdown(ctx, P.CompMode, "Mode", 72)),
+                Layout.Column(new ParamChoice(ctx, P.CompOn, "Compressor", 40), Layout.Gap(1, 4), new ParamDropdown(ctx, P.CompMode, "Mode", 72)),
                 new ParamKnob(ctx, P.CompThresh, "Threshold", k),
                 new ParamKnob(ctx, P.CompRatio, "Ratio", k),
                 new ParamKnob(ctx, P.CompAttack, "Attack", k),
@@ -105,7 +105,7 @@ namespace NeoBuzz.Strip
             return Layout.Rows(
                 Layout.Row(new Section("Gate", AccentColor, gate), new Section("Compressor", AccentColor, comp)),
                 new Section("EQ", AccentColor, eq),
-                Layout.Row(new Section("Drive", AccentColor, drive), new Section("Clipper and limiter", AccentColor, ceiling), output));
+                Layout.Row(new Section("Drive", AccentColor, drive), new Section("Clipper and Limiter", AccentColor, ceiling), output));
         }
 
         /// <summary>The EQ stage's response, 20 Hz … 20 kHz, ±18 dB, from the six bands' settings.</summary>

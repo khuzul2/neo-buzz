@@ -214,7 +214,7 @@
    ],
    "description": "What is clipped: left and right, or mid and side (then left and right again at the ceiling)",
    "how": "Chooses whether the clipper works on left and right, or on mid and side.",
-   "sound": "Left/right can pull the image sideways on lopsided peaks; mid/side clips the centre and the width separately."
+   "sound": "Left/right can pull the image sideways on lopsided peaks; mid/side clips the center and the width separately."
   },
   {
    "index": 12,

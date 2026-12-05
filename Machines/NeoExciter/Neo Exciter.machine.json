@@ -216,9 +216,9 @@
     "L/R",
     "M/S"
    ],
-   "description": "What is excited: left and right, or mid and side (harmonics of the side widen, of the mid centre)",
+   "description": "What is excited: left and right, or mid and side (harmonics of the side widen, of the mid center)",
    "how": "Chooses whether harmonics are added to left and right, or to mid and side.",
-   "sound": "Mid/side adds harmonics to the sides to widen the sound, or to the centre to focus it."
+   "sound": "Mid/side adds harmonics to the sides to widen the sound, or to the center to focus it."
   },
   {
    "index": 13,

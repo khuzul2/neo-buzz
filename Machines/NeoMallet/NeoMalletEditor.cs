@@ -51,7 +51,7 @@ namespace NeoBuzz.Mallet
             var strikeBottom = Build.Knobs(ctx, 2, D, P.VelHard, P.Noise);
             var exciter = S("Exciter", Layout.Column(strikeTop, strikeBottom));
 
-            var decay = S("Decay and damping", Layout.Column(
+            var decay = S("Decay and Damping", Layout.Column(
                 Build.Knobs(ctx, 2, D, P.Decay, P.Tilt),
                 Build.Knobs(ctx, 2, D, P.Bright, P.Release)));
 

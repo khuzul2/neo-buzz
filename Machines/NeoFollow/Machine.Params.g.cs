@@ -67,10 +67,10 @@ namespace NeoBuzz.FollowMachine
         [ParameterDecl(Name = "Depth", Description = "Scales the width of the control signal (0 to 100 %)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Depth { get => Values[P.Depth]; set => Values.Set(P.Depth, value); }
 
-        [ParameterDecl(Name = "Bias", Description = "Shifts the centre or floor of the control signal (-100 % to +100 %)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Bias", Description = "Shifts the center or floor of the control signal (-100 % to +100 %)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Bias { get => Values[P.Bias]; set => Values.Set(P.Bias, value); }
 
-        [ParameterDecl(Name = "Range", Description = "Unipolar rises from Bias; Bipolar centres symmetrically around 50 % + Bias", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "Range", Description = "Unipolar rises from Bias; Bipolar centers symmetrically around 50 % + Bias", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Range { get => Values[P.Range]; set => Values.Set(P.Range, value); }
 
         [ParameterDecl(Name = "Write glide", Description = "Least time a target takes to cross its whole range: no write moves further than this allows", MinValue = 0, MaxValue = 1000, DefValue = 492)]

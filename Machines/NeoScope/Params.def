@@ -7,7 +7,7 @@ summary Oscilloscope and vectorscope that pass the audio through untouched: the 
 group Scope
 Display   "Display"      0 4    4    enum L R Mid Side L_&_R                         | What the scope draws: the left or right channel, mid (L + R)/2, side (L − R)/2, or left and right overlaid
     how Chooses what the scope draws: left, right, mid, side, or left and right overlaid.
-    sound The audio does not change; you see the wave of the channel or of the centre or width signal.
+    sound The audio does not change; you see the wave of the channel or of the center or width signal.
 Sync      "Sync"         0 7    3    enum Free 1/16 1/8 1/4 1/2 1_bar 2_bars 4_bars | The screen's width as a note value of the song's tempo, its sweeps starting on the song's beats and bars (a bar is 4 beats), so a loop stands still; while the song stands still it runs free at the tempo. Free: Time/div and the trigger
     how Sets the screen width to a note value of the song's tempo, from 1/16 to 4 bars, or leaves it Free.
     sound The audio does not change; a loop stands still on screen because each sweep starts on the beat.

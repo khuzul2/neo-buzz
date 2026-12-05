@@ -316,7 +316,7 @@ namespace NeoBuzz.Editor
                 Margin = new Thickness(8, 0, 8, 0),
                 Text = "Right click a knob to type its value.",
             };
-            var list = new ActionButton("Parameter list", accent, 104);
+            var list = new ActionButton("Parameter List", accent, 104);
             list.ToolTip = "The machine's plain parameter list (every parameter and track)";
             list.Click += () => openParameters?.Invoke();
             var row = new DockPanel { Margin = new Thickness(4, 6, 4, 4), LastChildFill = true };

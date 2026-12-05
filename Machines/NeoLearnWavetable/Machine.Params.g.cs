@@ -10,7 +10,7 @@ namespace NeoBuzz.LearnWt
         [ParameterDecl(Name = "Frame Pos", Description = "Selects and interpolates the active single-cycle waveform across the frames of the loaded table.", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int WtPosition { get => Values[P.WtPosition]; set => Values.Set(P.WtPosition, value); }
 
-        [ParameterDecl(Name = "Phase Warp", Description = "Bends the phase read within each cycle: left of centre pinches it (Bend), right of centre hard-syncs it (Sync).", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Phase Warp", Description = "Bends the phase read within each cycle: left of center pinches it (Bend), right of center hard-syncs it (Sync).", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int PhaseWarp { get => Values[P.PhaseWarp]; set => Values.Set(P.PhaseWarp, value); }
 
         [ParameterDecl(Name = "Wavetable", Description = "Selects one of Dye Essence's tables (Basic, PWM, Harmonics, Formants, Sync sweep, FM sweep, Organ, Resonant, Digital, Grit) or User, a table you load.", MinValue = 0, MaxValue = 10, DefValue = 0)]

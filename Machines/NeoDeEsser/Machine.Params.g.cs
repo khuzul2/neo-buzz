@@ -10,7 +10,7 @@ namespace NeoBuzz.DeEsser
         [ParameterDecl(Name = "Detector", Description = "Relative: the band's level against the whole signal's (follows the singer). Absolute: the band's level in dBFS", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Mode { get => Values[P.Mode]; set => Values.Set(P.Mode, value); }
 
-        [ParameterDecl(Name = "Frequency", Description = "Centre of the sibilance band", MinValue = 0, MaxValue = 10000, DefValue = 5669)]
+        [ParameterDecl(Name = "Frequency", Description = "Center of the sibilance band", MinValue = 0, MaxValue = 10000, DefValue = 5669)]
         public int Freq { get => Values[P.Freq]; set => Values.Set(P.Freq, value); }
 
         [ParameterDecl(Name = "Width", Description = "Width of the band in octaves: the detector's band, the split band and the bell", MinValue = 0, MaxValue = 1000, DefValue = 400)]

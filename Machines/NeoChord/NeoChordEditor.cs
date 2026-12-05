@@ -105,14 +105,14 @@ namespace NeoBuzz.Chord
                 new ParamDropdown(ctx, P.Scale, "Scale", 130),
                 Layout.Gap(6),
                 new ParamChoice(ctx, P.DiaSize, "Chord")));
-            var custom = S("Custom chord", Build.Knobs(ctx, 4, 40, P.Custom1, P.Custom2, P.Custom3, P.Custom4));
+            var custom = S("Custom Chord", Build.Knobs(ctx, 4, 40, P.Custom1, P.Custom2, P.Custom3, P.Custom4));
 
             // The keyboard takes the editor's width: its octaves from the C below the lowest note of the last chord.
             var keys = new GraphView(7 * MinOctaves * MinKeyW + 2, KeyboardHeight + 16, (g, r) => DrawKeys(g, r, engine), animate: true) { Stretch = true };
-            var board = new Section("Chord sent", AccentColor, keys) { Stretch = true };
+            var board = new Section("Chord Sent", AccentColor, keys) { Stretch = true };
 
             var voicing = S("Voicing", Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Spread, "Spread"), Layout.Gap(10), new ParamChoice(ctx, P.Bass, "Bass note")),
+                Layout.Row(new ParamChoice(ctx, P.Spread, "Spread"), Layout.Gap(10), new ParamChoice(ctx, P.Bass, "Bass Note")),
                 Layout.Gap(1, 6),
                 Layout.Row(new ParamKnob(ctx, P.Inversion, diameter: 44), new ParamKnob(ctx, P.Octave, diameter: 44), new ParamKnob(ctx, P.Voices, diameter: 44))));
             var velocity = S("Velocity", Layout.Row(

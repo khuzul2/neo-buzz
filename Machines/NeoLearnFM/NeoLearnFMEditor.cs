@@ -48,7 +48,7 @@ namespace NeoBuzz.LearnFm
             }
             LearnPictureParts.Bars(g, spec, bins, Bins, accent);
             for (int m = 0; m <= 24; m += 4) LearnPictureParts.VGridLine(g, spec, m / 24.0, m == 0 ? null : m + "x");
-            g.Text("sidebands", spec.Right - 4, r.Y + 4, 10, Palette.DimText, false, NeoAlign.Right);
+            g.Text("Sidebands", spec.Right - 4, r.Y + 4, 10, Palette.DimText, false, NeoAlign.Right);
             LearnPictureParts.Handle(g, r, handle, dragging, accent, "Mod Ratio →, FM Depth ↑: drag the dot; double-click resets");
         }
     }

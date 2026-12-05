@@ -54,7 +54,7 @@ namespace NeoBuzz.Vocoder
             return Layout.Rows(
                 Layout.Row(
                     new Section("Carrier", AccentColor, carrier),
-                    new Section("Synth envelope", AccentColor, envelope),
+                    new Section("Synth Envelope", AccentColor, envelope),
                     new Section("Followers", AccentColor, followers),
                     new Section("Voice", AccentColor, voice)),
                 Layout.Row(

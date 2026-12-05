@@ -2,12 +2,12 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoSplit
 namespace NeoBuzz.Split
 class NeoSplitMachine
-summary Splits one stereo input into four outputs that add up to the input, each wired to its own chain. Bands: two, three or four frequency bands on Linkwitz–Riley crossovers (24 or 48 dB/oct) whose bands sum flat; Transient and Body: the onsets on output 1 and what is left on output 2, found by two followers of the level with a 3 ms lookahead; Mid and Side: the centre on output 1 and the difference on output 2, so that the two add up to left and right. It only routes: there is no Mix or Amount, and the outputs summed are the input (Bands: flat in level, the phase turned by the crossovers' allpass). Use it for parallel processing: a different chain for the lows and the highs, the hits and the tails, or the middle and the sides.
+summary Splits one stereo input into four outputs that add up to the input, each wired to its own chain. Bands: two, three or four frequency bands on Linkwitz–Riley crossovers (24 or 48 dB/oct) whose bands sum flat; Transient and Body: the onsets on output 1 and what is left on output 2, found by two followers of the level with a 3 ms lookahead; Mid and Side: the center on output 1 and the difference on output 2, so that the two add up to left and right. It only routes: there is no Mix or Amount, and the outputs summed are the input (Bands: flat in level, the phase turned by the crossovers' allpass). Use it for parallel processing: a different chain for the lows and the highs, the hits and the tails, or the middle and the sides.
 
 group Mode
 Mode       "Mode"          0 2 0     enum Bands Transient_/_Body Mid_/_Side | What is split: frequency bands, the transients and the body, or mid and side (the outputs are named Out 1 to Out 4; what each carries depends on the mode)
     how Chooses what the input is split into: frequency bands, transients and body, or mid and side.
-    sound Bands gives each range of the spectrum its own output, Transient and Body separates the hit from what follows it, and Mid and Side separates the centre from the width.
+    sound Bands gives each range of the spectrum its own output, Transient and Body separates the hit from what follows it, and Mid and Side separates the center from the width.
 group Bands
 Bands      "Bands"         0 2 2     int 2                            | How many frequency bands (Bands mode): 2, 3 or 4. The outputs after the last band are silent
     how Chooses how many frequency bands the input is split into: 2, 3 or 4.

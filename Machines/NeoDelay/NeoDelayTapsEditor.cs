@@ -225,11 +225,11 @@ namespace NeoBuzz.Delay
             timeline = new GraphView(300, 56, DrawTimeline)
             {
                 Stretch = true,
-                ToolTip = "Where each tap sits in time (its delay), as tall as its level: left of centre channels in the accent colour, right in the other. The song's beats behind. Taps at the same time share one label",
+                ToolTip = "Where each tap sits in time (its delay), as tall as its level: left of center channels in the accent color, right in the other. The song's beats behind. Taps at the same time share one label",
             };
-            add = new ActionButton("Add tap", accent, 84);
-            remove = new ActionButton("Remove tap", accent, 96);
-            addFirst = new ActionButton("Add tap", accent, 84) { HorizontalAlignment = HorizontalAlignment.Center };
+            add = new ActionButton("Add Tap", accent, 84);
+            remove = new ActionButton("Remove Tap", accent, 96);
+            addFirst = new ActionButton("Add Tap", accent, 84) { HorizontalAlignment = HorizontalAlignment.Center };
             add.Click += () => SetCount(machine.TrackCount + 1);
             addFirst.Click += () => SetCount(machine.TrackCount + 1);
             remove.Click += () => SetCount(machine.TrackCount - 1);

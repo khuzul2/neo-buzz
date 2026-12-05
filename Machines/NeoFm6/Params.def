@@ -23,7 +23,7 @@ Transpose   "Transpose"     0 48   24   int -24 st signed               | Transp
     how Transposes the whole voice by up to 24 semitones either way.
     sound Use it to move a patch to the register where it sounds best.
 
-group Pitch envelope
+group Pitch Envelope
 PegR1       "PEG rate 1"    0 99   99   int 0                           | Pitch envelope rate 1 (99: fastest)
     how Sets how fast the pitch envelope moves through stage 1, from 0 to 99.
     sound Fast rates make the pitch change instantly and slow rates make it glide.
@@ -73,18 +73,18 @@ LfoDelay    "LFO delay"     0 99   0    int 0                           | Time b
 LfoPmd      "LFO pitch"     0 99   0    int 0                           | Pitch modulation depth (scaled by Pitch sens)
     how Sets how deeply the LFO modulates pitch, from 0 to 99.
     sound More depth gives a stronger vibrato.
-    label Pitch depth
+    label Pitch Depth
 LfoAmd      "LFO amp"       0 99   0    int 0                           | Amplitude modulation depth (scaled by each operator's Amp sens)
     how Sets how deeply the LFO modulates amplitude, from 0 to 99.
     sound More depth gives a stronger tremolo on the operators that respond to it.
-    label Amp depth
+    label Amp Depth
 LfoSync     "LFO key sync"  0 1    1    switch                          | The LFO restarts with each note
     how Makes the LFO restart with each note.
     sound On gives every note the same vibrato start, and off lets the LFO run freely.
 PitchSens   "Pitch sens"    0 7    3    int 0                           | How far LFO, mod wheel and aftertouch move the pitch
     how Sets how far the LFO, mod wheel and aftertouch can move the pitch, from 0 to 7.
     sound Low values keep vibrato subtle and high values make it wide.
-    label Pitch sensitivity
+    label Pitch Sensitivity
 
 group Voice
 VoiceMode   "Voice mode"    0 2    0    enum Poly Mono Legato           | Poly; Mono retriggers; Legato glides without retriggering
@@ -100,18 +100,18 @@ Unison      "Unison"        1 4    1    int 0                           | Voices
 UniDetune   "Uni detune"    0 1000 150  pct                             | Detune between unison voices (up to ±25 cents)
     how Sets how far apart the unison voices are tuned, up to 25 cents.
     sound Small amounts give a warm thickness and large ones a wide chorus-like swarm.
-    label Unison detune
+    label Unison Detune
 UniSpread   "Uni spread"    0 1000 600  pct                             | Stereo spread of unison voices
     how Sets how widely the unison voices are spread across the stereo field, from 0 to 100%.
     sound More spread makes the note wider, and zero keeps it centered.
-    label Unison spread
+    label Unison Spread
 GlideMode   "Glide mode"    0 2    0    enum Off Always Legato          | When notes glide
     how Chooses when notes slide into each other: never, always, or only on overlapping notes.
     sound Gliding adds a singing slur between notes.
 Glide       "Glide"         0 1000 200  pow 0 2 3 s 3                   | Glide time
     how Sets how long the slide takes, up to 2 seconds.
     sound Short glides are subtle and long ones sweep slowly between pitches.
-    label Glide time
+    label Glide Time
 BendRange   "Bend range"    0 12   2    int 0 st                        | Pitch bend range
     how Sets how far the pitch bend wheel moves the pitch, from 0 to 12 semitones.
     sound A small range gives expressive nudges and a large one gives big sweeps.
@@ -126,11 +126,11 @@ WheelAmp    "Wheel amp"     0 99   0    int 0                           | Mod wh
 AtPitch     "AT pitch"      0 99   0    int 0                           | Aftertouch → pitch modulation
     how Sets how much key pressure after the note starts adds LFO vibrato, from 0 to 99.
     sound Pressing harder on a held key adds vibrato.
-    label Aftertouch pitch
+    label Aftertouch Pitch
 AtAmp       "AT amp"        0 99   0    int 0                           | Aftertouch → amplitude modulation
     how Sets how much key pressure after the note starts adds LFO tremolo, from 0 to 99.
     sound Pressing harder on a held key adds a pulsing volume change.
-    label Aftertouch amp
+    label Aftertouch Amp
 
 group Output
 Tone        "Tone"          0 1000 1000 freq 1000 20000                 | Gentle low-pass on the output (20 kHz: open)

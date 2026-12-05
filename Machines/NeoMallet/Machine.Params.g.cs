@@ -49,7 +49,7 @@ namespace NeoBuzz.Mallet
         [ParameterDecl(Name = "Tremolo depth", Description = "Depth of the tremolo: at 100 % the level swings between full and silent", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int TremDepth { get => Values[P.TremDepth]; set => Values.Set(P.TremDepth, value); }
 
-        [ParameterDecl(Name = "Stereo spread", Description = "How far the notes are placed left and right by their pitch (0 % is all centre)", MinValue = 0, MaxValue = 1000, DefValue = 400)]
+        [ParameterDecl(Name = "Stereo spread", Description = "How far the notes are placed left and right by their pitch (0 % is all center)", MinValue = 0, MaxValue = 1000, DefValue = 400)]
         public int Spread { get => Values[P.Spread]; set => Values.Set(P.Spread, value); }
 
         [ParameterDecl(Name = "Volume", Description = "Output level", MinValue = 0, MaxValue = 1000, DefValue = 750)]

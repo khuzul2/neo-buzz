@@ -94,12 +94,12 @@ namespace NeoBuzz.Patch
         static readonly ControlInfo[] NoControls = new ControlInfo[0];
         static ControlInfo[] Gains(int n, float def) { var c = new ControlInfo[n]; for (int i = 0; i < n; i++) c[i] = new ControlInfo("Gain " + (i + 1), 0, 2, def); return c; }
 
-        static readonly string[] Shapes = { "saw", "square", "sine", "triangle" };
-        static readonly string[] FilterModes = { "low-pass 12", "band-pass", "high-pass", "notch", "ladder 24", "ladder 12" };
-        static readonly string[] LfoShapes = { "sine", "triangle", "saw up", "saw down", "square", "smooth random", "sample and hold" };
-        static readonly string[] ShaperModes = { "soft clip", "fold", "hard clip" };
-        static readonly string[] MathOps = { "add", "multiply", "scale and offset", "min", "max", "abs", "invert" };
-        static readonly string[] Off1 = { "off", "on" };
+        static readonly string[] Shapes = { "Saw", "Square", "Sine", "Triangle" };
+        static readonly string[] FilterModes = { "Low-Pass 12", "Band-Pass", "High-Pass", "Notch", "Ladder 24", "Ladder 12" };
+        static readonly string[] LfoShapes = { "Sine", "Triangle", "Saw Up", "Saw Down", "Square", "Smooth Random", "Sample and Hold" };
+        static readonly string[] ShaperModes = { "Soft Clip", "Fold", "Hard Clip" };
+        static readonly string[] MathOps = { "Add", "Multiply", "Scale and Offset", "Min", "Max", "Abs", "Invert" };
+        static readonly string[] Off1 = { "Off", "On" };
 
         /// <summary>Tempo sync (SYN1c, docs/sdk/tempo-sync.md): a timing node's Sync control lists Free, then 8 bars down to 1/64; its Feel is Straight, Dotted, Triplet or Quintuplet.</summary>
         public static readonly string[] SyncNames = { "Free", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64" };
@@ -139,7 +139,7 @@ namespace NeoBuzz.Patch
             new NodeInfo("Filter", "Tone", true, false, false, new[] { P("In", PortType.Audio), P("Cutoff", PortType.Control), P("Resonance", PortType.Control) }, new[] { P("Out", PortType.Audio) }, new[]
             {
                 new ControlInfo("Mode", 0, 5, 0, "", FilterModes), new ControlInfo("Cutoff", 20, 20000, 2000, "Hz"),
-                new ControlInfo("Resonance", 0.5f, 20, 0.8f, "Q"), new ControlInfo("Cutoff mod", 0, 8, 4, "octaves per unit"),
+                new ControlInfo("Resonance", 0.5f, 20, 0.8f, "Q"), new ControlInfo("Cutoff Mod", 0, 8, 4, "octaves per unit"),
             }),
             // Vca
             new NodeInfo("VCA", "Plumbing", true, false, false, new[] { P("In", PortType.Audio), P("CV", PortType.Control) }, new[] { P("Out", PortType.Audio) }, new[] { new ControlInfo("Gain", 0, 2, 1) }),
@@ -161,18 +161,18 @@ namespace NeoBuzz.Patch
                 new ControlInfo("Drift", 0, 1, 0), new ControlInfo("PM", 0, 4, 0, "cycles"),
             }),
             // Noise
-            new NodeInfo("Noise", "Sources", true, false, false, None, new[] { P("Out", PortType.Audio) }, new[] { new ControlInfo("Color", 0, 1, 0, "", new[] { "white", "pink" }), new ControlInfo("Level", 0, 1, 1) }),
+            new NodeInfo("Noise", "Sources", true, false, false, None, new[] { P("Out", PortType.Audio) }, new[] { new ControlInfo("Color", 0, 1, 0, "", new[] { "White", "Pink" }), new ControlInfo("Level", 0, 1, 1) }),
             // Sample
             new NodeInfo("Sample", "Sources", true, false, false, new[] { P("Pitch", PortType.Pitch), P("Gate", PortType.Gate) }, new[] { P("Out", PortType.Audio) }, new[]
             {
                 new ControlInfo("Source", 0, SampleSources.Count, 0, "", SourceNames()), new ControlInfo("Tune", -96, 96, 0, "semitones"), new ControlInfo("Level", 0, 1, 1),
-                new ControlInfo("Loop", 0, 1, 0, "", new[] { "one-shot", "loop" }), new ControlInfo("Start", 0, 1, 0), new ControlInfo("Follow", 0, 1, 1, "", Off1),
+                new ControlInfo("Loop", 0, 1, 0, "", new[] { "One-Shot", "Loop" }), new ControlInfo("Start", 0, 1, 0), new ControlInfo("Follow", 0, 1, 1, "", Off1),
             }),
             // Lfo
             new NodeInfo("LFO", "Modulation", true, false, false, new[] { P("Rate", PortType.Control), P("Reset", PortType.Gate) }, new[] { P("Out", PortType.Control) }, new[]
             {
                 new ControlInfo("Shape", 0, 6, 0, "", LfoShapes), new ControlInfo("Rate", 0.01f, 100, 2, "Hz"), new ControlInfo("Depth", 0, 1, 1), new ControlInfo("Offset", -1, 1, 0),
-                new ControlInfo("Phase", 0, 1, 0), new ControlInfo("Retrigger", 0, 1, 1, "", Off1), new ControlInfo("Rate mod", 0, 4, 1, "octaves per unit"),
+                new ControlInfo("Phase", 0, 1, 0), new ControlInfo("Retrigger", 0, 1, 1, "", Off1), new ControlInfo("Rate Mod", 0, 4, 1, "octaves per unit"),
                 SyncControl(), FeelControl(),
             }),
             // Slew
@@ -180,7 +180,7 @@ namespace NeoBuzz.Patch
             // SampleHold
             new NodeInfo("Sample & Hold", "Modulation", true, false, false, new[] { P("In", PortType.Control), P("Trigger", PortType.Gate) }, new[] { P("Out", PortType.Control) }, new[]
             {
-                new ControlInfo("Mode", 0, 1, 0, "", new[] { "sample", "track" }), new ControlInfo("Rate", 0.1f, 100, 4, "Hz"),
+                new ControlInfo("Mode", 0, 1, 0, "", new[] { "Sample", "Track" }), new ControlInfo("Rate", 0.1f, 100, 4, "Hz"),
                 SyncControl(), FeelControl(),
             }),
             // Random
@@ -198,7 +198,7 @@ namespace NeoBuzz.Patch
             new NodeInfo("Delay", "Tone", true, false, false, new[] { P("In", PortType.Audio), P("Time", PortType.Control) }, new[] { P("Out", PortType.Audio) }, new[]
             {
                 new ControlInfo("Time", 0.05f, 2000, 50, "ms"), new ControlInfo("Feedback", -0.98f, 0.98f, 0.5f), new ControlInfo("Damping", 200, 20000, 8000, "Hz"),
-                new ControlInfo("Mix", 0, 1, 1), new ControlInfo("Time mod", 0, 4, 1, "octaves per unit"),
+                new ControlInfo("Mix", 0, 1, 1), new ControlInfo("Time Mod", 0, 4, 1, "octaves per unit"),
                 SyncControl(), FeelControl(),
             }),
             // Mixer
@@ -211,12 +211,12 @@ namespace NeoBuzz.Patch
             // Crossfade
             new NodeInfo("Crossfade", "Plumbing", true, false, false, new[] { P("A", PortType.Audio), P("B", PortType.Audio), P("Mix", PortType.Control) }, new[] { P("Out", PortType.Audio) }, new[]
             {
-                new ControlInfo("Mix", 0, 1, 0.5f), new ControlInfo("Law", 0, 1, 1, "", new[] { "linear", "equal power" }),
+                new ControlInfo("Mix", 0, 1, 0.5f), new ControlInfo("Law", 0, 1, 1, "", new[] { "Linear", "Equal Power" }),
             }),
             // Macro
             new NodeInfo("Macro", "Modulation", true, false, false, None, new[] { P("Out", PortType.Control) }, new[] { new ControlInfo("Macro", 1, 16, 1), new ControlInfo("Amount", -1, 1, 1) }),
             // VoiceSum
-            new NodeInfo("Voice sum", "Plumbing", false, true, false, new[] { P("In", PortType.Audio) }, new[] { P("Out", PortType.Audio) }, NoControls),
+            new NodeInfo("Voice Sum", "Plumbing", false, true, false, new[] { P("In", PortType.Audio) }, new[] { P("Out", PortType.Audio) }, NoControls),
         };
 
         // The constructors above that take controls after the outputs are for the two nodes whose second array is the controls.

@@ -13,7 +13,7 @@ namespace NeoBuzz.Groove
         [ParameterDecl(Name = "Groove", Description = "The built-in groove (used when Source is Built-in)", MinValue = 0, MaxValue = 11, DefValue = 1)]
         public int Groove { get => Values[P.Groove]; set => Values.Set(P.Groove, value); }
 
-        [ParameterDecl(Name = "Wave", Description = "The wave slot (1 to 200) analysed when Source is Wave; the song saves the template, this only names the slot", MinValue = 0, MaxValue = 199, DefValue = 0)]
+        [ParameterDecl(Name = "Wave", Description = "The wave slot (1 to 200) analyzed when Source is Wave; the song saves the template, this only names the slot", MinValue = 0, MaxValue = 199, DefValue = 0)]
         public int Wave { get => Values[P.Wave]; set => Values.Set(P.Wave, value); }
 
         [ParameterDecl(Name = "Grid from", Description = "How the wave's grid is found: Loop (the wave is whole bars of a steady loop) or Beats (the beat model follows a recording that drifts)", MinValue = 0, MaxValue = 1, DefValue = 0)]

@@ -11,7 +11,8 @@
 //  - A bracket or a quote before a word is skipped: "(linear)" is "(Linear)".
 //  - A cryptic abbreviation is written out ("Warp 1 amt" is "Warp 1 Amount", "Hf damp" is "High Damping", "LM freq" is "Low Mid
 //    Freq", "Xover" is "Crossover"; see Expansions); the standards stay (LFO, ADSR, MIDI, EQ, FM, Env, Osc, Mod, Freq).
-//  - An arrow between two words reads "to": "Vel → amp" is "Velocity to Amp", "→ filter 2" is "To Filter 2".
+//  - A hyphen that opens a word is a minus (U+2212): "-Lin" is "\u2212Lin".
+//  - An arrow between two words reads "to": "Vel → amp" is "Velocity to Amp", "→ filter 2" is "To Filter 2"; a closing arrow stays.
 // The parameter's own name never changes (songs, presets and MIDI maps keep it): this is for display only.
 //
 // Toolkit-free, so the machines' tests and the studio share it.
@@ -61,10 +62,13 @@ namespace NeoBuzz.Editor
             if (string.IsNullOrEmpty(s)) return s;
             var words = s.Split(' ');
             bool first = true;
+            int last = words.Length - 1;
+            while (last > 0 && words[last].Length == 0) last--;
             for (int i = 0; i < words.Length; i++)
             {
                 string w = words[i];
                 if (w.Length == 0) continue;
+                if (i == last && i > 0 && (w == "\u2192" || w == "->")) continue;       // a closing arrow points on: it is not "to"
                 bool hasLetter = false;
                 foreach (char c in w) if (char.IsLetter(c)) { hasLetter = true; break; }
                 words[i] = Word(w, first);
@@ -88,6 +92,7 @@ namespace NeoBuzz.Editor
         static string Word(string w, bool first)
         {
             if (w == "\u2192" || w == "->") return first ? "To" : "to";
+            if (w.Length > 1 && w[0] == '-' && char.IsLetter(w[1])) w = "\u2212" + w.Substring(1);   // "-Lin" is "\u2212Lin": a minus is U+2212
             int start = 0;
             while (start < w.Length && !char.IsLetterOrDigit(w[start])) start++;
             if (start >= w.Length) return w;

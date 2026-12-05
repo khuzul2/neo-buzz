@@ -43,7 +43,7 @@ namespace NeoBuzz.Grain
         [ParameterDecl(Name = "Reverse chance", Description = "The share of grains that are read backwards", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Reverse { get => Values[P.Reverse]; set => Values.Set(P.Reverse, value); }
 
-        [ParameterDecl(Name = "Pan spread", Description = "How far each grain is placed at random left or right (0 % is all centre, 100 % anywhere)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Pan spread", Description = "How far each grain is placed at random left or right (0 % is all center, 100 % anywhere)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int PanSpread { get => Values[P.PanSpread]; set => Values.Set(P.PanSpread, value); }
 
         [ParameterDecl(Name = "Attack", Description = "Attack time of each note's cloud", MinValue = 0, MaxValue = 1000, DefValue = 459)]

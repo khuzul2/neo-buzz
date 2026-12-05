@@ -45,7 +45,7 @@ namespace NeoBuzz.Fm6
             // Pitch envelope.
             var pegLevels = Compact(ctx, 4, P.PegL1, P.PegL2, P.PegL3, P.PegL4);
             foreach (ParamKnob k in pegLevels.Children) Real(ctx, k, k.ParamIndex, Semitones);   // D9: a pitch level reads in semitones, its 0 to 99 step in the tooltip
-            var peg = S("Pitch envelope", Layout.Column(
+            var peg = S("Pitch Envelope", Layout.Column(
                 EnvelopeView(ctx, P.PegR1, P.PegL1, 4 * 54, 52, true),
                 Compact(ctx, 4, P.PegR1, P.PegR2, P.PegR3, P.PegR4),
                 pegLevels));
@@ -79,7 +79,7 @@ namespace NeoBuzz.Fm6
                     Layout.Row(new ParamKnob(ctx, P.Tone, diameter: D), new ParamKnob(ctx, P.Volume, diameter: D))),
             }, meters: new UIElement[] { meter });
 
-            var bank = S("six-operator FM voices", BankPanel(ctx, machine));
+            var bank = S("FM Voices", BankPanel(ctx, machine));
 
             var ops = new UIElement[6];
             for (int op = 0; op < 6; op++) ops[op] = Operator(ctx, machine, op);
@@ -393,8 +393,8 @@ namespace NeoBuzz.Fm6
                     coarse,
                     fine,
                     Top(new ParamKnob(ctx, Op(op, P.O1Detune), "Detune", 28) { MaxLabelWidth = LabelMax }),
-                    Top(new ParamKnob(ctx, Op(op, P.O1VelSens), "Velocity sensitivity", 28) { MaxLabelWidth = LabelMax }),
-                    Top(new ParamKnob(ctx, Op(op, P.O1AmpSens), "Amp sensitivity", 28) { MaxLabelWidth = LabelMax }),
+                    Top(new ParamKnob(ctx, Op(op, P.O1VelSens), "Velocity Sensitivity", 28) { MaxLabelWidth = LabelMax }),
+                    Top(new ParamKnob(ctx, Op(op, P.O1AmpSens), "Amp Sensitivity", 28) { MaxLabelWidth = LabelMax }),
                     Fix(Layout.Gap(4)),
                     Fix(activity),
                 },
@@ -406,11 +406,11 @@ namespace NeoBuzz.Fm6
                 Spread(ctx, Op(op, P.O1R1), "Rate 1", Op(op, P.O1R2), "Rate 2", Op(op, P.O1R3), "Rate 3", Op(op, P.O1R4), "Rate 4",
                             Op(op, P.O1L1), "Level 1", Op(op, P.O1L2), "Level 2", Op(op, P.O1L3), "Level 3", Op(op, P.O1L4), "Level 4"));
 
-            var breakPoint = SmallKnob(ctx, Op(op, P.O1Break), "Break point");
+            var breakPoint = SmallKnob(ctx, Op(op, P.O1Break), "Break Point");
             Real(ctx, breakPoint, Op(op, P.O1Break), raw => FmText.Note(raw + 21));
             // UX59: the curve names read with the true minus ("−Lin"); the table's names (Params.def) keep the hyphen the saved data and the agent use.
-            var leftCurve = SmallKnob(ctx, Op(op, P.O1LCurve), "Left curve");
-            var rightCurve = SmallKnob(ctx, Op(op, P.O1RCurve), "Right curve");
+            var leftCurve = SmallKnob(ctx, Op(op, P.O1LCurve), "Left Curve");
+            var rightCurve = SmallKnob(ctx, Op(op, P.O1RCurve), "Right Curve");
             Real(ctx, leftCurve, Op(op, P.O1LCurve), Curve, step: false);
             Real(ctx, rightCurve, Op(op, P.O1RCurve), Curve, step: false);
             var scaling = Layout.Column(
@@ -512,7 +512,7 @@ namespace NeoBuzz.Fm6
             Show();
             Poll.Every(name, 0.5, Show);   // a bank can also arrive with the song or a preset
 
-            var load = new ActionButton("Load bank…", AccentColor, 132);
+            var load = new ActionButton("Load Bank…", AccentColor, 132);
             load.Click += () =>
             {
                 if (machine == null) return;
@@ -555,7 +555,7 @@ namespace NeoBuzz.Fm6
 #endif
             };
 
-            var export = new ActionButton("Export voice…", AccentColor, 132);
+            var export = new ActionButton("Export Voice…", AccentColor, 132);
             export.Click += () =>
             {
                 if (machine == null) return;

@@ -42,7 +42,7 @@ HighDrive  "High drive"   0 240   120   db -12 12                          | The
 group Output
 Stereo     "Stereo"       0 1     0     enum L/R M/S                       | What is clipped: left and right, or mid and side (then left and right again at the ceiling)
     how Chooses whether the clipper works on left and right, or on mid and side.
-    sound Left/right can pull the image sideways on lopsided peaks; mid/side clips the centre and the width separately.
+    sound Left/right can pull the image sideways on lopsided peaks; mid/side clips the center and the width separately.
 Mix        "Mix"          0 1000  1000  pct                                | Dry/wet (the dry signal is delayed to match). Below 100 % the dry signal can pass the ceiling
     how Blends the clipped signal with the dry signal, delayed to line up with it.
     sound Below 100 % some natural dynamics come back, but dry peaks can pass the ceiling.
