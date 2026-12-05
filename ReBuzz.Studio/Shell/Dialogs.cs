@@ -125,10 +125,19 @@ namespace ReBuzz.Studio.Shell
             await StudioDialog.Run(BuildError(message, caption, details));
         }
 
+        /// <summary>
+        /// What an error's heading says (UX48): the caption names the action ("Open Song") where the caller knew it; the engine often passes the app's
+        /// own name (or nothing) as the caption, which says nothing about the error, so the heading reads "Something went wrong".
+        /// </summary>
+        internal static string ErrorHeading(string caption) =>
+            string.IsNullOrWhiteSpace(caption) || string.Equals(caption.Trim(), Product.Name, StringComparison.OrdinalIgnoreCase)
+                ? "Something went wrong"
+                : caption;
+
         /// <summary>The error's window: its title, the message, Details as a disclosure (closed), OK (Return and Escape).</summary>
         internal static Window BuildError(string message, string caption, string details)
         {
-            var window = StudioDialog.Create(caption);
+            var window = StudioDialog.Create(ErrorHeading(caption));
             var ok = StudioDialog.Primary("OK");
             ok.IsCancel = true;
             ok.Click += (s, e) => window.Close();
@@ -145,7 +154,7 @@ namespace ReBuzz.Studio.Shell
             };
             var expander = new Expander { Header = "Details", Content = box, IsExpanded = false, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = !string.IsNullOrWhiteSpace(details) };
             Disclosure(expander);
-            var body = StudioDialog.Compose(caption, new Control[]
+            var body = StudioDialog.Compose(ErrorHeading(caption), new Control[]
             {
                 new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Tag = "message" },
                 expander,

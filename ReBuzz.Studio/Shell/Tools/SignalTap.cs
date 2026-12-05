@@ -72,7 +72,7 @@ namespace ReBuzz.Studio.Shell.Tools
     /// <summary>A radix-2 FFT with the windows ReBuzz's Signal Analysis offers; arrays are the caller's, nothing allocates per call.</summary>
     internal sealed class Spectrum
     {
-        public static readonly string[] Windows = { "Hanning", "Hamming", "Blackman", "Blackman-Harris", "Flat top", "Bartlett", "Cosine", "Rectangular" };
+        public static readonly string[] Windows = { "Hann", "Hamming", "Blackman", "Blackman-Harris", "Flat top", "Bartlett", "Cosine", "Rectangular" };
 
         readonly int size;
         readonly double[] re, im, sin, cos;
@@ -102,7 +102,7 @@ namespace ReBuzz.Studio.Shell.Tools
                 for (int b = 0; b < bits; b++) if ((i & (1 << b)) != 0) r |= 1 << (bits - 1 - b);
                 reverse[i] = r;
             }
-            SetWindow("Hanning");
+            SetWindow("Hann");
         }
 
         public int Size => size;

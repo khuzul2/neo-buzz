@@ -15,6 +15,7 @@ using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using ReBuzz.Core;
 using ReBuzz.Studio.Shell.Design;
+using ReBuzz.Studio.Shell.Preferences;
 
 namespace ReBuzz.Studio.Shell.Tools
 {
@@ -34,8 +35,10 @@ namespace ReBuzz.Studio.Shell.Tools
         internal readonly Button Record = new Button { Content = "Record" };
         internal readonly Button RecordLoop = new Button { Content = "Record loop" };
         internal readonly Button Stop = new Button { Content = "Stop" };
-        internal readonly Button Browse = new Button { Content = "Choose..." };
+        internal readonly Button Browse = new Button { Content = "Choose…" };
         internal readonly TextBlock Status = Label("", secondary: true);
+        /// <summary>Opens Preferences ▸ Audio: shown with the reason when no audio output is open.</summary>
+        internal readonly Button OpenAudio = new Button { Content = "Open Preferences ▸ Audio" };
         readonly LoopBar progress = new LoopBar();
         MasterRecorder recorder;
 
@@ -53,10 +56,10 @@ namespace ReBuzz.Studio.Shell.Tools
             }
         }
 
-        /// <summary>Tests: answers "Choose..." without a picker.</summary>
+        /// <summary>Tests: answers "Choose…" without a picker.</summary>
         internal Func<string> Chooser { get; set; }
 
-        HardDiskRecorderWindow(StudioHost host) : base(host, "Hard Disk Recorder", PlacementName, 560, 230, refreshMs: 100)
+        HardDiskRecorderWindow(StudioHost host) : base(host, "Hard Disk Recorder", PlacementName, 560, 326, refreshMs: 100)
         {
             AutomationProperties.SetName(this, "Hard Disk Recorder");
             Bits.ItemsSource = Array.ConvertAll(Depths, d => d.Name);
@@ -81,7 +84,11 @@ namespace ReBuzz.Studio.Shell.Tools
             file.Children.Add(Browse);
             var depth = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { Label("Format"), Bits, Label("WAV", secondary: true) } };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { Record, RecordLoop, Stop } };
-            Content = new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { file, depth, buttons, progress, Status } };
+            // The reason (or the state) comes first, then what can be done about it; the buttons it explains come under it.
+            Status.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
+            OpenAudio.Click += (s, e) => PreferencesWindow.Open(Host, PreferencesWindow.AudioPageName);
+            ToolTip.SetTip(OpenAudio, "Choose the audio output the recorder listens to");
+            Content = ToolWindowHeader.Wrap(this, "Hard Disk Recorder", new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { Status, OpenAudio, file, depth, buttons, progress } });
             Closed += (s, e) => { Finish(); if (current == this) current = null; };
         }
 
@@ -187,15 +194,16 @@ namespace ReBuzz.Studio.Shell.Tools
             Record.IsEnabled = can;
             RecordLoop.IsEnabled = can;
             Stop.IsEnabled = rec;
+            OpenAudio.IsVisible = !HasOutput && !rec;
             PathBox.IsEnabled = !rec;
             Bits.IsEnabled = !rec;
             Browse.IsEnabled = !rec;
             progress.Value = rec ? recorder.Progress : 0;
             if (rec)
-                Status.Text = (recorder.Now == MasterRecorder.State.WaitingForLoop ? "Waiting for the loop to start..." : "Recording " + recorder.Elapsed.ToString("mm\\:ss\\.f", CultureInfo.InvariantCulture))
+                Status.Text = (recorder.Now == MasterRecorder.State.WaitingForLoop ? "Waiting for the loop to start…" : "Recording " + recorder.Elapsed.ToString("mm\\:ss\\.f", CultureInfo.InvariantCulture))
                     + $" - {Size(recorder.Bytes)}" + (recorder.Dropped > 0 ? $" - {recorder.Dropped} blocks lost" : "");
             else if (!HasOutput)
-                Status.Text = "No audio output is open: choose one in Preferences, Audio, to record.";
+                Status.Text = "No audio output is open, so there is nothing to record. Choose one in Preferences ▸ Audio.";
             else if (!keepStatus && (Status.Text?.StartsWith("Recording") == true || Status.Text?.StartsWith("No audio") == true || string.IsNullOrEmpty(Status.Text)))
                 Status.Text = "Ready.";
         }

@@ -1,9 +1,12 @@
 // Fork (docs/specs/studio-mvp.md S7): About NeoBuzz Live, after ReBuzz.exe's AboutWindow: the build,
 // what it is based on (ReBuzz, its authors and link), and the credits rolling slowly upwards (the WPF window's particles aren't ported).
 // UX4 (#246): a dialog: the name and build as its heading, one line of what it is, the link, the copyright, Close.
+// UX48 (decision D4): the one place where third-party names appear in the UI: the rolling credits end with "Third-party software", the
+// technologies and models NeoBuzz Live itself uses (ThirdParty, one list; the licence files hold the full texts).
 
 using ReBuzz.Studio.Shell.Design;
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -36,7 +39,7 @@ namespace ReBuzz.Studio.Shell
             Text = CreditsText();
             var credits = new TextBlock
             {
-                Text = Thanks(),
+                Text = Rolling(),
                 Foreground = StudioTokens.TextSecondaryBrush,
                 FontSize = StudioTokens.FontBody,
                 TextAlignment = TextAlignment.Center,
@@ -105,18 +108,47 @@ namespace ReBuzz.Studio.Shell
             $"Based on {Product.Upstream}\nby {Product.UpstreamAuthors}\n{Product.UpstreamUrl.Replace("https://", "")}\n" +
             $"(C) {Year()} WDE, MIT license\n" +
             "\n" +
-            Thanks();
+            Rolling();
+
+        /// <summary>The heading over the third-party list in the credits.</summary>
+        internal const string ThirdPartyHeading = "Third-party software";
+
+        /// <summary>One third-party technology or model the app uses: its name, what it does here, who made it and its license.</summary>
+        internal sealed record Credit(string Name, string Use, string Maker, string License);
+
+        /// <summary>
+        /// The list of third-party technologies and models, the one the credits are made from (a test checks every name is in them).
+        /// The weights and licenses are the ones docs/specs/stem-separation.md section 6 and LinkHelper/README.md state.
+        /// </summary>
+        internal static readonly Credit[] ThirdParty =
+        {
+            new Credit("Ableton Link", "Tempo sync over the network, in a helper program", "Ableton AG", "GPL-2.0-or-later"), // wording-ok: a credit
+            new Credit("Demucs", "Stem separation: the Fast and Balanced models", "Alexandre Défossez and Meta AI Research", "MIT license"),
+            new Credit("BS-RoFormer", "Stem separation: the Best model", "Wei-Tsung Lu, Ju-Chiang Wang, Qiuqiang Kong and Yun-Ning Hung; code by ZFTurbo and lucidrains (MIT); weights by jarredou", "no license stated for the weights"),
+            new Credit("ONNX Runtime", "Runs the stem models on this computer", "Microsoft", "MIT license"),
+            new Credit("VST3", "Plug-in format", "Steinberg Media Technologies", "VST is a trademark of Steinberg Media Technologies GmbH"), // wording-ok: a credit
+            new Credit("CLAP", "Plug-in format", "Bitwig and u-he, with contributors", "MIT license"), // wording-ok: a credit
+            new Credit("Model Context Protocol", "How AI agents connect to the app", "Anthropic and contributors", "open specification"),
+        };
+
+        /// <summary>The third-party list as the credits show it: the heading, then each credit's name, what it does here, its maker and its license.</summary>
+        internal static string ThirdPartyText() =>
+            ThirdPartyHeading + "\n\n" +
+            string.Join("\n\n", ThirdParty.Select(c => $"{c.Name}\n{c.Use}\n{c.Maker}\n{c.License}")) + "\n";
+
+        /// <summary>What rolls: the thanks, then the third-party software.</summary>
+        static string Rolling() => Thanks() + "\n\n" + ThirdPartyText();
 
         static string Thanks() =>
             "Thank you for choosing NeoBuzz Live!\nIt is built on the ReBuzz\nDigital Audio Workstation.\nWe are grateful to all\nReBuzz contributors who have helped\nmake this software\nwhat it is today.\n\n" +
             "We encourage users and developers\nalike to continue using and\nimproving ReBuzz.\n\nLet's make music together!\n\n" +
-            "Thanks to\n\nOskari Tammelin\nCreator of the original\nJeskola Buzz DAW\n\n" +
-            "clvn - Buz\u00E8\nFrank Potulski - Polac VST Loaders\nMark Heath - NAudio\nAleksey Vaneev - r8brain-free-src\n" +
+            "Thanks to\n\nOskari Tammelin\nCreator of the original\nJeskola Buzz DAW\n\n" + // wording-ok: a credit
+            "clvn - Buz\u00E8\nFrank Potulski - Polac VST Loaders\nMark Heath - NAudio\nAleksey Vaneev - r8brain-free-src\n" + // wording-ok: a credit
             "Mario Guggenberger - Managed Wrapper for LibSampleRate\nRyan Seghers - Spline code\nOlli Parviainen - SoundTouch\n" +
             "Jean-Marc Valin - rnnoise\nJagger - rnnoise-windows\nMarc Jacobi - VST.net\n\n" +
-            "Joachip, unz, IX, retrofox, snowglobe,\nfbev, mantratronic, okp, mute, MarCNeT,\nGrzegorz Ga\u0142\u0119zowski, zeffii, thepedal...\n" +
+            "Joachip, unz, IX, retrofox, snowglobe,\nfbev, mantratronic, okp, mute, MarCNeT,\nGrzegorz Ga\u0142\u0119zowski, zeffii, thepedal\u2026\n" +
             "For improvements, testing, support, problem\nsolving and late night brainstorming\n\n" +
-            "Special Thanks to\nMicrosoft Bing Chat...\n\n...for AI generated examples,\ngraphics, and generating big chunk of\nthis about text.";
+            "Special Thanks to\nMicrosoft Bing Chat\u2026\n\n\u2026for AI generated examples,\ngraphics, and generating big chunk of\nthis about text.";
 
         static AboutWindow open;
 

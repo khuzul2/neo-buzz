@@ -20,7 +20,7 @@ namespace ReBuzz.Studio.Platform
             if (NonModal.TryCapture(message, caption)) return;
             log($"{caption}: {message}" + (exception != null ? $" ({exception.GetType().Name}: {exception.Message})" : ""));
             if (exception != null) _ = Dialogs.Error(message, caption, ErrorDetails.Of(exception));     // the exception under Details
-            else _ = Dialogs.Info(message, caption);
+            else _ = Dialogs.Error(message, caption, null);     // UX48: an error with no exception is still an error dialog (headed by its caption, or "Something went wrong")
         }
 
         public void Info(string message, string caption)

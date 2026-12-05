@@ -44,7 +44,7 @@ namespace ReBuzz.Studio.Tests
         {
             // P6b (ux-overhaul.md §9): ReBuzz.exe's tool windows, in the studio.
             Try("530-cpu-monitor", () => DialogOnOpen(window, () => ReBuzz.Studio.Shell.Tools.CpuMonitorWindow.Open(Studio.Host, window),
-                "530-cpu-monitor", "View ▸ CPU Monitor: each machine's share of the audio engine's time as a bar and a percentage, its cycles per sample and the longest it held the engine's lock; the engine's total and the overhead no machine accounts for.",
+                "530-cpu-monitor", "View ▸ CPU Monitor: each machine's share of the audio engine's time as a bar (the control color's track, an accent fill) and a percentage, its cycles and its longest hold; the columns have tips; the engine's total and the overhead no machine accounts for. UX48: on the tool-window header.",
                 "View ▸ CPU Monitor."));
             Try("531-signal-analysis", () => DialogOnOpen(window, () =>
             {
@@ -60,10 +60,10 @@ namespace ReBuzz.Studio.Tests
                 }
                 analysis.Tap.Add(tone, true);
                 analysis.Tick();
-            }, "531-signal-analysis", "Signal Analysis of the Master (a machine's menu ▸ Signal Analysis...): the spectrum on a log frequency axis with a window to choose and a peak line that falls slowly, the scope under it. Here fed a test tone.",
+            }, "531-signal-analysis", "Signal Analysis of the Master (a machine's menu ▸ Signal Analysis...): the spectrum on a log frequency axis with a window to choose (Hann first) and a peak line that falls slowly, the scope under it; L and R in the graph series colors with a legend. Here fed a test tone.",
                 "Right click a machine ▸ Signal Analysis...."));
             Try("532-hard-disk-recorder", () => DialogOnOpen(window, () => ReBuzz.Studio.Shell.Tools.HardDiskRecorderWindow.Open(Studio.Host, window),
-                "532-hard-disk-recorder", "View ▸ Hard Disk Recorder: records the Master to a wave file as it plays (Record), or exactly over the song's loop (Record loop); the file is named after the song and numbered, the bit depth is a choice.",
+                "532-hard-disk-recorder", "View ▸ Hard Disk Recorder: records the Master to a wave file as it plays (Record), or exactly over the song's loop (Record loop); the file is named after the song and numbered, the bit depth is a choice. Without an audio output the reason comes first, with a button to Preferences ▸ Audio.",
                 "View ▸ Hard Disk Recorder."));
             Try("533-debug-console", () => DialogOnOpen(window, () =>
             {
@@ -80,21 +80,21 @@ namespace ReBuzz.Studio.Tests
                 var parameter = machine?.ParameterGroups.SelectMany(g => g.Parameters).FirstOrDefault(p => p.Type != BuzzGUI.Interfaces.ParameterType.Note && p.Type != BuzzGUI.Interfaces.ParameterType.Internal && p.Group.Type == BuzzGUI.Interfaces.ParameterGroupType.Global);
                 if (machine != null && parameter != null) backend.Bind(machine.Name, parameter.Name, 0, 1, 74);
                 ReBuzz.Studio.Shell.Tools.MidiBindingsWindow.Open(Studio.Host, window);
-            }, "534-midi-bindings", "View ▸ MIDI Bindings: every parameter a MIDI controller drives, by machine, parameter and track, with its channel and controller, a filter and a Clear button per row.",
+            }, "534-midi-bindings", "View ▸ MIDI Bindings: every parameter a MIDI controller drives, by machine, parameter and track (counted from 1), with its channel and controller, a filter and a Clear button per row.",
                 "View ▸ MIDI Bindings."));
             // P6c (ux-overhaul.md §9): the on-screen piano keyboard.
             Try("537-piano-keyboard", () => DialogOnOpen(window, () =>
             {
                 Studio.Host.Core.MIDIFocusMachine = Studio.Host.Core.SongCore.MachinesList.First(m => m.DLL.Info.Type == BuzzGUI.Interfaces.MachineType.Generator);
                 ReBuzz.Studio.Shell.Tools.PianoKeyboardWindow.Open(Studio.Host, window);
-            }, "537-piano-keyboard", "View ▸ Piano Keyboard (or the Keys button in the MIDI bar): the keyboard every machine window has under its content, here playing the machine that has the MIDI focus.",
+            }, "537-piano-keyboard", "View ▸ Piano Keyboard (or the Keys button in the MIDI bar): the keyboard every machine window has under its content, here playing the machine that has the MIDI focus; 11 pt key labels on the white keys, the strip's buttons in the ghost style.",
                 "View ▸ Piano Keyboard."));
             Try("535-latency", () => DialogOnOpen(window, () =>
                 _ = ReBuzz.Studio.Shell.Tools.LatencyDialog.Ask(Studio.Host.Core.SongCore.MachinesList.First(m => m.DLL.Info.Type != BuzzGUI.Interfaces.MachineType.Master)),
                 "535-latency", "Latency... on a machine's menu: the latency the machine reports and a switch to override it with a number of samples for the delay compensation.",
                 "Right click a machine ▸ Latency...."));
             Try("536-song-properties", () => DialogOnOpen(window, () => _ = ReBuzz.Studio.Shell.Tools.SongPropertiesDialog.Ask(Studio.Host.Core),
-                "536-song-properties", "Edit ▸ Song Properties...: tempo, ticks per beat and playback speed of the song, checked as they are typed.",
+                "536-song-properties", "Edit ▸ Song Properties...: tempo, ticks per beat and playback speed (a percent of normal, 100% = normal) of the song, checked as they are typed.",
                 "Edit ▸ Song Properties..."));
         }
     }
