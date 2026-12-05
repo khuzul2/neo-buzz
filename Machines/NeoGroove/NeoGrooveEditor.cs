@@ -35,7 +35,7 @@ namespace NeoBuzz.Groove
 
             ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);   // Wave dims unless the room (the source) is a wave (Params.def `when`)
             var wave = WaveKnob(ctx, machine, out var updateWave, D);
-            var analyse = new ActionButton("Analyse the wave", AccentColor, 140);
+            var analyse = new ActionButton("Analyze the wave", AccentColor, 140);
             analyse.Click += () => machine?.Analyse();
             var status = new GraphView(ViewWidth - 560, StatusHeight, (g, r) => { updateWave(); DrawStatus(g, r, ctx, machine); }, animate: true);
 
@@ -125,7 +125,7 @@ namespace NeoBuzz.Groove
                     case GrooveStatus.Failed: a = "The analysis failed: " + m.Reason; b = "The template it had keeps playing."; c = WarnColor; break;
                     default:
                         if (!wave) a = "Built-in groove: it needs no wave.";
-                        else if (m.Stored == null) a = "No template yet: pick a wave slot or press Analyse the wave.";
+                        else if (m.Stored == null) a = "No template yet: pick a wave slot or press Analyze the wave.";
                         else
                         {
                             a = $"Template from wave {slot} '{name}', {m.Stored.Bars} bar(s) at 1/{(new[] { 8, 16, 32 })[m.Stored.Grid]}{(m.Stored.Feel == 1 ? " triplets" : "")}. It is saved in the song.";

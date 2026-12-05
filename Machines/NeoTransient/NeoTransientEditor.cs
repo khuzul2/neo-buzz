@@ -40,7 +40,7 @@ namespace NeoBuzz.Transient
                 new ParamChoice(ctx, P.Stereo, "Stereo", 40));
 
             var impact = Layout.Column(
-                new ParamDropdown(ctx, P.Mode, "Mode", 96),
+                new ParamDropdown(ctx, P.Mode, "Mode", 140),
                 Layout.Row(new ParamKnob(ctx, P.Impact1, "Low", 40), new ParamKnob(ctx, P.Impact2, "Low mid", 40), new ParamKnob(ctx, P.Impact3, "High mid", 40), new ParamKnob(ctx, P.Impact4, "High", 40)),
                 Layout.Row(new ParamKnob(ctx, P.Xo1, "Xover 1", 40), new ParamKnob(ctx, P.Xo2, "Xover 2", 40), new ParamKnob(ctx, P.Xo3, "Xover 3", 40)),
                 new ParamChoice(ctx, P.Auto, "Auto gain", 40));

@@ -104,7 +104,8 @@ namespace NeoBuzz.Imager
                 double wd = machine.Engine.WidthDb(b);
                 g.Text(wd <= -99 ? "mono" : wd.ToString("+0.0;−0.0;0.0") + " dB", x, plot.Bottom + 6, 9.5, Palette.DimText);
             }
-            g.Text("correlation, side against mid", plot.Left + 4, plot.Top + 2, 10, Palette.DimText);
+            // UX60: the caption sits under the bars (their dB values are on the line above), never over them.
+            g.Text("correlation, side against mid", plot.Left + 4, plot.Bottom + 17, 10, Palette.DimText, maxWidth: plot.Width);
         }
     }
 }

@@ -45,7 +45,7 @@ namespace NeoBuzz.Vocoder
             var voice = Layout.Row(new ParamKnob(ctx, P.Formant), new ParamKnob(ctx, P.Sibilance), new ParamKnob(ctx, P.Spread), new ParamChoice(ctx, P.Freeze, "Freeze", 40));
 
             // Amount (the strength of the effect), Mix (dry/wet) and the level of the vocoded sound, in the kit's Output section; the meters at its right edge.
-            var output = OutputSection.Create(ctx, meters: new UIElement[]
+            var output = OutputSection.Create(ctx, columns: 1, meters: new UIElement[]
             {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 140),
                 new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 140),
