@@ -70,6 +70,15 @@ if has accuracy && [ "$OS" = linux ]; then
   step cpp-all python $M run --cli "$CPU_CLI" --threads $MAXT --set all --tag cpu-
 fi
 
+if has f32; then
+  # the float32 weights (130 MB) on the same files: is the float16 matmul path the slow part on this CPU?
+  export DCPP_GGUF_FILE=dettato-f32.gguf
+  step speed-f32-t$MAXT python $M run --cli "$CPU_CLI" --threads $MAXT --set speed --tag f32-
+  step speed-f32-t1 python $M run --cli "$CPU_CLI" --threads 1 --set one --tag f32-
+  unset DCPP_GGUF_FILE
+  step speed-f16-t1-one python $M run --cli "$CPU_CLI" --threads 1 --set one --tag f16-
+fi
+
 if has variants; then
   # where the time goes inside the transcriber: the port's own bench (front end, network, readback per batch of windows) on the 60 s speed clip
   step npy python $M npy

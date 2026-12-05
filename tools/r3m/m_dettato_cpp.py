@@ -17,7 +17,7 @@ import data
 from notescore import Acc
 
 PORT_REPO = "https://github.com/hidude562/dettato.cpp"
-GGUF_REPO, GGUF_REV, GGUF_FILE = "kobimusic/dettato-gguf", os.environ.get("GGUF_REV", "44af4cb592043d2ab71fdff422df70d8750b4fd9"), "dettato-f16.gguf"
+GGUF_REPO, GGUF_REV, GGUF_FILE = "kobimusic/dettato-gguf", os.environ.get("GGUF_REV", "44af4cb592043d2ab71fdff422df70d8750b4fd9"), os.environ.get("DCPP_GGUF_FILE", "dettato-f16.gguf")
 REVS = {"kobimusic/dettato": "a0d1e354d282c4ed458b83b287065587979b053e",          # the revision m_dettato.py uses (round 3)
         "kobimusic/dettato-evidence": "5633f28ee330a48bc31bdd3f9f98bb1a71206141",   # the revisions the GGUF card says it was converted from
         "kobimusic/dettato-grouper": "5a94cea2329f53228d7bcf1fd6a9f8d9778cc75b",
