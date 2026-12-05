@@ -954,7 +954,7 @@ namespace ReBuzz.Core.Session
     /// A clip's length (an audio clip's following its tempo), as a session undo step that
     /// holds the clip itself, not its name: renames and undone deletions don't lose it.
     /// </summary>
-    [HistoryName("Set clip length")]
+    [HistoryName("Set Clip Length")]
     internal sealed class SessionClipLengthAction : IAction
     {
         readonly SessionLayout layout;

@@ -41,10 +41,10 @@ namespace NeoBuzz.Limiter
                 Layout.Row(new ParamKnob(ctx, P.Lookahead), new ParamKnob(ctx, P.Link)));
 
             // v2's stages (mastering-tools.md §5.2), each off by default.
-            var unityText = new GraphView(96, 18, (g, r) =>
+            var unityText = new GraphView(160, 18, (g, r) =>
             {
                 double db = machine?.Engine.GainMatchDb ?? double.NaN;
-                g.Text(double.IsFinite(db) ? $"match {(-db).ToString("+0.0;−0.0;0.0")} dB" : "match: 3 s…", r.X + 2, r.Y + 2, 9.5, Palette.DimText);
+                g.Text(double.IsFinite(db) ? $"Match {(-db).ToString("+0.0;−0.0;0.0")} dB" : "Match: 3 s…", r.X + 2, r.Y + 2, 9.5, Palette.DimText, maxWidth: r.Width - 4);
             }, animate: true);
             var stages = Layout.Column(
                 Layout.Row(new ParamKnob(ctx, P.Upward, diameter: 40), new ParamKnob(ctx, P.UpThreshold, "Up thresh", 40), new ParamKnob(ctx, P.Transients, diameter: 40)),

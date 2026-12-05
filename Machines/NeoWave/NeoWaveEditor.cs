@@ -25,22 +25,29 @@ namespace NeoBuzz.Wave
 
         internal override UIElement BuildBody(EditorContext ctx)
         {
+            // Params.def's `when` and `label` lines (UX62): a warp's amount, the glide time, the filter's knobs and a matrix slot's destination and
+            // amount are dimmed (still editable) while what they act on is off; the labels do not repeat their panel's title.
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
             var machine = ctx.Machine?.ManagedMachine as NeoWaveMachine;
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
 
-            UIElement Osc(string title, int osc, int table, int pos, int warp, int warpAmt, int oct, int semi, int fine, int level) => S(title, Layout.Column(
-                Layout.Row(new ParamDropdown(ctx, table, width: 120), Layout.Gap(8), new ParamDropdown(ctx, warp, width: 110)),
-                Layout.Gap(1, 6),
-                TableView(ctx, machine, osc, 6 * 64, 112),
-                Layout.Gap(1, 4),
-                Build.Knobs(ctx, 6, D, pos, warpAmt, oct, semi, fine, level)));
+            UIElement Osc(string title, int osc, int table, int pos, int warp, int warpAmt, int oct, int semi, int fine, int level)
+            {
+                var section = S(title, Layout.Column(
+                    Layout.Row(new ParamDropdown(ctx, table, width: 120), Layout.Gap(8), new ParamDropdown(ctx, warp, width: 110)),
+                    Layout.Gap(1, 6),
+                    TableView(ctx, machine, osc, 6 * 64, 112),
+                    Layout.Gap(1, 4),
+                    Build.Knobs(ctx, 6, D, pos, warpAmt, oct, semi, fine, level)));
+                section.Stretch = true;
+                return section;
+            }
 
             var oscA = Osc("Osc A", 0, P.ATable, P.APos, P.AWarp, P.AWarpAmt, P.AOct, P.ASemi, P.AFine, P.ALevel);
             var oscB = Osc("Osc B", 1, P.BTable, P.BPos, P.BWarp, P.BWarpAmt, P.BOct, P.BSemi, P.BFine, P.BLevel);
-            var sub = S("Sub · noise", Layout.Column(
-                new ParamChoice(ctx, P.SubShape, cellWidth: 56),
+            var sub = S("Sub and Noise", Layout.Column(
+                Layout.Row(new ParamChoice(ctx, P.SubShape, cellWidth: 56), Layout.Gap(8), new ParamChoice(ctx, P.SubOct, cellWidth: 40)),
                 Layout.Gap(1, 4),
-                new ParamChoice(ctx, P.SubOct, cellWidth: 56),
                 Build.Knobs(ctx, 2, D, P.SubLevel, P.NoiseLevel)));
 
             var userName = new TextBlock
@@ -57,7 +64,7 @@ namespace NeoBuzz.Wave
                 string label = UserLabel(machine);
                 if (userName.Text != label) userName.Text = label;
             });
-            var load = new ActionButton("Load table…", AccentColor, 128);
+            var load = new ActionButton("Load Table…", AccentColor, 128);
             load.Click += () =>
             {
                 if (machine == null) return;
@@ -90,21 +97,26 @@ namespace NeoBuzz.Wave
                 TextWrapping = TextWrapping.Wrap,
                 Text = "A wavetable WAV in the common 2048-samples-per-frame layout, or one cycle. Saved with the song.",
             };
-            var user = S("User table", Layout.Column(userName, Layout.Gap(1, 6), load, Layout.Gap(1, 6), hint));
+            var user = S("User Table", Layout.Column(userName, Layout.Gap(1, 6), load, Layout.Gap(1, 6), hint));
 
             var filter = S("Filter", Layout.Column(
                 new ParamDropdown(ctx, P.FType, width: 120),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.FCutoff, diameter: 54), new ParamKnob(ctx, P.FReso, diameter: 54)),
-                Build.Knobs(ctx, 4, D, P.FDrive, P.FEnv, P.FKey, P.FVel)));
+                Build.Knobs(ctx, 6, D, P.FCutoff, P.FReso, P.FDrive, P.FEnv, P.FKey, P.FVel)));
             var voice = S("Voice", Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.VoiceMode, cellWidth: 50), Layout.Gap(6), new ParamChoice(ctx, P.GlideMode, cellWidth: 50)),
-                Build.Knobs(ctx, 4, D, P.Polyphony, P.Unison, P.UniDetune, P.UniSpread, P.Glide, P.BendRange, P.VelAmp, P.Volume)));
-            var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 150);
+                Layout.Gap(1, 4),
+                Build.Knobs(ctx, 4, D, P.Polyphony, P.Unison, P.UniDetune, P.UniSpread, P.Glide, P.BendRange, P.VelAmp)));
+            // The Output section the kit builds for every machine: Volume, then the level meter at the section's right edge.
+            var output = OutputSection.Create(ctx, new UIElement[] { new ParamKnob(ctx, P.Volume, diameter: OutputSection.KnobSize) },
+                new UIElement[] { new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 96) });
 
-            UIElement MakeEnv(string title, int a, int d, int s, int r) => S(title, Layout.Column(
-                Build.Envelope(ctx, a, d, s, r, 4 * 64, 46),
-                Build.Knobs(ctx, 4, D, a, d, s, r)));
+            UIElement MakeEnv(string title, int a, int d, int s, int r)
+            {
+                var picture = Build.Envelope(ctx, a, d, s, r, 4 * 64, 46);
+                picture.Stretch = true;
+                return new Section(title, AccentColor, Layout.Column(picture, Build.Knobs(ctx, 4, D, a, d, s, r))) { Stretch = true };
+            }
             UIElement MakeLfo(string title, int shape, int rate, int sync, int feel, int retrig, int fade) => S(title, Layout.Column(
                 new ParamDropdown(ctx, shape, width: 100),
                 Layout.Row(ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = sync, Feel = feel, Rate = rate, Hz = true, KnobDiameter = D }), new ParamKnob(ctx, fade, diameter: D)),
@@ -117,9 +129,9 @@ namespace NeoBuzz.Wave
             {
                 int b = P.M1Src + 3 * m;
                 int row = m % 4, col = (m / 4) * 3;
-                var src = new ParamDropdown(ctx, b, $"{m + 1} source", 100) { Margin = new Thickness(0, 0, 4, 2) };
-                var dst = new ParamDropdown(ctx, b + 1, "destination", 110) { Margin = new Thickness(0, 0, 4, 2) };
-                var amt = new ParamKnob(ctx, b + 2, "amount", 30) { Margin = new Thickness(0, 0, 14, 0) };
+                var src = new ParamDropdown(ctx, b, $"Source {m + 1}", 100) { Margin = new Thickness(0, 0, 4, 2) };
+                var dst = new ParamDropdown(ctx, b + 1, $"Destination {m + 1}", 110) { Margin = new Thickness(0, 0, 4, 2) };
+                var amt = new ParamKnob(ctx, b + 2, $"Amount {m + 1}", 30) { Margin = new Thickness(0, 0, 14, 0) };
                 Grid.SetRow(src, row); Grid.SetColumn(src, col);
                 Grid.SetRow(dst, row); Grid.SetColumn(dst, col + 1);
                 Grid.SetRow(amt, row); Grid.SetColumn(amt, col + 2);
@@ -128,15 +140,16 @@ namespace NeoBuzz.Wave
                 matrix.Children.Add(amt);
             }
 
-            return Layout.Column(
+            // Layout.Rows: every row is as wide as the widest, the stretching sections take the slack (UX62: no ragged row).
+            return Layout.Rows(
                 Layout.Row(oscA, oscB, user),
-                Layout.Row(filter, voice, sub, S("Out", meter)),
-                Layout.Row(MakeEnv("Amp envelope", P.AmpA, P.AmpD, P.AmpS, P.AmpR),
-                           MakeEnv("Filter envelope", P.FltA, P.FltD, P.FltS, P.FltR),
-                           MakeEnv("Mod envelope", P.ModA, P.ModD, P.ModS, P.ModR)),
+                Layout.Row(filter, voice, sub, output),
+                Layout.Row(MakeEnv("Amp Envelope", P.AmpA, P.AmpD, P.AmpS, P.AmpR),
+                           MakeEnv("Filter Envelope", P.FltA, P.FltD, P.FltS, P.FltR),
+                           MakeEnv("Mod Envelope", P.ModA, P.ModD, P.ModS, P.ModR)),
                 Layout.Row(MakeLfo("LFO 1", P.L1Shape, P.L1Rate, P.L1Sync, P.L1Feel, P.L1Retrig, P.L1Fade),
                            MakeLfo("LFO 2", P.L2Shape, P.L2Rate, P.L2Sync, P.L2Feel, P.L2Retrig, P.L2Fade),
-                           S("Modulation matrix", matrix)));
+                           S("Modulation Matrix", matrix)));
         }
 
         static string UserLabel(NeoWaveMachine machine) =>
@@ -225,7 +238,7 @@ namespace NeoBuzz.Wave
                     g.Path(now, NeoFill.None, new NeoStroke(ctx.Accent, 2));
                 });
                 g.Text($"{table.Name} · frame {(int)Math.Round(framePos) + 1} of {table.FrameCount}", r.Left + 7, r.Top + 4, 10.5, Palette.DimText);
-            }, animate: true);
+            }, animate: true) { Stretch = true };
         }
     }
 }

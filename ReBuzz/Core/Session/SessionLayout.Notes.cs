@@ -67,7 +67,7 @@ namespace ReBuzz.Core.Session
     /// Replaces events of one of a clip's recording columns (0.7.1, piano roll edits): removes
     /// some, adds others; undo does the opposite. Holds the clip itself.
     /// </summary>
-    [HistoryName("Edit clip notes")]
+    [HistoryName("Edit Clip Notes")]
     internal sealed class ClipEventsReplaceAction : IAction
     {
         readonly SessionLayout layout;

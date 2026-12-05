@@ -44,9 +44,9 @@ namespace ReBuzz.Studio.Shell
 
         internal readonly ComboBox Range = new ComboBox { MinWidth = 220 };
         internal readonly ComboBox Bits = new ComboBox { MinWidth = 220 };
-        internal readonly CheckBox Dither = new CheckBox { Content = "Dither (Neo Dither's TPDF)", IsChecked = true };
+        internal readonly CheckBox Dither = new CheckBox { Content = "Dither (TPDF)", IsChecked = true };
         internal readonly ComboBox Rate = new ComboBox { MinWidth = 220 };
-        internal readonly CheckBox Normalise = new CheckBox { Content = "Normalise to -1 dBFS peak" };
+        internal readonly CheckBox Normalise = new CheckBox { Content = "Normalize to −1 dBFS" };
         internal readonly ComboBox Stems = new ComboBox { MinWidth = 220 };
         internal readonly TextBox PathBox = new TextBox { MinWidth = 300 };
         internal readonly Button Choose = new Button { Content = "Choose…" };
@@ -81,7 +81,7 @@ namespace ReBuzz.Studio.Shell
             int engineRate = ReBuzzCore.masterInfo?.SamplesPerSec ?? 44100;
             Rate.ItemsSource = Rates.Select(r => r == 0 ? $"{engineRate} Hz (the song's)" : r + " Hz").ToList();
             Rate.SelectedIndex = 0;
-            Stems.ItemsSource = new[] { "No stems", "A file for each generator", "A file for each machine" };
+            Stems.ItemsSource = new[] { "No stems", "A file for each track", "A file for each machine" };
             Stems.SelectedIndex = 0;
             Dither.IsChecked = false;           // 24 bit is selected first; 16 bit turns it on
             Bits.SelectionChanged += (s, e) =>
@@ -132,7 +132,7 @@ namespace ReBuzz.Studio.Shell
             Row("", Normalise);
             Row("Stems", Stems);
             Row("File", file);
-            var body = StudioDialog.Body(grid, Bar, Status, StudioDialog.Buttons(Export, CancelButton));
+            var body = StudioDialog.Compose("Export Audio", new Control[] { grid, Bar, Status }, Export, CancelButton);
             body.MinWidth = 480 + 2 * StudioDialog.Margin;
             Content = body;
         }
@@ -312,7 +312,7 @@ namespace ReBuzz.Studio.Shell
             }
             catch (OperationCanceledException)
             {
-                Status.Text = "Cancelled. Nothing was written.";
+                Status.Text = "Canceled. Nothing was written.";
             }
             catch (ToolError e)
             {

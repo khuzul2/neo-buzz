@@ -117,9 +117,9 @@ namespace ReBuzz.Studio.Views.Audio
             status = new TextBlock { FontSize = 11, Foreground = StudioTokens.ErrorTextBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
             empty = new Shell.EmptyState(core);     // UX21 (A-045): centred like the other detail pages, with a next step
 
-            warp = Combo(Warps.Select(w => w.Label), i => Apply(new AudioClipEdit { Warp = Warps[i].Value }, "Warp mode"),
+            warp = Combo(Warps.Select(w => w.Label), i => Apply(new AudioClipEdit { Warp = Warps[i].Value }, "Warp Mode"),
                 "How the clip follows the song's tempo.\nBeats: slices on transients (drums, loops) · Complex: a phase vocoder (any material) · Re-Pitch: a turntable, its pitch follows · Off: its own speed.", "Warp mode");
-            preserve = Combo(Preserves.Select(p => p.Label), i => Apply(new AudioClipEdit { Preserve = Preserves[i].Value }, "Beats preserve"),
+            preserve = Combo(Preserves.Select(p => p.Label), i => Apply(new AudioClipEdit { Preserve = Preserves[i].Value }, "Beats Preserve"),
                 "What Beats mode keeps: the transients, or a grid of 1/4, 1/8 or 1/16 of a beat.", "Preserve");
             tempo = Box("The audio's own tempo. Without warp markers the clip's length follows it: 4 beats at 120 BPM are 8 at 60.", CommitTempo, "Tempo");
             halve = Btn("÷2", "Half the tempo (the clip twice as long)", () => ScaleTempo(0.5), "Halve tempo");
@@ -132,7 +132,7 @@ namespace ReBuzz.Studio.Views.Audio
             var convertMenu = ConvertFlow.ButtonMenu(() => shown);
             convert = Btn("Convert to MIDI ▾", "Find the melody, the harmony or the drums in the audio and put them on a new MIDI track, in a clip where this one is", () => convertMenu.Open(convert), "Convert to MIDI");
             // Fork (docs/specs/audio-to-midi.md, SL1): the clip cut into up to 16 slices played from a Neo Sampler on a new MIDI track.
-            slice = Btn("Slice to new MIDI track…", "Cut the audio into up to 16 slices (at its transients, its warp markers or a grid) and play them from a Neo Sampler on a new MIDI track, in a clip where this one is", () => _ = SliceFlow.SliceClip(shown), "Slice to new MIDI track");
+            slice = Btn("Slice to New MIDI Track…", "Cut the audio into up to 16 slices (at its transients, its warp markers or a grid) and play them from a Neo Sampler on a new MIDI track, in a clip where this one is", () => _ = SliceFlow.SliceClip(shown), "Slice to new MIDI track");
             transpose = Box("Transpose, semitones (−48 to 48)", CommitPitch, "Transpose");
             detune = Box("Detune, cents (−50 to 50)", CommitPitch, "Detune");
             gain = Box("Gain, dB (−70 to 24)", CommitGain, "Gain");
@@ -149,7 +149,7 @@ namespace ReBuzz.Studio.Views.Audio
             preserveRow = Row("Keep", preserve);
 
             wave = new WarpEditor { Margin = new Thickness(0, 4, 0, 0) };
-            wave.MarkersCommitted += m => Apply(new AudioClipEdit { Markers = m.ToList() }, "Warp markers");
+            wave.MarkersCommitted += m => Apply(new AudioClipEdit { Markers = m.ToList() }, "Warp Markers");
             wave.RegionCommitted += (s, ls, le) => CommitRegionTicks(s, ls, le);
             wave.ActionRequested += (request, label) => ApplyWarp(request, label);
             wave.SelectionChanged += UpdateSegments;
@@ -159,7 +159,7 @@ namespace ReBuzz.Studio.Views.Audio
             follow.Margin = new Thickness(4, 0, 4, 0);
             follow.MinHeight = 24;
             follow.Padding = new Thickness(4, 0);
-            clear = Btn("Clear markers", "Back to straight, at the clip's tempo", () => Apply(new AudioClipEdit { Markers = new() }, "Clear warp markers"), "Clear markers");
+            clear = Btn("Clear markers", "Back to straight, at the clip's tempo", () => Apply(new AudioClipEdit { Markers = new() }, "Clear Warp Markers"), "Clear markers");
             quantize = Btn("Quantize", "Move the selected markers (or the markers, or transients, in the selected range) toward the nearest grid line by the strength beside it. " + (KeyText.IsMac ? "⌘U" : "Ctrl+U"), () => wave.Quantize(), "Quantize");
             strength = Box("How far Quantize moves a marker toward the grid, 0 to 100 % (kept with the song)", CommitStrength, "Quantize strength");
             strength.Width = 44;
@@ -704,7 +704,7 @@ namespace ReBuzz.Studio.Views.Audio
             bool range = wave.RangeSeconds != null;
             detect.Content = (range ? "Auto-warp selection: " : "Auto-warp: ") + (lastToGrid ? "To grid" : "Follow the beat");
             if (shown != null && Layout.AudioOf(shown) is { } a)
-                chip.Text = $"{a.AutoGrid} · {Layout.QuantizeStrength} % · reach {a.AutoReach} %";
+                chip.Text = $"{a.AutoGrid} · {Layout.QuantizeStrength}% · reach {a.AutoReach}%";
         }
 
         Control Legend()
@@ -793,14 +793,14 @@ namespace ReBuzz.Studio.Views.Audio
             if (m < 0 || !double.TryParse(box.Text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double bpm) || !double.IsFinite(bpm) || bpm < 1 || bpm > 999) { UpdateSegments(); return; }
             var now = Layout.SegmentTempos(shown);
             if (m < now.Count && Math.Abs(now[m] - bpm) < 5e-3) { UpdateSegments(); return; }
-            ApplyWarp(new WarpRequest { Action = WarpRequest.SegmentTempo, Markers = new[] { m }, Bpm = bpm }, "Segment tempo");
+            ApplyWarp(new WarpRequest { Action = WarpRequest.SegmentTempo, Markers = new[] { m }, Bpm = bpm }, "Segment Tempo");
         }
 
         void ScaleSegment(double factor)
         {
             if (loading || shown == null || wave.Selected < 0) return;
             int m = segAfter.IsEnabled ? SegmentMarker(true) : SegmentMarker(false);
-            ApplyWarp(new WarpRequest { Action = factor < 1 ? WarpRequest.HalveSegment : WarpRequest.DoubleSegment, Markers = new[] { m } }, factor < 1 ? "Halve segment tempo" : "Double segment tempo");
+            ApplyWarp(new WarpRequest { Action = factor < 1 ? WarpRequest.HalveSegment : WarpRequest.DoubleSegment, Markers = new[] { m } }, factor < 1 ? "Halve Segment Tempo" : "Double Segment Tempo");
         }
 
         void CommitStrength()
@@ -902,7 +902,7 @@ namespace ReBuzz.Studio.Views.Audio
                 Refresh(force: true);
                 return;
             }
-            Apply(new AudioClipEdit { Start = s, LoopStart = ls, LoopEnd = le }, "Clip region");
+            Apply(new AudioClipEdit { Start = s, LoopStart = ls, LoopEnd = le }, "Clip Region");
         }
 
         // ------------------------------------------------------------------ parts

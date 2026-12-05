@@ -173,7 +173,7 @@ namespace NeoBuzz.Split
                 g.Rect(bar, Palette.Panel, NeoStroke.None);
                 MeterPainter.Draw(g, bar, used ? machine?.Engine.OutMeter[o].Peak ?? 0 : 0, colour, false);
                 g.Text("Out " + (o + 1), r.X + r.Width / 2, r.Y + 4, 11, used ? Palette.Text : Palette.DimText, true, NeoAlign.Center);
-                g.Text(used ? name : "unused", r.X + r.Width / 2, r.Bottom - 38, 10.5, colour, used, NeoAlign.Center);
+                g.Text(used ? name : "Unused", r.X + r.Width / 2, r.Bottom - 38, 10.5, colour, used, NeoAlign.Center);
                 // The level through the house formatter (UX10, UX32): the true minus and "−∞ dB".
                 double db = used && machine != null ? DspMath.GainToDb((double)machine.Engine.OutMeter[o].Peak) : -120;
                 g.Text(LevelText(db), r.X + r.Width / 2, r.Bottom - 20, 9.5, Palette.DimText, align: NeoAlign.Center);

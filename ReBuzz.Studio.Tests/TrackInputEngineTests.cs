@@ -430,7 +430,7 @@ namespace ReBuzz.Studio.Tests
             layout.Ensure();
             var lead = rig.Add("Neo Poly", "Lead");
             layout.SetMidiFrom(lead, MidiFromKind.Device, "Keys");
-            Assert.That(layout.MidiLabel(lead), Is.EqualTo("Keys (not connected)"));
+            Assert.That(layout.MidiLabel(lead), Is.EqualTo("Keys (offline)"));
             Assert.That(layout.MidiDevices(lead).Select(d => (d.Name, d.Connected)), Does.Contain(("Keys", false)), "the saved name stays on the list");
             layout.SetRecordBars(1);
             layout.SetMachineArmed(lead, true);

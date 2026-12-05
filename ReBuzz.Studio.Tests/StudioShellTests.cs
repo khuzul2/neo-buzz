@@ -230,7 +230,7 @@ namespace ReBuzz.Studio.Tests
                 var clear = AppMenu.Find(window.MenuModel(mac: false), "File/Open Recent/Clear Menu");
                 clear.Run();
                 var empty = AppMenu.Find(window.MenuModel(mac: false), "File/Open Recent").Items().ToList();
-                Assert.That(empty[0].Text, Is.EqualTo("No recent songs"));
+                Assert.That(empty[0].Text, Is.EqualTo("No Recent Songs"));
                 Assert.That(empty[0].CanRun(), Is.False);
             }
             finally

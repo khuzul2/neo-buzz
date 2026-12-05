@@ -60,7 +60,7 @@ namespace ReBuzz.Studio.Tests
             Try("054-clip-menu", () =>
             {
                 GridMenu();
-                Shot(window, "054-clip-menu", "Clip: the grid's context menu (Edit ▸, Select All, Unselect, Clip Properties…).", "Right-click in the clip grid.");
+                Shot(window, "054-clip-menu", "Clip: the grid's context menu (Edit ▸, Add and Remove Note Column, Select All, Deselect All, Clip Properties…), the keys in their own column at the right as the host writes them.", "Right-click in the clip grid.");
             });
             Try("055-clip-menu-edit", () =>
             {
@@ -69,9 +69,21 @@ namespace ReBuzz.Studio.Tests
             });
             Try("056-clip-properties", () =>
             {
-                var item = GridMenu().Items.OfType<MenuItem>().First(i => (i.Header as string)?.StartsWith("Clip Properties") == true);
-                DialogOnOpen(window, () => Click(window, Centre(item, window)), "056-clip-properties", "Clip Properties: name, length, rows per beat, the columns shown (the machine's own parameters).",
+                var item = ItemOf(GridMenu(), "Clip Properties…");
+                string problems = null;
+                DialogOnOpen(window, () =>
+                {
+                    // The dialog is checked like the studio's own (UX46): a title in the body, one default, a Close or Cancel. Layout is done by Loaded, before the shot's Background job closes it.
+                    var shot = onOpened;
+                    onOpened = w =>
+                    {
+                        Dispatcher.UIThread.Post(() => problems = string.Join(", ", ReBuzz.Studio.Shell.Design.StudioDialog.Problems(w)), DispatcherPriority.Loaded);
+                        shot(w);
+                    };
+                    Click(window, Centre(item, window));
+                }, "056-clip-properties", "Clip Properties: a title, the name, length and rows per beat, then the columns: a list that says what it is, grouped by machine (the clip's own first), in whole rows; OK is the default, Cancel closes.",
                     "Right-click in the clip grid ▸ Clip Properties… (Ctrl+Backspace).");
+                Assert.That(problems, Is.EqualTo(""), "Clip Properties is a complete dialog");
             });
             Try("057-clip-help", () =>
             {

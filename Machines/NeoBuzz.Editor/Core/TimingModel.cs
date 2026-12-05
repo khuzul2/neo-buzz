@@ -188,6 +188,38 @@ namespace NeoBuzz.Editor
             return Clamped(divisionRaw, feelRaw, modeRaw, bpm) ? t + " (clamped)" : t;
         }
 
+        /// <summary>
+        /// The note of the stored division as the Sync readouts name it: "1/8", "2 bars"; with the Feel when it is not Straight, written "1/8D", "1/16T",
+        /// "1/8Q" for a fraction (the old inline names) and in words for a bar count ("2 bars dotted").
+        /// </summary>
+        public string NoteLabel(int divisionRaw, int feelRaw)
+        {
+            var e = Shown(divisionRaw, feelRaw, out int shownFeel);
+            int f = feel != null ? feelRaw - feel.Min : 0;
+            int ff = f != 0 ? f : shownFeel;
+            string plain = TempoSync.Label(e.DivisionBeats, 0);
+            if (ff <= 0) return plain;
+            if (plain.IndexOf('/') < 0) return TempoSync.Label(e.DivisionBeats, ff);
+            return plain + (ff == 1 ? "D" : ff == 2 ? "T" : "Q");
+        }
+
+        /// <summary>
+        /// UX49: a time in ms as the engine reads it once it is rounded to a multiple of the stored note at <paramref name="bpm"/> (Neo Prism's Low time and
+        /// High time in Sync): "0", "1/8", "1/8×3", "1/16D×2". Null when the timing is Free.
+        /// </summary>
+        public string RoundedText(double ms, int divisionRaw, int feelRaw, double bpm)
+        {
+            double unit = Beats(divisionRaw, feelRaw, 0);
+            if (unit <= 0) return null;
+            int count = RoundedCount(ms, unit, bpm);
+            string note = NoteLabel(divisionRaw, feelRaw);
+            return count <= 0 ? "0" : count == 1 ? note : note + "×" + count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>How many notes of <paramref name="unitBeats"/> a time of <paramref name="ms"/> is rounded to at <paramref name="bpm"/> (the engine's own rounding).</summary>
+        public static int RoundedCount(double ms, double unitBeats, double bpm) =>
+            unitBeats <= 0 ? 0 : (int)Math.Round(ms / 1000.0 / TempoSync.Seconds(unitBeats, bpm));
+
         // ---- time --------------------------------------------------------------------------------------------------------
 
         /// <summary>The length in beats of the stored pair (inline feel included, then the Feel parameter); 0 when Free.</summary>

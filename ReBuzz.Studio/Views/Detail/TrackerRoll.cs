@@ -141,6 +141,7 @@ namespace ReBuzz.Studio.Views.Detail
             tools.AddMore(slideButton);
             tools.AddMore(Tool("Vel −", $"Softer ({mod}+Down)", () => roll?.ChangeVelocity(-8)));
             tools.AddMore(Tool("Vel +", $"Louder ({mod}+Up)", () => roll?.ChangeVelocity(8)));
+            tools.AddMore(Tool("Select All", $"Select every note ({mod}+A)", () => roll?.SelectAll()));
             tools.AddMore(Tool("Delete", "Delete the selected notes (Delete)", () => roll?.DeleteSelected(), closeAfter: true));
             tools.AddMore(followBox);
             tools.AddMore(Tool("−", $"Zoom out ({mod}+wheel)", () => Zoom(0.8)));
@@ -214,7 +215,8 @@ namespace ReBuzz.Studio.Views.Detail
         /// <summary>The least height of the note grid in the Arrangement's roll panel.</summary>
         public const double MinGridHeight = 120;
 
-        static readonly string[] GridLabels = { "Grid: row", "Grid: beat", "Grid: bar", "Grid: off" };
+        // The first four are the roll's own (tests pick them by index); the fine steps are the ones the Session's old roll window offered (UX45).
+        static readonly string[] GridLabels = { "Grid: row", "Grid: beat", "Grid: bar", "Grid: off", "Grid: 1/8", "Grid: 1/16", "Grid: 1/32" };
 
         ComboBox Combo(string name, params string[] items)
         {
@@ -234,6 +236,9 @@ namespace ReBuzz.Studio.Views.Detail
             b.Click += (s, e) => { action(); if (closeAfter) toolbar.CloseOverflow(); roll?.Focus(); };
             return b;
         }
+
+        /// <summary>The clip in a window of its own (UX45): one per clip, the roll of the detail panel floated. Null when there is no clip.</summary>
+        public FloatingRoll Float(Window owner) => FloatingRoll.Show(owner, core, clip);
 
         /// <summary>The roll showing the clip now, or null (no clip, or its machine has no Note column).</summary>
         public PianoRoll Roll => roll;
@@ -523,6 +528,9 @@ namespace ReBuzz.Studio.Views.Detail
                 1 => beat,
                 2 => roll.BarTime,
                 3 => 1,
+                4 => beat / 2,
+                5 => beat / 4,
+                6 => beat / 8,
                 _ => rowTime,
             };
             axis?.Raise();
@@ -586,6 +594,7 @@ namespace ReBuzz.Studio.Views.Detail
             {
                 seen = now;
                 roll.Reload();
+                FitRows();
                 loopUndoable = loopRedoable = false;
             }
             if (controllers != null)
@@ -613,6 +622,7 @@ namespace ReBuzz.Studio.Views.Detail
         void UpdateSummary()
         {
             if (roll == null) return;
+            FitRows();          // a fold's rows follow the notes
             int count = roll.Notes.Count, sel = roll.Selection.Count;
             slideButton.IsEnabled = roll.CanSlide && sel > 0;
             summary.Text = roll.Refusal is string why ? why
@@ -687,13 +697,29 @@ namespace ReBuzz.Studio.Views.Detail
 
         public ToggleButton ColourBox => colourBox;
 
-        /// <summary>Row height to the room there is: more of the picture when a fold leaves few rows (as the canvas draws it), never under what a chip needs.</summary>
+        /// <summary>The standard lane height of the roll; the one a fold goes back to.</summary>
+        const double BaseRowHeight = 13;
+
+        /// <summary>The tallest lane a fold grows to: readable, not a wall (UX45, the playable kit's seven lanes).</summary>
+        public const double MaxFoldRowHeight = 40;
+
+        bool rowsFitted;
+
+        /// <summary>
+        /// Row height to the room there is: more of the picture when a fold leaves few rows (as the canvas draws it), never under what a chip needs.
+        /// With Fold on, the lanes grow to fill the view up to <see cref="MaxFoldRowHeight"/>; with it off they are the standard height again.
+        /// </summary>
         void FitRows()
         {
-            if (roll == null || !roll.PerNoteSamples) return;
+            if (roll == null) return;
             double h = scroll.Viewport.Height;
             int n = roll.Rows?.Count ?? 0;
-            double want = n > 0 && h > 0 ? Math.Clamp(Math.Floor(h / n), 30, 56) : 30;
+            double want;
+            if (roll.PerNoteSamples) want = n > 0 && h > 0 ? Math.Clamp(Math.Floor(h / n), 30, 56) : 30;
+            else if (roll.Fold != FoldMode.Off && n > 0 && h > 0) want = Math.Clamp(Math.Floor(h / n), BaseRowHeight, MaxFoldRowHeight);
+            else if (rowsFitted) want = BaseRowHeight;
+            else return;
+            rowsFitted = want != BaseRowHeight;
             if (Math.Abs(want - roll.RowHeight) < 0.5) return;
             roll.RowHeight = want;
             roll.InvalidateMeasure();
@@ -1006,5 +1032,56 @@ namespace ReBuzz.Studio.Views.Detail
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// UX45: the piano roll in a window of its own, the detail panel's roll floated (the Session's old roll window is gone: one roll everywhere).
+    /// One window per clip; it closes with the song it belongs to.
+    /// </summary>
+    internal sealed class FloatingRoll : Window
+    {
+        static readonly System.Collections.Generic.Dictionary<IClip, FloatingRoll> open = new();
+
+        readonly TrackerRoll roll;
+
+        /// <summary>Shows the clip's roll in a window (bringing an open one to the front).</summary>
+        public static FloatingRoll Show(Window owner, ReBuzzCore core, IClip clip)
+        {
+            if (clip == null || core == null) return null;
+            if (open.TryGetValue(clip, out var existing))
+            {
+                existing.Activate();
+                return existing;
+            }
+            var window = new FloatingRoll(core, clip);
+            open[clip] = window;
+            window.Closed += (s, e) => open.Remove(clip);
+            if (owner != null) window.Show(owner);
+            else window.Show();
+            return window;
+        }
+
+        internal static System.Collections.Generic.IEnumerable<FloatingRoll> OpenWindows => open.Values.ToList();
+
+        FloatingRoll(ReBuzzCore core, IClip clip)
+        {
+            Title = $"Piano Roll — {clip.Machine?.Name} · {clip.Name}";
+            Width = 960;
+            Height = 560;
+            Background = StudioTokens.SurfaceViewBrush;
+            ShowInTaskbar = false;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            roll = new TrackerRoll(core);
+            Content = roll;
+            roll.Show(clip);
+            Opened += (s, e) => roll.FocusRoll();
+            // A new or opened song ends the old one's clips, and its undo: close.
+            Action reset = () => Dispatcher.UIThread.Post(Close);
+            var layout = core.SessionLayout;
+            if (layout != null) layout.Resetting += reset;
+            Closed += (s, e) => { if (layout != null) layout.Resetting -= reset; };
+        }
+
+        internal TrackerRoll Roll => roll;
     }
 }

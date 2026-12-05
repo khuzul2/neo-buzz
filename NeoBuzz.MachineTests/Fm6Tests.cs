@@ -515,9 +515,9 @@ namespace NeoBuzz.MachineTests
         public void ValueTextsSayWhatTheNumbersMean()
         {
             _ = new FmEngine(new ParamValues(Params.Table));
-            Assert.That(Params.Table[P.O1Break].Describe(39), Is.EqualTo("39 · C3"));
-            Assert.That(Params.Table[P.O1Coarse].Describe(0), Is.EqualTo("0 · ×0.5"));
-            Assert.That(Params.Table[P.PegL1].Describe(50), Is.EqualTo("50 · 0 st"));
+            Assert.That(Params.Table[P.O1Break].Describe(39), Is.EqualTo("C3 · 39"));
+            Assert.That(Params.Table[P.O1Coarse].Describe(0), Is.EqualTo("×0.5 · 0"));
+            Assert.That(Params.Table[P.PegL1].Describe(50), Is.EqualTo("0 st · 50"));
             Assert.That(Params.Table[P.Algorithm].Describe(31), Is.EqualTo("32"));
             Assert.That(FmText.Frequency(true, 3, 0, 7), Is.EqualTo("1.00 kHz"));
             Assert.That(FmText.Frequency(false, 1, 41, 7), Is.EqualTo("×1.41"));

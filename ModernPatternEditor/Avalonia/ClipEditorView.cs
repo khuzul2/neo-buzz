@@ -674,17 +674,46 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         }
     }
 
+    /// <summary>
+    /// A menu item's header (UX46, A-049): the label on the left and, in its own column at the right, its keys written as the host writes
+    /// them (⇧⌘I on a Mac, Ctrl+Shift+I elsewhere), as the studio's other menus do. Without a host the keys are written as given.
+    /// </summary>
+    internal static class MenuRow
+    {
+        /// <summary>Keys as the host writes them ("Cmd+Shift+I"); a key the host has no name for ("Numpad +") as it is.</summary>
+        public static string Keys(string keys)
+        {
+            var host = BuzzGUI.Common.ClipEditorHost.Provider;
+            if (host == null) return keys.Replace("Cmd+", OperatingSystem.IsMacOS() ? "Cmd+" : "Ctrl+");
+            try { return host.KeyText(keys); }
+            catch (ArgumentException) { return keys; }
+        }
+
+        /// <summary>The header: a row with the label and the keys right-aligned. The item's Tag is the label (what tests look it up by).</summary>
+        public static MenuItem Item(string label, string keys)
+        {
+            var item = new MenuItem { Tag = label };
+            if (string.IsNullOrEmpty(keys))
+            {
+                item.Header = label;
+                return item;
+            }
+            var hint = new TextBlock { Text = Keys(keys), Foreground = ClipTheme.ColumnLabel, Margin = new Thickness(24, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(hint, Dock.Right);
+            item.Header = new DockPanel { LastChildFill = true, Children = { hint, new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center } } };
+            return item;
+        }
+    }
+
     /// <summary>The grid's context menu (ClipControl.xaml): edits, undo, clipboard, selection, properties.</summary>
     internal static class ClipMenus
     {
         public static ContextMenu Create(ClipControl c)
         {
-            var mod = OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl";
             var items = new List<(MenuItem, System.Windows.Input.ICommand)>();
-            MenuItem Item(string header, System.Windows.Input.ICommand command, string gesture)
+            MenuItem Item(string header, System.Windows.Input.ICommand command, string keys)
             {
-                var m = new MenuItem { Header = header, InputGesture = null };
-                if (gesture != null) m.Header = header + "    " + gesture;
+                var m = MenuRow.Item(header, keys);
                 m.Click += (s, e) =>
                 {
                     if (command.CanExecute(null)) command.Execute(null);
@@ -694,32 +723,32 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             }
 
             var edit = new MenuItem { Header = "Edit" };
-            edit.Items.Add(Item("Decrease", c.DecreaseCommand, "- (numpad)"));
-            edit.Items.Add(Item("Increase", c.IncreaseCommand, "+ (numpad)"));
-            edit.Items.Add(Item("Interpolate (linear)", c.InterpolateLinearCommand, mod + "+I"));
-            edit.Items.Add(Item("Interpolate (exponential)", c.InterpolateExpCommand, mod + "+Shift+I"));
-            edit.Items.Add(Item("Randomize", c.RandomizeCommand, mod + "+R"));
-            edit.Items.Add(Item("Rotate Forward", c.RotateCommandUp, mod + "+W"));
-            edit.Items.Add(Item("Rotate Backward", c.RotateCommandDown, mod + "+Shift+W"));
-            edit.Items.Add(Item("Write State", c.WriteStateCommand, mod + "+T"));
+            edit.Items.Add(Item("Decrease", c.DecreaseCommand, "Numpad −"));
+            edit.Items.Add(Item("Increase", c.IncreaseCommand, "Numpad +"));
+            edit.Items.Add(Item("Interpolate (linear)", c.InterpolateLinearCommand, "Cmd+I"));
+            edit.Items.Add(Item("Interpolate (exponential)", c.InterpolateExpCommand, "Shift+Cmd+I"));
+            edit.Items.Add(Item("Randomize", c.RandomizeCommand, "Cmd+R"));
+            edit.Items.Add(Item("Rotate Forward", c.RotateCommandUp, "Cmd+W"));
+            edit.Items.Add(Item("Rotate Backward", c.RotateCommandDown, "Shift+Cmd+W"));
+            edit.Items.Add(Item("Write State", c.WriteStateCommand, "Cmd+T"));
             edit.Items.Add(new Separator());
-            edit.Items.Add(Item("Undo", c.UndoCommand, mod + "+Z"));
-            edit.Items.Add(Item("Redo", c.RedoCommand, mod + "+Y"));
+            edit.Items.Add(Item("Undo", c.UndoCommand, "Cmd+Z"));
+            edit.Items.Add(Item("Redo", c.RedoCommand, "Cmd+Y"));
             edit.Items.Add(new Separator());
-            edit.Items.Add(Item("Cut", c.CutCommand, mod + "+X"));
-            edit.Items.Add(Item("Copy", c.CopyCommand, mod + "+C"));
-            edit.Items.Add(Item("Paste", c.PasteCommand, mod + "+V"));
+            edit.Items.Add(Item("Cut", c.CutCommand, "Cmd+X"));
+            edit.Items.Add(Item("Copy", c.CopyCommand, "Cmd+C"));
+            edit.Items.Add(Item("Paste", c.PasteCommand, "Cmd+V"));
 
             var menu = new ContextMenu();
             menu.Items.Add(edit);
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Add Note Column", c.AddNoteColumnCommand, "Alt++"));
-            menu.Items.Add(Item("Remove Note Column", c.RemoveNoteColumnCommand, "Alt+-"));
+            menu.Items.Add(Item("Add Note Column", c.AddNoteColumnCommand, "Alt+Plus"));
+            menu.Items.Add(Item("Remove Note Column", c.RemoveNoteColumnCommand, "Alt+Minus"));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Select All", c.SelectAllCommand, mod + "+A"));
-            menu.Items.Add(Item("Unselect", c.UnselectCommand, mod + "+U"));
+            menu.Items.Add(Item("Select All", c.SelectAllCommand, "Cmd+A"));
+            menu.Items.Add(Item("Deselect All", c.UnselectCommand, "Cmd+U"));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Clip Properties…", c.PropertiesCommand, mod + "+Backspace"));
+            menu.Items.Add(Item("Clip Properties…", c.PropertiesCommand, "Cmd+Backspace"));
             // The commands don't say when they can run (SimpleCommand off Windows); ask when the menu opens.
             menu.Opening += (s, e) =>
             {

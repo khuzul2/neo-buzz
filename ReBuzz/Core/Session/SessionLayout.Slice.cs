@@ -300,7 +300,7 @@ namespace ReBuzz.Core.Session
                 UndoStack.Do(new DelegateAction(
                     () => { for (int i = 0; i < cuts.Count; i++) FillSliceWave(slots[i], names[i], cuts[i].Left, cuts[i].Right, rate); },
                     () => { foreach (int slot in slots) ClearWave(slot); },
-                    "Slice to new MIDI track: waves", bytes));
+                    "Slice to New MIDI Track: Waves", bytes));
                 string name = $"{source.Name} slices";
                 var machine = NewInstrumentTrack(SliceInstrument, name) ?? throw new InvalidOperationException("Couldn't make the MIDI track.");
                 int track = FirstTrackOf(machine);
@@ -356,7 +356,7 @@ namespace ReBuzz.Core.Session
                 foreach (var (n, old, value) in targets)
                     g.Parameters.FirstOrDefault(q => q.Name == n)?.SetValue(1 << 16, forward ? value : old);
             }
-            UndoStack.Do(new DelegateAction(() => Set(true), () => Set(false), "Slice to new MIDI track: sampler"));
+            UndoStack.Do(new DelegateAction(() => Set(true), () => Set(false), "Slice to New MIDI Track: Sampler"));
         }
     }
 }

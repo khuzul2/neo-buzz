@@ -196,6 +196,26 @@ namespace ReBuzz.Studio.Views.Device
 
         public bool Busy => false;
 
+        bool trimmed;
+
+        /// <summary>
+        /// A toggle alone in its card (no strip or drop-down beside it) drops the label row the kit gives it, which only keeps a toggle on the line the
+        /// strips' buttons stand on (UX47, B-072): the card has no empty row over it.
+        /// </summary>
+        public bool Trimmed
+        {
+            get => trimmed && Mode == Face.Toggle;
+            set
+            {
+                if (trimmed == value || Mode != Face.Toggle) return;
+                trimmed = value;
+                Height = toggle.Height - Lift;
+                InvalidateVisual();
+            }
+        }
+
+        double Lift => Trimmed ? ChoiceStrip.LabelHeight : 0;
+
         public bool IsOn => selected > 0;
 
         public int Selected => selected;
@@ -215,7 +235,7 @@ namespace ReBuzz.Studio.Views.Device
         public Rect CellBounds(int i)
         {
             var r = toggle?.Button ?? strip?.Cell(i) ?? new NeoRect(0, 0, Width, Height);
-            return new Rect(r.X, r.Y, r.Width, r.Height);
+            return new Rect(r.X, r.Y - Lift, r.Width, r.Height);
         }
 
         void Set(int index)
@@ -227,7 +247,7 @@ namespace ReBuzz.Studio.Views.Device
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             Touched?.Invoke();
-            var pt = e.GetPosition(this);
+            var pt = e.GetPosition(this) + new Point(0, Lift);
             if (Mode == Face.Toggle) { if (toggle.Hit(pt.X, pt.Y)) Set(selected > 0 ? 0 : names.Length - 1); }
             else if (Mode == Face.Strip) { int i = strip.CellAt(pt.X, pt.Y); if (i >= 0) Set(i); }
             else PickerPopup.Show(this, 0, Height, names, Set, names.Length > 12);
@@ -242,7 +262,7 @@ namespace ReBuzz.Studio.Views.Device
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            var pt = e.GetPosition(this);
+            var pt = e.GetPosition(this) + new Point(0, Lift);
             int i = Mode == Face.Strip ? strip.CellAt(pt.X, pt.Y) : Mode == Face.Toggle ? (toggle.Hit(pt.X, pt.Y) ? 0 : -1) : 0;
             if (i == hover) return;
             hover = i;
@@ -257,6 +277,7 @@ namespace ReBuzz.Studio.Views.Device
 
         protected override void OnRender(DrawingContext dc)
         {
+            using var shift = dc.PushTransform(Matrix.CreateTranslation(0, -Lift));
             var c = canvas.On(dc);
             if (Mode == Face.Toggle) toggle.Draw(c, selected > 0, hover >= 0, accent);
             else if (Mode == Face.Strip) strip.Draw(c, selected, hover, accent);
@@ -280,6 +301,7 @@ namespace ReBuzz.Studio.Views.Device
         {
             p = param;
             this.core = core;
+            rules = DeviceRules.Of(machine);
             face = p.Kind == DeviceKind.Slider ? new DeviceKnob(machine, p, core, accent) : new DeviceChoice(p, core, accent);
             var f = (IDeviceFace)face;
             f.ContextRequested += () => context?.Invoke(this);
@@ -339,6 +361,14 @@ namespace ReBuzz.Studio.Views.Device
 
         public Control Face => face;
 
+        /// <summary>Drops (or restores) the label row of a toggle (see <see cref="DeviceChoice.Trimmed"/>); the cell follows its height.</summary>
+        public void TrimToggle(bool on)
+        {
+            if (face is not DeviceChoice c || c.Mode != DeviceChoice.Face.Toggle || c.Trimmed == on) return;
+            c.Trimmed = on;
+            Height = c.Height + 4;
+        }
+
         public bool IsTyping => editor.IsVisible;
 
         public TextBox Editor => editor;
@@ -353,13 +383,34 @@ namespace ReBuzz.Studio.Views.Device
             ((IDeviceFace)face).Sync();
             bool locked = p.CanLock && p.Locked;
             if (lockMark.IsVisible != locked) lockMark.IsVisible = locked;
+            Dim();
+        }
+
+        readonly DeviceRules rules;
+        bool? applied;
+
+        /// <summary>The parameter applies (Params.def's `when`) with the others as they are now.</summary>
+        public bool Applies => applied ?? true;
+
+        /// <summary>Draws the cell lit or dimmed by whether its parameter applies (a hidden one is dimmer still); it stays editable.</summary>
+        void Dim()
+        {
+            bool applies = rules.Applies(p);
+            if (applied == applies) return;
+            bool first = applied == null;
+            applied = applies;
+            Opacity = p.Hidden ? 0.5 : applies ? 1 : Tokens.DimmedOpacity;
+            if (first || !applies)
+                if (rules.When(p) is { } when) ToolTip.SetTip(this, when);
         }
 
         /// <summary>The lock mark, and the dimming of a hidden parameter (shown while "Show hidden" is on).</summary>
         public void RefreshMarks()
         {
             lockMark.IsVisible = p.CanLock && p.Locked;
-            Opacity = p.Hidden ? 0.5 : 1;
+            applied = null;
+            Dim();
+            if (p.Hidden) Opacity = 0.5;
         }
 
         public bool LockShown => lockMark.IsVisible;
@@ -421,7 +472,7 @@ namespace ReBuzz.Studio.Views.Device
     /// <summary>The colour the Device panel draws with: the machine's identity colour, nudged until it has 3:1 against the panel (knobs, bars, segments and switches alike).</summary>
     internal static class DeviceColour
     {
-        public static NeoColor Of(IMachine machine) => Of(ReBuzz.Studio.Views.MachineIdentity.CategoryOf(machine) ?? MachineCategory.Synth);
+        public static NeoColor Of(IMachine machine) => Of(ReBuzz.Studio.Views.MachineIdentity.PanelCategoryOf(machine));
 
         public static NeoColor Of(MachineCategory category)
         {

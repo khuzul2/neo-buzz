@@ -12,6 +12,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Editor;
 using ReBuzz.Core;
 using ReBuzz.Studio.Shell.Design;
 
@@ -22,6 +23,12 @@ namespace ReBuzz.Studio.Shell.Tools
     {
         public const string PlacementName = "SignalAnalysis";
         const int FftSize = 2048;
+
+        // The traces' colours are the graph series of the tokens (sky, then its partner amber), which follow the theme; the peak line is
+        // the secondary text colour. Play green and the accent stay what they mean.
+        internal static readonly IBrush LeftBrush = StudioTokens.Themed(() => StudioTokens.Of(Tokens.Series[0]));
+        internal static readonly IBrush RightBrush = StudioTokens.Themed(() => StudioTokens.Of(Tokens.Series[1]));
+        internal static readonly IBrush PeakBrush = StudioTokens.TextSecondaryBrush;
 
         readonly IMachine machine;
         readonly bool master;
@@ -37,13 +44,13 @@ namespace ReBuzz.Studio.Shell.Tools
         bool listening;
         DateTime lastTick = DateTime.UtcNow;
 
-        SignalAnalysisWindow(StudioHost host, IMachine machine) : base(host, "Signal Analysis - " + machine.Name, PlacementName, 720, 460, refreshMs: 33)
+        SignalAnalysisWindow(StudioHost host, IMachine machine) : base(host, "Signal Analysis: " + machine.Name, PlacementName, 720, 460, refreshMs: 33)
         {
             this.machine = machine;
             master = machine.DLL.Info.Type == MachineType.Master;
             AutomationProperties.SetName(this, Title);
             AutomationProperties.SetName(windows, "FFT window");
-            AutomationProperties.SetName(outputs, "Output to analyse");
+            AutomationProperties.SetName(outputs, "Output to analyze");
             AutomationProperties.SetName(plot, "Spectrum and scope");
             Array.Fill(peak, -120);
             Array.Fill(dbL, -120);
@@ -67,14 +74,34 @@ namespace ReBuzz.Studio.Shell.Tools
             bar.Children.Add(reset);
             var dock = new DockPanel();
             DockPanel.SetDock(bar, Dock.Top);
-            DockPanel.SetDock(info, Dock.Bottom);
             info.Margin = new Thickness(12, 4, 12, 8);
+            var legend = Legend();
+            DockPanel.SetDock(legend, Dock.Right);
+            var foot = new DockPanel { LastChildFill = true, Children = { legend, info } };
+            DockPanel.SetDock(foot, Dock.Bottom);
             dock.Children.Add(bar);
-            dock.Children.Add(info);
+            dock.Children.Add(foot);
             dock.Children.Add(plot);
-            Content = dock;
+            Content = ToolWindowHeader.Wrap(this, Title, dock);
             RefreshOutputs();
             Closed += (s, e) => { if (current == this) current = null; };
+        }
+
+        /// <summary>What each trace is: a swatch of its colour and its name, under the plot.</summary>
+        static StackPanel Legend()
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(12, 4, 12, 8), Tag = "legend" };
+            foreach (var (name, brush, tip) in new[]
+            {
+                ("L", LeftBrush, "The left channel"), ("R", RightBrush, "The right channel"), ("Peak", PeakBrush, "The highest level each frequency has reached (it falls slowly)"),
+            })
+            {
+                var swatch = new Border { Width = 14, Height = 3, CornerRadius = new CornerRadius(1.5), Background = brush, VerticalAlignment = VerticalAlignment.Center };
+                var item = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { swatch, Label(name, secondary: true) } };
+                ToolTip.SetTip(item, tip);
+                row.Children.Add(item);
+            }
+            return row;
         }
 
         static SignalAnalysisWindow current;
@@ -193,14 +220,14 @@ namespace ReBuzz.Studio.Shell.Tools
                     ctx.DrawLine(grid, new Point(x, spec.Y), new Point(x, spec.Bottom));
                     Text(ctx, f >= 1000 ? (f / 1000) + "k" : f + "", x - 8, spec.Bottom + 2, text);
                 }
-                Curve(ctx, owner.peak, spec, nyq, lo, hi, new Pen(StudioTokens.WarningBrush, 1));
-                Curve(ctx, owner.dbL, spec, nyq, lo, hi, new Pen(StudioTokens.PlayBrush, 1.5));
-                Curve(ctx, owner.dbR, spec, nyq, lo, hi, new Pen(StudioTokens.AccentBrush, 1.5));
+                Curve(ctx, owner.peak, spec, nyq, lo, hi, new Pen(PeakBrush, 1));
+                Curve(ctx, owner.dbL, spec, nyq, lo, hi, new Pen(LeftBrush, 1.5));
+                Curve(ctx, owner.dbR, spec, nyq, lo, hi, new Pen(RightBrush, 1.5));
                 // The scope: the last 512 frames.
                 var sc = new Rect(40, b.Height - scopeH - 8 + 22, b.Width - 52, scopeH - 22);
                 ctx.DrawRectangle(null, grid, sc);
-                Scope(ctx, l, sc, new Pen(StudioTokens.PlayBrush, 1));
-                Scope(ctx, r, sc, new Pen(StudioTokens.AccentBrush, 1));
+                Scope(ctx, l, sc, new Pen(LeftBrush, 1));
+                Scope(ctx, r, sc, new Pen(RightBrush, 1));
             }
 
             static void Text(DrawingContext ctx, string s, double x, double y, IBrush brush) =>

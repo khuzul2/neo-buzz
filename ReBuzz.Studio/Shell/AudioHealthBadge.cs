@@ -1,7 +1,7 @@
 // Fork (docs/specs/ux-overhaul.md P1, UX review mac-real-010): the audio's health at the start of the status line, in
 // one look: green while it plays cleanly ("48 kHz · 5.3 ms"), amber when it dropped out lately (with the count), red
 // when no output is open. A click opens Preferences ▸ Audio, where it is fixed. Dropouts were grey status text.
-// Fork (P3g polish): its menu (right click, or Ctrl-click) has "Reset dropout counter", which the Session View's own button did before the
+// Fork (P3g polish): its menu (right click, or Ctrl-click) has "Reset Dropout Counter", which the Session View's own button did before the
 // one status line took the counter over.
 
 using System;
@@ -44,9 +44,9 @@ namespace ReBuzz.Studio.Shell
             Cursor = new Cursor(StandardCursorType.Hand);
             Background = Brushes.Transparent;
             Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { dot, text } };
-            var settings = new MenuItem { Header = "Audio settings…" };
+            var settings = new MenuItem { Header = "Audio Settings…" };
             settings.Click += (s, e) => openAudioSettings();
-            var reset = new MenuItem { Header = "Reset dropout counter" };
+            var reset = new MenuItem { Header = "Reset Dropout Counter" };
             reset.Click += (s, e) => ResetDropouts();
             ContextMenu = new ContextMenu { ItemsSource = new[] { settings, reset } };
             PointerPressed += (s, e) =>

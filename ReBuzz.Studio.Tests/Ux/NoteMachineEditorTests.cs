@@ -229,7 +229,7 @@ namespace ReBuzz.Studio.Tests.Ux
                 Assert.That(((Avalonia.Media.ISolidColorBrush)((TextBlock)Controls(Section(e.Editor, "Notes"), "TextBlock").First()).Foreground!).Color, Is.EqualTo(colors[0]), "the colour of the other titles");
                 for (int v = 1; v <= 4; v++)
                 {
-                    var dots = Controls(Section(e.Editor, "Voice " + v), "GraphView").Where(g => g.Bounds.Width < 24).ToList();
+                    var dots = Controls(Section(e.Editor, "Voice " + v), "ColorDot").ToList();   // UX49: the kit's color dot, no longer a GraphView chip
                     Assert.That(dots, Has.Count.EqualTo(1), $"voice {v} has its dot");
                     Assert.That(Avalonia.Controls.ToolTip.GetTip(dots[0]), Is.EqualTo($"The color of voice {v} on the keyboard."));
                 }

@@ -35,6 +35,9 @@ namespace ReBuzz.Studio.Views.Device
         readonly TextBlock explainTitle, explainValue, explainHow, explainSound, count;
         readonly HashSet<string> collapsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         readonly DispatcherTimer poll = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        readonly IBrush chipBrush;
+        readonly Dictionary<Button, DeviceSection> chipSections = new();
+        DeviceSection lit;
         DeviceMode mode;
         bool docked, changedOnly, showHidden, filling;
         DeviceParam explained;
@@ -44,6 +47,7 @@ namespace ReBuzz.Studio.Views.Device
         public DeviceView(IMachine machine)
         {
             this.machine = machine;
+            chipBrush = ChipBrush(MachineIdentity.PanelCategoryOf(machine));
             layout = DeviceLayout.Build(machine);
             signature = Signature();
             Background = StudioTokens.SurfacePanelBrush;
@@ -131,15 +135,15 @@ namespace ReBuzz.Studio.Views.Device
             explainSound = new TextBlock { FontSize = StudioTokens.FontBody, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
             explain = new Border
             {
-                // One line until a parameter is chosen, then its fixed height (the strip is under the list: choosing grows it upward only
-                // over the list's bottom rows, never moving the rows above, so a double click still finds them still).
-                Height = ExplainLineHeight,
+                // UX47 (A-056): the strip has its full height from the start and keeps it, so choosing a parameter never changes the room the
+                // cards or the rows have (cards that split to the room never reflow, a double click finds the rows still, and a shot is the same twice).
+                Height = ExplainHeight,
                 ClipToBounds = true,
                 IsVisible = layout.All.Any(p => p.HasExplain || p.Description.Length > 0),
                 Background = StudioTokens.SurfaceControlBrush,
                 BorderBrush = StudioTokens.SurfaceBorderBrush,
                 BorderThickness = new Thickness(0, 1, 0, 0),
-                Padding = new Thickness(Pad, 6, Pad, 8),
+                Padding = new Thickness(Pad, 6, Pad, 6),
                 Child = new StackPanel
                 {
                     Children =
@@ -185,16 +189,43 @@ namespace ReBuzz.Studio.Views.Device
         static Button Option(string text, string tip)
         {
             var b = StudioButtons.KeepFocus(new Button { Content = text, BorderThickness = new Thickness(1) });
+            Face(b, false);
             ToolTip.SetTip(b, tip);
             Avalonia.Automation.AutomationProperties.SetName(b, text);
             return b;
         }
 
-        static void Mark(Button b, bool on)
+        static void Mark(Button b, bool on) => Face(b, on);
+
+        /// <summary>
+        /// The one face of the header's buttons (UX47, B-051): the same outline whether on or off, neutral (the app's blue is not used: the
+        /// machine's colour is on the cards). On is a raised fill with the primary text and a stronger edge.
+        /// </summary>
+        internal static void Face(Button b, bool on)
         {
-            b.Background = on ? StudioTokens.SelectionFillBrush : Brushes.Transparent;
-            b.BorderBrush = on ? StudioTokens.AccentBrush : Brushes.Transparent;
+            b.Background = on ? StudioTokens.SurfaceControlBrush : Brushes.Transparent;
+            b.BorderBrush = on ? StudioTokens.TextSecondaryBrush : StudioTokens.SurfaceBorderBrush;
             b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+        }
+
+        static readonly IBrush[] chipBrushes = new IBrush[Enum.GetValues(typeof(NeoBuzz.Editor.MachineCategory)).Length];
+
+        /// <summary>The lit chip's colour for a category: one themed brush each (the theme keeps a list of them for ever, so a view must not make its own, and none may hold a machine).</summary>
+        static IBrush ChipBrush(NeoBuzz.Editor.MachineCategory category)
+        {
+            lock (chipBrushes) return chipBrushes[(int)category] ??= StudioTokens.Themed(() => DeviceColour.Of(category));
+        }
+
+        /// <summary>A chip: lit in the machine's colour while its section is the one in view.</summary>
+        void LightChip(Button chip, bool current)
+        {
+            if (current)
+            {
+                chip.Background = Brushes.Transparent;
+                chip.BorderBrush = chipBrush;
+                chip.Foreground = chipBrush;
+            }
+            else Face(chip, false);
         }
 
         public DeviceMode Mode => mode;
@@ -307,7 +338,7 @@ namespace ReBuzz.Studio.Views.Device
         }
 
         const double Pad = 12;
-        const double ExplainHeight = 72, ExplainLineHeight = 28;
+        const double ExplainHeight = 72;
         public const string ExplainPrompt = "Click a parameter to see what it does.";
         public const string NothingLoadedText = "Load a plug-in";
 
@@ -343,6 +374,9 @@ namespace ReBuzz.Studio.Views.Device
         public string ExplainHow => explainHow.IsVisible ? explainHow.Text : null;
 
         public string ExplainSound => explainSound.IsVisible ? explainSound.Text : null;
+
+        /// <summary>Shows or hides the count beside the search (the page's bar hides it when the search would run into it).</summary>
+        public void SetCountShown(bool shown) => count.IsVisible = shown;
 
         /// <summary>The count shown beside the search ("433 parameters", "12 of 433").</summary>
         public string CountText => count.Text;
@@ -395,10 +429,13 @@ namespace ReBuzz.Studio.Views.Device
         void FillChips()
         {
             var made = new List<Button>();
+            chipSections.Clear();
+            lit = null;
             foreach (var s in layout.Chips(Query, changedOnly))
             {
                 var section = s;
                 var chip = StudioButtons.KeepFocus(new Button { Content = section.Name, BorderThickness = new Thickness(1), BorderBrush = StudioTokens.SurfaceBorderBrush, Background = Brushes.Transparent, Foreground = StudioTokens.TextSecondaryBrush });
+                chipSections[chip] = section;
                 ToolTip.SetTip(chip, "Jump to " + section.Name);
                 Avalonia.Automation.AutomationProperties.SetName(chip, section.Name);
                 chip.Click += (a, b) => JumpTo(section);
@@ -406,6 +443,30 @@ namespace ReBuzz.Studio.Views.Device
             }
             chips.SetChips(made, name => layout.Sections.FirstOrDefault(x => x.Name == name) is { } sec ? JumpTo(sec) : false);
             chips.IsVisible = made.Count > 1;
+            LightChips();
+        }
+
+        /// <summary>The section in view: the card or the header at the leading edge of the scrolled content.</summary>
+        public DeviceSection SectionInView()
+        {
+            if (mode == DeviceMode.Knobs) return cards.LeadingCard()?.Section ?? layout.Sections.FirstOrDefault();
+            double edge = docked ? scroller.Offset.X : scroller.Offset.Y;
+            DeviceSection found = null;
+            foreach (var s in layout.Sections)
+                if (list.HeaderBounds(s) is { } r && (docked ? r.X : r.Y) <= edge + 4) found = s;
+            return found ?? layout.Sections.FirstOrDefault();
+        }
+
+        /// <summary>The chip of the section in view (null: none is lit).</summary>
+        public Button LitChip => chipSections.FirstOrDefault(kv => ReferenceEquals(kv.Value, lit)).Key;
+
+        /// <summary>Lights the chip of the section in view, in the machine's colour.</summary>
+        public void LightChips()
+        {
+            var now = chipSections.Count > 1 ? SectionInView() : null;
+            if (ReferenceEquals(now, lit) && lit != null) return;
+            lit = now;
+            foreach (var (chip, section) in chipSections) LightChip(chip, ReferenceEquals(section, lit));
         }
 
         string ChangedSignature() => (changedOnly ? string.Join(",", layout.All.Where(p => p.IsChanged).Select(p => p.FullName)) : "");
@@ -420,8 +481,7 @@ namespace ReBuzz.Studio.Views.Device
         {
             explained = p;
             ExplainFocused = p != null;
-            if (p == null) SetExpanded(false);
-            else if (!expanded) ExpandSoon();
+            expanded = p != null;
             ShowDetail();
             if (p == null)
             {
@@ -442,55 +502,17 @@ namespace ReBuzz.Studio.Views.Device
         }
 
         bool expanded;
-        DispatcherTimer expandTimer;
 
-        /// <summary>The How and Sound lines show once the strip is open (before, they would peek under the one line); the prompt is the line.</summary>
+        /// <summary>The prompt shows as the one line; a chosen parameter's name, value, How and Sound fill the strip (its height never changes).</summary>
         void ShowDetail()
         {
             explainTitle.IsVisible = ExplainFocused;
             explainValue.IsVisible = ExplainFocused;
-            explainHow.Opacity = explainSound.Opacity = !ExplainFocused || expanded ? 1 : 0;
+            explainHow.Margin = ExplainFocused ? new Thickness(0, 4, 0, 0) : new Thickness(0);
         }
 
-        void SetExpanded(bool on)
-        {
-            expandTimer?.Stop();
-            expanded = on;
-            explain.Height = on ? ExplainHeight : ExplainLineHeight;
-            explain.Padding = on ? new Thickness(Pad, 6, Pad, 8) : new Thickness(Pad, 5, Pad, 0);
-            explainHow.Margin = on ? new Thickness(0, 4, 0, 0) : new Thickness(0);
-            ShowDetail();
-        }
-
-        /// <summary>
-        /// The strip opens to its full height only once the click that chose the parameter can't be the first of a double click (which would
-        /// type the value): growing at once moved the rows at the bottom of the list from under the pointer.
-        /// </summary>
-        void ExpandSoon()
-        {
-            expandTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
-            expandTimer.Stop();
-            expandTimer.Tick -= ExpandNow;
-            expandTimer.Tick += ExpandNow;
-            expandTimer.Start();
-        }
-
-        void ExpandNow(object sender, EventArgs e)
-        {
-            expandTimer.Stop();
-            if (Interacting)
-            {
-                expandTimer.Start();
-                return;
-            }
-            var p = explained;
-            if (p == null) return;
-            SetExpanded(true);
-            if (mode == DeviceMode.List && list.Focused != null) Dispatcher.UIThread.Post(() => list.Reveal(p), DispatcherPriority.Loaded);
-        }
-
-        /// <summary>Opens the strip now instead of after the pause (tests).</summary>
-        internal void ExplainExpandedNow() => ExpandNow(null, EventArgs.Empty);
+        /// <summary>Kept for tests: the strip no longer waits to open.</summary>
+        internal void ExplainExpandedNow() { }
 
         /// <summary>The strip is open to its full height (a parameter is chosen and the pause has passed).</summary>
         public bool ExplainExpanded => expanded;
@@ -511,7 +533,6 @@ namespace ReBuzz.Studio.Views.Device
         {
             base.OnDetachedFromVisualTree(e);
             poll.Stop();
-            expandTimer?.Stop();
             poll.Tick -= Tick;
             machine.PropertyChanged -= MachineChanged;
             top?.RemoveHandler(KeyDownEvent, FindKey);
@@ -536,6 +557,7 @@ namespace ReBuzz.Studio.Views.Device
         void Tick(object sender, EventArgs e)
         {
             Refresh();
+            LightChips();
             if (mode == DeviceMode.List) list.Poll();
             else cards.Poll();
             if (ExplainFocused && explained is { } p) explainValue.Text = p.Describe(p.Value);
@@ -571,9 +593,7 @@ namespace ReBuzz.Studio.Views.Device
         {
             ClipToBounds = true;
             StudioButtons.KeepFocus(more);
-            more.Background = Brushes.Transparent;
-            more.BorderBrush = StudioTokens.SurfaceBorderBrush;
-            more.Foreground = StudioTokens.TextSecondaryBrush;
+            DeviceView.Face(more, false);
             Avalonia.Automation.AutomationProperties.SetName(more, "More sections");
             ToolTip.SetTip(more, "More sections");
             more.Click += (s, e) => OpenMenu();

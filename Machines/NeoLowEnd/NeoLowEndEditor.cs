@@ -127,10 +127,18 @@ namespace NeoBuzz.LowEnd
             g.Text($"{xo:0} Hz", X(xo) + 4, plot.Top + 2, 10, Palette.Text);
             if (machine != null)
             {
+                // UX60: the notes stand in the empty right-hand middle of the graph (the curves are at the top and the bottom there), in short lines so they stay clear of the falling curve.
+                double rx = plot.Right - 4, ty = Y(-12) + 4;
                 double ci = machine.Engine.CrestInDb, co = machine.Engine.CrestOutDb;
                 if (double.IsFinite(ci) && double.IsFinite(co))
-                    g.Text($"low band crest {ci:F1} → {co:F1} dB", plot.Left + 4, plot.Bottom - 30, 10, Palette.DimText);
-                g.Text(machine.Engine.Phase == 1 ? $"linear phase, latency {machine.Engine.Latency} samples" : "minimum phase, no latency", plot.Left + 4, plot.Bottom - 16, 9.5, Palette.DimText);
+                {
+                    g.Text("low band crest", rx, ty, 10, Palette.DimText, align: NeoAlign.Right);
+                    g.Text($"{ci:F1} → {co:F1} dB", rx, ty + 13, 10, Palette.DimText, align: NeoAlign.Right);
+                    ty += 30;
+                }
+                bool linear = machine.Engine.Phase == 1;
+                g.Text(linear ? "linear phase," : "minimum phase,", rx, ty, 9.5, Palette.DimText, align: NeoAlign.Right);
+                g.Text(linear ? $"latency {machine.Engine.Latency} samples" : "no latency", rx, ty + 13, 9.5, Palette.DimText, align: NeoAlign.Right);
             }
         }
     }

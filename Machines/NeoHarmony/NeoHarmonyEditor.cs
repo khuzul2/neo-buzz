@@ -65,16 +65,14 @@ namespace NeoBuzz.Harmony
                 int b = P.V1On + v * (P.V2On - P.V1On);
                 string n = (v + 1).ToString(CultureInfo.InvariantCulture);
                 int vi = v;
-                // One accent for every title; the voice's color is a dot in its panel, and the keyboard's markers are that color.
-                var dot = new GraphView(18, 18, (g, r) => g.Ellipse(new NeoPoint(r.X + r.Width / 2, r.Y + r.Height / 2), 5.5, 5.5, VoiceColors[vi], NeoStroke.None))
-                {
-                    ToolTip = "The color of voice " + n + " on the keyboard.",
-                };
+                // One accent for every title; the voice's color is a dot in its title line (with its On switch), and the keyboard's markers are that color.
+                var dot = new ColorDot(VoiceColors[vi], "The color of voice " + n + " on the keyboard.");
+                var header = Layout.Row(dot, Layout.Gap(6), new ParamChoice(ctx, b, "On", 0, compact: true));
                 voices[v] = new Section("Voice " + n, AccentColor, Layout.Column(
-                    Layout.Row(dot, Layout.Gap(8), new ParamChoice(ctx, b, "On", 0), Layout.Gap(6), new ParamChoice(ctx, b + 7, "Formant", 52)),
+                    Layout.Row(new ParamChoice(ctx, b + 7, "Formant", 52)),
                     Layout.Gap(1, 4),
                     Layout.Row(new ParamKnob(ctx, b + 1, "Interval", D), new ParamKnob(ctx, b + 2, "Octave", D), new ParamKnob(ctx, b + 3, "Level", D)),
-                    Layout.Row(new ParamKnob(ctx, b + 4, "Pan", D), new ParamKnob(ctx, b + 5, "Detune", D), new ParamKnob(ctx, b + 6, "Delay", D))));
+                    Layout.Row(new ParamKnob(ctx, b + 4, "Pan", D), new ParamKnob(ctx, b + 5, "Detune", D), new ParamKnob(ctx, b + 6, "Delay", D))), header);
             }
 
             foreach (var voice in voices) voice.Stretch = true;           // the four share the row's width

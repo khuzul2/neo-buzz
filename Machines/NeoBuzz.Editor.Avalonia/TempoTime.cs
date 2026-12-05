@@ -25,7 +25,8 @@ namespace NeoBuzz.Editor
         /// <summary>The Song tempo / Free time switch of Neo Arp's shape; -1 when Free is an entry of the Division list.</summary>
         public int Mode = -1;
         /// <summary>The knob that sets the free value (Hz, or ms). -1: the timing has no value of its own to turn (SYN1b: Neo Prism's delay, whose Free leaves its own
-        /// times alone and whose Sync rounds them to a note); the control then shows a division drop-down where the knob would be.</summary>
+        /// times alone and whose Sync rounds them to a note); the knob then is the division's (UX49): it steps through the divisions, long to short, reads the
+        /// division ("1/8") and, in Free, reads "Free" and is dimmed; turning it in Free picks that division, as the drop-down it replaces did.</summary>
         public int Rate = -1;
         /// <summary>The free value and the synced one are shown in Hz (an LFO), otherwise as a time.</summary>
         public bool Hz;
@@ -109,8 +110,22 @@ namespace NeoBuzz.Editor
 
         public string KnobText => Model.KnobText(DivisionRaw, FeelRaw, ModeRaw, Tempo);
 
-        /// <summary>What the division drop-down of a timing with no knob says: "Free", or "1/8 dotted" (the division and its Feel).</summary>
-        public string DivisionText => IsFree ? "Free" : KnobText;
+        /// <summary>
+        /// What the knob of a timing with no value of its own says: "Free", or the division alone ("1/8"; the Feel beside it says "Dotted", so the knob does not say it
+        /// twice), with "(clamped)" after a division the machine cannot run at this tempo.
+        /// </summary>
+        public string DivisionText => IsFree ? "Free" : Model.DivisionText(DivisionRaw, FeelRaw, ModeRaw) + (Model.Clamped(DivisionRaw, FeelRaw, ModeRaw, Tempo) ? " (clamped)" : "");
+
+        /// <summary>The step the knob of a timing with no value of its own shows in Free: the last division it had, or a quarter note.</summary>
+        public int RememberedStep
+        {
+            get
+            {
+                if (lastDivision != int.MinValue) return Model.StepOf(lastDivision, FeelRaw);
+                for (int i = 0; i < Model.Steps.Count; i++) if (Model.Steps[i].Beats == 1) return i;
+                return 0;
+            }
+        }
 
         /// <summary>The divisions the drop-down of a timing with no knob lists, longest first; the ones that cannot fit the machine's longest time at this tempo are greyed out.</summary>
         public IEnumerable<TimingItem> DivisionItems()
@@ -145,22 +160,34 @@ namespace NeoBuzz.Editor
     internal sealed class TimingKnob : Knob
     {
         readonly TempoTimeController c;
+        readonly string freeLabel;
 
         public TimingKnob(EditorContext ctx, TempoTimeController controller, double diameter, string label)
             : base(ctx.Accent, diameter)
         {
             c = controller;
-            var def = c.Rate.Def;
-            Label = label ?? def.Name;
-            Origin = ParamMapping.ArcOrigin(def);
-            Default = c.Rate.Normalized(def.Default);
+            // A timing with no value of its own (Neo Prism's delay) is its division's knob: it has no free value to bind, and its parameter is the division.
+            var def = c.Rate?.Def ?? ctx.Table[c.Spec.Division];
+            freeLabel = label ?? def.Name;
+            Label = freeLabel;
+            Origin = 0;
+            if (c.Rate != null)
+            {
+                Origin = ParamMapping.ArcOrigin(def);
+                Default = c.Rate.Normalized(def.Default);
+                BindModulation(ctx.Machine, c.Rate.Parameter, c.Rate.Track, c.Rate.Normalized);
+            }
+            else
+            {
+                int n = c.Model.Steps.Count;
+                Default = n > 1 ? c.RememberedStep / (double)(n - 1) : 0;
+            }
             UserChanged += t =>
             {
-                if (c.IsFree) c.Rate.Set(c.Rate.RawFromNormalized(t));
+                if (c.Rate != null && c.IsFree) c.Rate.Set(c.Rate.RawFromNormalized(t));
                 else c.PickStep((int)Math.Round(t * Math.Max(1, c.Model.Steps.Count - 1)));
             };
-            BindModulation(ctx.Machine, c.Rate.Parameter, c.Rate.Track, c.Rate.Normalized);
-            int index = c.Spec.Rate;
+            int index = c.Spec.Rate >= 0 ? c.Spec.Rate : c.Spec.Division;
             if (ctx.Explain is { } explain)
                 Phase += ph =>
                 {
@@ -175,11 +202,27 @@ namespace NeoBuzz.Editor
             Show();
         }
 
+        /// <summary>What the label says in Sync: the knob does not run on a free time then, so "Free time" reads "Time" (UX49: it read "Free time 1/16" beside a lit Sync).</summary>
+        internal static string SyncLabel(string label) =>
+            label != null && label.StartsWith("Free ", StringComparison.Ordinal) && label.Length > 5 ? char.ToUpperInvariant(label[5]) + label.Substring(6) : label;
+
         /// <summary>Shows what the timing is now (the free value, or the division); called when any of its parameters or the tempo change.</summary>
         public void Show()
         {
-            var def = c.Rate.Def;
-            if (c.IsFree)
+            var def = c.Rate?.Def;
+            string label = c.IsFree ? freeLabel : SyncLabel(freeLabel);
+            if (label != Label) Label = label;
+            if (c.Rate == null)
+            {
+                // The division's knob: in Sync it is on its division, in Free it rests on the last one, dimmed, and says "Free".
+                int n = c.Model.Steps.Count;
+                Steps = Math.Max(1, n - 1);
+                Value = n > 1 ? (c.IsFree ? c.RememberedStep : c.Step) / (double)(n - 1) : 0;
+                ValueText = c.DivisionText;
+                Opacity = c.IsFree ? Tokens.DimmedOpacity : 1;
+                ToolTip = c.IsFree ? "Free: the times stay as set. Turn to round them to a note of the song's tempo." : c.Readout() + ". Turn to step through the divisions, long to short.";
+            }
+            else if (c.IsFree)
             {
                 Steps = def.Max - def.Min;
                 Value = c.Rate.Normalized(c.Rate.Value);
@@ -364,20 +407,10 @@ namespace NeoBuzz.Editor
             Controller = new TempoTimeController(ctx, spec, _ => Refresh());
             var c = Controller;
             hasFeel = spec.Feel >= 0;
-            double slotWidth;
-            if (spec.Rate >= 0)
-            {
-                Knob = new TimingKnob(ctx, c, spec.KnobDiameter, spec.RateLabel);
-                slot = Knob;
-                slotWidth = Knob.Width;
-            }
-            else
-            {
-                // No value of its own (SYN1b): a division drop-down stands where the knob would be, dimmed in Free.
-                slotWidth = TempoTimeLayout.Width(0, hasFeel);
-                Grid = new TimingDropdown(spec.RateLabel ?? "Division", slotWidth - 2, ctx.Accent, () => c.DivisionText, c.DivisionItems, () => !c.IsFree, "The note the times are rounded to, from 8 bars down to 1/64");
-                slot = Grid;
-            }
+            // The knob stands in every timing (UX49): the free value's, or, with no value of its own, the division's.
+            Knob = new TimingKnob(ctx, c, spec.KnobDiameter, spec.RateLabel);
+            slot = Knob;
+            double slotWidth = Knob.Width;
             Switch = new TimingSwitch(c, ctx.Accent, TempoTimeLayout.SwitchWidth);
             Children.Add(slot);
             Children.Add(Switch);
@@ -412,12 +445,10 @@ namespace NeoBuzz.Editor
         }
 
         public TimingKnob Knob { get; }
-        /// <summary>The division drop-down of a timing with no knob (null when there is a knob).</summary>
-        public TimingDropdown Grid { get; }
         public TimingSwitch Switch { get; }
         public TimingDropdown Feel { get; }
 
-        /// <summary>The knob's (or drop-down's) middle, from the control's top, as laid out now (for tests).</summary>
+        /// <summary>The knob's middle, from the control's top, as laid out now (for tests).</summary>
         public double KnobCentreY => slot.Bounds.Y + slot.Bounds.Height / 2;
 
         protected override Size MeasureOverride(Size availableSize)
@@ -443,7 +474,6 @@ namespace NeoBuzz.Editor
         {
             shownTempo = Controller.Tempo;
             Knob?.Show();
-            Grid?.Refresh();
             Switch.InvalidateVisual();
             if (Feel != null)
             {
@@ -451,7 +481,11 @@ namespace NeoBuzz.Editor
                 Feel.IsVisible = !Controller.IsFree;
                 Feel.Refresh();
             }
+            Refreshed?.Invoke();
         }
+
+        /// <summary>Raised after the control has shown what its timing is now: a value, the Free | Sync switch, or the song's tempo changed (Neo Prism's Low time and High time follow it).</summary>
+        public event Action Refreshed;
 
         /// <summary>The control for a timing: the knob, the Free | Sync switch under it and, in Sync, the Feel beside the switch.</summary>
         public static ParamTempoTime Create(EditorContext ctx, TempoTimeSpec spec) => new ParamTempoTime(ctx, spec);

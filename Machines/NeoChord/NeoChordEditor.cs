@@ -68,11 +68,15 @@ namespace NeoBuzz.Chord
             var accent = Tokens.Resolve(AccentColor);
             lock (litCache)
             {
-                if (!litCache.TryGetValue(accent.Argb, out var c))
+                uint key = accent.Argb ^ (Tokens.IsLight ? 0u : 0x01000000u);
+                if (!litCache.TryGetValue(key, out var c))
                 {
                     c = KeyColors(accent);
+                    // UX49: in the dark theme the editor is dark around ivory keys, and the darkened accent read as an olive smudge on white. The lit white key
+                    // takes the accent itself, brighter again while it sounds (its edge, the darkened accent, keeps it 3:1 against the ivory); the lit black key is unchanged.
+                    if (!Tokens.IsLight) c = (accent, c.Black, accent.Tint(0.35), c.SoundingBlack);
                     Tokens.KeepAsIs(c.White, c.Black, c.SoundingWhite, c.SoundingBlack);
-                    litCache[accent.Argb] = c;
+                    litCache[key] = c;
                 }
                 return c;
             }
@@ -145,6 +149,7 @@ namespace NeoBuzz.Chord
             double keyW = (r.Width - 2) / (7 * octaves);
             int first = FirstKey(e, octaves);
             var (litWhite, litBlack, soundingWhite, soundingBlack) = LitColors();
+            var litBlack0 = KeyColors(Tokens.Resolve(AccentColor)).White;   // the darkened accent: the lit white key's edge in the dark theme
             double top = r.Y + 14, height = r.Height - 16, blackH = Math.Min(height * 0.62, BlackH * height / KeyboardHeight);
             int index = 0;
             // White keys first.
@@ -155,7 +160,7 @@ namespace NeoBuzz.Chord
                 var cell = new NeoRect(r.X + 1 + index * keyW, top, keyW - 1, height);
                 bool on = e != null && Lit(e, note), ring = e != null && e.IsSounding(note);
                 var fill = on ? (ring ? soundingWhite : litWhite) : WhiteKey;
-                g.Rect(cell, fill, new NeoStroke(KeyEdge, 1, false), 2);
+                g.Rect(cell, fill, new NeoStroke(on && !Tokens.IsLight ? litBlack0 : KeyEdge, on && !Tokens.IsLight ? 1.5 : 1, false), 2);
                 if (pc == 0) g.Text(NoteText.Name(note), cell.X + keyW / 2, cell.Bottom - 14, 8, on ? Tokens.TextOn(fill) : LabelOnKey, false, NeoAlign.Center);
                 index++;
             }

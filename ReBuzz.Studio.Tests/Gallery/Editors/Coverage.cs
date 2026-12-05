@@ -375,10 +375,12 @@ namespace ReBuzz.Studio.Tests
                 var rng = new System.Random(5);
                 for (int i = 0; i < frames; i++) { var (a, b) = CoverLoop(i, rng); l[i] = a / 32768f; r[i] = b / 32768f; }
                 RCall(engine, "Load", l, r, frames, 4.0);
+                // UX60: Load leaves the machine Stopped, and Record on a stopped loop plays it (DoRecord): start it first, then press Record on the playing loop.
+                Command(engine, "Play");
                 Run(m, 60, false);
                 Command(engine, "Record");
                 Run(m, 140, true);
-                Shoot(m, "841c-neo-looper-overdubbing", "Neo Looper after Record was pressed on a playing loop with a signal coming in. KNOWN GAP: the banner still says Playing (the harness did not reach the Overdubbing state), so this shows the OVERDUB pad and the loop, not the overdub state.", "Load or record a loop, press Record while it plays, open its editor.");
+                Shoot(m, "841c-neo-looper-overdubbing", "Neo Looper after Record was pressed on a playing loop with a signal coming in: the banner says Overdub, the first pad says END DUB.", "Load or record a loop, press Record while it plays, open its editor.");
             });
         }
 

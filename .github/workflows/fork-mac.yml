@@ -275,6 +275,14 @@ jobs:
     - name: Libraries
       run: brew install portaudio libsndfile dylibbundler >/dev/null || true
 
+    # UX62: the plug-in host's native library and our test plug-ins, so the Neo Plug and Neo Plug FX shots (mac-977, mac-978) show a plug-in loaded and not
+    # "Load a plug-in". The script puts where they are into GITHUB_ENV for the steps after it. The gallery still runs without them (those two shots then say so).
+    - name: Plug-in host test plug-ins (the Neo Plug shots)
+      id: plug-fixtures
+      continue-on-error: true
+      shell: bash
+      run: tools/ci-plugin-host.sh fixtures
+
     - name: Headless gallery (macOS fonts)
       shell: bash
       env:

@@ -210,10 +210,15 @@ namespace ReBuzz.Studio.Tests
             AfterAll();
         }
 
-        /// <summary>UX41 (A-035): a clip name with room for fewer than 3 characters is hidden, not drawn as "…".</summary>
+        /// <summary>UX41 (A-035), UX61: a clip name with room for fewer than 2 characters and the ellipsis is hidden; a longer one that does not fit whole ends in "…", never in a bare cut.</summary>
         [AvaloniaTest]
-        public void AClipLabelIsHiddenWhenFewerThanThreeCharactersFit()
+        public void AClipLabelIsHiddenWhenFewerThanTwoCharactersAndTheEllipsisFit()
         {
+            var two = new Avalonia.Media.FormattedText("ab\u2026", System.Globalization.CultureInfo.InvariantCulture, Avalonia.Media.FlowDirection.LeftToRight, new Avalonia.Media.Typeface(new Avalonia.Media.FontFamily("Segoe UI, Arial")), 12, Avalonia.Media.Brushes.Black).Width;
+            Assert.That(two, Is.GreaterThan(10).And.LessThan(30), "two letters and the ellipsis fit in the room the test below calls enough");
+            Assert.That(ArrangementCanvas.LabelFits(two * 0.5), Is.False, "less than two letters and the ellipsis");
+            Assert.That(ArrangementCanvas.LabelFits(two * 1.5), Is.True, "two letters and the ellipsis fit");
+
             Assert.That(ArrangementCanvas.LabelFits(0), Is.False);
             Assert.That(ArrangementCanvas.LabelFits(6), Is.False, "room for one letter");
             Assert.That(ArrangementCanvas.LabelFits(10), Is.False, "room for about one");

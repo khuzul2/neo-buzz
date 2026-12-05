@@ -315,13 +315,13 @@ namespace ReBuzz.Studio.Views.Sequence
             {
                 var editor = new ClipEditor(core);
                 var takes = editor.TakesOf(machine);
-                var show = new MenuItem { Header = "Take lanes", ToggleType = MenuItemToggleType.CheckBox, IsChecked = core.Arrangement?.AreTakesHidden(machine.Name) != true };
+                var show = new MenuItem { Header = "Take Lanes", ToggleType = MenuItemToggleType.CheckBox, IsChecked = core.Arrangement?.AreTakesHidden(machine.Name) != true };
                 AutomationProperties.SetName(show, $"Show take lanes of {machine.Name}");
                 show.Click += (_, _) => core.Arrangement?.SetTakesHidden(machine.Name, core.Arrangement.AreTakesHidden(machine.Name) != true);
-                var unused = new MenuItem { Header = "Delete unused takes", IsEnabled = takes.Any(t => !t.Used) };
+                var unused = new MenuItem { Header = "Delete Unused Takes", IsEnabled = takes.Any(t => !t.Used) };
                 AutomationProperties.SetName(unused, $"Delete unused takes of {machine.Name}");
                 unused.Click += (_, _) => { editor.DeleteUnusedTakes(machine); Rebuild(); };
-                var flatten = new MenuItem { Header = "Flatten comp", IsEnabled = takes.Any(t => editor.IsAudio(t.Clip.Clip)) };
+                var flatten = new MenuItem { Header = "Flatten Comp", IsEnabled = takes.Any(t => editor.IsAudio(t.Clip.Clip)) };
                 AutomationProperties.SetName(flatten, $"Flatten the comp of {machine.Name}");
                 flatten.Click += (_, _) => editor.FlattenComp(machine, null, null, out _);
                 flyout.Items.Clear();

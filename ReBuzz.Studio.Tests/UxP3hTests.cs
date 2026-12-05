@@ -179,7 +179,7 @@ namespace ReBuzz.Studio.Tests
                 var menu = window.Health.Menu;
                 Assert.That(menu, Is.Not.Null);
                 var headers = menu.Items.OfType<MenuItem>().Select(i => (string)i.Header!).ToList();
-                Assert.That(headers, Is.EqualTo(new[] { "Audio settings…", "Reset dropout counter" }));
+                Assert.That(headers, Is.EqualTo(new[] { "Audio Settings…", "Reset Dropout Counter" }));
                 long before = ReBuzzCore.DeadlineMisses;
                 System.Threading.Interlocked.Add(ref ReBuzzCore.DeadlineMisses, 3);
                 window.Health.Refresh();

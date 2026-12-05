@@ -64,14 +64,22 @@ namespace NeoBuzz.Prism
 
             // The delay's time is the standard tempo-time control (Free | Sync, and the Feel in Sync), named "Time" like the others. Free leaves Low and High time as
             // they are; Sync rounds both to a multiple of the note (a grid longer than the longest delay is greyed out). The delay has no time of its own for a knob
-            // to be, so the control keeps its division list where the other machines' knob stands (a kit gap, reported in #277), under a caption.
-            var time = Layout.Column(
-                new TextBlock { Text = "Time", Foreground = Theme.DimText, FontFamily = Theme.FontFamily, FontSize = Tokens.FontCaption, Margin = new Thickness(1, 0, 0, 2) },
-                ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.DelSync, Feel = P.DelFeel, RateLabel = "Time", MaxSeconds = 2 }));
+            // to be, so its knob is the division's (UX49): it steps through the notes, reads "1/8" (the Feel beside it says "Dotted") and, in Free, "Free", dimmed.
+            // In Sync Low time and High time read what the engine rounds them to, a count of that note ("1/8×3"), not milliseconds.
+            var time = ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.DelSync, Feel = P.DelFeel, RateLabel = "Time", MaxSeconds = 2 });
+            ParamKnob Rounded(int p)
+            {
+                var knob = new ParamKnob(ctx, p);
+                var c = time.Controller;
+                knob.ValueTextOf = raw => c.IsFree ? null : c.Model.RoundedText(ctx.Table[p].Value(raw), c.DivisionRaw, c.FeelRaw, c.Tempo);
+                time.Refreshed += knob.Reshow;
+                knob.Reshow();
+                return knob;
+            }
             var delay = Layout.Row(
                 time,
                 Layout.Gap(8),
-                Layout.Row(new ParamKnob(ctx, P.DelLow), new ParamKnob(ctx, P.DelHigh), new ParamKnob(ctx, P.DelFeedback), new ParamKnob(ctx, P.DelDamping)));
+                Layout.Row(Rounded(P.DelLow), Rounded(P.DelHigh), new ParamKnob(ctx, P.DelFeedback), new ParamKnob(ctx, P.DelDamping)));
 
             // Amount and Mix first and at one size (OutputSection, machines.md "Mix and Amount"), then the frame size; the captioned meters at the section's edge.
             var output = OutputSection.Create(ctx,

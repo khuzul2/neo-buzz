@@ -1,6 +1,6 @@
 #nullable disable
 // Neo FM6 (docs/specs/machines.md §5): how values read. The parameters keep classic six-operator FM's numbers;
-// these add what the numbers mean (ratios, notes, Hz, seconds, semitones).
+// these add what the numbers mean (ratios, notes, Hz, seconds, semitones). A reading leads with the value in its unit and gives the 0 to 99 step second ("5.8 Hz · 35").
 
 using System;
 using System.Globalization;
@@ -34,25 +34,25 @@ namespace NeoBuzz.Fm6
         {
             if (System.Threading.Interlocked.Exchange(ref installed, 1) != 0) return;
             var t = Params.Table;
-            t[P.LfoSpeed].Describer = raw => $"{raw} · {SixOp.LfoHz(raw).ToString(SixOp.LfoHz(raw) < 1 ? "F2" : "F1", C)} Hz";
+            t[P.LfoSpeed].Describer = raw => $"{SixOp.LfoHz(raw).ToString(SixOp.LfoHz(raw) < 1 ? "F2" : "F1", C)} Hz · {raw}";
             t[P.LfoDelay].Describer = raw =>
             {
-                if (raw == 0) return "0 · none";
+                if (raw == 0) return "none · 0";
                 var (wait, fade) = SixOp.LfoDelay(raw);
-                return $"{raw} · {(wait + fade).ToString("F2", C)} s";
+                return $"{(wait + fade).ToString("F2", C)} s · {raw}";
             };
             for (int i = 0; i < 4; i++)
                 t[P.PegL1 + i].Describer = raw =>
                 {
                     double st = SixOp.PitchLevelOctaves(raw) * 12;
                     string s = Math.Abs(st) < 0.05 ? "0" : (st > 0 ? "+" : "−") + Math.Abs(st).ToString("F1", C);
-                    return $"{raw} · {s} st";
+                    return $"{s} st · {raw}";
                 };
             for (int op = 0; op < 6; op++)
             {
-                t[FmEngine.OpParam(op, P.O1Coarse - P.O1On)].Describer = raw => raw == 0 ? "0 · ×0.5" : $"{raw} · ×{raw}";
-                t[FmEngine.OpParam(op, P.O1Fine - P.O1On)].Describer = raw => raw == 0 ? "0" : $"{raw} · +{raw}%";
-                t[FmEngine.OpParam(op, P.O1Break - P.O1On)].Describer = raw => $"{raw} · {Note(raw + 21)}";
+                t[FmEngine.OpParam(op, P.O1Coarse - P.O1On)].Describer = raw => raw == 0 ? "×0.5 · 0" : $"×{raw} · {raw}";
+                t[FmEngine.OpParam(op, P.O1Fine - P.O1On)].Describer = raw => raw == 0 ? "0" : $"+{raw}% · {raw}";
+                t[FmEngine.OpParam(op, P.O1Break - P.O1On)].Describer = raw => $"{Note(raw + 21)} · {raw}";
             }
         }
     }

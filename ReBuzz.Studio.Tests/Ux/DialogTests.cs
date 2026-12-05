@@ -15,6 +15,7 @@ using Avalonia.VisualTree;
 using ReBuzz.Core;
 using ReBuzz.Studio.Shell;
 using ReBuzz.Studio.Shell.Design;
+using ReBuzz.Studio.Shell.Tools;
 
 namespace ReBuzz.Studio.Tests.Ux
 {
@@ -190,6 +191,218 @@ namespace ReBuzz.Studio.Tests.Ux
                 Assert.That(Autosave.When(moment), Is.EqualTo("30.11.2026 19:06"), "by default the system's");
             }
             finally { CultureInfo.CurrentCulture = old; }
+        }
+
+        // ------------------------------------------------------------------ UX48: tool windows, Export and the credits
+
+        [AvaloniaTest]
+        public void TheCreditsHoldEveryNameOfTheThirdPartyList()
+        {
+            var w = AboutWindow.Open();
+            try
+            {
+                Settle();
+                Assert.That(AboutWindow.ThirdParty.Select(c => c.Name), Is.Unique);
+                Assert.That(AboutWindow.ThirdParty.Select(c => c.Name), Is.SupersetOf(new[]
+                {
+                    "Ableton Link", "Demucs", "BS-RoFormer", "VST3", "CLAP", "Model Context Protocol",
+                }), "the sync, the stem models, the plug-in formats and the agent protocol");
+                var rolling = All<TextBlock>(w).Select(t => t.Text).First(t => t != null && t.Contains(AboutWindow.ThirdPartyHeading));
+                foreach (string text in new[] { w.Text, rolling })
+                    foreach (var c in AboutWindow.ThirdParty)
+                    {
+                        Assert.That(text, Does.Contain(c.Name));
+                        Assert.That(text, Does.Contain(c.License), c.Name + "'s license");
+                    }
+                Assert.That(All<Button>(w).Select(b => b.Content as string), Does.Not.Contain("Third-party software"), "no new button, page or menu item");
+            }
+            finally { w.Close(); }
+        }
+
+        [AvaloniaTest]
+        public void AnErrorWhoseCaptionIsTheAppNameIsHeadedSomethingWentWrong()
+        {
+            foreach (string caption in new[] { Product.Name, "", null })
+            {
+                var w = Dialogs.BuildError("The song couldn't be saved.", caption, "System.Exception: boom");
+                try
+                {
+                    Show(w);
+                    Assert.That(StudioDialog.Problems(w), Is.Empty);
+                    Assert.That(TitleOf(w), Is.EqualTo("Something went wrong"), $"caption \"{caption}\"");
+                }
+                finally { w.Close(); }
+            }
+            var named = Dialogs.BuildError("x", "Open Song", null);
+            try
+            {
+                Show(named);
+                Assert.That(TitleOf(named), Is.EqualTo("Open Song"), "a caption that names the action stays");
+            }
+            finally { named.Close(); }
+        }
+
+        [AvaloniaTest]
+        public void TheToolWindowsStartWithTheToolWindowHeader()
+        {
+            var window = UxP4aTests.SongWith("Neo Poly", 8);
+            using var restore = Studio.AfterTest(() =>
+            {
+                PianoKeyboardWindow.Current?.Close();
+                UxP4aTests.Restore(window, null);
+            });
+            var voice = Studio.Host.Core.SongCore.MachinesList.First(m => m.Name == "Voice");
+            Studio.Host.Core.MIDIFocusMachine = voice;
+            foreach (var (name, open) in new (string, Func<Window>)[]
+            {
+                ("CPU Monitor", () => CpuMonitorWindow.Open(Studio.Host, window)),
+                ("Signal Analysis: Voice", () => SignalAnalysisWindow.Open(Studio.Host, voice, window)),
+                ("Hard Disk Recorder", () => HardDiskRecorderWindow.Open(Studio.Host, window)),
+                ("MIDI Bindings", () => MidiBindingsWindow.Open(Studio.Host, window)),
+                ("Piano Keyboard", () => PianoKeyboardWindow.Open(Studio.Host, window)),
+            })
+            {
+                var w = open();
+                try
+                {
+                    Settle();
+                    Assert.That(All<TextBlock>(w).Single(t => Equals(t.Tag, ToolWindowHeader.TitleTag)).Text, Is.EqualTo(name));
+                    var close = All<Button>(w).Single(b => b.Content as string == "Close");
+                    Assert.That(close.IsCancel, Is.True, name + ": Escape closes it");
+                }
+                finally { w.Close(); }
+            }
+        }
+
+        [AvaloniaTest]
+        public void TheCpuMonitorsBarsAreAControlTrackWithAnAccentFillAndItsColumnsHaveTips()
+        {
+            var window = UxP4aTests.SongWith("Neo Poly", 8);
+            using var restore = Studio.AfterTest(() => UxP4aTests.Restore(window, null));
+            var w = CpuMonitorWindow.Open(Studio.Host, window);
+            try
+            {
+                Settle();
+                w.Tick();
+                Settle();
+                var heads = All<TextBlock>(w).Where(t => new[] { "Machine", "Load", "CPU", "Cycles", "Longest Hold" }.Contains(t.Text)).ToList();
+                Assert.That(heads.Select(t => t.Text), Is.EquivalentTo(new[] { "Machine", "Load", "CPU", "Cycles", "Longest Hold" }));
+                Assert.That(heads.All(t => !string.IsNullOrEmpty(ToolTip.GetTip(t) as string)), Is.True, "a tip on each column name");
+                var tracks = All<Border>(w).Where(b => b.Height == 10 && b.Child is Border).ToList();
+                Assert.That(tracks, Is.Not.Empty);
+                foreach (var track in tracks)
+                {
+                    Assert.That(track.Background, Is.SameAs(StudioTokens.SurfaceControlBrush), "the track is the control color");
+                    Assert.That(((Border)track.Child).Background, Is.SameAs(StudioTokens.AccentBrush), "the fill is the accent");
+                }
+                Assert.That(w.TotalText, Does.Not.Contain(": -"));
+            }
+            finally { w.Close(); }
+        }
+
+        [AvaloniaTest]
+        public void SignalAnalysisSaysHannDrawsLAndRFromTheTokensAndHasALegend()
+        {
+            var window = UxP4aTests.SongWith("Neo Poly", 8);
+            using var restore = Studio.AfterTest(() => UxP4aTests.Restore(window, null));
+            var master = Studio.Host.Core.SongCore.Machines.First(m => m.Name == "Master");
+            var w = SignalAnalysisWindow.Open(Studio.Host, master, window);
+            try
+            {
+                Settle();
+                Assert.That(Spectrum.Windows[0], Is.EqualTo("Hann"));
+                Assert.That(Spectrum.Windows, Does.Not.Contain("Hanning"));
+                Assert.That(w.WindowChoice.SelectedItem, Is.EqualTo("Hann"));
+                var legend = All<StackPanel>(w).Single(p => Equals(p.Tag, "legend"));
+                var names = legend.Children.OfType<StackPanel>().Select(i => ((TextBlock)i.Children[1]).Text).ToList();
+                Assert.That(names, Is.EqualTo(new[] { "L", "R", "Peak" }));
+                var swatches = legend.Children.OfType<StackPanel>().Select(i => ((Border)i.Children[0]).Background).ToList();
+                Assert.That(swatches[0], Is.SameAs(SignalAnalysisWindow.LeftBrush));
+                Assert.That(swatches[1], Is.SameAs(SignalAnalysisWindow.RightBrush));
+                Assert.That(swatches[0], Is.Not.SameAs(StudioTokens.PlayBrush), "green is the play color");
+                Assert.That(swatches[1], Is.Not.SameAs(StudioTokens.AccentBrush));
+                Assert.That(((Avalonia.Media.SolidColorBrush)swatches[0]).Color, Is.Not.EqualTo(((Avalonia.Media.SolidColorBrush)swatches[1]).Color), "two colors");
+            }
+            finally { w.Close(); }
+        }
+
+        [AvaloniaTest]
+        public void TheRecorderGivesTheReasonFirstWithAButtonToPreferencesAudio()
+        {
+            var window = UxP4aTests.SongWith("Neo Poly", 8);
+            using var restore = Studio.AfterTest(() => { ReBuzz.Studio.Shell.Preferences.PreferencesWindow.Current?.Close(); UxP4aTests.Restore(window, null); });
+            var w = HardDiskRecorderWindow.Open(Studio.Host, window);
+            try
+            {
+                Settle();
+                w.Tick();
+                Settle();
+                if (w.HasOutput) { Assert.That(w.OpenAudio.IsVisible, Is.False, "an output is open: nothing to explain"); return; }
+                Assert.That(w.Status.Text, Does.Contain("Preferences \u25B8 Audio"));
+                Assert.That(w.Status.Text, Does.Not.Contain("Preferences, Audio"));
+                Assert.That(w.OpenAudio.IsVisible, Is.True);
+                double reason = w.Status.TranslatePoint(new Avalonia.Point(0, 0), w)!.Value.Y;
+                Assert.That(w.Record.TranslatePoint(new Avalonia.Point(0, 0), w)!.Value.Y, Is.GreaterThan(reason), "the reason is above the buttons it explains");
+                w.OpenAudio.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+                Assert.That(ReBuzz.Studio.Shell.Preferences.PreferencesWindow.Current, Is.Not.Null, "the button opens Preferences");
+            }
+            finally { w.Close(); }
+        }
+
+        [AvaloniaTest]
+        public void SongPropertiesWritesThePlaybackSpeedAsAPercentOfNormal()
+        {
+            var window = UxP4aTests.SongWith("Neo Poly", 8);
+            var core = Studio.Host.Core;
+            using var restore = Studio.AfterTest(() => { core.Speed = 0; UxP4aTests.Restore(window, null); });
+            core.Speed = 0;
+            var d = new SongPropertiesDialog(core);
+            try
+            {
+                Show(d);
+                Assert.That(d.Speed.Text, Is.EqualTo("100%"), "normal speed reads as 100%");
+                Assert.That(StudioDialog.Problems(d), Is.Empty);
+                d.Speed.Text = "50";
+                Assert.That(d.Apply(), Is.True);
+                Assert.That(core.Speed, Is.EqualTo(20), "half speed is the engine's 20");
+                d.Speed.Text = "1%";
+                Assert.That(d.Ok.IsEnabled, Is.False);
+                Assert.That(d.Problem.Text, Does.Contain("2%").And.Contain("100%"));
+                d.Speed.Text = "101";
+                Assert.That(d.Ok.IsEnabled, Is.False, "faster than normal is not a thing the engine does");
+                d.Speed.Text = "100%";
+                Assert.That(d.Apply(), Is.True);
+                Assert.That(core.Speed, Is.EqualTo(0));
+            }
+            finally { d.Close(); }
+            core.Speed = 7;
+            var untouched = new SongPropertiesDialog(core);
+            try
+            {
+                Show(untouched);
+                Assert.That(untouched.Speed.Text, Is.EqualTo("74.1%"));
+                Assert.That(untouched.Apply(), Is.True);
+                Assert.That(core.Speed, Is.EqualTo(7), "a box nobody touched leaves the setting as it was");
+            }
+            finally { untouched.Close(); }
+        }
+
+        [AvaloniaTest]
+        public void ExportSaysDitherTpdfAFileForEachTrackAndMinusOneDbfs()
+        {
+            var window = UxP4aTests.SongWith("Neo Poly", 8);
+            using var restore = Studio.AfterTest(() => UxP4aTests.Restore(window, null));
+            var sheet = new ExportSheet(Studio.Host.Core);
+            try
+            {
+                Show(sheet);
+                Assert.That(StudioDialog.Problems(sheet), Is.Empty);
+                Assert.That(sheet.Dither.Content, Is.EqualTo("Dither (TPDF)"));
+                Assert.That(sheet.Normalise.Content, Is.EqualTo("Normalize to \u22121\u00A0dBFS"));
+                Assert.That(sheet.Stems.Items.Cast<string>(), Is.EqualTo(new[] { "No stems", "A file for each track", "A file for each machine" }));
+            }
+            finally { sheet.Close(); }
         }
 
         // ------------------------------------------------------------------ the ratchet

@@ -27,6 +27,9 @@ namespace NeoBuzz.Poly
         protected override NeoColor Accent => AccentColor;
         internal override ParamDef[] Table => Params.Table;
 
+        /// <summary>The Synth | Modulation page each machine last showed.</summary>
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, System.Runtime.CompilerServices.StrongBox<int>> LastPage = new();
+
         /// <summary>The views' strip and the Synth | Modulation switch (tests).</summary>
         internal static string[] ViewNames => new[] { "Full", "Acid" };
         internal static string[] PageNames => new[] { "Synth", "Modulation" };
@@ -139,8 +142,12 @@ namespace NeoBuzz.Poly
                 page.VerticalAlignment = VerticalAlignment.Top;
                 pages.Children.Add(page);
             }
-            modulation.IsVisible = false;
-            switcher.Changed += i => { synth.IsVisible = i == 0; modulation.IsVisible = i == 1; };
+            // The page last shown stays (UX49): closing the editor and opening it again, or the window being rebuilt, lands on the same page.
+            var last = LastPage.GetValue(ctx.Machine ?? (object)LastPage, _ => new System.Runtime.CompilerServices.StrongBox<int>(0));
+            synth.IsVisible = last.Value == 0;
+            modulation.IsVisible = last.Value == 1;
+            switcher.Selected = last.Value;
+            switcher.Changed += i => { last.Value = i; synth.IsVisible = i == 0; modulation.IsVisible = i == 1; };
             var full = Layout.Column(switcher, pages);
             full.Measure(Avalonia.Size.Infinity);
 
@@ -187,10 +194,14 @@ namespace NeoBuzz.Poly
                 var number = new TextBlock { Text = (m + 1).ToString(), FontFamily = KitTheme.FontFamily, FontSize = 11, Foreground = KitTheme.DimText, Margin = new Thickness(2, 12, 8, 0) };
                 Grid.SetRow(number, row); Grid.SetColumn(number, c0);
                 table.Children.Add(number);
-                // The table has its header: the cells carry no label (the drop-downs keep the line the label would take, so they sit up to line up with the knob).
+                // The table has its header: the cells carry no label (the drop-downs keep the line the label would take, so they sit up to line up with the knob, which has none).
                 var src = Cell(new ParamDropdown(ctx, b, "", 100), $"Slot {m + 1} source", row, c0 + 1);
                 var dst = Cell(new ParamDropdown(ctx, b + 1, "", 110), $"Slot {m + 1} destination", row, c0 + 2);
-                var amt = new ParamKnob(ctx, b + 2, "", 30) { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
+                // A knob cell with no label line (UX49): the header says "Amount", so the row is as tall as the knob and its value.
+                var amt = ParamKnob.Cell(ctx, b + 2, 30);
+                amt.HorizontalAlignment = HorizontalAlignment.Center;
+                amt.VerticalAlignment = VerticalAlignment.Top;
+                amt.Margin = new Thickness(4, 0, 0, 0);
                 Avalonia.Automation.AutomationProperties.SetName(amt, $"Slot {m + 1} amount");
                 Grid.SetRow(amt, row); Grid.SetColumn(amt, c0 + 3);
                 table.Children.Add(amt);
@@ -203,7 +214,7 @@ namespace NeoBuzz.Poly
                 d.MinWidth = 96;
                 d.HorizontalAlignment = HorizontalAlignment.Stretch;
                 d.VerticalAlignment = VerticalAlignment.Top;
-                d.Margin = new Thickness(0, -6, 6, 0);
+                d.Margin = new Thickness(0, -10, 6, 0);
                 Avalonia.Automation.AutomationProperties.SetName(d, name);
                 Grid.SetRow(d, row); Grid.SetColumn(d, col);
                 table.Children.Add(d);

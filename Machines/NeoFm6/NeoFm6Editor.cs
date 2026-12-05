@@ -54,11 +54,16 @@ namespace NeoBuzz.Fm6
             // SYN1c: the speed is the tempo-time control (Free: the 0 to 99 speed, Sync: 8 bars to 1/64 with a Feel), beside the other four.
             var speed = ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.LfoTime, Feel = P.LfoFeel, Rate = P.LfoSpeed, Hz = true, RateLabel = ctx.LabelOf(P.LfoSpeed), KnobDiameter = D });
             Real(ctx, speed.Knob, P.LfoSpeed, LfoHz, () => speed.Controller.IsFree);   // D9: "5.8 Hz", the step in the tooltip
-            var lfoKnobs = Compact(ctx, 2, P.LfoDelay, P.PitchSens, P.LfoPmd, P.LfoAmd);
+            var lfoKnobs = Compact(ctx, 4, P.LfoDelay, P.PitchSens, P.LfoPmd, P.LfoAmd);
             Real(ctx, (ParamKnob)lfoKnobs.Children[0], P.LfoDelay, LfoDelay);
+            // UX59: the speed (with its Free | Sync line) stands on the knobs' grid: its knob is centred over the second column of the
+            // four-column rows under it (a knob cell is 64 wide), instead of beside a 2 by 2 block that fits no column.
+            speed.HorizontalAlignment = HorizontalAlignment.Left;
+            speed.Margin = new Thickness(Math.Max(0, 96 - speed.Width / 2), 0, 0, 0);
             var lfo = S("LFO", Layout.Column(
                 Layout.Row(new ParamDropdown(ctx, P.LfoWave, width: 96), Layout.Gap(6), new ParamChoice(ctx, P.LfoSync, cellWidth: 34)),
-                Layout.Row(speed, Layout.Gap(4), lfoKnobs),
+                speed,
+                lfoKnobs,
                 Compact(ctx, 4, P.WheelPitch, P.WheelAmp, P.AtPitch, P.AtAmp)));
 
             var voice = S("Voice", Layout.Column(
@@ -255,6 +260,10 @@ namespace NeoBuzz.Fm6
             return (wait + fade).ToString("F2", Inv) + " s";
         }
 
+        static readonly string[] CurveNames = { "\u2212Lin", "\u2212Exp", "+Exp", "+Lin" };
+
+        static string Curve(int raw) => CurveNames[Math.Clamp(raw, 0, 3)];
+
         static string Semitones(int raw)
         {
             double st = SixOp.PitchLevelOctaves(raw) * 12;
@@ -262,11 +271,11 @@ namespace NeoBuzz.Fm6
         }
 
         /// <summary>
-        /// Makes <paramref name="knob"/> read <paramref name="text"/> of its parameter's value in place of the table's "35 · 5.8 Hz", and its tooltip
+        /// Makes <paramref name="knob"/> read <paramref name="text"/> of its parameter's value in place of the table's "5.8 Hz · 35", and its tooltip
         /// say the step (the 0 to 99 the machine stores, and the sound's patches quote). The table's own text stays for the Device panel and the agent.
         /// <paramref name="active"/>: false while the knob shows something else (the speed knob in Sync shows a division).
         /// </summary>
-        static void Real(EditorContext ctx, Knob knob, int index, Func<int, string> text, Func<bool> active = null)
+        static void Real(EditorContext ctx, Knob knob, int index, Func<int, string> text, Func<bool> active = null, bool step = true)
         {
             var def = ctx.Table[index];
             void Show()
@@ -276,7 +285,7 @@ namespace NeoBuzz.Fm6
                 string shown = ValueFormat.Normalize(text(raw));
                 if (knob.ValueText == shown) return;
                 knob.ValueText = shown;
-                knob.ToolTip = $"{def.Description}\nStep {raw} of {def.Min}\u2013{def.Max}.";
+                if (step) knob.ToolTip = $"{def.Description}\nStep {raw} of {def.Min}\u2013{def.Max}.";
                 knob.Refresh();
             }
             Show();
@@ -288,6 +297,9 @@ namespace NeoBuzz.Fm6
         /// <summary>Children side by side; the width a row has beyond what they need is shared between them equally.</summary>
         sealed class ShareRow : Avalonia.Controls.Panel
         {
+            /// <summary>A child marked with this Tag keeps its own width (a gap, a thin meter); the others share what is left.</summary>
+            public const string Fixed = "fixed";
+
             protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize)
             {
                 double w = 0, h = 0;
@@ -305,9 +317,10 @@ namespace NeoBuzz.Fm6
             {
                 var kids = Children.Where(c => c.IsVisible).ToList();
                 double slack = Math.Max(0, finalSize.Width - kids.Sum(c => c.DesiredSize.Width)), x = 0;
+                int share = Math.Max(1, kids.Count(c => c.Tag as string != Fixed));
                 foreach (var c in kids)
                 {
-                    double w = c.DesiredSize.Width + slack / kids.Count;
+                    double w = c.DesiredSize.Width + (c.Tag as string == Fixed ? 0 : slack / share);
                     c.Arrange(new Avalonia.Rect(x, 0, w, Math.Max(finalSize.Height, c.DesiredSize.Height)));
                     x += w;
                 }
@@ -316,6 +329,12 @@ namespace NeoBuzz.Fm6
         }
 
         /// <summary>Stands a control at the top of the row it is in (a row of mixed heights would centre the short ones).</summary>
+        static C Fix<C>(C control) where C : UIElement
+        {
+            control.Tag = ShareRow.Fixed;
+            return control;
+        }
+
         static C Top<C>(C control) where C : UIElement
         {
             control.VerticalAlignment = VerticalAlignment.Top;
@@ -357,22 +376,29 @@ namespace NeoBuzz.Fm6
             // D9: the frequency's parts read as they sound (a ratio, Hz in Fixed mode), the 0 to 99 step in the tooltip.
             Real(ctx, coarse, Op(op, P.O1Coarse), raw => Fixed() ? FmText.Frequency(true, raw, 0, 7) : raw == 0 ? "×0.5" : "×" + raw);
             Real(ctx, fine, Op(op, P.O1Fine), raw => Fixed() ? "×" + SixOp.FixedHz(0, raw).ToString("F2", Inv) : raw == 0 ? "0%" : "+" + raw + "%");
-            var controls = Layout.Row(
-                Top(new ParamChoice(ctx, Op(op, P.O1On), "On", 30)),
-                Layout.Gap(6),
-                Top(new ParamChoice(ctx, Op(op, P.O1Mode), "Mode", 44)),
-                Layout.Gap(6),
-                Top(new ParamDropdown(ctx, Op(op, P.O1Wave), "Wave", 84)),
-                freq,
-                Layout.Gap(10),
-                Top(new ParamKnob(ctx, Op(op, P.O1Level), "Level", 40) { MaxLabelWidth = LabelMax }),
-                coarse,
-                fine,
-                Top(new ParamKnob(ctx, Op(op, P.O1Detune), "Detune", 28) { MaxLabelWidth = LabelMax }),
-                Top(new ParamKnob(ctx, Op(op, P.O1VelSens), "Velocity sensitivity", 28) { MaxLabelWidth = LabelMax }),
-                Top(new ParamKnob(ctx, Op(op, P.O1AmpSens), "Amp sensitivity", 28) { MaxLabelWidth = LabelMax }),
-                Layout.Gap(4),
-                activity);
+            // UX59: the row spans the panel (the width beyond what the controls need is shared between them); the thin level meter keeps
+            // its width and stands at the right edge.
+            var controls = new ShareRow
+            {
+                Children =
+                {
+                    Fix(Top(new ParamChoice(ctx, Op(op, P.O1On), "On", 30))),
+                    Fix(Layout.Gap(6)),
+                    Fix(Top(new ParamChoice(ctx, Op(op, P.O1Mode), "Mode", 44))),
+                    Fix(Layout.Gap(6)),
+                    Fix(Top(new ParamDropdown(ctx, Op(op, P.O1Wave), "Wave", 84))),
+                    freq,
+                    Fix(Layout.Gap(10)),
+                    Top(new ParamKnob(ctx, Op(op, P.O1Level), "Level", 40) { MaxLabelWidth = LabelMax }),
+                    coarse,
+                    fine,
+                    Top(new ParamKnob(ctx, Op(op, P.O1Detune), "Detune", 28) { MaxLabelWidth = LabelMax }),
+                    Top(new ParamKnob(ctx, Op(op, P.O1VelSens), "Velocity sensitivity", 28) { MaxLabelWidth = LabelMax }),
+                    Top(new ParamKnob(ctx, Op(op, P.O1AmpSens), "Amp sensitivity", 28) { MaxLabelWidth = LabelMax }),
+                    Fix(Layout.Gap(4)),
+                    Fix(activity),
+                },
+            };
 
             // The two pictures side by side, each over its knobs in one row; they share the width the panel has.
             var envelope = Layout.Column(
@@ -382,10 +408,15 @@ namespace NeoBuzz.Fm6
 
             var breakPoint = SmallKnob(ctx, Op(op, P.O1Break), "Break point");
             Real(ctx, breakPoint, Op(op, P.O1Break), raw => FmText.Note(raw + 21));
+            // UX59: the curve names read with the true minus ("−Lin"); the table's names (Params.def) keep the hyphen the saved data and the agent use.
+            var leftCurve = SmallKnob(ctx, Op(op, P.O1LCurve), "Left curve");
+            var rightCurve = SmallKnob(ctx, Op(op, P.O1RCurve), "Right curve");
+            Real(ctx, leftCurve, Op(op, P.O1LCurve), Curve, step: false);
+            Real(ctx, rightCurve, Op(op, P.O1RCurve), Curve, step: false);
             var scaling = Layout.Column(
                 ScalingView(ctx, op, 3 * SmallWidth, 64),
                 Spread(ctx, breakPoint, Op(op, P.O1LDepth), "Left depth", Op(op, P.O1RDepth), "Right depth",
-                            Op(op, P.O1RateSc), "Rate scaling", Op(op, P.O1LCurve), "Left curve", Op(op, P.O1RCurve), "Right curve"));
+                            Op(op, P.O1RateSc), "Rate scaling", leftCurve, rightCurve));
             scaling.Margin = new Thickness(12, 0, 0, 0);
 
             return new Section($"Operator {op + 1}", AccentColor, Layout.Column(

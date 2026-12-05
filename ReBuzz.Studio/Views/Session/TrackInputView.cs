@@ -371,7 +371,7 @@ namespace ReBuzz.Studio.Views.Session
                 foreach (var (name, connected) in layout.MidiDevices(machine))
                 {
                     midiChoices.Add((MidiFromKind.Device, name));
-                    midiLabels.Add(connected ? name : name + " (not connected)");
+                    midiLabels.Add(connected ? name : name + " (offline)");
                 }
                 midiChoices.Add((MidiFromKind.Keyboard, ""));
                 midiLabels.Add(MidiDevice.KeyboardName);
@@ -434,7 +434,7 @@ namespace ReBuzz.Studio.Views.Session
             foreach (var (name, connected) in layout.MidiDevices(machine))
             {
                 string n = name;
-                midi.Items.Add(Radio(connected ? n : n + " (not connected)", input.Midi == MidiFromKind.Device && string.Equals(input.Device, n, StringComparison.OrdinalIgnoreCase),
+                midi.Items.Add(Radio(connected ? n : n + " (offline)", input.Midi == MidiFromKind.Device && string.Equals(input.Device, n, StringComparison.OrdinalIgnoreCase),
                     () => layout.SetMidiFrom(machine, MidiFromKind.Device, n), "midi"));
             }
             midi.Items.Add(Radio(MidiDevice.KeyboardName, input.Midi == MidiFromKind.Keyboard, () => layout.SetMidiFrom(machine, MidiFromKind.Keyboard), "midi"));

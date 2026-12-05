@@ -1,4 +1,2 @@
 # The editor layout violations that exist (EditorLayoutTests, UX6): machine, rule, how many. A machine may have fewer, never more.
 # The coordinator regenerates it: NEOBUZZ_WRITE_BASELINES=1 dotnet test --filter EditorLayoutTests. UX51 deletes it.
-Neo Sampler	ragged	1
-Neo Wave	ragged	3

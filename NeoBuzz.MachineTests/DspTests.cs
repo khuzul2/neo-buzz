@@ -38,7 +38,7 @@ namespace NeoBuzz.MachineTests
             Assert.That(mode.Describe(2), Is.EqualTo("C"));
 
             var time = new ParamDef(5, "T", "Time", 0, 1000, 0, MapKind.Time, a: 0.001, b: 10);
-            Assert.That(time.Describe(0), Is.EqualTo("1.0\u00A0ms"));
+            Assert.That(time.Describe(0), Is.EqualTo("1\u00A0ms"));
             Assert.That(time.Describe(1000), Is.EqualTo("10.0\u00A0s"));
 
             var ratio = new ParamDef(6, "R", "Ratio", 0, 100, 0, MapKind.Ratio, a: 1, b: 20, flag: true);
