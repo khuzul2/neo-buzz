@@ -312,7 +312,7 @@ namespace ReBuzz.Studio.Shell
             }
             catch (OperationCanceledException)
             {
-                Status.Text = "Cancelled. Nothing was written.";
+                Status.Text = "Canceled. Nothing was written.";
             }
             catch (ToolError e)
             {
