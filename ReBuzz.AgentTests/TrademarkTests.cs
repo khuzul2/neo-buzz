@@ -30,10 +30,13 @@ namespace ReBuzz.AgentTests
         ///    Link's own licence); a user finds the feature, and the other apps, by it.
         ///  - The control surfaces the Session View drives (BuiltInScripts.cs: their scripts' names, which people pick from,
         ///    and the MIDI port names the devices announce, which the scripts match): Novation Launchpad, Akai APC, Ableton Push 2.
+        ///  - The About credits' "Third-party software" list (AboutWindow.cs, UX48, decision D4): the makers of the sync protocol, the plug-in
+        ///    formats and the models, named as credits and licence notices, the one place third-party names appear in the UI.
         /// </summary>
         static readonly (string Path, Regex Allowed)[] Allowed =
         {
             ("", new Regex(@"Ableton Link")),
+            ("AboutWindow.cs", new Regex(@"Ableton AG|Steinberg Media Technologies(?: GmbH)?|Bitwig and u-he")),
             ("BuiltInScripts.cs", new Regex(@"Novation Launchpad|Akai APC|Ableton Push 2|Novation|Akai|Ableton")),
         };
 

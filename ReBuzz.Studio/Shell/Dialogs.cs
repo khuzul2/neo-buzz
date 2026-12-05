@@ -130,7 +130,7 @@ namespace ReBuzz.Studio.Shell
         /// own name (or nothing) as the caption, which says nothing about the error, so the heading reads "Something went wrong".
         /// </summary>
         internal static string ErrorHeading(string caption) =>
-            string.IsNullOrWhiteSpace(caption) || string.Equals(caption.Trim(), Product.Name, StringComparison.OrdinalIgnoreCase) || string.Equals(caption.Trim(), "ReBuzz", StringComparison.OrdinalIgnoreCase)
+            string.IsNullOrWhiteSpace(caption) || string.Equals(caption.Trim(), Product.Name, StringComparison.OrdinalIgnoreCase)
                 ? "Something went wrong"
                 : caption;
 
