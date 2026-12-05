@@ -198,7 +198,7 @@ namespace NeoBuzz.DyeEssence
                                Layout.Gap(8), new ParamDropdown(ctx, Mi(P.AMImp), "Modes From", 100));
                 var modalSample = Layout.Row(new ParamDropdown(ctx, M(P.AMExc), "Exciter", 112), Layout.Gap(8), new ParamDropdown(ctx, K(P.ASmpSrc), "Sample", 90), Layout.Gap(4),
                                Layout.Column(Layout.Gap(1, 16), loadSample5), Layout.Gap(8), new ParamDropdown(ctx, Mi(P.AMImp), "Modes From", 100));
-                var modalKnobs = Knobs(6, (M(P.AMForce), "Force"), (M(P.AMModes), "Modes"), (M(P.AMMat), "Material"), (M(P.AMRing), "Ring Time"), (M(P.AMHfDamp), "High Damp"), (M(P.AMSize), "Body Size"));
+                var modalKnobs = Knobs(6, (M(P.AMForce), "Force"), (M(P.AMModes), "Modes"), (M(P.AMMat), "Material"), (M(P.AMRing), "Ring Time"), (M(P.AMHfDamp), "Damping"), (M(P.AMSize), "Body Size"));
                 var modalImpKnobs = Knobs(6, (M(P.AMForce), "Force"), (M(P.AMModes), "Modes"), (Mi(P.AMImpStart), "Start"), (Mi(P.AMImpLen), "Length"), (Mi(P.AMImpDecay), "Decay"));
                 var modalPanel = Layout.Column(modalGeom, modalSample, Layout.Gap(1, 4), modalKnobs, modalImpKnobs);
                 // Spectral: the sample, the speed, key tracking and partials (reverse and the loop are parameters, not knobs here: the row has no room), then the shaping of what is resynthesised.

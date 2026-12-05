@@ -108,9 +108,9 @@ namespace ReBuzz.Studio.Views.Detail
             keyBox = Combo("Key", "Key: Off", "Key: C", "Key: C#", "Key: D", "Key: D#", "Key: E", "Key: F", "Key: F#", "Key: G", "Key: G#", "Key: A", "Key: A#", "Key: B");
             scaleBox = Combo("Scale", Scale.All.Select(sc => sc.Name).ToArray());
             scaleBox.SelectedIndex = 0;
-            foldBox = Combo("Fold", "Fold: Off", "Fold: Notes Used", "Fold: Scale Notes");
-            // Fork (daw-modes.md §8.9, NM1): Fold: Playable Keys (the keys that make a sound on this machine); disabled while the machine reports none.
-            playableItem = new ComboBoxItem { Content = "Fold: Playable Keys", IsEnabled = false };
+            foldBox = Combo("Fold", "Fold: Off", "Fold: Used", "Fold: Scale");
+            // Fork (daw-modes.md §8.9, NM1): Fold: Playable (the keys that make a sound on this machine); disabled while the machine reports none.
+            playableItem = new ComboBoxItem { Content = "Fold: Playable", IsEnabled = false };
             foldBox.Items.Add(playableItem);
             RollToolbar.FitWidth(foldBox);
             UpdatePlayable();
@@ -367,7 +367,7 @@ namespace ReBuzz.Studio.Views.Detail
         const string NoPlayableTip = "This machine reports no playable keys";
         const string PlayableTip = "Show only the keys that make a sound on this machine (and any key that holds notes)";
 
-        /// <summary>Whether Fold: Playable Keys can be chosen: the machine reports its keys (a Neo machine, a hosted plug-in's note names, a manifest's map).</summary>
+        /// <summary>Whether Fold: Playable can be chosen: the machine reports its keys (a Neo machine, a hosted plug-in's note names, a manifest's map).</summary>
         public bool CanFoldPlayable => roll?.Map is { IsEmpty: false };
 
         /// <summary>The playable item follows the machine's note map: enabled with a map, with the reason in a tooltip when there is none.</summary>
