@@ -129,8 +129,8 @@ namespace NeoBuzz.LowEnd
             {
                 double ci = machine.Engine.CrestInDb, co = machine.Engine.CrestOutDb;
                 if (double.IsFinite(ci) && double.IsFinite(co))
-                    g.Text($"low band crest {ci:F1} → {co:F1} dB", plot.Left + 4, plot.Bottom - 30, 10, Palette.DimText);
-                g.Text(machine.Engine.Phase == 1 ? $"linear phase, latency {machine.Engine.Latency} samples" : "minimum phase, no latency", plot.Left + 4, plot.Bottom - 16, 9.5, Palette.DimText);
+                    g.Text($"low band crest {ci:F1} → {co:F1} dB", plot.Right - 4, Y(-12) + 8, 10, Palette.DimText, align: NeoAlign.Right);
+                g.Text(machine.Engine.Phase == 1 ? $"linear phase, latency {machine.Engine.Latency} samples" : "minimum phase, no latency", plot.Right - 4, Y(-12) + 22, 9.5, Palette.DimText, align: NeoAlign.Right);
             }
         }
     }
