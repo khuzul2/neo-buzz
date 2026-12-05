@@ -47,7 +47,7 @@ namespace ReBuzz.Studio.Views.Device
         public DeviceView(IMachine machine)
         {
             this.machine = machine;
-            chipBrush = StudioTokens.Themed(() => DeviceColour.Of(machine));
+            chipBrush = ChipBrush(MachineIdentity.PanelCategoryOf(machine));
             layout = DeviceLayout.Build(machine);
             signature = Signature();
             Background = StudioTokens.SurfacePanelBrush;
@@ -206,6 +206,14 @@ namespace ReBuzz.Studio.Views.Device
             b.Background = on ? StudioTokens.SurfaceControlBrush : Brushes.Transparent;
             b.BorderBrush = on ? StudioTokens.TextSecondaryBrush : StudioTokens.SurfaceBorderBrush;
             b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+        }
+
+        static readonly IBrush[] chipBrushes = new IBrush[Enum.GetValues(typeof(NeoBuzz.Editor.MachineCategory)).Length];
+
+        /// <summary>The lit chip's colour for a category: one themed brush each (the theme keeps a list of them for ever, so a view must not make its own, and none may hold a machine).</summary>
+        static IBrush ChipBrush(NeoBuzz.Editor.MachineCategory category)
+        {
+            lock (chipBrushes) return chipBrushes[(int)category] ??= StudioTokens.Themed(() => DeviceColour.Of(category));
         }
 
         /// <summary>A chip: lit in the machine's colour while its section is the one in view.</summary>
