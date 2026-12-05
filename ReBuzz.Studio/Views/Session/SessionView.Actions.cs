@@ -902,7 +902,7 @@ namespace ReBuzz.Studio.Views.Session
             {
                 var script = controllers.Scripts.FirstOrDefault(s => s.Name == name);
                 if (script == null) continue;
-                item.Items.Add(Check($"{name} (not connected)", true, () => controllers.TurnOff(script), tag: name));
+                item.Items.Add(Check($"{name} (offline)", true, () => controllers.TurnOff(script), tag: name));
             }
             if (item.Items.Count == 0)
             {

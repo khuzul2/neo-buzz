@@ -154,7 +154,7 @@ namespace ReBuzz.Studio.Tests
                 // A saved device that isn't there now is still shown, as not connected.
                 registry.Write("AudioDriver", "PortAudio: Unplugged (Core Audio)", "Settings");
                 page.Show();
-                Assert.That(page.OutputBox.SelectedItem, Is.EqualTo("Unplugged (not connected)"));
+                Assert.That(page.OutputBox.SelectedItem, Is.EqualTo("Unplugged (offline)"));
                 Studio.Screenshot(prefs, "prefs-audio-chosen");
             }
             finally

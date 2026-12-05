@@ -236,7 +236,7 @@ namespace ReBuzz.Core.Session
             return list;
         }
 
-        /// <summary>The label of the machine's MIDI source: "All inputs", a device (or "name (not connected)"), "Computer keyboard", "Machine: name".</summary>
+        /// <summary>The label of the machine's MIDI source: "All inputs", a device (or "name (offline)"), "Computer keyboard", "Machine: name".</summary>
         public string MidiLabel(IMachine machine)
         {
             var input = TrackInputOf(machine);
@@ -244,7 +244,7 @@ namespace ReBuzz.Core.Session
                 return MidiMachines(machine).Any(n => n.Name == input.Device && n.Present) ? input.MidiLabel : input.MidiLabel + " (not in the song)";
             if (input.Midi != MidiFromKind.Device) return input.MidiLabel;
             bool connected = (buzz.MidiInOutEngine?.OpenInputNames() ?? Array.Empty<string>()).Any(n => string.Equals(input.Device, n, StringComparison.OrdinalIgnoreCase));
-            return connected ? input.Device : input.Device + " (not connected)";
+            return connected ? input.Device : input.Device + " (offline)";
         }
 
         // ------------------------------------------------------------------ meter

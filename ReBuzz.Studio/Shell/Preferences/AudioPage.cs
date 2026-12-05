@@ -201,7 +201,7 @@ namespace ReBuzz.Studio.Shell.Preferences
                 outputs = listed.ToList();
                 if (!outputs.Contains(saved)) outputs.Add(saved);
                 // "Not connected" only once the devices have been listed (the window draws before it lists them).
-                output.ItemsSource = outputs.Select(n => DeviceNames.Display(n) + (listed.Contains(n) || !devicesListed ? "" : " (not connected)")).ToList();
+                output.ItemsSource = outputs.Select(n => DeviceNames.Display(n) + (listed.Contains(n) || !devicesListed ? "" : " (offline)")).ToList();
                 output.SelectedIndex = outputs.IndexOf(saved);
 
                 string savedInput = registry.Read("Input", "", PortAudioDriver.Section) ?? "";
