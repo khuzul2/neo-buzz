@@ -136,14 +136,6 @@ on:
         description: 'R3-M: extra settings, KEY=VALUE separated by spaces'
         type: string
         default: ''
-      dcpp:
-        description: 'Research #299 (branch research/dettato-cpp): measure hidude562/dettato.cpp on ubuntu, windows and macos; any non-empty value runs it, KEY=VALUE settings go in dcpp_args (turn the other jobs off)'
-        type: string
-        default: ''
-      dcpp_args:
-        description: 'Research #299: settings, KEY=VALUE separated by spaces (DCPP_STEPS=speed,accuracy,variants; DCPP_COMMIT=...)'
-        type: string
-        default: ''
       guitarset_every:
         description: 'Neo Audio to MIDI: one GuitarSet solo take of the held-out players 03 to 05 in this many (the tuning used players 00 to 02)'
         type: string
@@ -1596,7 +1588,7 @@ jobs:
 
   # R3-M: measurements of the local-model shortlist of the research branch research/models-r3 (a lab notebook, never merged). Only numbers leave the runner.
   r3m-linux:
-    if: ${{ github.event.inputs.r3m != '' && github.event.inputs.r3m_os != 'mac' }}
+    if: ${{ github.event.inputs.r3m != '' && github.event.inputs.r3m != 'dcpp' && github.event.inputs.r3m_os != 'mac' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -1624,7 +1616,7 @@ jobs:
         if-no-files-found: ignore
 
   r3m-mac:
-    if: ${{ github.event.inputs.r3m != '' && github.event.inputs.r3m_os != 'linux' }}
+    if: ${{ github.event.inputs.r3m != '' && github.event.inputs.r3m != 'dcpp' && github.event.inputs.r3m_os != 'linux' }}
     runs-on: macos-15
     timeout-minutes: 90
     env:
@@ -1649,9 +1641,9 @@ jobs:
         if-no-files-found: ignore
 
   # Research #299 (branch research/dettato-cpp, a lab notebook: never merged): the C++ port of dettato (hidude562/dettato.cpp, ggml) built with CMake and measured on the three runner kinds
-  # (tools/r3m/dcpp.sh, tools/r3m/m_dettato_cpp.py). Only numbers leave the runner.
+  # (tools/r3m/dcpp.sh, tools/r3m/m_dettato_cpp.py). Dispatch with r3m=dcpp (the r3m jobs then stay off); r3m_args takes KEY=VALUE settings. Only numbers leave the runner.
   dcpp:
-    if: ${{ github.event.inputs.dcpp != '' }}
+    if: ${{ github.event.inputs.r3m == 'dcpp' }}
     strategy:
       fail-fast: false
       matrix:
@@ -1671,7 +1663,7 @@ jobs:
         python-version: '3.12'
     - name: Measure
       shell: bash
-      run: bash tools/r3m/dcpp.sh DCPP_STEPS=${{ matrix.steps }} ${{ github.event.inputs.dcpp_args }}
+      run: bash tools/r3m/dcpp.sh DCPP_STEPS=${{ matrix.steps }} ${{ github.event.inputs.r3m_args }}
     - name: Upload the numbers
       if: always()
       uses: actions/upload-artifact@v6
