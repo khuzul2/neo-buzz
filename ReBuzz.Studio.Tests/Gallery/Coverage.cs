@@ -147,6 +147,7 @@ namespace ReBuzz.Studio.Tests
                 CoverDialogs(window, demo);                       // UX50 block 6
                 CoverMixer(window, demo);                         // UX50 block 7
                 CoverArrangement(window, demo);                   // UX50 block 8
+                CoverSession(window, demo);                       // UX50 block 9
             }
             finally
             {
