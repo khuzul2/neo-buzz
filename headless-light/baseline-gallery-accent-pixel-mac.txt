@@ -1,0 +1,1 @@
+# Gallery check: shots with a pixel of exactly #0078D7 (light theme, this run). Lines: theme|shot.

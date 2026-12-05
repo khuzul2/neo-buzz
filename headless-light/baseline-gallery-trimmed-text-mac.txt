@@ -1,0 +1,3 @@
+# Gallery check: Buttons and ComboBoxes whose text is trimmed (light theme, this run). Lines: theme|shot|control.
+light|562-session-io-row|ComboBox 'USB Keyboard (offline)'
+light|563-arrangement-header-inputs|ComboBox 'USB Keyboard (offline)'
