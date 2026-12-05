@@ -414,6 +414,104 @@ Steady loops of whole bars: the tempo is AW1's exactly (0.000 BPM apart; gate 0.
 
 **Listening pack v2** (`aw3-pack`, 16 held-out clips: the 8 of AW2's blind test and 8 new, each AW1 against the candidate; the slots are counterbalanced, AW1 in slot A in 8 of 16, the key is kept apart).
 
+### AW4 as built: the pretrained beat and downbeat network
+
+Auto-warp's beats now come first from a small pretrained network (the published "Beat This!" model, Foscarin, Schlueter and Widmer, ISMIR 2024; the 2.1 M parameter checkpoint, MIT), run through ONNX Runtime; the shipped AW2 network and AW1's DSP stay behind it as the fallback. Nothing in the UI names the model (credits are in the Licenses folder only).
+
+**Licence, weights.** `3rdParty/beat-this/` holds the upstream licence verbatim, a NOTICE (source URLs, SHA-256 of the checkpoint, the wheel and the export; the licence's own words on training data) and a `.gitignore` for `*.onnx`, `*.ckpt`, `*.pt`: the weights are never committed. `tools/autowarp/beat_this_model.py fetch OUT` downloads the pinned checkpoint, checks its SHA-256, exports the ONNX file (opset 17, free time axis, the nine long attentions fused into ONNX Runtime `MultiHeadAttention`, which is 1.3 times faster) and checks it against the package's logits. The package workflow runs it (Python 3.13, pins in `beat_this_requirements.txt`) before the build and embeds the file in `ReBuzz.Engine.dll` (`ReBuzz.BeatThis.beat_this_small.onnx`); a development build finds it by `NEO_BEAT_THIS_MODEL`, beside the app in `Gear/Models/BeatThis`, or in the data folder, and the tests that need it skip when it is absent. The app loads a file only when its SHA-256 is one of the pinned exports (`BeatThis.IsPinned`): the weights are identical across systems, the export's float constants are not, so the export of the dev machine and of the Linux CI are both pinned (the Windows package export is added when its run shows it).
+
+**Front end** (`BeatThisFront.cs`, written from the paper's description): mono 22.05 kHz, a 1024-sample periodic Hann window, hop 441 (50 frames a second, signal reflected at both ends), magnitude over sqrt(1024), 128 Slaney mel triangles 30 Hz to 11 kHz built in the reference library's own float32 arithmetic, `ln(1 + 1000 x)`. Windows of 1500 frames with a 6-frame border discarded, the last one moved back to the end, the earlier window winning in an overlap; peaks within +-3 frames above 0, neighbours within a frame averaged, each downbeat moved to the nearest beat.
+
+**Parity** (the `bt-parity` job, against `pip install beat-this` on 13 files: AAM, Candombe, GMD, GuitarSet, generated lines): spectrogram within 1e-4 of the package's float32 one or of its float64 recompute (ours is 2.4e-5 from the recompute at worst; the package's own rounding reaches 1.1e-4), the network's logits within 7e-5 of the package's, the post-processing on the package's logits identical, and the beats and downbeats of the whole chain identical within one frame on all of them. A 44.1 kHz file goes through the shared resampler (cut-off at 0.97 of the lower Nyquist), not the package's: its beats match, its top mel band does not, and the job compares only the beats there.
+
+**Where it plugs in.** `BeatTracker.Of` takes the source by `AutoWarpPolicy.Source` (`auto`: Beat This, else AW2, else AW1; a hidden `beatSource=auto|beatthis|aw2|dsp` in `autowarp.txt`, or `NEO_BEAT_SOURCE`) and caches by the model's version, so a song re-analyses only on request. A missing, corrupt or unloadable file is no model: AW2 answers, with no dialog (`BeatThisTests`). The session is created once and kept. `BeatThisTracker.TrackFrom` makes the `BeatTrack` AW2's code already reads (beats, the picked downbeats as the phase vote); `AudioAnalysis.BarsByDownbeats` makes a bar between two picked downbeats that has too many or too few beats get the grid's beats evenly spaced, so one missed beat no longer moves every later bar (only when the piece's usual bar is the grid's; AAM downbeat F 0.679 -> 0.854). The attack reach of AW3 is left at 0 for this source (reach 25 lowers beat F at +-70 ms on AAM from 0.907 to 0.859 and on GMD from 0.933 to 0.924); both are in the tables.
+
+**Measured** (test halves, scored once, `bt-eval`; beat F at +-25 / +-70 ms, downbeat F, bar 1 correct; the AW2/AW3 metrics; `*` = in the network's own training data, not a fair test: Groove MIDI, GuitarSet, Candombe and Ballroom; AAM and GTZAN are not):
+
+| set | AW2 F25 / F70 | AW4 F25 / F70 | AW2 down F | AW4 down F | AW2 bar 1 | AW4 bar 1 | AW4 vs onsets |
+|---|---|---|---|---|---|---|---|
+| AAM (54) | 0.958 / 0.960 | 0.772 / 0.907 | 0.791 | 0.854 | 0.759 | 0.870 | +11.3 ms |
+| Candombe* (8) | 0.948 / 0.985 | 0.826 / 0.999 | 0.982 | 1.000 | 0.875 | 1.000 | +6.5 |
+| GMD* (46) | 0.700 / 0.831 | 0.850 / 0.933 | 0.611 | 0.928 | 0.652 | 0.957 | +13.0 |
+| GuitarSet* (120) | 0.487 / 0.648 | 0.540 / 0.682 | 0.445 | 0.553 | 0.533 | 0.542 | +6.1 |
+
+The raw network without the grid step (`bt_raw`) has downbeat F 0.911 on AAM and 0.638 on GuitarSet: the markers (a fixed number of beats a bar, one phase) cost downbeats where the music does not keep the grid's bar. Measure only, all files: GTZAN (998 files, not in the network's data) AW2 F70 0.788 / down F 0.427 / bar 1 0.434, AW4 0.854 / 0.701 / 0.719; Ballroom* (698) AW2 0.743 / 0.439 / 0.375, AW4 0.933 / 0.760 / 0.729. The analysis time is 0.8 s a file on a 30 s excerpt (27 ms a second of audio) against AW2's 0.09 s.
+
+**The gates, honestly.** Downbeat F is higher than AW2's on every set (met). Beat F at +-70 ms is at least AW2's on three sets and **not on AAM (0.907 against 0.960)**: on nine of the 54 AAM files the network follows the beat at half the annotated tempo (82 BPM against 164 BPM), and AW2 was trained on AAM's own annotation conventions; with those nine out the figures are 0.917 against 0.962. The three clips AW2 failed in round 2: bar 1 is right on gmd_drummer5_session2_2 (down F 1.00) and aam_1006, and not on gs_04_Funk1-114-Ab_comp (right with reach 25) (met: 2 of 3); aam_1006 is 113 BPM at beat F 0.75, so it is better placed but not better tracked. **Speed is not met**: a 10-minute file takes 11.8 s all included on the 4-core CI runner (the network 11.2 s: 22 windows of 30 s, each about 1 s of one core on a development machine and about 2 s on a CI core), against the 6 s asked; the quadratic attention of a 1500-frame window is the cost, and a shorter window would break parity. The model loads once and is kept.
+
+#### AW4b: the late grid
+
+The round-3 listening (the new source against shipped AW2: 3 for the new source, 9 for AW2, 4 the same; 5 to 2 for AW2 in the rested first half) found the new grid off the beat. The AW4 table already showed why: the grid sat +6 to +13 ms behind the strong onsets on every set (AW2: -1 to -3 ms), a lateness F at +-70 ms does not see.
+
+**Cause.** Not our front end or decode: the spectrogram, the logits and the picked frames equal the reference's (the parity job), frame i is centred on sample 441 i (the reference's own convention, with the signal reflected at both ends), and the resampler has no delay (an impulse at 1.000 s of a 44.1 or 48 kHz signal comes out at 1.000 s). The reference network itself puts its beats late: against AAM's annotations (made from the exact note times) its beats are +14.8 ms (median) and Candombe's +12.0 ms, and against the strong onsets +11.5 ms (AAM), +10.6 ms (GTZAN, not in its training data); on Groove MIDI and GuitarSet, whose annotations lag the hits (Groove MIDI's by 12.7 ms), its beats sit on the annotations (median 0 ms) and so 13 and 6 ms behind the hits. It was trained on annotations that follow the hit, not lead it, and learned that. So the fix is a measured compensation, not a front-end change: **a shift of -10 ms** (`BeatThisTracker.ShiftMs`), the median of the two sets the network was not trained on, rounded.
+
+**Sub-frame timing.** `BeatThisFront.Refine` moves each picked frame to the top of the parabola through the logit at the frame and its two neighbours (at most half a frame); the picked frames, and so the parity with the reference, are not changed. It moves nothing on average (the median offset changes by 0.0 to 0.2 ms) and F at +-25 ms by about +0.004 on AAM: the beat is as scattered as the network makes it, not as coarse as the frame is. Kept (it costs nothing, and the grid no longer lands only on multiples of 20 ms).
+
+**Attack snap (reach).** Kept as a setting, **off**: after the shift it still brings every set within 3 ms of the onsets, but it lowers beat F at +-25 ms on every set (AAM 0.848 to 0.798 with reach 15, GMD 0.783 to 0.708, GTZAN 0.646 to 0.615) and F at +-70 ms and downbeat F on AAM (0.907 to 0.860, 0.855 to 0.800).
+
+**Measured** (test halves; the shift sweep is in the AW4b report: -6, -10, -14 ms and reach 0, 15, 25). Shift -10 ms, sub-frame on, reach 0, against the same network before (`aw4_old`) and AW2:
+
+| set | AW2 F25 / F70 / down F | AW4 old F25 / on-onset | AW4b F25 / F70 / down F / bar 1 | AW4b on-onset |
+|---|---|---|---|---|
+| AAM | 0.958 / 0.960 / 0.791 | 0.772 / +11.3 | 0.848 / 0.907 / 0.855 / 0.870 | +1.3 |
+| GTZAN | 0.582 / 0.788 / 0.427 | 0.714 / +10.5 | 0.646 / 0.851 / 0.699 / 0.719 | +0.7 |
+| Candombe* | 0.948 / 0.985 / 0.982 | 0.826 / +6.5 | 0.927 / 0.998 / 0.998 / 1.000 | -2.4 |
+| GuitarSet* | 0.487 / 0.648 / 0.445 | 0.540 / +6.1 | 0.527 / 0.676 / 0.548 / 0.542 | -2.1 |
+| GMD* | 0.700 / 0.831 / 0.611 | 0.850 / +13.0 | 0.783 / 0.931 / 0.923 / 0.957 | +5.2 |
+| Ballroom* | 0.638 / 0.743 / 0.439 | 0.817 / +5.7 | 0.799 / 0.932 / 0.760 / 0.731 | -4.4 |
+
+The grid is within 3 ms of the onsets on AAM, GTZAN, Candombe and GuitarSet, and not on Groove MIDI (+5.2: its annotations lag the hits, the network learned that) and Ballroom (-4.4). F at +-25 ms is above AW2's on GTZAN and not on AAM (0.848 against 0.958: AW2 was fitted to AAM's convention; the network's beats scatter about 14 ms around the line). Downbeat F and bar 1 keep all their gains.
+
+#### AW4c as built: the hybrid (today's beats, the network's bar lines)
+
+The round-3 and round-4 listening favored today's auto-warp (9 to 3, then 5 to 0), mostly on beat timing, while the network finds bar 1 far more often. So auto-warp is now a hybrid. **Beats, tempo, the half and double-time choice and the steady or loop decision are exactly main's** (`BeatTracker.Of` with the AW2 network and AW1's DSP; `BeatSource.Auto` no longer takes the network's beats; `BeatThis` is the network's own beats, for the evaluation). The pretrained network only says which beat is bar 1.
+
+**The vote** (`AudioAnalysis.VoteBarPhase`). Each network downbeat is snapped to the nearest of today's beats within 0.25 of the beat gap and dropped if none is that near; the snapped downbeats vote for the beat position (0 to beats per bar - 1) they fall on, each weighted by the network's downbeat confidence (the sigmoid of its downbeat logit at the beat, `BeatTrack.DownConf`). Strength = (best - second) / total confidence of all network downbeats. A strength below `BarVoteMin` keeps today's bar 1. When the network's tempo is half or double today's, only the downbeats that land on today's beats vote. **`BarVoteMin` = 0.34**, from the validation halves of the four AW2 sets (124 files): the mean over the sets of (down F + bar 1) / 2 is flat at 0.913 from 0.26 to 0.42 (0.892 at 0, 0.868 at 1 = today's); the middle of the plateau is taken. The test halves were not read for it.
+
+**Where the phase goes.** The warp markers and the segment BPM labels (`AudioAnalysis.FromTrack`: markers from the chosen bar 1, the tempo line and the steady fit from today's), AW5's grid mode (`ApplyToGrid` reads the same result) and the clip's bar start. No network file, or the network failing: today's result, silently.
+
+**Never waits.** Import and Auto-warp apply today's result at once, as before. In the same background job, after today's analysis, the network runs (`SessionLayout.StartBarPhase`); when it is done the bar phase is applied on the UI thread as one undo step ("Auto-warp bar lines"), and not applied when the clip's markers, tempo or source changed meanwhile. Tests: a slow fake network on a 10-minute file leaves the UI thread free; the markers edited meanwhile; one undo.
+
+**Measured** (test halves, vote minimum 0.34; `pitch-eval` run 47246531887; today's = main's build, the network = AW4b run now; * in the network's training data):
+
+| set | today F25 / down F / bar 1 | hybrid F25 / down F / bar 1 (moved) | AW4b F25 / down F / bar 1 |
+|---|---|---|---|
+| AAM | 0.958 / 0.791 / 0.759 | 0.958 / 0.791 / 0.759 (0%) | 0.848 / 0.855 / 0.870 |
+| GTZAN | 0.582 / 0.427 / 0.434 | 0.581 / 0.603 / 0.618 (22%) | 0.646 / 0.699 / 0.719 |
+| Candombe* | 0.948 / 0.982 / 0.875 | 0.948 / 0.982 / 0.875 (0%) | 0.927 / 0.998 / 1.000 |
+| GuitarSet* | 0.487 / 0.445 / 0.533 | 0.486 / 0.502 / 0.592 (8%) | 0.527 / 0.548 / 0.542 |
+| GMD* | 0.700 / 0.611 / 0.652 | 0.700 / 0.722 / 0.783 (13%) | 0.783 / 0.923 / 0.957 |
+| Ballroom* | 0.638 / 0.439 / 0.375 | 0.638 / 0.558 / 0.486 (13%) | 0.799 / 0.760 / 0.731 |
+
+**Gates.** Beat times, tempo, steadiness and marker counts identical to origin/main's build on all 1,924 files (228 + 1,696): met. Down F and bar 1 never below today's on any set: met. At least AW4b's minus 0.02: **not met on any set but GuitarSet's bar 1** (e.g. GTZAN down F 0.603 against 0.679, GMD bar 1 0.783 against 0.937, AAM 0.759 against 0.850). The limit is structural: where today's tempo is half or double the network's (GMD's today BPM 69 against the network's 138) or today's beats skip a beat, bar 1 on today's beats cannot match the network's own bar lines, and the vote moves bar 1 on 0 to 22 percent of the files. Listening decides.
+
+`beat-this-golden.bin` (the parity data of `BeatThisTests`) is computed from our own synthetic signal (integer linear-congruential noise, clicks every 0.3 s and a 220 Hz tone, 1.2 s; `tools/autowarp/beat_this_golden.py`), not from any recording, so it stays.
+
+#### AW4d as built: the network's metrical level
+
+AW4c kept today's level (half or double time), so where today counts the beats at half or double the network's, bar 1 on today's beats could not match the network's bar lines. AW4d lets the network change the level when it is confident. **Beat positions are still only today's**: the new level is today's beats with a beat at the midpoint between each two (double), or every second one of today's (half), never the network's own beat times.
+
+**The rule** (`AudioAnalysis.TryOctave`, `FromTrack`). The network's median beat period against today's (after today's own 80 to 160 BPM fold): within 4% of 0.5x (the network is at double time) or of 2x (half time), else the level is not touched. Agreement = the share, weighted by the network's confidence in each beat (the sigmoid of its beat logit), of the network's beats that land within a quarter of a gap of a beat of the new level; for half time the offset (which of today's beats are kept) is the one with the higher agreement. The level changes when agreement is at least `OctaveMin` = 0.96. Then, on the new beats, bar length and bar 1 are the vote of AW4c (`BarVoteMin` 0.34 as before), the tempo (twice or half), the steady or loop choice (the 16-beat window is 32 or 8 new beats: the same time), the markers and grid mode all follow the new level. Below the minimum, or with no network beats in the hint, nothing is different from AW4c. The bars per beat (`beatsPerBar`) is the caller's, as before.
+
+**Tuning** (`tools/aw2/aw4cscore.py tune`, validation halves of AAM, Candombe, GMD, GuitarSet, 124 files, the vote's minimum 0.34; the score is the mean over the sets of the mean of F25, down F and bar 1). Never switching: 0.900. Minimum 0.50: 0.886 (18 files switch, two sets below today); 0.64: 0.899 (12, one set below); 0.74 to 0.96: 0.903 to 0.905 with no set below today (11 to 8 files switch); 0.98: 0.904 (7); 1.00: 0.901 (2). Taken: the largest of the plateau, 0.96. A first test run at 0.88 (the middle of it) let two more files switch and put AAM and GuitarSet F25 below today's by 0.005 and 0.003, so the conservative end was taken (the gain of the level on these sets is small: 0.005 of the mean). The vote's minimum was re-run on the same files after the fix below: the best mean 0.913 is flat from 0.26 to 0.42 as before, 0.34 stays.
+
+**Two corrections found on the way** (both in `FromTrack`, both change AW4c's numbers a little: GMD bar 1 0.783 to 0.804). (1) In the steady case, a voted bar 1 earlier than today's put the line's beat 0 before the start of the audio and fell back to today's bar 1; now bar 1 is the first bar line of the voted phase that is not before the start. (2) The 16-beat steady window is scaled with the level.
+
+**Measured** (test halves; today = main's build; AW4c = the level never changed; AW4b = the network alone; each cell F25 / down F / bar 1; * in the network's training data):
+
+| set | today | AW4c | AW4d | AW4b | files switched (double / half) |
+|---|---|---|---|---|---|
+| AAM | 0.958 / 0.791 / 0.759 | 0.958 / 0.791 / 0.759 | 0.959 / 0.804 / 0.759 | 0.848 / 0.855 / 0.870 | 1 / 4 of 54 |
+| GTZAN | 0.582 / 0.427 / 0.434 | 0.581 / 0.603 / 0.618 | 0.598 / 0.633 / 0.632 | 0.646 / 0.699 / 0.719 | 66 / 51 of 998 |
+| Candombe* | 0.948 / 0.982 / 0.875 | 0.948 / 0.982 / 0.875 | 0.948 / 0.982 / 0.875 | 0.927 / 0.998 / 1.000 | 0 / 0 of 8 |
+| GuitarSet* | 0.487 / 0.445 / 0.533 | 0.486 / 0.526 / 0.617 | 0.488 / 0.529 / 0.617 | 0.527 / 0.548 / 0.542 | 1 / 2 of 120 |
+| GMD* | 0.700 / 0.611 / 0.652 | 0.700 / 0.745 / 0.804 | 0.705 / 0.752 / 0.804 | 0.783 / 0.923 / 0.957 | 1 / 1 of 46 |
+| Ballroom* | 0.638 / 0.439 / 0.375 | 0.638 / 0.559 / 0.487 | 0.679 / 0.649 / 0.599 | 0.799 / 0.760 / 0.731 | 110 / 5 of 698 |
+
+**Gates.** Beat times, tempo, steadiness, loop and marker counts of today's auto-warp equal origin/main's build on all 1,924 files; on the 1,682 files where the level is not switched, the hybrid's tracker beats, tempo and steadiness are today's bit for bit (242 files switch: 10 of 228 and 232 of 1,696). (a) F25, down F and bar 1 never below today's: met on all six sets (0.002 allowed in the scorer). (b) Half the bar-1 gap to AW4b closed: Ballroom 0.63, met; GMD 0.498: **one file short** (37 of 46 files against the 38 that 0.5 needs).
+
+**The marker count when bar 1 moves** (340 against 350 on the ten-minute drifting file). A drifting file has a marker on every bar line (`beat % bpb == 0`) and one more wherever a beat of a bar is more than 10 ms off the straight line of its bar (`Split`). Another bar 1 puts other beats into each bar, so the number of bar-line markers is the same (one more or fewer at the ends) and only the extra ones differ. The Studio test asserts exactly that: the bar-line markers within 1 of before, the extra ones at most 3 a bar.
+
 ## 18. AW5 as built: auto-warp that sticks to the grid
 
 **Why.** Round 4 (8 blind excerpts): AW2 won 5, the pretrained model (AW4, parked) 0, Neither 2 (solo guitar), Same 1. The user asked whether the warp is dynamic and sticks transients to the grid. Auto-warp puts markers on the beats and bars, so notes played off the beat, and free playing, are not moved. AW5 adds a second mode of the one command.

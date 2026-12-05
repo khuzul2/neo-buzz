@@ -33,7 +33,13 @@ namespace ReBuzz.Core.Clips
         /// <summary>From the beat model (AW2): the beats are at the model's own level (55 to 215 BPM), <see cref="Down"/> is the downbeat activation at each beat.</summary>
         public bool FromModel;
         public int ModelVersion;
+        /// <summary>Where the beats came from: "beatthis" (AW4's pretrained network), "aw2" (the shipped network) or "dsp" (AW1's tracker).</summary>
+        public string Source = "dsp";
         public double[] Down;
+        /// <summary>AW4c: from the pretrained network, per beat, how sure it is that the beat is a downbeat (0 to 1: the sigmoid of its downbeat logit at the beat).</summary>
+        public double[] DownConf;
+        /// <summary>AW4: the downbeats are trusted over the beat count: a bar between two downbeats that does not have the grid's beats a bar gets them evenly spaced between them (see <see cref="AudioAnalysis"/>).</summary>
+        public bool BarsFromDownbeats;
         /// <summary>From the beat model: the beat activation per frame (50 a second), for checking another track's phase against it.</summary>
         public float[] Act;
         public bool Found => Beats.Length >= 4;
@@ -140,14 +146,18 @@ namespace ReBuzz.Core.Clips
         /// <summary>The beats of the audio, once per source and model version (also for a streamed one: it reads the file's exact samples). From the beat model when there is one and it is sure, else AW1's DSP tracker. Never on the audio thread.</summary>
         public static BeatTrack Of(AudioSource source)
         {
-            var net = BeatModel.Current;
-            int version = net?.Version ?? 0;
+            // AW4c: Variant is null unless the hidden beat-source setting asks for the network's own beats, the AW2 network or the DSP alone (the evaluation); then it is main's choice.
+            var variant = Variant;
+            int firstVersion = variant?.Version?.Invoke() ?? 0;
+            var first = firstVersion != 0 ? variant.First : null;
+            var net = variant != null && variant.NoModel ? null : BeatModel.Current;
+            int version = first != null ? firstVersion : net?.Version ?? 0;
             var perSource = cache.GetOrCreateValue(source);
             Lazy<BeatTrack> lazy;
             lock (perSource)
             {
                 if (!perSource.TryGetValue(version, out lazy))
-                    perSource[version] = lazy = new Lazy<BeatTrack>(() => TrackBest(source, net), System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
+                    perSource[version] = lazy = new Lazy<BeatTrack>(() => TrackBest(source, net, first), System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
             }
             return lazy.Value;
         }
@@ -177,8 +187,31 @@ namespace ReBuzz.Core.Clips
 
         static readonly double[] AgreeRatios = { 1, 2, 0.5, 1.5, 2.0 / 3, 4.0 / 3, 0.75 };
 
-        static BeatTrack TrackBest(AudioSource source, BeatModelNet net)
+        /// <summary>AW4c: the hidden beat-source setting as the tracker sees it (set by <see cref="AutoWarpPolicy"/>; Neo Groove, which links this file alone, never has one).</summary>
+        internal sealed class SourceVariant
         {
+            /// <summary>Asked first for the beats; null or not found: the rest runs.</summary>
+            public Func<AudioSource, BeatTrack> First;
+            /// <summary>The cache key of <see cref="First"/> (0: it has nothing to run, so it is skipped).</summary>
+            public Func<int> Version;
+            /// <summary>The AW2 network is not used (the DSP alone).</summary>
+            public bool NoModel;
+        }
+
+        internal static volatile SourceVariant Variant;
+
+        static BeatTrack TrackBest(AudioSource source, BeatModelNet net, Func<AudioSource, BeatTrack> first = null)
+        {
+            if (first != null)
+            {
+                System.Threading.Interlocked.Increment(ref Runs);
+                try
+                {
+                    var t = first(source);
+                    if (t != null && t.Found) return t;
+                }
+                catch (Exception) { }
+            }
             if (net != null)
             {
                 System.Threading.Interlocked.Increment(ref Runs);
