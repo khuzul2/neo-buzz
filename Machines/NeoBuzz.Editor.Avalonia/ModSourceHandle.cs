@@ -115,7 +115,10 @@ namespace NeoBuzz.Editor
             double w = Bounds.Width > 0 ? Bounds.Width : Width, h = Bounds.Height > 0 ? Bounds.Height : Height;
             var c = canvas.On(dc);
             var ring = KnobModel.ModulationRing;
-            c.Rect(new NeoRect(0, 0, w, h), hover || dragging ? Palette.PanelEdge : Palette.KnobTrack, new NeoStroke(dragging ? ring : accent, 1.5), 4);
+            // As ButtonFace draws a button (UX49): the accent's tint over the panel, with the accent's stroke; a grey slab read as a disabled control in the light theme.
+            var area = new NeoRect(0, 0, w, h);
+            c.Rect(area, Palette.Panel, NeoStroke.None, 4);
+            c.Rect(area, accent.WithAlpha(hover || dragging ? (byte)0x58 : (byte)0x38), new NeoStroke(dragging ? ring : accent, 1.5), 4);
             c.Ellipse(new NeoPoint(12, h / 2), 4, 4, ring, new NeoStroke(ring, 1));
             c.Line(new NeoPoint(16, h / 2), new NeoPoint(26, h / 2), new NeoStroke(ring, 2));
             c.Text(label, 32, (h - 13) / 2, 11, Palette.Text, maxWidth: Math.Max(1, w - 38));

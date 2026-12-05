@@ -76,19 +76,23 @@ namespace NeoBuzz.Editor
         public const double TextSize = 11, Lamp = 3, Padding = 6, Gap = 4;
 
         /// <param name="minWidth">The least width (a row of two choice cells' width keeps a layout's place).</param>
-        public ToggleFace(string label, double minWidth, INeoTextMeasure measure)
+        /// <param name="compact">UX49: only the button, with no label line over it (a Section's header slot).</param>
+        public ToggleFace(string label, double minWidth, INeoTextMeasure measure, bool compact = false)
         {
+            this.compact = compact;
             Label = label ?? "";
             double text = measure?.MeasureText(Label, TextSize, bold: true) ?? Label.Length * 6;
             Width = Math.Ceiling(Math.Max(Math.Max(minWidth, 34), Padding + 2 * Lamp + Gap + text + Padding + 2));
         }
 
+        readonly bool compact;
+
         public string Label { get; }
         public double Width { get; }
-        public double Height => ChoiceStrip.LabelHeight + 24;
+        public double Height => compact ? 22 : ChoiceStrip.LabelHeight + 24;
 
-        /// <summary>The button (on the line choice buttons stand on).</summary>
-        public NeoRect Button => new NeoRect(0, ChoiceStrip.LabelHeight, Width - 2, 22);
+        /// <summary>The button (on the line choice buttons stand on; at the top when compact).</summary>
+        public NeoRect Button => new NeoRect(0, compact ? 0 : ChoiceStrip.LabelHeight, Width - 2, 22);
 
         public bool Hit(double x, double y) => Button.Contains(x, y);
 

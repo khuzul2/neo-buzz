@@ -3,7 +3,9 @@
 // to a picture's legend, comes through here, so they agree:
 //  - the minus is U+2212 and infinity "∞", never a hyphen-minus or "inf";
 //  - Hz reads as kHz and ms as s from 1000;
-//  - one precision per parameter (not per value), and a whole percentage has no decimal ("100%", not "100.0%");
+//  - a whole percentage has no decimal ("100%", not "100.0%");
+//  - one precision rule (UX49, <see cref="Precise"/>) for a time in ms and for the plain units (oct, cents, st, ×): at most 3 significant digits, never
+//    more decimals than the parameter's step can produce, no trailing zeros, and zero without decimals ("0 ms", "0 oct"): "2.8 ms", "16 ms", "300 ms";
 //  - no space before % ° ×, a no-break space (U+00A0) before every other unit ("−6.0 dB", "440 Hz", "+7 cents");
 //  - one spelling for each unit: dB, st, cents, °, ×.
 // Toolkit-free and free of libm (it runs beside the engine tables), so any front end may call it.
@@ -85,6 +87,51 @@ namespace NeoBuzz.Dsp
             return true;
         }
 
+        /// <summary>The decimals three significant digits take at the size of <paramref name="v"/>: 0 from 100, 1 from 10, 2 from 1, then one more for each decade down.</summary>
+        public static int SignificantDecimals(double v)
+        {
+            double a = Math.Abs(v);
+            if (double.IsNaN(a) || double.IsInfinity(a) || a == 0 || a >= 100) return 0;
+            if (a >= 10) return 1;
+            if (a >= 1) return 2;
+            if (a >= 0.1) return 3;
+            if (a >= 0.01) return 4;
+            return 5;
+        }
+
+        /// <summary>The decimals a step of <paramref name="step"/> can produce: 0 for 1 or more, 1 for 0.1, 2 for 0.01 or 0.05 (a step of 0 or less: no limit, 9).</summary>
+        public static int StepDecimals(double step)
+        {
+            step = Math.Abs(step);
+            if (double.IsNaN(step) || double.IsInfinity(step) || step <= 0) return 9;
+            int d = 0;
+            // A step of 0.25 produces two decimals, of 0.5 one: the decimals the step's own writing needs (to six places).
+            while (d < 6 && Math.Abs(step * Pow10(d) - Math.Round(step * Pow10(d))) > 1e-6 * Math.Max(1, step * Pow10(d))) d++;
+            return d;
+        }
+
+        static double Pow10(int n)
+        {
+            double p = 1;
+            for (int i = 0; i < n; i++) p *= 10;
+            return p;
+        }
+
+        /// <summary>
+        /// The one precision rule for a readout (UX49): at most three significant digits ("300", "16", "2.8", "0.25"), never more decimals than
+        /// <paramref name="maxDecimals"/> (the parameter's step or declared precision; below 0: no limit), no trailing zeros, and zero without decimals.
+        /// Text only: the value, its range and what is saved do not change.
+        /// </summary>
+        public static string Precise(double v, int maxDecimals = -1, bool signed = false)
+        {
+            if (double.IsNaN(v) || double.IsInfinity(v)) return Number(v, 0, signed);
+            int d = SignificantDecimals(v);
+            if (maxDecimals >= 0 && maxDecimals < d) d = maxDecimals;
+            string s = Number(v, d, signed);
+            if (s.IndexOf('.') >= 0) s = s.TrimEnd('0').TrimEnd('.');
+            return s.Length == 0 || s == "+" || s == MinusSign ? "0" : s;
+        }
+
         /// <summary>Decibels: "−6.0 dB", "+3.0 dB", "−∞ dB".</summary>
         public static string Db(double db, int digits = 1, bool signed = true)
         {
@@ -127,13 +174,15 @@ namespace NeoBuzz.Dsp
             if (up == null) return Join(Number(v, digits, signed), unit);
             if (double.IsInfinity(v) || double.IsNaN(v)) return Join(Number(v, digits, signed), unit);
             double a = Math.Abs(v);
-            if (a >= 1000 || Math.Round(a, Math.Min(digits, 9)) >= 1000)
+            int shown = Math.Min(digits, 9);
+            if (unit == "ms") shown = Math.Min(shown, SignificantDecimals(v));   // what Precise will write: 999.7 ms is "1000" at no decimals, so it reads as seconds
+            if (a >= 1000 || Math.Round(a, shown) >= 1000)
             {
                 // Three significant digits at the top of a range, decided per value: two decimals below 10 (kHz, s), one from 10.
                 double scaled = v / 1000;
                 return Join(Number(scaled, upDigits >= 0 ? upDigits : Math.Abs(scaled) >= 10 ? 1 : 2, signed), up);
             }
-            return Join(Number(v, digits, signed), unit);
+            return Join(unit == "ms" ? Precise(v, digits, signed) : Number(v, digits, signed), unit);
         }
 
         /// <summary>
@@ -141,15 +190,23 @@ namespace NeoBuzz.Dsp
         /// and spaced as <see cref="Join"/> says. <paramref name="digits"/> below 0: <see cref="AutoDigits"/> of the range
         /// <paramref name="lo"/> … <paramref name="hi"/>.
         /// </summary>
-        public static string Value(double v, string unit, int digits, bool signed, double lo, double hi)
+        public static string Value(double v, string unit, int digits, bool signed, double lo, double hi, double step = 0)
         {
             string u = Unit(unit);
             if (digits < 0) digits = AutoDigits(u, lo, hi);
+            // UX49: no more decimals than the step between two settings can produce (the step is in the unit of the value; 0: unknown).
+            int cap = step > 0 ? StepDecimals(step) : 9;
             switch (u)
             {
                 case "%": return Percent(v, digits, signed);
                 case "Hz": return Scaled(v, "Hz", digits, -1, signed);
-                case "ms": return Scaled(v, "ms", digits, -1, signed);
+                case "ms": return Scaled(v, "ms", Math.Min(digits, cap), -1, signed);
+                case "s":
+                    // A time in seconds reads as a time: "16 ms" below a second, "1.22 s" from it. Its precision (in seconds) gives the milliseconds'.
+                    return Scaled(v * 1000, "ms", Math.Min(Math.Max(0, digits - 3), step > 0 ? StepDecimals(step * 1000) : 9), -1, signed);
+                // Octaves and cents read by the rule; the other units (dB, st, ×, °) keep their declared decimals ("−6.0 dB").
+                case "oct":
+                case "cents": return Join(Precise(v, Math.Min(digits, cap), signed), u);
                 default: return Join(Number(v, digits, signed), u);
             }
         }

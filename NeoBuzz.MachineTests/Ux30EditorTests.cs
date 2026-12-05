@@ -163,7 +163,7 @@ namespace NeoBuzz.MachineTests
         {
             string source = Source("Prism");
             Assert.That(source, Does.Contain("Division = P.DelSync, Feel = P.DelFeel, RateLabel = \"Time\""));
-            Assert.That(source, Does.Contain("Text = \"Time\""), "its caption");
+            Assert.That(source, Does.Not.Contain("Text = \"Time\""), "no caption over the control: its knob is the division's and says Time itself (UX49)");
             Assert.That(source, Does.Not.Contain("Round to"));
             Assert.That(source, Does.Contain("OutputSection.Create(ctx"));
             Assert.That(source, Does.Contain("Layout.Rows("));

@@ -167,7 +167,7 @@ namespace NeoBuzz.Arp
                     // The value sits inside a tall bar, beside a short one (never over the step number above the row).
                     double barH = Math.Abs(y - (r.Y + zero));
                     double ty = barH >= 16 ? (tr > 0 ? y + 2 : y + barH - 12) : (tr > 0 ? y - 12 : y + barH + 1);
-                    g.Text(tr > 0 ? "+" + tr : tr.ToString(), x + slot / 2, ty, 9, Palette.Text, true, NeoAlign.Center);
+                    g.Text(ValueFormat.Number(tr, 0, true), x + slot / 2, ty, 9, Palette.Text, true, NeoAlign.Center);
                 }
             }
             g.Line(r.X + ArpStepInput.Pad + 6, r.Y + zero, r.X + r.Width - ArpStepInput.Pad - 6, r.Y + zero, line);

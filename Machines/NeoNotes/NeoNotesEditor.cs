@@ -21,8 +21,6 @@ namespace NeoBuzz.Notes
 
         const double D = 44;
         const double StripWidth = 956, StripHeight = 56;
-        /// <summary>Where the On switch's top is, from the top of the section's content: its button (the switch's second line) stands on the title's line.</summary>
-        const double OnRise = -36;
 
         protected override string Title => "Neo Notes";
         protected override NeoColor Accent => AccentColor;
@@ -35,17 +33,9 @@ namespace NeoBuzz.Notes
             Section S(string title, UIElement content) => new Section(title, AccentColor, content);
             // Params.def's `label` lines (UX13): Humanize's and Echo's knobs lose the word their section already says.
             ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
-            // A stage: its controls in one row, and its On switch at the right of the title (the kit's Section keeps its title above the content, so the switch is
-            // lifted onto that line; it stays a normal control with its own tooltip and keyboard focus).
-            Section Stage(string title, int on, params UIElement[] controls)
-            {
-                var row = Layout.Row(controls);
-                var sw = new ParamChoice(ctx, on, "On") { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, OnRise, 0, 0) };
-                var body = new Grid { MinWidth = title.Length * 8 + 64 };      // the title and the switch side by side, in a narrow stage too
-                body.Children.Add(row);
-                body.Children.Add(sw);
-                return S(title, body);
-            }
+            // A stage: its controls in one row, and its On switch in the Section's header slot, at the right of the title (UX49).
+            Section Stage(string title, int on, params UIElement[] controls) =>
+                new Section(title, AccentColor, Layout.Row(controls), new ParamChoice(ctx, on, "On", compact: true));
 
             var strip = new GraphView(StripWidth, StripHeight, (g, r) => DrawStrip(g, r, engine), animate: true) { Stretch = true, ToolTip = "The notes held on the input (the upper row) and the notes sent (the lower row)." };
             var keys = new Section("Notes", AccentColor, strip) { Stretch = true };
