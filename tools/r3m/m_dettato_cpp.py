@@ -165,12 +165,19 @@ def midi_notes(path):
 
 
 def score(sets, est_of, ref_of):
-    """sets {name: [paths]}; returns {set: {onset: summary, onset_offset: summary}} for est_of(path) against ref_of(path)."""
+    """sets {name: [paths]}; returns {set: {onset: summary, onset_offset: summary}} for est_of(path) against ref_of(path).
+    Times are clipped at 0 (the package maps the notes of a retuned recording back, which can leave a note a hair before 0 s)."""
+    def clean(x):
+        if x is None:
+            return None
+        x = np.array(x, float).reshape(-1, 3)
+        x[:, :2] = np.maximum(x[:, :2], 0.0)
+        return x
     res = {}
     for name, ps in sets.items():
         a, b = Acc(), Acc()
         for p in ps:
-            e, r = est_of(p), ref_of(p)
+            e, r = clean(est_of(p)), clean(ref_of(p))
             if e is None or r is None:
                 continue
             a.add(r, e); b.add(r, e, offset_ratio=0.2)
@@ -223,7 +230,11 @@ def run(args):
             cache[p] = midi_notes(f) if os.path.exists(f) else None
         return cache[p]
     if which in ("all", "speed", "one"):
-        res["accuracy_vs_reference"] = score({k: v for k, v in sets.items() if v}, est, ref_of=ref_notes)
+        live = {k: v for k, v in sets.items() if v}
+        try:
+            res["accuracy_vs_reference"] = score(live, est, ref_of=ref_notes)
+        except Exception as e:  # noqa: BLE001  (the speed numbers are kept whatever happens to the scoring)
+            res["accuracy_vs_reference"] = {"error": repr(e)}
         pj = os.path.join(WORK, "pyref.json")
         if os.path.exists(pj):
             py = json.load(open(pj))
@@ -231,8 +242,11 @@ def run(args):
                 def pyn(p, kind=kind):
                     v = py.get(os.path.basename(p))
                     return None if v is None else np.array(v[kind], float).reshape(-1, 3)
-                res[f"agreement_cpp_vs_python_{kind}"] = score({k: v for k, v in sets.items() if v}, est, pyn)
-                res[f"python_{kind}_vs_reference"] = score({k: v for k, v in sets.items() if v}, pyn, ref_notes)
+                for key, fn in ((f"agreement_cpp_vs_python_{kind}", lambda: score(live, est, pyn)), (f"python_{kind}_vs_reference", lambda: score(live, pyn, ref_notes))):
+                    try:
+                        res[key] = fn()
+                    except Exception as e:  # noqa: BLE001
+                        res[key] = {"error": repr(e)}
     save(f"dcpp-{which}-{tag}t{threads}.json", res)
     print(json.dumps({k: res[k] for k in ("threads", "set", "tag", "load_s", "rtf_median", "rtf_worst", "peak_rss_mb", "stage_share")}, indent=1))
 

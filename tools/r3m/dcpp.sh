@@ -79,6 +79,12 @@ if has f32; then
   step speed-f16-t1-one python $M run --cli "$CPU_CLI" --threads 1 --set one --tag f16-
 fi
 
+if has hop; then
+  # the port's windows move 4 s (hop-frac 0.5); what the transcriber costs with windows that do not overlap (hop-frac 1.0), on the 60 s speed clip
+  step npy python $M npy
+  for H in 0.5 1.0; do step bench-hop$H bash -c "\"$CPU_BENCH\" \"$R3M_WORK/dl/kobimusic__dettato-gguf/dettato-f16.gguf\" \"$R3M_WORK/clip16k.npy\" --device cpu --threads $MAXT --hop-frac $H --batch 4 2>&1 | tee \"$R3M_OUT/dcpp-bench-hop$H-$OS-t$MAXT.txt\""; done
+fi
+
 if has variants; then
   # where the time goes inside the transcriber: the port's own bench (front end, network, readback per batch of windows) on the 60 s speed clip
   step npy python $M npy
