@@ -188,7 +188,7 @@ namespace ReBuzz.Studio.Tests
 
             var noModel = Tool("audio_separate", new JsonObject { ["machine"] = machine, ["clip"] = clip, ["quality"] = "Balanced" });
             Assert.That(noModel["isError"]?.GetValue<bool>(), Is.True);
-            Assert.That(noModel["content"]![0]!["text"]!.GetValue<string>(), Does.Contain("Install models"));
+            Assert.That(noModel["content"]![0]!["text"]!.GetValue<string>(), Does.Contain("Install Models"));
             var both = Tool("audio_separate", new JsonObject { ["machine"] = machine, ["clip"] = clip, ["path"] = Tones("x.wav"), ["quality"] = "Best" });
             Assert.That(both["isError"]?.GetValue<bool>(), Is.True, "a clip or a path, not both");
             var neither = Tool("audio_separate", new JsonObject { ["quality"] = "Best" });
@@ -234,7 +234,7 @@ namespace ReBuzz.Studio.Tests
             int scene = (int)imported["slot"] - 1;
 
             view.ShowSlotMenu(view.SlotAt(track, scene));
-            Assert.That(view.LastMenu.Items.OfType<MenuItem>().Any(i => i.Header as string == "Separate stems…" || i.Tag as string == "Separate stems"), Is.True, "an audio clip's menu offers it");
+            Assert.That(view.LastMenu.Items.OfType<MenuItem>().Any(i => i.Header as string == "Separate Stems…" || i.Tag as string == "Separate stems"), Is.True, "an audio clip's menu offers it");
 
             string asked = null;
             StemFlow.Responder = name => { asked = name; return new StemChoice(StemQuality.Best, new[] { "drums", "other" }); };
@@ -266,7 +266,7 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(() => { StemFlow.ZipPicker = null; });
             using var models = TinyModel("install", installed: false);
             Assert.That(StemModels.For(StemQuality.Best), Is.Null);
-            Assert.That(StemModels.Missing(StemQuality.Best), Does.Contain("Install models"));
+            Assert.That(StemModels.Missing(StemQuality.Best), Does.Contain("Install Models"));
 
             // a zip the workflow's way: the models' folders at the top
             string src = Work("zip-src");

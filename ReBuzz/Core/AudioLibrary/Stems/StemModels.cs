@@ -94,16 +94,16 @@ namespace ReBuzz.Core.AudioLibrary.Stems
         /// <summary>What a quality does, for a tooltip.</summary>
         public static string Describe(StemQuality q) => q switch
         {
-            StemQuality.Fast => "Fast: Demucs (htdemucs), four stems",
-            StemQuality.Balanced => "Balanced: Demucs fine-tuned (htdemucs_ft), four stems, four times the work",
-            _ => "Best: BS-RoFormer (six stems folded into four), the slowest",
+            StemQuality.Fast => "Fast: four stems",
+            StemQuality.Balanced => "Balanced: four stems, four times the work",
+            _ => "Best: six stems folded into four, slowest",
         };
 
         /// <summary>Why a quality can't be used, for a greyed menu item or an error; null when it can.</summary>
         public static string Missing(StemQuality quality, IEnumerable<string> folders = null)
         {
             if (For(quality, folders) != null) return null;
-            return $"The {Name(quality)} model isn't installed. Install models… takes the \"NeoBuzz Live Stem Models\" zip (made by the stem-models workflow), " +
+            return $"The {Name(quality)} model isn't installed. Install Models… takes the \"NeoBuzz Live Stem Models\" zip (made by the stem-models workflow), " +
                    $"or put its folders in {GearFolder} or in the folder set in Preferences.";
         }
 

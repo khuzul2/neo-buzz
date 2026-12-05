@@ -725,8 +725,8 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             var edit = new MenuItem { Header = "Edit" };
             edit.Items.Add(Item("Decrease", c.DecreaseCommand, "Numpad −"));
             edit.Items.Add(Item("Increase", c.IncreaseCommand, "Numpad +"));
-            edit.Items.Add(Item("Interpolate (linear)", c.InterpolateLinearCommand, "Cmd+I"));
-            edit.Items.Add(Item("Interpolate (exponential)", c.InterpolateExpCommand, "Shift+Cmd+I"));
+            edit.Items.Add(Item("Interpolate (Linear)", c.InterpolateLinearCommand, "Cmd+I"));
+            edit.Items.Add(Item("Interpolate (Exponential)", c.InterpolateExpCommand, "Shift+Cmd+I"));
             edit.Items.Add(Item("Randomize", c.RandomizeCommand, "Cmd+R"));
             edit.Items.Add(Item("Rotate Forward", c.RotateCommandUp, "Cmd+W"));
             edit.Items.Add(Item("Rotate Backward", c.RotateCommandDown, "Shift+Cmd+W"));

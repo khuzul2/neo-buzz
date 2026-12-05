@@ -117,7 +117,7 @@ namespace NeoBuzz.Analyzer
                 string width = StereoReadout.Width(s.Width, s.Stereo);
                 g.Text("Correlation (3 s)", r.X + 6, r.Y + 4, 10.5, Palette.DimText);
                 g.Text(corr, r.Right - 6, r.Y + 4, 11.5, Palette.Text, bold: true, align: NeoAlign.Right);
-                g.Text("Width (side / mid)", r.X + 6, r.Y + 21, 10.5, Palette.DimText);
+                g.Text("Width (Side / Mid)", r.X + 6, r.Y + 21, 10.5, Palette.DimText);
                 g.Text(width, r.Right - 6, r.Y + 21, 11.5, Palette.Text, bold: true, align: NeoAlign.Right);
             }, animate: true);
             gonio.ToolTip = "Goniometer: mid up, side across (left channel up-left, right up-right), scaled to the loudest point";

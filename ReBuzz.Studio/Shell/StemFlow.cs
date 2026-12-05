@@ -81,7 +81,7 @@ namespace ReBuzz.Studio.Shell
             if (FilePicker != null) return FilePicker();
             var storage = Dialogs.Owner?.StorageProvider;
             if (storage == null) return null;
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Separate stems from an audio file", FileTypeFilter = new[] { AudioFiles }, AllowMultiple = false });
+            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Separate Stems from an Audio File", FileTypeFilter = new[] { AudioFiles }, AllowMultiple = false });
             return files.FirstOrDefault()?.TryGetLocalPath();
         }
 
@@ -173,7 +173,7 @@ namespace ReBuzz.Studio.Shell
             readonly TextBlock status = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 420, Foreground = StudioTokens.TextSecondaryBrush };
             readonly Button go = StudioDialog.Primary("Separate");
             readonly Button cancel = StudioDialog.Secondary();
-            readonly Button install = new Button { Content = "Install models…" };
+            readonly Button install = new Button { Content = "Install Models…" };
             readonly ProgressBar bar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 8, MinWidth = 380 };
             readonly CancellationTokenSource cts = new();
             bool running;
@@ -182,7 +182,7 @@ namespace ReBuzz.Studio.Shell
             {
                 this.layout = layout;
                 this.source = source;
-                Title = "Separate stems";
+                Title = "Separate Stems";
                 SizeToContent = SizeToContent.WidthAndHeight;
                 CanResize = false;
                 ShowInTaskbar = false;
@@ -241,7 +241,7 @@ namespace ReBuzz.Studio.Shell
                 {
                     string missing = StemModels.Missing(q);
                     radio.IsEnabled = missing == null;
-                    hints[q].Text = missing == null ? "" : "Not installed: Install models… takes the NeoBuzz Live Stem Models zip.";
+                    hints[q].Text = missing == null ? "" : "Not installed: Install Models… takes the NeoBuzz Live Stem Models zip.";
                     hints[q].IsVisible = missing != null;
                     if (missing == null && first == null) first = q;
                     if (missing != null && radio.IsChecked == true) radio.IsChecked = false;

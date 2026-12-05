@@ -143,7 +143,7 @@ namespace ReBuzz.Studio.Views.Browser
             if (it.Kind == ReBuzz.Agent.Browser.BrowserKind.Audio && it.Path != null)
             {
                 items.Add(new Separator());
-                var separate = new MenuItem { Header = "Separate stems…" };
+                var separate = new MenuItem { Header = "Separate Stems…" };
                 string file = it.Path;
                 separate.Click += (s, a) => _ = ReBuzz.Studio.Shell.StemFlow.SeparateFile(file);
                 items.Add(separate);

@@ -557,7 +557,7 @@ namespace ReBuzz.Studio.Tests
                 var at = knob.TranslatePoint(new Point(knob.Bounds.Width / 2, knob.Bounds.Height / 2), window)!.Value;
                 window.MouseMove(at);
                 var card = ExplainBoard.Get(m);
-                Assert.That(card?.Name, Is.EqualTo("A position"));
+                Assert.That(card?.Name, Is.EqualTo("A Position"));
                 Assert.That(card?.How, Is.Not.Empty);
                 Assert.That(card?.Sound, Is.Not.Empty);
                 Studio.Screenshot(window, "dye-essence-editor-explain");

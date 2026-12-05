@@ -358,12 +358,12 @@ namespace ReBuzz.Agent
             tools.Add(new ToolDef
             {
                 Name = "audio_separate",
-                Title = "Separate stems",
+                Title = "Separate Stems",
                 Description =
                     "Splits an audio clip of the song (machine + clip) or an audio file (path) into stems with a local model, and puts each stem on a new Neo Audio track named after it " +
                     "(\"Bass - <source>\"): one clip per stem, in the source clip's Session scene and at its arrangement positions, with its warp, tempo, gain and region (a file: scene slot " +
-                    "from 1, default 1, and/or at_beats). The stems' audio goes into the song's audio store; one undo step. quality: Fast = Demucs htdemucs, Balanced = htdemucs_ft " +
-                    "(four times the work), Best = BS-RoFormer (the slowest). A model must be installed (Gear/Models/Stems, or the folder in Preferences; Install models... takes the " +
+                    "from 1, default 1, and/or at_beats). The stems' audio goes into the song's audio store; one undo step. quality: Fast = the quick four-stem model, Balanced = a fine-tuned four-stem model " +
+                    "(four times the work), Best = the six-stem model folded into four (the slowest). A model must be installed (Gear/Models/Stems, or the folder in Preferences; Install Models… takes the " +
                     "\"NeoBuzz Live Stem Models\" zip). stems: any of vocals, drums, bass, other, or all (default). Results are cached per audio and model, so a repeat is instant. " +
                     "It takes a while: about a minute per minute of audio on a fast CPU for Fast, several for Best; progress is reported, and cancelling stops it. " +
                     "Example: audio_separate(machine=\"Drums audio\", clip=\"loop\", quality=\"Fast\", stems=[\"drums\", \"bass\"]).",

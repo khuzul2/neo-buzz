@@ -55,7 +55,7 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 string path = EmptyWav();
                 CoverDialogOnOpen(window, () => _ = StemFlow.SeparateFile(path), "660-dialog-separate-stems",
-                    "Separate stems: the dialog that asks the quality, which stems and Install models\u2026 before the job starts.", "File \u25B8 Separate Stems from File\u2026, or an audio clip's menu \u25B8 Separate Stems\u2026.");
+                    "Separate Stems: the dialog that asks the quality, which stems and Install Models\u2026 before the job starts.", "File \u25B8 Separate Stems from File\u2026, or an audio clip's menu \u25B8 Separate Stems\u2026.");
             });
             Try("661-dialog-type-a-value", () =>
             {

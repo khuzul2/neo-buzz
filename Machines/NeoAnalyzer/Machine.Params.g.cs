@@ -19,7 +19,7 @@ namespace NeoBuzz.Analyzer
         [ParameterDecl(Name = "Tilt", Description = "Display slope around 1 kHz (the readings never tilt): 0 shows pink noise flat, 3 shows a typical finished mix about flat, 4.5 leans brighter", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int Tilt { get => Values[P.Tilt]; set => Values.Set(P.Tilt, value); }
 
-        [ParameterDecl(Name = "Target", Description = "The loudness (LUFS, written in dB) the meters are coloured against: −14 for streaming, −23 for broadcast", MinValue = 0, MaxValue = 360, DefValue = 220)]
+        [ParameterDecl(Name = "Target", Description = "The loudness (LUFS, written in dB) the meters are colored against: −14 for streaming, −23 for broadcast", MinValue = 0, MaxValue = 360, DefValue = 220)]
         public int Target { get => Values[P.Target]; set => Values.Set(P.Target, value); }
 
         [ParameterDecl(Name = "Reset", Description = "On: the integrated loudness, loudness range, maxima and held peaks start again. Turn it Off, then On, for the next reset", MinValue = 0, MaxValue = 1, DefValue = 0)]

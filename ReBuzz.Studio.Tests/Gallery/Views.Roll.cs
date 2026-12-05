@@ -150,7 +150,7 @@ namespace ReBuzz.Studio.Tests
                     for (int z = 0; z < 16; z++) set(m, $"Z{z + 1} wave", z < waves.Length ? waves[z] : 0);
                 }, new (int, int)[] { (0, 36), (4, 41), (8, 36), (8, 37), (12, 39), (14, 39), (2, 39), (6, 39), (10, 39), (10, 41) }, extra: 61);
                 Shot(window, "059-piano-roll-note-map-kit", "Piano roll on a Neo Sampler kit of six zones (Kick, Snare, Clap, Closed hat, Open hat, Rim): the key column names each row with its key, and Fold: playable shows the six keys that make a sound plus the one row that holds a note on a key with no sound (dimmed, 61).",
-                    "Open a Neo Sampler's clip in the Piano roll; the fold box ▸ Fold: playable.");
+                    "Open a Neo Sampler's clip in the Piano roll; the fold box ▸ Fold: Playable Keys.");
                 window.Detail.SetPage(false);
             });
             Try("061-piano-roll-note-map-drums", () =>
@@ -158,7 +158,7 @@ namespace ReBuzz.Studio.Tests
                 NoteMapShot(window, "Neo Drums", "Drums", (m, set) => { },
                     new (int, int)[] { (0, 36), (4, 38), (8, 36), (12, 38), (0, 42), (2, 42), (4, 42), (6, 42), (8, 42), (10, 42), (12, 42), (14, 46), (15, 49) });
                 Shot(window, "061-piano-roll-note-map-drums", "Piano roll on Neo Drums: its voices by name on their keys (kick, snare, hats, toms, cymbals), Fold: playable showing only the keys the drum machine plays.",
-                    "Open a Neo Drums clip in the Piano roll; the fold box ▸ Fold: playable.");
+                    "Open a Neo Drums clip in the Piano roll; the fold box ▸ Fold: Playable Keys.");
                 window.Detail.SetPage(false);
             });
 
