@@ -35,7 +35,7 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>Under this width the bar wraps onto two lines.</summary>
         public const double NarrowBar = 520;
 
-        readonly Button editorButton, parametersButton, floatButton, presetsButton, keysButton;
+        readonly Button editorButton, parametersButton, floatButton, presetsButton, keysButton, tracksButton;
         readonly TextBlock title;
         Avalonia.Controls.Control editorContent;
         bool editorMode;
@@ -74,10 +74,13 @@ namespace ReBuzz.Studio.Views.Device
             AutomationProperties.SetName(keysButton, "Keyboard Sends MIDI Notes");
             keysButton.Click += (s, e) => DeviceKeys.Enabled = !DeviceKeys.Enabled;
             presetsButton = Tab("Presets", "Apply a preset, randomize or morph the unlocked parameters, edit the presets, copy and paste one");
-            presetsButton.Click += (s, e) => DeviceMenus.Presets(machine, this, () => view.Refresh()).Open(presetsButton);
+            presetsButton.Click += (s, e) => DeviceMenus.Presets(machine, presetsButton, () => view.Refresh(), tracks: narrow).Open(presetsButton);    // the morph flyout opens under this button
+            tracksButton = Tab("Tracks", "Add a voice track or delete the last one");
+            tracksButton.IsVisible = DeviceMenus.HasTrackRange(machine);
+            tracksButton.Click += (s, e) => DeviceMenus.Tracks(machine, () => view.Refresh()).Open(tracksButton);
 
             var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { editorButton, parametersButton } };
-            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { keysButton, presetsButton, floatButton } };
+            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { tracksButton, keysButton, presetsButton, floatButton } };
             // One row of 32 pt: name, tabs, search, Presets, Float. Under NarrowBar it wraps to two: the search takes the second.
             bar = new Grid { Margin = new Thickness(8, 0, 8, 0), ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto,Auto"), RowDefinitions = new RowDefinitions("32,Auto") };
             title.MaxWidth = 240;
@@ -131,6 +134,7 @@ namespace ReBuzz.Studio.Views.Device
         {
             bool wrap = width < NarrowBar;
             narrow = wrap;
+            if (tracksButton != null) tracksButton.IsVisible = DeviceMenus.HasTrackRange(machine) && !wrap;     // on two lines the Presets menu holds them
             void At(Avalonia.Controls.Control c, int row, int col, int span = 1)
             {
                 Grid.SetRow(c, row);
@@ -142,8 +146,12 @@ namespace ReBuzz.Studio.Views.Device
             At(barParts.Tabs, 0, 1);
             At(barParts.Right, 0, 4);
             if (wrap) At(view.Toolbar, 1, 0, 5);
-            else At(view.Toolbar, 0, 3);
+            else At(view.Toolbar, 0, 2);        // the stretching column: the search gives way to the buttons (a Tracks button joined them, UX47)
+            view.Toolbar.HorizontalAlignment = wrap ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
             view.Toolbar.Margin = wrap ? new Thickness(0, 0, 0, 4) : new Thickness(12, 0, 8, 0);
+            // The count ("104 parameters") goes where the search and it would run into each other: with less than 270 pt between the buttons and the tabs.
+            double room = double.IsInfinity(width) ? double.PositiveInfinity : width - 16 - barParts.Title.DesiredSize.Width - barParts.Tabs.DesiredSize.Width - barParts.Right.DesiredSize.Width;
+            view.SetCountShown(wrap || room >= 270);
             view.Toolbar.MaxWidth = wrap && !double.IsInfinity(width) ? Math.Max(120, width) : double.PositiveInfinity;   // the search shrinks to the line
         }
 
@@ -165,6 +173,9 @@ namespace ReBuzz.Studio.Views.Device
 
         public Button PresetsButton => presetsButton;
 
+        /// <summary>The bar's Tracks button (shown for a machine that takes more or fewer voice tracks).</summary>
+        public Button TracksButton => tracksButton;
+
         /// <summary>The panel bar's Keyboard Sends MIDI Notes toggle.</summary>
         public Button KeysButton => keysButton;
 
@@ -183,6 +194,7 @@ namespace ReBuzz.Studio.Views.Device
         static Button Tab(string text, string tip)
         {
             var b = StudioButtons.KeepFocus(new Button { Content = text, BorderThickness = new Thickness(1) });
+            DeviceView.Face(b, false);        // one face for every button of the header
             ToolTip.SetTip(b, tip);
             AutomationProperties.SetName(b, text);
             return b;
@@ -216,12 +228,7 @@ namespace ReBuzz.Studio.Views.Device
             RefreshKeys();
         }
 
-        static void Mark(Button b, bool on)
-        {
-            b.Background = on ? StudioTokens.SelectionFillBrush : Brushes.Transparent;
-            b.BorderBrush = on ? StudioTokens.AccentBrush : Brushes.Transparent;
-            b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
-        }
+        static void Mark(Button b, bool on) => DeviceView.Face(b, on);
 
         static Avalonia.Controls.Control Note(string text, string action, Action run)
         {

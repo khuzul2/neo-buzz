@@ -36,6 +36,10 @@ namespace ReBuzz.Studio.Views
             return machine.IsControlMachine ? MachineCategory.Control : Tokens.CategoryOf(dll.Info.Type == MachineType.Generator, null);
         }
 
+        /// <summary>The category the Device panel draws a machine in: its own, the Utility's for the Master (its box stays grey, its panel is not pink), else the Synth's.</summary>
+        public static MachineCategory PanelCategoryOf(IMachine machine) =>
+            CategoryOf(machine) ?? (machine?.DLL?.Info?.Type == MachineType.Master ? MachineCategory.Utility : MachineCategory.Synth);
+
         /// <summary>The identity colour of a machine (its category's), or null for the Master.</summary>
         public static Color? ColourOf(IMachine machine) => CategoryOf(machine) is { } c ? StudioTokens.Identity(c) : null;
 

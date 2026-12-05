@@ -126,6 +126,13 @@ namespace ReBuzz.Studio.Views.Device
             foreach (var cell in cells.Values) if (cell.Parent is Panel p) p.Children.Remove(cell);
             Host.Children.Clear();
             shown.Clear();
+            // A section whose choices are all toggles has no strip to line them up with: they lose the label row over them (UX47).
+            foreach (var group in cards.GroupBy(c => c.Section))
+            {
+                var choices = group.SelectMany(c => c.Choices).ToList();
+                bool onlyToggles = choices.Count > 0 && choices.All(c => c.Kind == DeviceKind.Toggle);
+                foreach (var c in choices) CellOf(c).TrimToggle(onlyToggles);
+            }
             double room = RoomHeight;
             foreach (var card in double.IsInfinity(room) ? cards : Fit(cards, room))
             {
@@ -225,7 +232,7 @@ namespace ReBuzz.Studio.Views.Device
             {
                 var all = group.SelectMany(c => c.Params).ToList();
                 var choices = all.Where(p => p.IsChoice).ToList();
-                var knobs = all.Where(p => !p.IsChoice).ToList();
+                var knobs = AmountMixFirst(all.Where(p => !p.IsChoice)).ToList();
                 double knobRow = KnobRowHeight(knobs);
                 var chunks = new List<(List<DeviceParam> Choices, List<DeviceParam> Knobs)>();
                 var cc = new List<DeviceParam>();
@@ -267,11 +274,19 @@ namespace ReBuzz.Studio.Views.Device
             return result;
         }
 
+        /// <summary>An effect's Amount and Mix (the shared helper's two knobs) come first in their card, in that order (UX47); the rest keep theirs.</summary>
+        internal static IEnumerable<DeviceParam> AmountMixFirst(IEnumerable<DeviceParam> knobs)
+        {
+            var list = knobs.ToList();
+            int Rank(DeviceParam p) => string.Equals(p.FullName, "Amount", StringComparison.OrdinalIgnoreCase) ? 0 : string.Equals(p.FullName, "Mix", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+            return list.Select((p, i) => (p, i)).OrderBy(x => Rank(x.p)).ThenBy(x => x.i).Select(x => x.p);
+        }
+
         /// <summary>One card: its choices on top (flowing, so two share a row where they fit), then its knobs in a grid.</summary>
         Section Build(DeviceCard card)
         {
             var choices = card.Choices.ToList();
-            var knobs = card.Knobs.ToList();
+            var knobs = AmountMixFirst(card.Knobs).ToList();
             var top = new WrapPanel { Orientation = Orientation.Horizontal };
             var grid = new WrapPanel { Orientation = Orientation.Horizontal };
             foreach (var p in choices) top.Children.Add(CellOf(p));

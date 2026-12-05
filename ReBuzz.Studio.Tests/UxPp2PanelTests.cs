@@ -164,7 +164,8 @@ namespace ReBuzz.Studio.Tests
         public void DockedNoCardIsTallerThanThePanelAndAVoiceCardSplits()
         {
             var m = Add("Dye Essence", "PP2 Docked");
-            foreach (double height in new[] { 420.0, 330.0, 280.0 })
+            // UX47: the Explain strip keeps its full 72 pt (it was 28 until a parameter was chosen), so each height is 44 pt more than it was.
+            foreach (double height in new[] { 464.0, 374.0, 324.0 })
             {
                 var (window, page, view) = Stage(m, floating: false, width: 1100, height: height);
                 try
@@ -176,7 +177,7 @@ namespace ReBuzz.Studio.Tests
                         Assert.That(control.Bounds.Height, Is.LessThanOrEqualTo(room + 1), $"{height}: {card.Title} fits the panel ({control.Bounds.Height} of {room})");
                     Assert.That(scroller.Extent.Height, Is.LessThanOrEqualTo(scroller.Viewport.Height + 1), $"{height}: nothing scrolls down");
                     Assert.That(view.Cards.ScrollsDown, Is.False);
-                    if (height <= 330)
+                    if (height <= 374)
                         Assert.That(view.Cards.Shown.Any(s => System.Text.RegularExpressions.Regex.IsMatch(s.Card.Title, @"^Voice \(continued\)$")), Is.True, $"{height}: the Voice section splits ({string.Join(", ", view.Cards.Shown.Take(4).Select(s => s.Card.Title))})");
                     Assert.That(view.Cards.Shown.SelectMany(s => s.Card.Params).Count(), Is.EqualTo(view.Layout.Cards("").SelectMany(c => c.Params).Count()), "no parameter lost in the split");
                 }

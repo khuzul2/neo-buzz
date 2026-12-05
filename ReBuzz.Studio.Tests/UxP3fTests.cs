@@ -88,13 +88,13 @@ namespace ReBuzz.Studio.Tests
             double listHeight = view.Scroller.Bounds.Height;
             Studio.Screenshot(rig.Window, "device-room");
 
-            // A chosen parameter opens the strip (after the pause a double click needs), and none closes it again.
+            // UX47: the strip keeps its height whether or not a parameter is chosen, so the rows never move.
             view.List.SetFocus(view.Layout.All.First(p => p.FullName == "Volume"));
             Settle();
             view.ExplainExpandedNow();
             Settle(rig.Window);
             Assert.That(view.ExplainExpanded, Is.True);
-            Assert.That(view.Scroller.Bounds.Height, Is.LessThan(listHeight));
+            Assert.That(view.Scroller.Bounds.Height, Is.EqualTo(listHeight).Within(1), "the strip's height is reserved");
             view.List.SetFocus(null);
             Settle(rig.Window);
             Assert.That(view.ExplainExpanded, Is.False);

@@ -60,6 +60,16 @@ namespace ReBuzz.Studio.Views.Device
             };
         }
 
+        /// <summary>An input's plain name on its control (UX47, A-057): "Limiter level" and "Limiter pan", not the "a-Limiter" and "p-Limiter" of the old window (FullName keeps those).</summary>
+        public static string InputName(IParameter parameter, int track)
+        {
+            string n = parameter.GetDisplayName(track);
+            return parameter.IndexInGroup switch { 0 => n + " level", 1 => n + " pan", _ => n };
+        }
+
+        /// <summary>A unit written against its number ("0.0dB") gets the no-break space ("0.0 dB").</summary>
+        static string SpaceUnit(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\d)(dB|Hz|kHz|ms)$", "\u00A0$1");
+
         /// <summary>The name shown on a control: sentence case ("Filter Env" is "Filter env", "attack" is "Attack"); words with a capital inside (LFO, PW), single letters and units stay. Display only: the parameter keeps its name.</summary>
         public string Label => SentenceCase(Name);
 
@@ -136,6 +146,7 @@ namespace ReBuzz.Studio.Views.Device
             catch (Exception) { text = null; }
             if (string.IsNullOrWhiteSpace(text)) text = raw.ToString(CultureInfo.InvariantCulture);
             text = text.Trim();
+            if (IsInput) text = SpaceUnit(text);
             if (Unit.Length > 0 && Kind == DeviceKind.Slider && !HasLetterOrPercent(text) && !SaysUnit(text, Unit)) text += " " + Unit;
             return text;
         }
@@ -337,7 +348,7 @@ namespace ReBuzz.Studio.Views.Device
                     {
                         if (i == 1 && !machine.HasStereoInput) break;
                         var p = inputs.Parameters[i];
-                        var dp = Make(p, t, DeviceParam.DisplayName(p, t), "Inputs", false, true, null);
+                        var dp = Make(p, t, DeviceParam.InputName(p, t), "Inputs", false, true, null);
                         s.Params.Add(dp);
                         all.Add(dp);
                     }
