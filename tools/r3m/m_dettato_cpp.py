@@ -91,16 +91,20 @@ def pyref():
     for p in takes + mfiles:
         a = load(p)
         x = a.at(16000)
-        maps, _ = t.run(x)
-        n = t.notes(maps)                                  # round 3's path: the transcriber alone
-        tr = np.stack([n["onset"], n["offset"], n["pitch"].astype(float)], 1) if len(n["onset"]) else np.zeros((0, 3))
+        if os.environ.get("DCPP_PY_TR", "1") != "0":
+            maps, _ = t.run(x)
+            n = t.notes(maps)                                  # round 3's path: the transcriber alone
+            tr = np.stack([n["onset"], n["offset"], n["pitch"].astype(float)], 1) if len(n["onset"]) else np.zeros((0, 3))
+        else:
+            tr = np.zeros((0, 3))
         rep, res, rinfo, groups, ginfo = m.pitched(x)       # the package's pitched pipeline: tuning, one pass, repairer, grouper
         full = np.stack([rep["onset"], rep["offset"], rep["pitch"].astype(float)], 1) if len(rep["onset"]) else np.zeros((0, 3))
-        out[os.path.basename(p)] = {"tr": tr.tolist(), "full": full.tolist()}
-        print("pyref", os.path.basename(p), len(tr), len(full), flush=True)
+        grouped = np.concatenate([np.asarray(g["notes"], float).reshape(-1, 4)[:, :3] for g in groups]) if groups else np.zeros((0, 3))   # what Dettato.transcribe() returns as pitched tracks
+        out[os.path.basename(p)] = {"tr": tr.tolist(), "full": full.tolist(), "grouped": grouped.tolist()}
+        print("pyref", os.path.basename(p), len(tr), len(full), len(grouped), flush=True)
     json.dump(out, open(os.path.join(WORK, "pyref.json"), "w"))
     save("dcpp-pyref-info.json", {"files": len(out), "wall_s": round(time.perf_counter() - t0, 1), "torch": torch.__version__,
-                                  "dettato_pkg": getattr(dettato, "__version__", None), "revisions": REVS, "pitched_note_counts": {k: [len(v["tr"]), len(v["full"])] for k, v in out.items()}})
+                                  "dettato_pkg": getattr(dettato, "__version__", None), "revisions": REVS, "pitched_note_counts_tr_full_grouped": {k: [len(v["tr"]), len(v["full"]), len(v["grouped"])] for k, v in out.items()}})
 
 
 # ---- the CLI run ----
@@ -207,6 +211,7 @@ def run(args):
             rows.append({"file": os.path.basename(p), "error": True}); continue
         d = json.load(open(j))
         rows.append({"file": os.path.basename(p), "audio_s": round(d["seconds"], 2), "run_s": round(d["run_seconds"], 2), "rtf": round(d["run_seconds"] / d["seconds"], 3),
+                     "tuning_cents": d.get("tuning_cents"), "repairer": d.get("notes"), "tracks": [(t["name"], t["notes"]) for t in d.get("tracks", [])],
                      "stages": {n: s for n, s in (laps[i] if i < len(laps) else [])}})
     ok = [r for r in rows if not r.get("error")]
     rtfs = [r["rtf"] for r in ok]
@@ -238,7 +243,7 @@ def run(args):
         pj = os.path.join(WORK, "pyref.json")
         if os.path.exists(pj):
             py = json.load(open(pj))
-            for kind in ("tr", "full"):
+            for kind in (("tr", "full", "grouped") if os.environ.get("DCPP_PY_TR", "1") != "0" else ("full", "grouped")):
                 def pyn(p, kind=kind):
                     v = py.get(os.path.basename(p))
                     return None if v is None else np.array(v[kind], float).reshape(-1, 3)
