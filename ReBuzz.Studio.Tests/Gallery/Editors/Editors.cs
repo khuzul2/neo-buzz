@@ -78,11 +78,13 @@ namespace ReBuzz.Studio.Tests
             foreach (var gear in neo)
             {
                 string id = $"{900 + i++:000}-editor-{gear.ToLowerInvariant().Replace(' ', '-')}";
-                // A machine with no editor window of its own (Neo Audio: its settings are the Audio page and the Device panel) has no shot here; its number stays free.
-                if (!HasEditorWindow(gear)) continue;
                 Try(id, () =>
                 {
                     var m = demo.Generators.Concat(new[] { demo.Drive, demo.Comp, demo.Delay, demo.Verb, demo.Eq, demo.Limiter }).FirstOrDefault(x => x?.DLL.Name == gear) ?? Add(made, gear, gear.Replace("Neo ", ""));
+                    // A machine with no editor window of its own (Neo Audio: its settings are the Audio page and the Device panel) has no shot here; its number stays free.
+                    // UX62: asked of the machine's own DLL. The entry of Core.MachineDLLs is not the one a machine uses (its GUI factory stays null there), so the old check
+                    // (HasEditorWindow on that entry) skipped every machine and none of the 9xx shots was ever drawn.
+                    if (!HasEditorWindow(m)) return;
                     Core.UiHost.OpenGui(m, null);
                     var editor = StudioMachineUiHost.GuiWindowOf(m);
                     Assert.That(editor, Is.Not.Null, "its GUI opened");

@@ -490,10 +490,11 @@ namespace ReBuzz.Studio.Tests
             Dialogs.TextResponder = null;
         }
 
-        /// <summary>Whether the machine's DLL has a GUI factory, which is what an editor window is made from.</summary>
-        static bool HasEditorWindow(string machine)
+        /// <summary>Whether the machine's DLL has a GUI factory, which is what an editor window is made from. Asked of a machine: the entries of
+        /// Core.MachineDLLs are not the DLLs machines use, and their factory is always null (UX62).</summary>
+        static bool HasEditorWindow(MachineCore machine)
         {
-            try { return Core.MachineDLLs.TryGetValue(machine, out var dll) && dll?.GUIFactory != null; }
+            try { return machine?.DLL?.GUIFactory != null; }
             catch { return false; }
         }
 
