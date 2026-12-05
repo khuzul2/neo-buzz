@@ -58,7 +58,7 @@ namespace NeoBuzz.Utility
                 new ParamDropdown(ctx, P.Matrix, "Matrix", 96));
 
             // UX34: the Output panel every effect has: Amount, Mix, and the meters at its right edge.
-            var output = OutputSection.Create(ctx, meters: new UIElement[]
+            var output = OutputSection.Create(ctx, columns: 1, meters: new UIElement[]
             {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
                 new Meter("Output L", () => machine?.Engine.OutLeft.Peak ?? 0, AccentColor, 196),

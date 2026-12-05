@@ -69,7 +69,7 @@ namespace NeoBuzz.Looper
             var stop = new Pad(ctx, P.Stop, () => ("STOP", Tokens.Override), 96, 76);
             var undo = new Pad(ctx, P.Undo, () => ("UNDO", AccentColor), 96, 76);
             var redo = new Pad(ctx, P.Redo, () => ("REDO", AccentColor), 96, 76);
-            var mul = new Pad(ctx, P.Multiply, () => ($"x{2 + ctx.Raw(P.MultiplyBy)}", AccentColor), 96, 76);
+            var mul = new Pad(ctx, P.Multiply, () => ($"×{2 + ctx.Raw(P.MultiplyBy)}", AccentColor), 96, 76);
             var clear = new Pad(ctx, P.Clear, () => ("CLEAR", Tokens.Record), 96, 76);
             var play = new Pad(ctx, P.Play, () => (PlayWord, Tokens.Play), 96, 76);
 
@@ -78,7 +78,7 @@ namespace NeoBuzz.Looper
             var timing = Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.Sync, "Sync", 52), Layout.Gap(8), new ParamChoice(ctx, P.Quantise, "Quantise", 52)),
                 Layout.Gap(1, 6),
-                Layout.Row(new ParamChoice(ctx, P.MultiplyBy, "Multiply by", 40), Layout.Gap(8), new ParamChoice(ctx, P.Pedal, "Pedal", 110)));
+                Layout.Row(new ParamChoice(ctx, P.MultiplyBy, "Multiply by", 40, names: new[] { "×2", "×3", "×4" }), Layout.Gap(8), new ParamChoice(ctx, P.Pedal, "Pedal", 110)));
 
             var loop = Layout.Row(
                 Layout.Column(
@@ -345,7 +345,12 @@ namespace NeoBuzz.Looper
                 double w = Bounds.Width > 0 ? Bounds.Width : Width, h = Bounds.Height > 0 ? Bounds.Height : Height;
                 var (text, colour) = face();
                 var g = canvas.On(dc);
-                if (hidden?.Invoke() == true) return;
+                if (hidden?.Invoke() == true)
+                {
+                    // UX60: the pad is not pressable now (the Play pad does its job), but its slot stays in the row, marked by a faint outline, so the other pads keep their places.
+                    g.Rect(new NeoRect(1, 1, w - 2, h - 2), colour.WithAlpha(0), new NeoStroke(Palette.Grid, 1, false), 8);
+                    return;
+                }
                 byte alpha = down ? (byte)0x80 : hover ? (byte)0x48 : (byte)0x28;
                 g.Rect(new NeoRect(1, 1, w - 2, h - 2), colour.WithAlpha(alpha), new NeoStroke(colour, down ? 4 : 2), 8);
                 g.Text(text, w / 2, h / 2 - 12, bold ? 24 : 18, WordColour(colour), bold: true, align: NeoAlign.Center, maxWidth: w - 12);
