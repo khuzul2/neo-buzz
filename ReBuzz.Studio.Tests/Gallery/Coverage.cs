@@ -141,6 +141,7 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 CoverNarrow();                                    // UX50 block 2
+                CoverStates(window);                              // UX50 block 3
             }
             finally
             {
