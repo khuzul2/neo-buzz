@@ -123,6 +123,21 @@ namespace ReBuzz.Studio.Tests
                 window.Detail.SetPage(false);
             });
 
+            // UX45: the Session's ⌘ double-click opens this same roll; floated it is a window of its own (047, the old shot of the Session's second roll).
+            Try("047-session-piano-roll", () =>
+            {
+                window.Detail.SetPage(true);
+                ClipView.Edit(demo.Hook);
+                Wait(250);
+                var floated = window.Detail.FloatRoll();
+                Wait(250);
+                floated.Roll.Poll();
+                Shot(floated, "047-session-piano-roll", "The piano roll of Lead's Hook clip floated in a window of its own: the detail panel's one roll, with Grid, Snap, Quantize, Key, Fold, Ghosts and the lane chooser.",
+                    "⌘ + double-click a clip in the Session View, then Float in the detail bar.");
+                floated.Close();
+                window.Detail.SetPage(false);
+            });
+
             // Note maps (daw-modes.md §8.9, NM1): the key column names the rows of a machine that says which keys play, and Fold: playable
             // shows those keys (and any key that holds notes): a Neo Sampler kit of six zones, and Neo Drums.
             Try("059-piano-roll-note-map-kit", () =>

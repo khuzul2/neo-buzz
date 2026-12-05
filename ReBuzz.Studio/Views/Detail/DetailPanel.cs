@@ -41,7 +41,7 @@ namespace ReBuzz.Studio.Views.Detail
         readonly Avalonia.Controls.Control device;
         readonly Avalonia.Controls.Control audio;
         readonly Mixer.MixerView mixer;
-        readonly Button trackerButton, rollButton, deviceButton, audioButton, mixerButton, maximiseButton, collapseButton;
+        readonly Button trackerButton, rollButton, deviceButton, audioButton, mixerButton, maximiseButton, collapseButton, floatButton;
         readonly Panel content;
         bool open, maximised, rollPage, devicePage, audioPage, mixerPage;
         double height;
@@ -97,7 +97,12 @@ namespace ReBuzz.Studio.Views.Detail
 
             maximiseButton = Glyph("⤢", Shell.Commands.StudioKeymap.Tip("view.maximise"), "Maximise Tracker", ToggleMaximised);
             collapseButton = Glyph("⌄", "Hide the detail (" + Shell.Commands.StudioKeymap.Get("view.detail").KeyLabel() + ")", "Hide detail", Close);
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { maximiseButton, collapseButton } };
+            // UX45: the piano roll can float in a window of its own (the one roll, not a second one); its button shows on that page only.
+            floatButton = StudioButtons.KeepFocus(new Button { Content = "Float", BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, IsVisible = false });
+            AutomationProperties.SetName(floatButton, "Float Piano Roll");
+            ToolTip.SetTip(floatButton, "Open this piano roll in a window of its own");
+            floatButton.Click += (s, e) => FloatRoll();
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { floatButton, maximiseButton, collapseButton } };
             var bar = new DockPanel { Height = BarHeight, Margin = new Thickness(8, 0, 6, 0), LastChildFill = true };
             DockPanel.SetDock(buttons, Dock.Right);
             bar.Children.Add(buttons);
@@ -249,6 +254,11 @@ namespace ReBuzz.Studio.Views.Detail
 
         public bool IsPianoRoll => rollPage && !devicePage && !audioPage && !mixerPage;
 
+        /// <summary>The roll of the clip the page shows, in a window of its own (UX45); null when there is no clip.</summary>
+        public FloatingRoll FloatRoll() => page is ClipPage { Clip: not null } cp ? cp.Roll.Float(TopLevel.GetTopLevel(this) as Window) : null;
+
+        internal Button FloatButton => floatButton;
+
         /// <summary>The layout around it changed (shown, hidden, maximised, sized): the window rearranges its rows.</summary>
         public event Action Changed;
 
@@ -333,6 +343,8 @@ namespace ReBuzz.Studio.Views.Detail
             string what = mixerPage ? "Mixer" : audioPage ? "Audio" : devicePage ? "Device" : rollPage ? RollTab : "Tracker";
             AutomationProperties.SetName(maximiseButton, maximised ? "Restore " + what : "Maximise " + what);
             collapseButton.Content = "⌄";
+            floatButton.IsVisible = open && rollPage && !devicePage && !audioPage && !mixerPage;
+            Mark(floatButton, false);
             Mark(trackerButton, open && !rollPage && !devicePage && !audioPage && !mixerPage);
             Mark(rollButton, open && rollPage && !devicePage && !audioPage && !mixerPage);
             Mark(deviceButton, open && devicePage);

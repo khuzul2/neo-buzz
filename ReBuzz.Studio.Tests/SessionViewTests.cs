@@ -14,6 +14,7 @@ using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Core.Session;
 using ReBuzz.Studio.Shell;
+using ReBuzz.Studio.Views.Detail;
 using ReBuzz.Studio.Views.Mixer;
 using ReBuzz.Studio.Views.Session;
 using static ReBuzz.Studio.Tests.SessionRig;
@@ -520,13 +521,13 @@ namespace ReBuzz.Studio.Tests
             Assert.That(view.Selected, Is.EqualTo((0, 0)));
             Assert.That(view.ClipPanelView.TitleText, Is.EqualTo(clip.Name), "the clip panel shows it");
 
-            // Ctrl+double-click (Command on macOS): its notes in the piano roll.
+            // Ctrl+double-click (Command on macOS): its notes in the one piano roll. This window has no detail panel, so the roll floats (UX45).
             rig.DoubleClick(view.SlotAt(0, 0), RawInputModifiers.Control);
-            var piano = PianoRollWindow.OpenWindows.Single();
+            var piano = FloatingRoll.OpenWindows.Single();
             Quiet(piano);
-            var roll = piano.Roll;
+            var roll = piano.Roll.Roll;
             Assert.That(roll.Clip, Is.SameAs(clip));
-            Assert.That(piano.SummaryText, Does.Contain("No notes yet"));
+            Assert.That(piano.Roll.SummaryText, Does.Contain("No notes yet"));
 
             void At(int time, int note, Action<Avalonia.Point> act)
             {
@@ -559,7 +560,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Layout.NotesOf(clip).Last().Note, Is.EqualTo(68));
             rig.Key(PhysicalKey.Z, RawInputModifiers.Control, piano);
             Assert.That(rig.Layout.NotesOf(clip).Last().Note, Is.EqualTo(67), "each edit is one undo step of the session");
-            Assert.That(piano.SummaryText, Is.EqualTo("2 notes"), "the undone move's note isn't selected any more");
+            Assert.That(piano.Roll.SummaryText, Is.EqualTo("2 notes"), "the undone move's note isn't selected any more");
             rig.Screenshot("session-piano-roll", piano);
 
             // The clip panel counts them, and the engine plays the clip.
@@ -568,8 +569,44 @@ namespace ReBuzz.Studio.Tests
             rig.Click(view.SlotAt(0, 0).LaunchArea);
             rig.RunTicks(3);
             Assert.That(StateOf(rig, 0, clip), Is.EqualTo(ClipState.Playing));
-            piano.Poll();
+            piano.Roll.Poll();
             rig.Screenshot("session-piano-roll-playing", piano);
+        }
+
+        [AvaloniaTest]
+        public void TheClipMenuHasNoSentenceCaseItemAndOpensTheOneRoll()
+        {
+            using var rig = new SessionRig("Keys");
+            rig.Layout.Ensure();
+            rig.Layout.CreateClip(0, 0);
+            var view = rig.Show();
+            view.RefreshState();
+            view.ShowSlotMenu(view.SlotAt(0, 0));
+            var minor = new HashSet<string> { "a", "an", "the", "of", "to", "in", "on", "off", "for", "from", "into", "and", "or", "with", "at", "by" };
+            var headers = new List<string>();
+            void Walk(System.Collections.IEnumerable items)
+            {
+                foreach (var item in items.OfType<MenuItem>())
+                {
+                    // An item with a shortcut has its words and its key side by side (the words come second).
+                    string h = item.Header as string ?? (item.Header as DockPanel)?.Children.OfType<TextBlock>().LastOrDefault()?.Text;
+                    if (h != null) headers.Add(h);
+                    Walk(item.Items);
+                }
+            }
+            Walk(view.LastMenu.Items);
+            Assert.That(headers, Does.Contain("Remove from Slot"));
+            Assert.That(headers, Does.Contain("Edit Notes…"));
+            foreach (var h in headers)
+                foreach (var word in h.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    if (char.IsLetter(word[0]) && char.IsLower(word[0]) && !minor.Contains(word))
+                        Assert.Fail($"'{h}': '{word}' is not Title Case");
+
+            // "Edit Notes…" opens the one roll; this window has no detail panel, so it floats.
+            view.LastMenu.Close();
+            rig.Settle();
+            view.EditNotes(rig.Layout.SequenceOf(0), rig.Layout.ClipAt(0, 0));
+            Assert.That(FloatingRoll.OpenWindows.Count(), Is.EqualTo(1));
         }
 
         // ------------------------------------------------------------------ recording (SessionRecordingTests)
