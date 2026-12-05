@@ -206,8 +206,11 @@ namespace ReBuzz.Core.Session
                 ? new SessionDocument.AudioSettings { Asset = asset.Id, Bpm = bpm }
                 : new SessionDocument.AudioSettings { Asset = asset.Id, Bpm = Math.Clamp(buzz.BPM, 1, 999), Warp = "Off" };
             // A long file with a tempo is warped by its beats where the tempo moves (AW1; Preferences > Audio > Auto-warp long files); a loop stays straight.
-            if (tempoFound) AutoWarpOnImport(settings, asset.Source, beats);
-            return AddAudioClip(track, scene, machine, asset.Name, settings);
+            Action<IClip> barPhase = null;
+            if (tempoFound) AutoWarpOnImport(settings, asset.Source, beats, out barPhase);
+            var added = AddAudioClip(track, scene, machine, asset.Name, settings);
+            if (added != null) barPhase?.Invoke(added);          // AW4c: the pretrained network's bar lines, in the background
+            return added;
         }
 
         /// <summary>Decodes a file into the song's audio store at the song's sample rate; null and a reason when it can't.</summary>
@@ -408,11 +411,13 @@ namespace ReBuzz.Core.Session
                 }
             }
             string result = null;
+            SessionDocument.ClipSettings beforeClip = null;
             UndoStack.BeginActionGroup();
             try
             {
                 if (label != null) UndoStack.Label(label);
                 var settings = ClipOf(clip).Clone();
+                beforeClip = ClipOf(clip).Clone();
                 edit.ApplyTo(settings);
                 if (warp != null) ApplyAutoWarp(settings.Audio, AudioSourceOf(clip), warp, edit.FromSeconds ?? 0, edit.ToSeconds);
                 if (gridTransients != null) ApplyToGrid(settings.Audio, AudioSourceOf(clip), gridTransients, gridReport, edit.FromSeconds ?? 0, warp != null, edit.ToSeconds);
@@ -426,7 +431,26 @@ namespace ReBuzz.Core.Session
             {
                 UndoStack.EndActionGroup();
             }
+            if (warp != null && result == null && beforeClip != null) BarPhaseAfterEdit(clip, edit, beforeClip, warp, gridTransients, gridReport);
             return result;
+        }
+
+        /// <summary>AW4c: after an auto-warp edit, the pretrained network is asked, in the background, where the bar lines are (see <see cref="StartBarPhase"/>).</summary>
+        void BarPhaseAfterEdit(IClip clip, AudioClipEdit edit, SessionDocument.ClipSettings beforeClip, AutoWarpResult warp, List<double> gridTransients, GridWarpReport gridReport)
+        {
+            var source = AudioSourceOf(clip);
+            var now = AudioOf(clip);
+            if (source == null || now == null) return;
+            double from = edit.FromSeconds ?? 0;
+            int gated = gridReport?.Gated ?? 0;
+            StartBarPhase(clip, source, warp.BeatsPerBar, from, edit.ToSeconds, now.Markers.ToList(), now.Bpm, w2 =>
+            {
+                var s2 = beforeClip.Clone();
+                edit.ApplyTo(s2);
+                ApplyAutoWarp(s2.Audio, source, w2, from, edit.ToSeconds);
+                if (gridTransients != null) WithGridReport(() => ApplyToGrid(s2.Audio, source, gridTransients, new GridWarpReport { Gated = gated }, from, true, edit.ToSeconds));
+                return (s2.Audio.Markers, s2.Audio.Bpm);
+            });
         }
 
         /// <summary>What the clip panel shows of an audio clip's audio: the asset's name, seconds, rate and channels; null if it is gone.</summary>
