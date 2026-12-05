@@ -1658,14 +1658,17 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
     - uses: actions/checkout@v5
+      if: ${{ !contains(github.event.inputs.r3m_args, 'LEGS=') || contains(github.event.inputs.r3m_args, format('LEGS={0}', matrix.name)) }}
     - uses: actions/setup-python@v6
+      if: ${{ !contains(github.event.inputs.r3m_args, 'LEGS=') || contains(github.event.inputs.r3m_args, format('LEGS={0}', matrix.name)) }}
       with:
         python-version: '3.12'
     - name: Measure
+      if: ${{ !contains(github.event.inputs.r3m_args, 'LEGS=') || contains(github.event.inputs.r3m_args, format('LEGS={0}', matrix.name)) }}
       shell: bash
       run: bash tools/r3m/dcpp.sh DCPP_STEPS=${{ matrix.steps }} ${{ github.event.inputs.r3m_args }}
     - name: Upload the numbers
-      if: always()
+      if: ${{ always() && (!contains(github.event.inputs.r3m_args, 'LEGS=') || contains(github.event.inputs.r3m_args, format('LEGS={0}', matrix.name))) }}
       uses: actions/upload-artifact@v6
       with:
         name: dcpp-${{ matrix.name }}-${{ github.run_id }}

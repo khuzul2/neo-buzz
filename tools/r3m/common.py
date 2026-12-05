@@ -1,6 +1,10 @@
 """Shared helpers of the R3-M measurements (research branch research/models-r3, a lab notebook: never merged).
 Nothing here is shipped. Downloads are pinned, checked and logged; only numbers (JSON) leave the runner."""
-import hashlib, json, os, platform, resource, subprocess, sys, time, urllib.request, urllib.error
+import hashlib, json, os, platform, subprocess, sys, time, urllib.request, urllib.error
+try:
+    import resource  # not on Windows (research 299 runs there)
+except ImportError:
+    resource = None
 
 OUT = os.environ.get("R3M_OUT", "r3m-out")
 WORK = os.environ.get("R3M_WORK", os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "r3m-work"))
@@ -43,6 +47,8 @@ def cpu_info():
 
 
 def peak_rss_mb():
+    if resource is None:
+        return None
     r = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return round(r / (2**20 if platform.system() == "Darwin" else 2**10), 1)
 
