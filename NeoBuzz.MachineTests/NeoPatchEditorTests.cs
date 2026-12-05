@@ -1057,7 +1057,7 @@ namespace NeoBuzz.MachineTests
             Assert.That(F(NodeKind.Osc, NodeInfo.OscFine, -12), Is.EqualTo("\u221212\u00A0cents"));
             Assert.That(F(NodeKind.Filter, NodeInfo.FilterCutoff, 440), Is.EqualTo("440\u00A0Hz"));
             Assert.That(F(NodeKind.Filter, NodeInfo.FilterCutoff, 1200), Is.EqualTo("1.20\u00A0kHz"));
-            Assert.That(F(NodeKind.Delay, NodeInfo.DelayTime, 250), Is.EqualTo("250.00\u00A0ms"), "one precision for the whole 0.05 ms to 2 s range (ValueFormat.AutoDigits)");
+            Assert.That(F(NodeKind.Delay, NodeInfo.DelayTime, 250), Is.EqualTo("250\u00A0ms"), "UX49: three significant digits, whole milliseconds above 100 ms (ValueFormat.Precise)");
             Assert.That(F(NodeKind.Filter, NodeInfo.FilterMode, 4), Is.EqualTo("Ladder 24"));
             Assert.That(PatchValueText.Name(NodeInfo.For(NodeKind.Osc).Controls[NodeInfo.OscFm]), Is.EqualTo("FM Index"));
             Assert.That(PatchValueText.Name(NodeInfo.For(NodeKind.Filter).Controls[NodeInfo.FilterMod]), Is.EqualTo("Cutoff Mod"));
