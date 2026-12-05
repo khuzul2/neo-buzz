@@ -25,10 +25,23 @@ for i in $(seq 1 60); do
   sleep 1
 done
 sleep 8
+dismiss_alerts
 
 front="tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true"
 osascript -e "$front" > /dev/null 2> "$out/osascript.txt" || echo "frontmost: $(cat "$out/osascript.txt")"
 sleep 2
+
+# macOS asks "Allow ... to find devices on local networks?" when the app starts (the Link helper looks for peers) and the dialog covers the
+# window in every shot: it is answered Don't Allow through System Events, where the runner lets it (best effort, a few tries).
+dismiss_alerts() {
+  for proc in UserNotificationCenter "Notification Center"; do
+    for i in 1 2 3; do
+      osascript -e "tell application \"System Events\" to tell process \"$proc\" to click button \"Don't Allow\" of window 1" > /dev/null 2>&1 && echo "dismissed the network question ($proc)" && return 0
+      sleep 1
+    done
+  done
+  return 0
+}
 
 shot() {
   if screencapture -x "$out/$1.png"; then echo "captured $1"; else echo "screencapture failed: $1"; fi
@@ -91,6 +104,88 @@ shot mac-real-210-session
 keys 'key code 120'
 sleep 2
 shot mac-real-220-pattern
+
+# UX50 (coverage): the main views as a person sees them on a 1440 pt wide window, in the dark theme and then in the light one:
+# the Session, a context menu (a Control-click, which macOS makes a right click, on a Session slot), the Arrangement, the Machines View
+# and a dialog (Help ▸ Keyboard Shortcuts). Where the Mac won't let System Events resize the window or click, the shot is taken of the
+# window as it is and the log says so; nothing here stops the run.
+coverage() {
+  local label="$1" base="$2"
+  osascript -e "$front" > /dev/null 2>&1 || true
+  dismiss_alerts
+  # The window to 1440 × 900 pt below the menu bar (a screen smaller than that holds it to what fits).
+  if ! osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to tell window 1 to set position to {0, 25}" -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to tell window 1 to set size to {1440, 900}" > /dev/null 2> "$out/osascript.txt"; then
+    echo "window size ($label): $(tr '\n' ' ' < "$out/osascript.txt")"
+  fi
+  sleep 2
+  osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get (position of window 1) & (size of window 1)" > "$out/window-$label.txt" 2>&1 || true
+  echo "window ($label): $(cat "$out/window-$label.txt")"
+  view Session 2
+  sleep 2
+  shot "mac-real-$base-session-1440-$label"
+  # A context menu: Control-click on a slot of the grid (about a third across, a third down).
+  local box x y w h
+  box=$(tr -d ' ' < "$out/window-$label.txt")
+  x=$(echo "$box" | cut -d, -f1); y=$(echo "$box" | cut -d, -f2)
+  w=$(echo "$box" | cut -d, -f3); h=$(echo "$box" | cut -d, -f4)
+  if [[ "$x" =~ ^-?[0-9]+$ && "$w" =~ ^[0-9]+$ && "$h" =~ ^[0-9]+$ ]]; then
+    local cx=$((x + w * 35 / 100)) cy=$((y + h * 38 / 100))
+    if osascript -e 'tell application "System Events" to key down control' -e "tell application \"System Events\" to click at {$cx, $cy}" -e 'tell application "System Events" to key up control' > /dev/null 2> "$out/osascript.txt"; then
+      sleep 1
+      shot "mac-real-$((base + 1))-session-context-menu-$label"
+    else
+      echo "context menu ($label): $(tr '\n' ' ' < "$out/osascript.txt")"
+    fi
+    osascript -e 'tell application "System Events" to key up control' > /dev/null 2>&1 || true
+    osascript -e 'tell application "System Events" to key code 53' > /dev/null 2>&1 || true
+    sleep 1
+  else
+    echo "context menu ($label): no window box ($box)"
+  fi
+  view Arrangement 3
+  sleep 2
+  shot "mac-real-$((base + 2))-arrangement-1440-$label"
+  view Machines 1
+  sleep 2
+  shot "mac-real-$((base + 3))-machines-1440-$label"
+  # A dialog: Help ▸ Keyboard Shortcuts (a window of its own, over the main window).
+  if osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to click (first menu item of menu \"Help\" of menu bar item \"Help\" of menu bar 1 whose name contains \"Shortcuts\")" > /dev/null 2> "$out/osascript.txt"; then
+    sleep 2
+    shot "mac-real-$((base + 4))-dialog-shortcuts-$label"
+    osascript -e 'tell application "System Events" to key code 53' > /dev/null 2>&1 || true
+    sleep 1
+  else
+    echo "dialog ($label): $(tr '\n' ' ' < "$out/osascript.txt")"
+  fi
+}
+coverage dark 230
+
+# The same in the Light theme: a second run of the app whose settings say Light (the registry file the app reads, written before it starts).
+kill "$pid" 2>/dev/null || true
+sleep 2
+kill -9 "$pid" 2>/dev/null || true
+settings_light="$(mktemp -d)"
+cat > "$settings_light/registry.json" <<'JSON'
+{
+  "BuzzGUI\\AppearanceSettings": {
+    "Theme": "Light"
+  }
+}
+JSON
+"$exe" "$song" --settings "$settings_light" > "$out/app-light.log" 2>&1 &
+pid=$!
+for i in $(seq 1 60); do
+  grep -q "Night Drive" "$out/app-light.log" 2>/dev/null && break
+  kill -0 "$pid" 2>/dev/null || break
+  sleep 1
+done
+sleep 8
+dismiss_alerts
+front="tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true"
+osascript -e "$front" > /dev/null 2>&1 || true
+sleep 2
+shot mac-real-300-light-start
+coverage light 310
 
 kill "$pid" 2>/dev/null || true
 sleep 2
