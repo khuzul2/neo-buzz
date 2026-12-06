@@ -17,7 +17,6 @@ namespace NeoBuzz.Patch
 {
     internal sealed class PatchVoice : IVoice
     {
-        readonly float sr;
         readonly PatchRuntime rt;
         public bool Sounding, Gate, Fresh;
         public float Cur, Target, Vel, Loud, GainEnd = 1f;
@@ -32,7 +31,8 @@ namespace NeoBuzz.Patch
         // The velocity gain of the last block (the machine's Vel -> level, 1 - a (1 - velocity)): a change of the setting ramps across a block like the voice's other gain.
         float lastVelGain = float.NaN;
 
-        public PatchVoice(float sampleRate, PatchRuntime runtime) { sr = sampleRate; rt = runtime; }
+        // The sample rate is the runtime's, read when it is used: the host may change it after the voices were made.
+        public PatchVoice(float sampleRate, PatchRuntime runtime) { rt = runtime; }
 
         public bool IsActive => Sounding || pending;
         public float Loudness => Loud;
@@ -42,7 +42,7 @@ namespace NeoBuzz.Patch
             if (Sounding)
             {
                 pending = true; pendRelease = false; pNote = note; pVel = velocity; pGlide = glideFrom; pChannel = rt.NoteChannel;
-                fade.Start(sr);
+                fade.Start(rt.SampleRateNow);
             }
             else { Channel = rt.NoteChannel; Begin(note, velocity, glideFrom); }
         }
@@ -115,7 +115,7 @@ namespace NeoBuzz.Patch
                 releaseBlocks++;
                 quiet = Loud < 1e-5f ? quiet + 1 : 0;
                 // Out of sound after two quiet blocks, or after 20 s of release (a patch that never falls silent).
-                if (quiet >= 2 || releaseBlocks > 20 * sr / PatchContext.Block) Sounding = false;
+                if (quiet >= 2 || releaseBlocks > 20 * rt.SampleRateNow / PatchContext.Block) Sounding = false;
             }
         }
     }

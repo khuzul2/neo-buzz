@@ -256,5 +256,34 @@ namespace NeoBuzz.MachineTests
             }
             Measure.Report($"Neo Patch: {PatchPresets.Names.Length} presets, compiled twice before the first block, equal to one compile ({withGlobal} with a node set to global)");
         }
+
+        // ------------------------------------------------------------------ MAC-22: the voice reads the live sample rate
+
+        [TestCase(96000f)]
+        [TestCase(44100f)]
+        [TestCase(48000f)]
+        public void TheStealFadeIsThreeMillisecondsAtTheRuntimesRate(float rate)
+        {
+            // The voice is made at 48 kHz (the constructor's rate) in a runtime that runs at <rate>: its fade must follow the runtime.
+            var rt = new PatchRuntime(rate, LaneKind.Auto, 16);
+            var voice = new PatchVoice(48000f, rt);
+            var ctx = new PatchContext();
+            voice.NoteOn(60f, 0.8f, 0, 1, float.NaN);
+            voice.Prepare(ctx, 0, 1f);
+            voice.Finish(ctx, 0);
+            voice.NoteOn(64f, 0.8f, 0, 1, float.NaN);                 // a second note on a sounding voice: the steal fade
+            int blocks = 0;                                            // blocks the fade took before the new note began
+            for (; blocks < 100; blocks++)
+            {
+                voice.Prepare(ctx, 0, 1f);
+                if (voice.Fresh) break;                                // this block began the new note
+                voice.Finish(ctx, 0);
+            }
+            double ms = blocks * PatchContext.Block * 1000.0 / rate;
+            double blockMs = PatchContext.Block * 1000.0 / rate;
+            Measure.Report($"Neo Patch steal fade at {rate:F0} Hz: {ms:F2} ms in {blocks} blocks of {blockMs:F2} ms");
+            Assert.That(ms, Is.EqualTo(3.0).Within(blockMs), $"steal fade at {rate} Hz");
+            rt.Dispose();
+        }
     }
 }
