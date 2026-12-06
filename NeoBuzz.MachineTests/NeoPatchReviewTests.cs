@@ -285,5 +285,19 @@ namespace NeoBuzz.MachineTests
             Assert.That(ms, Is.EqualTo(3.0).Within(blockMs), $"steal fade at {rate} Hz");
             rt.Dispose();
         }
+
+        // ------------------------------------------------------------------ MAC-29: the nodes' names in the presets' comments
+
+        [Test]
+        public void PresetCommentsNameTheNodesAsTheEditorDoes()
+        {
+            // A comment that names a node with more than one word ("Voice Sum", "Sample and Hold") writes it as the node's name is written.
+            var names = Enum.GetValues<NodeKind>().Select(k => NodeInfo.For(k).Name).Where(n => n.Contains(' ')).Distinct().ToList();
+            Assert.That(names, Does.Contain("Voice Sum"));
+            for (int i = 0; i < PatchPresets.Comments.Length; i++)
+                foreach (var n in names)
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(PatchPresets.Comments[i], "\\b" + System.Text.RegularExpressions.Regex.Escape(n) + "\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                        Assert.That(m.Value, Is.EqualTo(n), $"{PatchPresets.Names[i]}: the comment writes the \"{n}\" node's name differently");
+        }
     }
 }
