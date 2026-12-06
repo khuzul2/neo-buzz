@@ -15,7 +15,7 @@ B1Freq   "B1 freq"   0 10000 587   freq 20 20000                                
     how Sets band 1's frequency, from 20 Hz to 20 kHz: its center, shelf midpoint or cutoff.
     sound Moving it chooses which part of the sound the band shapes, from deep bass to air.
 B1Gain   "B1 gain"   0 480   240   db -24 24                                      | Band 1 gain in 0.1 dB steps (bells and shelves)
-    how Sets band 1's boost or cut, from -24 to +24 dB, for bells and shelves.
+    how Sets band 1's boost or cut, from −24 to +24 dB, for bells and shelves.
     sound Positive values bring that region forward; negative values pull it back.
 B1Q      "B1 Q"      0 2000  686   exp 0.1 30 2                                   | Band 1 Q: bell and notch width, shelf and cut resonance (0.71 is flat)
     how Sets band 1's width, from 0.1 to 30; higher values are narrower (and make shelves and cuts resonate).
@@ -34,7 +34,7 @@ B2Freq   "B2 freq"   0 10000 2330  freq 20 20000                                
     how Sets band 2's frequency, from 20 Hz to 20 kHz: its center, shelf midpoint or cutoff.
     sound Moving it chooses which part of the sound the band shapes, from deep bass to air.
 B2Gain   "B2 gain"   0 480   240   db -24 24                                      | Band 2 gain in 0.1 dB steps (bells and shelves)
-    how Sets band 2's boost or cut, from -24 to +24 dB, for bells and shelves.
+    how Sets band 2's boost or cut, from −24 to +24 dB, for bells and shelves.
     sound Positive values bring that region forward; negative values pull it back.
 B2Q      "B2 Q"      0 2000  686   exp 0.1 30 2                                   | Band 2 Q: bell and notch width, shelf and cut resonance (0.71 is flat)
     how Sets band 2's width, from 0.1 to 30; higher values are narrower (and make shelves and cuts resonate).
@@ -53,7 +53,7 @@ B3Freq   "B3 freq"   0 10000 3656  freq 20 20000                                
     how Sets band 3's frequency, from 20 Hz to 20 kHz: its center, shelf midpoint or cutoff.
     sound Moving it chooses which part of the sound the band shapes, from deep bass to air.
 B3Gain   "B3 gain"   0 480   240   db -24 24                                      | Band 3 gain in 0.1 dB steps (bells and shelves)
-    how Sets band 3's boost or cut, from -24 to +24 dB, for bells and shelves.
+    how Sets band 3's boost or cut, from −24 to +24 dB, for bells and shelves.
     sound Positive values bring that region forward; negative values pull it back.
 B3Q      "B3 Q"      0 2000  807   exp 0.1 30 2                                   | Band 3 Q: bell and notch width, shelf and cut resonance (0.71 is flat)
     how Sets band 3's width, from 0.1 to 30; higher values are narrower (and make shelves and cuts resonate).
@@ -72,7 +72,7 @@ B4Freq   "B4 freq"   0 10000 4924  freq 20 20000                                
     how Sets band 4's frequency, from 20 Hz to 20 kHz: its center, shelf midpoint or cutoff.
     sound Moving it chooses which part of the sound the band shapes, from deep bass to air.
 B4Gain   "B4 gain"   0 480   240   db -24 24                                      | Band 4 gain in 0.1 dB steps (bells and shelves)
-    how Sets band 4's boost or cut, from -24 to +24 dB, for bells and shelves.
+    how Sets band 4's boost or cut, from −24 to +24 dB, for bells and shelves.
     sound Positive values bring that region forward; negative values pull it back.
 B4Q      "B4 Q"      0 2000  807   exp 0.1 30 2                                   | Band 4 Q: bell and notch width, shelf and cut resonance (0.71 is flat)
     how Sets band 4's width, from 0.1 to 30; higher values are narrower (and make shelves and cuts resonate).
@@ -91,7 +91,7 @@ B5Freq   "B5 freq"   0 10000 6250  freq 20 20000                                
     how Sets band 5's frequency, from 20 Hz to 20 kHz: its center, shelf midpoint or cutoff.
     sound Moving it chooses which part of the sound the band shapes, from deep bass to air.
 B5Gain   "B5 gain"   0 480   240   db -24 24                                      | Band 5 gain in 0.1 dB steps (bells and shelves)
-    how Sets band 5's boost or cut, from -24 to +24 dB, for bells and shelves.
+    how Sets band 5's boost or cut, from −24 to +24 dB, for bells and shelves.
     sound Positive values bring that region forward; negative values pull it back.
 B5Q      "B5 Q"      0 2000  807   exp 0.1 30 2                                   | Band 5 Q: bell and notch width, shelf and cut resonance (0.71 is flat)
     how Sets band 5's width, from 0.1 to 30; higher values are narrower (and make shelves and cuts resonate).
@@ -110,7 +110,7 @@ B6Freq   "B6 freq"   0 10000 7670  freq 20 20000                                
     how Sets band 6's frequency, from 20 Hz to 20 kHz: its center, shelf midpoint or cutoff.
     sound Moving it chooses which part of the sound the band shapes, from deep bass to air.
 B6Gain   "B6 gain"   0 480   240   db -24 24                                      | Band 6 gain in 0.1 dB steps (bells and shelves)
-    how Sets band 6's boost or cut, from -24 to +24 dB, for bells and shelves.
+    how Sets band 6's boost or cut, from −24 to +24 dB, for bells and shelves.
     sound Positive values bring that region forward; negative values pull it back.
 B6Q      "B6 Q"      0 2000  807   exp 0.1 30 2                                   | Band 6 Q: bell and notch width, shelf and cut resonance (0.71 is flat)
     how Sets band 6's width, from 0.1 to 30; higher values are narrower (and make shelves and cuts resonate).
@@ -129,7 +129,7 @@ B7Freq   "B7 freq"   0 10000 8674  freq 20 20000                                
     how Sets band 7's frequency, from 20 Hz to 20 kHz: its center, shelf midpoint or cutoff.
     sound Moving it chooses which part of the sound the band shapes, from deep bass to air.
 B7Gain   "B7 gain"   0 480   240   db -24 24                                      | Band 7 gain in 0.1 dB steps (bells and shelves)
-    how Sets band 7's boost or cut, from -24 to +24 dB, for bells and shelves.
+    how Sets band 7's boost or cut, from −24 to +24 dB, for bells and shelves.
     sound Positive values bring that region forward; negative values pull it back.
 B7Q      "B7 Q"      0 2000  686   exp 0.1 30 2                                   | Band 7 Q: bell and notch width, shelf and cut resonance (0.71 is flat)
     how Sets band 7's width, from 0.1 to 30; higher values are narrower (and make shelves and cuts resonate).
@@ -148,7 +148,7 @@ B8Freq   "B8 freq"   0 10000 9847  freq 20 20000                                
     how Sets band 8's frequency, from 20 Hz to 20 kHz: its center, shelf midpoint or cutoff.
     sound Moving it chooses which part of the sound the band shapes, from deep bass to air.
 B8Gain   "B8 gain"   0 480   240   db -24 24                                      | Band 8 gain in 0.1 dB steps (bells and shelves)
-    how Sets band 8's boost or cut, from -24 to +24 dB, for bells and shelves.
+    how Sets band 8's boost or cut, from −24 to +24 dB, for bells and shelves.
     sound Positive values bring that region forward; negative values pull it back.
 B8Q      "B8 Q"      0 2000  686   exp 0.1 30 2                                   | Band 8 Q: bell and notch width, shelf and cut resonance (0.71 is flat)
     how Sets band 8's width, from 0.1 to 30; higher values are narrower (and make shelves and cuts resonate).
@@ -158,7 +158,7 @@ B8Slope  "B8 slope"  0 2     0     enum 12_dB/oct 24_dB/oct 48_dB/oct           
     sound Steeper slopes remove the cut region more completely; gentler ones blend in more naturally.
 group Output
 Output   "Output"     0 480   240   db -24 24                                      | Output gain in 0.1 dB steps
-    how Sets the output gain, from -24 to +24 dB.
+    how Sets the output gain, from −24 to +24 dB.
     sound It makes the whole sound louder or quieter after the EQ, without changing the tone.
 group Mode
 Mode     "Mode"      0 1     0     enum Parametric Graphic                       | Parametric: the eight bands above. Graphic: 31 constant-Q bands at the ISO third-octave centers, 20 Hz – 20 kHz, set by the G sliders; the response passes through every slider (the bands' overlap compensated), and the parametric bands rest
@@ -166,97 +166,97 @@ Mode     "Mode"      0 1     0     enum Parametric Graphic                      
     sound Parametric suits precise surgery; Graphic suits quick tonal shaping across the whole spectrum.
 group Graphic
 G20      "G 20 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 20 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 20 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 20 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 20 Hz forward; lowering it pulls that region back.
 G25      "G 25 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 25 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 25 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 25 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 25 Hz forward; lowering it pulls that region back.
 G31_5    "G 31.5 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 31.5 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 31.5 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 31.5 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 31.5 Hz forward; lowering it pulls that region back.
 G40      "G 40 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 40 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 40 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 40 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 40 Hz forward; lowering it pulls that region back.
 G50      "G 50 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 50 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 50 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 50 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 50 Hz forward; lowering it pulls that region back.
 G63      "G 63 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 63 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 63 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 63 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 63 Hz forward; lowering it pulls that region back.
 G80      "G 80 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 80 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 80 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 80 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 80 Hz forward; lowering it pulls that region back.
 G100     "G 100 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 100 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 100 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 100 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 100 Hz forward; lowering it pulls that region back.
 G125     "G 125 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 125 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 125 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 125 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 125 Hz forward; lowering it pulls that region back.
 G160     "G 160 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 160 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 160 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 160 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 160 Hz forward; lowering it pulls that region back.
 G200     "G 200 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 200 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 200 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 200 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 200 Hz forward; lowering it pulls that region back.
 G250     "G 250 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 250 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 250 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 250 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 250 Hz forward; lowering it pulls that region back.
 G315     "G 315 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 315 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 315 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 315 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 315 Hz forward; lowering it pulls that region back.
 G400     "G 400 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 400 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 400 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 400 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 400 Hz forward; lowering it pulls that region back.
 G500     "G 500 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 500 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 500 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 500 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 500 Hz forward; lowering it pulls that region back.
 G630     "G 630 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 630 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 630 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 630 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 630 Hz forward; lowering it pulls that region back.
 G800     "G 800 Hz" 0 360 180 db -18 18 | Graphic mode: the response at 800 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 800 Hz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 800 Hz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 800 Hz forward; lowering it pulls that region back.
 G1k      "G 1 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 1 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 1 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 1 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 1 kHz forward; lowering it pulls that region back.
 G1_25k   "G 1.25 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 1.25 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 1.25 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 1.25 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 1.25 kHz forward; lowering it pulls that region back.
 G1_6k    "G 1.6 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 1.6 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 1.6 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 1.6 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 1.6 kHz forward; lowering it pulls that region back.
 G2k      "G 2 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 2 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 2 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 2 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 2 kHz forward; lowering it pulls that region back.
 G2_5k    "G 2.5 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 2.5 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 2.5 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 2.5 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 2.5 kHz forward; lowering it pulls that region back.
 G3_15k   "G 3.15 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 3.15 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 3.15 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 3.15 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 3.15 kHz forward; lowering it pulls that region back.
 G4k      "G 4 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 4 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 4 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 4 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 4 kHz forward; lowering it pulls that region back.
 G5k      "G 5 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 5 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 5 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 5 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 5 kHz forward; lowering it pulls that region back.
 G6_3k    "G 6.3 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 6.3 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 6.3 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 6.3 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 6.3 kHz forward; lowering it pulls that region back.
 G8k      "G 8 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 8 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 8 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 8 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 8 kHz forward; lowering it pulls that region back.
 G10k     "G 10 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 10 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 10 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 10 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 10 kHz forward; lowering it pulls that region back.
 G12_5k   "G 12.5 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 12.5 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 12.5 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 12.5 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 12.5 kHz forward; lowering it pulls that region back.
 G16k     "G 16 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 16 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 16 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 16 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 16 kHz forward; lowering it pulls that region back.
 G20k     "G 20 kHz" 0 360 180 db -18 18 | Graphic mode: the response at 20 kHz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps
-    how Sets the boost or cut at 20 kHz in Graphic mode, from -18 to +18 dB.
+    how Sets the boost or cut at 20 kHz in Graphic mode, from −18 to +18 dB.
     sound Raising it brings the region around 20 kHz forward; lowering it pulls that region back.
 
 # v2 (docs/specs/mastering-tools.md §5.3, M3): per band its channel, a shape, and dynamics, at the end so old songs
@@ -265,14 +265,14 @@ group Channel and Dynamics 1
 B1Chan    "B1 channel"   0 4    0   enum Stereo Left Right Mid Side | Band 1: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)
     how Chooses which channel band 1 works on: both, left, right, mid or side.
     sound Mid or side lets you shape the center or the width alone, for example brightening only the sides.
-B1Shape   "B1 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 1: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
+B1Shape   "B1 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 1: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
     how Chooses band 1's character: Standard, Proportional Q, Baxandall, Vintage or All-pass.
     sound Proportional Q narrows with gain for a more musical feel, Baxandall makes a gentle tone-control tilt and All-pass shifts phase without changing tone.
 B1Dyn     "B1 dynamic"   0 2    0   enum Off Down Up | Band 1 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)
     how Makes band 1 dynamic: Down turns its gain down when its detector gets loud, Up turns it up.
     sound The band only acts when the sound in that region needs it, such as taming harshness only on loud notes.
 B1Thresh  "B1 threshold" 0 600  300 lin -60 0 dB 1 | Band 1 dynamic: the level the band's detector must pass before its gain moves (dBFS, the envelope of what it hears)
-    how Sets the level, from -60 to 0 dB, that band 1's detector must pass before its gain moves.
+    how Sets the level, from −60 to 0 dB, that band 1's detector must pass before its gain moves.
     sound Lower values make the dynamic band act more often.
 B1Ratio   "B1 ratio"     0 1000 463 ratio 1 20 inf | Band 1 dynamic: the gain moves by 1 − 1/ratio dB for each dB over the threshold (∞: all of it)
     how Sets how strongly band 1's gain follows the level above its threshold, from 1:1 to infinity.
@@ -283,10 +283,10 @@ B1Knee    "B1 knee"      0 240  60  lin 0 24 dB 1 | Band 1 dynamic: width of the
 B1Range   "B1 range"     0 240  60  lin 0 24 dB 1 | Band 1 dynamic: the most the gain moves from its setting
     how Limits how far band 1's gain can move from its setting, from 0 to 24 dB.
     sound A small range keeps the dynamic effect subtle; a large one lets it act strongly.
-B1Attack  "B1 attack"    0 1000 639 time 0.00005 0.2 | Band 1 dynamic: time to 63 % of a gain change
+B1Attack  "B1 attack"    0 1000 639 time 0.00005 0.2 | Band 1 dynamic: time to 63% of a gain change
     how Sets how fast band 1's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks catch short peaks; slow ones let them through first.
-B1Release "B1 release"   0 1000 532 time 0.005 3 | Band 1 dynamic: time back to 37 % of a gain change
+B1Release "B1 release"   0 1000 532 time 0.005 3 | Band 1 dynamic: time back to 37% of a gain change
     how Sets how fast band 1's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively; long ones sound smooth and steady.
 B1Detect  "B1 detector"  0 1    0   enum Band Sidechain | Band 1 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel
@@ -296,14 +296,14 @@ group Channel and Dynamics 2
 B2Chan    "B2 channel"   0 4    0   enum Stereo Left Right Mid Side | Band 2: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)
     how Chooses which channel band 2 works on: both, left, right, mid or side.
     sound Mid or side lets you shape the center or the width alone, for example brightening only the sides.
-B2Shape   "B2 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 2: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
+B2Shape   "B2 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 2: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
     how Chooses band 2's character: Standard, Proportional Q, Baxandall, Vintage or All-pass.
     sound Proportional Q narrows with gain for a more musical feel, Baxandall makes a gentle tone-control tilt and All-pass shifts phase without changing tone.
 B2Dyn     "B2 dynamic"   0 2    0   enum Off Down Up | Band 2 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)
     how Makes band 2 dynamic: Down turns its gain down when its detector gets loud, Up turns it up.
     sound The band only acts when the sound in that region needs it, such as taming harshness only on loud notes.
 B2Thresh  "B2 threshold" 0 600  300 lin -60 0 dB 1 | Band 2 dynamic: the level the band's detector must pass before its gain moves (dBFS, the envelope of what it hears)
-    how Sets the level, from -60 to 0 dB, that band 2's detector must pass before its gain moves.
+    how Sets the level, from −60 to 0 dB, that band 2's detector must pass before its gain moves.
     sound Lower values make the dynamic band act more often.
 B2Ratio   "B2 ratio"     0 1000 463 ratio 1 20 inf | Band 2 dynamic: the gain moves by 1 − 1/ratio dB for each dB over the threshold (∞: all of it)
     how Sets how strongly band 2's gain follows the level above its threshold, from 1:1 to infinity.
@@ -314,10 +314,10 @@ B2Knee    "B2 knee"      0 240  60  lin 0 24 dB 1 | Band 2 dynamic: width of the
 B2Range   "B2 range"     0 240  60  lin 0 24 dB 1 | Band 2 dynamic: the most the gain moves from its setting
     how Limits how far band 2's gain can move from its setting, from 0 to 24 dB.
     sound A small range keeps the dynamic effect subtle; a large one lets it act strongly.
-B2Attack  "B2 attack"    0 1000 639 time 0.00005 0.2 | Band 2 dynamic: time to 63 % of a gain change
+B2Attack  "B2 attack"    0 1000 639 time 0.00005 0.2 | Band 2 dynamic: time to 63% of a gain change
     how Sets how fast band 2's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks catch short peaks; slow ones let them through first.
-B2Release "B2 release"   0 1000 532 time 0.005 3 | Band 2 dynamic: time back to 37 % of a gain change
+B2Release "B2 release"   0 1000 532 time 0.005 3 | Band 2 dynamic: time back to 37% of a gain change
     how Sets how fast band 2's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively; long ones sound smooth and steady.
 B2Detect  "B2 detector"  0 1    0   enum Band Sidechain | Band 2 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel
@@ -327,14 +327,14 @@ group Channel and Dynamics 3
 B3Chan    "B3 channel"   0 4    0   enum Stereo Left Right Mid Side | Band 3: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)
     how Chooses which channel band 3 works on: both, left, right, mid or side.
     sound Mid or side lets you shape the center or the width alone, for example brightening only the sides.
-B3Shape   "B3 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 3: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
+B3Shape   "B3 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 3: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
     how Chooses band 3's character: Standard, Proportional Q, Baxandall, Vintage or All-pass.
     sound Proportional Q narrows with gain for a more musical feel, Baxandall makes a gentle tone-control tilt and All-pass shifts phase without changing tone.
 B3Dyn     "B3 dynamic"   0 2    0   enum Off Down Up | Band 3 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)
     how Makes band 3 dynamic: Down turns its gain down when its detector gets loud, Up turns it up.
     sound The band only acts when the sound in that region needs it, such as taming harshness only on loud notes.
 B3Thresh  "B3 threshold" 0 600  300 lin -60 0 dB 1 | Band 3 dynamic: the level the band's detector must pass before its gain moves (dBFS, the envelope of what it hears)
-    how Sets the level, from -60 to 0 dB, that band 3's detector must pass before its gain moves.
+    how Sets the level, from −60 to 0 dB, that band 3's detector must pass before its gain moves.
     sound Lower values make the dynamic band act more often.
 B3Ratio   "B3 ratio"     0 1000 463 ratio 1 20 inf | Band 3 dynamic: the gain moves by 1 − 1/ratio dB for each dB over the threshold (∞: all of it)
     how Sets how strongly band 3's gain follows the level above its threshold, from 1:1 to infinity.
@@ -345,10 +345,10 @@ B3Knee    "B3 knee"      0 240  60  lin 0 24 dB 1 | Band 3 dynamic: width of the
 B3Range   "B3 range"     0 240  60  lin 0 24 dB 1 | Band 3 dynamic: the most the gain moves from its setting
     how Limits how far band 3's gain can move from its setting, from 0 to 24 dB.
     sound A small range keeps the dynamic effect subtle; a large one lets it act strongly.
-B3Attack  "B3 attack"    0 1000 639 time 0.00005 0.2 | Band 3 dynamic: time to 63 % of a gain change
+B3Attack  "B3 attack"    0 1000 639 time 0.00005 0.2 | Band 3 dynamic: time to 63% of a gain change
     how Sets how fast band 3's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks catch short peaks; slow ones let them through first.
-B3Release "B3 release"   0 1000 532 time 0.005 3 | Band 3 dynamic: time back to 37 % of a gain change
+B3Release "B3 release"   0 1000 532 time 0.005 3 | Band 3 dynamic: time back to 37% of a gain change
     how Sets how fast band 3's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively; long ones sound smooth and steady.
 B3Detect  "B3 detector"  0 1    0   enum Band Sidechain | Band 3 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel
@@ -358,14 +358,14 @@ group Channel and Dynamics 4
 B4Chan    "B4 channel"   0 4    0   enum Stereo Left Right Mid Side | Band 4: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)
     how Chooses which channel band 4 works on: both, left, right, mid or side.
     sound Mid or side lets you shape the center or the width alone, for example brightening only the sides.
-B4Shape   "B4 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 4: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
+B4Shape   "B4 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 4: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
     how Chooses band 4's character: Standard, Proportional Q, Baxandall, Vintage or All-pass.
     sound Proportional Q narrows with gain for a more musical feel, Baxandall makes a gentle tone-control tilt and All-pass shifts phase without changing tone.
 B4Dyn     "B4 dynamic"   0 2    0   enum Off Down Up | Band 4 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)
     how Makes band 4 dynamic: Down turns its gain down when its detector gets loud, Up turns it up.
     sound The band only acts when the sound in that region needs it, such as taming harshness only on loud notes.
 B4Thresh  "B4 threshold" 0 600  300 lin -60 0 dB 1 | Band 4 dynamic: the level the band's detector must pass before its gain moves (dBFS, the envelope of what it hears)
-    how Sets the level, from -60 to 0 dB, that band 4's detector must pass before its gain moves.
+    how Sets the level, from −60 to 0 dB, that band 4's detector must pass before its gain moves.
     sound Lower values make the dynamic band act more often.
 B4Ratio   "B4 ratio"     0 1000 463 ratio 1 20 inf | Band 4 dynamic: the gain moves by 1 − 1/ratio dB for each dB over the threshold (∞: all of it)
     how Sets how strongly band 4's gain follows the level above its threshold, from 1:1 to infinity.
@@ -376,10 +376,10 @@ B4Knee    "B4 knee"      0 240  60  lin 0 24 dB 1 | Band 4 dynamic: width of the
 B4Range   "B4 range"     0 240  60  lin 0 24 dB 1 | Band 4 dynamic: the most the gain moves from its setting
     how Limits how far band 4's gain can move from its setting, from 0 to 24 dB.
     sound A small range keeps the dynamic effect subtle; a large one lets it act strongly.
-B4Attack  "B4 attack"    0 1000 639 time 0.00005 0.2 | Band 4 dynamic: time to 63 % of a gain change
+B4Attack  "B4 attack"    0 1000 639 time 0.00005 0.2 | Band 4 dynamic: time to 63% of a gain change
     how Sets how fast band 4's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks catch short peaks; slow ones let them through first.
-B4Release "B4 release"   0 1000 532 time 0.005 3 | Band 4 dynamic: time back to 37 % of a gain change
+B4Release "B4 release"   0 1000 532 time 0.005 3 | Band 4 dynamic: time back to 37% of a gain change
     how Sets how fast band 4's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively; long ones sound smooth and steady.
 B4Detect  "B4 detector"  0 1    0   enum Band Sidechain | Band 4 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel
@@ -389,14 +389,14 @@ group Channel and Dynamics 5
 B5Chan    "B5 channel"   0 4    0   enum Stereo Left Right Mid Side | Band 5: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)
     how Chooses which channel band 5 works on: both, left, right, mid or side.
     sound Mid or side lets you shape the center or the width alone, for example brightening only the sides.
-B5Shape   "B5 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 5: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
+B5Shape   "B5 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 5: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
     how Chooses band 5's character: Standard, Proportional Q, Baxandall, Vintage or All-pass.
     sound Proportional Q narrows with gain for a more musical feel, Baxandall makes a gentle tone-control tilt and All-pass shifts phase without changing tone.
 B5Dyn     "B5 dynamic"   0 2    0   enum Off Down Up | Band 5 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)
     how Makes band 5 dynamic: Down turns its gain down when its detector gets loud, Up turns it up.
     sound The band only acts when the sound in that region needs it, such as taming harshness only on loud notes.
 B5Thresh  "B5 threshold" 0 600  300 lin -60 0 dB 1 | Band 5 dynamic: the level the band's detector must pass before its gain moves (dBFS, the envelope of what it hears)
-    how Sets the level, from -60 to 0 dB, that band 5's detector must pass before its gain moves.
+    how Sets the level, from −60 to 0 dB, that band 5's detector must pass before its gain moves.
     sound Lower values make the dynamic band act more often.
 B5Ratio   "B5 ratio"     0 1000 463 ratio 1 20 inf | Band 5 dynamic: the gain moves by 1 − 1/ratio dB for each dB over the threshold (∞: all of it)
     how Sets how strongly band 5's gain follows the level above its threshold, from 1:1 to infinity.
@@ -407,10 +407,10 @@ B5Knee    "B5 knee"      0 240  60  lin 0 24 dB 1 | Band 5 dynamic: width of the
 B5Range   "B5 range"     0 240  60  lin 0 24 dB 1 | Band 5 dynamic: the most the gain moves from its setting
     how Limits how far band 5's gain can move from its setting, from 0 to 24 dB.
     sound A small range keeps the dynamic effect subtle; a large one lets it act strongly.
-B5Attack  "B5 attack"    0 1000 639 time 0.00005 0.2 | Band 5 dynamic: time to 63 % of a gain change
+B5Attack  "B5 attack"    0 1000 639 time 0.00005 0.2 | Band 5 dynamic: time to 63% of a gain change
     how Sets how fast band 5's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks catch short peaks; slow ones let them through first.
-B5Release "B5 release"   0 1000 532 time 0.005 3 | Band 5 dynamic: time back to 37 % of a gain change
+B5Release "B5 release"   0 1000 532 time 0.005 3 | Band 5 dynamic: time back to 37% of a gain change
     how Sets how fast band 5's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively; long ones sound smooth and steady.
 B5Detect  "B5 detector"  0 1    0   enum Band Sidechain | Band 5 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel
@@ -420,14 +420,14 @@ group Channel and Dynamics 6
 B6Chan    "B6 channel"   0 4    0   enum Stereo Left Right Mid Side | Band 6: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)
     how Chooses which channel band 6 works on: both, left, right, mid or side.
     sound Mid or side lets you shape the center or the width alone, for example brightening only the sides.
-B6Shape   "B6 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 6: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
+B6Shape   "B6 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 6: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
     how Chooses band 6's character: Standard, Proportional Q, Baxandall, Vintage or All-pass.
     sound Proportional Q narrows with gain for a more musical feel, Baxandall makes a gentle tone-control tilt and All-pass shifts phase without changing tone.
 B6Dyn     "B6 dynamic"   0 2    0   enum Off Down Up | Band 6 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)
     how Makes band 6 dynamic: Down turns its gain down when its detector gets loud, Up turns it up.
     sound The band only acts when the sound in that region needs it, such as taming harshness only on loud notes.
 B6Thresh  "B6 threshold" 0 600  300 lin -60 0 dB 1 | Band 6 dynamic: the level the band's detector must pass before its gain moves (dBFS, the envelope of what it hears)
-    how Sets the level, from -60 to 0 dB, that band 6's detector must pass before its gain moves.
+    how Sets the level, from −60 to 0 dB, that band 6's detector must pass before its gain moves.
     sound Lower values make the dynamic band act more often.
 B6Ratio   "B6 ratio"     0 1000 463 ratio 1 20 inf | Band 6 dynamic: the gain moves by 1 − 1/ratio dB for each dB over the threshold (∞: all of it)
     how Sets how strongly band 6's gain follows the level above its threshold, from 1:1 to infinity.
@@ -438,10 +438,10 @@ B6Knee    "B6 knee"      0 240  60  lin 0 24 dB 1 | Band 6 dynamic: width of the
 B6Range   "B6 range"     0 240  60  lin 0 24 dB 1 | Band 6 dynamic: the most the gain moves from its setting
     how Limits how far band 6's gain can move from its setting, from 0 to 24 dB.
     sound A small range keeps the dynamic effect subtle; a large one lets it act strongly.
-B6Attack  "B6 attack"    0 1000 639 time 0.00005 0.2 | Band 6 dynamic: time to 63 % of a gain change
+B6Attack  "B6 attack"    0 1000 639 time 0.00005 0.2 | Band 6 dynamic: time to 63% of a gain change
     how Sets how fast band 6's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks catch short peaks; slow ones let them through first.
-B6Release "B6 release"   0 1000 532 time 0.005 3 | Band 6 dynamic: time back to 37 % of a gain change
+B6Release "B6 release"   0 1000 532 time 0.005 3 | Band 6 dynamic: time back to 37% of a gain change
     how Sets how fast band 6's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively; long ones sound smooth and steady.
 B6Detect  "B6 detector"  0 1    0   enum Band Sidechain | Band 6 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel
@@ -451,14 +451,14 @@ group Channel and Dynamics 7
 B7Chan    "B7 channel"   0 4    0   enum Stereo Left Right Mid Side | Band 7: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)
     how Chooses which channel band 7 works on: both, left, right, mid or side.
     sound Mid or side lets you shape the center or the width alone, for example brightening only the sides.
-B7Shape   "B7 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 7: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
+B7Shape   "B7 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 7: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
     how Chooses band 7's character: Standard, Proportional Q, Baxandall, Vintage or All-pass.
     sound Proportional Q narrows with gain for a more musical feel, Baxandall makes a gentle tone-control tilt and All-pass shifts phase without changing tone.
 B7Dyn     "B7 dynamic"   0 2    0   enum Off Down Up | Band 7 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)
     how Makes band 7 dynamic: Down turns its gain down when its detector gets loud, Up turns it up.
     sound The band only acts when the sound in that region needs it, such as taming harshness only on loud notes.
 B7Thresh  "B7 threshold" 0 600  300 lin -60 0 dB 1 | Band 7 dynamic: the level the band's detector must pass before its gain moves (dBFS, the envelope of what it hears)
-    how Sets the level, from -60 to 0 dB, that band 7's detector must pass before its gain moves.
+    how Sets the level, from −60 to 0 dB, that band 7's detector must pass before its gain moves.
     sound Lower values make the dynamic band act more often.
 B7Ratio   "B7 ratio"     0 1000 463 ratio 1 20 inf | Band 7 dynamic: the gain moves by 1 − 1/ratio dB for each dB over the threshold (∞: all of it)
     how Sets how strongly band 7's gain follows the level above its threshold, from 1:1 to infinity.
@@ -469,10 +469,10 @@ B7Knee    "B7 knee"      0 240  60  lin 0 24 dB 1 | Band 7 dynamic: width of the
 B7Range   "B7 range"     0 240  60  lin 0 24 dB 1 | Band 7 dynamic: the most the gain moves from its setting
     how Limits how far band 7's gain can move from its setting, from 0 to 24 dB.
     sound A small range keeps the dynamic effect subtle; a large one lets it act strongly.
-B7Attack  "B7 attack"    0 1000 639 time 0.00005 0.2 | Band 7 dynamic: time to 63 % of a gain change
+B7Attack  "B7 attack"    0 1000 639 time 0.00005 0.2 | Band 7 dynamic: time to 63% of a gain change
     how Sets how fast band 7's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks catch short peaks; slow ones let them through first.
-B7Release "B7 release"   0 1000 532 time 0.005 3 | Band 7 dynamic: time back to 37 % of a gain change
+B7Release "B7 release"   0 1000 532 time 0.005 3 | Band 7 dynamic: time back to 37% of a gain change
     how Sets how fast band 7's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively; long ones sound smooth and steady.
 B7Detect  "B7 detector"  0 1    0   enum Band Sidechain | Band 7 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel
@@ -482,14 +482,14 @@ group Channel and Dynamics 8
 B8Chan    "B8 channel"   0 4    0   enum Stereo Left Right Mid Side | Band 8: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)
     how Chooses which channel band 8 works on: both, left, right, mid or side.
     sound Mid or side lets you shape the center or the width alone, for example brightening only the sides.
-B8Shape   "B8 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 8: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
+B8Shape   "B8 shape"     0 4    0   enum Standard Proportional_Q Baxandall Vintage All-pass | Band 8: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)
     how Chooses band 8's character: Standard, Proportional Q, Baxandall, Vintage or All-pass.
     sound Proportional Q narrows with gain for a more musical feel, Baxandall makes a gentle tone-control tilt and All-pass shifts phase without changing tone.
 B8Dyn     "B8 dynamic"   0 2    0   enum Off Down Up | Band 8 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)
     how Makes band 8 dynamic: Down turns its gain down when its detector gets loud, Up turns it up.
     sound The band only acts when the sound in that region needs it, such as taming harshness only on loud notes.
 B8Thresh  "B8 threshold" 0 600  300 lin -60 0 dB 1 | Band 8 dynamic: the level the band's detector must pass before its gain moves (dBFS, the envelope of what it hears)
-    how Sets the level, from -60 to 0 dB, that band 8's detector must pass before its gain moves.
+    how Sets the level, from −60 to 0 dB, that band 8's detector must pass before its gain moves.
     sound Lower values make the dynamic band act more often.
 B8Ratio   "B8 ratio"     0 1000 463 ratio 1 20 inf | Band 8 dynamic: the gain moves by 1 − 1/ratio dB for each dB over the threshold (∞: all of it)
     how Sets how strongly band 8's gain follows the level above its threshold, from 1:1 to infinity.
@@ -500,10 +500,10 @@ B8Knee    "B8 knee"      0 240  60  lin 0 24 dB 1 | Band 8 dynamic: width of the
 B8Range   "B8 range"     0 240  60  lin 0 24 dB 1 | Band 8 dynamic: the most the gain moves from its setting
     how Limits how far band 8's gain can move from its setting, from 0 to 24 dB.
     sound A small range keeps the dynamic effect subtle; a large one lets it act strongly.
-B8Attack  "B8 attack"    0 1000 639 time 0.00005 0.2 | Band 8 dynamic: time to 63 % of a gain change
+B8Attack  "B8 attack"    0 1000 639 time 0.00005 0.2 | Band 8 dynamic: time to 63% of a gain change
     how Sets how fast band 8's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks catch short peaks; slow ones let them through first.
-B8Release "B8 release"   0 1000 532 time 0.005 3 | Band 8 dynamic: time back to 37 % of a gain change
+B8Release "B8 release"   0 1000 532 time 0.005 3 | Band 8 dynamic: time back to 37% of a gain change
     how Sets how fast band 8's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively; long ones sound smooth and steady.
 B8Detect  "B8 detector"  0 1    0   enum Band Sidechain | Band 8 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel
@@ -519,100 +519,100 @@ Phase    "Phase"   0 1   0   enum Minimum Linear | Minimum: the bands as always,
     how Chooses minimum phase with no latency, or linear phase with a constant delay of about 4600 samples (about 100 ms).
     sound Linear phase keeps the timing of all frequencies intact, which sounds cleaner on big boosts and in mastering.
 Curve1  "Curve 1" 0 480 240 db -24 24 | Curve layer point 1 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 1 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 1 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve2  "Curve 2" 0 480 240 db -24 24 | Curve layer point 2 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 2 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 2 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve3  "Curve 3" 0 480 240 db -24 24 | Curve layer point 3 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 3 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 3 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve4  "Curve 4" 0 480 240 db -24 24 | Curve layer point 4 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 4 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 4 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve5  "Curve 5" 0 480 240 db -24 24 | Curve layer point 5 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 5 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 5 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve6  "Curve 6" 0 480 240 db -24 24 | Curve layer point 6 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 6 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 6 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve7  "Curve 7" 0 480 240 db -24 24 | Curve layer point 7 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 7 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 7 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve8  "Curve 8" 0 480 240 db -24 24 | Curve layer point 8 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 8 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 8 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve9  "Curve 9" 0 480 240 db -24 24 | Curve layer point 9 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 9 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 9 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve10 "Curve 10" 0 480 240 db -24 24 | Curve layer point 10 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 10 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 10 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve11 "Curve 11" 0 480 240 db -24 24 | Curve layer point 11 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 11 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 11 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve12 "Curve 12" 0 480 240 db -24 24 | Curve layer point 12 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 12 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 12 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve13 "Curve 13" 0 480 240 db -24 24 | Curve layer point 13 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 13 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 13 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve14 "Curve 14" 0 480 240 db -24 24 | Curve layer point 14 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 14 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 14 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve15 "Curve 15" 0 480 240 db -24 24 | Curve layer point 15 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 15 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 15 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve16 "Curve 16" 0 480 240 db -24 24 | Curve layer point 16 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 16 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 16 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve17 "Curve 17" 0 480 240 db -24 24 | Curve layer point 17 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 17 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 17 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve18 "Curve 18" 0 480 240 db -24 24 | Curve layer point 18 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 18 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 18 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve19 "Curve 19" 0 480 240 db -24 24 | Curve layer point 19 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 19 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 19 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve20 "Curve 20" 0 480 240 db -24 24 | Curve layer point 20 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 20 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 20 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve21 "Curve 21" 0 480 240 db -24 24 | Curve layer point 21 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 21 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 21 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve22 "Curve 22" 0 480 240 db -24 24 | Curve layer point 22 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 22 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 22 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve23 "Curve 23" 0 480 240 db -24 24 | Curve layer point 23 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 23 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 23 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve24 "Curve 24" 0 480 240 db -24 24 | Curve layer point 24 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 24 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 24 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve25 "Curve 25" 0 480 240 db -24 24 | Curve layer point 25 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 25 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 25 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve26 "Curve 26" 0 480 240 db -24 24 | Curve layer point 26 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 26 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 26 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve27 "Curve 27" 0 480 240 db -24 24 | Curve layer point 27 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 27 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 27 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve28 "Curve 28" 0 480 240 db -24 24 | Curve layer point 28 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 28 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 28 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve29 "Curve 29" 0 480 240 db -24 24 | Curve layer point 29 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 29 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 29 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve30 "Curve 30" 0 480 240 db -24 24 | Curve layer point 30 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 30 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 30 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve31 "Curve 31" 0 480 240 db -24 24 | Curve layer point 31 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 31 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 31 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 Curve32 "Curve 32" 0 480 240 db -24 24 | Curve layer point 32 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)
-    how Sets point 32 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from -24 to +24 dB (linear phase only).
+    how Sets point 32 of 32 on a smooth correction curve from 20 Hz to 20 kHz, from −24 to +24 dB (linear phase only).
     sound It adds a detailed overall tone correction, such as a matching curve, on top of the bands.
 
 # What the EQ measures (NeoEqMachine.Readings, machine_readings).
@@ -626,11 +626,11 @@ reading b6_dynamic_db dB | Band 6's dynamic gain change now (negative: down), 0 
 reading b7_dynamic_db dB | Band 7's dynamic gain change now (negative: down), 0 while static
 reading b8_dynamic_db dB | Band 8's dynamic gain change now (negative: down), 0 while static
 reading q_capped_bands  | Bands whose Q linear phase limits (a band too narrow for its frequency: its ringing would not fit the FIR), 0 in minimum phase
-reading pre_ringing_db  dB | Linear phase: the energy of the FIR's response before its center, relative to all of it (left to left), -inf (-300) when the EQ is flat
+reading pre_ringing_db  dB | Linear phase: the energy of the FIR's response before its center, relative to all of it (left to left), -inf (−300) when the EQ is flat
 group Output
-Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
-    how Scales every band's gain in dB (and the graphic sliders) toward flat. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral
+    how Scales every band's gain in dB (and the graphic sliders) toward flat. 0% is bypass, 100% your settings, 200% twice as far from neutral.
     sound Turn it down to ease every boost and cut towards flat, up to exaggerate the whole curve.
-Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)
+Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)
     how Blends the processed signal with the dry signal, which is delayed to match the effect's latency.
     sound Lower values keep more of the original sound, so the effect works as a parallel layer.

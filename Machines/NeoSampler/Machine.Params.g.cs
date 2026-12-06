@@ -19,7 +19,7 @@ namespace NeoBuzz.Sampler
         [ParameterDecl(Name = "Bend range", Description = "Pitch bend range", MinValue = 0, MaxValue = 24, DefValue = 2)]
         public int BendRange { get => Values[P.BendRange]; set => Values.Set(P.BendRange, value); }
 
-        [ParameterDecl(Name = "Vel → amp", Description = "How much velocity sets the level: the gain is velocity^(2 × this) (100 %: velocity 64 is −12 dB; 0 %: every note at full level)", MinValue = 0, MaxValue = 1000, DefValue = 700)]
+        [ParameterDecl(Name = "Vel → amp", Description = "How much velocity sets the level: the gain is velocity^(2 × this) (100%: velocity 64 is −12 dB; 0%: every note at full level)", MinValue = 0, MaxValue = 1000, DefValue = 700)]
         public int VelAmp { get => Values[P.VelAmp]; set => Values.Set(P.VelAmp, value); }
 
         [ParameterDecl(Name = "Vel crossfade", Description = "Zones whose velocity ranges meet crossfade (equal power) over this many velocity steps around the boundary instead of switching; 0 switches", MinValue = 0, MaxValue = 64, DefValue = 0)]
@@ -52,7 +52,7 @@ namespace NeoBuzz.Sampler
         [ParameterDecl(Name = "Filter env", Description = "Filter envelope amount (±6 octaves)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int FEnv { get => Values[P.FEnv]; set => Values.Set(P.FEnv, value); }
 
-        [ParameterDecl(Name = "Key track", Description = "Cutoff follows the keyboard around C4 (100 %: an octave per octave)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Key track", Description = "Cutoff follows the keyboard around C4 (100%: an octave per octave)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int FKey { get => Values[P.FKey]; set => Values.Set(P.FKey, value); }
 
         [ParameterDecl(Name = "Filter vel", Description = "Softer notes close the filter (up to 3 octaves at the lowest velocity)", MinValue = 0, MaxValue = 1000, DefValue = 0)]

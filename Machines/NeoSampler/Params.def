@@ -26,16 +26,16 @@ BendRange   "Bend range"    0 24   2    int 0 st                        | Pitch 
     how Sets how far the pitch bend wheel moves the pitch, from 0 to 24 semitones.
     sound A small range gives expressive nudges, and a large one gives big sweeps.
     label Bend
-VelAmp      "Vel → amp"     0 1000 700  pct                             | How much velocity sets the level: the gain is velocity^(2 × this) (100 %: velocity 64 is −12 dB; 0 %: every note at full level)
-    how Sets how strongly note velocity changes the loudness, from 0 to 100 %.
-    sound High values make dynamics audible, and 0 % makes all notes equally loud.
+VelAmp      "Vel → amp"     0 1000 700  pct                             | How much velocity sets the level: the gain is velocity^(2 × this) (100%: velocity 64 is −12 dB; 0%: every note at full level)
+    how Sets how strongly note velocity changes the loudness, from 0 to 100%.
+    sound High values make dynamics audible, and 0% makes all notes equally loud.
     label Velocity to Amp
 VelXfade    "Vel crossfade" 0 64   0    int 0                           | Zones whose velocity ranges meet crossfade (equal power) over this many velocity steps around the boundary instead of switching; 0 switches
     how Sets how many velocity steps zones crossfade over where their velocity ranges meet, from 0 to 64.
     sound Zero switches abruptly between layers, and higher values blend them smoothly as you play harder.
     label Velocity Crossfade
 Volume      "Volume"        0 720  600  db -60 12 inf                   | Output level
-    how Sets the output level of the sampler, from -60 to +12 dB, or off.
+    how Sets the output level of the sampler, from −60 to +12 dB, or off.
     sound Use it to place the instrument in the mix without changing its tone.
 
 group Amp Env
@@ -48,8 +48,8 @@ AmpD        "Amp decay"     0 1000 700  time 0.0005 20                  | Decay 
     sound Short decays make a plucky note, and long ones let it ring down slowly.
     label Decay
 AmpS        "Amp sustain"   0 1000 1000 pct                             | Sustain level
-    how Sets the loudness the note holds while the key stays down, from 0 to 100 %.
-    sound A low sustain makes the note die away even when held, and 100 % keeps it at full volume.
+    how Sets the loudness the note holds while the key stays down, from 0 to 100%.
+    sound A low sustain makes the note die away even when held, and 100% keeps it at full volume.
     label Sustain
 AmpR        "Amp release"   0 1000 538  time 0.0005 20                  | Release time after the note ends (to −60 dB)
     how Sets how long the note takes to fade out after the key is released, from 0.5 ms to 20 seconds.
@@ -66,7 +66,7 @@ FCutoff     "Cutoff"        0 1000 1000 freq 20 20000                   | Cutoff
     sound Low values make the sound dark and muffled, and high values open it up.
     when FType not in Off
 FReso       "Resonance"     0 1000 0    pct                             | Resonance (the ladder self-oscillates at the top)
-    how Sets the filter resonance, from 0 to 100 %.
+    how Sets the filter resonance, from 0 to 100%.
     sound More resonance puts a whistling peak at the cutoff, and the top turns it into a ringing tone.
     label Resonance
     when FType not in Off
@@ -75,9 +75,9 @@ FEnv        "Filter env"    0 1000 500  bip                             | Filter
     sound Positive amounts make each note open and close, and negative ones sweep the other way.
     label Env
     when FType not in Off
-FKey        "Key track"     0 1000 0    pct                             | Cutoff follows the keyboard around C4 (100 %: an octave per octave)
-    how Sets how much the cutoff follows the note pitch, from 0 to 100 %.
-    sound At 100 % the brightness stays even over the keyboard, and lower values make high notes duller.
+FKey        "Key track"     0 1000 0    pct                             | Cutoff follows the keyboard around C4 (100%: an octave per octave)
+    how Sets how much the cutoff follows the note pitch, from 0 to 100%.
+    sound At 100% the brightness stays even over the keyboard, and lower values make high notes duller.
     label Key Track
     when FType not in Off
 FVel        "Filter vel"    0 1000 0    pct                             | Softer notes close the filter (up to 3 octaves at the lowest velocity)
@@ -98,7 +98,7 @@ FltD        "Flt decay"     0 1000 520  time 0.0005 20                  | Decay 
     label Decay
     when FType not in Off
 FltS        "Flt sustain"   0 1000 0    pct                             | Sustain level
-    how Sets the level the filter envelope holds while the key stays down, from 0 to 100 %.
+    how Sets the level the filter envelope holds while the key stays down, from 0 to 100%.
     sound A high sustain keeps the filter open while a key is held, and a low one lets it close.
     label Sustain
     when FType not in Off
@@ -147,19 +147,19 @@ Z1Fine    "Z1 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 1: fine tune
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z1Level   "Z1 level"     0 600 480  db -48 12 inf          | Zone 1: level
-    how Sets the level of zone 1, from -48 to +12 dB, or off.
+    how Sets the level of zone 1, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z1Pan     "Z1 pan"       0 200 100  lin -100 100 % 0       | Zone 1: pan (a stereo wave: balance)
-    how Places zone 1 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 1 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z1Start   "Z1 start"     0 65534 0  lin 0 100 % 3          | Zone 1: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 1 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 1 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z1End     "Z1 end"       0 65534 65534 lin 0 100 % 3       | Zone 1: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 1 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 1 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z1Loop    "Z1 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 1: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -168,13 +168,13 @@ Z1Loop    "Z1 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 1: Wa
     label Loop
     when Mode in Instrument Tracker
 Z1LoopS   "Z1 loop start" 0 65534 0 lin 0 100 % 3          | Zone 1: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 1 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 1 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z1Loop in Forward Ping-pong
 Z1LoopE   "Z1 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 1: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 1 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 1 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -238,19 +238,19 @@ Z2Fine    "Z2 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 2: fine tune
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z2Level   "Z2 level"     0 600 480  db -48 12 inf          | Zone 2: level
-    how Sets the level of zone 2, from -48 to +12 dB, or off.
+    how Sets the level of zone 2, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z2Pan     "Z2 pan"       0 200 100  lin -100 100 % 0       | Zone 2: pan (a stereo wave: balance)
-    how Places zone 2 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 2 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z2Start   "Z2 start"     0 65534 0  lin 0 100 % 3          | Zone 2: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 2 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 2 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z2End     "Z2 end"       0 65534 65534 lin 0 100 % 3       | Zone 2: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 2 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 2 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z2Loop    "Z2 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 2: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -259,13 +259,13 @@ Z2Loop    "Z2 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 2: Wa
     label Loop
     when Mode in Instrument Tracker
 Z2LoopS   "Z2 loop start" 0 65534 0 lin 0 100 % 3          | Zone 2: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 2 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 2 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z2Loop in Forward Ping-pong
 Z2LoopE   "Z2 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 2: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 2 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 2 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -329,19 +329,19 @@ Z3Fine    "Z3 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 3: fine tune
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z3Level   "Z3 level"     0 600 480  db -48 12 inf          | Zone 3: level
-    how Sets the level of zone 3, from -48 to +12 dB, or off.
+    how Sets the level of zone 3, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z3Pan     "Z3 pan"       0 200 100  lin -100 100 % 0       | Zone 3: pan (a stereo wave: balance)
-    how Places zone 3 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 3 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z3Start   "Z3 start"     0 65534 0  lin 0 100 % 3          | Zone 3: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 3 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 3 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z3End     "Z3 end"       0 65534 65534 lin 0 100 % 3       | Zone 3: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 3 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 3 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z3Loop    "Z3 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 3: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -350,13 +350,13 @@ Z3Loop    "Z3 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 3: Wa
     label Loop
     when Mode in Instrument Tracker
 Z3LoopS   "Z3 loop start" 0 65534 0 lin 0 100 % 3          | Zone 3: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 3 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 3 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z3Loop in Forward Ping-pong
 Z3LoopE   "Z3 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 3: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 3 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 3 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -420,19 +420,19 @@ Z4Fine    "Z4 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 4: fine tune
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z4Level   "Z4 level"     0 600 480  db -48 12 inf          | Zone 4: level
-    how Sets the level of zone 4, from -48 to +12 dB, or off.
+    how Sets the level of zone 4, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z4Pan     "Z4 pan"       0 200 100  lin -100 100 % 0       | Zone 4: pan (a stereo wave: balance)
-    how Places zone 4 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 4 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z4Start   "Z4 start"     0 65534 0  lin 0 100 % 3          | Zone 4: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 4 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 4 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z4End     "Z4 end"       0 65534 65534 lin 0 100 % 3       | Zone 4: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 4 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 4 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z4Loop    "Z4 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 4: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -441,13 +441,13 @@ Z4Loop    "Z4 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 4: Wa
     label Loop
     when Mode in Instrument Tracker
 Z4LoopS   "Z4 loop start" 0 65534 0 lin 0 100 % 3          | Zone 4: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 4 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 4 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z4Loop in Forward Ping-pong
 Z4LoopE   "Z4 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 4: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 4 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 4 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -511,19 +511,19 @@ Z5Fine    "Z5 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 5: fine tune
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z5Level   "Z5 level"     0 600 480  db -48 12 inf          | Zone 5: level
-    how Sets the level of zone 5, from -48 to +12 dB, or off.
+    how Sets the level of zone 5, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z5Pan     "Z5 pan"       0 200 100  lin -100 100 % 0       | Zone 5: pan (a stereo wave: balance)
-    how Places zone 5 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 5 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z5Start   "Z5 start"     0 65534 0  lin 0 100 % 3          | Zone 5: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 5 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 5 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z5End     "Z5 end"       0 65534 65534 lin 0 100 % 3       | Zone 5: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 5 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 5 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z5Loop    "Z5 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 5: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -532,13 +532,13 @@ Z5Loop    "Z5 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 5: Wa
     label Loop
     when Mode in Instrument Tracker
 Z5LoopS   "Z5 loop start" 0 65534 0 lin 0 100 % 3          | Zone 5: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 5 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 5 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z5Loop in Forward Ping-pong
 Z5LoopE   "Z5 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 5: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 5 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 5 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -602,19 +602,19 @@ Z6Fine    "Z6 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 6: fine tune
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z6Level   "Z6 level"     0 600 480  db -48 12 inf          | Zone 6: level
-    how Sets the level of zone 6, from -48 to +12 dB, or off.
+    how Sets the level of zone 6, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z6Pan     "Z6 pan"       0 200 100  lin -100 100 % 0       | Zone 6: pan (a stereo wave: balance)
-    how Places zone 6 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 6 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z6Start   "Z6 start"     0 65534 0  lin 0 100 % 3          | Zone 6: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 6 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 6 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z6End     "Z6 end"       0 65534 65534 lin 0 100 % 3       | Zone 6: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 6 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 6 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z6Loop    "Z6 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 6: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -623,13 +623,13 @@ Z6Loop    "Z6 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 6: Wa
     label Loop
     when Mode in Instrument Tracker
 Z6LoopS   "Z6 loop start" 0 65534 0 lin 0 100 % 3          | Zone 6: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 6 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 6 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z6Loop in Forward Ping-pong
 Z6LoopE   "Z6 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 6: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 6 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 6 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -693,19 +693,19 @@ Z7Fine    "Z7 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 7: fine tune
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z7Level   "Z7 level"     0 600 480  db -48 12 inf          | Zone 7: level
-    how Sets the level of zone 7, from -48 to +12 dB, or off.
+    how Sets the level of zone 7, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z7Pan     "Z7 pan"       0 200 100  lin -100 100 % 0       | Zone 7: pan (a stereo wave: balance)
-    how Places zone 7 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 7 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z7Start   "Z7 start"     0 65534 0  lin 0 100 % 3          | Zone 7: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 7 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 7 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z7End     "Z7 end"       0 65534 65534 lin 0 100 % 3       | Zone 7: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 7 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 7 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z7Loop    "Z7 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 7: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -714,13 +714,13 @@ Z7Loop    "Z7 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 7: Wa
     label Loop
     when Mode in Instrument Tracker
 Z7LoopS   "Z7 loop start" 0 65534 0 lin 0 100 % 3          | Zone 7: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 7 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 7 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z7Loop in Forward Ping-pong
 Z7LoopE   "Z7 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 7: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 7 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 7 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -784,19 +784,19 @@ Z8Fine    "Z8 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 8: fine tune
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z8Level   "Z8 level"     0 600 480  db -48 12 inf          | Zone 8: level
-    how Sets the level of zone 8, from -48 to +12 dB, or off.
+    how Sets the level of zone 8, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z8Pan     "Z8 pan"       0 200 100  lin -100 100 % 0       | Zone 8: pan (a stereo wave: balance)
-    how Places zone 8 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 8 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z8Start   "Z8 start"     0 65534 0  lin 0 100 % 3          | Zone 8: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 8 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 8 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z8End     "Z8 end"       0 65534 65534 lin 0 100 % 3       | Zone 8: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 8 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 8 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z8Loop    "Z8 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 8: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -805,13 +805,13 @@ Z8Loop    "Z8 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 8: Wa
     label Loop
     when Mode in Instrument Tracker
 Z8LoopS   "Z8 loop start" 0 65534 0 lin 0 100 % 3          | Zone 8: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 8 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 8 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z8Loop in Forward Ping-pong
 Z8LoopE   "Z8 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 8: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 8 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 8 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -875,19 +875,19 @@ Z9Fine    "Z9 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 9: fine tune
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z9Level   "Z9 level"     0 600 480  db -48 12 inf          | Zone 9: level
-    how Sets the level of zone 9, from -48 to +12 dB, or off.
+    how Sets the level of zone 9, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z9Pan     "Z9 pan"       0 200 100  lin -100 100 % 0       | Zone 9: pan (a stereo wave: balance)
-    how Places zone 9 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 9 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z9Start   "Z9 start"     0 65534 0  lin 0 100 % 3          | Zone 9: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 9 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 9 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z9End     "Z9 end"       0 65534 65534 lin 0 100 % 3       | Zone 9: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 9 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 9 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z9Loop    "Z9 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 9: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -896,13 +896,13 @@ Z9Loop    "Z9 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 9: Wa
     label Loop
     when Mode in Instrument Tracker
 Z9LoopS   "Z9 loop start" 0 65534 0 lin 0 100 % 3          | Zone 9: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 9 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 9 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z9Loop in Forward Ping-pong
 Z9LoopE   "Z9 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 9: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 9 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 9 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -966,19 +966,19 @@ Z10Fine    "Z10 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 10: fine t
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z10Level   "Z10 level"     0 600 480  db -48 12 inf          | Zone 10: level
-    how Sets the level of zone 10, from -48 to +12 dB, or off.
+    how Sets the level of zone 10, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z10Pan     "Z10 pan"       0 200 100  lin -100 100 % 0       | Zone 10: pan (a stereo wave: balance)
-    how Places zone 10 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 10 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z10Start   "Z10 start"     0 65534 0  lin 0 100 % 3          | Zone 10: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 10 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 10 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z10End     "Z10 end"       0 65534 65534 lin 0 100 % 3       | Zone 10: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 10 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 10 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z10Loop    "Z10 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 10: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -987,13 +987,13 @@ Z10Loop    "Z10 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 10:
     label Loop
     when Mode in Instrument Tracker
 Z10LoopS   "Z10 loop start" 0 65534 0 lin 0 100 % 3          | Zone 10: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 10 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 10 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z10Loop in Forward Ping-pong
 Z10LoopE   "Z10 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 10: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 10 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 10 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -1057,19 +1057,19 @@ Z11Fine    "Z11 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 11: fine t
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z11Level   "Z11 level"     0 600 480  db -48 12 inf          | Zone 11: level
-    how Sets the level of zone 11, from -48 to +12 dB, or off.
+    how Sets the level of zone 11, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z11Pan     "Z11 pan"       0 200 100  lin -100 100 % 0       | Zone 11: pan (a stereo wave: balance)
-    how Places zone 11 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 11 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z11Start   "Z11 start"     0 65534 0  lin 0 100 % 3          | Zone 11: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 11 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 11 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z11End     "Z11 end"       0 65534 65534 lin 0 100 % 3       | Zone 11: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 11 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 11 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z11Loop    "Z11 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 11: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -1078,13 +1078,13 @@ Z11Loop    "Z11 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 11:
     label Loop
     when Mode in Instrument Tracker
 Z11LoopS   "Z11 loop start" 0 65534 0 lin 0 100 % 3          | Zone 11: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 11 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 11 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z11Loop in Forward Ping-pong
 Z11LoopE   "Z11 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 11: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 11 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 11 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -1148,19 +1148,19 @@ Z12Fine    "Z12 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 12: fine t
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z12Level   "Z12 level"     0 600 480  db -48 12 inf          | Zone 12: level
-    how Sets the level of zone 12, from -48 to +12 dB, or off.
+    how Sets the level of zone 12, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z12Pan     "Z12 pan"       0 200 100  lin -100 100 % 0       | Zone 12: pan (a stereo wave: balance)
-    how Places zone 12 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 12 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z12Start   "Z12 start"     0 65534 0  lin 0 100 % 3          | Zone 12: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 12 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 12 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z12End     "Z12 end"       0 65534 65534 lin 0 100 % 3       | Zone 12: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 12 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 12 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z12Loop    "Z12 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 12: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -1169,13 +1169,13 @@ Z12Loop    "Z12 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 12:
     label Loop
     when Mode in Instrument Tracker
 Z12LoopS   "Z12 loop start" 0 65534 0 lin 0 100 % 3          | Zone 12: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 12 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 12 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z12Loop in Forward Ping-pong
 Z12LoopE   "Z12 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 12: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 12 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 12 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -1239,19 +1239,19 @@ Z13Fine    "Z13 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 13: fine t
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z13Level   "Z13 level"     0 600 480  db -48 12 inf          | Zone 13: level
-    how Sets the level of zone 13, from -48 to +12 dB, or off.
+    how Sets the level of zone 13, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z13Pan     "Z13 pan"       0 200 100  lin -100 100 % 0       | Zone 13: pan (a stereo wave: balance)
-    how Places zone 13 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 13 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z13Start   "Z13 start"     0 65534 0  lin 0 100 % 3          | Zone 13: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 13 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 13 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z13End     "Z13 end"       0 65534 65534 lin 0 100 % 3       | Zone 13: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 13 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 13 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z13Loop    "Z13 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 13: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -1260,13 +1260,13 @@ Z13Loop    "Z13 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 13:
     label Loop
     when Mode in Instrument Tracker
 Z13LoopS   "Z13 loop start" 0 65534 0 lin 0 100 % 3          | Zone 13: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 13 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 13 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z13Loop in Forward Ping-pong
 Z13LoopE   "Z13 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 13: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 13 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 13 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -1330,19 +1330,19 @@ Z14Fine    "Z14 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 14: fine t
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z14Level   "Z14 level"     0 600 480  db -48 12 inf          | Zone 14: level
-    how Sets the level of zone 14, from -48 to +12 dB, or off.
+    how Sets the level of zone 14, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z14Pan     "Z14 pan"       0 200 100  lin -100 100 % 0       | Zone 14: pan (a stereo wave: balance)
-    how Places zone 14 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 14 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z14Start   "Z14 start"     0 65534 0  lin 0 100 % 3          | Zone 14: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 14 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 14 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z14End     "Z14 end"       0 65534 65534 lin 0 100 % 3       | Zone 14: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 14 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 14 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z14Loop    "Z14 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 14: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -1351,13 +1351,13 @@ Z14Loop    "Z14 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 14:
     label Loop
     when Mode in Instrument Tracker
 Z14LoopS   "Z14 loop start" 0 65534 0 lin 0 100 % 3          | Zone 14: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 14 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 14 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z14Loop in Forward Ping-pong
 Z14LoopE   "Z14 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 14: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 14 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 14 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -1421,19 +1421,19 @@ Z15Fine    "Z15 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 15: fine t
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z15Level   "Z15 level"     0 600 480  db -48 12 inf          | Zone 15: level
-    how Sets the level of zone 15, from -48 to +12 dB, or off.
+    how Sets the level of zone 15, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z15Pan     "Z15 pan"       0 200 100  lin -100 100 % 0       | Zone 15: pan (a stereo wave: balance)
-    how Places zone 15 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 15 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z15Start   "Z15 start"     0 65534 0  lin 0 100 % 3          | Zone 15: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 15 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 15 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z15End     "Z15 end"       0 65534 65534 lin 0 100 % 3       | Zone 15: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 15 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 15 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z15Loop    "Z15 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 15: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -1442,13 +1442,13 @@ Z15Loop    "Z15 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 15:
     label Loop
     when Mode in Instrument Tracker
 Z15LoopS   "Z15 loop start" 0 65534 0 lin 0 100 % 3          | Zone 15: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 15 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 15 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z15Loop in Forward Ping-pong
 Z15LoopE   "Z15 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 15: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 15 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 15 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
@@ -1512,19 +1512,19 @@ Z16Fine    "Z16 fine"      0 2000 1000 lin -100 100 cents 1    | Zone 16: fine t
     sound A few cents between layered zones give a slow, warm beating.
     label Fine
 Z16Level   "Z16 level"     0 600 480  db -48 12 inf          | Zone 16: level
-    how Sets the level of zone 16, from -48 to +12 dB, or off.
+    how Sets the level of zone 16, from −48 to +12 dB, or off.
     sound Use it to balance zones against each other.
     label Level
 Z16Pan     "Z16 pan"       0 200 100  lin -100 100 % 0       | Zone 16: pan (a stereo wave: balance)
-    how Places zone 16 from 100 % left to 100 % right; a stereo wave is balanced instead.
+    how Places zone 16 from 100% left to 100% right; a stereo wave is balanced instead.
     sound Panning zones apart widens layered sounds or spreads a drum kit.
     label Pan
 Z16Start   "Z16 start"     0 65534 0  lin 0 100 % 3          | Zone 16: where it starts, in % of the wave (the end, reversed)
-    how Sets where zone 16 starts playing in the wave, from 0 to 100 %.
+    how Sets where zone 16 starts playing in the wave, from 0 to 100%.
     sound Moving the start skips a quiet or unwanted beginning and tightens the attack.
     label Start
 Z16End     "Z16 end"       0 65534 65534 lin 0 100 % 3       | Zone 16: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it
-    how Sets where zone 16 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.
+    how Sets where zone 16 stops playing in the wave, from 0 to 100%; a short fade avoids a click.
     sound Moving the end trims off a tail, and an end before the start plays the wave backwards.
     label End
 Z16Loop    "Z16 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 16: Wave loops as the wavetable says (its loop points and type), Off plays through, Forward and Ping-pong loop between loop start and loop end
@@ -1533,13 +1533,13 @@ Z16Loop    "Z16 loop"      0 3   0    enum Wave Off Forward Ping-pong | Zone 16:
     label Loop
     when Mode in Instrument Tracker
 Z16LoopS   "Z16 loop start" 0 65534 0 lin 0 100 % 3          | Zone 16: loop start, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 16 begins, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 16 begins, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop Start
     when Mode not in Kit
     when Z16Loop in Forward Ping-pong
 Z16LoopE   "Z16 loop end"  0 65534 65534 lin 0 100 % 3       | Zone 16: loop end, in % of the wave (Forward, Ping-pong)
-    how Sets where the loop of zone 16 ends, from 0 to 100 % of the wave.
+    how Sets where the loop of zone 16 ends, from 0 to 100% of the wave.
     sound The loop points decide which part of the sample repeats while a note is held.
     label Loop End
     when Mode not in Kit
