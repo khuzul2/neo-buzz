@@ -4,7 +4,7 @@
 //  - a scene launched with a tempo, and a song end, allocate nothing on the audio thread (ENG-5, ENG-16, ENG-24);
 //  - reopening the audio device during a long note sends the note's note-off (ENG-7);
 //  - the tempo set on a host with no audio running reaches the machines made after it, whatever the sample rate (ENG-10, AGT-18);
-//  - File > New starts at the master level and tempo nudge of a new song (ENG-11, AGT-19, UI-34); looping waits for ExitTests' widened paths.
+//  - File > New starts at the master level, tempo nudge and Loop-off of a new song (ENG-11, AGT-19, UI-34; the Loop reset is CR10's).
 
 using System;
 using System.Collections.Generic;
@@ -416,6 +416,21 @@ namespace ReBuzz.Studio.Tests
             Assert.That(Core.MasterVolume, Is.EqualTo(1.0), "the master volume is back to 0 dB");
             Assert.That(volume.GetValue(0), Is.EqualTo(0), "and the master's own parameter");
             Assert.That(Core.TempoNudge, Is.EqualTo(1f), "and the tempo nudge");
+        }
+
+        [AvaloniaTest]
+        public void FileNewTurnsLoopOff()
+        {
+            using var restore = Restore();
+            NewSong();
+            Core.Looping = true;
+            Assert.That(Core.Looping, Is.True);
+
+            Core.Modified = false;
+            Core.ExecuteCommand(BuzzCommand.NewFile);
+            Pump();
+
+            Assert.That(Core.Looping, Is.False, "Loop on, File > New, Loop off");
         }
     }
 }
