@@ -326,7 +326,10 @@ namespace ReBuzz.Core
                     var master = songCore.MachinesList.FirstOrDefault(m => m.DLL.Info.Type == MachineType.Master);
                     master.ParameterGroups[1].Parameters[1].SetValue(record ? 0 : 1 << 16, value);
                 }
-                // Actual BPM is changed in WorkManager
+                // The engine's own tempo changes at the next block (WorkManager). Fork (AUD2 CR2, ENG-10): from any other thread it
+                // changes now, under AudioLock (the audio thread, holding it, has UpdateMasterParams do it): with no audio running
+                // (a headless host, a test, the gap before a render), a machine made meanwhile no longer reads the last song's tempo.
+                SyncMasterInfo();
                 // Fork (AUD2 CR2, ENG-5): from the audio thread (a scene's tempo, tempo automation) the notice goes through the UI event queue.
                 if (bpmNotice != null && AudioLock.IsHeldByCurrentThread)
                     bpmNotice.Post();
@@ -336,6 +339,13 @@ namespace ReBuzz.Core
         }
 
         UiEventQueue.Notice bpmNotice, tpbNotice, stoppedNotice;
+
+        /// <summary>Fork (AUD2 CR2, ENG-10): the engine's tempo and tick length now, from a thread that isn't the audio thread (which holds AudioLock and sets them at its next block).</summary>
+        void SyncMasterInfo()
+        {
+            if (!AudioLock.IsHeldByCurrentThread)
+                lock (AudioLock) UpdateMasterInfo();
+        }
 
         void RaiseBpmChanged()
         {
@@ -378,7 +388,8 @@ namespace ReBuzz.Core
                         var master = songCore.MachinesList.FirstOrDefault(m => m.DLL.Info.Type == MachineType.Master);
                         master.ParameterGroups[1].Parameters[2].SetValue(0, value);
                     }
-                    // Actual TPB is changed in WorkManager
+                    // Fork (AUD2 CR2, ENG-10, ENG-5): as SetBPM.
+                    SyncMasterInfo();
                     if (tpbNotice != null && AudioLock.IsHeldByCurrentThread)
                         tpbNotice.Post();
                     else
@@ -754,10 +765,12 @@ namespace ReBuzz.Core
         readonly int SubTickSize = 260;
         internal void UpdateMasterInfo()
         {
+            // Fork (AUD2 CR2, AGT-18): the tempo is set whatever the sample rate. masterInfo is static, and with no rate (a headless
+            // host before its first render) it kept the last song's or test's tempo, which tempo-synced machines read.
+            masterInfo.BeatsPerMin = bpm;
+            masterInfo.TicksPerBeat = tpb;
             if (masterInfo.SamplesPerSec > 0)
             {
-                masterInfo.BeatsPerMin = bpm;
-                masterInfo.TicksPerBeat = tpb;
                 double currentASPT = masterInfo.AverageSamplesPerTick;
 
                 masterInfo.AverageSamplesPerTick = 60.0 * masterInfo.SamplesPerSec / (masterInfo.BeatsPerMin * (double)masterInfo.TicksPerBeat);
@@ -2881,6 +2894,16 @@ namespace ReBuzz.Core
             SongCore.SongEnd = 16;
             TPB = 4;
             BPM = 126;
+            SyncMasterInfo();                   // fork (AUD2 CR2, AGT-18): the static tempo is this song's, whatever the last one or a test left
+            // Fork (AUD2 CR2, ENG-11): a new song starts at the master level, the tempo nudge and the looping it was made with
+            // (the master machine stays, with its volume parameter, so File > New kept the last song's level). A snapshot restore
+            // keeps them: they are not in a song's data.
+            MasterVolume = 1;
+            if (!restoringSnapshot)
+            {
+                TempoNudge = 1f;
+                if (looping) Looping = false;
+            }
             SessionCore.Reset();
             SessionLayout?.Reset();
             Modified = false;
