@@ -233,8 +233,9 @@ namespace ReBuzz.Agent
                         {
                             core.SongCore.SongName = path;
                         }
-                        core.SaveSongFile(path);
-                        if (messages.Count > 0) throw new ToolError($"Saving {path} failed. {Product.Name} said: " + string.Join(" | ", messages));
+                        bool saved = core.SaveSongFile(path);
+                        if (!saved && requested != null) core.SongCore.SongName = current;       // a failed save-as leaves the song with its own file (CR1, AGT-27)
+                        if (!saved || messages.Count > 0) throw new ToolError($"Saving {path} failed. {Product.Name} said: " + (messages.Count > 0 ? string.Join(" | ", messages) : "the file was not written."));
                         return new JsonObject { ["file"] = path, ["bytes"] = new FileInfo(path).Length };
                     }, c.Cancellation);
                     return ToolResult.Ok($"Saved {r["file"]} ({r["bytes"]} bytes).", r);
