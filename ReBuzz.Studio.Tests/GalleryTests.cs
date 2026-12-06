@@ -181,11 +181,10 @@ namespace ReBuzz.Studio.Tests
             if (ratchetNew.Count > 0)
             {
                 sb.AppendLine();
-                sb.AppendLine("Not in the baselines (ReBuzz.Studio.Tests/Ux/Baselines/gallery-*.txt):");
+                sb.AppendLine("Gallery check violations:");
                 foreach (var f in ratchetNew) sb.AppendLine("- " + f);
             }
             File.WriteAllText(Path.Combine(Folder, $"index-{Prefix}.md"), sb.ToString());
-            WriteBaselines();
         }
 
         const string Headless = "Headless (Avalonia.Headless, Skia): the window's content only, no macOS title bar; text in the headless fallback font, greyscale-antialiased.";
@@ -376,7 +375,7 @@ namespace ReBuzz.Studio.Tests
             var mine = failures.Skip(failuresBefore).ToList();
             if (mine.Count > 0) Assert.Fail($"{mine.Count} shot(s) not captured:\n" + string.Join("\n", mine));
             var fresh = ratchetNew.Skip(ratchetBefore).ToList();
-            if (fresh.Count > 0) Assert.Fail($"{fresh.Count} gallery check violation(s) not in the baselines (ReBuzz.Studio.Tests/Ux/Baselines/gallery-*.txt):\n" + string.Join("\n", fresh));
+            if (fresh.Count > 0) Assert.Fail($"{fresh.Count} gallery check violation(s) (trimmed text, the default accent pixel):\n" + string.Join("\n", fresh));
         }
 
         // ------------------------------------------------------------------ the main window and the song

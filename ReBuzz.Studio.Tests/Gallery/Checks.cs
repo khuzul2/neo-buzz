@@ -1,9 +1,9 @@
 // Fork (docs/specs/ui-gallery.md section 8): the two checks every gallery shot is run through (UX1), reported per shot in the
-// index (the Checks column) and ratcheted against baselines (ReBuzz.Studio.Tests/Ux/Baselines/gallery-*.txt):
+// index (the Checks column) and hard failures on a Mac (UX51 deleted their baselines):
 //   - trimmed text: a Button or ComboBox whose text is cut off (its text block is narrower than the text, or sticks out of the control);
 //   - the default accent: a pixel of exactly #0078D7, the colour a control shows when it was never given the house style.
-// A violation that is in the baseline is reported and passes; one that is not fails the test method at its end. The baselines are the
-// Mac gallery's (macOS fonts), so the ratchet fails only on a Mac; elsewhere the checks only report.
+// A violation fails the test method at its end. The checks are drawn with the Mac gallery's fonts (macOS), so they fail only on a Mac;
+// elsewhere they only report.
 
 using System.Globalization;
 using System.IO;
@@ -26,32 +26,11 @@ namespace ReBuzz.Studio.Tests
         /// <summary>What the checks found on one shot.</summary>
         sealed record ShotChecks(List<string> Trimmed, int AccentPixels, string AccentAt);
 
-        const string TrimmedBaseline = "gallery-trimmed-text";
-        const string AccentBaseline = "gallery-accent-pixel";
-
         static readonly Dictionary<string, ShotChecks> checkResults = new();
         static readonly List<string> ratchetNew = new();
         static int ratchetBefore;
-        static readonly Dictionary<string, HashSet<string>> baselines = new();
 
-        static string ThemeName => ReBuzz.Studio.Shell.Design.StudioTheme.Kind == ReBuzz.Studio.Shell.Design.AppearanceTheme.Light ? "light" : "dark";
-
-        /// <summary>The baseline's own loader: the lines of Ux/Baselines/&lt;name&gt;.txt (blank lines and # comments left out); none if the file is not there.</summary>
-        static HashSet<string> LoadBaseline(string name)
-        {
-            if (baselines.TryGetValue(name, out var cached)) return cached;
-            var set = new HashSet<string>(System.StringComparer.Ordinal);
-            string repo = System.AppContext.BaseDirectory;
-            while (repo != null && !File.Exists(Path.Combine(repo, "ReBuzz.sln"))) repo = Path.GetDirectoryName(repo);
-            string path = repo == null ? null : Path.Combine(repo, "ReBuzz.Studio.Tests", "Ux", "Baselines", name + ".txt");
-            if (path != null && File.Exists(path))
-                foreach (var line in File.ReadAllLines(path))
-                    if (line.Trim() is { Length: > 0 } t && !t.StartsWith('#')) set.Add(t);
-            baselines[name] = set;
-            return set;
-        }
-
-        /// <summary>The ratchet bites only where the baselines were drawn: the Mac's gallery (macOS fonts), in the default Mac naming.</summary>
+        /// <summary>The checks fail only where their fonts are: the Mac's gallery (macOS fonts), in the default Mac naming.</summary>
         static bool RatchetOn => System.OperatingSystem.IsMacOS() && Prefix == "mac";
 
         /// <summary>The text of a text block. Only reads Text: asking for Inlines makes a text block that has none, which changes how it is drawn.</summary>
@@ -171,35 +150,17 @@ namespace ReBuzz.Studio.Tests
             checkResults[id] = new ShotChecks(trimmed, pixels, at);
             if (RatchetOn)
             {
-                var trimmedBase = LoadBaseline(TrimmedBaseline);
-                foreach (var t in trimmed)
-                    if (!trimmedBase.Contains(TrimmedKey(id, t))) ratchetNew.Add($"{Prefix}-{id}: trimmed text, {t} (not in {TrimmedBaseline}.txt)");
-                if (pixels > 0 && !LoadBaseline(AccentBaseline).Contains(AccentKey(id)))
-                    ratchetNew.Add($"{Prefix}-{id}: {pixels} pixel(s) of #0078D7, the first at {at} pt (not in {AccentBaseline}.txt)");
+                foreach (var t in trimmed) ratchetNew.Add($"{Prefix}-{id}: trimmed text, {t}");
+                if (pixels > 0) ratchetNew.Add($"{Prefix}-{id}: {pixels} pixel(s) of #0078D7, the first at {at} pt");
             }
             return Describe(checkResults[id]);
         }
-
-        static string TrimmedKey(string id, string item) => $"{ThemeName}|{id}|{item}";
-        static string AccentKey(string id) => $"{ThemeName}|{id}";
 
         static string Describe(ShotChecks c)
         {
             string trimmed = c.Trimmed.Count == 0 ? "trimmed text: none" : $"trimmed text: {c.Trimmed.Count} ({string.Join("; ", c.Trimmed.Take(6))}{(c.Trimmed.Count > 6 ? "; …" : "")})";
             string accent = c.AccentPixels == 0 ? "#0078D7: none" : $"#0078D7: {c.AccentPixels} px, first at {c.AccentAt} pt";
             return trimmed + ". " + accent + ".";
-        }
-
-        /// <summary>What a run found, in the baselines' format (the theme, the shot, the finding): a baseline is the sorted lines of both themes' runs.</summary>
-        static void WriteBaselines()
-        {
-            static string Lines(IEnumerable<string> keys) => string.Concat(keys.OrderBy(k => k, System.StringComparer.Ordinal).Select(k => k + "\n"));
-            string trimmedHead = $"# Gallery check: Buttons and ComboBoxes whose text is trimmed ({ThemeName} theme, this run). Lines: theme|shot|control.\n";
-            string accentHead = $"# Gallery check: shots with a pixel of exactly #0078D7 ({ThemeName} theme, this run). Lines: theme|shot.\n";
-            File.WriteAllText(Path.Combine(Folder, $"baseline-{TrimmedBaseline}-{Prefix}.txt"), trimmedHead +
-                Lines(checkResults.SelectMany(kv => kv.Value.Trimmed.Select(t => TrimmedKey(kv.Key, t)))));
-            File.WriteAllText(Path.Combine(Folder, $"baseline-{AccentBaseline}-{Prefix}.txt"), accentHead +
-                Lines(checkResults.Where(kv => kv.Value.AccentPixels > 0).Select(kv => AccentKey(kv.Key))));
         }
     }
 }
