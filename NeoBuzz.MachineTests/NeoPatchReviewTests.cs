@@ -128,5 +128,41 @@ namespace NeoBuzz.MachineTests
             Measure.Report($"Neo Patch: first block at 44.1 kHz and Voices 8 -> 16 on the audio thread: {best} bytes");
             Assert.That(best, Is.EqualTo(0));
         }
+
+        /// <summary>Keys → Osc → VCA(envelope with a release of <paramref name="release"/> s) → Out: a voice that sounds until its release is over.</summary>
+        static PatchGraph Tone(float release = 0.3f, int shape = 0)
+        {
+            var g = new PatchGraph();
+            var k = g.Add(NodeKind.Keys);
+            var o = g.Add(NodeKind.Osc); o.Set(NodeInfo.OscShape, shape);
+            var e = g.Add(NodeKind.Envelope); e.Set(NodeInfo.EnvA, 0.0005f); e.Set(NodeInfo.EnvS, 1f); e.Set(NodeInfo.EnvR, release);
+            var v = g.Add(NodeKind.Vca);
+            var s = g.Add(NodeKind.Out); s.Set(NodeInfo.OutLevel, 0.5f);
+            g.Connect(k, 0, o, NodeInfo.OscInPitch);
+            g.Connect(k, 1, e, NodeInfo.EnvInGate);
+            g.Connect(o, 0, v, NodeInfo.VcaInAudio);
+            g.Connect(e, 0, v, NodeInfo.VcaInCv);
+            g.Connect(v, 0, s, 0);
+            return g;
+        }
+
+        // ------------------------------------------------------------------ MAC-5: the stuck note
+
+        [Test]
+        public void ANoteOffDuringAStealFadeEndsTheNoteThatTheFadeLetsIn()
+        {
+            using var rt = new PatchRuntime(Rate, LaneKind.Auto, 16) { Voices = 16, Volume = 1f };
+            rt.SetGraph(Tone(0.3f));
+            for (int k = 0; k < 16; k++) rt.NoteOn(k, 48 + k, 0.8f);
+            PeakOf(rt, 40);
+            Assert.That(rt.ActiveVoices, Is.EqualTo(16), "16 voices sounding");
+            for (int k = 0; k < 16; k++) rt.NoteOff(k);
+            PeakOf(rt, 4);                                            // all 16 are in their release: none is free
+            rt.NoteOn(16, 70, 0.8f);                                  // the 17th steals one, and ends in the same host block
+            rt.NoteOff(16);
+            PeakOf(rt, Rate / PatchRuntime.Block);                    // one second
+            Assert.That(rt.ActiveVoices, Is.EqualTo(0), "the 17th note ended with its key: nothing sounds after 1 s");
+            Assert.That(rt.HeldNotes, Is.EqualTo(0));
+        }
     }
 }

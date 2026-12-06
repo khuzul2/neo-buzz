@@ -23,7 +23,7 @@ namespace NeoBuzz.Patch
         public float Cur, Target, Vel, Loud, GainEnd = 1f;
         /// <summary>The MIDI channel of the note (0: the main channel, or a pattern note; 1 … 15: an MPE member).</summary>
         public int Channel;
-        bool pending;
+        bool pending, pendRelease;
         float pNote, pVel, pGlide;
         int pChannel;
         StealFade fade;
@@ -41,7 +41,7 @@ namespace NeoBuzz.Patch
         {
             if (Sounding)
             {
-                pending = true; pNote = note; pVel = velocity; pGlide = glideFrom; pChannel = rt.NoteChannel;
+                pending = true; pendRelease = false; pNote = note; pVel = velocity; pGlide = glideFrom; pChannel = rt.NoteChannel;
                 fade.Start(sr);
             }
             else { Channel = rt.NoteChannel; Begin(note, velocity, glideFrom); }
@@ -60,13 +60,23 @@ namespace NeoBuzz.Patch
         }
 
         public void Legato(float note, bool glide) { Target = note; if (!glide) Cur = note; }
-        public void NoteOff() { Gate = false; releaseBlocks = 0; }
-        public void Kill() { Sounding = false; pending = false; Gate = false; fade.Cancel(); GainEnd = 0f; }
+        public void NoteOff()
+        {
+            // Released before the steal finished: the pending note starts when the fade ends and releases at once (as in Neo FM6).
+            if (pending) { pendRelease = true; return; }
+            Gate = false; releaseBlocks = 0;
+        }
+
+        public void Kill() { Sounding = false; pending = false; pendRelease = false; Gate = false; fade.Cancel(); GainEnd = 0f; }
 
         /// <summary>Writes this voice's slot of the context for the next block; <paramref name="glideK"/> is the block's glide step (1: none).</summary>
         public void Prepare(PatchContext c, int v, float glideK)
         {
-            if (pending && !fade.Fading) { Channel = pChannel; Begin(pNote, pVel, pGlide); }
+            if (pending && !fade.Fading)
+            {
+                Channel = pChannel; Begin(pNote, pVel, pGlide);
+                if (pendRelease) { pendRelease = false; NoteOff(); }
+            }
             c.VActive[v] = Sounding;
             float g0 = Sounding ? GainEnd : 0f;
             if (Sounding && fade.Fading)
