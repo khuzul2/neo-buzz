@@ -27,7 +27,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "The level that opens the gate",
-   "how": "Sets the level in dB, from -80 to 0, at which the gate opens.",
+   "how": "Sets the level in dB, from −80 to 0, at which the gate opens.",
    "sound": "Raising it silences more of the quiet noise and bleed, but cuts into soft notes if set too high."
   },
   {
@@ -75,9 +75,9 @@
    "a": -90.0,
    "b": 0.0,
    "unit": "dB",
-   "description": "The closed gate's gain floor: -90 dB nearly shut, 0 dB no gating",
-   "how": "Sets how far a closed gate turns the signal down, from 0 to -90 dB.",
-   "sound": "-90 dB gives silence between hits; a smaller range leaves some of the background, for a more natural result."
+   "description": "The closed gate's gain floor: −90 dB nearly shut, 0 dB no gating",
+   "how": "Sets how far a closed gate turns the signal down, from 0 to −90 dB.",
+   "sound": "−90 dB gives silence between hits; a smaller range leaves some of the background, for a more natural result."
   },
   {
    "index": 4,
@@ -239,7 +239,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Gain after the gate, 0.1 dB steps (the editor's Match sets it from the gain-match reading)",
-   "how": "Adds -24 to +24 dB of gain after the gate.",
+   "how": "Adds −24 to +24 dB of gain after the gate.",
    "sound": "It makes the gated sound louder or quieter without changing how the gate works."
   },
   {
@@ -271,8 +271,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales how much it closes: the range and the ratio's reduction. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales how much it closes: the range and the ratio's reduction. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it down for a gentler gate that leaves more of the tails, up for a deeper cut."
   },
   {
@@ -285,7 +285,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)",
+   "description": "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)",
    "how": "Blends the processed signal with the dry signal, which is delayed to match the effect's latency.",
    "sound": "Lower values keep more of the original sound, so the effect works as a parallel layer."
   }

@@ -142,7 +142,7 @@ namespace ReBuzz.Studio.Views.Sequence
             }
             catch (Exception e) when (e is IOException || e is EndOfStreamException)
             {
-                core.DCWriteLine("Sequence editor data: " + e.Message, DCLogLevel.Warning);
+                core.DCWriteLine("Arrangement data: " + e.Message, DCLogLevel.Warning);
             }
             Changed?.Invoke();
         }

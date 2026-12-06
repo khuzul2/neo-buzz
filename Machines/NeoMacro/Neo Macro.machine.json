@@ -24,8 +24,8 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "The knob: 0 … 100 %, spread over every target by its depth, range and curve",
-   "how": "Moves every target at once, from 0 % to 100 % of its own range and depth.",
+   "description": "The knob: 0 … 100%, spread over every target by its depth, range and curve",
+   "how": "Moves every target at once, from 0% to 100% of its own range and depth.",
    "sound": "All the targets sweep together, so one move changes several things in the sound."
   },
   {

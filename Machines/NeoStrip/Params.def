@@ -9,7 +9,7 @@ GateOn      "Gate on"        0 1    0    switch                       | The gate
     how Switches the gate stage in or out.
     sound On, quiet noise between sounds is turned down.
 GateThresh  "Gate threshold" 0 800  300  lin -80 0 dB 1              | Level (dBFS, the louder channel's peak) the gate opens at; it closes 3 dB lower, after the hold
-    how Sets the level, from -80 to 0 dBFS, at which the gate opens.
+    how Sets the level, from −80 to 0 dBFS, at which the gate opens.
     sound Higher values remove more background noise but can cut into soft notes.
 GateRange   "Gate range"     0 800  400  lin 0 80 dB 1               | How far a closed gate lowers the signal (80: nearly silence)
     how Sets how far a closed gate turns the signal down, from 0 to 80 dB.
@@ -37,13 +37,13 @@ LoShelfFreq "Low shelf freq" 0 10000 2330 freq 20 20000              | Low shelf
     how Sets the frequency, from 20 Hz to 20 kHz, where the low shelf reaches half its gain.
     sound It decides how high up the low-end boost or cut reaches.
 LoShelfGain "Low shelf gain" 0 480  240  db -24 24                    | Low shelf gain in 0.1 dB steps
-    how Sets the low shelf's gain from -24 to +24 dB.
+    how Sets the low shelf's gain from −24 to +24 dB.
     sound Positive values add weight and warmth; negative values thin out the bass.
 LmFreq      "Low mid freq"   0 10000 4337 freq 20 20000              | Low-mid bell center
     how Sets the low-mid bell's center frequency, from 20 Hz to 20 kHz.
     sound It chooses which part of the lower midrange, where mud and body live, you shape.
 LmGain      "Low mid gain"   0 480  240  db -24 24                    | Low-mid bell gain in 0.1 dB steps
-    how Sets the low-mid bell's gain from -24 to +24 dB.
+    how Sets the low-mid bell's gain from −24 to +24 dB.
     sound Cutting clears muddiness; boosting adds body.
 LmQ         "Low mid Q"      0 2000 807  exp 0.1 30 2                | Low-mid bell width
     how Sets the low-mid bell's width: a higher Q is narrower, from 0.1 to 30.
@@ -52,7 +52,7 @@ HmFreq      "High mid freq"  0 10000 7254 freq 20 20000              | High-mid 
     how Sets the high-mid bell's center frequency, from 20 Hz to 20 kHz.
     sound It chooses which part of the upper midrange, where presence and harshness live, you shape.
 HmGain      "High mid gain"  0 480  240  db -24 24                    | High-mid bell gain in 0.1 dB steps
-    how Sets the high-mid bell's gain from -24 to +24 dB.
+    how Sets the high-mid bell's gain from −24 to +24 dB.
     sound Boosting adds presence and bite; cutting softens harshness.
 HmQ         "High mid Q"     0 2000 807  exp 0.1 30 2                | High-mid bell width
     how Sets the high-mid bell's width: a higher Q is narrower, from 0.1 to 30.
@@ -61,7 +61,7 @@ HiShelfFreq "High shelf freq" 0 10000 8673 freq 20 20000             | High shel
     how Sets the frequency, from 20 Hz to 20 kHz, where the high shelf reaches half its gain.
     sound It decides how far down the top-end boost or cut reaches.
 HiShelfGain "High shelf gain" 0 480 240  db -24 24                    | High shelf gain in 0.1 dB steps
-    how Sets the high shelf's gain from -24 to +24 dB.
+    how Sets the high shelf's gain from −24 to +24 dB.
     sound Positive values add air and brightness; negative values darken the sound.
 HiCutOn     "High cut on"    0 1    0    switch                       | The high cut (Butterworth, 12 dB/oct)
     how Switches the 12 dB per octave high cut in or out.
@@ -77,15 +77,15 @@ CompMode    "Comp mode"      0 3    0    enum Clean Glue FET Opto     | Clean: t
     how Chooses the compressor's character: Clean, Glue, FET or Opto.
     sound Clean is transparent, Glue binds, FET is punchy and Opto is smooth.
 CompThresh  "Comp threshold" 0 1000 700  lin -60 0 dB 1              | Level where compression starts
-    how Sets the level, from -60 to 0 dB, above which compression starts.
+    how Sets the level, from −60 to 0 dB, above which compression starts.
     sound Lower values compress more of the signal and sound denser.
 CompRatio   "Comp ratio"     0 1000 463  ratio 1 20 inf              | Compression ratio (top: limiting)
     how Sets how strongly signal above the threshold is reduced, from 1:1 up to 20:1 and limiting.
     sound Higher ratios flatten the peaks for a more controlled sound.
-CompAttack  "Comp attack"    0 1000 639  time 0.00005 0.2            | Time to 63 % of the gain change
+CompAttack  "Comp attack"    0 1000 639  time 0.00005 0.2            | Time to 63% of the gain change
     how Sets how fast the gain falls above the threshold, from 0.05 ms to 200 ms.
     sound Fast attacks dull the punch; slow ones let hits through.
-CompRelease "Comp release"   0 1000 532  time 0.005 3                | Time back to 37 % of the gain change
+CompRelease "Comp release"   0 1000 532  time 0.005 3                | Time back to 37% of the gain change
     how Sets how fast the gain recovers, from 5 ms to 3 s.
     sound Short releases sound lively and can pump; long ones sound smooth.
 CompMakeup  "Comp makeup"    0 1000 0    lin 0 24 dB 1               | Gain after compression
@@ -112,13 +112,13 @@ LimitOn     "Limit on"       0 1    0    switch                       | The true
     how Switches the true-peak limiter in or out.
     sound On, nothing passes the ceiling, with the limiter after the clipper.
 Ceiling     "Ceiling"        0 240  237  db -24 0                     | The clipper's ceiling (dBFS) and the limiter's true-peak ceiling (dBTP); the limiter's range is −12 to 0 dB
-    how Sets the clipper's ceiling from -24 to 0 dBFS and the limiter's true-peak ceiling from -12 to 0 dBTP.
+    how Sets the clipper's ceiling from −24 to 0 dBFS and the limiter's true-peak ceiling from −12 to 0 dBTP.
     sound A lower ceiling cuts the peaks harder and gives a quieter, more squashed top.
 LimRelease  "Limiter release" 0 1500 1000 time 0.001 1               | Limiter release time
     how Sets the limiter's recovery time, from 1 ms to 1 s.
     sound Short releases sound loud and punchy but can distort; long ones sound smooth.
 Output      "Output"         0 480  240  db -24 24                    | Gain after the strip, 0.1 dB steps (the editor's Match sets it from the gain-match reading)
-    how Adds -24 to +24 dB of gain after the strip.
+    how Adds −24 to +24 dB of gain after the strip.
     sound It matches the loudness to the untreated sound so you judge the processing fairly.
 Delta       "Delta"          0 1    0    switch                       | Hear only what the strip changes: the output minus the input, delayed to match (glides over 10 ms)
     how Plays only the difference between the output and the input.
@@ -131,9 +131,9 @@ reading comp_gr_db        dB      | The compressor's gain reduction now
 reading limiter_gr_db     dB      | The limiter's largest gain reduction in the last 3 s
 reading latency_samples   samples | The strip's latency (the same whichever stages are on), reported to NeoBuzz Live
 group Output
-Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
-    how Scales the strip's effect: the gate range, the compressor's reduction and makeup, the drive, the EQ gains and the ceiling. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral
+    how Scales the strip's effect: the gate range, the compressor's reduction and makeup, the drive, the EQ gains and the ceiling. 0% is bypass, 100% your settings, 200% twice as far from neutral.
     sound Turn it down to ease the whole strip towards the input, up to push every stage further.
-Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)
+Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)
     how Blends the processed signal with the dry signal, which is delayed to match the effect's latency.
     sound Lower values keep more of the original sound, so the effect works as a parallel layer.

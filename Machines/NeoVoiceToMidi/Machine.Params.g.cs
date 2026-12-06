@@ -7,7 +7,7 @@ namespace NeoBuzz.VoiceToMidi
 {
     public partial class NeoVoiceToMidiMachine
     {
-        [ParameterDecl(Name = "Monitor", Description = "Dry voice at the output: 0 is silent, 100 % is the input as it came", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "Monitor", Description = "Dry voice at the output: 0 is silent, 100% is the input as it came", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int Monitor { get => Values[P.Monitor]; set => Values.Set(P.Monitor, value); }
 
         [ParameterDecl(Name = "Range", Description = "Voice range: Low latency (about 8 ms, from 100 Hz) or Quality (about 18 ms, from 70 Hz)", MinValue = 0, MaxValue = 1, DefValue = 1)]
@@ -202,10 +202,10 @@ namespace NeoBuzz.VoiceToMidi
         [ParameterDecl(Name = "Level controller", Description = "The controller number of Level", MinValue = 0, MaxValue = 126, DefValue = 10)]
         public int LvlCC { get => Values[P.LvlCC]; set => Values.Set(P.LvlCC, value); }
 
-        [ParameterDecl(Name = "Level min", Description = "Level at or under this gives the low end of the range (share of -60 to 0 dB)", MinValue = 0, MaxValue = 100, DefValue = 0)]
+        [ParameterDecl(Name = "Level min", Description = "Level at or under this gives the low end of the range (share of −60 to 0 dB)", MinValue = 0, MaxValue = 100, DefValue = 0)]
         public int LvlMin { get => Values[P.LvlMin]; set => Values.Set(P.LvlMin, value); }
 
-        [ParameterDecl(Name = "Level max", Description = "Level at or over this gives the high end of the range (share of -60 to 0 dB)", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "Level max", Description = "Level at or over this gives the high end of the range (share of −60 to 0 dB)", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int LvlMax { get => Values[P.LvlMax]; set => Values.Set(P.LvlMax, value); }
 
         [ParameterDecl(Name = "Level low value", Description = "The controller value at the min", MinValue = 0, MaxValue = 127, DefValue = 0)]

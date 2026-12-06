@@ -28,10 +28,10 @@ namespace NeoBuzz.Filter
         [ParameterDecl(Name = "Env sensitivity", Description = "Gain on the detected level: the envelope is full when the input's peak reaches −Sensitivity dBFS", MinValue = 0, MaxValue = 480, DefValue = 120)]
         public int EnvSens { get => Values[P.EnvSens]; set => Values.Set(P.EnvSens, value); }
 
-        [ParameterDecl(Name = "Env attack", Description = "Envelope follower attack: the time constant of its rise (63 % of a step)", MinValue = 0, MaxValue = 1000, DefValue = 459)]
+        [ParameterDecl(Name = "Env attack", Description = "Envelope follower attack: the time constant of its rise (63% of a step)", MinValue = 0, MaxValue = 1000, DefValue = 459)]
         public int EnvAttack { get => Values[P.EnvAttack]; set => Values.Set(P.EnvAttack, value); }
 
-        [ParameterDecl(Name = "Env release", Description = "Envelope follower release: the time constant of its fall (to 37 %)", MinValue = 0, MaxValue = 1000, DefValue = 588)]
+        [ParameterDecl(Name = "Env release", Description = "Envelope follower release: the time constant of its fall (to 37%)", MinValue = 0, MaxValue = 1000, DefValue = 588)]
         public int EnvRelease { get => Values[P.EnvRelease]; set => Values.Set(P.EnvRelease, value); }
 
         [ParameterDecl(Name = "LFO rate", Description = "LFO speed when LFO sync is Free", MinValue = 0, MaxValue = 1000, DefValue = 489)]
@@ -55,13 +55,13 @@ namespace NeoBuzz.Filter
         [ParameterDecl(Name = "LFO phase", Description = "The LFO's phase at the song's start (Song) or where it restarts (Env)", MinValue = 0, MaxValue = 360, DefValue = 0)]
         public int LfoPhase { get => Values[P.LfoPhase]; set => Values.Set(P.LfoPhase, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry against filtered (a crossfade): 100 % only the filter", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Dry against filtered (a crossfade): 100% only the filter", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
         [ParameterDecl(Name = "Output", Description = "Output gain, −24 … +24 dB in 0.1 dB steps", MinValue = 0, MaxValue = 480, DefValue = 240)]
         public int Output { get => Values[P.Output]; set => Values.Set(P.Output, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Vowel", Description = "Vowel type only: the vowel, morphing A, E, I, O, U (a quarter each), the formants moving in log frequency between neighbors", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -70,7 +70,7 @@ namespace NeoBuzz.Filter
         [ParameterDecl(Name = "Voice", Description = "Vowel type only: which speaker's formant frequencies (Peterson and Barney's averages for men, women and children): higher for smaller vocal tracts", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int Voice { get => Values[P.Voice]; set => Values.Set(P.Voice, value); }
 
-        [ParameterDecl(Name = "Vowel mod", Description = "Vowel type only: how much the envelope and the LFO move the vowel rather than the formant frequencies (one octave of their motion is one vowel step, 25 %)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Vowel mod", Description = "Vowel type only: how much the envelope and the LFO move the vowel rather than the formant frequencies (one octave of their motion is one vowel step, 25%)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int VowelMod { get => Values[P.VowelMod]; set => Values.Set(P.VowelMod, value); }
 
         [ParameterDecl(Name = "LFO feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with LFO sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]

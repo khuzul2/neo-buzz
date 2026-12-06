@@ -2,21 +2,21 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoUtility
 namespace NeoBuzz.Utility
 class NeoUtilityMachine
-summary Gain, balance or mono pan, width 0–200 %, bass mono below a frequency, polarity invert per channel, channel swap and DC removal, each exact (gain in 0.1 dB steps), and a mid/side matrix (encode or decode), so any stereo machine between two Utilities works on mid and side. Zero latency; at its defaults it passes the input bit for bit. Use it for gain staging and stereo fixes as one-parameter moves: trim a track, narrow or widen it, make the lows mono, fix a flipped channel, EQ or compress the side alone.
+summary Gain, balance or mono pan, width 0–200%, bass mono below a frequency, polarity invert per channel, channel swap and DC removal, each exact (gain in 0.1 dB steps), and a mid/side matrix (encode or decode), so any stereo machine between two Utilities works on mid and side. Zero latency; at its defaults it passes the input bit for bit. Use it for gain staging and stereo fixes as one-parameter moves: trim a track, narrow or widen it, make the lows mono, fix a flipped channel, EQ or compress the side alone.
 
 group Level
 Gain      "Gain"           0 841   601  db -60.1 24 inf        | Output gain in 0.1 dB steps, −60 … +24 dB (bottom: −∞, silence)
-    how Sets the output level from -60 to +24 dB; the bottom of the range is silence.
+    how Sets the output level from −60 to +24 dB; the bottom of the range is silence.
     sound It makes the sound louder or quieter without changing its tone.
-Pan       "Pan"            0 1000  500  bip                    | −100 % left … +100 % right
-    how Moves the sound from 100 % left to 100 % right.
+Pan       "Pan"            0 1000  500  bip                    | −100% left … +100% right
+    how Moves the sound from 100% left to 100% right.
     sound The sound shifts across the stereo field.
 PanLaw    "Pan law"        0 1     0    enum Balance Mono_pan  | Balance: the far side fades linearly, 0 dB at center (stereo sources). Mono pan: sums to mono, sine/cosine law, −3 dB per side at center
     how Chooses Balance, where the far side fades, or Mono pan, which sums to mono and pans with a sine/cosine law.
     sound Balance suits stereo sources; Mono pan suits a single mono source and keeps its loudness even as it moves.
 group Stereo
-Width     "Width"          0 200   100  lin 0 200 % 0          | Side signal × width: 0 % is mono, 100 % unchanged, 200 % twice the side
-    how Scales the side signal, from 0 % (mono) through 100 % (unchanged) to 200 % (twice as wide).
+Width     "Width"          0 200   100  lin 0 200 % 0          | Side signal × width: 0% is mono, 100% unchanged, 200% twice the side
+    how Scales the side signal, from 0% (mono) through 100% (unchanged) to 200% (twice as wide).
     sound Lower values narrow the sound towards mono; higher values make it broader.
 BassMono  "Bass mono"      0 1     0    switch                 | Makes everything below Bass mono freq mono
     how Makes everything below Bass mono freq mono.
@@ -42,9 +42,9 @@ Matrix    "Matrix"         0 2     0    enum Off Encode_M/S Decode_M/S | Mid/sid
     how Turns left/right into mid/side (Encode) or back (Decode), for processing between two Utilities.
     sound Between an encode and a decode, a machine in the chain works on the center and the sides separately.
 group Output
-Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
-    how Scales the gain and the pan away from 0 and the width away from 100 %. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral
+    how Scales the gain and the pan away from 0 and the width away from 100%. 0% is bypass, 100% your settings, 200% twice as far from neutral.
     sound Turn it down to bring the signal back to unity, up to push the gain, pan and width further.
-Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)
+Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)
     how Blends the processed signal with the dry signal, which is delayed to match the effect's latency.
     sound Lower values keep more of the original sound, so the effect works as a parallel layer.

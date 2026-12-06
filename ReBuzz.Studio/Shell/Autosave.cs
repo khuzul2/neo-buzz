@@ -71,7 +71,7 @@ namespace ReBuzz.Studio.Shell
             {
                 var takes = core.Arrangement?.Takes.LeftoverTakes();
                 if (takes == null || takes.Count == 0) return false;
-                string seconds = string.Join(", ", takes.Take(4).Select(t => $"{t.Name} ({t.Frames / (double)Math.Max(1, t.SampleRate):0.#} s)")) + (takes.Count > 4 ? ", ..." : "");
+                string seconds = string.Join(", ", takes.Take(4).Select(t => $"{t.Name} ({t.Frames / (double)Math.Max(1, t.SampleRate):0.#} s)")) + (takes.Count > 4 ? ", …" : "");
                 var answer = await Dialogs.Ask(
                     $"{Product.Name} didn't close normally while audio was recording. {takes.Count} take{(takes.Count == 1 ? "" : "s")} can be recovered: {seconds}.\n\n" +
                     "Recover puts them on a new track in the song; Decide Later keeps them for next time.",

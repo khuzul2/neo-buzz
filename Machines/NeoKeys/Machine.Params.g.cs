@@ -13,13 +13,13 @@ namespace NeoBuzz.Keys
         [ParameterDecl(Name = "Hardness", Description = "The hammer's contact time with the tine, reed or string, 6 ms (soft felt) down to 0.15 ms (hard): a short contact excites the high modes, a long one only the low", MinValue = 0, MaxValue = 1000, DefValue = 380)]
         public int Hardness { get => Values[P.Hardness]; set => Values.Set(P.Hardness, value); }
 
-        [ParameterDecl(Name = "Touch", Description = "How much the velocity of a note also changes the hammer's contact time: at 100 % a hard key press (velocity 127) is about 6 times shorter, and a soft press 6 times longer, than the Hardness setting", MinValue = 0, MaxValue = 1000, DefValue = 600)]
+        [ParameterDecl(Name = "Touch", Description = "How much the velocity of a note also changes the hammer's contact time: at 100% a hard key press (velocity 127) is about 6 times shorter, and a soft press 6 times longer, than the Hardness setting", MinValue = 0, MaxValue = 1000, DefValue = 600)]
         public int Touch { get => Values[P.Touch]; set => Values.Set(P.Touch, value); }
 
-        [ParameterDecl(Name = "Velocity curve", Description = "The curve from key velocity to hammer speed: speed is velocity to the power two to the setting, so 0 % is linear, +100 % needs a hard press (velocity squared) and -100 % answers to a light touch (square root)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Velocity curve", Description = "The curve from key velocity to hammer speed: speed is velocity to the power two to the setting, so 0% is linear, +100% needs a hard press (velocity squared) and −100% answers to a light touch (square root)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int VelCurve { get => Values[P.VelCurve]; set => Values.Set(P.VelCurve, value); }
 
-        [ParameterDecl(Name = "Pickup", Description = "How close the pickup sits to the vibrating tine, reed or string: at 0 % it is far and reads the motion cleanly, at 100 % it is so close that the response curves and the note barks or growls", MinValue = 0, MaxValue = 1000, DefValue = 350)]
+        [ParameterDecl(Name = "Pickup", Description = "How close the pickup sits to the vibrating tine, reed or string: at 0% it is far and reads the motion cleanly, at 100% it is so close that the response curves and the note barks or growls", MinValue = 0, MaxValue = 1000, DefValue = 350)]
         public int Pickup { get => Values[P.Pickup]; set => Values.Set(P.Pickup, value); }
 
         [ParameterDecl(Name = "Bar and body", Description = "The level of the slower partial next to the note: the tone bar beside a tine, the reed's body, or the string's second polarisation, ringing about two to three times longer than the main mode", MinValue = 0, MaxValue = 1000, DefValue = 500)]
@@ -43,16 +43,16 @@ namespace NeoBuzz.Keys
         [ParameterDecl(Name = "Drive", Description = "The preamp: gain into a soft saturation, 0 dB is clean (the stage is bypassed), up to 30 dB for a compressed, warm overdrive", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Drive { get => Values[P.Drive]; set => Values.Set(P.Drive, value); }
 
-        [ParameterDecl(Name = "Tone", Description = "A tilt around 1 kHz: -100 % lowers the highs by 6 dB and raises the lows by 6 dB, +100 % does the opposite", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Tone", Description = "A tilt around 1 kHz: −100% lowers the highs by 6 dB and raises the lows by 6 dB, +100% does the opposite", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Tone { get => Values[P.Tone]; set => Values.Set(P.Tone, value); }
 
         [ParameterDecl(Name = "Tremolo rate", Description = "Rate of the tremolo, the level swing of the instrument's vibrato circuit", MinValue = 0, MaxValue = 1000, DefValue = 600)]
         public int TremRate { get => Values[P.TremRate]; set => Values.Set(P.TremRate, value); }
 
-        [ParameterDecl(Name = "Tremolo depth", Description = "Depth of the tremolo: at 100 % the level swings between full and silent", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Tremolo depth", Description = "Depth of the tremolo: at 100% the level swings between full and silent", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int TremDepth { get => Values[P.TremDepth]; set => Values.Set(P.TremDepth, value); }
 
-        [ParameterDecl(Name = "Auto-pan", Description = "How much of the tremolo is a pan: at 0 % both channels swing together, at 100 % one channel is loud as the other is quiet, so the sound travels left and right", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Auto-pan", Description = "How much of the tremolo is a pan: at 0% both channels swing together, at 100% one channel is loud as the other is quiet, so the sound travels left and right", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Stereo { get => Values[P.Stereo]; set => Values.Set(P.Stereo, value); }
 
         [ParameterDecl(Name = "Volume", Description = "Output level", MinValue = 0, MaxValue = 1000, DefValue = 790)]

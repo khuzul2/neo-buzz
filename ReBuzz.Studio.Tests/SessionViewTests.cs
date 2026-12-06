@@ -1130,7 +1130,7 @@ namespace ReBuzz.Studio.Tests
             rig.Click(view.SlotAt(0, 1), MouseButton.Right, fx: 0.6);
             rig.Menu("MIDI learn…");
             view.RefreshState();
-            Assert.That(view.StatusLine, Does.StartWith("MIDI learn: press a pad, key or knob for track 1, scene 2"));
+            Assert.That(view.StatusLine, Does.StartWith("MIDI Map: press a pad, key or knob for track 1, scene 2"));
             rig.Screenshot("session-menus");
             rig.Key(PhysicalKey.Escape);
             Assert.That(rig.Core.SessionMidi.IsLearning, Is.False);

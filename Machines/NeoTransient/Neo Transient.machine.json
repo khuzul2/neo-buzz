@@ -155,8 +155,8 @@
    "default": 500,
    "kind": "bipolar",
    "unit": "%",
-   "description": "The first band's microdynamics: −100 % takes them out (the band follows its slow level), +100 % doubles them (in dB), 0 leaves them",
-   "how": "Sets the first band's microdynamics from -100 % (flattened) to +100 % (doubled).",
+   "description": "The first band's microdynamics: −100% takes them out (the band follows its slow level), +100% doubles them (in dB), 0 leaves them",
+   "how": "Sets the first band's microdynamics from −100% (flattened) to +100% (doubled).",
    "sound": "Positive values make low hits livelier; negative values smooth the bass out."
   },
   {
@@ -170,7 +170,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "The second band's microdynamics",
-   "how": "Sets the second band's microdynamics from -100 % to +100 %.",
+   "how": "Sets the second band's microdynamics from −100% to +100%.",
    "sound": "Positive values add punch to the lower midrange, negative values soften it."
   },
   {
@@ -184,7 +184,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "The third band's microdynamics",
-   "how": "Sets the third band's microdynamics from -100 % to +100 %.",
+   "how": "Sets the third band's microdynamics from −100% to +100%.",
    "sound": "Positive values add snap to snares and vocals, negative values soften them."
   },
   {
@@ -198,7 +198,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "The fourth band's microdynamics",
-   "how": "Sets the fourth band's microdynamics from -100 % to +100 %.",
+   "how": "Sets the fourth band's microdynamics from −100% to +100%.",
    "sound": "Positive values add crispness to cymbals and hats, negative values soften them."
   },
   {
@@ -262,7 +262,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Gain after the shaper, 0.1 dB steps (the editor's Match sets it from the gain-match reading)",
-   "how": "Adds -24 to +24 dB of gain after the shaper.",
+   "how": "Adds −24 to +24 dB of gain after the shaper.",
    "sound": "It matches the loudness to the untreated sound so you judge the punch fairly."
   },
   {
@@ -294,8 +294,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales the attack and sustain gains in dB and the four impact amounts. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales the attack and sustain gains in dB and the four impact amounts. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it down for a gentler reshaping of the hits, up for a more pronounced one."
   }
  ],

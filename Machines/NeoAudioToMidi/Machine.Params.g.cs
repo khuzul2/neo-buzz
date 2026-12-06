@@ -7,7 +7,7 @@ namespace NeoBuzz.AudioToMidi
 {
     public partial class NeoAudioToMidiMachine
     {
-        [ParameterDecl(Name = "Monitor", Description = "Dry audio at the output: 0 is silent, 100 % is the input as it came", MinValue = 0, MaxValue = 100, DefValue = 100)]
+        [ParameterDecl(Name = "Monitor", Description = "Dry audio at the output: 0 is silent, 100% is the input as it came", MinValue = 0, MaxValue = 100, DefValue = 100)]
         public int Monitor { get => Values[P.Monitor]; set => Values.Set(P.Monitor, value); }
 
         [ParameterDecl(Name = "Mode", Description = "Melody: one note at a time, with its pitch. Drums: kick, snare and hat hits", MinValue = 0, MaxValue = 1, DefValue = 0)]

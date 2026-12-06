@@ -44,9 +44,9 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "How much of what stands out is taken out: 100 % brings it to the reference",
-   "how": "Sets how much of the excess over the reference is removed, from 0 to 100 %.",
-   "sound": "Low values tame resonances gently; 100 % removes them completely and can sound hollow."
+   "description": "How much of what stands out is taken out: 100% brings it to the reference",
+   "how": "Sets how much of the excess over the reference is removed, from 0 to 100%.",
+   "sound": "Low values tame resonances gently; 100% removes them completely and can sound hollow."
   },
   {
    "index": 2,
@@ -107,7 +107,7 @@
    "b": 6.0,
    "unit": "dB/oct",
    "description": "Balance only: slope added to the pink target above 300 Hz",
-   "how": "Tilts the Balance target above 300 Hz, from -6 to +6 dB per octave.",
+   "how": "Tilts the Balance target above 300 Hz, from −6 to +6 dB per octave.",
    "sound": "Positive values aim for a brighter balance, negative for a darker one."
   },
   {
@@ -200,7 +200,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "Wet against dry; at 0 % the output is the delayed input, bit for bit",
+   "description": "Wet against dry; at 0% the output is the delayed input, bit for bit",
    "how": "Blends the processed signal with the dry one (delayed to match).",
    "sound": "Parallel use keeps the character of the source while the suppression still smooths it."
   },
@@ -217,7 +217,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Gain after the suppressor, 0.1 dB steps (the editor's Match sets it from the gain-match reading)",
-   "how": "Adds -24 to +24 dB of gain after the suppressor.",
+   "how": "Adds −24 to +24 dB of gain after the suppressor.",
    "sound": "It matches the loudness to the untreated signal so you can judge the tone fairly."
   },
   {
@@ -249,8 +249,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales the depth, the lift and the tilt. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales the depth, the lift and the tilt. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it down for a lighter touch on resonances, up to smooth them harder."
   }
  ],

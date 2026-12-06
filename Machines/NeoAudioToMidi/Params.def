@@ -2,10 +2,10 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoAudioToMidi
 namespace NeoBuzz.AudioToMidi
 class NeoAudioToMidiMachine
-summary Turns a live mono instrument into MIDI and lets the audio pass through (monitor blend 0 to 100 %). Melody mode (guitar, bass, keys, wind, synth lines): a note at each onset with its velocity from the attack, or at the first clean pitch; plucks, re-plucks, hammer-ons and slides handled; a minimum note length, legato, an optional key or scale lock, octave shift, and pitch bend (plus or minus 1 to 12 semitones) so slides and vibrato come through; Fast (the note plays as soon as its pitch is clear, and is corrected within 80 ms) or Stable (waits for a settled pitch). Drums mode (a drum kit, a pad, a percussive instrument): kick, snare and hat notes with no training, each with its own note, velocity, sensitivity and minimum interval, and an optional calibration of five hits each. The MIDI goes to a target machine, to an external MIDI device, and is a MIDI From source for armed tracks. Use it to play a synth from a guitar or bass, to turn a drum kit into a drum machine's triggers, or to record a performance as a clip.
+summary Turns a live mono instrument into MIDI and lets the audio pass through (monitor blend 0 to 100%). Melody mode (guitar, bass, keys, wind, synth lines): a note at each onset with its velocity from the attack, or at the first clean pitch; plucks, re-plucks, hammer-ons and slides handled; a minimum note length, legato, an optional key or scale lock, octave shift, and pitch bend (plus or minus 1 to 12 semitones) so slides and vibrato come through; Fast (the note plays as soon as its pitch is clear, and is corrected within 80 ms) or Stable (waits for a settled pitch). Drums mode (a drum kit, a pad, a percussive instrument): kick, snare and hat notes with no training, each with its own note, velocity, sensitivity and minimum interval, and an optional calibration of five hits each. The MIDI goes to a target machine, to an external MIDI device, and is a MIDI From source for armed tracks. Use it to play a synth from a guitar or bass, to turn a drum kit into a drum machine's triggers, or to record a performance as a clip.
 
 group Input
-Monitor "Monitor" 0 100 100 pct 0 | Dry audio at the output: 0 is silent, 100 % is the input as it came
+Monitor "Monitor" 0 100 100 pct 0 | Dry audio at the output: 0 is silent, 100% is the input as it came
     how Sets how much of the dry instrument reaches the output, from 0% (silent) to 100% (as it came in).
     sound At 0% you hear only what the synth plays from the MIDI; a little dry signal gives the player a feel of the strings.
 Mode "Mode" 0 1 0 enum Melody Drums | Melody: one note at a time, with its pitch. Drums: kick, snare and hat hits
@@ -15,7 +15,7 @@ Range "Range" 0 2 0 enum Guitar Bass Full | The lowest and highest note it liste
     how Chooses the pitch range: Guitar (from 80 Hz, about 16 ms), Bass (from 38 Hz, about 33 ms) or Full (38 Hz to 2 kHz, about 33 ms).
     sound A narrower range answers sooner; Bass and Full see the lowest notes of a bass but each note starts a little later.
 Level "Level" 0 50 30 lin -70 -20 dB 0 | The quietest signal that plays a note: under this level nothing starts
-    how Sets the quietest level, from -70 to -20 dB, that starts a note or a hit.
+    how Sets the quietest level, from −70 to −20 dB, that starts a note or a hit.
     sound Raising it ignores amp hum, string noise and bleed; set too high it misses soft playing.
 Sensitivity "Sensitivity" 0 100 50 pct 0 | How soft an attack may be and still start a note or a hit (the onset threshold)
     how Sets how soft an attack may be and still count, from 0 to 100%.
@@ -41,7 +41,7 @@ Custom "Custom notes" 0 4095 2741 int 0 | The notes of the Custom scale, one bit
     how Holds the Custom scale's twelve notes, one bit each from C to B.
     sound Only the notes you switch on in the keyboard can play when Scale is Custom.
 Octave "Octave" 0 6 3 int -3 oct signed | Octave shift of the notes
-    how Shifts the notes by whole octaves, from -3 to +3.
+    how Shifts the notes by whole octaves, from −3 to +3.
     sound A bass can play a synth bass an octave higher, or a guitar a synth lead two octaves up.
     when Mode in Melody
 Stick "Stickiness" 0 100 25 lin 0 100 cents 0 | How far past the middle between two notes the pitch must go before the note changes (a hysteresis)
@@ -89,11 +89,11 @@ VelMin "Softest velocity" 1 127 25 int 0 | Dynamic: the velocity of the softest 
     sound A higher minimum keeps soft notes audible.
     when Mode in Melody
 Soft "Soft level" 0 50 20 lin -70 -20 dB 0 | Dynamic: the attack level that gives the softest velocity
-    how Sets the attack level, from -70 to -20 dB, that gives the softest velocity.
+    how Sets the attack level, from −70 to −20 dB, that gives the softest velocity.
     sound Raise it if soft playing sounds too loud on the synth.
     when Mode in Melody
 Loud "Loud level" 0 40 28 lin -40 0 dB 0 | Dynamic: the attack level that gives the loudest velocity
-    how Sets the attack level, from -40 to 0 dB, that gives the loudest velocity.
+    how Sets the attack level, from −40 to 0 dB, that gives the loudest velocity.
     sound Lower it so ordinary playing reaches full velocity.
     when Mode in Melody
 NoteCh "Note channel" 0 15 0 int 1 | MIDI channel of the notes

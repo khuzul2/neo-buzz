@@ -7,7 +7,7 @@ namespace NeoBuzz.MacroMachine
 {
     public partial class NeoMacroMachine
     {
-        [ParameterDecl(Name = "Value", Description = "The knob: 0 … 100 %, spread over every target by its depth, range and curve", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Value", Description = "The knob: 0 … 100%, spread over every target by its depth, range and curve", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Value { get => Values[P.Value]; set => Values.Set(P.Value, value); }
 
         [ParameterDecl(Name = "Write glide", Description = "Time a target takes to cross its whole range: no write moves further than this allows", MinValue = 0, MaxValue = 1000, DefValue = 408)]

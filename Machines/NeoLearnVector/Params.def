@@ -10,12 +10,12 @@ summary Teaching vector synth: one Dye Essence patch driven by 12 controls. Four
 group Core
 VectorX          "Vector X (W-E)" 0 1000 500 bip
     id vector_x
-    how Crossfades horizontally between the West oscillator source (-100%) and the East oscillator source (+100%).
+    how Crossfades horizontally between the West oscillator source (−100%) and the East oscillator source (+100%).
     sound Sweeps the horizontal timbral balance between warm analog waveforms (West) and glassy digital/FM tones (East).
 
 VectorY          "Vector Y (S-N)" 0 1000 500 bip
     id vector_y
-    how Crossfades vertically between the South oscillator source (-100%) and the North oscillator source (+100%).
+    how Crossfades vertically between the South oscillator source (−100%) and the North oscillator source (+100%).
     sound Sweeps the vertical timbral balance between deep sub/pad foundations (South) and airy choir/noise textures (North).
 
 CornerPalette    "Corner Palette" 0 3 0 enum Poly_Classic Cinema_Horizon Cyber_Pulse Organic_Hybrid

@@ -91,7 +91,7 @@ namespace NeoBuzz.Wave
         [ParameterDecl(Name = "Sub octave", Description = "Octaves below the note", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int SubOct { get => Values[P.SubOct]; set => Values.Set(P.SubOct, value); }
 
-        [ParameterDecl(Name = "Sub level", Description = "Sets the level of the sub oscillator, from 0 to 100 %.", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Sub level", Description = "Sets the level of the sub oscillator, from 0 to 100%.", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int SubLevel { get => Values[P.SubLevel]; set => Values.Set(P.SubLevel, value); }
 
         [ParameterDecl(Name = "Noise", Description = "Noise level", MinValue = 0, MaxValue = 1000, DefValue = 0)]

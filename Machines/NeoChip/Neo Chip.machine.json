@@ -531,7 +531,7 @@
    "flag": true,
    "unit": "st",
    "description": "First arpeggio offset in semitones",
-   "how": "Sets the pitch offset of the first arpeggio step relative to the played note, from -24 to +24 semitones.",
+   "how": "Sets the pitch offset of the first arpeggio step relative to the played note, from −24 to +24 semitones.",
    "sound": "Leave at 0 semitones to anchor the root note or shift it for transposed figures."
   },
   {
@@ -547,7 +547,7 @@
    "flag": true,
    "unit": "st",
    "description": "Second arpeggio offset in semitones",
-   "how": "Sets the pitch offset of the second arpeggio step relative to the played note, from -24 to +24 semitones.",
+   "how": "Sets the pitch offset of the second arpeggio step relative to the played note, from −24 to +24 semitones.",
    "sound": "Set +3 for minor or +4 for major triads, or +5 and +7 for punchy fourths and fifths."
   },
   {
@@ -563,7 +563,7 @@
    "flag": true,
    "unit": "st",
    "description": "Third arpeggio offset in semitones",
-   "how": "Sets the pitch offset of the third arpeggio step relative to the played note, from -24 to +24 semitones.",
+   "how": "Sets the pitch offset of the third arpeggio step relative to the played note, from −24 to +24 semitones.",
    "sound": "Set +7 for a classic triad fifth or +12 for a bright octave leap."
   },
   {
@@ -624,7 +624,7 @@
    "b": 96.0,
    "unit": "st/s",
    "description": "Linear pitch sweep rate in semitones per second",
-   "how": "Sweeps each note's pitch continuously upward or downward after note-on, from -96 to +96 semitones per second.",
+   "how": "Sweeps each note's pitch continuously upward or downward after note-on, from −96 to +96 semitones per second.",
    "sound": "Fast downward sweeps make laser zaps and snare punch, while upward sweeps create rising effects."
   },
   {
@@ -721,7 +721,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Master output level",
-   "how": "Sets the overall output level of the instrument from -40 to +6 dB, or silence at minimum.",
+   "how": "Sets the overall output level of the instrument from −40 to +6 dB, or silence at minimum.",
    "sound": "Balances the instrument in the mix without altering its tone or quantization grain."
   },
   {

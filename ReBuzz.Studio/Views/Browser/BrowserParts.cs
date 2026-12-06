@@ -25,8 +25,8 @@ namespace ReBuzz.Studio.Views.Browser
             category.ItemsSource = new[] { All }.Concat(MachineBrowserModel.Categories).Append(MachineBrowserModel.PlugIns).Append(MachineBrowserModel.Other).ToList();
             category.SelectedIndex = 0;
             AutomationProperties.SetName(category, "Category");
-            AutomationProperties.SetName(favourites, "Favourites only");
-            ToolTip.SetTip(favourites, "Show only favourites");
+            AutomationProperties.SetName(favourites, "Favorites only");
+            ToolTip.SetTip(favourites, "Show only favorites");
             SetDock(favourites, Dock.Right);
             Children.Add(favourites);
             Children.Add(category);
@@ -72,7 +72,7 @@ namespace ReBuzz.Studio.Views.Browser
                 Content = fav ? "★" : "☆",
                 Foreground = fav ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush,
                 VerticalAlignment = VerticalAlignment.Top,
-            }, (fav ? "Unfavourite " : "Favourite ") + e.Name, fav ? "Remove from favourites" : "Add to favourites"));
+            }, (fav ? "Unfavorite " : "Favorite ") + e.Name, fav ? "Remove from favorites" : "Add to favorites"));
             star.Click += (s, a) => model.ToggleFavourite(e);
             DockPanel.SetDock(star, Dock.Right);
 
@@ -115,7 +115,7 @@ namespace ReBuzz.Studio.Views.Browser
                 Content = fav ? "★" : "☆",
                 Foreground = colour > 0 ? ColourBrush(colour) : fav ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush,
                 VerticalAlignment = VerticalAlignment.Top,
-            }, (fav ? "Unfavourite " : "Favourite ") + it.Name, fav ? "Remove from favourites" : "Add to favourites"));
+            }, (fav ? "Unfavorite " : "Favorite ") + it.Name, fav ? "Remove from favorites" : "Add to favorites"));
             star.Click += (s, a) => model.ToggleFavourite(it);
             DockPanel.SetDock(star, Dock.Right);
             var item = new ListBoxItem
@@ -127,7 +127,7 @@ namespace ReBuzz.Studio.Views.Browser
                 MinHeight = 24,
             };
             var menu = new ContextMenu();
-            var items = new System.Collections.Generic.List<object> { new MenuItem { Header = fav ? "Remove from favourites" : "Add to favourites" } };
+            var items = new System.Collections.Generic.List<object> { new MenuItem { Header = fav ? "Remove from favorites" : "Add to favorites" } };
             ((MenuItem)items[0]).Click += (s, a) => model.ToggleFavourite(it);
             for (int c = 1; c <= 7; c++)
             {

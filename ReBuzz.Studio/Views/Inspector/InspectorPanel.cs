@@ -576,8 +576,8 @@ namespace ReBuzz.Studio.Views.Inspector
             machine.DLL?.Info?.Type switch
             {
                 MachineType.Master => "Master",
-                _ when ReBuzz.Core.Session.SessionLayout.IsClipPlayer(machine) => "Generator",
-                MachineType.Generator => "Generator",
+                _ when ReBuzz.Core.Session.SessionLayout.IsClipPlayer(machine) => "Instrument",
+                MachineType.Generator => "Instrument",
                 MachineType.Effect => "Effect",
                 _ => "Machine",
             };
@@ -589,7 +589,7 @@ namespace ReBuzz.Studio.Views.Inspector
             rows.Add(("Warp", a.Warp == "Beats" && a.Preserve != "Transients" ? $"Beats, {a.Preserve}" : a.Warp));
             rows.Add(("Tempo", a.Bpm.ToString("0.##", inv) + " BPM"));
             if (a.Transpose != 0 || a.Detune != 0) rows.Add(("Pitch", $"{a.Transpose:+0;-0;0} st, {a.Detune:+0;-0;0} ct"));
-            if (a.GainDb != 0) rows.Add(("Gain", a.GainDb.ToString("+0.0#;-0.0#", inv) + " dB"));
+            if (a.GainDb != 0) rows.Add(("Gain", a.GainDb.ToString("+0.0#;−0.0#", inv) + " dB"));
             if ((a.Markers?.Count ?? 0) >= 2) rows.Add(("Warp markers", a.Markers.Count.ToString(inv)));
             if (a.Reverse) rows.Add(("Reverse", "on"));
         }

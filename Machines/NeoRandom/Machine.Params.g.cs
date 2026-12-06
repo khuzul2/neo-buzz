@@ -19,22 +19,22 @@ namespace NeoBuzz.RandomMachine
         [ParameterDecl(Name = "Feel", Description = "Straight, dotted (1.5 times longer), triplet (two thirds as long) or quintuplet (four fifths as long) when Sync is on", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int Feel { get => Values[P.Feel]; set => Values.Set(P.Feel, value); }
 
-        [ParameterDecl(Name = "Probability", Description = "Chance that a Sample and hold step picks a new value (0 to 100 %)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Probability", Description = "Chance that a Sample and hold step picks a new value (0 to 100%)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Prob { get => Values[P.Prob]; set => Values.Set(P.Prob, value); }
 
-        [ParameterDecl(Name = "Chaos", Description = "Calm periodic orbit (0 %) to deep double-scroll Lorenz chaos (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 650)]
+        [ParameterDecl(Name = "Chaos", Description = "Calm periodic orbit (0%) to deep double-scroll Lorenz chaos (100%)", MinValue = 0, MaxValue = 1000, DefValue = 650)]
         public int Chaos { get => Values[P.Chaos]; set => Values.Set(P.Chaos, value); }
 
-        [ParameterDecl(Name = "Smooth", Description = "0 %: crisp steps. 100 %: smooth curves through waypoints or continuous flow", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Smooth", Description = "0%: crisp steps. 100%: smooth curves through waypoints or continuous flow", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Smooth { get => Values[P.Smooth]; set => Values.Set(P.Smooth, value); }
 
-        [ParameterDecl(Name = "Depth", Description = "Scales the width of the modulation output (0 to 100 %)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Depth", Description = "Scales the width of the modulation output (0 to 100%)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Depth { get => Values[P.Depth]; set => Values.Set(P.Depth, value); }
 
-        [ParameterDecl(Name = "Bias", Description = "Shifts the output center or floor (-100 % to +100 %)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Bias", Description = "Shifts the output center or floor (−100% to +100%)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Bias { get => Values[P.Bias]; set => Values.Set(P.Bias, value); }
 
-        [ParameterDecl(Name = "Range", Description = "Unipolar swings upward from Bias; Bipolar centers symmetrically around 50 % + Bias", MinValue = 0, MaxValue = 1, DefValue = 1)]
+        [ParameterDecl(Name = "Range", Description = "Unipolar swings upward from Bias; Bipolar centers symmetrically around 50% + Bias", MinValue = 0, MaxValue = 1, DefValue = 1)]
         public int Range { get => Values[P.Range]; set => Values.Set(P.Range, value); }
 
         [ParameterDecl(Name = "Quantise", Description = "0: off (continuous). 1 to 32: snaps the output to N evenly spaced levels", MinValue = 0, MaxValue = 32, DefValue = 0)]

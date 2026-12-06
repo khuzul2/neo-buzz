@@ -92,7 +92,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Stereo spread of unison voices",
-   "how": "Sets how widely the unison voices are spread across the stereo field, from 0 to 100 %.",
+   "how": "Sets how widely the unison voices are spread across the stereo field, from 0 to 100%.",
    "sound": "More spread makes the note wider and more enveloping, and zero keeps it centered."
   },
   {
@@ -159,7 +159,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Output level",
-   "how": "Sets the output level of the synth, from -40 to +6 dB, or off.",
+   "how": "Sets the output level of the synth, from −40 to +6 dB, or off.",
    "sound": "Use it to place the instrument in the mix without changing its tone."
   },
   {
@@ -173,8 +173,8 @@
    "kind": "percent",
    "unit": "%",
    "description": "How much velocity changes loudness",
-   "how": "Sets how strongly note velocity changes the loudness, from 0 to 100 %.",
-   "sound": "High values make playing dynamics audible, and 0 % makes all notes equally loud."
+   "how": "Sets how strongly note velocity changes the loudness, from 0 to 100%.",
+   "sound": "High values make playing dynamics audible, and 0% makes all notes equally loud."
   },
   {
    "index": 10,
@@ -213,7 +213,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Position in the table (frames morph smoothly)",
-   "how": "Moves through the frames of oscillator A's wavetable, from 0 to 100 %.",
+   "how": "Moves through the frames of oscillator A's wavetable, from 0 to 100%.",
    "sound": "Moving the position morphs the tone smoothly from one timbre to the next, and modulating it makes evolving sounds."
   },
   {
@@ -250,7 +250,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Warp amount",
-   "how": "Sets how strongly the warp is applied to oscillator A, from 0 to 100 %.",
+   "how": "Sets how strongly the warp is applied to oscillator A, from 0 to 100%.",
    "sound": "Zero leaves the table untouched, and more warp makes the tone progressively more extreme."
   },
   {
@@ -312,7 +312,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Level",
-   "how": "Sets the level of oscillator A into the filter, from 0 to 100 %.",
+   "how": "Sets the level of oscillator A into the filter, from 0 to 100%.",
    "sound": "Use it to balance the two oscillators against each other."
   },
   {
@@ -352,7 +352,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Position in the table (frames morph smoothly)",
-   "how": "Moves through the frames of oscillator B's wavetable, from 0 to 100 %.",
+   "how": "Moves through the frames of oscillator B's wavetable, from 0 to 100%.",
    "sound": "Moving the position morphs the tone smoothly from one timbre to the next, and modulating it makes evolving sounds."
   },
   {
@@ -389,7 +389,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Warp amount",
-   "how": "Sets how strongly the warp is applied to oscillator B, from 0 to 100 %.",
+   "how": "Sets how strongly the warp is applied to oscillator B, from 0 to 100%.",
    "sound": "Zero leaves the table untouched, and more warp makes the tone progressively more extreme."
   },
   {
@@ -451,7 +451,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Level",
-   "how": "Sets the level of oscillator B into the filter, from 0 to 100 %.",
+   "how": "Sets the level of oscillator B into the filter, from 0 to 100%.",
    "sound": "Use it to balance the two oscillators against each other."
   },
   {
@@ -481,8 +481,8 @@
    "default": 0,
    "kind": "enum",
    "choices": [
-    "-1",
-    "-2"
+    "−1",
+    "−2"
    ],
    "description": "Octaves below the note",
    "how": "Chooses whether the sub oscillator sits one or two octaves below the note.",
@@ -498,8 +498,8 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Sets the level of the sub oscillator, from 0 to 100 %.",
-   "how": "Sets the level of the sub oscillator, from 0 to 100 %.",
+   "description": "Sets the level of the sub oscillator, from 0 to 100%.",
+   "how": "Sets the level of the sub oscillator, from 0 to 100%.",
    "sound": "Raise it for more low-end weight in bass and lead sounds."
   },
   {
@@ -513,7 +513,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Noise level",
-   "how": "Sets the level of the noise source, from 0 to 100 %.",
+   "how": "Sets the level of the noise source, from 0 to 100%.",
    "sound": "A little adds air and breath, and a lot makes the sound hissy and percussive."
   },
   {
@@ -565,7 +565,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Resonance",
-   "how": "Sets the filter resonance, from 0 to 100 %.",
+   "how": "Sets the filter resonance, from 0 to 100%.",
    "sound": "More resonance puts a whistling peak at the cutoff, and a lot makes it ring."
   },
   {
@@ -609,8 +609,8 @@
    "kind": "percent",
    "unit": "%",
    "description": "Cutoff follows the keyboard",
-   "how": "Sets how much the cutoff follows the note pitch, from 0 to 100 %.",
-   "sound": "At 100 % the brightness stays the same over the keyboard, and lower values make high notes duller."
+   "how": "Sets how much the cutoff follows the note pitch, from 0 to 100%.",
+   "sound": "At 100% the brightness stays the same over the keyboard, and lower values make high notes duller."
   },
   {
    "index": 36,
@@ -669,7 +669,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Sustain level",
-   "how": "Sets the level the amp envelope holds while the key stays down, from 0 to 100 %.",
+   "how": "Sets the level the amp envelope holds while the key stays down, from 0 to 100%.",
    "sound": "A low sustain makes the note die away even when held, and a high one keeps it at full volume."
   },
   {
@@ -731,7 +731,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Sustain level",
-   "how": "Sets the level the filter envelope holds while the key stays down, from 0 to 100 %.",
+   "how": "Sets the level the filter envelope holds while the key stays down, from 0 to 100%.",
    "sound": "A high sustain keeps the effect on while the key is held, and a low one lets it fade back."
   },
   {
@@ -793,7 +793,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Sustain level",
-   "how": "Sets the level the mod envelope holds while the key stays down, from 0 to 100 %.",
+   "how": "Sets the level the mod envelope holds while the key stays down, from 0 to 100%.",
    "sound": "A high sustain keeps the effect on while the key is held, and a low one lets it fade back."
   },
   {
@@ -1085,7 +1085,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 1 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 1 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1159,7 +1159,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 2 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 2 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1233,7 +1233,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 3 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 3 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1307,7 +1307,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 4 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 4 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1381,7 +1381,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 5 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 5 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1455,7 +1455,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 6 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 6 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1529,7 +1529,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 7 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 7 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {
@@ -1603,7 +1603,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Amount",
-   "how": "Sets how strongly slot 8 moves its destination, from minus 100 % to plus 100 %.",
+   "how": "Sets how strongly slot 8 moves its destination, from minus 100% to plus 100%.",
    "sound": "Positive values push the destination up, negative values push it down, and zero does nothing."
   },
   {

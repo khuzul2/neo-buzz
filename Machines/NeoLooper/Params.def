@@ -30,7 +30,7 @@ group Timing
 Sync     "Sync"     0 1 1 enum Free Sync | Sync: starts and stops wait for the next bar or beat and the first take is whole bars; Free: the first take sets the length
     how Chooses whether the loop follows the song's bars or your own timing.
     sound Sync keeps the loop on the beat; Free lets you record any length.
-Quantise "Quantise" 0 1 0 enum Bar Beat | Sync: what starts and stops wait for
+Quantise "Quantise" 0 1 0 enum Bar Beat   # wording-ok: the name is kept so songs, presets and maps load | Sync: what starts and stops wait for
     how Chooses the next bar or the next beat as the landing point in Sync.
     sound Beat lets you drop in sooner, bar keeps the phrase whole.
     label Quantize
@@ -41,7 +41,7 @@ Pedal    "Pedal"    0 1 0 enum Press Press_and_release | Which change of a trigg
     how Chooses whether a trigger parameter fires on 0 to 1 only, or on every change.
     sound Use the second for a footswitch that stays down.
 group Loop
-Feedback "Feedback" 0 1000 1000 pct | How much of the old loop stays at each overdub pass (100 % keeps everything)
+Feedback "Feedback" 0 1000 1000 pct | How much of the old loop stays at each overdub pass (100% keeps everything)
     how Scales the existing loop while an overdub pass records over it.
     sound Lower values let old layers fade away.
 Monitor  "Monitor"  0 1 1 switch | The input is heard while looping
@@ -70,8 +70,8 @@ group Output
 Mix      "Mix"      0 1000 1000 pct | Dry/wet (the effect has no latency, so the dry signal is not delayed)
     how Blends the looper with the unprocessed sound.
     sound Lower values keep more of the live input.
-Amount   "Amount"   0 2000 1000 lin 0 200 % 1 | Effect strength: scales the loop's level against the input; 100 % = the settings as shown, 0 % = bypass (bit for bit the input)
-    how Scales the loop's level: 0 % is bypass, 100 % your settings, 200 % twice the loop level.
+Amount   "Amount"   0 2000 1000 lin 0 200 % 1 | Effect strength: scales the loop's level against the input; 100% = the settings as shown, 0% = bypass (bit for bit the input)
+    how Scales the loop's level: 0% is bypass, 100% your settings, 200% twice the loop level.
     sound Turn it down to bring the loop in, up to push it forward.
 reading state_code | Looper state: 0 empty, 1 recording, 2 playing, 3 overdubbing, 4 stopped
 reading loop_seconds s | Length of the loop in seconds

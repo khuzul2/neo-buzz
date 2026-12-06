@@ -36,7 +36,7 @@ namespace ReBuzz.Studio.Shell.Design
         [BuzzSetting(AppearanceTheme.Dark, Description = "Dark is the studio's look, Light its light twin, System follows the operating system's choice and changes with it. Classic Buzz draws the machine view on beige and the sequence on brown, as Buzz always has; every other view stays dark.")]
         public AppearanceTheme Theme { get => StudioTheme.Kind; set => StudioTheme.Kind = value; }
 
-        [BuzzSetting(false, Description = "The Sequence tab's tracker with time running down the page and the tracks as columns, as Buzz has it. The Arrange mode stays horizontal. The Vertical button beside the tracker sets the same thing.")]
+        [BuzzSetting(false, Description = "The tracker with time running down the page and the tracks as columns, as Buzz has it. The Arrange mode stays horizontal. The Vertical button beside the tracker sets the same thing.")]
         public bool VerticalTracker
         {
             get => Views.Sequence.SequenceOrientation.Vertical;
@@ -361,12 +361,12 @@ namespace ReBuzz.Studio.Shell.Design
             Tok("MV Machine Border", StudioTokens.Of(Tokens.ControlTrack));
             Set("MV Control", "#4A4636", "#E6DEB8");
             Set("MV Master", "#4A4A55", "#D0D0D9");
-            Set("MV Generator", "#2F4570", "#BCD0F2");
-            Set("MV Generator Mute", "#262B3A", "#DCE3F2");
+            Set("MV Generator", "#2F4570", "#BCD0F2"); // wording-ok: the theme's key, as the saved themes name it
+            Set("MV Generator Mute", "#262B3A", "#DCE3F2"); // wording-ok: the theme's key
             Set("MV Effect", "#4E3355", "#E4C9EA");
             Set("MV Effect Mute", "#2E2433", "#F0E4F4");
-            Set("MV Generator LED On", "#7AA8FF", "#1F5FD0");
-            Set("MV Generator LED Off", "#1B2744", "#A9BBE0");
+            Set("MV Generator LED On", "#7AA8FF", "#1F5FD0"); // wording-ok: the theme's key
+            Set("MV Generator LED Off", "#1B2744", "#A9BBE0"); // wording-ok: the theme's key
             Set("MV Effect LED On", "#FF8A8A", "#C42828");
             Set("MV Effect LED Off", "#4A2228", "#E4B8BC");
             Set("MV Master LED On", "#E8E8C1", "#6A6A00");

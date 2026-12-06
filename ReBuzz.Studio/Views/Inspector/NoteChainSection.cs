@@ -71,7 +71,7 @@ namespace ReBuzz.Studio.Views.Inspector
                     string name = chain[i];
                     rows.Add($"{i + 1} {name}");
                     var row = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 1) };
-                    var remove = Small("Remove", "Take it out of the chain (its neighbours are joined)", () => store.RemoveInsert(name));
+                    var remove = Small("Remove", "Take it out of the chain (its neighbors are joined)", () => store.RemoveInsert(name));
                     var down = Small("v", "Move later", () => store.AddInsert(instrument, name, at + 1), at < chain.Count - 1);
                     var up = Small("^", "Move earlier", () => store.AddInsert(instrument, name, at - 1), at > 0);
                     foreach (var b in new[] { remove, down, up }) DockPanel.SetDock(b, Dock.Right);

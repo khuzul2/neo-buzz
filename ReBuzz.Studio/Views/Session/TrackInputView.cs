@@ -34,7 +34,7 @@ namespace ReBuzz.Studio.Views.Session
             Height = 8;
             MinWidth = 40;
             Cursor = new Cursor(StandardCursorType.Hand);
-            ToolTip.SetTip(this, "Input level (-60 to 0 dB); the square lights at full scale: click to clear it");
+            ToolTip.SetTip(this, "Input level (−60 to 0 dB); the square lights at full scale: click to clear it");
             Avalonia.Automation.AutomationProperties.SetName(this, "Input level");
         }
 
@@ -147,7 +147,7 @@ namespace ReBuzz.Studio.Views.Session
             // PL1: the strip is narrow, so the closed box shows a machine source by its name with a small glyph ("▣ Voice MIDI"); the list and the tooltip keep "Machine: Voice MIDI".
             midiBox.SelectionBoxItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((label, _) =>
                 new TextBlock { Text = ShortMidiLabel(label), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
-            ToolTip.SetTip(audioBox, "Audio From: None, an input of the sound card (In 1, In 1/2...), another track (to resample it), or Wired inputs (what is connected to it)");
+            ToolTip.SetTip(audioBox, "Audio From: None, an input of the sound card (In 1, In 1/2…), another track (to resample it), or Wired inputs (what is connected to it)");
             ToolTip.SetTip(midiBox, "MIDI From: all inputs (a control surface's pads stay its own), one device, the computer keyboard, or a machine that makes MIDI (Neo Voice to MIDI)");
             ToolTip.SetTip(channelBox, "MIDI channel: All or 1 to 16");
             Avalonia.Automation.AutomationProperties.SetName(audioBox, "Audio From");
@@ -350,6 +350,8 @@ namespace ReBuzz.Studio.Views.Session
                     var labels = audioChoices.Select(a => LabelOf(layout, a)).ToList();
                     audioBox.ItemsSource = labels;
                     audioBox.SelectedIndex = audioChoices.IndexOf(input.Audio);
+                    // The strip and the header are narrow: the whole name of the chosen input is in the tooltip.
+                    ToolTip.SetTip(audioBox, labels[Math.Max(0, audioBox.SelectedIndex)] + ": Audio From (None, an input of the sound card, another track to resample it, or Wired inputs)");
 
                     int mode = layout.MonitorOf(machine);
                     int[] modes = { 1, 0, 2 };

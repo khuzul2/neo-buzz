@@ -64,8 +64,8 @@
    "default": 600,
    "kind": "percent",
    "unit": "%",
-   "description": "How much the velocity of a note also changes the hammer's contact time: at 100 % a hard key press (velocity 127) is about 6 times shorter, and a soft press 6 times longer, than the Hardness setting",
-   "how": "Sets how much a harder key press also makes the hammer harder, from 0 % (velocity only changes the level) to 100 %.",
+   "description": "How much the velocity of a note also changes the hammer's contact time: at 100% a hard key press (velocity 127) is about 6 times shorter, and a soft press 6 times longer, than the Hardness setting",
+   "how": "Sets how much a harder key press also makes the hammer harder, from 0% (velocity only changes the level) to 100%.",
    "sound": "Soft playing is dull and quiet and hard playing is bright and loud, as on a real keyboard."
   },
   {
@@ -78,8 +78,8 @@
    "default": 500,
    "kind": "bipolar",
    "unit": "%",
-   "description": "The curve from key velocity to hammer speed: speed is velocity to the power two to the setting, so 0 % is linear, +100 % needs a hard press (velocity squared) and -100 % answers to a light touch (square root)",
-   "how": "Bends the response of the keys, from -100 % (a light touch plays loud) through 0 % (linear) to +100 % (only a hard press plays loud).",
+   "description": "The curve from key velocity to hammer speed: speed is velocity to the power two to the setting, so 0% is linear, +100% needs a hard press (velocity squared) and −100% answers to a light touch (square root)",
+   "how": "Bends the response of the keys, from −100% (a light touch plays loud) through 0% (linear) to +100% (only a hard press plays loud).",
    "sound": "A soft curve makes the keys easy to play loud, a hard curve gives a wide range from whisper to bark."
   },
   {
@@ -92,8 +92,8 @@
    "default": 350,
    "kind": "percent",
    "unit": "%",
-   "description": "How close the pickup sits to the vibrating tine, reed or string: at 0 % it is far and reads the motion cleanly, at 100 % it is so close that the response curves and the note barks or growls",
-   "how": "Moves the pickup from far away (0 %, clean) to almost touching the tine (100 %, bark and growl).",
+   "description": "How close the pickup sits to the vibrating tine, reed or string: at 0% it is far and reads the motion cleanly, at 100% it is so close that the response curves and the note barks or growls",
+   "how": "Moves the pickup from far away (0%, clean) to almost touching the tine (100%, bark and growl).",
    "sound": "Far is a clean, sine-like bell; close adds a bark when you play hard that smooths out as the note dies away."
   },
   {
@@ -107,7 +107,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "The level of the slower partial next to the note: the tone bar beside a tine, the reed's body, or the string's second polarisation, ringing about two to three times longer than the main mode",
-   "how": "Sets how loud the slow partial is, from 0 % (the tine, reed or string alone) to 100 %.",
+   "how": "Sets how loud the slow partial is, from 0% (the tine, reed or string alone) to 100%.",
    "sound": "More bar gives a long, singing sustain under the quick attack; none gives a dry, short pluck."
   },
   {
@@ -188,7 +188,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "The level of the mechanical noise of the keyboard: the thump of the hammer at the start of a note and of the damper when the key goes up",
-   "how": "Sets how loud the hammer and damper thumps are, from 0 % (silent) to 100 %.",
+   "how": "Sets how loud the hammer and damper thumps are, from 0% (silent) to 100%.",
    "sound": "A little makes the keys feel real; a lot gives a clunky, woody action."
   },
   {
@@ -217,8 +217,8 @@
    "default": 500,
    "kind": "bipolar",
    "unit": "%",
-   "description": "A tilt around 1 kHz: -100 % lowers the highs by 6 dB and raises the lows by 6 dB, +100 % does the opposite",
-   "how": "Tilts the balance between low and high, from -100 % (dark) to +100 % (bright).",
+   "description": "A tilt around 1 kHz: −100% lowers the highs by 6 dB and raises the lows by 6 dB, +100% does the opposite",
+   "how": "Tilts the balance between low and high, from −100% (dark) to +100% (bright).",
    "sound": "Down it is round and woolly, up it is thin and glassy."
   },
   {
@@ -247,8 +247,8 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Depth of the tremolo: at 100 % the level swings between full and silent",
-   "how": "Sets how deeply the level swings, from 0 % (off) to 100 %.",
+   "description": "Depth of the tremolo: at 100% the level swings between full and silent",
+   "how": "Sets how deeply the level swings, from 0% (off) to 100%.",
    "sound": "Turn it up for the pulsing of a keyboard with its tremolo on."
   },
   {
@@ -261,9 +261,9 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "How much of the tremolo is a pan: at 0 % both channels swing together, at 100 % one channel is loud as the other is quiet, so the sound travels left and right",
-   "how": "Sets how much the tremolo moves the sound between left and right, from 0 % (level only) to 100 % (a full auto-pan).",
-   "sound": "At 100 % the keys sweep across the stereo field in time with the tremolo."
+   "description": "How much of the tremolo is a pan: at 0% both channels swing together, at 100% one channel is loud as the other is quiet, so the sound travels left and right",
+   "how": "Sets how much the tremolo moves the sound between left and right, from 0% (level only) to 100% (a full auto-pan).",
+   "sound": "At 100% the keys sweep across the stereo field in time with the tremolo."
   },
   {
    "index": 16,

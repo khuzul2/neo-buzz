@@ -25,7 +25,7 @@ namespace NeoBuzz.Multiband
         [ParameterDecl(Name = "Stereo", Description = "What each band's detector and gain work on: left and right, or mid and side", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Stereo { get => Values[P.Stereo]; set => Values.Set(P.Stereo, value); }
 
-        [ParameterDecl(Name = "Link", Description = "100 %: both channels (or mid and side) get the same gain, from the louder; 0 %: each its own", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Link", Description = "100%: both channels (or mid and side) get the same gain, from the louder; 0%: each its own", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Link { get => Values[P.Link]; set => Values.Set(P.Link, value); }
 
         [ParameterDecl(Name = "B1 threshold", Description = "Band 1: level where the gain starts to change (the band's peak)", MinValue = 0, MaxValue = 600, DefValue = 400)]
@@ -34,10 +34,10 @@ namespace NeoBuzz.Multiband
         [ParameterDecl(Name = "B1 ratio", Description = "Band 1: above 1:1 compresses above the threshold (∞: limits); below 1:1 expands upward (0.5:1 doubles the level over the threshold); 1:1 does nothing", MinValue = 0, MaxValue = 1200, DefValue = 400)]
         public int B1Ratio { get => Values[P.B1Ratio]; set => Values.Set(P.B1Ratio, value); }
 
-        [ParameterDecl(Name = "B1 attack", Description = "Band 1: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 722)]
+        [ParameterDecl(Name = "B1 attack", Description = "Band 1: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 722)]
         public int B1Attack { get => Values[P.B1Attack]; set => Values.Set(P.B1Attack, value); }
 
-        [ParameterDecl(Name = "B1 release", Description = "Band 1: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 612)]
+        [ParameterDecl(Name = "B1 release", Description = "Band 1: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 612)]
         public int B1Release { get => Values[P.B1Release]; set => Values.Set(P.B1Release, value); }
 
         [ParameterDecl(Name = "B1 knee", Description = "Band 1: width of the soft knee around the threshold", MinValue = 0, MaxValue = 240, DefValue = 60)]
@@ -61,10 +61,10 @@ namespace NeoBuzz.Multiband
         [ParameterDecl(Name = "B2 ratio", Description = "Band 2: above 1:1 compresses above the threshold (∞: limits); below 1:1 expands upward (0.5:1 doubles the level over the threshold); 1:1 does nothing", MinValue = 0, MaxValue = 1200, DefValue = 400)]
         public int B2Ratio { get => Values[P.B2Ratio]; set => Values.Set(P.B2Ratio, value); }
 
-        [ParameterDecl(Name = "B2 attack", Description = "Band 2: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "B2 attack", Description = "Band 2: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int B2Attack { get => Values[P.B2Attack]; set => Values.Set(P.B2Attack, value); }
 
-        [ParameterDecl(Name = "B2 release", Description = "Band 2: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "B2 release", Description = "Band 2: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int B2Release { get => Values[P.B2Release]; set => Values.Set(P.B2Release, value); }
 
         [ParameterDecl(Name = "B2 knee", Description = "Band 2: width of the soft knee around the threshold", MinValue = 0, MaxValue = 240, DefValue = 60)]
@@ -88,10 +88,10 @@ namespace NeoBuzz.Multiband
         [ParameterDecl(Name = "B3 ratio", Description = "Band 3: above 1:1 compresses above the threshold (∞: limits); below 1:1 expands upward (0.5:1 doubles the level over the threshold); 1:1 does nothing", MinValue = 0, MaxValue = 1200, DefValue = 400)]
         public int B3Ratio { get => Values[P.B3Ratio]; set => Values.Set(P.B3Ratio, value); }
 
-        [ParameterDecl(Name = "B3 attack", Description = "Band 3: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 555)]
+        [ParameterDecl(Name = "B3 attack", Description = "Band 3: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 555)]
         public int B3Attack { get => Values[P.B3Attack]; set => Values.Set(P.B3Attack, value); }
 
-        [ParameterDecl(Name = "B3 release", Description = "Band 3: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 468)]
+        [ParameterDecl(Name = "B3 release", Description = "Band 3: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 468)]
         public int B3Release { get => Values[P.B3Release]; set => Values.Set(P.B3Release, value); }
 
         [ParameterDecl(Name = "B3 knee", Description = "Band 3: width of the soft knee around the threshold", MinValue = 0, MaxValue = 240, DefValue = 60)]
@@ -115,10 +115,10 @@ namespace NeoBuzz.Multiband
         [ParameterDecl(Name = "B4 ratio", Description = "Band 4: above 1:1 compresses above the threshold (∞: limits); below 1:1 expands upward (0.5:1 doubles the level over the threshold); 1:1 does nothing", MinValue = 0, MaxValue = 1200, DefValue = 400)]
         public int B4Ratio { get => Values[P.B4Ratio]; set => Values.Set(P.B4Ratio, value); }
 
-        [ParameterDecl(Name = "B4 attack", Description = "Band 4: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 494)]
+        [ParameterDecl(Name = "B4 attack", Description = "Band 4: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 494)]
         public int B4Attack { get => Values[P.B4Attack]; set => Values.Set(P.B4Attack, value); }
 
-        [ParameterDecl(Name = "B4 release", Description = "Band 4: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 433)]
+        [ParameterDecl(Name = "B4 release", Description = "Band 4: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 433)]
         public int B4Release { get => Values[P.B4Release]; set => Values.Set(P.B4Release, value); }
 
         [ParameterDecl(Name = "B4 knee", Description = "Band 4: width of the soft knee around the threshold", MinValue = 0, MaxValue = 240, DefValue = 60)]
@@ -148,31 +148,31 @@ namespace NeoBuzz.Multiband
         [ParameterDecl(Name = "Lookahead", Description = "Delays the bands (and the dry) so each detector sees what is coming; adds this much latency to the phase's own, reported to NeoBuzz Live. A change fades the sound out and in over 10 ms each", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Lookahead { get => Values[P.Lookahead]; set => Values.Set(P.Lookahead, value); }
 
-        [ParameterDecl(Name = "B1 upward ratio", Description = "Band 1: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "B1 upward ratio", Description = "Band 1: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int B1UpRatio { get => Values[P.B1UpRatio]; set => Values.Set(P.B1UpRatio, value); }
 
         [ParameterDecl(Name = "B1 sidechain", Description = "Band 1: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int B1Key { get => Values[P.B1Key]; set => Values.Set(P.B1Key, value); }
 
-        [ParameterDecl(Name = "B2 upward ratio", Description = "Band 2: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "B2 upward ratio", Description = "Band 2: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int B2UpRatio { get => Values[P.B2UpRatio]; set => Values.Set(P.B2UpRatio, value); }
 
         [ParameterDecl(Name = "B2 sidechain", Description = "Band 2: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int B2Key { get => Values[P.B2Key]; set => Values.Set(P.B2Key, value); }
 
-        [ParameterDecl(Name = "B3 upward ratio", Description = "Band 3: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "B3 upward ratio", Description = "Band 3: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int B3UpRatio { get => Values[P.B3UpRatio]; set => Values.Set(P.B3UpRatio, value); }
 
         [ParameterDecl(Name = "B3 sidechain", Description = "Band 3: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int B3Key { get => Values[P.B3Key]; set => Values.Set(P.B3Key, value); }
 
-        [ParameterDecl(Name = "B4 upward ratio", Description = "Band 4: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "B4 upward ratio", Description = "Band 4: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int B4UpRatio { get => Values[P.B4UpRatio]; set => Values.Set(P.B4UpRatio, value); }
 
         [ParameterDecl(Name = "B4 sidechain", Description = "Band 4: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int B4Key { get => Values[P.B4Key]; set => Values.Set(P.B4Key, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
     }
 }

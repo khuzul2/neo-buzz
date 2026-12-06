@@ -2,14 +2,14 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoClipper
 namespace NeoBuzz.Clipper
 class NeoClipperMachine
-summary Clipper for drums, buses and masters: drive into a ceiling in dBFS, with a hard, soft (cubic), tanh or knee curve, 1× to 8× oversampling with antiderivative anti-aliasing, up to three bands (zero-latency Linkwitz–Riley crossovers, each band driven on its own), left/right or mid/side, mix, output, Delta (hear what it takes away) and a gain-match reading. No sample leaves above the ceiling at Mix 100 %; its latency is the same at every setting. Use it before a true-peak limiter to shave transients the limiter would pump on, or on drums for weight.
+summary Clipper for drums, buses and masters: drive into a ceiling in dBFS, with a hard, soft (cubic), tanh or knee curve, 1× to 8× oversampling with antiderivative anti-aliasing, up to three bands (zero-latency Linkwitz–Riley crossovers, each band driven on its own), left/right or mid/side, mix, output, Delta (hear what it takes away) and a gain-match reading. No sample leaves above the ceiling at Mix 100%; its latency is the same at every setting. Use it before a true-peak limiter to shave transients the limiter would pump on, or on drums for weight.
 
 group Clip
 Drive      "Drive"        0 360   120   db -12 24                          | Gain into the clipper in 0.1 dB steps
-    how Raises the level going into the clipper by -12 to +24 dB, so more of the signal reaches the ceiling.
+    how Raises the level going into the clipper by −12 to +24 dB, so more of the signal reaches the ceiling.
     sound More drive makes the track louder and denser, with more crunch as the peaks are flattened.
-Ceiling    "Ceiling"      0 240   237   db -24 0                           | Where it clips, dBFS (0.1 dB steps): no sample leaves above it at Mix 100 %
-    how Sets the level in dBFS, from -24 to 0, at which the clipper flattens or bends the signal.
+Ceiling    "Ceiling"      0 240   237   db -24 0                           | Where it clips, dBFS (0.1 dB steps): no sample leaves above it at Mix 100%
+    how Sets the level in dBFS, from −24 to 0, at which the clipper flattens or bends the signal.
     sound Lower ceilings cut the peaks harder, so the sound becomes quieter overall and more squashed at the top.
 Shape      "Shape"        0 3     3     enum Hard Soft Tanh Knee           | Hard: flat at the ceiling. Soft: a cubic that bends from 0 and reaches the ceiling at 1.5× it. Tanh: the tanh curve, the ceiling its asymptote. Knee: straight up to Knee under the ceiling, then a quadratic bend into it
     how Chooses the curve that treats the peaks: Hard flat cut, Soft cubic bend, Tanh round bend, or Knee, straight until just under the ceiling.
@@ -43,11 +43,11 @@ group Output
 Stereo     "Stereo"       0 1     0     enum L/R M/S                       | What is clipped: left and right, or mid and side (then left and right again at the ceiling)
     how Chooses whether the clipper works on left and right, or on mid and side.
     sound Left/right can pull the image sideways on lopsided peaks; mid/side clips the center and the width separately.
-Mix        "Mix"          0 1000  1000  pct                                | Dry/wet (the dry signal is delayed to match). Below 100 % the dry signal can pass the ceiling
+Mix        "Mix"          0 1000  1000  pct                                | Dry/wet (the dry signal is delayed to match). Below 100% the dry signal can pass the ceiling
     how Blends the clipped signal with the dry signal, delayed to line up with it.
-    sound Below 100 % some natural dynamics come back, but dry peaks can pass the ceiling.
+    sound Below 100% some natural dynamics come back, but dry peaks can pass the ceiling.
 Output     "Output"       0 480   240   db -24 24                          | Gain after the clipper, 0.1 dB steps (the editor's Match sets it from the gain-match reading)
-    how Adds -24 to +24 dB of gain after the clipper.
+    how Adds −24 to +24 dB of gain after the clipper.
     sound It lets you match the loudness to the unclipped sound so you judge the tone rather than the volume.
 Delta      "Delta"        0 1     0     switch                             | Hear only what the clipper changes: the output minus the input, delayed to match (gliding over 10 ms)
     how Plays only the difference between the clipper's output and its input.
@@ -59,6 +59,6 @@ reading clip_db           dB    | How far the driven signal went over the ceilin
 reading clipped_percent   %     | Samples the curve bent (over the knee, or the ceiling in Hard)
 reading latency_samples   samples | The clipper's latency, reported to NeoBuzz Live
 group Output
-Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
-    how Scales how hard the clipper works: the drive, the ceiling's distance from 0 dB and each band's drive. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral
+    how Scales how hard the clipper works: the drive, the ceiling's distance from 0 dB and each band's drive. 0% is bypass, 100% your settings, 200% twice as far from neutral.
     sound Turn it down to ease off the clipping, up to clip harder without touching the other controls.

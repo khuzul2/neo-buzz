@@ -2,7 +2,7 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoImager
 namespace NeoBuzz.Imager
 class NeoImagerMachine
-summary Stereo imager for masters and buses: four bands (zero-latency Linkwitz–Riley crossovers) with the width of each from 0 to 200 % (the side against the mid, in the band), a Stereoize amount per band that adds a decorrelated copy of the mid to the side (the mono sum is untouched, so it is safe in mono), and Recover sides, which returns the side that narrowing took away to the mid through a 90 degree allpass pair so it does not comb in mono. Per-band width and correlation readings, Delta (hear only what it changes) and a gain-match reading. Use it to widen the highs, narrow and focus the lows, or fix a mix that collapses in mono.
+summary Stereo imager for masters and buses: four bands (zero-latency Linkwitz–Riley crossovers) with the width of each from 0 to 200% (the side against the mid, in the band), a Stereoize amount per band that adds a decorrelated copy of the mid to the side (the mono sum is untouched, so it is safe in mono), and Recover sides, which returns the side that narrowing took away to the mid through a 90 degree allpass pair so it does not comb in mono. Per-band width and correlation readings, Delta (hear only what it changes) and a gain-match reading. Use it to widen the highs, narrow and focus the lows, or fix a mix that collapses in mono.
 
 group Bands
 Xo1        "Crossover 1"  0 10000 2594  freq 20 20000                      | Between the first and the second band
@@ -15,21 +15,21 @@ Xo3        "Crossover 3"  0 10000 8257  freq 20 20000                      | Bet
     how Sets the frequency between the third and fourth band.
     sound It decides where the top band, which carries the air, begins.
 group Width
-Width1     "Width 1"      0 200   100   lin 0 200 % 0                      | The first band's width: the side against the mid. 0 % is mono, 100 % as it came in, 200 % twice the side
-    how Sets the width of the first band, from 0 % (mono) through 100 % (unchanged) to 200 % (twice the side signal).
+Width1     "Width 1"      0 200   100   lin 0 200 % 0                      | The first band's width: the side against the mid. 0% is mono, 100% as it came in, 200% twice the side
+    how Sets the width of the first band, from 0% (mono) through 100% (unchanged) to 200% (twice the side signal).
     sound Lowering it makes the bass centered and solid; raising it spreads the lows, which can weaken mono playback.
 Width2     "Width 2"      0 200   100   lin 0 200 % 0                      | The second band's width
-    how Sets the width of the second band, from 0 % (mono) to 200 %.
+    how Sets the width of the second band, from 0% (mono) to 200%.
     sound Narrow values focus the lower midrange, wide values spread it.
 Width3     "Width 3"      0 200   100   lin 0 200 % 0                      | The third band's width
-    how Sets the width of the third band, from 0 % (mono) to 200 %.
+    how Sets the width of the third band, from 0% (mono) to 200%.
     sound Wider values spread the upper midrange and make vocals and guitars feel larger.
 Width4     "Width 4"      0 200   100   lin 0 200 % 0                      | The fourth band's width
-    how Sets the width of the fourth band, from 0 % (mono) to 200 %.
+    how Sets the width of the fourth band, from 0% (mono) to 200%.
     sound Wider values make the highs and air feel open and spacious.
 group Stereoize
-Stereo1    "Stereoize 1"  0 1000  0     pct                                | Adds a decorrelated copy of the first band's mid to its side (the mono sum is not changed). 0 % off
-    how Adds a decorrelated copy of the first band's center to its sides, from 0 to 100 %.
+Stereo1    "Stereoize 1"  0 1000  0     pct                                | Adds a decorrelated copy of the first band's mid to its side (the mono sum is not changed). 0% off
+    how Adds a decorrelated copy of the first band's center to its sides, from 0 to 100%.
     sound A mono-like bass gains some width, while the mono sum stays the same.
 Stereo2    "Stereoize 2"  0 1000  0     pct                                | The second band's Stereoize
     how Adds a decorrelated copy of the second band's center to its sides.
@@ -45,7 +45,7 @@ Recover    "Recover sides" 0 1    0     switch                             | The
     sound The level stays fuller when a band is narrowed, instead of getting thinner.
 group Output
 Output     "Output"       0 480   240   db -24 24                          | Gain after the imager, 0.1 dB steps (the editor's Match sets it from the gain-match reading)
-    how Adds -24 to +24 dB of gain after the imager.
+    how Adds −24 to +24 dB of gain after the imager.
     sound It matches the loudness to the untreated sound so you judge the width fairly.
 Delta      "Delta"        0 1     0     switch                             | Hear only what the imager changes: the output minus the input (glides over 10 ms)
     how Plays only the difference between the output and the input.
@@ -63,9 +63,9 @@ reading correlation_4     ratio | The fourth band's correlation
 reading gain_match_db     dB    | Short-term loudness out − in (K-weighted, 3 s): what Output would have to take back for equal loudness
 reading latency_samples   samples | Always 0: the imager adds no latency
 group Output
-Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
-    how Scales each band's width away from 100 % and the stereoize amounts. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral
+    how Scales each band's width away from 100% and the stereoize amounts. 0% is bypass, 100% your settings, 200% twice as far from neutral.
     sound Turn it down to bring the image back to normal, up to widen or narrow it further.
-Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)
+Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)
     how Blends the processed signal with the dry signal, which is delayed to match the effect's latency.
     sound Lower values keep more of the original sound, so the effect works as a parallel layer.

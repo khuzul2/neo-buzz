@@ -212,7 +212,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "How much of the old loop stays at each overdub pass (100 % keeps everything)",
+   "description": "How much of the old loop stays at each overdub pass (100% keeps everything)",
    "how": "Scales the existing loop while an overdub pass records over it.",
    "sound": "Lower values let old layers fade away."
   },
@@ -359,8 +359,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: scales the loop's level against the input; 100 % = the settings as shown, 0 % = bypass (bit for bit the input)",
-   "how": "Scales the loop's level: 0 % is bypass, 100 % your settings, 200 % twice the loop level.",
+   "description": "Effect strength: scales the loop's level against the input; 100% = the settings as shown, 0% = bypass (bit for bit the input)",
+   "how": "Scales the loop's level: 0% is bypass, 100% your settings, 200% twice the loop level.",
    "sound": "Turn it down to bring the loop in, up to push it forward."
   }
  ],

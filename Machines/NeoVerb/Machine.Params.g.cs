@@ -55,10 +55,10 @@ namespace NeoBuzz.Verb
         [ParameterDecl(Name = "High cut", Description = "Low-pass on the reverb", MinValue = 0, MaxValue = 1000, DefValue = 804)]
         public int HighCut { get => Values[P.HighCut]; set => Values.Set(P.HighCut, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry/wet (100 % for a send)", MinValue = 0, MaxValue = 1000, DefValue = 300)]
+        [ParameterDecl(Name = "Mix", Description = "Dry/wet (100% for a send)", MinValue = 0, MaxValue = 1000, DefValue = 300)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Pre-delay sync", Description = "The pre-delay as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the Pre-delay in ms", MinValue = 0, MaxValue = 10, DefValue = 0)]
