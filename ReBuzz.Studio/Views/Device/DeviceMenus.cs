@@ -77,7 +77,7 @@ namespace ReBuzz.Studio.Views.Device
             }
             if (items.Count == 0) items.Add(Item("(no modulators in the song)", () => { }, enabled: false));
             items.Add(new Separator());
-            items.Add(Item("Modulation _Matrix...", () => Modulation.ModulationMatrixWindow.Open()));
+            items.Add(Item("Modulation _Matrix…", () => Modulation.ModulationMatrixWindow.Open()));
             return new MenuItem { Header = "_Modulate", IsEnabled = !p.IsInput && p.Parameter.Type != ParameterType.Note, ItemsSource = items };
         }
 
@@ -97,7 +97,7 @@ namespace ReBuzz.Studio.Views.Device
                 Item("_Reset to Default", () => { DeviceEdits.Reset(core, p); changed?.Invoke(); }, p.Value != p.Default),
             };
             // The same menu everywhere (UX47): "Type a Value..." is always in it; a choice has no value to type, so it is greyed there.
-            items.Add(Item("_Type a Value...", () => type?.Invoke(), type != null && p.Kind == DeviceKind.Slider));
+            items.Add(Item("_Type a Value…", () => type?.Invoke(), type != null && p.Kind == DeviceKind.Slider));
             if (p.CanPin && core?.PinStore is { } pins)
             {
                 bool pinned = pins.IsPinned(machine.Name, PinKey(p));
@@ -193,7 +193,7 @@ namespace ReBuzz.Studio.Views.Device
             items.Add(new Separator());
             items.Add(Item("_Randomize", () => DeviceFunctions.Run(core, machine, ParameterFunction.Randomize, 0, changed), DeviceFunctions.HasTargets(core, machine)));
             items.Add(Item("Randomize a _Little", () => DeviceFunctions.Run(core, machine, ParameterFunction.Nudge, 0.3, changed), DeviceFunctions.HasTargets(core, machine)));
-            items.Add(Item("_Morph Between A and B...", () => DeviceFunctions.OpenMorph(machine, owner, changed), DeviceFunctions.HasTargets(core, machine)));
+            items.Add(Item("_Morph Between A and B…", () => DeviceFunctions.OpenMorph(machine, owner, changed), DeviceFunctions.HasTargets(core, machine)));
             items.Add(new Separator());
             if (tracks && HasTrackRange(machine))
             {
@@ -201,7 +201,7 @@ namespace ReBuzz.Studio.Views.Device
                 items.Add(new Separator());
             }
             items.Add(Check("_Keyboard Sends MIDI Notes", DeviceKeys.Enabled, () => DeviceKeys.Enabled = !DeviceKeys.Enabled, true, DeviceKeys.Tip));
-            items.Add(Item("_Presets...", () => OpenPresets(machine, owner)));
+            items.Add(Item("_Presets…", () => OpenPresets(machine, owner)));
             var paste = Item("_Paste Preset", async () => await Paste(machine, owner, changed), false);
             items.Add(Item("_Copy Preset (ASCII)", async () => await Copy(machine, owner, false)));
             items.Add(Item("C_opy Preset (XML)", async () => await Copy(machine, owner, true)));
@@ -213,10 +213,7 @@ namespace ReBuzz.Studio.Views.Device
 
         public static PresetsWindow OpenPresets(IMachine machine, Visual owner)
         {
-            var window = new PresetsWindow(machine);
-            if (TopLevel.GetTopLevel(owner) is Window w) _ = window.ShowDialog(w);
-            else window.Show();
-            return window;
+            return PresetsWindow.Open(machine, owner);
         }
 
         static async Task Copy(IMachine machine, Visual owner, bool xml)

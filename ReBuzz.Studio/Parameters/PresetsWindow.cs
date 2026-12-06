@@ -33,6 +33,15 @@ namespace ReBuzz.Studio.Parameters
         readonly Button import = StudioDialog.Secondary("Import…", cancel: false);
         readonly Button close = StudioDialog.Secondary("Close");
 
+        /// <summary>Opens the presets window over <paramref name="owner"/>'s window (as a dialog), or on its own without one.</summary>
+        public static PresetsWindow Open(IMachine machine, Visual owner)
+        {
+            var window = new PresetsWindow(machine);
+            if (TopLevel.GetTopLevel(owner) is Window w) _ = window.ShowDialog(w);
+            else window.Show();
+            return window;
+        }
+
         public PresetsWindow(IMachine machine)
         {
             this.machine = machine;
