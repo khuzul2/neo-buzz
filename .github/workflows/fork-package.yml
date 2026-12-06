@@ -212,8 +212,11 @@ jobs:
 
     # The UI gallery on Windows (ux-overhaul.md P6c, docs/specs/ui-gallery.md): the headless gallery of the Mac job, drawn here with
     # Windows' fonts and the Windows engine (GALLERY_PREFIX=win: win-NNN-*.png, index-win.md), in the Dark and the Light theme.
-    # Not a gate: a shot that fails is in the index; the pictures are what the step is for.
+    # CR8 (AGT-1): a shot that fails is in the index and stays non-fatal, but a crash (no "Total tests:" line) or no picture written fails the job:
+    # the step is continue-on-error so the publish steps below still run, and "Gallery verdict" at the end of the job turns it red. The studio tests
+    # step above built the project, so the gallery runs with --no-build (a compile error is that step's failure).
     - name: Headless gallery (Windows fonts)
+      id: wingallery
       if: always()
       continue-on-error: true
       timeout-minutes: 40
@@ -221,12 +224,18 @@ jobs:
       env:
         GALLERY_PREFIX: win
       run: |
-        $env:GALLERY_DIR = Join-Path $PWD 'gallery/dark'
-        dotnet test ReBuzz.Studio.Tests -p:ReBuzzCleanBuild=true --filter TestCategory=Gallery --logger "console;verbosity=normal" *>&1 | Select-String -Pattern 'gallery\]|Passed |Failed |Total tests|error' | ForEach-Object { Write-Host $_.Line }
-        $env:GALLERY_DIR = Join-Path $PWD 'gallery/light'
-        $env:GALLERY_THEME = 'light'
-        dotnet test ReBuzz.Studio.Tests -p:ReBuzzCleanBuild=true --filter TestCategory=Gallery --logger "console;verbosity=normal" *>&1 | Select-String -Pattern 'gallery\]|Passed |Failed |Total tests|error' | ForEach-Object { Write-Host $_.Line }
-        exit 0
+        $bad = @()
+        foreach ($theme in @('dark', 'light')) {
+          $env:GALLERY_DIR = Join-Path $PWD "gallery/$theme"
+          if ($theme -eq 'light') { $env:GALLERY_THEME = 'light' }
+          $log = Join-Path $env:RUNNER_TEMP "win-gallery-$theme.log"
+          dotnet test ReBuzz.Studio.Tests -p:ReBuzzCleanBuild=true --no-build --filter TestCategory=Gallery --logger "console;verbosity=normal" *>&1 | Tee-Object -FilePath $log | Select-String -Pattern 'gallery\]|Passed |Failed |Total tests|error' | ForEach-Object { Write-Host $_.Line }
+          if (-not (Select-String -Path $log -Pattern 'Total tests:' -Quiet)) { $bad += "$theme gallery printed no 'Total tests:' line" }
+          $n = @(Get-ChildItem $env:GALLERY_DIR -Recurse -Filter *.png -ErrorAction SilentlyContinue).Count
+          Write-Host "$n pictures in $env:GALLERY_DIR"
+          if ($n -eq 0) { $bad += "$theme gallery wrote no pictures" }
+        }
+        if ($bad.Count -gt 0) { throw ($bad -join '; ') }
 
     - name: Publish the gallery to ci-artifacts-studio-windows
       if: always() && hashFiles('gallery/**/*.png') != ''
@@ -273,6 +282,14 @@ jobs:
       with:
         name: NeoBuzz-Live-Studio-preview-win-x64
         path: dist/*.zip
+
+    # CR8 (AGT-1): the gallery step is continue-on-error so that the steps above and below it run; this one turns its crash or empty result red.
+    - name: Gallery verdict
+      if: always() && steps.wingallery.outcome == 'failure'
+      shell: pwsh
+      run: |
+        Write-Host "::error::The Windows gallery step failed: no 'Total tests:' line (a crash) or no pictures written. See that step's log."
+        exit 1
 
   # The null test (docs/specs/mac-engine.md decision 6, M3/M4): rebuzz-headless renders the same cases
   # as the package job's rebuzz-headless on Windows, and each must be bit-identical to the Windows reference, every
