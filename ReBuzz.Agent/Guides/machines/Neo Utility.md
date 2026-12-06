@@ -30,7 +30,7 @@ Order: Matrix Decode, inversions, Swap, DC removal, Width and Bass mono, Pan, Ga
 ## Starting points
 
 - "Gain — Trim −6 dB", "Gain — Boost +6 dB", "Gain — Stage to −18 dBFS (−12 dB)".
-- "Stereo — Mono", "Stereo — Narrow 50 %", "Stereo — Wide 140 %".
+- "Stereo — Mono", "Stereo — Narrow 50%", "Stereo — Wide 140%".
 - "Mastering — Bass Mono 120 Hz", "Mastering — Clean Up (Bass Mono 80 Hz, DC)".
 - "Fix — Flip Polarity", "Fix — Right Channel Out of Phase", "Fix — Swap Channels", "Fix — DC Offset".
 - Mid/side around a machine: "Mid/Side — Encode (Before a Stereo Machine)" then "Mid/Side — Decode (After It)". Between them left is the mid and right the side, so Neo Comp with `Stereo link` 0 % compresses each on its own. A machine that treats both channels alike (Neo EQ) moves mid and side alike.

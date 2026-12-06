@@ -28,7 +28,7 @@ Width3 = 70
 Width4 = 70
 Recover = 1
 
-preset "Mixing — Mono Check (Everything at 0 %, Recovered)"
+preset "Mixing — Mono Check (Everything at 0%, Recovered)"
 Width1 = 0
 Width2 = 0
 Width3 = 0

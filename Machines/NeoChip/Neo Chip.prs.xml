@@ -60,7 +60,7 @@
       <Comment>Bold 50 % square mono lead with delayed vibrato and clean smooth ADSR.</Comment>
     </Preset>
   </Item>
-  <Item Key="Lead — Thin 12 %">
+  <Item Key="Lead — Thin 12%">
     <Preset Machine="Neo Chip">
       <Parameters>
         <Parameter Name="P1 duty" Group="1" Index="0" Track="0" Value="0" />

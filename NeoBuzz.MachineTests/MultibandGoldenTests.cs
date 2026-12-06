@@ -133,7 +133,7 @@ namespace NeoBuzz.MachineTests
             ["44100 preset Vocal — Smooth Mids 300 Hz–3 kHz"] = 0x76AC82206B96D17EUL,
             ["44100 preset Fix — De-Mud 200–500 Hz"] = 0x428568226F02C109UL,
             ["44100 preset Fix — Boom Control Below 90 Hz"] = 0x0D28B2B439269E33UL,
-            ["44100 preset Creative — Heavy Squash (Parallel 50 %)"] = 0x57A6CCF186878492UL,
+            ["44100 preset Creative — Heavy Squash (Parallel 50%)"] = 0x57A6CCF186878492UL,
             ["44100 preset Utility — Linear-Phase Split (Transparent)"] = 0x88755498A5B0D7DBUL,
             ["48000 defaults, linear"] = 0xAE59DB3B7E414FC0UL,
             ["48000 defaults, minimum"] = 0xB6BC7F665B4D73FAUL,
@@ -157,7 +157,7 @@ namespace NeoBuzz.MachineTests
             ["48000 preset Vocal — Smooth Mids 300 Hz–3 kHz"] = 0xA39030AF2BE3715EUL,
             ["48000 preset Fix — De-Mud 200–500 Hz"] = 0x675FD76882CAF687UL,
             ["48000 preset Fix — Boom Control Below 90 Hz"] = 0xC33ECE8C57149783UL,
-            ["48000 preset Creative — Heavy Squash (Parallel 50 %)"] = 0x8EAD25DC4C37A23EUL,
+            ["48000 preset Creative — Heavy Squash (Parallel 50%)"] = 0x8EAD25DC4C37A23EUL,
             ["48000 preset Utility — Linear-Phase Split (Transparent)"] = 0xCBC4ED5B0EBECD1FUL,
         };
     }

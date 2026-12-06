@@ -120,7 +120,7 @@
       <Comment></Comment>
     </Preset>
   </Item>
-  <Item Key="Mixing — Mono Check (Everything at 0 %, Recovered)">
+  <Item Key="Mixing — Mono Check (Everything at 0%, Recovered)">
     <Preset Machine="Neo Imager">
       <Parameters>
         <Parameter Name="Crossover 1" Group="1" Index="0" Track="0" Value="2594" />

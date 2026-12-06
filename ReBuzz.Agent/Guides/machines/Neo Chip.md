@@ -26,7 +26,7 @@ A four-channel sound-chip instrument: three pulse channels with selectable duty 
 
 ## Starting points
 
-- Leads and bass: "Lead — Square hero", "Lead — Thin 12 %", "Bass — Pulse bass".
+- Leads and bass: "Lead — Square hero", "Lead — Thin 12%", "Bass — Pulse bass".
 - Arpeggios and pads: "Arp — Major sparkle", "Arp — Minor run", "Pad — Unison detune".
 - Percussion and FX: "Drums — Noise hat", "Drums — Noise snare", "FX — Laser sweep", "FX — Coin".
 - Hardware envelope and grit: "Bell — Hardware envelope", "Raw — Lo-res grit".

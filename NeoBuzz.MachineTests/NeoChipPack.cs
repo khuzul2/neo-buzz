@@ -284,7 +284,7 @@ namespace NeoBuzz.MachineTests
         internal static readonly string[] SmoothPresetNames =
         {
             "Lead — Square hero",
-            "Lead — Thin 12 %",
+            "Lead — Thin 12%",
             "Bass — Pulse bass",
             "Pad — Unison detune",
         };
