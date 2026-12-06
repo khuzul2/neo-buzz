@@ -4,8 +4,9 @@ using NeoBuzz.Dsp;
 namespace NeoBuzz.MachineTests
 {
     /// <summary>
-    /// CR7 (MAC-4): a canvas modulator's audio thread never waits for the UI. The bank's gate, held by the UI or the timer,
-    /// costs the audio thread nothing.
+    /// CR7 (MAC-4, MAC-10, MAC-25): a canvas modulator's audio thread never waits for the UI. The bank's gate, held by the UI or the timer,
+    /// costs the audio thread nothing; the first block after a state load only kicks the timer; a modulator that throws is recorded once.
+    /// (NeoModulatorBase itself needs the host's interfaces, so its shared flags live in ModBank and ModMaintenance, which are measured here.)
     /// </summary>
     [TestFixture]
     public class ModulatorThreadTests
@@ -98,6 +99,66 @@ namespace NeoBuzz.MachineTests
             long bytes = GC.GetAllocatedBytesForCurrentThread() - a;
             TestContext.Out.WriteLine($"CR7 1000 Updates: {bytes} B");
             Assert.That(bytes, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheFirstBlockAfterAStateLoadAllocatesNothingAndOnlyKicksTheTimer()
+        {
+            var m = new ModMaintenance();
+            Assert.That(m.TakeRequest(), Is.True, "a new machine wants its targets found");
+            Assert.That(m.TakeRequest(), Is.False, "once");
+            m.Request();   // the MachineState setter (a state load) or a Listen change
+            long a = GC.GetAllocatedBytesForCurrentThread();
+            bool kick = m.TakeRequest();
+            bool again = m.TakeRequest();
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - a;
+            TestContext.Out.WriteLine($"CR7 first block after a state load: {bytes} B (kick {kick}, again {again})");
+            Assert.That(kick, Is.True);
+            Assert.That(again, Is.False);
+            Assert.That(bytes, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TwoResolvesNeverOverlap()
+        {
+            var m = new ModMaintenance();
+            int inside = 0, worst = 0, entered = 0;
+            var threads = Enumerable.Range(0, 4).Select(_ => new Thread(() =>
+            {
+                for (int i = 0; i < 20000; i++)
+                {
+                    if (!m.TryEnter()) continue;
+                    int now = Interlocked.Increment(ref inside);
+                    int w;
+                    while ((w = Volatile.Read(ref worst)) < now && Interlocked.CompareExchange(ref worst, now, w) != w) { }
+                    Interlocked.Increment(ref entered);
+                    Interlocked.Decrement(ref inside);
+                    m.Exit();
+                }
+            })).ToList();
+            threads.ForEach(t => t.Start());
+            threads.ForEach(t => t.Join());
+            TestContext.Out.WriteLine($"CR7 resolve flag: {entered} entries, at most {worst} inside at once");
+            Assert.That(worst, Is.EqualTo(1));
+            Assert.That(entered, Is.GreaterThan(0));
+            Assert.That(m.TryEnter(), Is.True, "free again");
+        }
+
+        [Test]
+        public void AThrowingAdvanceIsRecordedOnceAndAllocatesOnce()
+        {
+            var m = new ModMaintenance();
+            var first = new InvalidOperationException("first");
+            var later = new ArgumentException("later");
+            m.Record(first);
+            string kept = m.Fault;
+            Assert.That(kept, Is.EqualTo("InvalidOperationException: first"));
+            long a = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) m.Record(later);
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - a;
+            TestContext.Out.WriteLine($"CR7 1000 further faults: {bytes} B; Fault still \"{m.Fault}\"");
+            Assert.That(m.Fault, Is.SameAs(kept), "the first fault is kept, not overwritten");
+            Assert.That(bytes, Is.EqualTo(0), "after the first, recording allocates nothing");
         }
     }
 }

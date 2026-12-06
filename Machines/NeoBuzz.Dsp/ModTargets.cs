@@ -294,4 +294,41 @@ namespace NeoBuzz.Dsp
             high = (int)Math.Round(Math.Max(a, b));
         }
     }
+
+    /// <summary>
+    /// What a modulator machine's audio thread and its timer share, with no lock: whether the targets need finding again (set by a state load or a
+    /// Listen change, taken once by the audio thread, which only kicks the timer), the flag that keeps two resolves from overlapping, and the
+    /// first fault Work caught (kept once, after which the machine stops running, so a modulator that throws on every block allocates once).
+    /// </summary>
+    internal sealed class ModMaintenance
+    {
+        volatile bool needed = true;
+        int busy;
+        volatile string fault;
+
+        /// <summary>A resolve is wanted (any thread).</summary>
+        public void Request() => needed = true;
+
+        /// <summary>Audio thread: true once per request. No allocation.</summary>
+        public bool TakeRequest()
+        {
+            if (!needed) return false;
+            needed = false;
+            return true;
+        }
+
+        /// <summary>True for exactly one caller until <see cref="Exit"/>.</summary>
+        public bool TryEnter() => Interlocked.CompareExchange(ref busy, 1, 0) == 0;
+
+        public void Exit() => Volatile.Write(ref busy, 0);
+
+        /// <summary>The first fault (null: none).</summary>
+        public string Fault => fault;
+
+        /// <summary>Keeps the first fault only; later ones allocate nothing.</summary>
+        public void Record(Exception ex)
+        {
+            if (fault == null) fault = ex.GetType().Name + ": " + ex.Message;
+        }
+    }
 }
