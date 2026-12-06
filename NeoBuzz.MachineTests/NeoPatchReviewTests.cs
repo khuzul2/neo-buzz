@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using NeoBuzz.Dsp;
 using NeoBuzz.DyeEssence;
+using NeoBuzz.Sampler;
 using NeoBuzz.Patch;
 using NeoBuzz.TestSupport;
 
@@ -205,6 +206,55 @@ namespace NeoBuzz.MachineTests
             double z = ZipperDb(y);
             Measure.Report($"Neo Patch, Volume -40 dB <-> 0 dB at every host block on a 220 Hz sine: energy above 2 kHz {z:F1} dB re the sine");
             Assert.That(z, Is.LessThan(-60));
+        }
+
+        // ------------------------------------------------------------------ MAC-21: a node that adopts state has not run yet
+
+        static float PeakOf(float[] y) => y.Max(Math.Abs);
+
+        static float[] RenderCompiledTimes(PatchGraph g, int compiles, int frames, SampleLayer user = null)
+        {
+            using var rt = new PatchRuntime(Rate, LaneKind.Auto, 16) { Voices = 8, Volume = 1f, UserSample = user };
+            for (int i = 0; i < compiles; i++) Assert.That(rt.SetGraph(g), Is.Null);
+            for (int k = 0; k < 3; k++) rt.NoteOn(k, 48 + 7 * k, 0.8f);
+            var y = new float[frames];
+            var l = new float[PatchRuntime.Block];
+            var r = new float[PatchRuntime.Block];
+            for (int pos = 0; pos < frames; pos += PatchRuntime.Block)
+            {
+                rt.ProcessBlock(l, r);
+                Array.Copy(l, 0, y, pos, Math.Min(PatchRuntime.Block, frames - pos));
+            }
+            return y;
+        }
+
+        [Test]
+        public void ACompileThatAdoptsFromAPatchThatNeverRanLeavesTheGlobalNodesTheirFirstRun()
+        {
+            // Two compiles before the first block (the normal start-up sequence): the second adopts the first's nodes, which have not run.
+            // The render must equal that of a single compile, for every preset (the ones with a global LFO, filter or echo included).
+            // A global Sample node plays from its first run; a Delay node starts its delay time from its first run.
+            var own = Tone(0.3f);
+            var smp = own.Add(NodeKind.Sample); smp.Global = true; smp.Set(NodeInfo.SampleSource, SampleSources.Count); smp.Set(NodeInfo.SampleLoop, 1f);
+            var dly = own.Add(NodeKind.Delay); dly.Global = true;
+            own.Connect(smp, 0, dly, 0);
+            own.Connect(dly, 0, own.Nodes.First(n => n.Kind == NodeKind.Out), 0);
+            var sine = new float[4800];
+            for (int i = 0; i < sine.Length; i++) sine[i] = (float)Math.Sin(2 * Math.PI * 440 * i / Rate) * 0.5f;
+            var layer = SampleSources.Layer("sine", sine, null, Rate);
+            var one = RenderCompiledTimes(own, 1, 24000, layer);
+            Assert.That(PeakOf(one), Is.GreaterThan(0.01f), "the global sample plays after one compile");
+            Assert.That(RenderCompiledTimes(own, 2, 24000, layer).SequenceEqual(one), Is.True, "and after two");
+            int withGlobal = 0;
+            for (int i = 0; i < PatchPresets.Names.Length; i++)
+            {
+                var g = PatchPresets.Build(i);
+                if (g.Nodes.Any(n => n.GlobalSetting)) withGlobal++;
+                var once = RenderCompiledTimes(g, 1, 24000);
+                var twice = RenderCompiledTimes(g, 2, 24000);
+                Assert.That(twice.SequenceEqual(once), Is.True, $"{PatchPresets.Names[i]}: two compiles before the first block sound as one");
+            }
+            Measure.Report($"Neo Patch: {PatchPresets.Names.Length} presets, compiled twice before the first block, equal to one compile ({withGlobal} with a node set to global)");
         }
     }
 }

@@ -147,7 +147,7 @@ namespace NeoBuzz.Patch
                 j.Global = global;
                 if (global) hasGlobal = true;
                 int key = n.Id * 4 + role;
-                if (old != null && old.ByKey != null && old.ByKey.TryGetValue(key, out var oj) && oj.GetType() == j.GetType() && j.Adopt(oj)) { j.Started = true; adopted++; }
+                if (old != null && old.ByKey != null && old.ByKey.TryGetValue(key, out var oj) && oj.GetType() == j.GetType() && j.Adopt(oj)) { j.Started = oj.Started; adopted++; }   // a node that has not run yet has its first run still to come
                 byKey[key] = j;
                 jobs.Add(j);
                 return j;
