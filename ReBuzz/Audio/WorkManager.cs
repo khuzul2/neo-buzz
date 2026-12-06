@@ -1741,6 +1741,18 @@ namespace ReBuzz.Audio
         internal void Stop()
         {
             stopped = true;
+            // Fork (AUD2 CR2, ENG-7): the notes this manager has sounding get their note-off. The list is the manager's own, and a
+            // device reopened (F12, a driver change) makes a new manager: those notes would otherwise sound for ever. Under
+            // AudioLock, which waits for a callback in progress (the stopped flag keeps the next one from touching the list).
+            lock (ReBuzzCore.AudioLock)
+            {
+                for (int i = playingEvents.Count - 1; i >= 0; i--)
+                {
+                    var pes = playingEvents[i];
+                    buzzCore.MachineManager.SendTrackNoteOff(pes.Machine, pes.Channel, pes.MidiNote);
+                    playingEvents.RemoveAt(i);
+                }
+            }
             // Fork (fix/long-session-slowdown): the manager no longer builds orders. A render makes one of its own, and left
             // subscribed each one stayed alive with its cached order (and every machine in it, deleted ones too), and every
             // topology change rebuilt the order of all of them: a long session slowed down and grew with each render.
