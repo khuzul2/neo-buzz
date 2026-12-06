@@ -115,7 +115,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(again.Recents, Is.EqualTo(new[] { "Neo Poly", "Neo EQ" }));
             Assert.That(again.Favourites, Is.EqualTo(new[] { "Neo Verb" }));
             var rows = again.Rows("").Select(r => r.Tag).ToList();
-            Assert.That(rows, Does.Contain("#Recent").And.Contain("#Favourites"));
+            Assert.That(rows, Does.Contain("#Recent").And.Contain("#Favorites"));
             Assert.That(rows.IndexOf("#Recent"), Is.LessThan(rows.IndexOf("#Synths")), "above the categories");
             Assert.That(again.Search("", favouritesOnly: true).Select(e => e.Name), Is.EqualTo(new[] { "Neo Verb" }));
             again.ToggleFavourite(again.Find("Neo Verb")!);
