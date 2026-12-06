@@ -20,7 +20,6 @@ namespace NeoBuzz.Verb
 
         readonly float[] left = new float[VerbEngine.MaxBlock], right = new float[VerbEngine.MaxBlock];
         int rate;
-        int quietBlocks;
 
         public NeoVerbMachine(IBuzzMachineHost host) : base(host, Params.Table)
         {
@@ -42,13 +41,13 @@ namespace NeoBuzz.Verb
             if (hasInput) Split(input, left, right, n);
             else
             {
-                if (quietBlocks > 16) return false;   // the tail has died away
+                if (Engine.Idle) return false;   // quiet for longer than the pre-delay and the longest line: nothing more can come out
                 Array.Clear(left, 0, n);
                 Array.Clear(right, 0, n);
             }
             Engine.Process(left, right, n);
             bool sound = Join(left, right, output, n);
-            quietBlocks = sound || hasInput ? 0 : quietBlocks + 1;
+            Engine.NoteActivity(sound || hasInput, n);
             return sound || hasInput;
         }
 
