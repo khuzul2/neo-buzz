@@ -729,33 +729,27 @@ namespace WDE.ModernPatternEditor
         }
 
         public Lock syncLock = new();
-        // Audio thread.
 
+        // Audio thread. Fork (neo-buzz CR3): empty. Work took syncLock, which the UI holds for whole
+        // edits (clip properties, target machine, clip length), so a buffer could wait for an edit;
+        // and the changed-clip notification it sent allocated (a dispatcher post). The notification
+        // is the UI's job now: DrainChangedClips, from the clip grid's timer.
         public void Work(SongTime songTime)
         {
-            lock (syncLock)
-            {
-                if (/*songTime.PosInTick != 0 &&*/ songTime.PosInSubTick == 0)
-                {
-                    if (Global.Buzz.Playing && TargetMachine != null)
-                    {
-                    }
-                }
+        }
 
-                // Notify clips changed so seq editor can update the clip block UI.
-                // This limits the amount of messages.
-                // Fork (neo-buzz audio hygiene): Keys made a list and its collection on every call
-                // (this runs on the audio thread on every buffer), and IsEmpty takes every lock of an
-                // empty dictionary: only when a clip changed since, as a flag says.
-                if (songTime.PosInTick == 0 && clipsChanged)
-                {
-                    clipsChanged = false;
-                    foreach (var clip in changedClipsSinceLastTick.Keys)
-                    {
-                        clip.NotifyClipChanged();
-                        changedClipsSinceLastTick.TryRemove(clip, out bool result);
-                    }
-                }
+        /// <summary>
+        /// UI thread (the clip grid's 20 ms timer): tells the sequence editor which clips changed since
+        /// the last call, so it can redraw their blocks; many edits in a tick make one message.
+        /// </summary>
+        public void DrainChangedClips()
+        {
+            if (!clipsChanged) return;
+            clipsChanged = false;
+            foreach (var clip in changedClipsSinceLastTick.Keys)
+            {
+                changedClipsSinceLastTick.TryRemove(clip, out _);
+                clip.NotifyClipChanged();
             }
         }
         internal void SetModifiedFlag()

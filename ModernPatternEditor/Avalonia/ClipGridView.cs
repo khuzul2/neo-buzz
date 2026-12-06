@@ -356,6 +356,7 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         public void TimerUpdate()
         {
             Editor.TimerUpdate();
+            Editor.DrainChangedClips();
             var clip = Controller.Clip;
             int p = clip?.Clip != null ? clip.Clip.PlayPosition : int.MinValue;
             if (p < 0) p = int.MinValue;
