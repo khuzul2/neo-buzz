@@ -9,6 +9,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using System.Threading;
 
 namespace NeoBuzz.Dsp
 {
@@ -142,6 +143,7 @@ namespace NeoBuzz.Dsp
         public const int Max = 8;
         public readonly ModSlot[] Slots = new ModSlot[Max];
         public readonly object Gate = new object();
+        double owed;   // seconds of updates the audio thread skipped because the gate was held (audio thread only)
 
         /// <summary>Seconds a write may take to cross the whole span (the glide).</summary>
         public double GlideSeconds = 0.03;
@@ -213,8 +215,13 @@ namespace NeoBuzz.Dsp
         public int Update(double u, double dt)
         {
             int writes = 0;
-            lock (Gate)
+            // The audio thread never waits for the UI or the timer, which hold the gate while they allocate and call into the host: a block
+            // that finds it held writes nothing, and its time is added to the next one's, so the glide still crosses the span in its time.
+            if (!Monitor.TryEnter(Gate)) { owed += dt; return 0; }
+            try
             {
+                dt += owed;
+                owed = 0;
                 for (int i = 0; i < Max; i++)
                 {
                     var s = Slots[i];
@@ -247,6 +254,7 @@ namespace NeoBuzz.Dsp
                     writes++;
                 }
             }
+            finally { Monitor.Exit(Gate); }
             return writes;
         }
 
