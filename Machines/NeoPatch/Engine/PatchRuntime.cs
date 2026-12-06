@@ -183,6 +183,7 @@ namespace NeoBuzz.Patch
             alloc = new VoiceAllocator(iv) { Polyphony = 8 };
             dcL.Set(sampleRate); dcR.Set(sampleRate);
             macroK = (float)(1.0 - PortableMath.Exp(-Block / (0.02 * sampleRate)));
+            volume.Setup(0.02, sampleRate);
             cw.Target = new WeakReference<PatchRuntime>(this);
             cw.Thread = new Thread(Work) { IsBackground = true, Name = "Neo Patch compiler" };
             cw.Thread.Start(cw);
@@ -192,7 +193,11 @@ namespace NeoBuzz.Patch
 
         public LaneKind Lanes => ctx.Kind;
         public float SampleRateNow => sampleRate;
-        public float Volume = 0.5f;
+        /// <summary>The output gain. A change ramps over 20 ms (SmoothRamp); the first block starts at the value that was set, so a static Volume is a plain gain.</summary>
+        public float Volume { get => volumeTarget; set => volumeTarget = value; }
+        float volumeTarget = 0.5f;
+        SmoothRamp volume;
+        bool volumeStarted;
         /// <summary>Set by a test: each job's accumulated time of the current patch, in Stopwatch ticks.</summary>
         public long[] Profile;
         /// <summary>Notes that can sound at once, 1 … 16.</summary>
@@ -238,6 +243,7 @@ namespace NeoBuzz.Patch
             ctx.SampleRate = sr;
             dcL.Set(sr); dcR.Set(sr);
             macroK = (float)(1.0 - PortableMath.Exp(-Block / (0.02 * sr)));
+            volume.Setup(0.02, sr);
             if (lastGraph != null) RequestRecompile();
         }
 
@@ -443,6 +449,8 @@ namespace NeoBuzz.Patch
         {
             var p = Interlocked.Exchange(ref pending, null);
             if (p != null) { ramp = cur != null; cur = p; }
+            if (volumeStarted) volume.SetTarget(volumeTarget);
+            else { volume.Reset(volumeTarget); volumeStarted = true; }
 
             float glideK = glideSeconds > 0f ? (float)(1.0 - PortableMath.Exp(-Block / (glideSeconds * sampleRate))) : 1f;
             for (int g = 0; g < PatchContext.Groups; g++) ctx.VGroupOn[g] = false;
@@ -489,8 +497,9 @@ namespace NeoBuzz.Patch
 
             for (int i = 0; i < Block; i++)
             {
-                left[i] = Master(ctx.OutL[i], ref dcL);
-                right[i] = Master(ctx.OutR[i], ref dcR);
+                float gain = volume.Next();
+                left[i] = Master(ctx.OutL[i], ref dcL, gain);
+                right[i] = Master(ctx.OutR[i], ref dcR, gain);
             }
         }
 
@@ -528,10 +537,10 @@ namespace NeoBuzz.Patch
             }
         }
 
-        float Master(float x, ref DcBlocker dc)
+        float Master(float x, ref DcBlocker dc, float gain)
         {
             if (!(Math.Abs(x) < 1e6f)) { x = 0f; nonFinite++; }
-            x = dc.Process(x) * Volume;
+            x = dc.Process(x) * gain;
             // Soft safety limiter: untouched to 0.9, then a tanh knee that never reaches 1.
             float a = Math.Abs(x);
             if (a > 0.9f)

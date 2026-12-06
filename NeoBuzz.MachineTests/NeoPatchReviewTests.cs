@@ -164,5 +164,47 @@ namespace NeoBuzz.MachineTests
             Assert.That(rt.ActiveVoices, Is.EqualTo(0), "the 17th note ended with its key: nothing sounds after 1 s");
             Assert.That(rt.HeldNotes, Is.EqualTo(0));
         }
+
+        // ------------------------------------------------------------------ MAC-3: Volume
+
+        /// <summary>Energy above 2 kHz relative to a 220 Hz sine, dB (Hann-windowed spectrum of the last 65536 samples).</summary>
+        static double ZipperDb(float[] y)
+        {
+            int n = 1 << 16;
+            var w = new float[n];
+            for (int i = 0; i < n; i++) w[i] = (float)(y[y.Length - n + i] * (0.5 - 0.5 * Math.Cos(2 * Math.PI * i / n)));
+            var mag = Fft.Magnitudes(w, 0, n);
+            int k220 = (int)Math.Round(220.0 * n / Rate), k2k = (int)Math.Round(2000.0 * n / Rate);
+            double sine = 0, high = 0;
+            for (int k = k220 - 40; k <= k220 + 40; k++) sine += mag[k] * mag[k];
+            for (int k = k2k; k < mag.Length; k++) high += mag[k] * mag[k];
+            return 10 * Math.Log10(high / sine);
+        }
+
+        [Test]
+        public void VolumeSteppedEveryHostBlockMakesNoZipperNoise()
+        {
+            // A 220 Hz sine through the machine, Volume stepped between -40 dB and 0 dB at every host block (256 samples): the gain ramps over
+            // 20 ms, so nothing reaches above 2 kHz (under -60 dB).
+            var v = new ParamValues(NeoBuzz.Patch.Params.Table);
+            var table = NeoBuzz.Patch.Params.Table[NeoBuzz.Patch.P.Volume];
+            int low = table.Raw(-40.0), high = table.Raw(0.0);
+            using var e = new PatchEngine(v, Rate);
+            e.SetGraph(Tone(1f, shape: 2));
+            e.NoteOn(0, 57, 1f);
+            const int block = 256;
+            var y = new float[8192 + (1 << 16)];
+            var l = new float[block];
+            var r = new float[block];
+            for (int pos = 0, b = 0; pos < y.Length; pos += block, b++)
+            {
+                v.Set(NeoBuzz.Patch.P.Volume, b % 2 == 0 ? high : low);
+                e.Process(l, r, block);
+                Array.Copy(l, 0, y, pos, Math.Min(block, y.Length - pos));
+            }
+            double z = ZipperDb(y);
+            Measure.Report($"Neo Patch, Volume -40 dB <-> 0 dB at every host block on a 220 Hz sine: energy above 2 kHz {z:F1} dB re the sine");
+            Assert.That(z, Is.LessThan(-60));
+        }
     }
 }
