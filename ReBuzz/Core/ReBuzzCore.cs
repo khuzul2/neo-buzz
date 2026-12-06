@@ -727,6 +727,10 @@ namespace ReBuzz.Core
                 masterInfo.SamplesPerTick = (int)masterInfo.AverageSamplesPerTick;
                 masterInfo.TicksPerSec = masterInfo.BeatsPerMin * masterInfo.TicksPerBeat / 60.0f;
                 masterInfo.PosInTick = (int)(masterInfo.PosInTick * masterInfo.AverageSamplesPerTick / currentASPT);
+                // Fork (AUD2 CR2, ENG-3): never past the tick. The running tick may be longer than the new
+                // tempo's own (a nudge, a groove, a followed clock), and the position is left past its end.
+                if (masterInfo.PosInTick > masterInfo.SamplesPerTick)
+                    masterInfo.PosInTick = masterInfo.SamplesPerTick;
 
                 // Fork (0.6.3): at least one. Short ticks (high tempo and TPB) gave 0, and the audio
                 // thread divided by it (UpdateSubTickLength).

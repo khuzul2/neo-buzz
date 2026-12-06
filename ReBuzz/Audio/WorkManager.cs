@@ -239,8 +239,15 @@ namespace ReBuzz.Audio
                     {
                         // Make sure tick will be zero
                         framesToProcess = masterInfo.SamplesPerTick - masterInfo.PosInTick;
-                        if (framesToProcess < 0)
-                            return 0;
+                        if (framesToProcess <= 0)
+                        {
+                            // Fork (AUD2 CR2, ENG-3): the tick is over where the position stands (a tempo change
+                            // shortened it under the position). Upstream returned 0 here, on every call from then
+                            // on, as nothing moved the position: the tick ends now, and the block goes on.
+                            subTickInfo.PosInSubTick = 0;
+                            EndTick(sync);
+                            continue;
+                        }
                     }
 
                     // Ensure we don't go over subtick
@@ -338,32 +345,7 @@ namespace ReBuzz.Audio
                     }
 
                     if (masterInfo.PosInTick >= masterInfo.SamplesPerTick)
-                    {
-                        masterInfo.PosInTick = 0;
-
-                        // Reset subtick counter at tick boundary
-                        subTickInfo.CurrentSubTick = 0;
-
-                        // Advance song position (Buzz behavior). Fork (0.8): a start following
-                        // a clock waits for the tick that ends on its bar line.
-                        if (!(sync.StartDue && buzzCore.StartPlaying()))
-                        {
-                            if (buzzCore.Playing && buzzCore.SoloClip == null)
-                            {
-                                buzzCore.SongCore.UpdatePlayPosition(1);
-
-                                // Session View (fork): advance the session clock, apply due launches/stops.
-                                // UpdatePlayPosition may have stopped the transport at the song end.
-                                if (buzzCore.Playing)
-                                    buzzCore.SessionCore.OnTick(transportJustStarted: false);
-                            }
-                        }
-                        else if (buzzCore.SoloClip == null)
-                        {
-                            // Session View (fork): the session clock starts with the transport.
-                            buzzCore.SessionCore.OnTick(transportJustStarted: true);
-                        }
-                    }
+                        EndTick(sync);
 
                     Mark("tick end (position, session OnTick)");
                     // Update position info in clips
@@ -412,6 +394,39 @@ namespace ReBuzz.Audio
                 buzzCore.SessionCore.PublishRenderedPosition();
 
                 return count;
+            }
+        }
+
+        /// <summary>
+        /// Audio thread, AudioLock held: the tick ends. The position goes back to 0, the subtick counter too, the song
+        /// position moves on and the session clock ticks (a start following a clock waits for the tick that ends on its bar line).
+        /// </summary>
+        void EndTick(global::ReBuzz.Core.Sync.SyncClock sync)
+        {
+            var masterInfo = ReBuzzCore.masterInfo;
+            masterInfo.PosInTick = 0;
+
+            // Reset subtick counter at tick boundary
+            ReBuzzCore.subTickInfo.CurrentSubTick = 0;
+
+            // Advance song position (Buzz behavior). Fork (0.8): a start following
+            // a clock waits for the tick that ends on its bar line.
+            if (!(sync.StartDue && buzzCore.StartPlaying()))
+            {
+                if (buzzCore.Playing && buzzCore.SoloClip == null)
+                {
+                    buzzCore.SongCore.UpdatePlayPosition(1);
+
+                    // Session View (fork): advance the session clock, apply due launches/stops.
+                    // UpdatePlayPosition may have stopped the transport at the song end.
+                    if (buzzCore.Playing)
+                        buzzCore.SessionCore.OnTick(transportJustStarted: false);
+                }
+            }
+            else if (buzzCore.SoloClip == null)
+            {
+                // Session View (fork): the session clock starts with the transport.
+                buzzCore.SessionCore.OnTick(transportJustStarted: true);
             }
         }
 
