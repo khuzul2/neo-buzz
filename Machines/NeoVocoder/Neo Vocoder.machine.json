@@ -79,7 +79,7 @@
    "unit": "cents",
    "description": "Synth: the two oscillators of each voice are detuned by this much (and spread left and right)",
    "how": "Detunes the two oscillators of every voice apart by this many cents and spreads them across the stereo field.",
-   "sound": "More detune makes a wider, chorused carrier; zero is one steady, centred tone."
+   "sound": "More detune makes a wider, chorused carrier; zero is one steady, centered tone."
   },
   {
    "index": 4,
@@ -186,8 +186,8 @@
    "a": 50.0,
    "b": 500.0,
    "unit": "Hz",
-   "description": "Centre of the lowest band, 50 to 500 Hz",
-   "how": "Sets the centre frequency of the lowest band, from 50 to 500 Hz.",
+   "description": "Center of the lowest band, 50 to 500 Hz",
+   "how": "Sets the center frequency of the lowest band, from 50 to 500 Hz.",
    "sound": "Lower values keep more body of the voice; higher values drop the lows out."
   },
   {
@@ -202,8 +202,8 @@
    "a": 2000.0,
    "b": 16000.0,
    "unit": "Hz",
-   "description": "Centre of the highest band, 2 to 16 kHz",
-   "how": "Sets the centre frequency of the highest band, from 2 to 16 kHz.",
+   "description": "Center of the highest band, 2 to 16 kHz",
+   "how": "Sets the center frequency of the highest band, from 2 to 16 kHz.",
    "sound": "Higher values keep more air and clarity in the consonants; lower values are darker."
   },
   {
@@ -219,7 +219,7 @@
    "b": 200.0,
    "unit": "%",
    "description": "Bandwidth of each band as a share of the spacing between bands (Q follows)",
-   "how": "Sets how wide each band is against the gap to its neighbour: 100 % makes neighbours meet at their half-power points.",
+   "how": "Sets how wide each band is against the gap to its neighbor: 100 % makes neighbors meet at their half-power points.",
    "sound": "Narrow bands are more articulate but thinner; wide bands are smoother and blur the words a little."
   },
   {

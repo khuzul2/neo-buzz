@@ -19,19 +19,19 @@ namespace NeoBuzz.Ensemble
         [ParameterDecl(Name = "Shape", Description = "LFO waveform", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Shape { get => Values[P.Shape]; set => Values.Set(P.Shape, value); }
 
-        [ParameterDecl(Name = "Depth", Description = "Sweep: at 100 % the delay moves an octave either side of Delay (Chorus), two octaves (Flanger); the phaser's frequency three octaves either side of Centre", MinValue = 0, MaxValue = 1000, DefValue = 300)]
+        [ParameterDecl(Name = "Depth", Description = "Sweep: at 100 % the delay moves an octave either side of Delay (Chorus), two octaves (Flanger); the phaser's frequency three octaves either side of Center", MinValue = 0, MaxValue = 1000, DefValue = 300)]
         public int Depth { get => Values[P.Depth]; set => Values.Set(P.Depth, value); }
 
         [ParameterDecl(Name = "Spread", Description = "The right channel's LFO phase against the left's: 0° moves both alike, 180° opposite (with several chorus voices, a share of the gap between them: at 180° the right's voices fall halfway between the left's)", MinValue = 0, MaxValue = 180, DefValue = 90)]
         public int Spread { get => Values[P.Spread]; set => Values.Set(P.Spread, value); }
 
-        [ParameterDecl(Name = "Delay", Description = "Chorus and Flanger: the delay at the centre of the sweep (geometric), 0.2–30 ms", MinValue = 0, MaxValue = 1000, DefValue = 710)]
+        [ParameterDecl(Name = "Delay", Description = "Chorus and Flanger: the delay at the center of the sweep (geometric), 0.2–30 ms", MinValue = 0, MaxValue = 1000, DefValue = 710)]
         public int Delay { get => Values[P.Delay]; set => Values.Set(P.Delay, value); }
 
         [ParameterDecl(Name = "Voices", Description = "Chorus: delayed voices, their LFOs spread evenly over the cycle", MinValue = 1, MaxValue = 4, DefValue = 2)]
         public int Voices { get => Values[P.Voices]; set => Values.Set(P.Voices, value); }
 
-        [ParameterDecl(Name = "Centre", Description = "Phaser: the stages' frequency at the centre of the sweep (geometric)", MinValue = 0, MaxValue = 1000, DefValue = 469)]
+        [ParameterDecl(Name = "Centre", Description = "Phaser: the stages' frequency at the center of the sweep (geometric)", MinValue = 0, MaxValue = 1000, DefValue = 469)]
         public int Centre { get => Values[P.Centre]; set => Values.Set(P.Centre, value); }
 
         [ParameterDecl(Name = "Stages", Description = "Phaser: first-order allpass stages (an even count gives Stages ÷ 2 notches)", MinValue = 2, MaxValue = 12, DefValue = 4)]

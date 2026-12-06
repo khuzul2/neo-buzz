@@ -41,7 +41,7 @@ namespace NeoBuzz.Clipper
 
             var bands = Layout.Column(
                 new ParamDropdown(ctx, P.Bands, "Bands", 96),
-                Layout.Row(new ParamKnob(ctx, P.Xo1, "Xover 1", 40), new ParamKnob(ctx, P.Xo2, "Xover 2", 40)),
+                Layout.Row(new ParamKnob(ctx, P.Xo1, "Crossover 1", 40), new ParamKnob(ctx, P.Xo2, "Crossover 2", 40)),
                 Layout.Row(new ParamKnob(ctx, P.LowDrive, "Low", 40), new ParamKnob(ctx, P.MidDrive, "Mid", 40), new ParamKnob(ctx, P.HighDrive, "High", 40)));
 
             var match = new ActionButton("Match", AccentColor, 104) { ToolTip = "Output takes back the loudness the clipper added (the gain-match reading, 3 s): one undo step" };

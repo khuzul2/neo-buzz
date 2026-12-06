@@ -38,7 +38,7 @@ StutterDecay    "Decay per repeat"   0 120 0     lin 0 12 dB 1                  
     how Makes each repeat quieter by this many decibels.
     sound A little decay fades the stutter out, none holds it level.
 StutterFilter   "Filter per repeat"  0 400 200   lin -2 2 oct 1                               | Octaves per repeat: below 0 a low-pass closes down, above 0 a high-pass opens up
-    how Moves a filter by this many octaves with each repeat: left of centre it darkens, right of centre it thins.
+    how Moves a filter by this many octaves with each repeat: left of center it darkens, right of center it thins.
     sound Darkening repeats sink into the mix; thinning ones fly away.
 group Repeat
 RepeatOn        "Repeat"             0 1 0       switch                                       | The repeat mode: on or off
@@ -103,7 +103,7 @@ StopSync        "Stop sync"          0 10 0      enum Free 1/16 1/8 1/4 1/2 1_ba
 StopTime        "Stop time"          0 1000 642  exp 20 4000 ms 0                             | How long the slowdown to a stop takes, when Stop sync is Free
     how Sets how long the tape takes to wind down.
     sound Short stops are abrupt, long ones sink slowly.
-TapeCurve       "Stop curve"         0 2000 1000 bip                                          | Shape of the slowdown: left of centre it slows early and trails off, right of centre it keeps speed and stops late
+TapeCurve       "Stop curve"         0 2000 1000 bip                                          | Shape of the slowdown: left of center it slows early and trails off, right of center it keeps speed and stops late
     how Bends the slowdown.
     sound Left slows early and drags, right keeps going and then drops.
 StartSync       "Start sync"         0 10 0      enum Free 1/16 1/8 1/4 1/2 1_bar 1/32 1/64 2_bars 4_bars 8_bars | The start time as a note value of the song (Free: the Start time in ms)

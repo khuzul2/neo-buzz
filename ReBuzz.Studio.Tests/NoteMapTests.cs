@@ -330,7 +330,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(item.IsEnabled, Is.False);
             Assert.That(ToolTip.GetTip(item), Is.EqualTo("This machine reports no playable keys"));
             Assert.That(ToolTip.GetTip(r.Roll.FoldBox), Is.EqualTo("This machine reports no playable keys"));
-            Assert.That(r.Roll.FoldBox.Items.Cast<object>().Select(i => i is ComboBoxItem c ? c.Content : i), Is.EqualTo(new object[] { "Fold: off", "Fold: used", "Fold: scale", "Fold: playable" }));
+            Assert.That(r.Roll.FoldBox.Items.Cast<object>().Select(i => i is ComboBoxItem c ? c.Content : i), Is.EqualTo(new object[] { "Fold: Off", "Fold: Used", "Fold: Scale", "Fold: Playable" }));
             r.Notes.AddNote(0, 55);
             r.Roll.FoldBox.SelectedIndex = 1;
             UxP3bTests.Pump();

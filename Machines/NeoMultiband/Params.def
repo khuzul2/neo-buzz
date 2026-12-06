@@ -23,7 +23,7 @@ Phase     "Phase"        0 2     0     enum Linear Minimum Dynamic   | Linear: t
 group Detector
 Stereo    "Stereo"       0 1     0     enum L/R M/S                  | What each band's detector and gain work on: left and right, or mid and side
     how Chooses whether the bands work on left and right, or on mid and side.
-    sound Mid/side lets the centre and the width be compressed separately.
+    sound Mid/side lets the center and the width be compressed separately.
 Link      "Link"         0 1000  1000  pct                           | 100 %: both channels (or mid and side) get the same gain, from the louder; 0 %: each its own
     how Sets how much both channels share the same gain, from 0 % to 100 %.
     sound Linked keeps the stereo image steady; unlinked lets each side react on its own.
@@ -148,35 +148,35 @@ Output    "Output"       0 480   240   db -24 24                     | Output ga
     sound It makes the whole sound louder or quieter without changing the tone.
 
 # Added in M6b (docs/specs/mastering-tools.md §5.14): appended, so songs and presets keep their values; at the defaults the renders are unchanged.
-group Detector and lookahead
+group Detector and Lookahead
 Detector  "Detector"     0 1     0     enum Peak RMS                 | What every band's detector reads: the peak, or the RMS (3 ms mean square, on the peak scale: a sine reads the same as with Peak)
     how Chooses whether every band's detector reads the peak or the RMS level.
     sound Peak reacts quickly to hits; RMS is smoother and follows loudness more closely.
 Lookahead "Lookahead"    0 1000  0     lin 0 10 ms 2                 | Delays the bands (and the dry) so each detector sees what is coming; adds this much latency to the phase's own, reported to NeoBuzz Live. A change fades the sound out and in over 10 ms each
     how Delays the bands by up to 10 ms so each detector sees what is coming.
     sound Fast peaks are caught cleanly, at the cost of extra latency.
-group Band 1 upward and sidechain
+group Band 1 Upward and Sidechain
 B1UpRatio "B1 upward ratio" 0 1000 0 ratio 1 8              | Band 1: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)
     how Raises band 1 when it falls below its threshold, up to 8:1 (1:1 is off).
     sound Quiet detail and tails in the band come up, giving a fuller, more even sound.
 B1Key   "B1 sidechain" 0 1   0     enum Internal External          | Band 1: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)
     how Chooses whether band 1's detector hears its own signal or the machine on the second input.
     sound External lets another sound, such as a kick, duck or lift this band.
-group Band 2 upward and sidechain
+group Band 2 Upward and Sidechain
 B2UpRatio "B2 upward ratio" 0 1000 0 ratio 1 8              | Band 2: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)
     how Raises band 2 when it falls below its threshold, up to 8:1 (1:1 is off).
     sound Quiet detail and tails in the band come up, giving a fuller, more even sound.
 B2Key   "B2 sidechain" 0 1   0     enum Internal External          | Band 2: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)
     how Chooses whether band 2's detector hears its own signal or the machine on the second input.
     sound External lets another sound, such as a kick, duck or lift this band.
-group Band 3 upward and sidechain
+group Band 3 Upward and Sidechain
 B3UpRatio "B3 upward ratio" 0 1000 0 ratio 1 8              | Band 3: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)
     how Raises band 3 when it falls below its threshold, up to 8:1 (1:1 is off).
     sound Quiet detail and tails in the band come up, giving a fuller, more even sound.
 B3Key   "B3 sidechain" 0 1   0     enum Internal External          | Band 3: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)
     how Chooses whether band 3's detector hears its own signal or the machine on the second input.
     sound External lets another sound, such as a kick, duck or lift this band.
-group Band 4 upward and sidechain
+group Band 4 Upward and Sidechain
 B4UpRatio "B4 upward ratio" 0 1000 0 ratio 1 8              | Band 4: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)
     how Raises band 4 when it falls below its threshold, up to 8:1 (1:1 is off).
     sound Quiet detail and tails in the band come up, giving a fuller, more even sound.

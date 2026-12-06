@@ -105,7 +105,7 @@ namespace NeoBuzz.Arp
 
             var pattern = Layout.Row(
                 new ParamDropdown(ctx, P.Pattern, "Pattern", 150), Layout.Gap(8),
-                new ParamDropdown(ctx, P.OctMode, "Octave mode", 90), Layout.Gap(8),
+                new ParamDropdown(ctx, P.OctMode, "Octave Mode", 90), Layout.Gap(8),
                 new ParamKnob(ctx, P.Octaves, diameter: D), new ParamKnob(ctx, P.Repeats, diameter: D), new ParamKnob(ctx, P.Transpose, diameter: D),
                 Layout.Gap(8), new ParamKnob(ctx, P.StepLen, diameter: D));
             // UX29 (B-031): the knob reads "Rate" in Free as in Sync (the parameter is still "Free time"); the panel is "Clock", so the label does not repeat it.

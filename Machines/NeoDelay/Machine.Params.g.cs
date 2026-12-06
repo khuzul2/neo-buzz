@@ -7,7 +7,7 @@ namespace NeoBuzz.Delay
 {
     public partial class NeoDelayMachine
     {
-        [ParameterDecl(Name = "Mode", Description = "Stereo: each channel echoes on its own side; Ping-pong: the input (mono) enters the left line and the echoes bounce left, right, left; Cross: each side's echo feeds the other side's line, so a left sound's echoes bounce and a centred one stays centred", MinValue = 0, MaxValue = 2, DefValue = 0)]
+        [ParameterDecl(Name = "Mode", Description = "Stereo: each channel echoes on its own side; Ping-pong: the input (mono) enters the left line and the echoes bounce left, right, left; Cross: each side's echo feeds the other side's line, so a left sound's echoes bounce and a centered one stays centered", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int Mode { get => Values[P.Mode]; set => Values.Set(P.Mode, value); }
 
         [ParameterDecl(Name = "Sync", Description = "The delay as a note value of the song's tempo (Feel makes it dotted or triplet); Free: Time in ms", MinValue = 0, MaxValue = 10, DefValue = 4)]

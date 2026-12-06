@@ -4,8 +4,8 @@ A compressor with four characters, measured to the curve (the static curve withi
 
 | Mode | Character | Use it for |
 |---|---|---|
-| Clean | transparent feed-forward VCA, no colour below the threshold | control, limiting, sidechain ducking |
-| Glue | bus VCA with auto release; `Character` adds VCA colour | drum and mix buses |
+| Clean | transparent feed-forward VCA, no color below the threshold | control, limiting, sidechain ducking |
+| Glue | bus VCA with auto release; `Character` adds VCA color | drum and mix buses |
 | FET | fast feedback, program-dependent release, light harmonics | vocals, drums, aggressive bass, parallel |
 | Opto | smooth, program-dependent attack, two-stage release | basses, vocals, pads: levelling |
 

@@ -36,7 +36,7 @@ namespace NeoBuzz.Limiter
 
             var release = Layout.Column(
                 new ParamKnob(ctx, P.Release),
-                new ParamChoice(ctx, P.AutoRelease, "Auto release", 36),
+                new ParamChoice(ctx, P.AutoRelease, "Auto Release", 36),
                 Layout.Gap(1, 8),
                 Layout.Row(new ParamKnob(ctx, P.Lookahead), new ParamKnob(ctx, P.Link)));
 
@@ -47,9 +47,9 @@ namespace NeoBuzz.Limiter
                 g.Text(double.IsFinite(db) ? $"Match {(-db).ToString("+0.0;−0.0;0.0")} dB" : "Match: 3 s…", r.X + 2, r.Y + 2, 9.5, Palette.DimText, maxWidth: r.Width - 4);
             }, animate: true);
             var stages = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Upward, diameter: 40), new ParamKnob(ctx, P.UpThreshold, "Up thresh", 40), new ParamKnob(ctx, P.Transients, diameter: 40)),
-                Layout.Row(new ParamDropdown(ctx, P.SoftClip, "Soft clip", 72), new ParamKnob(ctx, P.ClipMix, diameter: 40)),
-                Layout.Row(new ParamKnob(ctx, P.SlowStage, "Slow", 40), new ParamKnob(ctx, P.SlowRelease, "Slow rel", 40), new ParamKnob(ctx, P.Unlink, "Unlink", 40)),
+                Layout.Row(new ParamKnob(ctx, P.Upward, diameter: 40), new ParamKnob(ctx, P.UpThreshold, "Up Threshold", 40), new ParamKnob(ctx, P.Transients, diameter: 40)),
+                Layout.Row(new ParamDropdown(ctx, P.SoftClip, "Soft Clip", 72), new ParamKnob(ctx, P.ClipMix, diameter: 40)),
+                Layout.Row(new ParamKnob(ctx, P.SlowStage, "Slow", 40), new ParamKnob(ctx, P.SlowRelease, "Slow Release", 40), new ParamKnob(ctx, P.Unlink, "Unlink", 40)),
                 Layout.Row(new ParamChoice(ctx, P.Unity, "Unity", 34), new ParamChoice(ctx, P.Delta, "Delta", 34)),
                 unityText);
 
@@ -57,8 +57,8 @@ namespace NeoBuzz.Limiter
             var output = OutputSection.Create(ctx, meters: new UIElement[]
             {
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 196),
-                new Meter("Output (true peak)", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
-                new Meter("Gain reduction", () => (float)DspMath.DbToGain(-(machine?.Engine.GainReductionDb ?? 0)), AccentColor, 196, reduction: true),
+                new Meter("Output (True Peak)", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 196),
+                new Meter("Gain Reduction", () => (float)DspMath.DbToGain(-(machine?.Engine.GainReductionDb ?? 0)), AccentColor, 196, reduction: true),
             });
 
             return Layout.Rows(
@@ -122,8 +122,8 @@ namespace NeoBuzz.Limiter
             g.Path(reduction, AccentColor.Tint(0.25).WithAlpha(0x80), new NeoStroke(AccentColor.Tint(0.25), 1));
             g.Line(levels.Left, Y(ceiling), levels.Right, Y(ceiling), new NeoStroke(Palette.Text.WithAlpha(0xB0), 1, false));
             g.Text($"ceiling {Params.Table[P.Ceiling].Describe(ctx.Raw(P.Ceiling))}TP", levels.Right - 4, Y(ceiling) - 15, 10, Palette.Text, align: NeoAlign.Right);
-            g.Text("in", levels.Left + 4, levels.Top + 2, 10, Palette.DimText);
-            g.Text("out", levels.Left + 22, levels.Top + 2, 10, AccentColor);
+            g.Text("In", levels.Left + 4, levels.Top + 2, 10, Palette.DimText);
+            g.Text("Out", levels.Left + 22, levels.Top + 2, 10, AccentColor);
             if (machine != null)
             {
                 g.Text($"{machine.Engine.GainReductionDb:F1} dB", gr.Right - 4, gr.Bottom - 16, 10, Palette.Text, align: NeoAlign.Right);

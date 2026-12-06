@@ -40,12 +40,48 @@ namespace NeoBuzz.RandomMachine
             new ParamDef(P.Chaos, "chaos", "Chaos", 0, 1000, 650, MapKind.Percent, group: "Source", description: "Calm periodic orbit (0 %) to deep double-scroll Lorenz chaos (100 %)", how: "Blends Chaos mode from a calm periodic orbit at 0 % into a deep double-scroll Lorenz attractor at 100 %.", sound: "Low values sway gently and predictably while high values flip unpredictably between bright and dark lobes."),
             new ParamDef(P.Smooth, "smooth", "Smooth", 0, 1000, 0, MapKind.Percent, group: "Shape", description: "0 %: crisp steps. 100 %: smooth curves through waypoints or continuous flow", how: "Interpolates between consecutive random or sampled values with a raised-cosine glide, or smooths drift and chaos flow.", sound: "Zero produces sharp stair-steps while 100 % turns steps into fluid curves and continuous Lorenz swirls."),
             new ParamDef(P.Depth, "depth", "Depth", 0, 1000, 1000, MapKind.Percent, group: "Shape", description: "Scales the width of the modulation output (0 to 100 %)", how: "Scales how far the output swings around Bias before reaching the target slots.", sound: "Low depth gives subtle humanisation and high depth sweeps the full modulation span."),
-            new ParamDef(P.Bias, "bias", "Bias", 0, 1000, 500, MapKind.Bipolar, group: "Shape", description: "Shifts the output centre or floor (-100 % to +100 %)", how: "Offsets the output centre in Bipolar mode or the floor in Unipolar mode before clamping to 0 to 100 %.", sound: "Positive bias keeps modulation toward brighter or higher values while negative bias pulls it lower."),
-            new ParamDef(P.Range, "range", "Range", 0, 1, 1, MapKind.Enum, names: new[] { "Unipolar", "Bipolar" }, group: "Shape", description: "Unipolar swings upward from Bias; Bipolar centres symmetrically around 50 % + Bias", how: "Selects whether the shaped output rises upward from Bias (Unipolar) or swings symmetrically around the middle (Bipolar).", sound: "Bipolar centres wandering around a target's setting while Unipolar pushes modulation in one direction from the floor."),
-            new ParamDef(P.Quantise, "quantise", "Quantise", 0, 32, 0, MapKind.Int, a: 0, b: 0, group: "Shape", description: "0: off (continuous). 1 to 32: snaps the output to N evenly spaced levels", how: "Snaps the generator output onto N evenly spaced discrete levels when set from 1 to 32 (0 turns quantisation off).", sound: "Two levels create binary random gates while twelve levels produce crisp chromatic-style stepped jumps."),
-            new ParamDef(P.Seed, "seed", "Seed", 0, 9999, 1, MapKind.Int, a: 0, b: 0, group: "Behaviour", description: "0: fresh sequence every run. 1 to 9999: repeats the exact same sequence", how: "Picks a deterministic starting seed from 1 to 9999 for bit-exact repeats, or 0 for a new sequence every time.", sound: "Fixed seeds make random modulation repeatable on every playback and render while 0 stays surprising on every take."),
-            new ParamDef(P.Retrigger, "retrigger", "Retrigger", 0, 3, 0, MapKind.Enum, names: new[] { "Free", "Beat", "Bar", "Note" }, group: "Behaviour", description: "Free: runs on. Beat, Bar or Note: restarts phase and re-seeds (or steps) on the trigger", how: "Restarts the phase and deterministic seed (or forces a fresh step when Seed is 0) on each beat, bar or listened note.", sound: "Beat and bar retriggers lock fixed-seed random phrases into repeating loops while Note retrigger gives every note a fresh jump."),
-            new ParamDef(P.Glide, "glide", "Write glide", 0, 1000, 492, MapKind.Time, a: 0.001, b: 1, group: "Behaviour", description: "Least time a target takes to cross its whole range: no write moves further than this allows", how: "Limits how fast each target parameter may move so writes never step faster than this full-range travel time.", sound: "Short glides keep stepped jumps snappy and click-free while long glides turn sudden jumps into slow sweeps."),
+            new ParamDef(P.Bias, "bias", "Bias", 0, 1000, 500, MapKind.Bipolar, group: "Shape", description: "Shifts the output center or floor (-100 % to +100 %)", how: "Offsets the output center in Bipolar mode or the floor in Unipolar mode before clamping to 0 to 100 %.", sound: "Positive bias keeps modulation toward brighter or higher values while negative bias pulls it lower."),
+            new ParamDef(P.Range, "range", "Range", 0, 1, 1, MapKind.Enum, names: new[] { "Unipolar", "Bipolar" }, group: "Shape", description: "Unipolar swings upward from Bias; Bipolar centers symmetrically around 50 % + Bias", how: "Selects whether the shaped output rises upward from Bias (Unipolar) or swings symmetrically around the middle (Bipolar).", sound: "Bipolar centers wandering around a target's setting while Unipolar pushes modulation in one direction from the floor."),
+            new ParamDef(P.Quantise, "quantise", "Quantise", 0, 32, 0, MapKind.Int, a: 0, b: 0, group: "Shape", description: "0: off (continuous). 1 to 32: snaps the output to N evenly spaced levels", how: "Snaps the generator output onto N evenly spaced discrete levels when set from 1 to 32 (0 turns quantization off).", sound: "Two levels create binary random gates while twelve levels produce crisp chromatic-style stepped jumps."),
+            new ParamDef(P.Seed, "seed", "Seed", 0, 9999, 1, MapKind.Int, a: 0, b: 0, group: "Behavior", description: "0: fresh sequence every run. 1 to 9999: repeats the exact same sequence", how: "Picks a deterministic starting seed from 1 to 9999 for bit-exact repeats, or 0 for a new sequence every time.", sound: "Fixed seeds make random modulation repeatable on every playback and render while 0 stays surprising on every take."),
+            new ParamDef(P.Retrigger, "retrigger", "Retrigger", 0, 3, 0, MapKind.Enum, names: new[] { "Free", "Beat", "Bar", "Note" }, group: "Behavior", description: "Free: runs on. Beat, Bar or Note: restarts phase and re-seeds (or steps) on the trigger", how: "Restarts the phase and deterministic seed (or forces a fresh step when Seed is 0) on each beat, bar or listened note.", sound: "Beat and bar retriggers lock fixed-seed random phrases into repeating loops while Note retrigger gives every note a fresh jump."),
+            new ParamDef(P.Glide, "glide", "Write glide", 0, 1000, 492, MapKind.Time, a: 0.001, b: 1, group: "Behavior", description: "Least time a target takes to cross its whole range: no write moves further than this allows", how: "Limits how fast each target parameter may move so writes never step faster than this full-range travel time.", sound: "Short glides keep stepped jumps snappy and click-free while long glides turn sudden jumps into slow sweeps."),
         };
+    }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                case P.Quantise: return "Quantize";
+                default: return null;
+            }
+        }
     }
 }

@@ -76,7 +76,7 @@
    "unit": "%",
    "description": "The first band's width: the side against the mid. 0 % is mono, 100 % as it came in, 200 % twice the side",
    "how": "Sets the width of the first band, from 0 % (mono) through 100 % (unchanged) to 200 % (twice the side signal).",
-   "sound": "Lowering it makes the bass centred and solid; raising it spreads the lows, which can weaken mono playback."
+   "sound": "Lowering it makes the bass centered and solid; raising it spreads the lows, which can weaken mono playback."
   },
   {
    "index": 4,
@@ -137,7 +137,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Adds a decorrelated copy of the first band's mid to its side (the mono sum is not changed). 0 % off",
-   "how": "Adds a decorrelated copy of the first band's centre to its sides, from 0 to 100 %.",
+   "how": "Adds a decorrelated copy of the first band's center to its sides, from 0 to 100 %.",
    "sound": "A mono-like bass gains some width, while the mono sum stays the same."
   },
   {
@@ -151,7 +151,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "The second band's Stereoize",
-   "how": "Adds a decorrelated copy of the second band's centre to its sides.",
+   "how": "Adds a decorrelated copy of the second band's center to its sides.",
    "sound": "A narrow lower midrange sounds broader without changing in mono."
   },
   {
@@ -165,7 +165,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "The third band's Stereoize",
-   "how": "Adds a decorrelated copy of the third band's centre to its sides.",
+   "how": "Adds a decorrelated copy of the third band's center to its sides.",
    "sound": "A narrow upper midrange sounds more spacious without changing in mono."
   },
   {
@@ -179,7 +179,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "The fourth band's Stereoize",
-   "how": "Adds a decorrelated copy of the fourth band's centre to its sides.",
+   "how": "Adds a decorrelated copy of the fourth band's center to its sides.",
    "sound": "A narrow top end sounds airier and more open without changing in mono."
   },
   {
@@ -196,7 +196,7 @@
     "On"
    ],
    "description": "The side that narrowing takes away is returned to the mid, turned 90 degrees against it so it adds to the level without combing",
-   "how": "Returns the side signal removed by narrowing to the centre, turned 90 degrees so it does not comb.",
+   "how": "Returns the side signal removed by narrowing to the center, turned 90 degrees so it does not comb.",
    "sound": "The level stays fuller when a band is narrowed, instead of getting thinner."
   },
   {

@@ -31,7 +31,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "Volume", Description = "Output level", MinValue = 0, MaxValue = 1000, DefValue = 739)]
         public int Volume { get => Values[P.Volume]; set => Values.Set(P.Volume, value); }
 
-        [ParameterDecl(Name = "A engine", Description = "What slot A plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analysed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)", MinValue = 0, MaxValue = 7, DefValue = 1)]
+        [ParameterDecl(Name = "A engine", Description = "What slot A plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analyzed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)", MinValue = 0, MaxValue = 7, DefValue = 1)]
         public int AType { get => Values[P.AType]; set => Values.Set(P.AType, value); }
 
         [ParameterDecl(Name = "A table", Description = "Wavetable (User: a table loaded for this slot)", MinValue = 0, MaxValue = 10, DefValue = 0)]
@@ -88,7 +88,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A → filter 2", Description = "Balance between filter 1 (0 %) and filter 2 (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int AToF2 { get => Values[P.AToF2]; set => Values.Set(P.AToF2, value); }
 
-        [ParameterDecl(Name = "B engine", Description = "What slot B plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analysed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)", MinValue = 0, MaxValue = 7, DefValue = 0)]
+        [ParameterDecl(Name = "B engine", Description = "What slot B plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analyzed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)", MinValue = 0, MaxValue = 7, DefValue = 0)]
         public int BType { get => Values[P.BType]; set => Values.Set(P.BType, value); }
 
         [ParameterDecl(Name = "B table", Description = "Wavetable (User: a table loaded for this slot)", MinValue = 0, MaxValue = 10, DefValue = 2)]
@@ -145,7 +145,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "B → filter 2", Description = "Balance between filter 1 (0 %) and filter 2 (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int BToF2 { get => Values[P.BToF2]; set => Values.Set(P.BToF2, value); }
 
-        [ParameterDecl(Name = "C engine", Description = "What slot C plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analysed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)", MinValue = 0, MaxValue = 7, DefValue = 0)]
+        [ParameterDecl(Name = "C engine", Description = "What slot C plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analyzed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)", MinValue = 0, MaxValue = 7, DefValue = 0)]
         public int CType { get => Values[P.CType]; set => Values.Set(P.CType, value); }
 
         [ParameterDecl(Name = "C table", Description = "Wavetable (User: a table loaded for this slot)", MinValue = 0, MaxValue = 10, DefValue = 3)]
@@ -640,10 +640,10 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A grain rate", Description = "Granular engine: grains started per second (a little uneven, as grains in a cloud are)", MinValue = 0, MaxValue = 1000, DefValue = 700)]
         public int AGrRate { get => Values[P.AGrRate]; set => Values.Set(P.AGrRate, value); }
 
-        [ParameterDecl(Name = "A spray", Description = "Granular engine: how far from the centre grains may start (100%: anywhere in the sample)", MinValue = 0, MaxValue = 1000, DefValue = 100)]
+        [ParameterDecl(Name = "A spray", Description = "Granular engine: how far from the center grains may start (100%: anywhere in the sample)", MinValue = 0, MaxValue = 1000, DefValue = 100)]
         public int AGrSpray { get => Values[P.AGrSpray]; set => Values.Set(P.AGrSpray, value); }
 
-        [ParameterDecl(Name = "A scan", Description = "Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "A scan", Description = "Granular engine: how fast the center moves through the sample (1×: its own speed, 0: frozen, negative: backwards)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int AGrScan { get => Values[P.AGrScan]; set => Values.Set(P.AGrScan, value); }
 
         [ParameterDecl(Name = "A grain pitch", Description = "Granular engine: how far each grain's pitch may wander from the note", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -685,10 +685,10 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "B grain rate", Description = "Granular engine: grains started per second (a little uneven, as grains in a cloud are)", MinValue = 0, MaxValue = 1000, DefValue = 700)]
         public int BGrRate { get => Values[P.BGrRate]; set => Values.Set(P.BGrRate, value); }
 
-        [ParameterDecl(Name = "B spray", Description = "Granular engine: how far from the centre grains may start (100%: anywhere in the sample)", MinValue = 0, MaxValue = 1000, DefValue = 100)]
+        [ParameterDecl(Name = "B spray", Description = "Granular engine: how far from the center grains may start (100%: anywhere in the sample)", MinValue = 0, MaxValue = 1000, DefValue = 100)]
         public int BGrSpray { get => Values[P.BGrSpray]; set => Values.Set(P.BGrSpray, value); }
 
-        [ParameterDecl(Name = "B scan", Description = "Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "B scan", Description = "Granular engine: how fast the center moves through the sample (1×: its own speed, 0: frozen, negative: backwards)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int BGrScan { get => Values[P.BGrScan]; set => Values.Set(P.BGrScan, value); }
 
         [ParameterDecl(Name = "B grain pitch", Description = "Granular engine: how far each grain's pitch may wander from the note", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -730,10 +730,10 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "C grain rate", Description = "Granular engine: grains started per second (a little uneven, as grains in a cloud are)", MinValue = 0, MaxValue = 1000, DefValue = 700)]
         public int CGrRate { get => Values[P.CGrRate]; set => Values.Set(P.CGrRate, value); }
 
-        [ParameterDecl(Name = "C spray", Description = "Granular engine: how far from the centre grains may start (100%: anywhere in the sample)", MinValue = 0, MaxValue = 1000, DefValue = 100)]
+        [ParameterDecl(Name = "C spray", Description = "Granular engine: how far from the center grains may start (100%: anywhere in the sample)", MinValue = 0, MaxValue = 1000, DefValue = 100)]
         public int CGrSpray { get => Values[P.CGrSpray]; set => Values.Set(P.CGrSpray, value); }
 
-        [ParameterDecl(Name = "C scan", Description = "Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "C scan", Description = "Granular engine: how fast the center moves through the sample (1×: its own speed, 0: frozen, negative: backwards)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int CGrScan { get => Values[P.CGrScan]; set => Values.Set(P.CGrScan, value); }
 
         [ParameterDecl(Name = "C grain pitch", Description = "Granular engine: how far each grain's pitch may wander from the note", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -748,7 +748,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "C grain width", Description = "Granular engine: how far grains scatter across the stereo field", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int CGrWidth { get => Values[P.CGrWidth]; set => Values.Set(P.CGrWidth, value); }
 
-        [ParameterDecl(Name = "A harmonics", Description = "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analysed)", MinValue = 0, MaxValue = 13, DefValue = 0)]
+        [ParameterDecl(Name = "A harmonics", Description = "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analyzed)", MinValue = 0, MaxValue = 13, DefValue = 0)]
         public int AHSet { get => Values[P.AHSet]; set => Values.Set(P.AHSet, value); }
 
         [ParameterDecl(Name = "A harmonics 2", Description = "Harmonic engine: the second set, which \"position\" morphs to (User: the last frame of the slot's loaded wavetable)", MinValue = 0, MaxValue = 13, DefValue = 1)]
@@ -769,7 +769,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A damp", Description = "Harmonic engine: how fast the upper partials die away while a note is held (0: they last; 100%: a pluck)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int AHDamp { get => Values[P.AHDamp]; set => Values.Set(P.AHDamp, value); }
 
-        [ParameterDecl(Name = "B harmonics", Description = "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analysed)", MinValue = 0, MaxValue = 13, DefValue = 0)]
+        [ParameterDecl(Name = "B harmonics", Description = "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analyzed)", MinValue = 0, MaxValue = 13, DefValue = 0)]
         public int BHSet { get => Values[P.BHSet]; set => Values.Set(P.BHSet, value); }
 
         [ParameterDecl(Name = "B harmonics 2", Description = "Harmonic engine: the second set, which \"position\" morphs to (User: the last frame of the slot's loaded wavetable)", MinValue = 0, MaxValue = 13, DefValue = 1)]
@@ -790,7 +790,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "B damp", Description = "Harmonic engine: how fast the upper partials die away while a note is held (0: they last; 100%: a pluck)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int BHDamp { get => Values[P.BHDamp]; set => Values.Set(P.BHDamp, value); }
 
-        [ParameterDecl(Name = "C harmonics", Description = "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analysed)", MinValue = 0, MaxValue = 13, DefValue = 0)]
+        [ParameterDecl(Name = "C harmonics", Description = "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analyzed)", MinValue = 0, MaxValue = 13, DefValue = 0)]
         public int CHSet { get => Values[P.CHSet]; set => Values.Set(P.CHSet, value); }
 
         [ParameterDecl(Name = "C harmonics 2", Description = "Harmonic engine: the second set, which \"position\" morphs to (User: the last frame of the slot's loaded wavetable)", MinValue = 0, MaxValue = 13, DefValue = 1)]
@@ -1312,13 +1312,13 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A key tracking", Description = "Spectral engine: how much the pitch follows the key played (100 %: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int ASpKey { get => Values[P.ASpKey]; set => Values.Set(P.ASpKey, value); }
 
-        [ParameterDecl(Name = "A formant keep", Description = "Spectral engine: holds the sample's spectral envelope (its vowel or body colour) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "A formant keep", Description = "Spectral engine: holds the sample's spectral envelope (its vowel or body color) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int ASpFormant { get => Values[P.ASpFormant]; set => Values.Set(P.ASpFormant, value); }
 
         [ParameterDecl(Name = "A harmonic snap", Description = "Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100 %: all partials exactly harmonic; frames without a clear pitch are left alone)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int ASpSnap { get => Values[P.ASpSnap]; set => Values.Set(P.ASpSnap, value); }
 
-        [ParameterDecl(Name = "A tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analysed, 100 % the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "A tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analyzed, 100 % the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int ASpBalance { get => Values[P.ASpBalance]; set => Values.Set(P.ASpBalance, value); }
 
         [ParameterDecl(Name = "A blur", Description = "Spectral engine: smooths the model over time (up to 300 ms either side), so that attacks and changes are spread out and drift into each other", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -1339,13 +1339,13 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "B key tracking", Description = "Spectral engine: how much the pitch follows the key played (100 %: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int BSpKey { get => Values[P.BSpKey]; set => Values.Set(P.BSpKey, value); }
 
-        [ParameterDecl(Name = "B formant keep", Description = "Spectral engine: holds the sample's spectral envelope (its vowel or body colour) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "B formant keep", Description = "Spectral engine: holds the sample's spectral envelope (its vowel or body color) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int BSpFormant { get => Values[P.BSpFormant]; set => Values.Set(P.BSpFormant, value); }
 
         [ParameterDecl(Name = "B harmonic snap", Description = "Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100 %: all partials exactly harmonic; frames without a clear pitch are left alone)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int BSpSnap { get => Values[P.BSpSnap]; set => Values.Set(P.BSpSnap, value); }
 
-        [ParameterDecl(Name = "B tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analysed, 100 % the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "B tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analyzed, 100 % the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int BSpBalance { get => Values[P.BSpBalance]; set => Values.Set(P.BSpBalance, value); }
 
         [ParameterDecl(Name = "B blur", Description = "Spectral engine: smooths the model over time (up to 300 ms either side), so that attacks and changes are spread out and drift into each other", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -1366,13 +1366,13 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "C key tracking", Description = "Spectral engine: how much the pitch follows the key played (100 %: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int CSpKey { get => Values[P.CSpKey]; set => Values.Set(P.CSpKey, value); }
 
-        [ParameterDecl(Name = "C formant keep", Description = "Spectral engine: holds the sample's spectral envelope (its vowel or body colour) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "C formant keep", Description = "Spectral engine: holds the sample's spectral envelope (its vowel or body color) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int CSpFormant { get => Values[P.CSpFormant]; set => Values.Set(P.CSpFormant, value); }
 
         [ParameterDecl(Name = "C harmonic snap", Description = "Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100 %: all partials exactly harmonic; frames without a clear pitch are left alone)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int CSpSnap { get => Values[P.CSpSnap]; set => Values.Set(P.CSpSnap, value); }
 
-        [ParameterDecl(Name = "C tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analysed, 100 % the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "C tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analyzed, 100 % the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int CSpBalance { get => Values[P.CSpBalance]; set => Values.Set(P.CSpBalance, value); }
 
         [ParameterDecl(Name = "C blur", Description = "Spectral engine: smooths the model over time (up to 300 ms either side), so that attacks and changes are spread out and drift into each other", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -1387,7 +1387,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "C spectral stretch", Description = "Spectral engine: spreads the partials from whole multiples of the fundamental: + stretches them apart (bells, glass), - bunches them", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int CSpStretch { get => Values[P.CSpStretch]; set => Values.Set(P.CSpStretch, value); }
 
-        [ParameterDecl(Name = "A import partials", Description = "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analysed) instead of the two sets", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "A import partials", Description = "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analyzed) instead of the two sets", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int AHImp { get => Values[P.AHImp]; set => Values.Set(P.AHImp, value); }
 
         [ParameterDecl(Name = "A import from", Description = "Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
@@ -1396,7 +1396,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A import span", Description = "Harmonic engine: how much of the sample after \"import from\" is averaged into the partials (0: the single frame)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int AHImpSpan { get => Values[P.AHImpSpan]; set => Values.Set(P.AHImpSpan, value); }
 
-        [ParameterDecl(Name = "A import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analysed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "A import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int AHImpRatio { get => Values[P.AHImpRatio]; set => Values.Set(P.AHImpRatio, value); }
 
         [ParameterDecl(Name = "A mode table", Description = "Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -1405,13 +1405,13 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A ir start", Description = "Modal engine: where in the sample the impulse response starts, as a share of its length", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int AMImpStart { get => Values[P.AMImpStart]; set => Values.Set(P.AMImpStart, value); }
 
-        [ParameterDecl(Name = "A ir length", Description = "Modal engine: how long a stretch of the sample is analysed for modes", MinValue = 0, MaxValue = 1000, DefValue = 624)]
+        [ParameterDecl(Name = "A ir length", Description = "Modal engine: how long a stretch of the sample is analyzed for modes", MinValue = 0, MaxValue = 1000, DefValue = 624)]
         public int AMImpLen { get => Values[P.AMImpLen]; set => Values.Set(P.AMImpLen, value); }
 
         [ParameterDecl(Name = "A ir decay", Description = "Modal engine: scales the decay of every imported mode (100 %: as measured)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int AMImpDecay { get => Values[P.AMImpDecay]; set => Values.Set(P.AMImpDecay, value); }
 
-        [ParameterDecl(Name = "B import partials", Description = "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analysed) instead of the two sets", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "B import partials", Description = "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analyzed) instead of the two sets", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int BHImp { get => Values[P.BHImp]; set => Values.Set(P.BHImp, value); }
 
         [ParameterDecl(Name = "B import from", Description = "Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
@@ -1420,7 +1420,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "B import span", Description = "Harmonic engine: how much of the sample after \"import from\" is averaged into the partials (0: the single frame)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int BHImpSpan { get => Values[P.BHImpSpan]; set => Values.Set(P.BHImpSpan, value); }
 
-        [ParameterDecl(Name = "B import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analysed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "B import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int BHImpRatio { get => Values[P.BHImpRatio]; set => Values.Set(P.BHImpRatio, value); }
 
         [ParameterDecl(Name = "B mode table", Description = "Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -1429,13 +1429,13 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "B ir start", Description = "Modal engine: where in the sample the impulse response starts, as a share of its length", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int BMImpStart { get => Values[P.BMImpStart]; set => Values.Set(P.BMImpStart, value); }
 
-        [ParameterDecl(Name = "B ir length", Description = "Modal engine: how long a stretch of the sample is analysed for modes", MinValue = 0, MaxValue = 1000, DefValue = 624)]
+        [ParameterDecl(Name = "B ir length", Description = "Modal engine: how long a stretch of the sample is analyzed for modes", MinValue = 0, MaxValue = 1000, DefValue = 624)]
         public int BMImpLen { get => Values[P.BMImpLen]; set => Values.Set(P.BMImpLen, value); }
 
         [ParameterDecl(Name = "B ir decay", Description = "Modal engine: scales the decay of every imported mode (100 %: as measured)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int BMImpDecay { get => Values[P.BMImpDecay]; set => Values.Set(P.BMImpDecay, value); }
 
-        [ParameterDecl(Name = "C import partials", Description = "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analysed) instead of the two sets", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "C import partials", Description = "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analyzed) instead of the two sets", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int CHImp { get => Values[P.CHImp]; set => Values.Set(P.CHImp, value); }
 
         [ParameterDecl(Name = "C import from", Description = "Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
@@ -1444,7 +1444,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "C import span", Description = "Harmonic engine: how much of the sample after \"import from\" is averaged into the partials (0: the single frame)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int CHImpSpan { get => Values[P.CHImpSpan]; set => Values.Set(P.CHImpSpan, value); }
 
-        [ParameterDecl(Name = "C import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analysed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "C import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int CHImpRatio { get => Values[P.CHImpRatio]; set => Values.Set(P.CHImpRatio, value); }
 
         [ParameterDecl(Name = "C mode table", Description = "Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -1453,7 +1453,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "C ir start", Description = "Modal engine: where in the sample the impulse response starts, as a share of its length", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int CMImpStart { get => Values[P.CMImpStart]; set => Values.Set(P.CMImpStart, value); }
 
-        [ParameterDecl(Name = "C ir length", Description = "Modal engine: how long a stretch of the sample is analysed for modes", MinValue = 0, MaxValue = 1000, DefValue = 624)]
+        [ParameterDecl(Name = "C ir length", Description = "Modal engine: how long a stretch of the sample is analyzed for modes", MinValue = 0, MaxValue = 1000, DefValue = 624)]
         public int CMImpLen { get => Values[P.CMImpLen]; set => Values.Set(P.CMImpLen, value); }
 
         [ParameterDecl(Name = "C ir decay", Description = "Modal engine: scales the decay of every imported mode (100 %: as measured)", MinValue = 0, MaxValue = 1000, DefValue = 200)]

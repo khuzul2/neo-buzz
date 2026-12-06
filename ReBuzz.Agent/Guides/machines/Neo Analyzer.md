@@ -7,7 +7,7 @@ It doesn't. Neo Analyzer passes its input through bit for bit, with zero latency
 - **Spectrum**: third-octave bars and a finer curve with held peaks, in plain RMS dB (a full-scale sine reads -3 dB).
 - **Stereo**: correlation (+1 mono, 0 unrelated, -1 opposed), width (side over mid energy) and a goniometer.
 
-Over a whole signal its integrated loudness, range and true peak agree with `analyze` within 0.001 LU and 0.001 dB. `Target` only colours the meters (green within 1 LU, blue under, amber up to 3 LU over, red beyond). The display settings never change the readings. The editor draws all of it; the strip under it explains each control.
+Over a whole signal its integrated loudness, range and true peak agree with `analyze` within 0.001 LU and 0.001 dB. `Target` only colors the meters (green within 1 LU, blue under, amber up to 3 LU over, red beyond). The display settings never change the readings. The editor draws all of it; the strip under it explains each control.
 
 ## Use it for
 
@@ -19,7 +19,7 @@ Over a whole signal its integrated loudness, range and true peak agree with `ana
 
 | Parameter | Value | Why |
 |---|---|---|
-| Target | -14 dB | the loudness (LUFS) the meters are coloured against: -14 streaming, -23 broadcast |
+| Target | -14 dB | the loudness (LUFS) the meters are colored against: -14 streaming, -23 broadcast |
 | Smoothing | 1/3 oct | the curve passes through the third-octave bars; 1/24 oct resolves single tones |
 | Speed | Slow | a steady picture of a mix (Fast averages 0.1 s, Very slow 3 s) |
 | Tilt | 3 dB/oct | a finished mix draws about flat; 0 shows pink noise flat |

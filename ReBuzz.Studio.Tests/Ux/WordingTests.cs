@@ -417,6 +417,303 @@ namespace ReBuzz.Studio.Tests.Ux
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
         }
 
+        // ------------------------------------------------------------------ UX58: Title Case labels and American spelling in the machines
+
+        // The calls of a machine editor that put a caption on screen, and which arguments hold it (0-based): the label of a bound control,
+        // the title of a panel, the text of a button, the caption of a meter.
+        static readonly Dictionary<string, int[]> CaptionCalls = new Dictionary<string, int[]>(StringComparer.Ordinal)
+        {
+            ["ParamKnob"] = new[] { 2 }, ["ParamChoice"] = new[] { 2 }, ["ParamDropdown"] = new[] { 2 }, ["Knob"] = new[] { 2 }, ["SmallKnob"] = new[] { 2 },
+            ["Section"] = new[] { 0 }, ["S"] = new[] { 0 }, ["MakeEnv"] = new[] { 0 }, ["MakeLfo"] = new[] { 0 }, ["Osc"] = new[] { 0 }, ["Stage"] = new[] { 0 },
+            ["Strip"] = new[] { 0 }, ["PulseStrip"] = new[] { 0 }, ["Box"] = new[] { 0 }, ["Meter"] = new[] { 0 }, ["ActionButton"] = new[] { 0 },
+            ["ChoiceStrip"] = new[] { 0 }, ["TimingDropdown"] = new[] { 0 },
+        };
+
+        // Named exceptions (file, caption): a caption that is right and that the formatter would change. Keep this list short.
+        static readonly HashSet<string> CaseExceptions = new HashSet<string>(StringComparer.Ordinal)
+        {
+        };
+
+        // Words an editor caption or a `label` line never carries, in lower case or with a capital first letter (HF, SC and IR are standards): the
+        // abbreviations the audit found unreadable (machines.md section 4). XO, LM and HM are written out too.
+        static readonly HashSet<string> Cryptic = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "amt", "att", "dec", "dest", "rel", "sens", "vel", "sc", "transp", "whl", "crv", "dep", "xover", "thresh", "reso", "hf", "ir", "xo", "lm", "hm",
+        };
+
+        // Parameter names that stay British because songs, presets and MIDI maps find the parameter by them (the editor and the Device panel show the
+        // American label): file, then the name.
+        static readonly HashSet<string> BritishNames = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Machines/NeoLooper/Params.def|Quantise",
+        };
+
+        static string BlankComments(string src)
+        {
+            var sb = new StringBuilder(src.Length);
+            int i = 0, n = src.Length;
+            while (i < n)
+            {
+                char c = src[i];
+                if (c == '/' && i + 1 < n && src[i + 1] == '/')
+                {
+                    int e = src.IndexOf('\n', i);
+                    if (e < 0) e = n;
+                    sb.Append(' ', e - i);
+                    i = e;
+                    continue;
+                }
+                if (c == '/' && i + 1 < n && src[i + 1] == '*')
+                {
+                    int e = src.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                    e = e < 0 ? n : e + 2;
+                    for (int k = i; k < e; k++) sb.Append(src[k] == '\n' ? '\n' : ' ');
+                    i = e;
+                    continue;
+                }
+                if (c == '\'')
+                {
+                    int e = i + 1;
+                    if (e < n && src[e] == '\\') e += 2; else e++;
+                    while (e < n && src[e] != '\'' && src[e] != '\n') e++;
+                    e = Math.Min(n, e + 1);
+                    sb.Append(src, i, e - i);
+                    i = e;
+                    continue;
+                }
+                if (c == '"' || ((c == '$' || c == '@') && StartsString(src, i)))
+                {
+                    int e = i;
+                    while (e < n && src[e] != '"') e++;
+                    bool verbatim = src.IndexOf('@', i, e - i) >= 0;
+                    e++;
+                    while (e < n)
+                    {
+                        if (src[e] == '\\' && !verbatim) { e += 2; continue; }
+                        if (src[e] == '"')
+                        {
+                            if (verbatim && e + 1 < n && src[e + 1] == '"') { e += 2; continue; }
+                            break;
+                        }
+                        e++;
+                    }
+                    e = Math.Min(n, e + 1);
+                    sb.Append(src, i, e - i);
+                    i = e;
+                    continue;
+                }
+                sb.Append(c);
+                i++;
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>The arguments of the call whose "(" is at <paramref name="open"/>, as (start, end) spans of the source; strings, characters and nesting are skipped.</summary>
+        static List<(int Start, int End)> SplitArgs(string s, int open)
+        {
+            var args = new List<(int, int)>();
+            int depth = 0, start = open + 1, n = s.Length;
+            for (int i = open; i < n; i++)
+            {
+                char c = s[i];
+                if (c == '"' || ((c == '$' || c == '@') && StartsString(s, i)))
+                {
+                    int e = i;
+                    while (e < n && s[e] != '"') e++;
+                    bool verbatim = s.IndexOf('@', i, e - i) >= 0;
+                    e++;
+                    while (e < n)
+                    {
+                        if (s[e] == '\\' && !verbatim) { e += 2; continue; }
+                        if (s[e] == '"')
+                        {
+                            if (verbatim && e + 1 < n && s[e + 1] == '"') { e += 2; continue; }
+                            break;
+                        }
+                        e++;
+                    }
+                    i = e;
+                    continue;
+                }
+                if (c == '\'')
+                {
+                    int e = i + 1;
+                    if (e < n && s[e] == '\\') e += 2; else e++;
+                    while (e < n && s[e] != '\'' && s[e] != '\n') e++;
+                    i = e;
+                    continue;
+                }
+                if (c == '(' || c == '[' || c == '{') depth++;
+                else if (c == ')' || c == ']' || c == '}')
+                {
+                    depth--;
+                    if (depth == 0) { args.Add((start, i)); return args; }
+                }
+                else if (c == ',' && depth == 1) { args.Add((start, i)); start = i + 1; }
+            }
+            return args;
+        }
+
+        static readonly Regex CallStart = new Regex(@"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(", RegexOptions.Compiled);
+        static readonly Regex PlainLiteral = new Regex("^\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*$", RegexOptions.Compiled);
+
+        /// <summary>The captions a machine editor's source puts on screen: the plain string literals at the argument positions of <see cref="CaptionCalls"/>.</summary>
+        internal static List<(int Line, string Call, string Text)> Captions(string src)
+        {
+            var found = new List<(int, string, string)>();
+            var clean = BlankComments(src);
+            foreach (Match m in CallStart.Matches(clean))
+            {
+                if (!CaptionCalls.TryGetValue(m.Groups[1].Value, out var positions)) continue;
+                var args = SplitArgs(clean, m.Index + m.Length - 1);
+                foreach (int p in positions)
+                {
+                    if (p >= args.Count) continue;
+                    var lit = PlainLiteral.Match(clean.Substring(args[p].Start, args[p].End - args[p].Start));
+                    if (!lit.Success) continue;
+                    int line = 1;
+                    for (int k = 0; k < args[p].Start; k++) if (clean[k] == '\n') line++;
+                    found.Add((line, m.Groups[1].Value, Regex.Unescape(lit.Groups[1].Value)));
+                }
+            }
+            return found;
+        }
+
+        /// <summary>The machine editors' sources: every `*Editor*.cs` directly in a machine's folder.</summary>
+        static IEnumerable<string> MachineEditorFiles(string root)
+        {
+            var machines = Path.Combine(root, "Machines");
+            if (!Directory.Exists(machines)) yield break;
+            foreach (var dir in Directory.GetDirectories(machines).OrderBy(d => d, StringComparer.Ordinal))
+                foreach (var f in Directory.GetFiles(dir, "*Editor*.cs").OrderBy(f => f, StringComparer.Ordinal))
+                    yield return f;
+        }
+
+        /// <summary>The `label` and `group` lines of a Params.def: what an editor and the Device panel put on a control or a panel.</summary>
+        internal static List<(int Line, string Kind, string Text)> ParamsDefLabels(string[] lines)
+        {
+            var found = new List<(int, string, string)>();
+            for (int k = 0; k < lines.Length; k++)
+            {
+                var raw = lines[k];
+                var t = raw.Trim();
+                if (t.Length == 0 || t[0] == '#') continue;
+                bool indented = raw.Length > 0 && (raw[0] == ' ' || raw[0] == '\t');
+                if (indented && t.StartsWith("label ", StringComparison.Ordinal)) found.Add((k + 1, "label", t.Substring(6).Trim()));
+                else if (!indented && t.StartsWith("group ", StringComparison.Ordinal)) found.Add((k + 1, "group", t.Substring(6).Trim().Trim('"')));
+            }
+            return found;
+        }
+
+        static bool HasCryptic(string text, out string word)
+        {
+            foreach (var w in Regex.Split(text, @"[^A-Za-z]+"))
+            {
+                if (w.Length < 2) continue;
+                bool allCaps = w == w.ToUpperInvariant();
+                if (allCaps ? w == "XO" || w == "LM" || w == "HM" : Cryptic.Contains(w.ToLowerInvariant())) { word = w; return true; }
+            }
+            word = null;
+            return false;
+        }
+
+        [Test]
+        public void EveryEditorCaptionAndEveryParamsDefLabelIsTitleCaseAndReadable()
+        {
+            var root = RepoRoot();
+            var report = new List<string>();
+            foreach (var f in MachineEditorFiles(root))
+            {
+                var rel = Path.GetRelativePath(root, f).Replace('\\', '/');
+                foreach (var (line, call, text) in Captions(File.ReadAllText(f)))
+                {
+                    if (text.Length == 0 || !char.IsLetter(text[0]) || CaseExceptions.Contains(rel + "|" + text)) continue;
+                    if (!NeoBuzz.Editor.LabelCase.IsTitleCase(text)) report.Add($"{rel}:{line} {call}(\"{text}\"): write \"{NeoBuzz.Editor.LabelCase.Format(text)}\"");
+                    else if (HasCryptic(text, out var w)) report.Add($"{rel}:{line} {call}(\"{text}\"): \"{w}\" is cryptic, write it out");
+                }
+            }
+            var machines = Path.Combine(root, "Machines");
+            foreach (var dir in Directory.GetDirectories(machines).OrderBy(d => d, StringComparer.Ordinal))
+            {
+                var def = Path.Combine(dir, "Params.def");
+                if (!File.Exists(def)) continue;
+                var rel = Path.GetRelativePath(root, def).Replace('\\', '/');
+                foreach (var (line, kind, text) in ParamsDefLabels(File.ReadAllLines(def)))
+                {
+                    if (CaseExceptions.Contains(rel + "|" + text)) continue;
+                    if (!NeoBuzz.Editor.LabelCase.IsTitleCase(text)) report.Add($"{rel}:{line} {kind} \"{text}\": write \"{NeoBuzz.Editor.LabelCase.Format(text)}\"");
+                    else if (HasCryptic(text, out var w)) report.Add($"{rel}:{line} {kind} \"{text}\": \"{w}\" is cryptic, write it out");
+                }
+            }
+            Assert.That(report, Is.Empty, "Captions and labels are Title Case with no cryptic abbreviation (docs/specs/machines.md section 4, terms.md section 2):\n" + string.Join("\n", report.Take(80)));
+        }
+
+        [Test]
+        public void TheDevicePanelLabelOfEveryParameterNameIsTitleCaseAndReadable()
+        {
+            // A parameter name keeps its case and its abbreviations for songs, presets and the agent; the Device panel writes it through the one formatter,
+            // which makes it Title Case and writes the abbreviations out. A name whose label still reads cryptic needs a `label` line.
+            var root = RepoRoot();
+            var report = new List<string>();
+            foreach (var dir in Directory.GetDirectories(Path.Combine(root, "Machines")).OrderBy(d => d, StringComparer.Ordinal))
+            {
+                var def = Path.Combine(dir, "Params.def");
+                if (!File.Exists(def)) continue;
+                var rel = Path.GetRelativePath(root, def).Replace('\\', '/');
+                var lines = File.ReadAllLines(def);
+                for (int k = 0; k < lines.Length; k++)
+                {
+                    var m = Regex.Match(lines[k], "^[A-Za-z0-9_]+\\s+\"([^\"]*)\"");
+                    if (!m.Success) continue;
+                    string shown = NeoBuzz.Editor.LabelCase.Format(m.Groups[1].Value);
+                    if (NeoBuzz.Editor.LabelCase.Format(shown) != shown) report.Add($"{rel}:{k + 1} \"{m.Groups[1].Value}\" -> \"{shown}\" is not stable");
+                    if (HasCryptic(shown, out var w)) report.Add($"{rel}:{k + 1} \"{m.Groups[1].Value}\" reads \"{shown}\": write \"{w}\" out");
+                }
+            }
+            Assert.That(report, Is.Empty, string.Join("\n", report.Take(60)));
+        }
+
+        [Test]
+        public void MachineEditorsAndParamsDefTextsAreAmericanEnglish()
+        {
+            // The ratchet above scans the studio and the kit; this one is hard for the machines: editor literals, and every Params.def text
+            // (names, groups, choices, descriptions, how, sound, summary, label). A parameter name that songs, presets and maps find it by is a named exception.
+            var root = RepoRoot();
+            var british = Rules.First(r => r.Name == "british").Pattern;
+            var report = new List<string>();
+            foreach (var f in MachineEditorFiles(root))
+            {
+                var rel = Path.GetRelativePath(root, f).Replace('\\', '/');
+                foreach (var (line, text) in Literals(File.ReadAllText(f)))
+                    if (british.IsMatch(text)) report.Add($"{rel}:{line} \"{Shorten(text)}\"");
+            }
+            foreach (var dir in Directory.GetDirectories(Path.Combine(root, "Machines")).OrderBy(d => d, StringComparer.Ordinal))
+            {
+                var def = Path.Combine(dir, "Params.def");
+                if (!File.Exists(def)) continue;
+                var rel = Path.GetRelativePath(root, def).Replace('\\', '/');
+                var lines = File.ReadAllLines(def);
+                var texts = ParamsDefTexts(lines).Concat(ParamsDefLabels(lines).Select(l => (l.Line, l.Text)));
+                foreach (var (line, text) in texts)
+                {
+                    var m = british.Match(text);
+                    if (m.Success && !BritishNames.Contains(rel + "|" + m.Value)) report.Add($"{rel}:{line} \"{Shorten(text)}\" ({m.Value})");
+                }
+            }
+            Assert.That(report, Is.Empty, "British spellings in a machine's editor or Params.def (terms.md section 3):\n" + string.Join("\n", report.Take(60)));
+        }
+
+        [TestCase("new ParamKnob(ctx, P.A, \"Vib depth\", 40)", "ParamKnob|Vib depth")]
+        [TestCase("new Section(\"Tube preamp\", Accent, x) // \"not read\"", "Section|Tube preamp")]
+        [TestCase("var s = S(\"Osc \" + n, c);", "")]
+        [TestCase("new Meter(\"Output (true peak)\", () => peak(\"x,y\"), c)", "Meter|Output (true peak)")]
+        [TestCase("Log(\"nothing here\")", "")]
+        public void TheCaptionScannerReadsTheCallsOfTheKit(string code, string expected)
+        {
+            var found = Captions(code).Select(c => c.Call + "|" + c.Text).ToArray();
+            Assert.That(found, Is.EqualTo(expected.Length == 0 ? new string[0] : new[] { expected }));
+        }
+
         // ------------------------------------------------------------------ the tests
 
         [Test]
@@ -519,6 +816,40 @@ namespace ReBuzz.Studio.Tests.Ux
             var found = Rules.Where(r => r.Pattern.IsMatch(text)).Select(r => r.Name).OrderBy(x => x, StringComparer.Ordinal).ToArray();
             var want = expected.Length == 0 ? new string[0] : expected.Split(',').OrderBy(x => x, StringComparer.Ordinal).ToArray();
             Assert.That(found, Is.EqualTo(want), $"rules that matched \"{text}\"");
+        }
+
+        // UX58: the one label formatter (Machines/NeoBuzz.Editor/Core/LabelCase.cs), for the editor kit and the Device panel.
+        [TestCase("Voice mode", "Voice Mode")]
+        [TestCase("Velocity to amp", "Velocity to Amp", TestName = "SmallWordsStayLower")]
+        [TestCase("Send To Return", "Send to Return")]
+        [TestCase("Out of scale", "Out of Scale")]
+        [TestCase("The mix", "The Mix", TestName = "ASmallWordOpeningTheLabelIsCapitalized")]
+        [TestCase("LFO rate", "LFO Rate", TestName = "AnAcronymStays")]
+        [TestCase("Osc A level", "Osc A Level", TestName = "ALetterStays")]
+        [TestCase("Cutoff Hz", "Cutoff Hz", TestName = "AUnitStays")]
+        [TestCase("Correlation (3 s)", "Correlation (3 s)", TestName = "AUnitAfterANumberStays")]
+        [TestCase("odd/even", "Odd/Even")]
+        [TestCase("Pre-delay", "Pre-Delay")]
+        [TestCase("Built-in groove", "Built-in Groove", TestName = "ASmallWordAfterAHyphenStaysLower")]
+        [TestCase("(linear)", "(Linear)", TestName = "ABracketIsSkipped")]
+        [TestCase("1/4 dotted", "1/4 Dotted", TestName = "ADigitOpeningAWordStays")]
+        [TestCase("Warp 1 amt", "Warp 1 Amount", TestName = "AnAbbreviationIsWrittenOut")]
+        [TestCase("Hf damp", "High Damping")]
+        [TestCase("Ir start", "IR Start")]
+        [TestCase("HF loss", "HF Loss", TestName = "CapitalsAreNotExpanded")]
+        [TestCase("LM freq", "Low Mid Freq")]
+        [TestCase("XO 1", "Crossover 1")]
+        [TestCase("Xover", "Crossover")]
+        [TestCase("Vel \u2192 amp", "Velocity to Amp", TestName = "AnArrowBetweenWordsReadsTo")]
+        [TestCase("\u2192 filter 2", "To Filter 2", TestName = "AnArrowOpeningALabelReadsTo")]
+        [TestCase("-Lin", "\u2212Lin", TestName = "AHyphenOpeningAWordIsAMinus")]
+        [TestCase("Anti-alias", "Anti-Alias")]
+        [TestCase("one cycle \u2192", "One Cycle \u2192", TestName = "AClosingArrowStays")]
+        [TestCase("", "")]
+        public void LabelCaseWritesTitleCase(string text, string expected)
+        {
+            Assert.That(NeoBuzz.Editor.LabelCase.Format(text), Is.EqualTo(expected));
+            Assert.That(NeoBuzz.Editor.LabelCase.Format(expected), Is.EqualTo(expected), "it is idempotent");
         }
 
         [Test]

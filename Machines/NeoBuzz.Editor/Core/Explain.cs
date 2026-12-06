@@ -182,9 +182,9 @@ namespace NeoBuzz.Editor
             {
                 if (!Valid(focus)) return null;
                 var d = table[focus];
-                if (!Valid(focus2)) return new ExplainLine(focus, -1, d.Name, d.Describe(raw(focus)), shown, d.How, d.Sound);
+                if (!Valid(focus2)) return new ExplainLine(focus, -1, LabelCase.Format(d.Name), d.Describe(raw(focus)), shown, d.How, d.Sound);
                 var e = table[focus2];
-                return new ExplainLine(focus, focus2, d.Name + " + " + e.Name, d.Describe(raw(focus)) + " · " + e.Describe(raw(focus2)),
+                return new ExplainLine(focus, focus2, LabelCase.Format(d.Name) + " + " + LabelCase.Format(e.Name), d.Describe(raw(focus)) + " · " + e.Describe(raw(focus2)),
                     ExplainSource.Manual, d.Name + ": " + d.How, e.Name + ": " + e.How);
             }
         }

@@ -60,7 +60,7 @@ namespace NeoBuzz.Chip
                 Layout.Row(
                     new ParamChoice(ctx, P.NoiseMode, "Mode", cellWidth: 46),
                     Layout.Gap(6),
-                    new ParamDropdown(ctx, P.NoiseMidiCh, "MIDI ch", width: 64)),
+                    new ParamDropdown(ctx, P.NoiseMidiCh, "MIDI Channel", width: 64)),
                 Layout.Gap(1, 4),
                 Layout.Row(
                     new ParamKnob(ctx, P.NoisePitch, "Pitch", D),
@@ -109,9 +109,9 @@ namespace NeoBuzz.Chip
                 Layout.Gap(1, 6),
                 Layout.Row(
                     new ParamKnob(ctx, P.Sweep, "Sweep", D),
-                    new ParamKnob(ctx, P.VibDepth, "Vib depth", D),
+                    new ParamKnob(ctx, P.VibDepth, "Vibrato Depth", D),
                     ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.VibSync, Feel = P.VibFeel, Rate = P.VibRate, Hz = true, KnobDiameter = D, RateLabel = "Vib rate" }),
-                    new ParamKnob(ctx, P.VibDelay, "Vib delay", D))));
+                    new ParamKnob(ctx, P.VibDelay, "Vibrato Delay", D))));
 
             // Output & Voice section with live vertical output meter.
             var meter = new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 166);
@@ -122,7 +122,7 @@ namespace NeoBuzz.Chip
                     Layout.Row(
                         new ParamChoice(ctx, P.Raw, "Raw", cellWidth: 34),
                         Layout.Gap(6),
-                        new ParamChoice(ctx, P.LoResDac, "Lo-res DAC", cellWidth: 50)),
+                        new ParamChoice(ctx, P.LoResDac, "Lo-Res DAC", cellWidth: 50)),
                     Layout.Gap(1, 6),
                     Layout.Row(
                         new ParamKnob(ctx, P.Detune, "Detune", D),

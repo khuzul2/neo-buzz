@@ -20,7 +20,7 @@ NoChord    "No chord"       0 1     1     enum Use_scale Hold_last | When no not
 Channel    "Note channel"   0 16    0     enum Any 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 | Which MIDI channel of the note input counts as the chord (Any: all)
     how Picks the channel of the note input that is read as the chord, or all of them.
     sound Lets one keyboard or clip carry the chords and other channels play something else.
-group Voice tracking
+group Voice Tracking
 Range      "Range"          0 1     0     enum Low_latency Quality | Low latency: voices above 100 Hz, 10 ms, for singing through it. Quality: voices down to 70 Hz, 28 ms. The latency is reported to the app
     how Picks the pitch tracker and the grain length, and with them the latency: 10 or 28 ms.
     sound Low latency is for playing live; choose Quality for a low voice (a bass or baritone below about G2) or for a recording.

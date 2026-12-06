@@ -205,7 +205,7 @@
    ],
    "description": "Makes the low band mono below Mono freq (the side signal is removed there)",
    "how": "Makes the low band mono below Mono freq.",
-   "sound": "The bass becomes centred and solid, and translates better to small speakers and club systems."
+   "sound": "The bass becomes centered and solid, and translates better to small speakers and club systems."
   },
   {
    "index": 12,
@@ -221,7 +221,7 @@
    "unit": "Hz",
    "description": "Below this the low band's side signal is removed (a 4th-order Linkwitz–Riley high-pass on it, −6 dB here)",
    "how": "Sets the frequency, from 20 to 300 Hz, below which the sides of the low band are removed.",
-   "sound": "Higher values centre more of the bass, lower ones keep stereo width higher up."
+   "sound": "Higher values center more of the bass, lower ones keep stereo width higher up."
   },
   {
    "index": 13,

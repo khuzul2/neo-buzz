@@ -53,7 +53,7 @@ Also "Init — Basic" (a plain saw) and the `Rack — …` presets, one per effe
 - CPU per engine: unison voices multiply it (16 notes × 3 slots × 8 voices runs about 8-11× real time on a desktop core); Harmonic costs per partial (128 partials in 8 unison voices, about 2×); Modal costs per mode; Granular per live grain; High 4× doubles it all. Prefer fewer, wider voices.
 - Granular: a note keeps at most 10 live grains per slot and the whole bank 160; past that the oldest fades out. Keep `A grain rate` × `A grain size` under 10 for polyphony.
 - Samples and tables build in the background on first use; renders wait for them (up to 5 s). The first 20 s of a loaded WAV are kept. With `A loop` Off a Sample slot ends silent when the sample ends.
-- Samples are normalised to a peak of 0.9, and decaying ones (Bell, Pluck) are quiet: raise `Volume` or layer a second slot.
+- Samples are normalized to a peak of 0.9, and decaying ones (Bell, Pluck) are quiet: raise `Volume` or layer a second slot.
 - `Sub octave` takes the text "0", "-1" or "-2" (quoted), not a number.
 - Free LFOs (retrig Off) take no LFO-rate destinations; per-note ones do.
 - The arpeggiator and sequencer play only while notes are held (the sequencer's Mod mode always runs); Notes mode takes over from the arpeggiator. Steps live in the song: import a `sequence` file or edit them on the Arpeggiator and Sequencer page, since `param_set` cannot change them.

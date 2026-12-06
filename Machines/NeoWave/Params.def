@@ -25,7 +25,7 @@ UniDetune   "Uni detune"    0 1000 200  pct                             | Detune
     label Unison Detune
 UniSpread   "Uni spread"    0 1000 600  pct                             | Stereo spread of unison voices
     how Sets how widely the unison voices are spread across the stereo field, from 0 to 100 %.
-    sound More spread makes the note wider and more enveloping, and zero keeps it centred.
+    sound More spread makes the note wider and more enveloping, and zero keeps it centered.
     label Unison Spread
 GlideMode   "Glide mode"    0 2    0    enum Off Always Legato          | When notes glide
     how Chooses when notes slide into each other: never, always, or only on overlapping notes.
@@ -45,7 +45,7 @@ Volume      "Volume"        0 1000 739  db -40 6 inf                    | Output
 VelAmp      "Vel → amp"     0 1000 700  pct                             | How much velocity changes loudness
     how Sets how strongly note velocity changes the loudness, from 0 to 100 %.
     sound High values make playing dynamics audible, and 0 % makes all notes equally loud.
-    label Vel → Amp
+    label Velocity to Amp
 
 group Osc A
 ATable    "A table"     0 10   0 enum Basic PWM Harmonics Formants Sync_sweep FM_sweep Organ Resonant Digital Grit User | Wavetable (User: the table loaded in the editor)
@@ -116,7 +116,7 @@ BLevel    "B level"     0 1000 0 pct | Level
     sound Use it to balance the two oscillators against each other.
     label Level
 
-group Sub · noise
+group Sub · Noise
 SubShape    "Sub shape"     0 1    0    enum Sine Square                | Sub oscillator wave
     how Chooses a sine or a square wave for the sub oscillator.
     sound Sine gives a smooth, deep foundation and square a more audible, buzzy bass.
@@ -167,7 +167,7 @@ FVel        "Filter vel"    0 1000 300  pct                             | Softer
     label Velocity
     when FType not in Off
 
-group Amp env
+group Amp Env
 AmpA        "Amp attack"    0 1000 100  time 0.0005 20                  | Attack time
     how Sets how long the amp envelope takes to rise from nothing to full, from 0.5 ms to 20 seconds.
     sound Short attacks hit instantly for plucks and basses, and long ones fade in slowly like a pad.
@@ -184,7 +184,7 @@ AmpR        "Amp release"   0 1000 450  time 0.0005 20                  | Releas
     how Sets how long the amp envelope takes to fall back after the key is released, from 0.5 ms to 20 seconds.
     sound Short releases stop the note cleanly, and long ones let it fade out after you let go.
     label Release
-group Filter env
+group Filter Env
 FltA        "Flt attack"    0 1000 100  time 0.0005 20                  | Attack time
     how Sets how long the filter envelope takes to rise from nothing to full, from 0.5 ms to 20 seconds.
     sound Short attacks open at once, and long ones make the effect swell in after the note starts.
@@ -201,7 +201,7 @@ FltR        "Flt release"   0 1000 450  time 0.0005 20                  | Releas
     how Sets how long the filter envelope takes to fall back after the key is released, from 0.5 ms to 20 seconds.
     sound Short releases end the effect at once, and long ones let it tail off after the note.
     label Release
-group Mod env
+group Mod Env
 ModA        "Mod attack"    0 1000 300  time 0.0005 20                  | Attack time
     how Sets how long the mod envelope takes to rise from nothing to full, from 0.5 ms to 20 seconds.
     sound Short attacks open at once, and long ones make the effect swell in after the note starts.

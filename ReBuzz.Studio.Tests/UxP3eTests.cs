@@ -150,7 +150,7 @@ namespace ReBuzz.Studio.Tests
             {
                 var l = DeviceLayout.Build(poly);
                 Assert.That(l.GroupSource, Is.EqualTo("manifest"));
-                Assert.That(l.Sections.Select(s => s.Name), Does.Contain("Filter 1").And.Contain("Amp env").And.Contain("Matrix"));
+                Assert.That(l.Sections.Select(s => s.Name), Does.Contain("Filter 1").And.Contain("Amp Env").And.Contain("Matrix"));
                 Assert.That(l.Sections.All(s => s.Source == "manifest"));
                 Assert.That(l.All.Count, Is.EqualTo(poly.ParameterGroups[1].Parameters.Count(p => p.Flags.HasFlag(ParameterFlags.State) && p.Type != ParameterType.Note)), "every state parameter, once");
 

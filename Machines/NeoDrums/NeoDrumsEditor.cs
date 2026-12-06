@@ -88,7 +88,7 @@ namespace NeoBuzz.Drums
             var kit = Layout.Column(
                 Layout.Row(Knob(ctx, P.Volume, "Volume"), Knob(ctx, P.Accent, "Accent"),
                     Layout.Gap(4), new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 140)),
-                Layout.Row(Knob(ctx, P.VelLevel, "Vel → level"), Knob(ctx, P.VelTone, "Vel → tone")));
+                Layout.Row(Knob(ctx, P.VelLevel, "Velocity to Level"), Knob(ctx, P.VelTone, "Velocity to Tone")));
 
             UIElement Line(string name, params (int Index, string Label)[] knobs)
             {

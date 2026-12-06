@@ -64,7 +64,7 @@ namespace NeoBuzz.Eq
                 var filter = Layout.Row(
                     new ParamChoice(ctx, EqDesign.On(b), "On", 34),
                     Layout.Gap(10),
-                    Layout.Column(new ParamDropdown(ctx, EqDesign.TypeOf(b), "Type", 112), Layout.Gap(1, 6), new ParamDropdown(ctx, EqDesign.Slope(b), "Slope (cuts)", 112)),
+                    Layout.Column(new ParamDropdown(ctx, EqDesign.TypeOf(b), "Type", 112), Layout.Gap(1, 6), new ParamDropdown(ctx, EqDesign.Slope(b), "Slope (Cuts)", 112)),
                     Layout.Gap(6),
                     Layout.Column(new ParamDropdown(ctx, EqDesign.Channel(b), "Channel", 104), Layout.Gap(1, 6), new ParamDropdown(ctx, EqDesign.ShapeOf(b), "Shape", 104)),
                     Layout.Gap(8),
@@ -74,7 +74,7 @@ namespace NeoBuzz.Eq
                 var dynamics = Layout.Row(
                     Layout.Column(new ParamChoice(ctx, EqDesign.Dynamic(b), "Dynamic", 40), Layout.Gap(1, 4), new ParamDropdown(ctx, EqDesign.Detect(b), "Detector", 120)),
                     Layout.Gap(8),
-                    new ParamKnob(ctx, EqDesign.Threshold(b), "Thresh", 36),
+                    new ParamKnob(ctx, EqDesign.Threshold(b), "Threshold", 36),
                     new ParamKnob(ctx, EqDesign.Ratio(b), "Ratio", 36),
                     new ParamKnob(ctx, EqDesign.Knee(b), "Knee", 36),
                     new ParamKnob(ctx, EqDesign.Range(b), "Range", 36),

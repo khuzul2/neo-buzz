@@ -44,7 +44,7 @@ namespace NeoBuzz.Grain
 
             var waveControls = Layout.Row(new ParamDropdown(ctx, P.Source, width: 130), Layout.Gap(10), new ParamKnob(ctx, P.Wave, diameter: D));
             var src = S("Source", Layout.Column(
-                Layout.Row(new ParamDropdown(ctx, P.Origin, "Grains from", 90), Layout.Gap(14), waveControls),
+                Layout.Row(new ParamDropdown(ctx, P.Origin, "Grains From", 90), Layout.Gap(14), waveControls),
                 Layout.Gap(1, 4),
                 source));
             src.Stretch = true;
@@ -58,10 +58,10 @@ namespace NeoBuzz.Grain
 
             // Live input: Freeze, Live stereo, Amount, Mix and Bloom act only when the grains are cut from the input, so they stand dimmed in Wave mode.
             var liveControls = Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Freeze, "Freeze", 56), Layout.Gap(8), new ParamDropdown(ctx, P.LiveStereo, "Live stereo", 78)),
+                Layout.Row(new ParamChoice(ctx, P.Freeze, "Freeze", 56), Layout.Gap(8), new ParamDropdown(ctx, P.LiveStereo, "Live Stereo", 78)),
                 Layout.Gap(1, 4),
                 Layout.Row(new ParamKnob(ctx, P.Amount, diameter: D), new ParamKnob(ctx, P.Mix, diameter: D), new ParamKnob(ctx, P.Bloom, diameter: D)));
-            var liveSection = S("Live input", liveControls);
+            var liveSection = S("Live Input", liveControls);
 
             var pitch = S("Pitch", Layout.Column(
                 Build.Knobs(ctx, 2, D, P.Pitch, P.PitchSpray),
@@ -119,7 +119,7 @@ namespace NeoBuzz.Grain
                 g.Ellipse(new NeoPoint(x0 + width * dotPos[i], y), 2 + 3 * w, 2 + 3 * w, Palette.Text.WithAlpha((byte)(70 + 160 * w)), NeoStroke.None);
             }
             Caption(g, r, frozen ? "Live input, frozen" : "Live input: the last 4 s");
-            g.Text("now", x1 - 2, bottom - 10, 10.5, Palette.DimText, false, NeoAlign.Right);
+            g.Text("Now", x1 - 2, bottom - 10, 10.5, Palette.DimText, false, NeoAlign.Right);
             if (machine != null && machine.Engine.Live.Edge == 0) g.Text("Wire audio into Neo Grain to fill it", r.X + 0.5 * r.Width, mid - 7, 13, Palette.DimText, false, NeoAlign.Center);
         }
 

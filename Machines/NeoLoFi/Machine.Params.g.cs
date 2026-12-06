@@ -46,7 +46,7 @@ namespace NeoBuzz.LoFi
         [ParameterDecl(Name = "Drift", Description = "Very slow random detune (three incommensurate slow waves, 0.12 to 0.31 Hz): peak deviation in cents", MinValue = 0, MaxValue = 250, DefValue = 0)]
         public int Drift { get => Values[P.Drift]; set => Values.Set(P.Drift, value); }
 
-        [ParameterDecl(Name = "Tone", Description = "After the chain: left of centre a low-pass (20 kHz down to 600 Hz), right of centre a high-frequency lift (up to 9 dB)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Tone", Description = "After the chain: left of center a low-pass (20 kHz down to 600 Hz), right of center a high-frequency lift (up to 9 dB)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Tone { get => Values[P.Tone]; set => Values.Set(P.Tone, value); }
 
         [ParameterDecl(Name = "Mix", Description = "Dry/wet (the dry signal is not delayed: there is no latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]

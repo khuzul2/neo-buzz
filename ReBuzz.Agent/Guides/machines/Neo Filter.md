@@ -15,7 +15,7 @@ Neo Poly's filters as an effect: the transistor ladder and the state-variable fi
 
 `Resonance` is the Q of the resonant poles (0.71 flat, 2-5 a bump, 10 and up a whistle); at its top the filter self-oscillates at the cutoff, bounded. The cutoff moves in octaves: `Cutoff` x 2^(envelope x `Env amount` + LFO x `LFO depth`), the envelope from the input's peak times `Env sensitivity`; the LFO runs free at `LFO rate` or at `LFO sync`'s note value of the song's tempo, the right channel `LFO spread` degrees ahead. `LFO retrig`: Free runs on, Song follows the song position (a 1-bar sweep starts each bar at `LFO phase`), Env restarts on each rising note. Changes glide over 20 ms. Zero latency; at `Mix` 0 % the input passes bit for bit.
 
-**Vowel type.** `Vowel` (0-100 %) morphs A, E, I, O, U a quarter apart (formants move in log frequency between neighbours); `Voice` is Man, Woman or Child (Peterson and Barney's 1952 averages for F1-F3). `Cutoff` shifts all the formants together (2 kHz, the default, is the table; within 2 octaves either way), `Resonance` scales their bandwidths (0.71 as spoken, higher is sharper), `Slope` is ignored. `Vowel mod` (default 100 %) decides what the envelope and LFO move: at 100 % one octave of their motion is one vowel step (25 %) and the formants stay, at 0 % they slide all the formants together like a wah, in between a mix. `Drive`, `Mix`, `Output` and `Amount` work as in the other types (`Amount` scales the cutoff shift and the Q from their neutrals). The level is matched to the input at the default `Resonance`; sharper formants take level away (a bounded boost keeps it up). The Vowel section of the editor is dimmed in the other types.
+**Vowel type.** `Vowel` (0-100 %) morphs A, E, I, O, U a quarter apart (formants move in log frequency between neighbors); `Voice` is Man, Woman or Child (Peterson and Barney's 1952 averages for F1-F3). `Cutoff` shifts all the formants together (2 kHz, the default, is the table; within 2 octaves either way), `Resonance` scales their bandwidths (0.71 as spoken, higher is sharper), `Slope` is ignored. `Vowel mod` (default 100 %) decides what the envelope and LFO move: at 100 % one octave of their motion is one vowel step (25 %) and the formants stay, at 0 % they slide all the formants together like a wah, in between a mix. `Drive`, `Mix`, `Output` and `Amount` work as in the other types (`Amount` scales the cutoff shift and the Q from their neutrals). The level is matched to the input at the default `Resonance`; sharper formants take level away (a bounded boost keeps it up). The Vowel section of the editor is dimmed in the other types.
 
 ## Use it for
 
@@ -26,7 +26,7 @@ Neo Poly's filters as an effect: the transistor ladder and the state-variable fi
 | Parameter | Value | Why |
 |---|---|---|
 | Type | SVF LP | Ladder 24 for fat sweeps, SVF BP for wah |
-| Cutoff | 1 kHz | 20 Hz to 20 kHz: the corner, or the centre of a band |
+| Cutoff | 1 kHz | 20 Hz to 20 kHz: the corner, or the center of a band |
 | Resonance | 0.71 | flat; 2-5 a bump; 6-12 on the ladder sings |
 | Drive | 0 dB | 3-12 dB with resonance thickens; 0 is clean |
 | Env amount | 0 oct | +2 to +4 octaves for auto-wah; negative closes on loud notes |

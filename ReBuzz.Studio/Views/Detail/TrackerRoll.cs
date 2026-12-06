@@ -105,12 +105,12 @@ namespace ReBuzz.Studio.Views.Detail
             Avalonia.Automation.AutomationProperties.SetName(followBox, "Follow playhead");
 
             // Fork (AR2): the second row, the roll's help for the notes: key and scale, fold, step input, ghosts, the lane under the roll.
-            keyBox = Combo("Key", "Key: off", "Key: C", "Key: C#", "Key: D", "Key: D#", "Key: E", "Key: F", "Key: F#", "Key: G", "Key: G#", "Key: A", "Key: A#", "Key: B");
+            keyBox = Combo("Key", "Key: Off", "Key: C", "Key: C#", "Key: D", "Key: D#", "Key: E", "Key: F", "Key: F#", "Key: G", "Key: G#", "Key: A", "Key: A#", "Key: B");
             scaleBox = Combo("Scale", Scale.All.Select(sc => sc.Name).ToArray());
             scaleBox.SelectedIndex = 0;
-            foldBox = Combo("Fold", "Fold: off", "Fold: used", "Fold: scale");
-            // Fork (daw-modes.md §8.9, NM1): Fold: playable (the keys that make a sound on this machine); disabled while the machine reports none.
-            playableItem = new ComboBoxItem { Content = "Fold: playable", IsEnabled = false };
+            foldBox = Combo("Fold", "Fold: Off", "Fold: Used", "Fold: Scale");
+            // Fork (daw-modes.md §8.9, NM1): Fold: Playable (the keys that make a sound on this machine); disabled while the machine reports none.
+            playableItem = new ComboBoxItem { Content = "Fold: Playable", IsEnabled = false };
             foldBox.Items.Add(playableItem);
             RollToolbar.FitWidth(foldBox);
             UpdatePlayable();
@@ -120,7 +120,7 @@ namespace ReBuzz.Studio.Views.Detail
             stepBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Step" });
             ToolTip.SetTip(stepBox, "Step input: the piano keys (Z S X D C…) write notes at the cursor and step on by the grid; hold keys for a chord, Right (or Space) rests, Left (or Backspace) steps back, * and / change the octave");
             AutomationProperties.SetName(stepBox, "Step input");
-            ghostBox = Combo("Ghosts", "Ghosts: off", "Ghosts: this track", "Ghosts: all tracks");
+            ghostBox = Combo("Ghosts", "Ghosts: Off", "Ghosts: This Track", "Ghosts: All Tracks");
             ghostBox.SelectedIndex = songOnly ? 1 : 0;
             lowerBox = Combo("Lane under the roll", "Velocity");
             keyBox.SelectionChanged += (s, e) => ApplyScale();
@@ -367,7 +367,7 @@ namespace ReBuzz.Studio.Views.Detail
         const string NoPlayableTip = "This machine reports no playable keys";
         const string PlayableTip = "Show only the keys that make a sound on this machine (and any key that holds notes)";
 
-        /// <summary>Whether Fold: playable can be chosen: the machine reports its keys (a Neo machine, a hosted plug-in's note names, a manifest's map).</summary>
+        /// <summary>Whether Fold: Playable can be chosen: the machine reports its keys (a Neo machine, a hosted plug-in's note names, a manifest's map).</summary>
         public bool CanFoldPlayable => roll?.Map is { IsEmpty: false };
 
         /// <summary>The playable item follows the machine's note map: enabled with a map, with the reason in a tooltip when there is none.</summary>

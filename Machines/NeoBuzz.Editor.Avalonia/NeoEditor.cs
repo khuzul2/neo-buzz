@@ -287,7 +287,7 @@ namespace NeoBuzz.Editor
         void ShowList()
         {
             var menu = new ContextMenu();
-            var init = new MenuItem { Header = "Initialise (defaults)" };
+            var init = new MenuItem { Header = "Initialize (Defaults)" };
             init.Click += (s, e) => Load("<default>");
             menu.Items.Add(init);
             menu.Items.Add(new Separator());

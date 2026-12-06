@@ -190,7 +190,7 @@ public class StemModelTests
         MakeModel(root, "fast-one", "Fast", "htdemucs", new byte[] { 1 }, 1500, 64, 16);
         Assert.That(StemModels.For(StemQuality.Fast, new[] { root })?.Id, Is.EqualTo("fast-one"));
         Assert.That(StemModels.For(StemQuality.Best, new[] { root }), Is.Null);
-        Assert.That(StemModels.Missing(StemQuality.Best, new[] { root }), Does.Contain("Install models"));
+        Assert.That(StemModels.Missing(StemQuality.Best, new[] { root }), Does.Contain("Install Models"));
         Assert.That(StemModels.Missing(StemQuality.Fast, new[] { root }), Is.Null);
         // a model whose ONNX file is gone is not complete
         File.Delete(Path.Combine(root, "fast-one", "m.onnx"));

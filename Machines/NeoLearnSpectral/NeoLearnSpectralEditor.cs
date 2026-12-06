@@ -76,7 +76,7 @@ namespace NeoBuzz.LearnSpectral
             if (model == null)
             {
                 float progress = machine?.AnalysisProgress ?? -1f;
-                g.Text(progress >= 0 ? $"analysing {progress * 100:0} %..." : "analysing the source...", r.X + 6, r.Y + 20, 10, Palette.DimText);
+                g.Text(progress >= 0 ? $"analyzing {progress * 100:0}%…" : "analyzing the source…", r.X + 6, r.Y + 20, 10, Palette.DimText);
             }
             LearnPictureParts.Handle(g, r, handle, dragging, accent, "Stretch ->, Time Smear up: drag the dot; double-click resets");
         }

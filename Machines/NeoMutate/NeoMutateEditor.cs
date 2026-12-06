@@ -49,7 +49,7 @@ namespace NeoBuzz.Mutate
                 Trigger("Write 1", P.Write1), Layout.Gap(4), Trigger("Write 0", P.Write0), Layout.Gap(4), keep);
 
             var loopSection = S("Register", Layout.Column(ring, Layout.Gap(1, 4), buttons));
-            var rollSection = new Section("Last notes", AccentColor, roll) { Stretch = true };
+            var rollSection = new Section("Last Notes", AccentColor, roll) { Stretch = true };
 
             var clock = S("Clock", ParamTempoTime.Create(ctx, new TempoTimeSpec { Mode = P.Sync, Division = P.Rate, Feel = P.Feel, Rate = P.FreeMs, KnobDiameter = D, Wide = true, MaxSeconds = 2 }));
             var loop = S("Loop", Layout.Row(
@@ -110,9 +110,9 @@ namespace NeoBuzz.Mutate
             }
             // the bit that leaves, marked outside the ring
             var q = NeoGeometry.Polar(c, radius + 23, (loop - 1) * 360.0 / MutateEngine.MaxLoop);
-            g.Text("out", q.X, q.Y - 5, 9, Palette.DimText, false, NeoAlign.Center);
+            g.Text("Out", q.X, q.Y - 5, 9, Palette.DimText, false, NeoAlign.Center);
             var h = NeoGeometry.Polar(c, radius + 23, 0);
-            g.Text("in", h.X, h.Y - 5, 9, AccentColor, false, NeoAlign.Center);
+            g.Text("In", h.X, h.Y - 5, 9, AccentColor, false, NeoAlign.Center);
 
             g.Text(loop.ToString(CultureInfo.InvariantCulture) + " steps", c.X, c.Y - 18, 16, Palette.Text, true, NeoAlign.Center);
             int n = LastPlayed(e);

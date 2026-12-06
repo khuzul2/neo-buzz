@@ -76,7 +76,7 @@ namespace NeoBuzz.Looper
             var pads = new PadRow(rec, play, stop, undo, redo, mul, clear);   // UX34: the pads spread over the panel's width
 
             var timing = Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Sync, "Sync", 52), Layout.Gap(8), new ParamChoice(ctx, P.Quantise, "Quantise", 52)),
+                Layout.Row(new ParamChoice(ctx, P.Sync, "Sync", 52), Layout.Gap(8), new ParamChoice(ctx, P.Quantise, "Quantize", 52)),
                 Layout.Gap(1, 6),
                 Layout.Row(new ParamChoice(ctx, P.MultiplyBy, "Multiply by", 40, names: new[] { "×2", "×3", "×4" }), Layout.Gap(8), new ParamChoice(ctx, P.Pedal, "Pedal", 110)));
 
@@ -84,12 +84,12 @@ namespace NeoBuzz.Looper
                 Layout.Column(
                     Layout.Row(new ParamKnob(ctx, P.Feedback), new ParamKnob(ctx, P.LoopLevel), new ParamKnob(ctx, P.Crossfade)),
                     Layout.Gap(1, 6),
-                    Layout.Row(new ParamChoice(ctx, P.Monitor, "Monitor", 28), Layout.Gap(6), new ParamChoice(ctx, P.Reverse, "Reverse", 28), Layout.Gap(6), new ParamChoice(ctx, P.HalfSpeed, "Half speed", 28))));
+                    Layout.Row(new ParamChoice(ctx, P.Monitor, "Monitor", 28), Layout.Gap(6), new ParamChoice(ctx, P.Reverse, "Reverse", 28), Layout.Gap(6), new ParamChoice(ctx, P.HalfSpeed, "Half Speed", 28))));
 
             var memory = Layout.Column(
-                new ParamChoice(ctx, P.MaxLoop, "Max loop", 52),
+                new ParamChoice(ctx, P.MaxLoop, "Max Loop", 52),
                 Layout.Gap(1, 6),
-                new ParamChoice(ctx, P.UndoLevels, "Undo levels", 30),
+                new ParamChoice(ctx, P.UndoLevels, "Undo Levels", 30),
                 Layout.Gap(1, 6),
                 new GraphView(210, 28, (g, r) => DrawMemory(g, r, machine?.Engine), animate: true));
 

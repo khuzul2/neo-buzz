@@ -40,12 +40,12 @@ namespace NeoBuzz.Exciter
             var bandBox = Layout.Column(
                 Layout.Row(amounts),
                 Layout.Gap(1, 4),
-                Layout.Row(new ParamKnob(ctx, P.Xo1, "Xover 1", 40), new ParamKnob(ctx, P.Xo2, "Xover 2", 40), new ParamKnob(ctx, P.Xo3, "Xover 3", 40)));
+                Layout.Row(new ParamKnob(ctx, P.Xo1, "Crossover 1", 40), new ParamKnob(ctx, P.Xo2, "Crossover 2", 40), new ParamKnob(ctx, P.Xo3, "Crossover 3", 40)));
 
             var shelf = Layout.Column(
                 new ParamKnob(ctx, P.ShelfFreq, "Freq", 40),
                 new ParamKnob(ctx, P.ShelfGain, "Gain", 40),
-                new ParamChoice(ctx, P.Auto, "Auto gain", 40));
+                new ParamChoice(ctx, P.Auto, "Auto Gain", 40));
 
             var match = new ActionButton("Match", AccentColor, 104) { ToolTip = "Output takes back the loudness the exciter added (the gain-match reading, 3 s): one undo step" };
             match.Click += () =>

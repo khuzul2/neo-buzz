@@ -13,7 +13,7 @@ namespace NeoBuzz.Drive
         [ParameterDecl(Name = "Drive", Description = "Gain into the saturation", MinValue = 0, MaxValue = 1000, DefValue = 250)]
         public int Drive { get => Values[P.Drive]; set => Values.Set(P.Drive, value); }
 
-        [ParameterDecl(Name = "Bias", Description = "Shifts the curve off centre: even harmonics", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Bias", Description = "Shifts the curve off center: even harmonics", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Bias { get => Values[P.Bias]; set => Values.Set(P.Bias, value); }
 
         [ParameterDecl(Name = "Character", Description = "Tape: emphasis. Tube: sag. Transistor: hardness. Diode: asymmetry. Fold: folds. Overdrive: hump 500 Hz to 2 kHz. Fuzz: gating. Hard clip: knee, hard to soft. Rectify: half to full wave. Transformer: low corner 40 to 300 Hz", MinValue = 0, MaxValue = 1000, DefValue = 500)]

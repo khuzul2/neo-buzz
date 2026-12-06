@@ -1,6 +1,6 @@
 ## How it sounds
 
-A modular synth inside one machine. You build the sound from nodes wired together: oscillators (band-limited saw, square and triangle, sine, a wavetable oscillator on the ten built-in tables, a sample player, noise), envelopes, LFOs, a random generator, slew, sample and hold, filters (12 dB state variable in four types, and 24 and 12 dB ladders), shapers (soft clip, fold, hard clip), delays, mixers, math and a crossfade, up to 128 nodes. Every wire is one signal, any output to any input, and each wire has an amount. Each note runs its own copy of every per-voice node, so a filter, an LFO or an envelope is per note unless you switch the node to global, where it runs once for all notes (a global delay after the Voice sum is the usual case). It sounds as clean as the oscillators allow (the aliasing floor is below -85 dB) and as wild as the routing you make: FM from any oscillator into any other, a filter fed back on itself through a Feedback node (one block of delay), per-note modulation from pressure and slide.
+A modular synth inside one machine. You build the sound from nodes wired together: oscillators (band-limited saw, square and triangle, sine, a wavetable oscillator on the ten built-in tables, a sample player, noise), envelopes, LFOs, a random generator, slew, sample and hold, filters (12 dB state variable in four types, and 24 and 12 dB ladders), shapers (soft clip, fold, hard clip), delays, mixers, math and a crossfade, up to 128 nodes. Every wire is one signal, any output to any input, and each wire has an amount. Each note runs its own copy of every per-voice node, so a filter, an LFO or an envelope is per note unless you switch the node to global, where it runs once for all notes (a global delay after the Voice Sum is the usual case). It sounds as clean as the oscillators allow (the aliasing floor is below -85 dB) and as wild as the routing you make: FM from any oscillator into any other, a filter fed back on itself through a Feedback node (one block of delay), per-note modulation from pressure and slide.
 
 ## Use it for
 
@@ -34,7 +34,7 @@ Templates (Templates button, or `patch_load_template`): start (the empty patch w
 - Feedback is one block (64 samples) of delay, so a feedback loop through it is a slow comb or echo, not a one-sample resonance; the Delay node's own feedback is sample accurate.
 - Global nodes keep running while no note sounds (a global LFO or delay tail); per-voice nodes stop with their voice.
 - The LFO, Sample and hold and Delay nodes have `Sync` (Free, or 8 bars to 1/64) and `Feel`: they follow the song's tempo; `Rate` or `Time` is ignored while synced (the Delay holds 0.05 ms to 2 s). A synced LFO locks its phase to the song position while the song plays and runs free at the tempo while it is stopped. An LFO with a `Rate` or `Reset` wire, or retriggered by each note, runs free.
-- A node after the Voice sum is global and hears the sum of all notes; its state carries on when you edit the patch.
+- A node after the Voice Sum is global and hears the sum of all notes; its state carries on when you edit the patch.
 - Wavetable and sample sources build in the background the first time they are used: an offline render waits for them (machine Busy).
 - 16 voices at 8 per lane group: more than 8 notes cost a second pass over every per-voice node.
 

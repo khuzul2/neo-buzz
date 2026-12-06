@@ -17,7 +17,7 @@ Hardness    "Hardness"      0 1000  486   exp 12 0.3 ms 1                 | The 
     when Source in Mallet
 Position    "Position"      0 1000  300   pct                             | Where along the body the mallet strikes: each mode n is weighed by the sine of n times pi times the position (bells, glass and plates by their own shape), so a mode at a node is nearly silent
     how Moves the strike across the body from one end (0 %) to the other (100 %).
-    sound The centre brings out the fundamental and hides the second mode; towards the ends the overtones take over and the tone turns thin and nasal.
+    sound The center brings out the fundamental and hides the second mode; towards the ends the overtones take over and the tone turns thin and nasal.
 VelHard     "Velocity to hardness" 0 1000 600 pct                        | How much the note's velocity changes the contact time: at 100 % a hard hit (velocity 127) is about 8 times shorter, and a soft hit 8 times longer, than the Hardness setting
     how Sets how much a hard hit also makes the mallet harder, from 0 % (velocity only changes the level) to 100 %.
     sound Soft hits are dull and quiet, hard hits bright and loud, as with a real mallet.
@@ -57,7 +57,7 @@ TremDepth   "Tremolo depth" 0 1000  0     pct                             | Dept
     how Sets how deeply the level swings, from 0 % (off) to 100 %.
     sound Turn it up for the pulsing of a vibraphone with its motor on.
 group Output
-Spread      "Stereo spread" 0 1000  400   pct                             | How far the notes are placed left and right by their pitch (0 % is all centre)
+Spread      "Stereo spread" 0 1000  400   pct                             | How far the notes are placed left and right by their pitch (0 % is all center)
     how Sets how widely low and high notes are spread across the stereo field, from 0 to 100 %.
     sound Like a real instrument seen from the front, low bars sit left and high bars right.
 Volume      "Volume"        0 1000  750   db -60 12 inf                   | Output level

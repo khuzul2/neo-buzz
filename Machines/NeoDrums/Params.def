@@ -61,14 +61,14 @@ KickLevel   "Kick level"          0 660 600   db -60 6 inf                | Leve
     sound Use it to balance the kick against the other drums.
 KickPan     "Kick pan"            0 200 100   lin -100 100 % 0            | Where the kick sits, from −100 % (left) to +100 % (right)
     how Places the kick from 100 % left to 100 % right.
-    sound The centre is the usual place for a kick; moving it makes the kit feel off-balance.
+    sound The center is the usual place for a kick; moving it makes the kit feel off-balance.
 
 group Snare
 SnareTune   "Snare tune"          0 1000 424   freq 100 400                | The body's lower tone, once its short fall has settled (the upper sits an octave above)
     how Sets the lower tone of the snare body, from 100 to 400 Hz.
     sound Lower values sound fat and deep, and higher ones sound thin and tight.
-SnareTone   "Snare tone"          0 1000 702   freq 1000 16000             | Centre of the snappy noise's band (from about half of it to 1.3 times it): brighter up
-    how Sets the centre of the snappy noise band, from 1 to 16 kHz.
+SnareTone   "Snare tone"          0 1000 702   freq 1000 16000             | Center of the snappy noise's band (from about half of it to 1.3 times it): brighter up
+    how Sets the center of the snappy noise band, from 1 to 16 kHz.
     sound Higher values give a bright, crisp rattle, and lower ones a darker, rounder one.
 SnareSnap   "Snare snap"          0 1000 500   pct                         | The snappy noise against the body (0 %: the body alone)
     how Sets the level of the snappy noise against the body, from 0 to 100 %.
@@ -81,11 +81,11 @@ SnareLevel  "Snare level"         0 660 600   db -60 6 inf                | Leve
     sound Use it to balance the snare against the other drums.
 SnarePan    "Snare pan"           0 200 100   lin -100 100 % 0            | Where the snare sits, from −100 % (left) to +100 % (right)
     how Places the snare from 100 % left to 100 % right.
-    sound Centre is standard; a slight offset gives a more natural kit image.
+    sound Center is standard; a slight offset gives a more natural kit image.
 
 group Clap
-ClapTune    "Clap tune"           0 1000 301   freq 500 5000               | Centre of the clap's band-pass
-    how Sets the centre frequency of the clap, from 500 Hz to 5 kHz.
+ClapTune    "Clap tune"           0 1000 301   freq 500 5000               | Center of the clap's band-pass
+    how Sets the center frequency of the clap, from 500 Hz to 5 kHz.
     sound Lower values sound thick and woody, and higher ones sharp and papery.
 ClapSpread  "Clap spread"         0 1000 630   time 0.002 0.03             | Time between the clap's three bursts
     how Sets the time between the clap's three bursts, from 2 to 30 ms.
@@ -98,7 +98,7 @@ ClapLevel   "Clap level"          0 660 600   db -60 6 inf                | Leve
     sound Use it to balance the clap against the other drums.
 ClapPan     "Clap pan"            0 200 100   lin -100 100 % 0            | Where the clap sits, from −100 % (left) to +100 % (right)
     how Places the clap from 100 % left to 100 % right.
-    sound Off-centre claps help them sit beside the snare.
+    sound Off-center claps help them sit beside the snare.
 
 group Rim
 RimTune     "Rim tune"            0 1000 398   freq 400 4000               | Pitch of the rim shot's highest ping (the others sit at half and 0.23 of it)
@@ -114,12 +114,12 @@ RimPan      "Rim pan"             0 200 100   lin -100 100 % 0            | Wher
     how Places the rim shot from 100 % left to 100 % right.
     sound Moving it aside gives a sparse beat more width.
 
-group Closed hat
+group Closed Hat
 ChTune      "Closed hat tune"     0 240 120   lin -12 12 st 1             | Pitch of the six metallic oscillators, in semitones from a classic analog kit's
     how Shifts the pitch of the closed hat by up to 12 semitones either way.
     sound Lower values sound heavier and darker, and higher ones thinner and brighter.
-ChTone      "Closed hat tone"     0 1000 636   freq 2000 16000             | Centre of the band the hats ring in (more above it, a little across the mids): brighter up
-    how Sets the centre of the band the closed hat rings in, from 2 to 16 kHz.
+ChTone      "Closed hat tone"     0 1000 636   freq 2000 16000             | Center of the band the hats ring in (more above it, a little across the mids): brighter up
+    how Sets the center of the band the closed hat rings in, from 2 to 16 kHz.
     sound Higher values give a bright, sizzling hat, and lower ones a duller, softer one.
 ChDecay     "Closed hat decay"    0 1000 452   time 0.01 1                 | Time to fall 60 dB
     how Sets how long the closed hat rings, from 10 ms to 1 second.
@@ -129,14 +129,14 @@ ChLevel     "Closed hat level"    0 660 600   db -60 6 inf                | Leve
     sound Use it to balance the hat against the other drums.
 ChPan       "Closed hat pan"      0 200 100   lin -100 100 % 0            | Where the closed hat sits, from −100 % (left) to +100 % (right)
     how Places the closed hat from 100 % left to 100 % right.
-    sound Moving the hats slightly off-centre widens the top of the kit.
+    sound Moving the hats slightly off-center widens the top of the kit.
 
-group Open hat
+group Open Hat
 OhTune      "Open hat tune"       0 240 120   lin -12 12 st 1             | Pitch of the six metallic oscillators, in semitones from a classic analog kit's
     how Shifts the pitch of the open hat by up to 12 semitones either way.
     sound Lower values sound heavier and darker, and higher ones thinner and brighter.
-OhTone      "Open hat tone"       0 1000 636   freq 2000 16000             | Centre of the band the hats ring in (more above it, a little across the mids): brighter up
-    how Sets the centre of the band the open hat rings in, from 2 to 16 kHz.
+OhTone      "Open hat tone"       0 1000 636   freq 2000 16000             | Center of the band the hats ring in (more above it, a little across the mids): brighter up
+    how Sets the center of the band the open hat rings in, from 2 to 16 kHz.
     sound Higher values give a bright, sizzling hat, and lower ones a duller, softer one.
 OhDecay     "Open hat decay"      0 1000 567   time 0.05 4                 | Time to fall 60 dB (a closed hat cuts it in 5 ms)
     how Sets how long the open hat rings, from 50 ms to 4 seconds; a closed hat cuts it off.
@@ -146,9 +146,9 @@ OhLevel     "Open hat level"      0 660 600   db -60 6 inf                | Leve
     sound Use it to balance the hat against the other drums.
 OhPan       "Open hat pan"        0 200 100   lin -100 100 % 0            | Where the open hat sits, from −100 % (left) to +100 % (right)
     how Places the open hat from 100 % left to 100 % right.
-    sound Moving the hats slightly off-centre widens the top of the kit.
+    sound Moving the hats slightly off-center widens the top of the kit.
 
-group Low tom
+group Low Tom
 LtTune      "Low tom tune"        0 1000 147   freq 40 500                 | The tom's pitch once its sweep has settled (it starts 1.2 octaves above, falls an octave in about 25 ms, then the rest over about a second)
     how Sets the pitch the low tom settles on, from 40 to 500 Hz.
     sound Lower values sound big and booming, and higher ones short and tuned.
@@ -165,7 +165,7 @@ LtPan       "Low tom pan"         0 200 100   lin -100 100 % 0            | Wher
     how Places the low tom from 100 % left to 100 % right.
     sound Spreading the three toms from left to right gives fills a natural sweep.
 
-group Mid tom
+group Mid Tom
 MtTune      "Mid tom tune"        0 1000 238   freq 40 500                 | The tom's pitch once its sweep has settled (it starts 1.2 octaves above, falls an octave in about 25 ms, then the rest over about a second)
     how Sets the pitch the mid tom settles on, from 40 to 500 Hz.
     sound Lower values sound big and booming, and higher ones short and tuned.
@@ -182,7 +182,7 @@ MtPan       "Mid tom pan"         0 200 100   lin -100 100 % 0            | Wher
     how Places the mid tom from 100 % left to 100 % right.
     sound Spreading the three toms from left to right gives fills a natural sweep.
 
-group High tom
+group High Tom
 HtTune      "High tom tune"       0 1000 294   freq 40 500                 | The tom's pitch once its sweep has settled (it starts 1.2 octaves above, falls an octave in about 25 ms, then the rest over about a second)
     how Sets the pitch the high tom settles on, from 40 to 500 Hz.
     sound Lower values sound big and booming, and higher ones short and tuned.
@@ -211,14 +211,14 @@ CbLevel     "Cowbell level"       0 660 600   db -60 6 inf                | Leve
     sound Use it to balance the cowbell against the other drums.
 CbPan       "Cowbell pan"         0 200 100   lin -100 100 % 0            | Where the cowbell sits, from −100 % (left) to +100 % (right)
     how Places the cowbell from 100 % left to 100 % right.
-    sound Moving it aside keeps it from crowding the centre.
+    sound Moving it aside keeps it from crowding the center.
 
 group Crash
 CcTune      "Crash tune"          0 240 120   lin -12 12 st 1             | Pitch of the six metallic oscillators, in semitones from where they sit
     how Shifts the pitch of the crash by up to 12 semitones either way.
     sound Lower values sound bigger and darker, and higher ones lighter and thinner.
-CcTone      "Crash tone"          0 1000 452   freq 1000 16000             | Centre of the wide band it rings in (more above it, a little across the mids): brighter up
-    how Sets the centre of the band the crash rings in, from 1 to 16 kHz.
+CcTone      "Crash tone"          0 1000 452   freq 1000 16000             | Center of the wide band it rings in (more above it, a little across the mids): brighter up
+    how Sets the center of the band the crash rings in, from 1 to 16 kHz.
     sound Higher values give a brighter, harsher cymbal, and lower ones a softer, darker one.
 CcDecay     "Crash decay"         0 1000 546   time 0.2 8                  | Time to fall 60 dB
     how Sets how long the crash rings, from 0.2 to 8 seconds.
@@ -234,8 +234,8 @@ group Ride
 RcTune      "Ride tune"           0 240 120   lin -12 12 st 1             | Pitch of the six metallic oscillators, in semitones from where they sit
     how Shifts the pitch of the ride by up to 12 semitones either way.
     sound Lower values sound bigger and darker, and higher ones lighter and thinner.
-RcTone      "Ride tone"           0 1000 615   freq 1000 16000             | Centre of the band it pings in (more above it, a little across the mids): brighter up
-    how Sets the centre of the band the ride rings in, from 1 to 16 kHz.
+RcTone      "Ride tone"           0 1000 615   freq 1000 16000             | Center of the band it pings in (more above it, a little across the mids): brighter up
+    how Sets the center of the band the ride rings in, from 1 to 16 kHz.
     sound Higher values give a brighter, harsher cymbal, and lower ones a softer, darker one.
 RcDecay     "Ride decay"          0 1000 596   time 0.2 8                  | Time to fall 60 dB
     how Sets how long the ride rings, from 0.2 to 8 seconds.

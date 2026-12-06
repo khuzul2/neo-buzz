@@ -43,7 +43,7 @@ namespace NeoBuzz.Exciter
         [ParameterDecl(Name = "Auto gain", Description = "Keeps the loudness: the output's level (300 ms) follows the input's, within ±6 dB", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Auto { get => Values[P.Auto]; set => Values.Set(P.Auto, value); }
 
-        [ParameterDecl(Name = "Stereo", Description = "What is excited: left and right, or mid and side (harmonics of the side widen, of the mid centre)", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "Stereo", Description = "What is excited: left and right, or mid and side (harmonics of the side widen, of the mid center)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Stereo { get => Values[P.Stereo]; set => Values.Set(P.Stereo, value); }
 
         [ParameterDecl(Name = "Output", Description = "Gain after the exciter, 0.1 dB steps (the editor's Match sets it from the gain-match reading)", MinValue = 0, MaxValue = 480, DefValue = 240)]

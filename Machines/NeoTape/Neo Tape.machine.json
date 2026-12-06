@@ -62,7 +62,7 @@
    "unit": "%",
    "description": "Moves the working point on the curve: positive and negative values make even harmonics (the DC they cause is removed)",
    "how": "Shifts the working point of the tape curve, from minus 100 % to plus 100 %.",
-   "sound": "Moving it away from the middle adds even harmonics and a thicker, more lopsided colour."
+   "sound": "Moving it away from the middle adds even harmonics and a thicker, more lopsided color."
   },
   {
    "index": 3,
@@ -124,7 +124,7 @@
    "unit": "%",
    "description": "An even-harmonic stage after the tape (second harmonic, with its DC removed)",
    "how": "Adds an even-harmonic stage after the tape, from 0 to 100 %.",
-   "sound": "It adds a smooth, warm sweetness on top of the tape's own colour."
+   "sound": "It adds a smooth, warm sweetness on top of the tape's own color."
   },
   {
    "index": 7,
@@ -236,7 +236,7 @@
    "unit": "dB",
    "description": "Gain after the tape, 0.1 dB steps (the editor's Match sets it from the gain-match reading)",
    "how": "Sets the gain after the tape, from minus 24 to plus 24 dB.",
-   "sound": "Use it to match the level with the input so you judge the colour, not the loudness."
+   "sound": "Use it to match the level with the input so you judge the color, not the loudness."
   },
   {
    "index": 14,
@@ -253,7 +253,7 @@
    ],
    "description": "Hear only what the tape adds: the output minus the input, delayed to match (glides over 10 ms)",
    "how": "Plays only what the tape adds to the signal.",
-   "sound": "It lets you hear the exact colour and distortion the tape is contributing."
+   "sound": "It lets you hear the exact color and distortion the tape is contributing."
   },
   {
    "index": 15,
@@ -269,7 +269,7 @@
    "unit": "%",
    "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
    "how": "Scales the saturation, emphasis, head bump, HF loss, electronics, wow and flutter. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
-   "sound": "Turn it down for a cleaner tape, up for more of its colour and wobble."
+   "sound": "Turn it down for a cleaner tape, up for more of its color and wobble."
   }
  ],
  "readings": [

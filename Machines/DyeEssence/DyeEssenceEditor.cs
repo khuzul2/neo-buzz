@@ -198,7 +198,7 @@ namespace NeoBuzz.DyeEssence
                                Layout.Gap(8), new ParamDropdown(ctx, Mi(P.AMImp), "Modes From", 100));
                 var modalSample = Layout.Row(new ParamDropdown(ctx, M(P.AMExc), "Exciter", 112), Layout.Gap(8), new ParamDropdown(ctx, K(P.ASmpSrc), "Sample", 90), Layout.Gap(4),
                                Layout.Column(Layout.Gap(1, 16), loadSample5), Layout.Gap(8), new ParamDropdown(ctx, Mi(P.AMImp), "Modes From", 100));
-                var modalKnobs = Knobs(6, (M(P.AMForce), "Force"), (M(P.AMModes), "Modes"), (M(P.AMMat), "Material"), (M(P.AMRing), "Ring Time"), (M(P.AMHfDamp), "High Damp"), (M(P.AMSize), "Body Size"));
+                var modalKnobs = Knobs(6, (M(P.AMForce), "Force"), (M(P.AMModes), "Modes"), (M(P.AMMat), "Material"), (M(P.AMRing), "Ring Time"), (M(P.AMHfDamp), "Damping"), (M(P.AMSize), "Body Size"));
                 var modalImpKnobs = Knobs(6, (M(P.AMForce), "Force"), (M(P.AMModes), "Modes"), (Mi(P.AMImpStart), "Start"), (Mi(P.AMImpLen), "Length"), (Mi(P.AMImpDecay), "Decay"));
                 var modalPanel = Layout.Column(modalGeom, modalSample, Layout.Gap(1, 4), modalKnobs, modalImpKnobs);
                 // Spectral: the sample, the speed, key tracking and partials (reverse and the loop are parameters, not knobs here: the row has no room), then the shaping of what is resynthesised.
@@ -604,8 +604,8 @@ namespace NeoBuzz.DyeEssence
                 path.Close();
                 g.Path(path, ctx.Accent.WithAlpha(0x70), new NeoStroke(ctx.Accent, 1));
                 g.Line(x0 + pos * w, r.Top + 12, x0 + pos * w, r.Bottom - 3, new NeoStroke(ctx.Accent, 2));
-                string state = type == (int)SlotType.Spectral && src >= SampleSources.Count && machine != null && machine.AnalysisProgress(slot) >= 0f ? $" · analysing {machine.AnalysisProgress(slot) * 100:0} %"
-                    : type == (int)SlotType.Spectral && src < SampleSources.Count && !SpectralSources.AllBuilt() ? " · analysing" : "";
+                string state = type == (int)SlotType.Spectral && src >= SampleSources.Count && machine != null && machine.AnalysisProgress(slot) >= 0f ? $" · analyzing {machine.AnalysisProgress(slot) * 100:0}%"
+                    : type == (int)SlotType.Spectral && src < SampleSources.Count && !SpectralSources.AllBuilt() ? " · analyzing" : "";
                 g.Text($"{layer.Name} · {layer.Length / (double)layer.Rate:0.0#} s{(layer.Stereo ? " · stereo" : "")}{state}", r.Left + 7, r.Top + 4, 11, Palette.DimText);
             });
             ctx.Changed += view.InvalidateVisual;

@@ -13,7 +13,7 @@ namespace NeoBuzz.Utility
         [ParameterDecl(Name = "Pan", Description = "−100 % left … +100 % right", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Pan { get => Values[P.Pan]; set => Values.Set(P.Pan, value); }
 
-        [ParameterDecl(Name = "Pan law", Description = "Balance: the far side fades linearly, 0 dB at centre (stereo sources). Mono pan: sums to mono, sine/cosine law, −3 dB per side at centre", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "Pan law", Description = "Balance: the far side fades linearly, 0 dB at center (stereo sources). Mono pan: sums to mono, sine/cosine law, −3 dB per side at center", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int PanLaw { get => Values[P.PanLaw]; set => Values.Set(P.PanLaw, value); }
 
         [ParameterDecl(Name = "Width", Description = "Side signal × width: 0 % is mono, 100 % unchanged, 200 % twice the side", MinValue = 0, MaxValue = 200, DefValue = 100)]

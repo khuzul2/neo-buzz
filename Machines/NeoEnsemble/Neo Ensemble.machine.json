@@ -107,7 +107,7 @@
    "default": 300,
    "kind": "percent",
    "unit": "%",
-   "description": "Sweep: at 100 % the delay moves an octave either side of Delay (Chorus), two octaves (Flanger); the phaser's frequency three octaves either side of Centre",
+   "description": "Sweep: at 100 % the delay moves an octave either side of Delay (Chorus), two octaves (Flanger); the phaser's frequency three octaves either side of Center",
    "how": "Sets how far the sweep moves the delay or the filter frequency, from 0 to 100 %.",
    "sound": "Low depth is a subtle shimmer, and high depth is a dramatic, obvious sweep."
   },
@@ -139,8 +139,8 @@
    "a": 0.0002,
    "b": 0.03,
    "unit": "s",
-   "description": "Chorus and Flanger: the delay at the centre of the sweep (geometric), 0.2–30 ms",
-   "how": "Sets the delay at the centre of the sweep for Chorus and Flanger, from 0.2 to 30 ms.",
+   "description": "Chorus and Flanger: the delay at the center of the sweep (geometric), 0.2–30 ms",
+   "how": "Sets the delay at the center of the sweep for Chorus and Flanger, from 0.2 to 30 ms.",
    "sound": "Short delays make a metallic flanger tone, and longer ones a thicker, more detuned chorus."
   },
   {
@@ -169,9 +169,9 @@
    "a": 50.0,
    "b": 10000.0,
    "unit": "Hz",
-   "description": "Phaser: the stages' frequency at the centre of the sweep (geometric)",
+   "description": "Phaser: the stages' frequency at the center of the sweep (geometric)",
    "how": "Sets the middle frequency of the phaser sweep, from 50 Hz to 10 kHz.",
-   "sound": "A low centre swirls the body of the sound and a high one makes the sweep thinner and airier."
+   "sound": "A low center swirls the body of the sound and a high one makes the sweep thinner and airier."
   },
   {
    "index": 9,

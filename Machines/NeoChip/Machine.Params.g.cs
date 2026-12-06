@@ -124,7 +124,7 @@ namespace NeoBuzz.Chip
         [ParameterDecl(Name = "Stereo spread", Description = "Stereo spread across the channels", MinValue = 0, MaxValue = 1000, DefValue = 350)]
         public int Spread { get => Values[P.Spread]; set => Values.Set(P.Spread, value); }
 
-        [ParameterDecl(Name = "Lo-res DAC", Description = "4-bit per-channel DAC quantisation mixed linearly", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "Lo-res DAC", Description = "4-bit per-channel DAC quantization mixed linearly", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int LoResDac { get => Values[P.LoResDac]; set => Values.Set(P.LoResDac, value); }
 
         [ParameterDecl(Name = "Volume", Description = "Master output level", MinValue = 0, MaxValue = 1000, DefValue = 739)]

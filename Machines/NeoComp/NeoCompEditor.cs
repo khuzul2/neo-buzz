@@ -34,10 +34,10 @@ namespace NeoBuzz.Comp
                 Layout.Column(
                     Layout.Row(new ParamKnob(ctx, P.Threshold, diameter: Hero), new ParamKnob(ctx, P.Ratio, diameter: Hero)),
                     Layout.Row(new ParamKnob(ctx, P.Attack, diameter: Std), new ParamKnob(ctx, P.Release, diameter: Std), new ParamKnob(ctx, P.Knee, diameter: Std)),
-                    new ParamChoice(ctx, P.AutoRelease, "Auto release", 36)));
+                    new ParamChoice(ctx, P.AutoRelease, "Auto Release", 36)));
 
             var curve = new GraphView(170, 170, (g, r) => DrawCurve(g, r, ctx, machine), animate: true);
-            var gr = new Meter("Gain reduction", () => (float)DspMath.DbToGain(-(machine?.Engine.GainReductionDb ?? 0)),
+            var gr = new Meter("Gain Reduction", () => (float)DspMath.DbToGain(-(machine?.Engine.GainReductionDb ?? 0)),
                 AccentColor, 170, reduction: true);
 
             var sidechain = Layout.Column(
@@ -49,7 +49,7 @@ namespace NeoBuzz.Comp
                 Layout.Column(
                     Layout.Row(new ParamKnob(ctx, P.Amount, diameter: Std), new ParamKnob(ctx, P.Mix, diameter: Std)),
                     Layout.Row(new ParamKnob(ctx, P.Makeup, diameter: Std), new ParamKnob(ctx, P.Character, diameter: Std)),
-                    Layout.Row(new ParamKnob(ctx, P.Output, diameter: Std), new ParamChoice(ctx, P.AutoMakeup, "Auto makeup", 36))),
+                    Layout.Row(new ParamKnob(ctx, P.Output, diameter: Std), new ParamChoice(ctx, P.AutoMakeup, "Auto Makeup", 36))),
                 Layout.Gap(6),
                 new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 170),
                 Layout.Gap(4),

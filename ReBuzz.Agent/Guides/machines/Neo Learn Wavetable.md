@@ -3,7 +3,7 @@
 A teaching wavetable synth: one Dye Essence patch driven by 12 controls, so every control does something you can hear and the Explain strip says what. A table of waveform frames is scanned: you pick the table and the frame, bend the phase of each cycle, and let a slow motion sweep the frame for you. Band-limited tables keep the top clean.
 
 - `Wavetable` picks one of ten tables (Basic, PWM, Harmonics, Formants, Sync_sweep, FM_sweep, Organ, Resonant, Digital, Grit) or User, an imported WAV of 2048-sample frames or a single cycle.
-- `Frame Pos` is where in the table the sound reads, blended between neighbouring frames. `Phase Warp` bends the cycle (0 % is untouched), adding harmonics and sync-like bite.
+- `Frame Pos` is where in the table the sound reads, blended between neighboring frames. `Phase Warp` bends the cycle (0 % is untouched), adding harmonics and sync-like bite.
 - `Motion Rate` and `Motion Depth` run a slow LFO on the frame position. `Sub Anchor` adds a sine an octave down so the low end stays solid.
 - Each control has a How and a Sound sentence: `machine_describe` returns them with the id, and `param_set` takes the name or the id. 16 notes; no limiter.
 

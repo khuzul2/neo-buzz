@@ -346,7 +346,7 @@ namespace NeoBuzz.MachineTests
             var f = NodeInfo.For(NodeKind.Filter).Controls;
             Assert.That(ControlScale.Format(f[NodeInfo.FilterCutoff], 1200), Is.EqualTo("1.2 kHz"));
             Assert.That(ControlScale.Format(f[NodeInfo.FilterCutoff], 440), Is.EqualTo("440 Hz"));
-            Assert.That(ControlScale.Format(f[NodeInfo.FilterMode], 4), Is.EqualTo("ladder 24"));
+            Assert.That(ControlScale.Format(f[NodeInfo.FilterMode], 4), Is.EqualTo("Ladder 24"));
             var e = NodeInfo.For(NodeKind.Envelope).Controls;
             Assert.That(ControlScale.Format(e[NodeInfo.EnvA], 0.005f), Is.EqualTo("5 ms"));
             Assert.That(ControlScale.Format(e[NodeInfo.EnvR], 1.5f), Is.EqualTo("1.5 s"));
@@ -1061,8 +1061,8 @@ namespace NeoBuzz.MachineTests
             Assert.That(F(NodeKind.Filter, NodeInfo.FilterMode, 4), Is.EqualTo("Ladder 24"));
             Assert.That(PatchValueText.Name(NodeInfo.For(NodeKind.Osc).Controls[NodeInfo.OscFm]), Is.EqualTo("FM Index"));
             Assert.That(PatchValueText.Name(NodeInfo.For(NodeKind.Filter).Controls[NodeInfo.FilterMod]), Is.EqualTo("Cutoff Mod"));
-            // The engine's own text (the agent API, the saved text) is untouched.
-            Assert.That(ControlScale.Format(NodeInfo.For(NodeKind.Filter).Controls[NodeInfo.FilterMode], 4), Is.EqualTo("ladder 24"));
+            // The engine's own text (the agent API, the saved text) reads in Title Case since UX58, and a patch still loads whatever case it names a choice in.
+            Assert.That(ControlScale.Format(NodeInfo.For(NodeKind.Filter).Controls[NodeInfo.FilterMode], 4), Is.EqualTo("Ladder 24"));
             // On every node of the 20-node patch: every control reads with a unit or a name, never a bare 0.00 for a level.
             foreach (NodeKind k in Enum.GetValues(typeof(NodeKind)))
                 foreach (var c in NodeInfo.For(k).Controls)

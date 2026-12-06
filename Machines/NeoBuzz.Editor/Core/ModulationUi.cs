@@ -35,7 +35,7 @@ namespace NeoBuzz.Editor
         public static double Height => HeaderHeight + Slots * RowHeight + 2;
 
         // The columns that keep their width, from the right edge: the depth bar (84 px) with its value in its own cell right of it.
-        const double SlotW = 14, DepthBarW = 84, DepthValueW = 36, DepthW = DepthBarW + 4 + DepthValueW, PolarityW = 48, RangeW = 76, CurveW = 46, LiveW = 54, RemoveW = 14,
+        const double SlotW = 14, DepthBarW = 84, DepthValueW = 36, DepthW = DepthBarW + 4 + DepthValueW, PolarityW = 60, RangeW = 76, CurveW = 46, LiveW = 54, RemoveW = 14,
             Gap = 4, EdgePad = 4, MachineMin = 112, ParamMin = 128;
 
         /// <summary>The columns at one width: x and width of each.</summary>
@@ -302,7 +302,7 @@ namespace NeoBuzz.Editor
                 // Polarity chip.
                 var chip = new NeoRect(r.X + cols.Polarity.X, y + 3, cols.Polarity.W, RowHeight - 6);
                 g.Rect(chip, (row.Bipolar ? accent.WithAlpha(0x40) : Palette.Track), new NeoStroke(row.Bipolar ? accent : Palette.Grid, 1), 3);
-                g.Text(row.Bipolar ? "bi" : "uni", chip.X + chip.Width / 2, y + 5, 10.5, Palette.Text, align: NeoAlign.Center);
+                g.Text(row.Bipolar ? "Bipolar" : "Unipolar", chip.X + chip.Width / 2, y + 5, 10.5, Palette.Text, align: NeoAlign.Center);
                 DrawRange(g, y, row);
                 g.Text(row.Curve == 0 ? "0" : (row.Curve > 0 ? "+" : "") + row.Curve, cols.Curve.X + cols.Curve.W / 2, y + 5, 10.5, row.Curve == 0 ? dim : Palette.Text, align: NeoAlign.Center);
                 DrawLive(g, y, row);

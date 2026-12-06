@@ -565,7 +565,7 @@ namespace NeoBuzz.MachineTests
             Hear(g, f);
             var rt = new PatchRuntime(Rate) { Voices = 8 };
             Assert.That(rt.SetGraph(g), Is.Null);
-            Assert.That(rt.Current.HasGlobal, Is.True, "the filter after the Voice sum runs once, in the global view");
+            Assert.That(rt.Current.HasGlobal, Is.True, "the filter after the Voice Sum runs once, in the global view");
             for (int n = 0; n < 6; n++) rt.NoteOn(n, 40 + 4 * n, 0.8f);
             var l = new float[64]; var r = new float[64];
             double energy = 0;

@@ -171,9 +171,9 @@
     "Ping-pong",
     "Cross"
    ],
-   "description": "Stereo: each channel echoes on its own side; Ping-pong: the input (mono) enters the left line and the echoes bounce left, right, left; Cross: each side's echo feeds the other side's line, so a left sound's echoes bounce and a centred one stays centred",
+   "description": "Stereo: each channel echoes on its own side; Ping-pong: the input (mono) enters the left line and the echoes bounce left, right, left; Cross: each side's echo feeds the other side's line, so a left sound's echoes bounce and a centered one stays centered",
    "how": "Chooses how the echoes travel: each side on its own, bouncing left and right, or crossing from side to side.",
-   "sound": "Stereo keeps a wide source wide, Ping-pong throws each echo across the picture, and Cross bounces off-centre sounds while centred ones stay put."
+   "sound": "Stereo keeps a wide source wide, Ping-pong throws each echo across the picture, and Cross bounces off-center sounds while centered ones stay put."
   },
   {
    "index": 1,

@@ -256,7 +256,7 @@
    "unit": "%",
    "description": "Noise channel stereo pan",
    "how": "Places the noise channel across the stereo field from full left to full right.",
-   "sound": "Shifting noise off-centre gives percussion hits room around centered bass and leads."
+   "sound": "Shifting noise off-center gives percussion hits room around centered bass and leads."
   },
   {
    "index": 15,
@@ -703,8 +703,8 @@
     "Off",
     "On"
    ],
-   "description": "4-bit per-channel DAC quantisation mixed linearly",
-   "how": "Quantises each channel's output to a 4-bit stepped DAC grid before linear stereo mixing.",
+   "description": "4-bit per-channel DAC quantization mixed linearly",
+   "how": "Quantizes each channel's output to a 4-bit stepped DAC grid before linear stereo mixing.",
    "sound": "Adds crunchy, authentic low-resolution quantization grain and harmonic grit on quiet tails and sweeps."
   },
   {

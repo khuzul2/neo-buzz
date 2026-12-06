@@ -41,7 +41,7 @@ The outputs are named `Out 1` to `Out 4` in every mode (the host reads the names
 - The outputs are only useful when wired: `connect(from="Split", to="Bass Comp", from_output="Out 1")`. Without `from_output` a wire reads Out 1. A wire's output is saved in the song.
 - Mixing the chains back at unequal levels or after a nonlinear effect does not give the input; at unity and with linear chains the sum is the input (Bands: flat in level).
 - Changing `Mode` changes the latency (0 in Bands and Mid / Side, 3 ms in Transient / Body); the host compensates it.
-- In Bands, the editor's crossover handles and the three knobs are the same parameters; a crossover cannot be dragged closer than a third of an octave to its neighbour.
+- In Bands, the editor's crossover handles and the three knobs are the same parameters; a crossover cannot be dragged closer than a third of an octave to its neighbor.
 - Transient / Body finds hits by the rise of the level: a sustained pad leaves Out 1 silent; a very quiet hit after a loud one may stay on Out 2.
 
 ## Pairs well with

@@ -10,13 +10,13 @@ namespace NeoBuzz.LearnSpectral
         [ParameterDecl(Name = "Stretch", Description = "Moves each partial away from its whole multiple of the pitch (+ spreads them apart, - bunches them), without changing the pitch of the note.", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int SpectralShift { get => Values[P.SpectralShift]; set => Values.Set(P.SpectralShift, value); }
 
-        [ParameterDecl(Name = "Time Smear", Description = "Averages the analysed partials over time (up to 300 ms either side), so that each moment of the sample drifts into its neighbours.", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Time Smear", Description = "Averages the analyzed partials over time (up to 300 ms either side), so that each moment of the sample drifts into its neighbors.", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int SpectralBlur { get => Values[P.SpectralBlur]; set => Values.Set(P.SpectralBlur, value); }
 
         [ParameterDecl(Name = "Freeze", Description = "Slows the reading of the analysis to a stop and moves where it starts to 40% into the sample; at 100% one moment of the sample is held for as long as the key is down.", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int SpectralFreeze { get => Values[P.SpectralFreeze]; set => Values.Set(P.SpectralFreeze, value); }
 
-        [ParameterDecl(Name = "Source", Description = "Selects the recording that is analysed and played across the keyboard: Dye Essence's `Choir`, `Strings`, `Bell`, `Pluck`, `Texture`, or `User`, a WAV you load.", MinValue = 0, MaxValue = 5, DefValue = 0)]
+        [ParameterDecl(Name = "Source", Description = "Selects the recording that is analyzed and played across the keyboard: Dye Essence's `Choir`, `Strings`, `Bell`, `Pluck`, `Texture`, or `User`, a WAV you load.", MinValue = 0, MaxValue = 5, DefValue = 0)]
         public int Source { get => Values[P.Source]; set => Values.Set(P.Source, value); }
 
         [ParameterDecl(Name = "Partial Gate", Description = "Keeps only the loudest partials of the analysis: all 64 at 0%, a single one at 100%.", MinValue = 0, MaxValue = 1000, DefValue = 0)]

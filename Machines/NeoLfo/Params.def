@@ -27,7 +27,7 @@ Phase     "Phase"       0 360 0  lin 0 360 ° 0                 | Where in the c
     how Shifts the wave forward by 0 to 360 degrees of a cycle.
     sound Two LFOs at different phases peak at different moments, so their targets move apart.
 
-group Behaviour
+group Behavior
 Retrigger "Retrigger"   0 3 0    enum Free Beat Bar Note       | Free: runs on. Beat or Bar: restarts the cycle each beat or bar. Note: restarts when the listened machine plays a note
     id retrigger
     how Restarts the cycle each beat, each bar or on each note of the machine it listens to; Free lets it run on.

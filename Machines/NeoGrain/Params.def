@@ -49,9 +49,9 @@ PitchSpray  "Pitch spray"   0 1000 0     lin 0 1200 cents 0           | Random d
 Reverse     "Reverse chance" 0 1000 0    pct                       | The share of grains that are read backwards
     how Sets how many grains play backwards, from 0 to 100 %.
     sound Backwards grains swell into their own end and blur the attack, for a shimmering, reversed wash.
-PanSpread   "Pan spread"    0 1000 500   pct                       | How far each grain is placed at random left or right (0 % is all centre, 100 % anywhere)
+PanSpread   "Pan spread"    0 1000 500   pct                       | How far each grain is placed at random left or right (0 % is all center, 100 % anywhere)
     how Sets how widely the grains are scattered across the stereo field, from 0 to 100 %.
-    sound Zero is a narrow centred cloud; more spreads the grains into a wide, enveloping field.
+    sound Zero is a narrow centered cloud; more spreads the grains into a wide, enveloping field.
 group Envelope
 Attack      "Attack"        0 1000 459   exp 1 5000 ms 0           | Attack time of each note's cloud
     how Sets how long a note's cloud takes to swell to full level, from 1 ms to 5 s.
@@ -75,7 +75,7 @@ Seed        "Seed"          0 99   0     int 1                     | The random 
 Volume      "Volume"        0 1000 847   db -60 12 inf             | Output level
     how Sets the final level in dB, from off to +12.
     sound It makes the cloud louder or quieter without changing its character.
-group Live input
+group Live Input
 Origin      "Grains from"   0 1     0     enum Wave Live                  | What the grains are cut from: the source above (Wave: a built-in source or a wave of the song) or the audio wired into the machine, recorded into a rolling four-second buffer (Live)
     how Wave: the cloud reads the source chosen above, and the audio input is ignored. In Live mode the audio wired into the machine is recorded as it arrives and the grains are cut from the last four seconds of it.
     sound Wave plays clouds of a fixed sound; Live turns whatever you play or wire in into a cloud that trails behind it, and is silent when nothing is wired in.
@@ -92,8 +92,8 @@ Amount      "Amount"        0 1000  500   lin 0 200 % 0                   | Live
     sound Turn it down and the cloud settles towards the input; turn it up and it scatters, shifts and reverses more.
     when Origin not in Wave
 LiveStereo  "Live stereo"   0 2     0     enum Off Keep Wide              | Live only: how the cloud treats the input's two channels: Off cuts the grains from the mono sum (placed by Pan spread), Keep reads the left and right of the input so a stereo input keeps its width, Wide does that and also gives a mono input a stereo image of its own
-    how Chooses how the cloud treats the input's two channels: Off uses the mono sum and Pan spread, Keep reads left and right so a stereo input stays as wide, Wide also gives a centred input a stereo image of its own.
-    sound Off is the plain cloud, as before. Keep leaves a stereo pad as wide as it came in. Wide opens up a centred sound such as a piano into a wide halo without the random panning thinning the stereo image.
+    how Chooses how the cloud treats the input's two channels: Off uses the mono sum and Pan spread, Keep reads left and right so a stereo input stays as wide, Wide also gives a centered input a stereo image of its own.
+    sound Off is the plain cloud, as before. Keep leaves a stereo pad as wide as it came in. Wide opens up a centered sound such as a piano into a wide halo without the random panning thinning the stereo image.
     when Origin not in Wave
 Bloom       "Bloom"         0 1000  0     pct                             | Live only: lifts the fading end of a decaying note in the cloud, up to 12 dB, so a struck or plucked note blooms instead of dying away (0 % is off; a steady note is not changed)
     how Raises the cloud while the input falls away from a louder moment just before, by the share set here (up to 12 dB), so a struck note's tail blooms; it does nothing to a steady sound or at 0 %.

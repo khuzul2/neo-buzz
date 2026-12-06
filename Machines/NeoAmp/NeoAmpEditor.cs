@@ -30,6 +30,9 @@ namespace NeoBuzz.Amp
         internal override UIElement BuildBody(EditorContext ctx)
         {
             var machine = ctx.Machine?.ManagedMachine as NeoAmpMachine;
+            // UX58: the controls that do nothing in the current setup (the Tube preamp on the Shaped one, the speaker and the microphones off a Physical cabinet,
+            // the second microphone with one, the waves off a Wave cabinet) are Params.def `when` lines: they dim and say so in their tooltip (Applies when ...).
+            ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);
 
             var input = Layout.Row(
                 Layout.Column(
@@ -45,7 +48,7 @@ namespace NeoBuzz.Amp
             // AMP2d: one engine with a switch per section. The preamp and the power amp are here, the cabinet's model with the cabinet.
             var voicing = new ParamDropdown(ctx, P.Voicing, width: 130);
             var amp = Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Preamp, "Preamp", 56), Layout.Gap(8), new ParamChoice(ctx, P.PowerAmp, "Power amp", 66)),
+                Layout.Row(new ParamChoice(ctx, P.Preamp, "Preamp", 56), Layout.Gap(8), new ParamChoice(ctx, P.PowerAmp, "Power Amp", 66)),
                 Layout.Row(voicing, Layout.Gap(10), new ParamChoice(ctx, P.Quality, "Quality", 34)),
                 Layout.Row(new ParamKnob(ctx, P.Gain, diameter: 52), new ParamKnob(ctx, P.Bass), midKnob, new ParamKnob(ctx, P.Treble)),
                 Layout.Row(new ParamKnob(ctx, P.Sag), new ParamKnob(ctx, P.Presence), new ParamKnob(ctx, P.Resonance), new ParamKnob(ctx, P.Master)));
@@ -60,7 +63,7 @@ namespace NeoBuzz.Amp
             // The Tube preamp (AMP2d): the voicing's own values when it is picked, then bent. Dimmed on the Shaped preamp.
             var tubeStages = new ParamChoice(ctx, P.TubeStages, "Stages", 34);
             var tubeTriode = new ParamDropdown(ctx, P.Triode, width: 120);
-            var tubeBypass = new ParamChoice(ctx, P.CathodeBypass, "Cathode bypass", 54);
+            var tubeBypass = new ParamChoice(ctx, P.CathodeBypass, "Cathode Bypass", 54);
             var tubeBright = new ParamChoice(ctx, P.TubeBright, "Bright", 52);
             var tubeKnobs = new UIElement[] { new ParamKnob(ctx, P.TubeBias), new ParamKnob(ctx, P.TubeSupply), new ParamKnob(ctx, P.Coupling), new ParamKnob(ctx, P.StageCut) };
             var tubeAll = new List<UIElement> { tubeStages, tubeTriode, tubeBypass, tubeBright };
@@ -69,7 +72,7 @@ namespace NeoBuzz.Amp
                 Layout.Row(tubeStages, Layout.Gap(10), tubeTriode),
                 Layout.Row(tubeBypass, Layout.Gap(10), tubeBright),
                 Layout.Row(tubeKnobs));
-            var tubeSection = new Section("Tube preamp", AccentColor, tube) { Stretch = true };
+            var tubeSection = new Section("Tube Preamp", AccentColor, tube) { Stretch = true };
 
             // The speaker (AMP2d): the cabinet's own values when it is picked, then bent. Dimmed on the Designed cabinets.
             var spkSize = new ParamChoice(ctx, P.SpkSize, "Size", 40);
@@ -126,20 +129,11 @@ namespace NeoBuzz.Amp
             {
                 bool tubePre = ctx.Raw(P.Preamp) == 1;
                 Dim(midKnob, !tubePre || CircuitVoicing.All[Math.Clamp(ctx.Raw(P.Voicing), 0, CircuitVoicing.All.Length - 1)].Stack.HasMid);
-                foreach (var e in tubeAll) Dim(e, tubePre);
                 int cab = ctx.Raw(P.Cabinet);
                 bool builtIn = cab >= AmpCabs.FirstBuiltIn && cab <= AmpCabs.LastBuiltIn;
                 bool physical = ctx.Raw(P.CabModel) == 1;
                 bool circuitMic = physical && builtIn;
-                foreach (var e in spkAll) Dim(e, circuitMic);
                 Dim(micPos, builtIn || (!physical && cab == AmpCabs.WaveCab));   // the Designed shelf also shapes a wave
-                Dim(mics, circuitMic);
-                Dim(micType, circuitMic);
-                Dim(micDist, circuitMic);
-                Dim(micAngle, circuitMic);
-                bool two = circuitMic && ctx.Raw(P.Mic2) != 0;
-                foreach (var e in mic2Rest) Dim(e, two);
-                Dim(wavesSection, cab == AmpCabs.WaveCab);
             }
 
             // A pick is the user's: picking a voicing sets the Tube preamp's parameters to its own values, picking a cabinet sets the speaker's. A preset or an automation
