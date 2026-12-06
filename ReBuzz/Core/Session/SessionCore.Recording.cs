@@ -461,8 +461,8 @@ namespace ReBuzz.Core.Session
                     queued = true;
                 }
             }
-            if (queued && Interlocked.Exchange(ref drainPosted, 1) == 0)
-                buzz.dispatcher.BeginInvoke(drain ??= OnDrain);
+            if (queued)
+                PostDrain();
         }
 
         static bool Takes(MachineCore[] among, SequenceCore track) => among == null || Array.IndexOf(among, track.MachineCore) >= 0;
@@ -527,7 +527,16 @@ namespace ReBuzz.Core.Session
                     queued = true;
                 }
             }
-            if (queued && Interlocked.Exchange(ref drainPosted, 1) == 0)
+            if (queued)
+                PostDrain();
+        }
+
+        // Fork (AUD2 CR2, ENG-5): through the UI event queue (a dispatcher operation is allocated for each post, even of a cached delegate).
+        void PostDrain()
+        {
+            if (drainNotice != null)
+                drainNotice.Post();
+            else if (Interlocked.Exchange(ref drainPosted, 1) == 0)
                 buzz.dispatcher.BeginInvoke(drain ??= OnDrain);
         }
 

@@ -711,7 +711,10 @@ namespace ReBuzz.Core.Session
             if (tempo > 0)
                 buzz.SetBPMFromEngine(tempo);                        // the engine picks it up on the next block
             if (beatsChanged)
-                RaisePropertyChangedOnUi(nameof(BeatsPerBar));
+            {
+                if (beatsNotice != null) beatsNotice.Post();
+                else RaisePropertyChangedOnUi(nameof(BeatsPerBar));
+            }
             buzz.ActiveRestore?.OnTick(scheduler.Clock);             // fork (history-snapshots.md HS3): a live restore's boundary
             PublishSongOffset(songPosition);                         // fork (daw-modes.md AR5)
             RecordTick(songPosition);
@@ -727,9 +730,11 @@ namespace ReBuzz.Core.Session
                 if (c.Kind == SessionChangeKind.Launched && c.Previous == null)
                     anyOverrideChange = true;
             }
-            RaiseTrackStateChanged(tickChanges.Select(c => c.Track).ToArray());
+            // Fork (AUD2 CR2, ENG-5): through the UI event queue (an array, a closure and the dispatcher's operation on the audio thread).
+            for (int i = 0; i < tickChanges.Count; i++)
+                QueueTrackChange(tickChanges[i].Track);
             if (anyOverrideChange)
-                RaisePropertyChangedOnUi(nameof(IsAnyArrangementOverridden));
+                PostOverrideChanged();
         }
 
         // ------------------------------------------------------------------ scene follow actions (0.6)
@@ -1100,7 +1105,6 @@ namespace ReBuzz.Core.Session
                 Recorder?.EndPass(buzz.SongCore.PlayPosition);
             }
 
-            SequenceCore[] changed;
             bool wasOverridden;
             lock (gate)
             {
@@ -1115,9 +1119,8 @@ namespace ReBuzz.Core.Session
                 // Fork (audio hygiene): a loop, not LINQ's Select over the changes (its generic
                 // code was compiled by the audio thread on the transport's first stop).
                 var changes = scheduler.Changes;
-                changed = new SequenceCore[changes.Count];
-                for (int i = 0; i < changed.Length; i++)
-                    changed[i] = changes[i].Track;
+                for (int i = 0; i < changes.Count; i++)
+                    QueueTrackChange(changes[i].Track);     // fork (AUD2 CR2, ENG-16): no array, no closure (this runs on the audio thread at a song end)
                 sceneAt = -1;
                 sceneFollow = null;
                 sceneFollowAt = -1;
@@ -1128,9 +1131,8 @@ namespace ReBuzz.Core.Session
             }
             StopMetronome();
             ResetGains();                                           // velocity gain ends with the transport
-            RaiseTrackStateChanged(changed);
             if (wasOverridden)
-                RaisePropertyChangedOnUi(nameof(IsAnyArrangementOverridden));
+                PostOverrideChanged();
         }
 
         /// <summary>A sequence was removed (AudioLock held).</summary>
@@ -1263,6 +1265,61 @@ namespace ReBuzz.Core.Session
                 foreach (var t in tracks.Distinct())
                     TrackStateChanged?.Invoke(t);
             });
+        }
+
+        // Fork (AUD2 CR2, ENG-5, ENG-16): what the audio thread tells the UI thread (a tick's launches and stops, the transport's stop, the
+        // time signature), through the engine's UI event queue with its notices made ahead (PrepareNotices), not a closure each.
+        readonly object noticeGate = new object();
+        readonly SequenceCore[] noticeTracks = new SequenceCore[256];
+        int noticeTrackCount;
+        bool noticeAllTracks;
+        UiEventQueue.Notice tracksNotice, beatsNotice, overrideNotice, drainNotice;
+
+        /// <summary>UI thread, once the engine has its event queue.</summary>
+        internal void PrepareNotices(UiEventQueue queue)
+        {
+            tracksNotice = new UiEventQueue.Notice(queue, DeliverTrackChanges);
+            beatsNotice = new UiEventQueue.Notice(queue, () => PropertyChanged.Raise(this, nameof(BeatsPerBar)));
+            overrideNotice = new UiEventQueue.Notice(queue, () => PropertyChanged.Raise(this, nameof(IsAnyArrangementOverridden)));
+            drainNotice = new UiEventQueue.Notice(queue, OnDrain);
+        }
+
+        /// <summary>Any thread, allocation-free: a track's state changed; <see cref="TrackStateChanged"/> follows on the UI thread.</summary>
+        void QueueTrackChange(SequenceCore track)
+        {
+            if (TrackStateChanged == null || tracksNotice == null) return;
+            lock (noticeGate)
+            {
+                bool queued = false;
+                for (int i = 0; i < noticeTrackCount && !queued; i++)
+                    queued = ReferenceEquals(noticeTracks[i], track);
+                if (!queued)
+                {
+                    if (noticeTrackCount < noticeTracks.Length) noticeTracks[noticeTrackCount++] = track;
+                    else noticeAllTracks = true;                // more than the room: every track is told
+                }
+            }
+            tracksNotice.Post();
+        }
+
+        void DeliverTrackChanges()
+        {
+            SequenceCore[] tracks;
+            lock (noticeGate)
+            {
+                tracks = noticeAllTracks ? buzz.SongCore.SequencesList.ToArray() : noticeTracks.AsSpan(0, noticeTrackCount).ToArray();
+                noticeAllTracks = false;
+                Array.Clear(noticeTracks, 0, noticeTrackCount);
+                noticeTrackCount = 0;
+            }
+            foreach (var t in tracks)
+                TrackStateChanged?.Invoke(t);
+        }
+
+        void PostOverrideChanged()
+        {
+            if (overrideNotice != null) overrideNotice.Post();
+            else RaisePropertyChangedOnUi(nameof(IsAnyArrangementOverridden));
         }
 
         void RaiseAllChanged()

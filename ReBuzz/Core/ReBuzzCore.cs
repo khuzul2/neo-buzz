@@ -327,19 +327,41 @@ namespace ReBuzz.Core
                     master.ParameterGroups[1].Parameters[1].SetValue(record ? 0 : 1 << 16, value);
                 }
                 // Actual BPM is changed in WorkManager
-                dispatcher.BeginInvoke(() =>
-                {
-                    try
-                    {
-                        if (PropertyChanged != null)
-                            PropertyChanged?.Raise(this, "BPM");
-                        SetModifiedFlag();
-                    }
-                    catch (Exception ex)
-                    {
-                        DCWriteLine(ex.Message);
-                    }
-                });
+                // Fork (AUD2 CR2, ENG-5): from the audio thread (a scene's tempo, tempo automation) the notice goes through the UI event queue.
+                if (bpmNotice != null && AudioLock.IsHeldByCurrentThread)
+                    bpmNotice.Post();
+                else
+                    dispatcher.BeginInvoke(RaiseBpmChanged);
+            }
+        }
+
+        UiEventQueue.Notice bpmNotice, tpbNotice, stoppedNotice;
+
+        void RaiseBpmChanged()
+        {
+            try
+            {
+                if (PropertyChanged != null)
+                    PropertyChanged?.Raise(this, "BPM");
+                SetModifiedFlag();
+            }
+            catch (Exception ex)
+            {
+                DCWriteLine(ex.Message);
+            }
+        }
+
+        void RaiseTpbChanged()
+        {
+            try
+            {
+                if (PropertyChanged != null)
+                    PropertyChanged?.Raise(this, "TPB");
+                SetModifiedFlag();
+            }
+            catch (Exception ex)
+            {
+                DCWriteLine(ex.Message);
             }
         }
 
@@ -357,19 +379,10 @@ namespace ReBuzz.Core
                         master.ParameterGroups[1].Parameters[2].SetValue(0, value);
                     }
                     // Actual TPB is changed in WorkManager
-                    dispatcher.BeginInvoke(() =>
-                    {
-                        try
-                        {
-                            if (PropertyChanged != null)
-                                PropertyChanged?.Raise(this, "TPB");
-                            SetModifiedFlag();
-                        }
-                        catch (Exception ex)
-                        {
-                            DCWriteLine(ex.Message);
-                        }
-                    });
+                    if (tpbNotice != null && AudioLock.IsHeldByCurrentThread)
+                        tpbNotice.Post();
+                    else
+                        dispatcher.BeginInvoke(RaiseTpbChanged);
                 }
             }
         }
@@ -465,20 +478,7 @@ namespace ReBuzz.Core
                         GlobalState.StateFlags &= ~SF_PLAYING;
                         SessionCore.OnTransportStopped();
                     }
-                    songCore.WavetableCore.StopPlayingWave();
-
-                    foreach (var machine in songCore.MachinesList)
-                    {
-                        MachineManager.Stop(machine);
-                    }
-
-                    if (Recording)
-                    {
-                        Recording = false;
-                    }
-
-                    SoloClip = null;
-                    RaiseOutsideAudioLock("Playing");   // fork: also set from the audio thread at the song end
+                    FinishStop();
                 }
 
                 if (value)
@@ -488,6 +488,43 @@ namespace ReBuzz.Core
                 }
             }
         }
+
+        /// <summary>The rest of a stop: the machines stop, the recording ends, the editors hear of it (UI thread, no AudioLock held).</summary>
+        void FinishStop()
+        {
+            songCore.WavetableCore.StopPlayingWave();
+
+            foreach (var machine in songCore.MachinesList)
+            {
+                MachineManager.Stop(machine);
+            }
+
+            if (Recording)
+            {
+                Recording = false;
+            }
+
+            SoloClip = null;
+            RaiseOutsideAudioLock("Playing");
+        }
+
+        /// <summary>
+        /// Fork (AUD2 CR2, ENG-16): the song ends while it plays (audio thread, AudioLock held). Only the flags are cleared and the
+        /// session told here; the rest of the stop (every machine's Stop, the recording, the events) was run inline on the audio
+        /// thread, and is posted once through the UI event queue now.
+        /// </summary>
+        internal void StopAtSongEnd()
+        {
+            preparePlaying = false;
+            playing = false;
+            GlobalState.StateFlags &= ~SF_PLAYING;
+            SessionCore.OnTransportStopped();
+            if (stoppedNotice != null)
+                stoppedNotice.Post();
+            else
+                dispatcher.BeginInvoke(FinishStop);
+        }
+
         public bool Recording
         {
             get => recording;
@@ -934,6 +971,10 @@ namespace ReBuzz.Core
             global::ReBuzz.Core.Clips.NeoStretch.Log = line => DCWriteLine(line, DCLogLevel.Warning);   // fork (NA5): the Pro warp mode's missing library says so once
             UiEvents = UiEventQueue.For(dispatcher);    // fork (audio hygiene): with its signal, made here on the UI thread
             UiEvents.Reserve(1);                        // the transport's Playing event (StartPlaying)
+            bpmNotice = new UiEventQueue.Notice(UiEvents, RaiseBpmChanged);        // fork (AUD2 CR2, ENG-5): tempo changes on the audio thread
+            tpbNotice = new UiEventQueue.Notice(UiEvents, RaiseTpbChanged);
+            stoppedNotice = new UiEventQueue.Notice(UiEvents, FinishStop);         // ENG-16: the stop at the song end
+            SessionCore.PrepareNotices(UiEvents);
             midiInputTarget = new MidiInputEvents(this);    // fork (MM1): the UI half of a MIDI message
 
             midiActivityTimer = dispatcher.CreateTimer(TimeSpan.FromSeconds(0.5), () =>
