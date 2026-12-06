@@ -396,8 +396,14 @@ namespace ReBuzz.Studio.Views.Session
         }
 
         /// <summary>The short form of a MIDI source for the closed chooser: "Machine: Voice MIDI" becomes "▣ Voice MIDI"; every other label stays.</summary>
-        internal static string ShortMidiLabel(string label) =>
-            label != null && label.StartsWith(TrackInput.MachinePrefix, StringComparison.Ordinal) ? "\u25A3 " + label.Substring(TrackInput.MachinePrefix.Length) : label ?? "";
+        internal static string ShortMidiLabel(string label)
+        {
+            if (label == null) return "";
+            if (label.StartsWith(TrackInput.MachinePrefix, StringComparison.Ordinal)) return "\u25A3 " + label.Substring(TrackInput.MachinePrefix.Length);
+            // A device that is not connected: "USB Keyboard (offline)" would be cut in the narrow box, so it reads "⊘ USB Keyboard"; the list and the tooltip keep the whole label.
+            const string offline = " (offline)";
+            return label.EndsWith(offline, StringComparison.Ordinal) ? "\u2298 " + label.Substring(0, label.Length - offline.Length) : label;
+        }
 
         static string LabelOf(SessionLayout layout, AudioFrom from)
         {
