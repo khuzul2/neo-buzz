@@ -121,7 +121,7 @@ SubShape    "Sub shape"     0 1    0    enum Sine Square                | Sub os
     how Chooses a sine or a square wave for the sub oscillator.
     sound Sine gives a smooth, deep foundation and square a more audible, buzzy bass.
     label Shape
-SubOct      "Sub octave"    0 1    0    enum −1 −2                      | Octaves below the note
+SubOct      "Sub octave"    0 1    0    enum -1 -2   # wording-ok: the choice names are kept so presets and songs load | Octaves below the note
     how Chooses whether the sub oscillator sits one or two octaves below the note.
     sound One octave down adds weight and two octaves down adds a rumble.
     label Octave
