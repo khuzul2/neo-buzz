@@ -40,7 +40,7 @@ namespace NeoBuzz.Looper
         [ParameterDecl(Name = "Pedal", Description = "Which change of a trigger fires: the press only, or the press and the release too (a latching footswitch)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Pedal { get => Values[P.Pedal]; set => Values.Set(P.Pedal, value); }
 
-        [ParameterDecl(Name = "Feedback", Description = "How much of the old loop stays at each overdub pass (100 % keeps everything)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Feedback", Description = "How much of the old loop stays at each overdub pass (100% keeps everything)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Feedback { get => Values[P.Feedback]; set => Values.Set(P.Feedback, value); }
 
         [ParameterDecl(Name = "Monitor", Description = "The input is heard while looping", MinValue = 0, MaxValue = 1, DefValue = 1)]
@@ -67,7 +67,7 @@ namespace NeoBuzz.Looper
         [ParameterDecl(Name = "Mix", Description = "Dry/wet (the effect has no latency, so the dry signal is not delayed)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: scales the loop's level against the input; 100 % = the settings as shown, 0 % = bypass (bit for bit the input)", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: scales the loop's level against the input; 100% = the settings as shown, 0% = bypass (bit for bit the input)", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
     }
 }

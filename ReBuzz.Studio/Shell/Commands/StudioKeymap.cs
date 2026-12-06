@@ -65,6 +65,9 @@ namespace ReBuzz.Studio.Shell.Commands
 
     internal static class StudioKeymap
     {
+        /// <summary>The id of "Maximize Detail Panel": the saved key maps know it by this spelling, so it is kept.</summary>
+        public const string MaximizeId = "view.maximise"; // wording-ok: the id saved key maps use
+
         /// <summary>Where the single transport keys act: the Arrangement, the Clip editor and Song Notes type letters, so the F-key or the button is the way there.</summary>
         public const string SingleKeyViews = "Machines and Session";
 
@@ -112,7 +115,7 @@ namespace ReBuzz.Studio.Shell.Commands
             C("view.session", "View", "S_ession", "Cmd+2|Ctrl+Tab", help: "Ctrl+Tab again: back to the arrangement"),
             C("view.machines", "View", "_Machines", "Cmd+3|F3"),
             C("view.pattern", "View", "_Tracker", "Cmd+4|Ctrl+Alt+1", "Cmd+4|Alt+Cmd+1", help: "The detail panel's Tracker, docked under the view"),
-            C("view.maximise", "View", "_Maximize Detail Panel", "Shift+Cmd+F|F2", help: "The detail panel's page (the Tracker, or the Mixer: Compact becomes Full) over the whole window, and back (F2 renames a clip in the Session View)"),
+            C(MaximizeId, "View", "_Maximize Detail Panel", "Shift+Cmd+F|F2", help: "The detail panel's page (the Tracker, or the Mixer: Compact becomes Full) over the whole window, and back (F2 renames a clip in the Session View)"),
             C("view.notes", "View", "Song _Notes", "Cmd+5|F10", help: "The inspector's Song tab"),
             C("view.inspector", "View", "_Inspector", "Ctrl+Alt+I", "Alt+Cmd+I", help: "Shows or hides the panel on the right: the selected machine or clip, and the song"),
             C("view.browser", "View", "_Browser", "Ctrl+Alt+B", "Alt+Cmd+B", help: "Shows or hides the panel on the left: the machines to add, and the clips of the selection"),
@@ -120,7 +123,7 @@ namespace ReBuzz.Studio.Shell.Commands
             C("view.pianoroll", "View", "_Piano Roll", "Ctrl+Alt+2", "Alt+Cmd+2", help: "The detail panel's piano roll: the Tracker's notes as a grid, edited in the same clip"),
             C("view.device", "View", "D_evice", "Ctrl+Alt+3", "Alt+Cmd+3", help: "The detail panel's Device page: the selected machine's parameters, grouped and searchable, its editor, and the piano keyboard under it"),
             C("view.detailaudio", "View", "_Audio", "Ctrl+Alt+4", "Alt+Cmd+4", help: "The detail panel's Audio page: the selected audio clip, its waveform and warp markers"),
-            C("view.detailmixer", "View", "Mi_xer", "Ctrl+Alt+5", "Alt+Cmd+5", help: "The detail panel's Mixer page: every track, group and return and the Master, Compact; the maximise key makes it Full"),
+            C("view.detailmixer", "View", "Mi_xer", "Ctrl+Alt+5", "Alt+Cmd+5", help: "The detail panel's Mixer page: every track, group and return and the Master, Compact; the maximize key makes it Full"),
             C("device.find", "View", "_Find Parameter", "Cmd+F", help: "Searches the parameters of the Device page"),
             C("view.addmachine", "View", "Add _Machine…", "Shift+Cmd+N", help: "Opens the machine browser on the Machine View, to search and add a machine (a double click on empty canvas does too)"),
             C("view.cpu", "View", "C_PU Monitor", help: "Every machine's share of the audio engine's time, and the engine's total"),
@@ -234,7 +237,7 @@ namespace ReBuzz.Studio.Shell.Commands
             yield return new ViewKey(S, K("Cmd+I"), "Insert a scene below the selection");
             yield return new ViewKey(S, K("Cmd+Z") + " / " + K(mac ? "Shift+Cmd+Z" : "Cmd+Y"), "Undo or redo grid edits");
             yield return new ViewKey(S, K("Alt+Cmd+Z"), "Undo the last launch");
-            yield return new ViewKey(S, K("Esc"), "Cancel MIDI learn");
+            yield return new ViewKey(S, K("Esc"), "Cancel MIDI Map");
             yield return new ViewKey(S, cmd + " + double-click", "Open a clip's notes in the Piano Roll");
 
             const string R = "Piano Roll";

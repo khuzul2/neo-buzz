@@ -19,7 +19,7 @@ namespace NeoBuzz.Ensemble
         [ParameterDecl(Name = "Shape", Description = "LFO waveform", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Shape { get => Values[P.Shape]; set => Values.Set(P.Shape, value); }
 
-        [ParameterDecl(Name = "Depth", Description = "Sweep: at 100 % the delay moves an octave either side of Delay (Chorus), two octaves (Flanger); the phaser's frequency three octaves either side of Center", MinValue = 0, MaxValue = 1000, DefValue = 300)]
+        [ParameterDecl(Name = "Depth", Description = "Sweep: at 100% the delay moves an octave either side of Delay (Chorus), two octaves (Flanger); the phaser's frequency three octaves either side of Center", MinValue = 0, MaxValue = 1000, DefValue = 300)]
         public int Depth { get => Values[P.Depth]; set => Values.Set(P.Depth, value); }
 
         [ParameterDecl(Name = "Spread", Description = "The right channel's LFO phase against the left's: 0° moves both alike, 180° opposite (with several chorus voices, a share of the gap between them: at 180° the right's voices fall halfway between the left's)", MinValue = 0, MaxValue = 180, DefValue = 90)]
@@ -37,19 +37,19 @@ namespace NeoBuzz.Ensemble
         [ParameterDecl(Name = "Stages", Description = "Phaser: first-order allpass stages (an even count gives Stages ÷ 2 notches)", MinValue = 2, MaxValue = 12, DefValue = 4)]
         public int Stages { get => Values[P.Stages]; set => Values.Set(P.Stages, value); }
 
-        [ParameterDecl(Name = "Feedback", Description = "The wet signal back into the delay or the stages; negative inverts it. Bounded to ±99 % and saturating above full scale, so it can't run away", MinValue = 0, MaxValue = 1980, DefValue = 990)]
+        [ParameterDecl(Name = "Feedback", Description = "The wet signal back into the delay or the stages; negative inverts it. Bounded to ±99% and saturating above full scale, so it can't run away", MinValue = 0, MaxValue = 1980, DefValue = 990)]
         public int Feedback { get => Values[P.Feedback]; set => Values.Set(P.Feedback, value); }
 
         [ParameterDecl(Name = "Tone", Description = "One-pole high cut, −3 dB at this frequency, on the wet signal and in the feedback loop (Chorus, Flanger) or in the loop (Phaser); at its top (20 kHz) it is open", MinValue = 0, MaxValue = 1000, DefValue = 862)]
         public int Tone { get => Values[P.Tone]; set => Values.Set(P.Tone, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry against wet: 50 % the deepest comb or notches, 100 % only the wet (vibrato)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Mix", Description = "Dry against wet: 50% the deepest comb or notches, 100% only the wet (vibrato)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
         [ParameterDecl(Name = "Output", Description = "Output gain, −12 … +12 dB in 0.1 dB steps", MinValue = 0, MaxValue = 240, DefValue = 120)]
         public int Output { get => Values[P.Output]; set => Values.Set(P.Output, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with Sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]

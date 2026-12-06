@@ -29,8 +29,8 @@
    "default": 500,
    "kind": "bipolar",
    "unit": "%",
-   "description": "Crossfades horizontally between the West oscillator source (-100%) and the East oscillator source (+100%).",
-   "how": "Crossfades horizontally between the West oscillator source (-100%) and the East oscillator source (+100%).",
+   "description": "Crossfades horizontally between the West oscillator source (−100%) and the East oscillator source (+100%).",
+   "how": "Crossfades horizontally between the West oscillator source (−100%) and the East oscillator source (+100%).",
    "sound": "Sweeps the horizontal timbral balance between warm analog waveforms (West) and glassy digital/FM tones (East)."
   },
   {
@@ -43,8 +43,8 @@
    "default": 500,
    "kind": "bipolar",
    "unit": "%",
-   "description": "Crossfades vertically between the South oscillator source (-100%) and the North oscillator source (+100%).",
-   "how": "Crossfades vertically between the South oscillator source (-100%) and the North oscillator source (+100%).",
+   "description": "Crossfades vertically between the South oscillator source (−100%) and the North oscillator source (+100%).",
+   "how": "Crossfades vertically between the South oscillator source (−100%) and the North oscillator source (+100%).",
    "sound": "Sweeps the vertical timbral balance between deep sub/pad foundations (South) and airy choir/noise textures (North)."
   },
   {

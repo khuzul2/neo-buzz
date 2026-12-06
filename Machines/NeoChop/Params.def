@@ -52,7 +52,7 @@ RepeatInterval  "Interval"           0 7 0       enum 1_bar 2_bars 3_bars 4_bars
     sound One bar gives a fill in every bar, eight bars a rare one.
 RepeatChance    "Chance"             0 1000 1000 pct                                          | The chance that a repeat happens at an interval
     how Sets how likely each interval is to get a repeat.
-    sound Below 100 % the repeat comes and goes at random, the same way on every play.
+    sound Below 100% the repeat comes and goes at random, the same way on every play.
 RepeatLength    "Length"             0 6 2       enum 1/16 1/8 1/4 1/2 1_bar 2_bars 4_bars    | How long the repeat lasts, as a part of a bar (never longer than the interval)
     how Sets how long the repeat runs, counted back from the end of the interval.
     sound A short length is a quick fill, a long one loops a whole phrase.
@@ -128,7 +128,7 @@ GateAttack      "Gate attack"        0 1000 199  exp 2 200 ms 1                 
 GateRelease     "Gate release"       0 1000 565  exp 2 400 ms 1                               | How long a step takes to close
     how Sets how softly the gate closes.
     sound Short is chopped off, long rings on.
-GateDepth       "Gate depth"         0 1000 1000 pct                                          | How far an off step closes: 100 % is silence
+GateDepth       "Gate depth"         0 1000 1000 pct                                          | How far an off step closes: 100% is silence
     how Sets how far the gate closes on the steps that are off.
     sound Full depth is a hard rhythm, partial depth is a pulse.
 GateAccent      "Accent"             0 120 40    lin 0 12 dB 1                                | Extra level on accented steps
@@ -208,7 +208,7 @@ PanSync         "Pan sync"           0 10 3      enum Free 1/16 1/8 1/4 1/2 1_ba
 PanRate         "Pan rate"           0 1000 500  exp 0.05 20 Hz 2                             | Cycles per second, when Pan sync is Free
     how Sets how fast the pan swings.
     sound Slow sweeps, fast flutters.
-PanDepth        "Pan depth"          0 1000 1000 pct                                          | How far the sound swings to each side: 100 % is hard left and right
+PanDepth        "Pan depth"          0 1000 1000 pct                                          | How far the sound swings to each side: 100% is hard left and right
     how Sets how wide the pan swings.
     sound Small depths sway, full depth throws it to the sides.
 PanShape        "Pan shape"          0 2 0       enum Sine Triangle Square                    | The shape of the swing; the square has its edges rounded over the Smoothness time
@@ -227,7 +227,7 @@ NotePick        "Note picks slice"   0 1 0       switch                         
 Mix             "Mix"                0 1000 1000 pct                                          | Dry/wet (the dry signal is not delayed: there is no latency)
     how Blends the cut sound with the dry input.
     sound Lower values keep the original and lay the cuts on top.
-Amount          "Amount"             0 1000 500  lin 0 200 % 0                                | Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated
+Amount          "Amount"             0 1000 500  lin 0 200 % 0                                | Effect strength: 100% = the settings as they stand, 0 = clean (bit for bit the input), 200% = exaggerated
     how Scales the stutter pitch, decay and filter, the repeat chance and the depth of the gate and the pan together.
     sound Turn it down to fade the chopping out without changing its rhythm, up to push it harder; at 0 the sound is clean.
 

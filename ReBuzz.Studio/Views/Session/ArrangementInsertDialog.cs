@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Views.Session
             Row(0, "At bar", bar);
             Row(1, "Length (bars)", bars);
 
-            var window = ReBuzz.Studio.Shell.Design.StudioDialog.Create("Insert scene into arrangement");
+            var window = ReBuzz.Studio.Shell.Design.StudioDialog.Create("Insert Scene into Arrangement");
             var ok = ReBuzz.Studio.Shell.Design.StudioDialog.Primary("Insert");
             var cancel = ReBuzz.Studio.Shell.Design.StudioDialog.Secondary();
             ok.Click += (s, e) =>
@@ -63,7 +63,8 @@ namespace ReBuzz.Studio.Views.Session
                 window.Close();
             };
             cancel.Click += (s, e) => window.Close();
-            window.Content = ReBuzz.Studio.Shell.Design.StudioDialog.Body(
+            window.Content = ReBuzz.Studio.Shell.Design.StudioDialog.Compose("Insert Scene into Arrangement", new Control[]
+            {
                 new TextBlock
                 {
                     Text = $"Writes the clips of {sceneName} into their tracks' sequences, repeated to fill the length. Undo with ↶ in the Session View.",
@@ -73,7 +74,7 @@ namespace ReBuzz.Studio.Views.Session
                 form,
                 new StackPanel { Spacing = 4, Children = { overwrite, insert } },
                 problem,
-                ReBuzz.Studio.Shell.Design.StudioDialog.Buttons(ok, cancel));
+            }, ReBuzz.Studio.Shell.Design.StudioDialog.Buttons(ok, cancel));
             window.Opened += (s, e) => { bar.Focus(); bar.SelectAll(); };
             await ReBuzz.Studio.Shell.Design.StudioDialog.Run(window);
             return answer;

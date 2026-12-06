@@ -48,7 +48,7 @@
    "a": -24.0,
    "flag": true,
    "unit": "st",
-   "description": "Shift in semitones, -24 to +24",
+   "description": "Shift in semitones, −24 to +24",
    "how": "Sets the shift in whole semitones.",
    "sound": "Seven up is a fifth above, twelve up an octave, twelve down an octave below."
   },
@@ -271,7 +271,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "How much of the output is frozen (100 %) and how much live; fades over at least 20 ms",
+   "description": "How much of the output is frozen (100%) and how much live; fades over at least 20 ms",
    "how": "Blends the live and the frozen spectrum; the change takes at least 20 ms.",
    "sound": "Half and half lets new notes ring over the held chord."
   },
@@ -412,9 +412,9 @@
    "a": 0.0,
    "b": 99.0,
    "unit": "%",
-   "description": "Share of the delayed spectrum fed back in (kept below 100 %)",
+   "description": "Share of the delayed spectrum fed back in (kept below 100%)",
    "how": "Feeds the delayed sound back into the delay.",
-   "sound": "More feedback gives more repeats; it is always kept below 100 % so it dies away."
+   "sound": "More feedback gives more repeats; it is always kept below 100% so it dies away."
   },
   {
    "index": 23,
@@ -475,7 +475,7 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated",
+   "description": "Effect strength: 100% = the settings as they stand, 0 = clean (bit for bit the input), 200% = exaggerated",
    "how": "Scales the shift, the scramble, the blur, the delay times and the feedback together.",
    "sound": "Turn it down to fade the effect out, up to push it harder; at 0 the sound is clean."
   },

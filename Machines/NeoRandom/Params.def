@@ -22,29 +22,29 @@ Feel      "Feel"        0 3 0    enum Straight Dotted Triplet Quintuplet | Strai
     id feel
     how Stretches a synced step to 1.5 times (dotted) or shrinks it to two thirds (triplet) or four fifths (quintuplet) while Sync is on.
     sound Dotted and triplet subdivisions give stepped modulation an off-beat lilt against straight grooves.
-Prob      "Probability" 0 1000 1000 pct                        | Chance that a Sample and hold step picks a new value (0 to 100 %)
+Prob      "Probability" 0 1000 1000 pct                        | Chance that a Sample and hold step picks a new value (0 to 100%)
     id prob
     how Sets the percentage chance that each step in Sample and hold mode draws a fresh value instead of holding.
-    sound At 100 % every step moves, while lower values hold notes longer and create sparse, glitchy jumps.
-Chaos     "Chaos"       0 1000 650 pct                         | Calm periodic orbit (0 %) to deep double-scroll Lorenz chaos (100 %)
+    sound At 100% every step moves, while lower values hold notes longer and create sparse, glitchy jumps.
+Chaos     "Chaos"       0 1000 650 pct                         | Calm periodic orbit (0%) to deep double-scroll Lorenz chaos (100%)
     id chaos
-    how Blends Chaos mode from a calm periodic orbit at 0 % into a deep double-scroll Lorenz attractor at 100 %.
+    how Blends Chaos mode from a calm periodic orbit at 0% into a deep double-scroll Lorenz attractor at 100%.
     sound Low values sway gently and predictably while high values flip unpredictably between bright and dark lobes.
 
 group Shape
-Smooth    "Smooth"      0 1000 0 pct                           | 0 %: crisp steps. 100 %: smooth curves through waypoints or continuous flow
+Smooth    "Smooth"      0 1000 0 pct                           | 0%: crisp steps. 100%: smooth curves through waypoints or continuous flow
     id smooth
     how Interpolates between consecutive random or sampled values with a raised-cosine glide, or smooths drift and chaos flow.
-    sound Zero produces sharp stair-steps while 100 % turns steps into fluid curves and continuous Lorenz swirls.
-Depth     "Depth"       0 1000 1000 pct                        | Scales the width of the modulation output (0 to 100 %)
+    sound Zero produces sharp stair-steps while 100% turns steps into fluid curves and continuous Lorenz swirls.
+Depth     "Depth"       0 1000 1000 pct                        | Scales the width of the modulation output (0 to 100%)
     id depth
     how Scales how far the output swings around Bias before reaching the target slots.
     sound Low depth gives subtle humanisation and high depth sweeps the full modulation span.
-Bias      "Bias"        0 1000 500 bip                         | Shifts the output center or floor (-100 % to +100 %)
+Bias      "Bias"        0 1000 500 bip                         | Shifts the output center or floor (−100% to +100%)
     id bias
-    how Offsets the output center in Bipolar mode or the floor in Unipolar mode before clamping to 0 to 100 %.
+    how Offsets the output center in Bipolar mode or the floor in Unipolar mode before clamping to 0 to 100%.
     sound Positive bias keeps modulation toward brighter or higher values while negative bias pulls it lower.
-Range     "Range"       0 1 1    enum Unipolar Bipolar         | Unipolar swings upward from Bias; Bipolar centers symmetrically around 50 % + Bias
+Range     "Range"       0 1 1    enum Unipolar Bipolar         | Unipolar swings upward from Bias; Bipolar centers symmetrically around 50% + Bias
     id range
     how Selects whether the shaped output rises upward from Bias (Unipolar) or swings symmetrically around the middle (Bipolar).
     sound Bipolar centers wandering around a target's setting while Unipolar pushes modulation in one direction from the floor.

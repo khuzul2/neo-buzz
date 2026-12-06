@@ -6560,7 +6560,7 @@
       <Comment></Comment>
     </Preset>
   </Item>
-  <Item Key="Linear — Master Tilt (+1.5 dB low, -1.5 dB air)">
+  <Item Key="Linear — Master Tilt (+1.5 dB low, −1.5 dB air)">
     <Preset Machine="Neo EQ">
       <Parameters>
         <Parameter Name="B1 on" Group="1" Index="0" Track="0" Value="0" />

@@ -529,7 +529,7 @@ namespace ReBuzz.Studio.Tests
                 Core.SongCore.ActionStack.Undo();
                 Assert.That(layout.All.Select(p => p.Value), Is.EqualTo(before), "one undo takes them all back");
                 var menu = DeviceMenus.Presets(m, page, null);
-                Assert.That(menu.Items.OfType<MenuItem>().Select(i => (string)i.Header!), Does.Contain("_Randomize").And.Contain("_Morph Between A and B..."));
+                Assert.That(menu.Items.OfType<MenuItem>().Select(i => (string)i.Header!), Does.Contain("_Randomize").And.Contain("_Morph Between A and B…"));
             }
             finally { window.Close(); NewSong(); }
         }

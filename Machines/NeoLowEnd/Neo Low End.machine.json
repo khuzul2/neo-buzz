@@ -123,7 +123,7 @@
    "default": 500,
    "kind": "bipolar",
    "unit": "%",
-   "description": "Gain from how far the low band is above or below its slow level (300 ms): +100 % keeps the strongest parts and pulls the rest (up to 12 dB), −100 % does the reverse, 0 leaves it. The band's energy is kept",
+   "description": "Gain from how far the low band is above or below its slow level (300 ms): +100% keeps the strongest parts and pulls the rest (up to 12 dB), −100% does the reverse, 0 leaves it. The band's energy is kept",
    "how": "Makes strong low-end moments stronger and weak ones weaker with positive values, or the reverse with negative ones.",
    "sound": "Positive values give a more dynamic, bouncy bass; negative values even it out."
   },
@@ -140,7 +140,7 @@
    "b": 18.0,
    "unit": "dB",
    "description": "The level of the low band over the mid band (the band above the crossover up to 2 kHz) Balance moves toward, measured over 1 s",
-   "how": "Sets the level of the low band relative to the mid band that Balance steers towards, from -12 to +18 dB.",
+   "how": "Sets the level of the low band relative to the mid band that Balance steers towards, from −12 to +18 dB.",
    "sound": "Higher targets give a fuller low end; lower ones a lighter, leaner one."
   },
   {
@@ -154,7 +154,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "How much of the distance to Target is corrected (at most ±9 dB on the low band, moving slowly); 0 leaves the low band's level alone",
-   "how": "Sets how much of the distance to Target is corrected, from 0 to 100 %.",
+   "how": "Sets how much of the distance to Target is corrected, from 0 to 100%.",
    "sound": "More balance holds the bass steady against the rest of the mix as the music changes."
   },
   {
@@ -187,7 +187,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "Where the low band's peaks are held, dBFS (0.1 dB steps)",
-   "how": "Sets the level, from -24 to 0 dBFS, at which the low band's peaks are held.",
+   "how": "Sets the level, from −24 to 0 dBFS, at which the low band's peaks are held.",
    "sound": "Lower values flatten bass peaks more, adding density and a little warmth."
   },
   {
@@ -236,7 +236,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Gain after the shaper, 0.1 dB steps (the editor's Match sets it from the gain-match reading)",
-   "how": "Adds -24 to +24 dB of gain after the low-end shaping.",
+   "how": "Adds −24 to +24 dB of gain after the low-end shaping.",
    "sound": "It matches the loudness to the untreated sound so you judge the low end fairly."
   },
   {
@@ -268,8 +268,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales the punch and sustain in dB, the contrast and the balance. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales the punch and sustain in dB, the contrast and the balance. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it down to relax the low end towards what it was, up to push the shaping further."
   },
   {
@@ -282,7 +282,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)",
+   "description": "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)",
    "how": "Blends the processed signal with the dry signal, which is delayed to match the effect's latency.",
    "sound": "Lower values keep more of the original sound, so the effect works as a parallel layer."
   }

@@ -24,20 +24,20 @@ group Detector
 Stereo    "Stereo"       0 1     0     enum L/R M/S                  | What each band's detector and gain work on: left and right, or mid and side
     how Chooses whether the bands work on left and right, or on mid and side.
     sound Mid/side lets the center and the width be compressed separately.
-Link      "Link"         0 1000  1000  pct                           | 100 %: both channels (or mid and side) get the same gain, from the louder; 0 %: each its own
-    how Sets how much both channels share the same gain, from 0 % to 100 %.
+Link      "Link"         0 1000  1000  pct                           | 100%: both channels (or mid and side) get the same gain, from the louder; 0%: each its own
+    how Sets how much both channels share the same gain, from 0% to 100%.
     sound Linked keeps the stereo image steady; unlinked lets each side react on its own.
 group Band 1
 B1Threshold "B1 threshold" 0 600 400 lin -60 0 dB 1 | Band 1: level where the gain starts to change (the band's peak)
-    how Sets the level, from -60 to 0 dB, at which band 1's gain starts to change.
+    how Sets the level, from −60 to 0 dB, at which band 1's gain starts to change.
     sound Lower values act on more of the band and make it denser and more even.
 B1Ratio "B1 ratio" 0 1200 400 ratio 0.5 32 inf | Band 1: above 1:1 compresses above the threshold (∞: limits); below 1:1 expands upward (0.5:1 doubles the level over the threshold); 1:1 does nothing
     how Sets band 1's ratio: above 1:1 it compresses, below 1:1 it expands, and 1:1 does nothing.
     sound Higher ratios squeeze the band harder; ratios under 1:1 make loud parts louder.
-B1Attack "B1 attack" 0 1000 722 time 0.00005 0.2 | Band 1: time to 63 % of a gain change
+B1Attack "B1 attack" 0 1000 722 time 0.00005 0.2 | Band 1: time to 63% of a gain change
     how Sets how fast band 1's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks tame the start of hits; slow ones let them through for more punch.
-B1Release "B1 release" 0 1000 612 time 0.005 3 | Band 1: time back to 37 % of a gain change
+B1Release "B1 release" 0 1000 612 time 0.005 3 | Band 1: time back to 37% of a gain change
     how Sets how fast band 1's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively and can pump; long ones sound smooth.
 B1Knee "B1 knee" 0 240 60 lin 0 24 dB 1 | Band 1: width of the soft knee around the threshold
@@ -57,15 +57,15 @@ B1Bypass "B1 bypass" 0 1 0 switch | Band 1: pass the band untouched (no dynamics
     sound Band 1 sounds as it came in, so you can compare with and without it.
 group Band 2
 B2Threshold "B2 threshold" 0 600 400 lin -60 0 dB 1 | Band 2: level where the gain starts to change (the band's peak)
-    how Sets the level, from -60 to 0 dB, at which band 2's gain starts to change.
+    how Sets the level, from −60 to 0 dB, at which band 2's gain starts to change.
     sound Lower values act on more of the band and make it denser and more even.
 B2Ratio "B2 ratio" 0 1200 400 ratio 0.5 32 inf | Band 2: above 1:1 compresses above the threshold (∞: limits); below 1:1 expands upward (0.5:1 doubles the level over the threshold); 1:1 does nothing
     how Sets band 2's ratio: above 1:1 it compresses, below 1:1 it expands, and 1:1 does nothing.
     sound Higher ratios squeeze the band harder; ratios under 1:1 make loud parts louder.
-B2Attack "B2 attack" 0 1000 639 time 0.00005 0.2 | Band 2: time to 63 % of a gain change
+B2Attack "B2 attack" 0 1000 639 time 0.00005 0.2 | Band 2: time to 63% of a gain change
     how Sets how fast band 2's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks tame the start of hits; slow ones let them through for more punch.
-B2Release "B2 release" 0 1000 532 time 0.005 3 | Band 2: time back to 37 % of a gain change
+B2Release "B2 release" 0 1000 532 time 0.005 3 | Band 2: time back to 37% of a gain change
     how Sets how fast band 2's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively and can pump; long ones sound smooth.
 B2Knee "B2 knee" 0 240 60 lin 0 24 dB 1 | Band 2: width of the soft knee around the threshold
@@ -85,15 +85,15 @@ B2Bypass "B2 bypass" 0 1 0 switch | Band 2: pass the band untouched (no dynamics
     sound Band 2 sounds as it came in, so you can compare with and without it.
 group Band 3
 B3Threshold "B3 threshold" 0 600 400 lin -60 0 dB 1 | Band 3: level where the gain starts to change (the band's peak)
-    how Sets the level, from -60 to 0 dB, at which band 3's gain starts to change.
+    how Sets the level, from −60 to 0 dB, at which band 3's gain starts to change.
     sound Lower values act on more of the band and make it denser and more even.
 B3Ratio "B3 ratio" 0 1200 400 ratio 0.5 32 inf | Band 3: above 1:1 compresses above the threshold (∞: limits); below 1:1 expands upward (0.5:1 doubles the level over the threshold); 1:1 does nothing
     how Sets band 3's ratio: above 1:1 it compresses, below 1:1 it expands, and 1:1 does nothing.
     sound Higher ratios squeeze the band harder; ratios under 1:1 make loud parts louder.
-B3Attack "B3 attack" 0 1000 555 time 0.00005 0.2 | Band 3: time to 63 % of a gain change
+B3Attack "B3 attack" 0 1000 555 time 0.00005 0.2 | Band 3: time to 63% of a gain change
     how Sets how fast band 3's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks tame the start of hits; slow ones let them through for more punch.
-B3Release "B3 release" 0 1000 468 time 0.005 3 | Band 3: time back to 37 % of a gain change
+B3Release "B3 release" 0 1000 468 time 0.005 3 | Band 3: time back to 37% of a gain change
     how Sets how fast band 3's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively and can pump; long ones sound smooth.
 B3Knee "B3 knee" 0 240 60 lin 0 24 dB 1 | Band 3: width of the soft knee around the threshold
@@ -113,15 +113,15 @@ B3Bypass "B3 bypass" 0 1 0 switch | Band 3: pass the band untouched (no dynamics
     sound Band 3 sounds as it came in, so you can compare with and without it.
 group Band 4
 B4Threshold "B4 threshold" 0 600 400 lin -60 0 dB 1 | Band 4: level where the gain starts to change (the band's peak)
-    how Sets the level, from -60 to 0 dB, at which band 4's gain starts to change.
+    how Sets the level, from −60 to 0 dB, at which band 4's gain starts to change.
     sound Lower values act on more of the band and make it denser and more even.
 B4Ratio "B4 ratio" 0 1200 400 ratio 0.5 32 inf | Band 4: above 1:1 compresses above the threshold (∞: limits); below 1:1 expands upward (0.5:1 doubles the level over the threshold); 1:1 does nothing
     how Sets band 4's ratio: above 1:1 it compresses, below 1:1 it expands, and 1:1 does nothing.
     sound Higher ratios squeeze the band harder; ratios under 1:1 make loud parts louder.
-B4Attack "B4 attack" 0 1000 494 time 0.00005 0.2 | Band 4: time to 63 % of a gain change
+B4Attack "B4 attack" 0 1000 494 time 0.00005 0.2 | Band 4: time to 63% of a gain change
     how Sets how fast band 4's gain reacts, from 0.05 ms to 200 ms.
     sound Fast attacks tame the start of hits; slow ones let them through for more punch.
-B4Release "B4 release" 0 1000 433 time 0.005 3 | Band 4: time back to 37 % of a gain change
+B4Release "B4 release" 0 1000 433 time 0.005 3 | Band 4: time back to 37% of a gain change
     how Sets how fast band 4's gain returns, from 5 ms to 3 s.
     sound Short releases sound lively and can pump; long ones sound smooth.
 B4Knee "B4 knee" 0 240 60 lin 0 24 dB 1 | Band 4: width of the soft knee around the threshold
@@ -144,7 +144,7 @@ Mix       "Mix"          0 1000  1000  pct                           | Dry again
     how Blends the dry signal with the processed bands.
     sound Lower values add the dynamics as a parallel layer, keeping punch and detail.
 Output    "Output"       0 480   240   db -24 24                     | Output gain, −24 … +24 dB in 0.1 dB steps
-    how Sets the output gain, from -24 to +24 dB.
+    how Sets the output gain, from −24 to +24 dB.
     sound It makes the whole sound louder or quieter without changing the tone.
 
 # Added in M6b (docs/specs/mastering-tools.md §5.14): appended, so songs and presets keep their values; at the defaults the renders are unchanged.
@@ -156,28 +156,28 @@ Lookahead "Lookahead"    0 1000  0     lin 0 10 ms 2                 | Delays th
     how Delays the bands by up to 10 ms so each detector sees what is coming.
     sound Fast peaks are caught cleanly, at the cost of extra latency.
 group Band 1 Upward and Sidechain
-B1UpRatio "B1 upward ratio" 0 1000 0 ratio 1 8              | Band 1: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)
+B1UpRatio "B1 upward ratio" 0 1000 0 ratio 1 8              | Band 1: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)
     how Raises band 1 when it falls below its threshold, up to 8:1 (1:1 is off).
     sound Quiet detail and tails in the band come up, giving a fuller, more even sound.
 B1Key   "B1 sidechain" 0 1   0     enum Internal External          | Band 1: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)
     how Chooses whether band 1's detector hears its own signal or the machine on the second input.
     sound External lets another sound, such as a kick, duck or lift this band.
 group Band 2 Upward and Sidechain
-B2UpRatio "B2 upward ratio" 0 1000 0 ratio 1 8              | Band 2: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)
+B2UpRatio "B2 upward ratio" 0 1000 0 ratio 1 8              | Band 2: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)
     how Raises band 2 when it falls below its threshold, up to 8:1 (1:1 is off).
     sound Quiet detail and tails in the band come up, giving a fuller, more even sound.
 B2Key   "B2 sidechain" 0 1   0     enum Internal External          | Band 2: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)
     how Chooses whether band 2's detector hears its own signal or the machine on the second input.
     sound External lets another sound, such as a kick, duck or lift this band.
 group Band 3 Upward and Sidechain
-B3UpRatio "B3 upward ratio" 0 1000 0 ratio 1 8              | Band 3: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)
+B3UpRatio "B3 upward ratio" 0 1000 0 ratio 1 8              | Band 3: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)
     how Raises band 3 when it falls below its threshold, up to 8:1 (1:1 is off).
     sound Quiet detail and tails in the band come up, giving a fuller, more even sound.
 B3Key   "B3 sidechain" 0 1   0     enum Internal External          | Band 3: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)
     how Chooses whether band 3's detector hears its own signal or the machine on the second input.
     sound External lets another sound, such as a kick, duck or lift this band.
 group Band 4 Upward and Sidechain
-B4UpRatio "B4 upward ratio" 0 1000 0 ratio 1 8              | Band 4: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)
+B4UpRatio "B4 upward ratio" 0 1000 0 ratio 1 8              | Band 4: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)
     how Raises band 4 when it falls below its threshold, up to 8:1 (1:1 is off).
     sound Quiet detail and tails in the band come up, giving a fuller, more even sound.
 B4Key   "B4 sidechain" 0 1   0     enum Internal External          | Band 4: its detector hears the band's own signal, or input 2 through the same crossovers (connect a machine to the second input; none connected: it hears silence)
@@ -200,6 +200,6 @@ reading b4_level_db dBFS | Band 4's peak level over the last 3 s, as its detecto
 reading bands | 3 or 4
 reading latency_samples samples | The latency NeoBuzz Live compensates: 4607 at 44.1 and 48 kHz in linear phase, 0 in minimum phase
 group Output
-Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
-    how Scales the gain reduction in every band (the ratios, upward ratios and range) and each band's makeup. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral
+    how Scales the gain reduction in every band (the ratios, upward ratios and range) and each band's makeup. 0% is bypass, 100% your settings, 200% twice as far from neutral.
     sound Turn it down for gentler dynamics in every band, up for tighter control.

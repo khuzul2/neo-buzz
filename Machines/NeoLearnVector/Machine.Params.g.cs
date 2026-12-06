@@ -7,10 +7,10 @@ namespace NeoBuzz.LearnVector
 {
     public partial class NeoLearnVectorMachine
     {
-        [ParameterDecl(Name = "Vector X (W-E)", Description = "Crossfades horizontally between the West oscillator source (-100%) and the East oscillator source (+100%).", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Vector X (W-E)", Description = "Crossfades horizontally between the West oscillator source (−100%) and the East oscillator source (+100%).", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int VectorX { get => Values[P.VectorX]; set => Values.Set(P.VectorX, value); }
 
-        [ParameterDecl(Name = "Vector Y (S-N)", Description = "Crossfades vertically between the South oscillator source (-100%) and the North oscillator source (+100%).", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Vector Y (S-N)", Description = "Crossfades vertically between the South oscillator source (−100%) and the North oscillator source (+100%).", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int VectorY { get => Values[P.VectorY]; set => Values.Set(P.VectorY, value); }
 
         [ParameterDecl(Name = "Corner Palette", Description = "Loads curated 4-oscillator combinations into the N/S/E/W corners (`Poly Classic`, `Cinema Horizon`, `Cyber Pulse`, `Organic Hybrid`).", MinValue = 0, MaxValue = 3, DefValue = 0)]

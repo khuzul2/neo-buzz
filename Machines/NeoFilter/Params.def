@@ -3,7 +3,7 @@
 namespace NeoBuzz.Filter
 class NeoFilterMachine
 timing LfoSync feel=LfoFeel rate=LfoRate unit=hz
-summary Stereo resonant filter effect with Neo Poly's filters: the ladder (low-pass 24 or 12 dB/oct) and the state-variable filter (low-pass, band-pass, high-pass, notch, peak; 12 or 24 dB/oct), cutoff in Hz, resonance as Q up to self-oscillation that stays bounded, drive (soft saturation, oversampled), an envelope follower (attack, release, sensitivity, ± octaves) and an LFO (free or synced to the tempo, seven shapes, stereo phase, locked to the song or restarted by the input) both moving the cutoff, dry/wet mix and output. A Vowel type makes it a formant filter: three resonances at the frequencies of a spoken vowel (A, E, I, O, U morphed, Man, Woman or Child; Peterson and Barney's averages), moved by the envelope and the LFO. Zero latency; at Mix 0 % it passes the input bit for bit. Use it for filter sweeps, auto-wah, talking synths and choir pads, dub high-pass and low-pass moves, resonant tones and tempo-synced movement.
+summary Stereo resonant filter effect with Neo Poly's filters: the ladder (low-pass 24 or 12 dB/oct) and the state-variable filter (low-pass, band-pass, high-pass, notch, peak; 12 or 24 dB/oct), cutoff in Hz, resonance as Q up to self-oscillation that stays bounded, drive (soft saturation, oversampled), an envelope follower (attack, release, sensitivity, ± octaves) and an LFO (free or synced to the tempo, seven shapes, stereo phase, locked to the song or restarted by the input) both moving the cutoff, dry/wet mix and output. A Vowel type makes it a formant filter: three resonances at the frequencies of a spoken vowel (A, E, I, O, U morphed, Man, Woman or Child; Peterson and Barney's averages), moved by the envelope and the LFO. Zero latency; at Mix 0% it passes the input bit for bit. Use it for filter sweeps, auto-wah, talking synths and choir pads, dub high-pass and low-pass moves, resonant tones and tempo-synced movement.
 
 group Filter
 Type      "Type"            0 7     0     enum Ladder_24 Ladder_12 SVF_LP SVF_BP SVF_HP SVF_Notch SVF_Peak Vowel | Ladder: Neo Poly's transistor ladder, low-pass 24 or 12 dB/oct (resonance thins the lows, as a ladder does); SVF: the state-variable filter's low-pass, band-pass, high-pass, notch or peak (unity on both sides, a peak of 2Q at the cutoff); Vowel: three formant resonances at the frequencies of a spoken vowel (Vowel, Voice; Cutoff shifts them, Resonance sharpens them)
@@ -24,18 +24,18 @@ Drive     "Drive"           0 240   0     lin 0 24 dB 1                 | Soft s
     sound More drive thickens and warms the sound, and makes the resonance bite harder.
 group Envelope
 EnvAmount "Env amount"      0 1200  600   lin -6 6 oct 2                | How far the input's envelope moves the cutoff, in octaves at full envelope (negative: down)
-    how Sets how far the input's loudness moves the cutoff, from -6 to +6 octaves.
+    how Sets how far the input's loudness moves the cutoff, from −6 to +6 octaves.
     sound Positive values open the filter on loud notes for a wah or plucky sweep; negative values close it.
     label Amount
 EnvSens   "Env sensitivity" 0 480   120   lin -12 36 dB 1               | Gain on the detected level: the envelope is full when the input's peak reaches −Sensitivity dBFS
-    how Sets how sensitive the envelope is, from -12 to +36 dB.
+    how Sets how sensitive the envelope is, from −12 to +36 dB.
     sound Higher values make even quiet input sweep the filter fully; lower values need louder playing.
     label Sensitivity
-EnvAttack "Env attack"      0 1000  459   time 0.0001 0.5               | Envelope follower attack: the time constant of its rise (63 % of a step)
+EnvAttack "Env attack"      0 1000  459   time 0.0001 0.5               | Envelope follower attack: the time constant of its rise (63% of a step)
     how Sets how fast the envelope rises when the input gets louder, from 0.1 ms to 0.5 s.
     sound Fast attacks snap the filter open on every hit; slow ones make a gradual swell.
     label Attack
-EnvRelease "Env release"    0 1000  588   time 0.001 5                  | Envelope follower release: the time constant of its fall (to 37 %)
+EnvRelease "Env release"    0 1000  588   time 0.001 5                  | Envelope follower release: the time constant of its fall (to 37%)
     how Sets how fast the envelope falls when the input gets quieter, from 1 ms to 5 s.
     sound Short releases give a quick, bouncy wah; long ones let the filter glide slowly closed.
     label Release
@@ -69,27 +69,27 @@ LfoPhase  "LFO phase"       0 360   0     lin 0 360 ° 0                 | The L
     sound It decides where in the sweep each pass begins, for example starting dark or starting bright.
     label Phase
 group Output
-Mix       "Mix"             0 1000  1000  pct                           | Dry against filtered (a crossfade): 100 % only the filter
+Mix       "Mix"             0 1000  1000  pct                           | Dry against filtered (a crossfade): 100% only the filter
     how Blends the dry signal with the filtered signal.
-    sound Lower values keep the original sound and add the filter as an accent; 100 % is only the filter.
+    sound Lower values keep the original sound and add the filter as an accent; 100% is only the filter.
 Output    "Output"          0 480   240   db -24 24                     | Output gain, −24 … +24 dB in 0.1 dB steps
-    how Adds -24 to +24 dB of gain after the filter.
+    how Adds −24 to +24 dB of gain after the filter.
     sound It restores the level lost to filtering, or keeps resonant peaks in check.
 group Output
-Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
-    how Scales how far the filter moves the sound: the cutoff in octaves from fully open, the band types' resonance, the drive, the envelope and the LFO depth. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral
+    how Scales how far the filter moves the sound: the cutoff in octaves from fully open, the band types' resonance, the drive, the envelope and the LFO depth. 0% is bypass, 100% your settings, 200% twice as far from neutral.
     sound Turn it down to open the filter and calm its movement, up to close it further and sweep wider.
 group Vowel
 Vowel     "Vowel"           0 1000  0     pct                           | Vowel type only: the vowel, morphing A, E, I, O, U (a quarter each), the formants moving in log frequency between neighbors
-    how Picks the vowel the formant filter says, from A through E, I and O to U (0 % is A, 100 % is U), blending smoothly between neighbors.
+    how Picks the vowel the formant filter says, from A through E, I and O to U (0% is A, 100% is U), blending smoothly between neighbors.
     sound It turns the sound into a voice: A open and bright, E and I thin and high, O and U round and dark.
     when Type in Vowel
 Voice     "Voice"           0 2     0     enum Man Woman Child          | Vowel type only: which speaker's formant frequencies (Peterson and Barney's averages for men, women and children): higher for smaller vocal tracts
     how Chooses whether the vowel is spoken by a man, a woman or a child.
     sound Man is deep and chesty, Woman brighter, Child small and nasal.
     when Type in Vowel
-VowelMod  "Vowel mod"       0 1000  1000  pct                           | Vowel type only: how much the envelope and the LFO move the vowel rather than the formant frequencies (one octave of their motion is one vowel step, 25 %)
-    how Sets whether the envelope and LFO depth move the vowel itself (100 %) or slide all the formants up and down together as a wah (0 %).
+VowelMod  "Vowel mod"       0 1000  1000  pct                           | Vowel type only: how much the envelope and the LFO move the vowel rather than the formant frequencies (one octave of their motion is one vowel step, 25%)
+    how Sets whether the envelope and LFO depth move the vowel itself (100%) or slide all the formants up and down together as a wah (0%).
     sound High values make the sound talk, A to E to I along the modulation; low values sweep the voice like a wah pedal.
     when Type in Vowel
     label Mod

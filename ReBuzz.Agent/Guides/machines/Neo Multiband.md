@@ -37,7 +37,7 @@ The defaults compress (every band 2:1 at -20 dB): set the bands you do not want 
 - "Mastering — Gentle Glue (4 Bands)", "Mastering — Tight Low End" (band 1 only), "Mastering — De-Harsh 2–6 kHz" (band 3 only), "Mastering — Air Lift (Upward Expansion)", "Mastering — Transient Restore (Upward Expansion)", "Mastering — Quiet Detail Lift (Upward)".
 - "Mastering — Zero-Latency Glue (Minimum Phase)", "Mastering — Dynamic-Phase Glue (Zero Latency)", "Mastering — Mid/Side Control (Unlinked)", "Mastering — Loud and Dense".
 - "Bus — Drum Bus Punch (3 Bands)", "Bus — Mix Bus Glue (3 Bands)", "Bus — Kick Duck on the Lows (Sidechain)", "Bus — Bass Leveler".
-- "Vocal — De-Esser Above 5 kHz" (Crossover 3 5 kHz, B4 6:1, attack 0.5 ms, range 9 dB), "Fix — De-Mud 200–500 Hz", "Fix — Boom Control Below 90 Hz", "Creative — Heavy Squash (Parallel 50 %)".
+- "Vocal — De-Esser Above 5 kHz" (Crossover 3 5 kHz, B4 6:1, attack 0.5 ms, range 9 dB), "Fix — De-Mud 200–500 Hz", "Fix — Boom Control Below 90 Hz", "Creative — Heavy Squash (Parallel 50%)".
 
 ## Pitfalls
 

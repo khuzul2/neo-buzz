@@ -424,7 +424,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 }
                 catch (Exception e)
                 {
-                    core.DCWriteLine("Sequence editor: " + e.Message);
+                    core.DCWriteLine("Arrangement: " + e.Message);
                 }
             }
             var m = seq.Machine;

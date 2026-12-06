@@ -349,14 +349,14 @@ namespace ReBuzz.Studio.Tests
             rig.Window.Inspector.Open();
             rig.SelectInArrangement();
             var inspector = rig.Window.Inspector;
-            Assert.That(inspector.SubtitleText, Is.EqualTo("Generator"), "Neo Audio is an audio source, not an effect");
+            Assert.That(inspector.SubtitleText, Is.EqualTo("Instrument"), "Neo Audio is an audio source, not an effect");
             Assert.That(inspector.ClipPanel.IsVisible, Is.False, "an Arrangement audio clip has no launch settings, and no 'Select a clip' card");
             Assert.That(inspector.Facts.Select(f => f.Label), Does.Contain("Warp").And.Contain("Tempo"));
             Assert.That(inspector.Facts.First(f => f.Label == "Warp").Value, Is.EqualTo("Pro"), "the Inspector shows the default a new clip starts in");
             Assert.That(inspector.ClipButton.IsVisible, Is.False, "the Tracker has nothing for an audio clip");
 
             rig.SelectInSession();
-            Assert.That(inspector.SubtitleText, Is.EqualTo("Generator"));
+            Assert.That(inspector.SubtitleText, Is.EqualTo("Instrument"));
             Assert.That(inspector.ClipPanel.IsVisible, Is.True, "a Session clip keeps its launch settings");
             Assert.That(inspector.ClipPanel.LoopBox.IsVisible, Is.False, "its loop and region are on the Audio page");
             Assert.That(inspector.Facts.Select(f => f.Label), Does.Contain("Warp"));

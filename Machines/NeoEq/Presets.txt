@@ -324,7 +324,7 @@ B3 freq = 200
 B3 Q = 0.7
 B3 shape = All-pass
 
-preset "Linear — Master Tilt (+1.5 dB low, -1.5 dB air)"
+preset "Linear — Master Tilt (+1.5 dB low, −1.5 dB air)"
 Phase = Linear
 B2 freq = 120
 B2 gain = 1.5

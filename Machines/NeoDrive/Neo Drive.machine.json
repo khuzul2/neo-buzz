@@ -143,7 +143,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Output level",
-   "how": "Sets the final level in dB, from -24 to +24.",
+   "how": "Sets the final level in dB, from −24 to +24.",
    "sound": "It makes the sound louder or quieter without changing the amount of distortion."
   },
   {
@@ -207,8 +207,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales the drive in dB and the bias. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales the drive in dB and the bias. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it down to ease the saturation in, up to push the sound harder."
   }
  ]

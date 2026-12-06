@@ -357,7 +357,7 @@ B3 makeup = 0
 B4 ratio = 1
 B4 makeup = 0
 
-preset "Creative — Heavy Squash (Parallel 50 %)"
+preset "Creative — Heavy Squash (Parallel 50%)"
 Mix = 50
 B1 threshold = -44
 B1 ratio = 10

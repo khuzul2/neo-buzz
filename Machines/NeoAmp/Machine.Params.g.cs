@@ -76,7 +76,7 @@ namespace NeoBuzz.Amp
         [ParameterDecl(Name = "Mix", Description = "Dry/wet (the dry signal is delayed to match)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200 % = twice the Gain in dB and twice the Master", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice the Gain in dB and twice the Master", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Engine", Description = "Kept for loading songs and presets of earlier versions: Classic loads as Shaped + Simple + Designed, Circuit as Tube + Push-pull + Physical; the sections below are what plays", MinValue = 0, MaxValue = 1, DefValue = 0)]

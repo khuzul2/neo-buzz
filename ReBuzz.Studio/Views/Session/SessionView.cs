@@ -724,7 +724,7 @@ namespace ReBuzz.Studio.Views.Session
         string Tip(string text, SessionTarget target, int track, int scene)
         {
             string m = midi?.Describe(target, track, scene);
-            return m == null ? text + "\nright-click: MIDI learn" : text + "\n" + m;
+            return m == null ? text + "\nright-click: MIDI Map" : text + "\n" + m;
         }
 
         /// <summary>Each connected controller's session ring, as a red box round its slots (0.8, Live's).</summary>
@@ -915,7 +915,7 @@ namespace ReBuzz.Studio.Views.Session
             undoButton.IsEnabled = layout.UndoStack.CanUndo;
             redoButton.IsEnabled = layout.UndoStack.CanRedo;
             RefreshPerformance(learn, blinkOn);
-            statusText.Text = learn is { } target ? $"MIDI learn: press a pad, key or knob for {Describe(target.Target, target.Track, target.Scene)}  ·  Esc cancels" : "";
+            statusText.Text = learn is { } target ? $"MIDI Map: press a pad, key or knob for {Describe(target.Target, target.Track, target.Scene)}  ·  Esc cancels" : "";
             statusBar.IsVisible = learn != null;
         }
 
@@ -929,7 +929,7 @@ namespace ReBuzz.Studio.Views.Session
                 undoLaunchButton.Opacity = last != null ? 1.0 : 0.4;   // stays enabled: right-click learns
                 ToolTip.SetTip(undoLaunchButton, Tip(last == null
                     ? $"Undo the last launch ({ModName}+Alt+Z): nothing launched yet"
-                    : $"Undo the last launch ({ModName}+Alt+Z): {last}.\nA launch still waiting is cancelled; one that has started gives the track(s)\n" +
+                    : $"Undo the last launch ({ModName}+Alt+Z): {last}.\nA launch still waiting is canceled; one that has started gives the track(s)\n" +
                       "back what they played before, in step, as if it had never happened.", SessionTarget.UndoLaunch, 0, 0));
             }
             string sync = buzz.SessionSync?.Status ?? "";

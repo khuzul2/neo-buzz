@@ -19,7 +19,7 @@ Tilt        "Tilt"        0 2    0    enum 0_dB/oct 3_dB/oct 4.5_dB/oct        |
     sound At 3 dB per octave a typical finished mix looks about flat, which makes its balance easier to judge by eye.
 group Loudness
 Target      "Target"      0 360  220  db -36 0                                 | The loudness (LUFS, written in dB) the meters are colored against: −14 for streaming, −23 for broadcast
-    how Sets the loudness in LUFS that the meters are colored against, from -36 to 0; -14 suits streaming, -23 broadcast.
+    how Sets the loudness in LUFS that the meters are colored against, from −36 to 0; −14 suits streaming, −23 broadcast.
     sound The audio does not change; the meters show how far the track sits above or below the target.
 Reset       "Reset"       0 1    0    switch                                   | On: the integrated loudness, loudness range, maxima and held peaks start again. Turn it Off, then On, for the next reset
     how Switching it on restarts the integrated loudness, the loudness range, the maxima and the held peaks.

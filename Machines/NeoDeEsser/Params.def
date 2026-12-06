@@ -15,7 +15,7 @@ Width      "Width"          0 1000  400   lin 0.5 3 oct 2                   | Wi
     how Sets how wide the band is, from 0.5 to 3 octaves.
     sound A narrow band targets one harsh note; a wide band calms a broad, hissy zone but touches more of the voice.
 Threshold  "Threshold"      0 1000  750   lin -60 0 dB 1                    | Where reduction starts: Relative, the band's level under the whole signal's; Absolute, dBFS
-    how Sets the level, from -60 to 0 dB, above which the band is reduced.
+    how Sets the level, from −60 to 0 dB, above which the band is reduced.
     sound Lower values catch more sibilants; set too low, the voice sounds dull and lispy.
 Ratio      "Ratio"          0 1000  463   ratio 1 20                        | How much of the excess is taken out: 1 nothing, 20 nearly all
     how Sets how much of the excess above the threshold is removed, from 1:1 (nothing) to 20:1 (almost all).
@@ -41,7 +41,7 @@ Listen     "Listen"         0 1     0     switch                            | He
     sound You hear only the sibilance range, which helps you place Frequency and Width exactly.
 group Output
 Output     "Output"         0 480   240   db -24 24                         | Gain after the de-esser, 0.1 dB steps (the editor's Match sets it from the gain-match reading)
-    how Adds -24 to +24 dB of gain after the de-esser.
+    how Adds −24 to +24 dB of gain after the de-esser.
     sound It matches the loudness to the untreated voice so you can judge the tone fairly.
 Delta      "Delta"          0 1     0     switch                            | Hear only what the de-esser takes out: the output minus the input, delayed to match (glides over 10 ms)
     how Plays only the difference between the output and the input.
@@ -52,9 +52,9 @@ reading reduction_db      dB    | The reduction now, dB (0 or more)
 reading gain_match_db     dB    | Short-term loudness out − in (K-weighted, 3 s)
 reading latency_samples   samples | The lookahead (plus the linear-phase split's 255), reported to NeoBuzz Live
 group Output
-Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
-    how Scales how much it reduces: the ratio's reduction and the maximum reduction. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
+Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral
+    how Scales how much it reduces: the ratio's reduction and the maximum reduction. 0% is bypass, 100% your settings, 200% twice as far from neutral.
     sound Turn it down for a lighter touch on the sibilance, up to tame harsher esses.
-Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)
+Mix         "Mix"           0 1000 1000 pct                            | Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)
     how Blends the processed signal with the dry signal, which is delayed to match the effect's latency.
     sound Lower values keep more of the original sound, so the effect works as a parallel layer.

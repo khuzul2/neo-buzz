@@ -295,7 +295,7 @@ namespace ReBuzz.Studio.Views.Mixer
         public MeterBar(bool sideways = false)
         {
             this.sideways = sideways;
-            ToolTip.SetTip(this, "Peak, post-fader (-60 … +6 dB); the line is the held peak");
+            ToolTip.SetTip(this, "Peak, post-fader (−60 … +6 dB); the line is the held peak");
         }
 
         public void Set(double l, double r, double holdL = 0, double holdR = 0)

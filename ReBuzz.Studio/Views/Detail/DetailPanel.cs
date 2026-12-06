@@ -95,7 +95,7 @@ namespace ReBuzz.Studio.Views.Detail
             ToolTip.SetTip(mixerButton, Shell.Commands.StudioKeymap.Tip("view.detailmixer"));
             mixerButton.Click += (s, e) => ChooseMixer();
 
-            maximiseButton = Glyph("⤢", Shell.Commands.StudioKeymap.Tip("view.maximise"), "Maximise Tracker", ToggleMaximised);
+            maximiseButton = Glyph("⤢", Shell.Commands.StudioKeymap.Tip(Shell.Commands.StudioKeymap.MaximizeId), "Maximize Tracker", ToggleMaximised);
             collapseButton = Glyph("⌄", "Hide the detail (" + Shell.Commands.StudioKeymap.Get("view.detail").KeyLabel() + ")", "Hide detail", Close);
             // UX45: the piano roll can float in a window of its own (the one roll, not a second one); its button shows on that page only.
             floatButton = StudioButtons.KeepFocus(new Button { Content = "Float", BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, IsVisible = false });
@@ -339,9 +339,9 @@ namespace ReBuzz.Studio.Views.Detail
             grip.IsVisible = open && !maximised;
             Height = !open ? BarHeight : maximised ? double.NaN : height;
             maximiseButton.Content = maximised ? "⤡" : "⤢";
-            ToolTip.SetTip(maximiseButton, maximised ? "Back to the panel (" + Shell.Commands.StudioKeymap.Get("view.maximise").KeyLabel() + ")" : Shell.Commands.StudioKeymap.Tip("view.maximise"));
+            ToolTip.SetTip(maximiseButton, maximised ? "Back to the panel (" + Shell.Commands.StudioKeymap.Get(Shell.Commands.StudioKeymap.MaximizeId).KeyLabel() + ")" : Shell.Commands.StudioKeymap.Tip(Shell.Commands.StudioKeymap.MaximizeId));
             string what = mixerPage ? "Mixer" : audioPage ? "Audio" : devicePage ? "Device" : rollPage ? RollTab : "Tracker";
-            AutomationProperties.SetName(maximiseButton, maximised ? "Restore " + what : "Maximise " + what);
+            AutomationProperties.SetName(maximiseButton, maximised ? "Restore " + what : "Maximize " + what);
             collapseButton.Content = "⌄";
             floatButton.IsVisible = open && rollPage && !devicePage && !audioPage && !mixerPage;
             Mark(floatButton, false);

@@ -20,7 +20,7 @@ namespace NeoBuzz.MacroMachine
 
         public static readonly ParamDef[] Table =
         {
-            new ParamDef(P.Value, "value", "Value", 0, 1000, 0, MapKind.Percent, group: "Macro", description: "The knob: 0 … 100 %, spread over every target by its depth, range and curve", how: "Moves every target at once, from 0 % to 100 % of its own range and depth.", sound: "All the targets sweep together, so one move changes several things in the sound."),
+            new ParamDef(P.Value, "value", "Value", 0, 1000, 0, MapKind.Percent, group: "Macro", description: "The knob: 0 … 100%, spread over every target by its depth, range and curve", how: "Moves every target at once, from 0% to 100% of its own range and depth.", sound: "All the targets sweep together, so one move changes several things in the sound."),
             new ParamDef(P.Glide, "glide", "Write glide", 0, 1000, 408, MapKind.Time, a: 0.001, b: 1, group: "Macro", description: "Time a target takes to cross its whole range: no write moves further than this allows", how: "Limits how fast a target may move: it takes at least this long to cross its whole range.", sound: "A short glide follows the knob closely; a long one lets the targets trail behind it."),
         };
     }

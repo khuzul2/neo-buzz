@@ -10,7 +10,7 @@ namespace NeoBuzz.Spectral
         [ParameterDecl(Name = "Mode", Description = "Suppress: each bin against the spectrum around it. Balance: the whole spectrum against a pink slope plus Tilt. Stabilize: the short-term spectrum against its own long-term average (4 s)", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int Mode { get => Values[P.Mode]; set => Values.Set(P.Mode, value); }
 
-        [ParameterDecl(Name = "Depth", Description = "How much of what stands out is taken out: 100 % brings it to the reference", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Depth", Description = "How much of what stands out is taken out: 100% brings it to the reference", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Depth { get => Values[P.Depth]; set => Values.Set(P.Depth, value); }
 
         [ParameterDecl(Name = "Knee", Description = "How far over the reference a bin must stand before it is acted on (softly: little below, nearly full above)", MinValue = 0, MaxValue = 1000, DefValue = 333)]
@@ -40,7 +40,7 @@ namespace NeoBuzz.Spectral
         [ParameterDecl(Name = "High limit", Description = "Above this frequency nothing is changed", MinValue = 0, MaxValue = 1000, DefValue = 903)]
         public int High { get => Values[P.High]; set => Values.Set(P.High, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Wet against dry; at 0 % the output is the delayed input, bit for bit", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Wet against dry; at 0% the output is the delayed input, bit for bit", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
         [ParameterDecl(Name = "Output", Description = "Gain after the suppressor, 0.1 dB steps (the editor's Match sets it from the gain-match reading)", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -49,7 +49,7 @@ namespace NeoBuzz.Spectral
         [ParameterDecl(Name = "Delta", Description = "Hear only what the suppressor takes out: the output minus the input, delayed to match (glides over 10 ms)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Delta { get => Values[P.Delta]; set => Values.Set(P.Delta, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
     }
 }

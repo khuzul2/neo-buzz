@@ -2,7 +2,7 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoGroove
 namespace NeoBuzz.Groove
 class NeoGrooveMachine
-summary A note effect: notes in, the same notes out, moved in time and velocity to match a groove, as a note insert before an instrument or a stage on a note wire (it makes no sound itself). The groove is one of twelve built-in grooves made by our own code, or is taken from a wave of the song (a drum loop, a live recording): its timing against the grid and its accents, step by step, over 1, 2 or 4 bars, kept in the song so it plays the same if the wave changes or goes away. Each note is pulled toward its step's groove position (Timing 0 to 150 %) and scaled by its step's accent (Velocity 0 to 150 %); Length keeps each note's length or follows the groove's gaps. A note pushed early needs a lookahead: every note leaves Lookahead milliseconds after it arrives and the track is compensated by that, so live MIDI through it is Lookahead milliseconds late (0 turns it off, and then only on-time and late shifts work). Every note it sends ends. Use it to give a stiff part the swing, push or drag of a drummer or of a record.
+summary A note effect: notes in, the same notes out, moved in time and velocity to match a groove, as a note insert before an instrument or a stage on a note wire (it makes no sound itself). The groove is one of twelve built-in grooves made by our own code, or is taken from a wave of the song (a drum loop, a live recording): its timing against the grid and its accents, step by step, over 1, 2 or 4 bars, kept in the song so it plays the same if the wave changes or goes away. Each note is pulled toward its step's groove position (Timing 0 to 150%) and scaled by its step's accent (Velocity 0 to 150%); Length keeps each note's length or follows the groove's gaps. A note pushed early needs a lookahead: every note leaves Lookahead milliseconds after it arrives and the track is compensated by that, so live MIDI through it is Lookahead milliseconds late (0 turns it off, and then only on-time and late shifts work). Every note it sends ends. Use it to give a stiff part the swing, push or drag of a drummer or of a record.
 
 group Groove
 Source      "Source"          0 1 0    enum Built-in Wave                     | Where the groove comes from: one of the built-in grooves, or a template taken from a wave of the song
@@ -36,11 +36,11 @@ Bars        "Bars"            0 2 0    enum 1 2 4                             | 
     sound A longer template keeps a groove that changes from bar to bar.
 
 group Amounts
-Timing      "Timing"          0 150 100 int 0 %                               | How far each note moves toward its step's groove position: 0 % leaves it where it was, 100 % puts it on the groove, up to 150 %
+Timing      "Timing"          0 150 100 int 0 %                               | How far each note moves toward its step's groove position: 0% leaves it where it was, 100% puts it on the groove, up to 150%
     id timing
     how Moves each note toward the groove position of its step.
     sound Low keeps the part as it was, 100 plays the groove as taken, 150 pushes the feel further.
-Velocity    "Velocity"        0 150 100 int 0 %                               | How much of each step's accent is applied: 0 % leaves every velocity as it was, 100 % applies it as taken, up to 150 %
+Velocity    "Velocity"        0 150 100 int 0 %                               | How much of each step's accent is applied: 0% leaves every velocity as it was, 100% applies it as taken, up to 150%
     id velocity
     how Scales each note's velocity by its step's accent, in decibels.
     sound Low flattens the accents; high exaggerates them.

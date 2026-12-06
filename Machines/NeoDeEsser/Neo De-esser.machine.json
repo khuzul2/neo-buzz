@@ -75,7 +75,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "Where reduction starts: Relative, the band's level under the whole signal's; Absolute, dBFS",
-   "how": "Sets the level, from -60 to 0 dB, above which the band is reduced.",
+   "how": "Sets the level, from −60 to 0 dB, above which the band is reduced.",
    "sound": "Lower values catch more sibilants; set too low, the voice sounds dull and lispy."
   },
   {
@@ -207,7 +207,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Gain after the de-esser, 0.1 dB steps (the editor's Match sets it from the gain-match reading)",
-   "how": "Adds -24 to +24 dB of gain after the de-esser.",
+   "how": "Adds −24 to +24 dB of gain after the de-esser.",
    "sound": "It matches the loudness to the untreated voice so you can judge the tone fairly."
   },
   {
@@ -239,8 +239,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales how much it reduces: the ratio's reduction and the maximum reduction. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales how much it reduces: the ratio's reduction and the maximum reduction. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it down for a lighter touch on the sibilance, up to tame harsher esses."
   },
   {
@@ -253,7 +253,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)",
+   "description": "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)",
    "how": "Blends the processed signal with the dry signal, which is delayed to match the effect's latency.",
    "sound": "Lower values keep more of the original sound, so the effect works as a parallel layer."
   }

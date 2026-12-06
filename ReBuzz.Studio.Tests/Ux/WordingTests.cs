@@ -6,10 +6,7 @@
 // ellipsis, the old names of things (MIDI learn, Select None, Sequence editor, Generator) and the names
 // in banned-names.txt.
 //
-// It is a ratchet. Baselines/wording.txt holds the violations that exist (one count for each file and
-// rule). The test fails when a file has more violations of a rule than its baseline says, and lists them.
-// A task fixes the violations in its own files; the coordinator regenerates the baseline with
-// NEOBUZZ_WRITE_BASELINES=1; UX51 deletes the baseline and every rule is then a hard failure.
+// Every rule is a hard failure (UX51 deleted the baseline): the test lists each violation with its line.
 // A line that really needs a banned form carries "wording-ok" in a comment (C#) or in the line (Params.def).
 //
 // DocsNameNoProducts is not a ratchet: docs/** and FORK.md name no product, brand or maker (outside code
@@ -388,35 +385,6 @@ namespace ReBuzz.Studio.Tests.Ux
             return all;
         }
 
-        // ------------------------------------------------------------------ the baseline
-
-        static string BaselinePath(string root) => Path.Combine(root, "ReBuzz.Studio.Tests", "Ux", "Baselines", "wording.txt");
-
-        static Dictionary<(string File, string Rule), int> LoadBaseline(string path)
-        {
-            var d = new Dictionary<(string, string), int>();
-            if (!File.Exists(path)) return d;
-            foreach (var raw in File.ReadAllLines(path))
-            {
-                if (raw.Length == 0 || raw[0] == '#') continue;
-                var p = raw.Split('\t');
-                Assert.That(p.Length, Is.EqualTo(3), "Baselines/wording.txt: a line is 'file<TAB>rule<TAB>count': " + raw);
-                d[(p[0], p[1])] = int.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture);
-            }
-            return d;
-        }
-
-        static void WriteBaseline(string path, List<Violation> all)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            var sb = new StringBuilder();
-            sb.Append("# The wording violations that exist (WordingTests, UX5): file, rule, how many. A file may have fewer, never more.\n");
-            sb.Append("# The coordinator regenerates it: NEOBUZZ_WRITE_BASELINES=1 dotnet test --filter WordingTests. UX51 deletes it.\n");
-            foreach (var g in all.GroupBy(v => (v.File, v.Rule)).OrderBy(g => g.Key.File, StringComparer.Ordinal).ThenBy(g => g.Key.Rule, StringComparer.Ordinal))
-                sb.Append(g.Key.File).Append('\t').Append(g.Key.Rule).Append('\t').Append(g.Count()).Append('\n');
-            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
-        }
-
         // ------------------------------------------------------------------ UX58: Title Case labels and American spelling in the machines
 
         // The calls of a machine editor that put a caption on screen, and which arguments hold it (0-based): the label of a bound control,
@@ -676,7 +644,7 @@ namespace ReBuzz.Studio.Tests.Ux
         [Test]
         public void MachineEditorsAndParamsDefTextsAreAmericanEnglish()
         {
-            // The ratchet above scans the studio and the kit; this one is hard for the machines: editor literals, and every Params.def text
+            // The scan above scans the studio and the kit; this one is hard for the machines: editor literals, and every Params.def text
             // (names, groups, choices, descriptions, how, sound, summary, label). A parameter name that songs, presets and maps find it by is a named exception.
             var root = RepoRoot();
             var british = Rules.First(r => r.Name == "british").Pattern;
@@ -717,37 +685,23 @@ namespace ReBuzz.Studio.Tests.Ux
         // ------------------------------------------------------------------ the tests
 
         [Test]
-        public void NoNewWordingViolationsInTheStudioTheEditorsAndTheMachineTexts()
+        public void NoWordingViolationsInTheStudioTheEditorsAndTheMachineTexts()
         {
             var root = RepoRoot();
             var banned = LoadBanned();
             var all = ScanAll(root, banned);
-            var path = BaselinePath(root);
-
-            if (Environment.GetEnvironmentVariable("NEOBUZZ_WRITE_BASELINES") == "1")
-            {
-                WriteBaseline(path, all);
-                TestContext.Out.WriteLine($"wrote {path}: {all.Count} violations");
-                foreach (var g in all.GroupBy(v => v.Rule))
-                    foreach (var v in g.Take(6)) TestContext.Out.WriteLine("  e.g. " + v);
-                return;
-            }
-
-            var baseline = LoadBaseline(path);
             var report = new List<string>();
             foreach (var g in all.GroupBy(v => (v.File, v.Rule)).OrderBy(g => g.Key.File, StringComparer.Ordinal).ThenBy(g => g.Key.Rule, StringComparer.Ordinal))
             {
-                baseline.TryGetValue(g.Key, out int allowed);
-                if (g.Count() <= allowed) continue;
                 var rule = Rules.FirstOrDefault(r => r.Name == g.Key.Rule);
-                report.Add($"{g.Key.File}: {g.Count()} {g.Key.Rule} (baseline {allowed}) - write {(rule != null ? rule.Write : "none: describe it")}");
+                report.Add($"{g.Key.File}: {g.Count()} {g.Key.Rule} - write {(rule != null ? rule.Write : "none: describe it")}");
                 foreach (var v in g.Take(12)) report.Add("    " + v);
                 if (g.Count() > 12) report.Add($"    ... and {g.Count() - 12} more");
             }
             Assert.That(report, Is.Empty,
-                "Wording violations beyond the baseline (docs/specs/terms.md). Fix them, or put 'wording-ok' in a comment on a line that really needs the form:\n" + string.Join("\n", report));
+                "Wording violations (docs/specs/terms.md). Fix them, or put 'wording-ok' in a comment on a line that really needs the form:\n" + string.Join("\n", report));
 
-            TestContext.Out.WriteLine($"{all.Count} violations, all in the baseline ({baseline.Values.Sum()} allowed in {baseline.Count} file and rule pairs)");
+            TestContext.Out.WriteLine($"{all.Count} violations");
         }
 
         [Test]
@@ -783,7 +737,7 @@ namespace ReBuzz.Studio.Tests.Ux
                 "Docs name a product, brand or maker (banned-names.txt, terms.md section 7). Describe it by what it is:\n" + string.Join("\n", report.Take(60)) + (report.Count > 60 ? $"\n... and {report.Count - 60} more" : ""));
         }
 
-        // The rules catch what they say, and not what they shouldn't: the ratchet is only as good as these.
+        // The rules catch what they say, and not what they shouldn't: the scan is only as good as these.
         [TestCase("-7.2dB", "ascii-minus,unit-glued")]
         [TestCase("Gain -6.0 dB", "ascii-minus")]
         [TestCase("−6.0 dB", "")]

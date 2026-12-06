@@ -253,7 +253,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B1 channel", Description = "Band 1: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B1Chan { get => Values[P.B1Chan]; set => Values.Set(P.B1Chan, value); }
 
-        [ParameterDecl(Name = "B1 shape", Description = "Band 1: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
+        [ParameterDecl(Name = "B1 shape", Description = "Band 1: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B1Shape { get => Values[P.B1Shape]; set => Values.Set(P.B1Shape, value); }
 
         [ParameterDecl(Name = "B1 dynamic", Description = "Band 1 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -271,10 +271,10 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B1 range", Description = "Band 1 dynamic: the most the gain moves from its setting", MinValue = 0, MaxValue = 240, DefValue = 60)]
         public int B1Range { get => Values[P.B1Range]; set => Values.Set(P.B1Range, value); }
 
-        [ParameterDecl(Name = "B1 attack", Description = "Band 1 dynamic: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "B1 attack", Description = "Band 1 dynamic: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int B1Attack { get => Values[P.B1Attack]; set => Values.Set(P.B1Attack, value); }
 
-        [ParameterDecl(Name = "B1 release", Description = "Band 1 dynamic: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "B1 release", Description = "Band 1 dynamic: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int B1Release { get => Values[P.B1Release]; set => Values.Set(P.B1Release, value); }
 
         [ParameterDecl(Name = "B1 detector", Description = "Band 1 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -283,7 +283,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B2 channel", Description = "Band 2: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B2Chan { get => Values[P.B2Chan]; set => Values.Set(P.B2Chan, value); }
 
-        [ParameterDecl(Name = "B2 shape", Description = "Band 2: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
+        [ParameterDecl(Name = "B2 shape", Description = "Band 2: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B2Shape { get => Values[P.B2Shape]; set => Values.Set(P.B2Shape, value); }
 
         [ParameterDecl(Name = "B2 dynamic", Description = "Band 2 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -301,10 +301,10 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B2 range", Description = "Band 2 dynamic: the most the gain moves from its setting", MinValue = 0, MaxValue = 240, DefValue = 60)]
         public int B2Range { get => Values[P.B2Range]; set => Values.Set(P.B2Range, value); }
 
-        [ParameterDecl(Name = "B2 attack", Description = "Band 2 dynamic: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "B2 attack", Description = "Band 2 dynamic: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int B2Attack { get => Values[P.B2Attack]; set => Values.Set(P.B2Attack, value); }
 
-        [ParameterDecl(Name = "B2 release", Description = "Band 2 dynamic: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "B2 release", Description = "Band 2 dynamic: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int B2Release { get => Values[P.B2Release]; set => Values.Set(P.B2Release, value); }
 
         [ParameterDecl(Name = "B2 detector", Description = "Band 2 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -313,7 +313,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B3 channel", Description = "Band 3: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B3Chan { get => Values[P.B3Chan]; set => Values.Set(P.B3Chan, value); }
 
-        [ParameterDecl(Name = "B3 shape", Description = "Band 3: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
+        [ParameterDecl(Name = "B3 shape", Description = "Band 3: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B3Shape { get => Values[P.B3Shape]; set => Values.Set(P.B3Shape, value); }
 
         [ParameterDecl(Name = "B3 dynamic", Description = "Band 3 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -331,10 +331,10 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B3 range", Description = "Band 3 dynamic: the most the gain moves from its setting", MinValue = 0, MaxValue = 240, DefValue = 60)]
         public int B3Range { get => Values[P.B3Range]; set => Values.Set(P.B3Range, value); }
 
-        [ParameterDecl(Name = "B3 attack", Description = "Band 3 dynamic: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "B3 attack", Description = "Band 3 dynamic: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int B3Attack { get => Values[P.B3Attack]; set => Values.Set(P.B3Attack, value); }
 
-        [ParameterDecl(Name = "B3 release", Description = "Band 3 dynamic: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "B3 release", Description = "Band 3 dynamic: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int B3Release { get => Values[P.B3Release]; set => Values.Set(P.B3Release, value); }
 
         [ParameterDecl(Name = "B3 detector", Description = "Band 3 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -343,7 +343,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B4 channel", Description = "Band 4: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B4Chan { get => Values[P.B4Chan]; set => Values.Set(P.B4Chan, value); }
 
-        [ParameterDecl(Name = "B4 shape", Description = "Band 4: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
+        [ParameterDecl(Name = "B4 shape", Description = "Band 4: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B4Shape { get => Values[P.B4Shape]; set => Values.Set(P.B4Shape, value); }
 
         [ParameterDecl(Name = "B4 dynamic", Description = "Band 4 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -361,10 +361,10 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B4 range", Description = "Band 4 dynamic: the most the gain moves from its setting", MinValue = 0, MaxValue = 240, DefValue = 60)]
         public int B4Range { get => Values[P.B4Range]; set => Values.Set(P.B4Range, value); }
 
-        [ParameterDecl(Name = "B4 attack", Description = "Band 4 dynamic: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "B4 attack", Description = "Band 4 dynamic: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int B4Attack { get => Values[P.B4Attack]; set => Values.Set(P.B4Attack, value); }
 
-        [ParameterDecl(Name = "B4 release", Description = "Band 4 dynamic: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "B4 release", Description = "Band 4 dynamic: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int B4Release { get => Values[P.B4Release]; set => Values.Set(P.B4Release, value); }
 
         [ParameterDecl(Name = "B4 detector", Description = "Band 4 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -373,7 +373,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B5 channel", Description = "Band 5: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B5Chan { get => Values[P.B5Chan]; set => Values.Set(P.B5Chan, value); }
 
-        [ParameterDecl(Name = "B5 shape", Description = "Band 5: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
+        [ParameterDecl(Name = "B5 shape", Description = "Band 5: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B5Shape { get => Values[P.B5Shape]; set => Values.Set(P.B5Shape, value); }
 
         [ParameterDecl(Name = "B5 dynamic", Description = "Band 5 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -391,10 +391,10 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B5 range", Description = "Band 5 dynamic: the most the gain moves from its setting", MinValue = 0, MaxValue = 240, DefValue = 60)]
         public int B5Range { get => Values[P.B5Range]; set => Values.Set(P.B5Range, value); }
 
-        [ParameterDecl(Name = "B5 attack", Description = "Band 5 dynamic: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "B5 attack", Description = "Band 5 dynamic: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int B5Attack { get => Values[P.B5Attack]; set => Values.Set(P.B5Attack, value); }
 
-        [ParameterDecl(Name = "B5 release", Description = "Band 5 dynamic: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "B5 release", Description = "Band 5 dynamic: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int B5Release { get => Values[P.B5Release]; set => Values.Set(P.B5Release, value); }
 
         [ParameterDecl(Name = "B5 detector", Description = "Band 5 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -403,7 +403,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B6 channel", Description = "Band 6: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B6Chan { get => Values[P.B6Chan]; set => Values.Set(P.B6Chan, value); }
 
-        [ParameterDecl(Name = "B6 shape", Description = "Band 6: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
+        [ParameterDecl(Name = "B6 shape", Description = "Band 6: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B6Shape { get => Values[P.B6Shape]; set => Values.Set(P.B6Shape, value); }
 
         [ParameterDecl(Name = "B6 dynamic", Description = "Band 6 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -421,10 +421,10 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B6 range", Description = "Band 6 dynamic: the most the gain moves from its setting", MinValue = 0, MaxValue = 240, DefValue = 60)]
         public int B6Range { get => Values[P.B6Range]; set => Values.Set(P.B6Range, value); }
 
-        [ParameterDecl(Name = "B6 attack", Description = "Band 6 dynamic: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "B6 attack", Description = "Band 6 dynamic: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int B6Attack { get => Values[P.B6Attack]; set => Values.Set(P.B6Attack, value); }
 
-        [ParameterDecl(Name = "B6 release", Description = "Band 6 dynamic: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "B6 release", Description = "Band 6 dynamic: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int B6Release { get => Values[P.B6Release]; set => Values.Set(P.B6Release, value); }
 
         [ParameterDecl(Name = "B6 detector", Description = "Band 6 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -433,7 +433,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B7 channel", Description = "Band 7: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B7Chan { get => Values[P.B7Chan]; set => Values.Set(P.B7Chan, value); }
 
-        [ParameterDecl(Name = "B7 shape", Description = "Band 7: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
+        [ParameterDecl(Name = "B7 shape", Description = "Band 7: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B7Shape { get => Values[P.B7Shape]; set => Values.Set(P.B7Shape, value); }
 
         [ParameterDecl(Name = "B7 dynamic", Description = "Band 7 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -451,10 +451,10 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B7 range", Description = "Band 7 dynamic: the most the gain moves from its setting", MinValue = 0, MaxValue = 240, DefValue = 60)]
         public int B7Range { get => Values[P.B7Range]; set => Values.Set(P.B7Range, value); }
 
-        [ParameterDecl(Name = "B7 attack", Description = "Band 7 dynamic: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "B7 attack", Description = "Band 7 dynamic: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int B7Attack { get => Values[P.B7Attack]; set => Values.Set(P.B7Attack, value); }
 
-        [ParameterDecl(Name = "B7 release", Description = "Band 7 dynamic: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "B7 release", Description = "Band 7 dynamic: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int B7Release { get => Values[P.B7Release]; set => Values.Set(P.B7Release, value); }
 
         [ParameterDecl(Name = "B7 detector", Description = "Band 7 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -463,7 +463,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B8 channel", Description = "Band 8: which channel it works on. Stereo: both (as v1); Left or Right: that one alone; Mid or Side: the mid (L+R)/2 or the side (L−R)/2 alone, the other untouched (mid/side encoded and decoded around the band)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B8Chan { get => Values[P.B8Chan]; set => Values.Set(P.B8Chan, value); }
 
-        [ParameterDecl(Name = "B8 shape", Description = "Band 8: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip, Pultec-style: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
+        [ParameterDecl(Name = "B8 shape", Description = "Band 8: Standard: the type as it is (as v1). Proportional Q: a bell narrows as its gain grows (Q × 10^(|gain|/40): about twice as narrow for every 12 dB). Baxandall: a shelf becomes first order, 6 dB/oct, the gentle tone-control curve (Q unused). Vintage: a shelf gets its complementary dip: a bell of half its gain the other way, Q 1, an octave above a low shelf or below a high shelf. All-pass: whatever the type, the band only turns the phase (second order at its frequency, Q its width)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int B8Shape { get => Values[P.B8Shape]; set => Values.Set(P.B8Shape, value); }
 
         [ParameterDecl(Name = "B8 dynamic", Description = "Band 8 dynamic EQ (bells and shelves): Down: above the threshold the band's gain moves down (compresses what it hears), Up: it moves up; by the ratio, at most Range. The detector hears the band's own shape (a band-pass for a bell, low-pass for a low shelf, high-pass for a high shelf). Off: static (as v1)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -481,10 +481,10 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B8 range", Description = "Band 8 dynamic: the most the gain moves from its setting", MinValue = 0, MaxValue = 240, DefValue = 60)]
         public int B8Range { get => Values[P.B8Range]; set => Values.Set(P.B8Range, value); }
 
-        [ParameterDecl(Name = "B8 attack", Description = "Band 8 dynamic: time to 63 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "B8 attack", Description = "Band 8 dynamic: time to 63% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int B8Attack { get => Values[P.B8Attack]; set => Values.Set(P.B8Attack, value); }
 
-        [ParameterDecl(Name = "B8 release", Description = "Band 8 dynamic: time back to 37 % of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "B8 release", Description = "Band 8 dynamic: time back to 37% of a gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int B8Release { get => Values[P.B8Release]; set => Values.Set(P.B8Release, value); }
 
         [ParameterDecl(Name = "B8 detector", Description = "Band 8 dynamic: Band: the detector hears the band's own input; Sidechain: the machine's second input (connect a machine to it), through the same shape and channel", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -592,10 +592,10 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "Curve 32", Description = "Curve layer point 32 of 32 (log-spaced 20 Hz to 20 kHz, joined by a smooth curve), in dB, added to the bands before the linear-phase design (a match curve; Linear phase only)", MinValue = 0, MaxValue = 480, DefValue = 240)]
         public int Curve32 { get => Values[P.Curve32]; set => Values.Set(P.Curve32, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
     }
 }

@@ -107,8 +107,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales the dither noise level and the depth of the noise shaping. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales the dither noise level and the depth of the noise shaping. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it up to hear the dither and its shaping more clearly, down to let the word length show."
   },
   {
@@ -121,7 +121,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)",
+   "description": "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)",
    "how": "Blends the processed signal with the dry signal, which is delayed to match the effect's latency.",
    "sound": "Lower values keep more of the original sound, so the effect works as a parallel layer."
   }

@@ -75,8 +75,8 @@
    "kind": "percent",
    "unit": "%",
    "description": "Note mode: the level held while the note is held",
-   "how": "Sets the level held while the note stays down (Note mode), from 0 to 100 %.",
-   "sound": "At 100 % the movement stays at the top; at 0 % it is a single pluck with no hold."
+   "how": "Sets the level held while the note stays down (Note mode), from 0 to 100%.",
+   "sound": "At 100% the movement stays at the top; at 0% it is a single pluck with no hold."
   },
   {
    "index": 4,
@@ -107,7 +107,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "Follower: levels at or under this are zero; 0 dB is the top",
-   "how": "Sets the level, from -60 to 0 dB, below which the follower reads zero.",
+   "how": "Sets the level, from −60 to 0 dB, below which the follower reads zero.",
    "sound": "A higher threshold ignores quiet bleed, so the follower only reacts to the loud hits."
   },
   {
@@ -121,7 +121,7 @@
    "kind": "bipolar",
    "unit": "%",
    "description": "Bends the output: negative eases out (fast start), positive eases in (slow start)",
-   "how": "Bends the output from -100 % (fast start, eases out) to +100 % (slow start, eases in).",
+   "how": "Bends the output from −100% (fast start, eases out) to +100% (slow start, eases in).",
    "sound": "Negative curves make the movement jump then settle; positive curves hold back then rush."
   },
   {
@@ -167,9 +167,9 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Note mode: how much a note's velocity scales the output (0 %: every note opens it fully)",
-   "how": "Sets how much the velocity of the note changes the height of the envelope in Note mode, from 0 % (every note as high as the next) to 100 % (a soft note moves its targets far less than a hard one).",
-   "sound": "At 0 % a quiet note and a hard note open a filter alike; at 100 % the filter opens in step with how hard each note was played."
+   "description": "Note mode: how much a note's velocity scales the output (0%: every note opens it fully)",
+   "how": "Sets how much the velocity of the note changes the height of the envelope in Note mode, from 0% (every note as high as the next) to 100% (a soft note moves its targets far less than a hard one).",
+   "sound": "At 0% a quiet note and a hard note open a filter alike; at 100% the filter opens in step with how hard each note was played."
   }
  ]
 }

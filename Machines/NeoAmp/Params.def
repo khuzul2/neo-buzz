@@ -12,7 +12,7 @@ Trim       "Trim"         0 1000 500 db -24 24                    | Level into t
     how Raises or lowers the signal going into the amp by up to 24 dB; the meter in the editor shows the level.
     sound Hotter pickups and louder interfaces need less; more trim pushes the amp harder together with Gain.
 GateThresh "Gate"         0 1000 0   db -80 -20                   | Noise gate threshold; at its lowest the gate is off
-    how Sets the level under which the noise gate shuts, from -80 to -20 dB; the lowest setting is off. It opens at the threshold and closes 6 dB lower.
+    how Sets the level under which the noise gate shuts, from −80 to −20 dB; the lowest setting is off. It opens at the threshold and closes 6 dB lower.
     sound The hiss and hum between notes disappear, which matters most with high gain.
 GateRelease "Gate release" 0 1000 589 exp 10 500 ms 0             | How fast the gate closes after the signal falls under the threshold
     how Sets how long the gate takes to close, from 10 to 500 ms.
@@ -74,12 +74,12 @@ Reference  "Reference"    0 51 25    int 415 Hz                   | Pitch of A4 
     sound No change to the sound: it moves what the tuner calls in tune.
 group Output
 Output     "Output"       0 1000 500 db -24 24                    | Level of the amp and cabinet
-    how Sets the level in dB, from -24 to +24.
+    how Sets the level in dB, from −24 to +24.
     sound It makes the amp louder or quieter without changing its character.
 Mix        "Mix"          0 1000 1000 pct                         | Dry/wet (the dry signal is delayed to match)
     how Blends the amp with the dry input, delayed to match the amp's latency.
     sound Full amp at 100%; lower values keep some of the clean DI under the amp.
-Amount     "Amount"       0 2000 1000 lin 0 200 % 1               | Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200 % = twice the Gain in dB and twice the Master
+Amount     "Amount"       0 2000 1000 lin 0 200 % 1               | Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice the Gain in dB and twice the Master
     how Scales how hard the amp is driven: Gain in dB and the power stage's drive go with Amount. 0% is bypass (bit for bit the input), 100% your settings, 200% doubles the Gain in dB and the Master drive.
     sound Turn it down to ease the amp back to clean, up to push it into heavier distortion.
 group Engine

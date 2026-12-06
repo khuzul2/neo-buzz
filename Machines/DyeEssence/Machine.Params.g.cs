@@ -85,7 +85,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A modulator", Description = "What FM, PM, AM and Ring take (not the slot itself)", MinValue = 0, MaxValue = 4, DefValue = 1)]
         public int AMod { get => Values[P.AMod]; set => Values.Set(P.AMod, value); }
 
-        [ParameterDecl(Name = "A → filter 2", Description = "Balance between filter 1 (0 %) and filter 2 (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "A → filter 2", Description = "Balance between filter 1 (0%) and filter 2 (100%)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int AToF2 { get => Values[P.AToF2]; set => Values.Set(P.AToF2, value); }
 
         [ParameterDecl(Name = "B engine", Description = "What slot B plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analyzed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)", MinValue = 0, MaxValue = 7, DefValue = 0)]
@@ -142,7 +142,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "B modulator", Description = "What FM, PM, AM and Ring take (not the slot itself)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int BMod { get => Values[P.BMod]; set => Values.Set(P.BMod, value); }
 
-        [ParameterDecl(Name = "B → filter 2", Description = "Balance between filter 1 (0 %) and filter 2 (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "B → filter 2", Description = "Balance between filter 1 (0%) and filter 2 (100%)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int BToF2 { get => Values[P.BToF2]; set => Values.Set(P.BToF2, value); }
 
         [ParameterDecl(Name = "C engine", Description = "What slot C plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analyzed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)", MinValue = 0, MaxValue = 7, DefValue = 0)]
@@ -199,7 +199,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "C modulator", Description = "What FM, PM, AM and Ring take (not the slot itself)", MinValue = 0, MaxValue = 4, DefValue = 0)]
         public int CMod { get => Values[P.CMod]; set => Values.Set(P.CMod, value); }
 
-        [ParameterDecl(Name = "C → filter 2", Description = "Balance between filter 1 (0 %) and filter 2 (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "C → filter 2", Description = "Balance between filter 1 (0%) and filter 2 (100%)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int CToF2 { get => Values[P.CToF2]; set => Values.Set(P.CToF2, value); }
 
         [ParameterDecl(Name = "Sub shape", Description = "Sub oscillator wave", MinValue = 0, MaxValue = 3, DefValue = 0)]
@@ -208,25 +208,25 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "Sub octave", Description = "Octaves from the note", MinValue = 0, MaxValue = 2, DefValue = 1)]
         public int SubOct { get => Values[P.SubOct]; set => Values.Set(P.SubOct, value); }
 
-        [ParameterDecl(Name = "Sub level", Description = "Sets the level of the sub oscillator, from 0 to 100 %.", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Sub level", Description = "Sets the level of the sub oscillator, from 0 to 100%.", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int SubLevel { get => Values[P.SubLevel]; set => Values.Set(P.SubLevel, value); }
 
         [ParameterDecl(Name = "Sub pan", Description = "Places the sub oscillator in the stereo field, from left to right.", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int SubPan { get => Values[P.SubPan]; set => Values.Set(P.SubPan, value); }
 
-        [ParameterDecl(Name = "Sub → filter 2", Description = "Balance between filter 1 (0 %) and filter 2 (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Sub → filter 2", Description = "Balance between filter 1 (0%) and filter 2 (100%)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int SubToF2 { get => Values[P.SubToF2]; set => Values.Set(P.SubToF2, value); }
 
-        [ParameterDecl(Name = "Noise color", Description = "0 %: dark (lowpassed from 100 Hz); 100 %: white", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Noise color", Description = "0%: dark (lowpassed from 100 Hz); 100%: white", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int NoiseColor { get => Values[P.NoiseColor]; set => Values.Set(P.NoiseColor, value); }
 
-        [ParameterDecl(Name = "Noise level", Description = "Sets the level of the noise source, from 0 to 100 %.", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Noise level", Description = "Sets the level of the noise source, from 0 to 100%.", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int NoiseLevel { get => Values[P.NoiseLevel]; set => Values.Set(P.NoiseLevel, value); }
 
         [ParameterDecl(Name = "Noise pan", Description = "Places the noise in the stereo field, from left to right.", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int NoisePan { get => Values[P.NoisePan]; set => Values.Set(P.NoisePan, value); }
 
-        [ParameterDecl(Name = "Noise → filter 2", Description = "Balance between filter 1 (0 %) and filter 2 (100 %)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Noise → filter 2", Description = "Balance between filter 1 (0%) and filter 2 (100%)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int NoiseToF2 { get => Values[P.NoiseToF2]; set => Values.Set(P.NoiseToF2, value); }
 
         [ParameterDecl(Name = "F1 type", Description = "Filter model (Comb: the cutoff is its pitch)", MinValue = 0, MaxValue = 12, DefValue = 1)]
@@ -244,7 +244,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "F1 env", Description = "Filter envelope amount", MinValue = 0, MaxValue = 1000, DefValue = 600)]
         public int F1Env { get => Values[P.F1Env]; set => Values.Set(P.F1Env, value); }
 
-        [ParameterDecl(Name = "F1 key track", Description = "Cutoff follows the keyboard (100 %: an octave per octave)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "F1 key track", Description = "Cutoff follows the keyboard (100%: an octave per octave)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int F1Key { get => Values[P.F1Key]; set => Values.Set(P.F1Key, value); }
 
         [ParameterDecl(Name = "F1 vel", Description = "Softer notes close the filter by up to this", MinValue = 0, MaxValue = 1000, DefValue = 250)]
@@ -265,13 +265,13 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "F2 env", Description = "Filter envelope amount", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int F2Env { get => Values[P.F2Env]; set => Values.Set(P.F2Env, value); }
 
-        [ParameterDecl(Name = "F2 key track", Description = "Cutoff follows the keyboard (100 %: an octave per octave)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "F2 key track", Description = "Cutoff follows the keyboard (100%: an octave per octave)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int F2Key { get => Values[P.F2Key]; set => Values.Set(P.F2Key, value); }
 
         [ParameterDecl(Name = "F2 vel", Description = "Softer notes close the filter by up to this", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int F2Vel { get => Values[P.F2Vel]; set => Values.Set(P.F2Vel, value); }
 
-        [ParameterDecl(Name = "Filter routing", Description = "0 %: filter 1 into filter 2 (serial); 100 %: side by side (parallel)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Filter routing", Description = "0%: filter 1 into filter 2 (serial); 100%: side by side (parallel)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Routing { get => Values[P.Routing]; set => Values.Set(P.Routing, value); }
 
         [ParameterDecl(Name = "Amp attack", Description = "Attack time", MinValue = 0, MaxValue = 1000, DefValue = 100)]
@@ -343,13 +343,13 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "Env1 release", Description = "Release time", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int E1R { get => Values[P.E1R]; set => Values.Set(P.E1R, value); }
 
-        [ParameterDecl(Name = "Env1 att curve", Description = "Attack shape: −100 % fast start, 0 straight, +100 % slow start", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Env1 att curve", Description = "Attack shape: −100% fast start, 0 straight, +100% slow start", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int E1ACurve { get => Values[P.E1ACurve]; set => Values.Set(P.E1ACurve, value); }
 
-        [ParameterDecl(Name = "Env1 dec curve", Description = "Decay shape: −100 % fast start, 0 straight, +100 % slow start", MinValue = 0, MaxValue = 1000, DefValue = 200)]
+        [ParameterDecl(Name = "Env1 dec curve", Description = "Decay shape: −100% fast start, 0 straight, +100% slow start", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int E1DCurve { get => Values[P.E1DCurve]; set => Values.Set(P.E1DCurve, value); }
 
-        [ParameterDecl(Name = "Env1 rel curve", Description = "Release shape: −100 % fast start, 0 straight, +100 % slow start", MinValue = 0, MaxValue = 1000, DefValue = 200)]
+        [ParameterDecl(Name = "Env1 rel curve", Description = "Release shape: −100% fast start, 0 straight, +100% slow start", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int E1RCurve { get => Values[P.E1RCurve]; set => Values.Set(P.E1RCurve, value); }
 
         [ParameterDecl(Name = "Env1 sync", Description = "Beats: each time is read as beats of the song's tempo (1 s = 1 beat)", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -373,13 +373,13 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "Env2 release", Description = "Release time", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int E2R { get => Values[P.E2R]; set => Values.Set(P.E2R, value); }
 
-        [ParameterDecl(Name = "Env2 att curve", Description = "Attack shape: −100 % fast start, 0 straight, +100 % slow start", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Env2 att curve", Description = "Attack shape: −100% fast start, 0 straight, +100% slow start", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int E2ACurve { get => Values[P.E2ACurve]; set => Values.Set(P.E2ACurve, value); }
 
-        [ParameterDecl(Name = "Env2 dec curve", Description = "Decay shape: −100 % fast start, 0 straight, +100 % slow start", MinValue = 0, MaxValue = 1000, DefValue = 200)]
+        [ParameterDecl(Name = "Env2 dec curve", Description = "Decay shape: −100% fast start, 0 straight, +100% slow start", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int E2DCurve { get => Values[P.E2DCurve]; set => Values.Set(P.E2DCurve, value); }
 
-        [ParameterDecl(Name = "Env2 rel curve", Description = "Release shape: −100 % fast start, 0 straight, +100 % slow start", MinValue = 0, MaxValue = 1000, DefValue = 200)]
+        [ParameterDecl(Name = "Env2 rel curve", Description = "Release shape: −100% fast start, 0 straight, +100% slow start", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int E2RCurve { get => Values[P.E2RCurve]; set => Values.Set(P.E2RCurve, value); }
 
         [ParameterDecl(Name = "Env2 sync", Description = "Beats: each time is read as beats of the song's tempo (1 s = 1 beat)", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -949,376 +949,376 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "FX1 type", Description = "Effect slot 1: Off, or the engine of Neo EQ (four bands), Neo Filter, Neo Comp, Neo Clipper, Neo Delay or Neo Verb; or Dimension (a stereo-widening chorus), Bitcrusher (with wow and flutter), Freq shift (a frequency shifter) or Pitch delay (a delay with a pitch shifter in its feedback); Convolution (a partitioned convolution reverb of built-in or imported impulse responses) or Vocoder (a channel vocoder, its modulator an internal voice or an imported sample)", MinValue = 0, MaxValue = 12, DefValue = 0)]
         public int X1Type { get => Values[P.X1Type]; set => Values.Set(P.X1Type, value); }
 
-        [ParameterDecl(Name = "FX1 mix", Description = "Effect slot 1: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100 % in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "FX1 mix", Description = "Effect slot 1: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100% in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int X1Mix { get => Values[P.X1Mix]; set => Values.Set(P.X1Mix, value); }
 
-        [ParameterDecl(Name = "FX1 p1", Description = "Effect slot 1, parameter 1, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX1 p1", Description = "Effect slot 1, parameter 1, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X1P1 { get => Values[P.X1P1]; set => Values.Set(P.X1P1, value); }
 
-        [ParameterDecl(Name = "FX1 p2", Description = "Effect slot 1, parameter 2, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX1 p2", Description = "Effect slot 1, parameter 2, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X1P2 { get => Values[P.X1P2]; set => Values.Set(P.X1P2, value); }
 
-        [ParameterDecl(Name = "FX1 p3", Description = "Effect slot 1, parameter 3, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX1 p3", Description = "Effect slot 1, parameter 3, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X1P3 { get => Values[P.X1P3]; set => Values.Set(P.X1P3, value); }
 
-        [ParameterDecl(Name = "FX1 p4", Description = "Effect slot 1, parameter 4, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX1 p4", Description = "Effect slot 1, parameter 4, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X1P4 { get => Values[P.X1P4]; set => Values.Set(P.X1P4, value); }
 
-        [ParameterDecl(Name = "FX1 p5", Description = "Effect slot 1, parameter 5, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX1 p5", Description = "Effect slot 1, parameter 5, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X1P5 { get => Values[P.X1P5]; set => Values.Set(P.X1P5, value); }
 
-        [ParameterDecl(Name = "FX1 p6", Description = "Effect slot 1, parameter 6, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX1 p6", Description = "Effect slot 1, parameter 6, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X1P6 { get => Values[P.X1P6]; set => Values.Set(P.X1P6, value); }
 
-        [ParameterDecl(Name = "FX1 p7", Description = "Effect slot 1, parameter 7, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX1 p7", Description = "Effect slot 1, parameter 7, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X1P7 { get => Values[P.X1P7]; set => Values.Set(P.X1P7, value); }
 
-        [ParameterDecl(Name = "FX1 p8", Description = "Effect slot 1, parameter 8, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX1 p8", Description = "Effect slot 1, parameter 8, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X1P8 { get => Values[P.X1P8]; set => Values.Set(P.X1P8, value); }
 
-        [ParameterDecl(Name = "FX1 p9", Description = "Effect slot 1, parameter 9, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX1 p9", Description = "Effect slot 1, parameter 9, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X1P9 { get => Values[P.X1P9]; set => Values.Set(P.X1P9, value); }
 
-        [ParameterDecl(Name = "FX1 p10", Description = "Effect slot 1, parameter 10, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX1 p10", Description = "Effect slot 1, parameter 10, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X1P10 { get => Values[P.X1P10]; set => Values.Set(P.X1P10, value); }
 
         [ParameterDecl(Name = "FX2 type", Description = "Effect slot 2: Off, or the engine of Neo EQ (four bands), Neo Filter, Neo Comp, Neo Clipper, Neo Delay or Neo Verb; or Dimension (a stereo-widening chorus), Bitcrusher (with wow and flutter), Freq shift (a frequency shifter) or Pitch delay (a delay with a pitch shifter in its feedback); Convolution (a partitioned convolution reverb of built-in or imported impulse responses) or Vocoder (a channel vocoder, its modulator an internal voice or an imported sample)", MinValue = 0, MaxValue = 12, DefValue = 0)]
         public int X2Type { get => Values[P.X2Type]; set => Values.Set(P.X2Type, value); }
 
-        [ParameterDecl(Name = "FX2 mix", Description = "Effect slot 2: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100 % in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "FX2 mix", Description = "Effect slot 2: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100% in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int X2Mix { get => Values[P.X2Mix]; set => Values.Set(P.X2Mix, value); }
 
-        [ParameterDecl(Name = "FX2 p1", Description = "Effect slot 2, parameter 1, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX2 p1", Description = "Effect slot 2, parameter 1, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X2P1 { get => Values[P.X2P1]; set => Values.Set(P.X2P1, value); }
 
-        [ParameterDecl(Name = "FX2 p2", Description = "Effect slot 2, parameter 2, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX2 p2", Description = "Effect slot 2, parameter 2, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X2P2 { get => Values[P.X2P2]; set => Values.Set(P.X2P2, value); }
 
-        [ParameterDecl(Name = "FX2 p3", Description = "Effect slot 2, parameter 3, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX2 p3", Description = "Effect slot 2, parameter 3, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X2P3 { get => Values[P.X2P3]; set => Values.Set(P.X2P3, value); }
 
-        [ParameterDecl(Name = "FX2 p4", Description = "Effect slot 2, parameter 4, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX2 p4", Description = "Effect slot 2, parameter 4, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X2P4 { get => Values[P.X2P4]; set => Values.Set(P.X2P4, value); }
 
-        [ParameterDecl(Name = "FX2 p5", Description = "Effect slot 2, parameter 5, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX2 p5", Description = "Effect slot 2, parameter 5, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X2P5 { get => Values[P.X2P5]; set => Values.Set(P.X2P5, value); }
 
-        [ParameterDecl(Name = "FX2 p6", Description = "Effect slot 2, parameter 6, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX2 p6", Description = "Effect slot 2, parameter 6, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X2P6 { get => Values[P.X2P6]; set => Values.Set(P.X2P6, value); }
 
-        [ParameterDecl(Name = "FX2 p7", Description = "Effect slot 2, parameter 7, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX2 p7", Description = "Effect slot 2, parameter 7, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X2P7 { get => Values[P.X2P7]; set => Values.Set(P.X2P7, value); }
 
-        [ParameterDecl(Name = "FX2 p8", Description = "Effect slot 2, parameter 8, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX2 p8", Description = "Effect slot 2, parameter 8, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X2P8 { get => Values[P.X2P8]; set => Values.Set(P.X2P8, value); }
 
-        [ParameterDecl(Name = "FX2 p9", Description = "Effect slot 2, parameter 9, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX2 p9", Description = "Effect slot 2, parameter 9, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X2P9 { get => Values[P.X2P9]; set => Values.Set(P.X2P9, value); }
 
-        [ParameterDecl(Name = "FX2 p10", Description = "Effect slot 2, parameter 10, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX2 p10", Description = "Effect slot 2, parameter 10, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X2P10 { get => Values[P.X2P10]; set => Values.Set(P.X2P10, value); }
 
         [ParameterDecl(Name = "FX3 type", Description = "Effect slot 3: Off, or the engine of Neo EQ (four bands), Neo Filter, Neo Comp, Neo Clipper, Neo Delay or Neo Verb; or Dimension (a stereo-widening chorus), Bitcrusher (with wow and flutter), Freq shift (a frequency shifter) or Pitch delay (a delay with a pitch shifter in its feedback); Convolution (a partitioned convolution reverb of built-in or imported impulse responses) or Vocoder (a channel vocoder, its modulator an internal voice or an imported sample)", MinValue = 0, MaxValue = 12, DefValue = 0)]
         public int X3Type { get => Values[P.X3Type]; set => Values.Set(P.X3Type, value); }
 
-        [ParameterDecl(Name = "FX3 mix", Description = "Effect slot 3: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100 % in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "FX3 mix", Description = "Effect slot 3: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100% in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int X3Mix { get => Values[P.X3Mix]; set => Values.Set(P.X3Mix, value); }
 
-        [ParameterDecl(Name = "FX3 p1", Description = "Effect slot 3, parameter 1, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX3 p1", Description = "Effect slot 3, parameter 1, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X3P1 { get => Values[P.X3P1]; set => Values.Set(P.X3P1, value); }
 
-        [ParameterDecl(Name = "FX3 p2", Description = "Effect slot 3, parameter 2, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX3 p2", Description = "Effect slot 3, parameter 2, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X3P2 { get => Values[P.X3P2]; set => Values.Set(P.X3P2, value); }
 
-        [ParameterDecl(Name = "FX3 p3", Description = "Effect slot 3, parameter 3, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX3 p3", Description = "Effect slot 3, parameter 3, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X3P3 { get => Values[P.X3P3]; set => Values.Set(P.X3P3, value); }
 
-        [ParameterDecl(Name = "FX3 p4", Description = "Effect slot 3, parameter 4, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX3 p4", Description = "Effect slot 3, parameter 4, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X3P4 { get => Values[P.X3P4]; set => Values.Set(P.X3P4, value); }
 
-        [ParameterDecl(Name = "FX3 p5", Description = "Effect slot 3, parameter 5, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX3 p5", Description = "Effect slot 3, parameter 5, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X3P5 { get => Values[P.X3P5]; set => Values.Set(P.X3P5, value); }
 
-        [ParameterDecl(Name = "FX3 p6", Description = "Effect slot 3, parameter 6, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX3 p6", Description = "Effect slot 3, parameter 6, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X3P6 { get => Values[P.X3P6]; set => Values.Set(P.X3P6, value); }
 
-        [ParameterDecl(Name = "FX3 p7", Description = "Effect slot 3, parameter 7, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX3 p7", Description = "Effect slot 3, parameter 7, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X3P7 { get => Values[P.X3P7]; set => Values.Set(P.X3P7, value); }
 
-        [ParameterDecl(Name = "FX3 p8", Description = "Effect slot 3, parameter 8, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX3 p8", Description = "Effect slot 3, parameter 8, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X3P8 { get => Values[P.X3P8]; set => Values.Set(P.X3P8, value); }
 
-        [ParameterDecl(Name = "FX3 p9", Description = "Effect slot 3, parameter 9, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX3 p9", Description = "Effect slot 3, parameter 9, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X3P9 { get => Values[P.X3P9]; set => Values.Set(P.X3P9, value); }
 
-        [ParameterDecl(Name = "FX3 p10", Description = "Effect slot 3, parameter 10, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX3 p10", Description = "Effect slot 3, parameter 10, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X3P10 { get => Values[P.X3P10]; set => Values.Set(P.X3P10, value); }
 
         [ParameterDecl(Name = "FX4 type", Description = "Effect slot 4: Off, or the engine of Neo EQ (four bands), Neo Filter, Neo Comp, Neo Clipper, Neo Delay or Neo Verb; or Dimension (a stereo-widening chorus), Bitcrusher (with wow and flutter), Freq shift (a frequency shifter) or Pitch delay (a delay with a pitch shifter in its feedback); Convolution (a partitioned convolution reverb of built-in or imported impulse responses) or Vocoder (a channel vocoder, its modulator an internal voice or an imported sample)", MinValue = 0, MaxValue = 12, DefValue = 0)]
         public int X4Type { get => Values[P.X4Type]; set => Values.Set(P.X4Type, value); }
 
-        [ParameterDecl(Name = "FX4 mix", Description = "Effect slot 4: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100 % in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "FX4 mix", Description = "Effect slot 4: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100% in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int X4Mix { get => Values[P.X4Mix]; set => Values.Set(P.X4Mix, value); }
 
-        [ParameterDecl(Name = "FX4 p1", Description = "Effect slot 4, parameter 1, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX4 p1", Description = "Effect slot 4, parameter 1, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X4P1 { get => Values[P.X4P1]; set => Values.Set(P.X4P1, value); }
 
-        [ParameterDecl(Name = "FX4 p2", Description = "Effect slot 4, parameter 2, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX4 p2", Description = "Effect slot 4, parameter 2, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X4P2 { get => Values[P.X4P2]; set => Values.Set(P.X4P2, value); }
 
-        [ParameterDecl(Name = "FX4 p3", Description = "Effect slot 4, parameter 3, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX4 p3", Description = "Effect slot 4, parameter 3, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X4P3 { get => Values[P.X4P3]; set => Values.Set(P.X4P3, value); }
 
-        [ParameterDecl(Name = "FX4 p4", Description = "Effect slot 4, parameter 4, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX4 p4", Description = "Effect slot 4, parameter 4, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X4P4 { get => Values[P.X4P4]; set => Values.Set(P.X4P4, value); }
 
-        [ParameterDecl(Name = "FX4 p5", Description = "Effect slot 4, parameter 5, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX4 p5", Description = "Effect slot 4, parameter 5, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X4P5 { get => Values[P.X4P5]; set => Values.Set(P.X4P5, value); }
 
-        [ParameterDecl(Name = "FX4 p6", Description = "Effect slot 4, parameter 6, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX4 p6", Description = "Effect slot 4, parameter 6, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X4P6 { get => Values[P.X4P6]; set => Values.Set(P.X4P6, value); }
 
-        [ParameterDecl(Name = "FX4 p7", Description = "Effect slot 4, parameter 7, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX4 p7", Description = "Effect slot 4, parameter 7, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X4P7 { get => Values[P.X4P7]; set => Values.Set(P.X4P7, value); }
 
-        [ParameterDecl(Name = "FX4 p8", Description = "Effect slot 4, parameter 8, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX4 p8", Description = "Effect slot 4, parameter 8, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X4P8 { get => Values[P.X4P8]; set => Values.Set(P.X4P8, value); }
 
-        [ParameterDecl(Name = "FX4 p9", Description = "Effect slot 4, parameter 9, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX4 p9", Description = "Effect slot 4, parameter 9, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X4P9 { get => Values[P.X4P9]; set => Values.Set(P.X4P9, value); }
 
-        [ParameterDecl(Name = "FX4 p10", Description = "Effect slot 4, parameter 10, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX4 p10", Description = "Effect slot 4, parameter 10, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X4P10 { get => Values[P.X4P10]; set => Values.Set(P.X4P10, value); }
 
         [ParameterDecl(Name = "FX5 type", Description = "Effect slot 5: Off, or the engine of Neo EQ (four bands), Neo Filter, Neo Comp, Neo Clipper, Neo Delay or Neo Verb; or Dimension (a stereo-widening chorus), Bitcrusher (with wow and flutter), Freq shift (a frequency shifter) or Pitch delay (a delay with a pitch shifter in its feedback); Convolution (a partitioned convolution reverb of built-in or imported impulse responses) or Vocoder (a channel vocoder, its modulator an internal voice or an imported sample)", MinValue = 0, MaxValue = 12, DefValue = 0)]
         public int X5Type { get => Values[P.X5Type]; set => Values.Set(P.X5Type, value); }
 
-        [ParameterDecl(Name = "FX5 mix", Description = "Effect slot 5: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100 % in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "FX5 mix", Description = "Effect slot 5: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100% in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int X5Mix { get => Values[P.X5Mix]; set => Values.Set(P.X5Mix, value); }
 
-        [ParameterDecl(Name = "FX5 p1", Description = "Effect slot 5, parameter 1, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX5 p1", Description = "Effect slot 5, parameter 1, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X5P1 { get => Values[P.X5P1]; set => Values.Set(P.X5P1, value); }
 
-        [ParameterDecl(Name = "FX5 p2", Description = "Effect slot 5, parameter 2, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX5 p2", Description = "Effect slot 5, parameter 2, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X5P2 { get => Values[P.X5P2]; set => Values.Set(P.X5P2, value); }
 
-        [ParameterDecl(Name = "FX5 p3", Description = "Effect slot 5, parameter 3, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX5 p3", Description = "Effect slot 5, parameter 3, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X5P3 { get => Values[P.X5P3]; set => Values.Set(P.X5P3, value); }
 
-        [ParameterDecl(Name = "FX5 p4", Description = "Effect slot 5, parameter 4, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX5 p4", Description = "Effect slot 5, parameter 4, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X5P4 { get => Values[P.X5P4]; set => Values.Set(P.X5P4, value); }
 
-        [ParameterDecl(Name = "FX5 p5", Description = "Effect slot 5, parameter 5, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX5 p5", Description = "Effect slot 5, parameter 5, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X5P5 { get => Values[P.X5P5]; set => Values.Set(P.X5P5, value); }
 
-        [ParameterDecl(Name = "FX5 p6", Description = "Effect slot 5, parameter 6, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX5 p6", Description = "Effect slot 5, parameter 6, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X5P6 { get => Values[P.X5P6]; set => Values.Set(P.X5P6, value); }
 
-        [ParameterDecl(Name = "FX5 p7", Description = "Effect slot 5, parameter 7, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX5 p7", Description = "Effect slot 5, parameter 7, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X5P7 { get => Values[P.X5P7]; set => Values.Set(P.X5P7, value); }
 
-        [ParameterDecl(Name = "FX5 p8", Description = "Effect slot 5, parameter 8, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX5 p8", Description = "Effect slot 5, parameter 8, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X5P8 { get => Values[P.X5P8]; set => Values.Set(P.X5P8, value); }
 
-        [ParameterDecl(Name = "FX5 p9", Description = "Effect slot 5, parameter 9, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX5 p9", Description = "Effect slot 5, parameter 9, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X5P9 { get => Values[P.X5P9]; set => Values.Set(P.X5P9, value); }
 
-        [ParameterDecl(Name = "FX5 p10", Description = "Effect slot 5, parameter 10, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX5 p10", Description = "Effect slot 5, parameter 10, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X5P10 { get => Values[P.X5P10]; set => Values.Set(P.X5P10, value); }
 
         [ParameterDecl(Name = "FX6 type", Description = "Effect slot 6: Off, or the engine of Neo EQ (four bands), Neo Filter, Neo Comp, Neo Clipper, Neo Delay or Neo Verb; or Dimension (a stereo-widening chorus), Bitcrusher (with wow and flutter), Freq shift (a frequency shifter) or Pitch delay (a delay with a pitch shifter in its feedback); Convolution (a partitioned convolution reverb of built-in or imported impulse responses) or Vocoder (a channel vocoder, its modulator an internal voice or an imported sample)", MinValue = 0, MaxValue = 12, DefValue = 0)]
         public int X6Type { get => Values[P.X6Type]; set => Values.Set(P.X6Type, value); }
 
-        [ParameterDecl(Name = "FX6 mix", Description = "Effect slot 6: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100 % in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "FX6 mix", Description = "Effect slot 6: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100% in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int X6Mix { get => Values[P.X6Mix]; set => Values.Set(P.X6Mix, value); }
 
-        [ParameterDecl(Name = "FX6 p1", Description = "Effect slot 6, parameter 1, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX6 p1", Description = "Effect slot 6, parameter 1, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X6P1 { get => Values[P.X6P1]; set => Values.Set(P.X6P1, value); }
 
-        [ParameterDecl(Name = "FX6 p2", Description = "Effect slot 6, parameter 2, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX6 p2", Description = "Effect slot 6, parameter 2, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X6P2 { get => Values[P.X6P2]; set => Values.Set(P.X6P2, value); }
 
-        [ParameterDecl(Name = "FX6 p3", Description = "Effect slot 6, parameter 3, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX6 p3", Description = "Effect slot 6, parameter 3, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X6P3 { get => Values[P.X6P3]; set => Values.Set(P.X6P3, value); }
 
-        [ParameterDecl(Name = "FX6 p4", Description = "Effect slot 6, parameter 4, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX6 p4", Description = "Effect slot 6, parameter 4, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X6P4 { get => Values[P.X6P4]; set => Values.Set(P.X6P4, value); }
 
-        [ParameterDecl(Name = "FX6 p5", Description = "Effect slot 6, parameter 5, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX6 p5", Description = "Effect slot 6, parameter 5, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X6P5 { get => Values[P.X6P5]; set => Values.Set(P.X6P5, value); }
 
-        [ParameterDecl(Name = "FX6 p6", Description = "Effect slot 6, parameter 6, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX6 p6", Description = "Effect slot 6, parameter 6, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X6P6 { get => Values[P.X6P6]; set => Values.Set(P.X6P6, value); }
 
-        [ParameterDecl(Name = "FX6 p7", Description = "Effect slot 6, parameter 7, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX6 p7", Description = "Effect slot 6, parameter 7, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X6P7 { get => Values[P.X6P7]; set => Values.Set(P.X6P7, value); }
 
-        [ParameterDecl(Name = "FX6 p8", Description = "Effect slot 6, parameter 8, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX6 p8", Description = "Effect slot 6, parameter 8, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X6P8 { get => Values[P.X6P8]; set => Values.Set(P.X6P8, value); }
 
-        [ParameterDecl(Name = "FX6 p9", Description = "Effect slot 6, parameter 9, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX6 p9", Description = "Effect slot 6, parameter 9, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X6P9 { get => Values[P.X6P9]; set => Values.Set(P.X6P9, value); }
 
-        [ParameterDecl(Name = "FX6 p10", Description = "Effect slot 6, parameter 10, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX6 p10", Description = "Effect slot 6, parameter 10, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X6P10 { get => Values[P.X6P10]; set => Values.Set(P.X6P10, value); }
 
         [ParameterDecl(Name = "FX7 type", Description = "Effect slot 7: Off, or the engine of Neo EQ (four bands), Neo Filter, Neo Comp, Neo Clipper, Neo Delay or Neo Verb; or Dimension (a stereo-widening chorus), Bitcrusher (with wow and flutter), Freq shift (a frequency shifter) or Pitch delay (a delay with a pitch shifter in its feedback); Convolution (a partitioned convolution reverb of built-in or imported impulse responses) or Vocoder (a channel vocoder, its modulator an internal voice or an imported sample)", MinValue = 0, MaxValue = 12, DefValue = 0)]
         public int X7Type { get => Values[P.X7Type]; set => Values.Set(P.X7Type, value); }
 
-        [ParameterDecl(Name = "FX7 mix", Description = "Effect slot 7: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100 % in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "FX7 mix", Description = "Effect slot 7: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100% in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int X7Mix { get => Values[P.X7Mix]; set => Values.Set(P.X7Mix, value); }
 
-        [ParameterDecl(Name = "FX7 p1", Description = "Effect slot 7, parameter 1, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX7 p1", Description = "Effect slot 7, parameter 1, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X7P1 { get => Values[P.X7P1]; set => Values.Set(P.X7P1, value); }
 
-        [ParameterDecl(Name = "FX7 p2", Description = "Effect slot 7, parameter 2, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX7 p2", Description = "Effect slot 7, parameter 2, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X7P2 { get => Values[P.X7P2]; set => Values.Set(P.X7P2, value); }
 
-        [ParameterDecl(Name = "FX7 p3", Description = "Effect slot 7, parameter 3, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX7 p3", Description = "Effect slot 7, parameter 3, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X7P3 { get => Values[P.X7P3]; set => Values.Set(P.X7P3, value); }
 
-        [ParameterDecl(Name = "FX7 p4", Description = "Effect slot 7, parameter 4, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX7 p4", Description = "Effect slot 7, parameter 4, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X7P4 { get => Values[P.X7P4]; set => Values.Set(P.X7P4, value); }
 
-        [ParameterDecl(Name = "FX7 p5", Description = "Effect slot 7, parameter 5, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX7 p5", Description = "Effect slot 7, parameter 5, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X7P5 { get => Values[P.X7P5]; set => Values.Set(P.X7P5, value); }
 
-        [ParameterDecl(Name = "FX7 p6", Description = "Effect slot 7, parameter 6, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX7 p6", Description = "Effect slot 7, parameter 6, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X7P6 { get => Values[P.X7P6]; set => Values.Set(P.X7P6, value); }
 
-        [ParameterDecl(Name = "FX7 p7", Description = "Effect slot 7, parameter 7, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX7 p7", Description = "Effect slot 7, parameter 7, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X7P7 { get => Values[P.X7P7]; set => Values.Set(P.X7P7, value); }
 
-        [ParameterDecl(Name = "FX7 p8", Description = "Effect slot 7, parameter 8, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX7 p8", Description = "Effect slot 7, parameter 8, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X7P8 { get => Values[P.X7P8]; set => Values.Set(P.X7P8, value); }
 
-        [ParameterDecl(Name = "FX7 p9", Description = "Effect slot 7, parameter 9, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX7 p9", Description = "Effect slot 7, parameter 9, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X7P9 { get => Values[P.X7P9]; set => Values.Set(P.X7P9, value); }
 
-        [ParameterDecl(Name = "FX7 p10", Description = "Effect slot 7, parameter 10, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX7 p10", Description = "Effect slot 7, parameter 10, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X7P10 { get => Values[P.X7P10]; set => Values.Set(P.X7P10, value); }
 
         [ParameterDecl(Name = "FX8 type", Description = "Effect slot 8: Off, or the engine of Neo EQ (four bands), Neo Filter, Neo Comp, Neo Clipper, Neo Delay or Neo Verb; or Dimension (a stereo-widening chorus), Bitcrusher (with wow and flutter), Freq shift (a frequency shifter) or Pitch delay (a delay with a pitch shifter in its feedback); Convolution (a partitioned convolution reverb of built-in or imported impulse responses) or Vocoder (a channel vocoder, its modulator an internal voice or an imported sample)", MinValue = 0, MaxValue = 12, DefValue = 0)]
         public int X8Type { get => Values[P.X8Type]; set => Values.Set(P.X8Type, value); }
 
-        [ParameterDecl(Name = "FX8 mix", Description = "Effect slot 8: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100 % in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "FX8 mix", Description = "Effect slot 8: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100% in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int X8Mix { get => Values[P.X8Mix]; set => Values.Set(P.X8Mix, value); }
 
-        [ParameterDecl(Name = "FX8 p1", Description = "Effect slot 8, parameter 1, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX8 p1", Description = "Effect slot 8, parameter 1, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X8P1 { get => Values[P.X8P1]; set => Values.Set(P.X8P1, value); }
 
-        [ParameterDecl(Name = "FX8 p2", Description = "Effect slot 8, parameter 2, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX8 p2", Description = "Effect slot 8, parameter 2, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X8P2 { get => Values[P.X8P2]; set => Values.Set(P.X8P2, value); }
 
-        [ParameterDecl(Name = "FX8 p3", Description = "Effect slot 8, parameter 3, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX8 p3", Description = "Effect slot 8, parameter 3, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X8P3 { get => Values[P.X8P3]; set => Values.Set(P.X8P3, value); }
 
-        [ParameterDecl(Name = "FX8 p4", Description = "Effect slot 8, parameter 4, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX8 p4", Description = "Effect slot 8, parameter 4, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X8P4 { get => Values[P.X8P4]; set => Values.Set(P.X8P4, value); }
 
-        [ParameterDecl(Name = "FX8 p5", Description = "Effect slot 8, parameter 5, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX8 p5", Description = "Effect slot 8, parameter 5, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X8P5 { get => Values[P.X8P5]; set => Values.Set(P.X8P5, value); }
 
-        [ParameterDecl(Name = "FX8 p6", Description = "Effect slot 8, parameter 6, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX8 p6", Description = "Effect slot 8, parameter 6, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X8P6 { get => Values[P.X8P6]; set => Values.Set(P.X8P6, value); }
 
-        [ParameterDecl(Name = "FX8 p7", Description = "Effect slot 8, parameter 7, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX8 p7", Description = "Effect slot 8, parameter 7, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X8P7 { get => Values[P.X8P7]; set => Values.Set(P.X8P7, value); }
 
-        [ParameterDecl(Name = "FX8 p8", Description = "Effect slot 8, parameter 8, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX8 p8", Description = "Effect slot 8, parameter 8, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X8P8 { get => Values[P.X8P8]; set => Values.Set(P.X8P8, value); }
 
-        [ParameterDecl(Name = "FX8 p9", Description = "Effect slot 8, parameter 9, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX8 p9", Description = "Effect slot 8, parameter 9, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X8P9 { get => Values[P.X8P9]; set => Values.Set(P.X8P9, value); }
 
-        [ParameterDecl(Name = "FX8 p10", Description = "Effect slot 8, parameter 10, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX8 p10", Description = "Effect slot 8, parameter 10, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X8P10 { get => Values[P.X8P10]; set => Values.Set(P.X8P10, value); }
 
         [ParameterDecl(Name = "FX9 type", Description = "Effect slot 9: Off, or the engine of Neo EQ (four bands), Neo Filter, Neo Comp, Neo Clipper, Neo Delay or Neo Verb; or Dimension (a stereo-widening chorus), Bitcrusher (with wow and flutter), Freq shift (a frequency shifter) or Pitch delay (a delay with a pitch shifter in its feedback); Convolution (a partitioned convolution reverb of built-in or imported impulse responses) or Vocoder (a channel vocoder, its modulator an internal voice or an imported sample)", MinValue = 0, MaxValue = 12, DefValue = 0)]
         public int X9Type { get => Values[P.X9Type]; set => Values.Set(P.X9Type, value); }
 
-        [ParameterDecl(Name = "FX9 mix", Description = "Effect slot 9: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100 % in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "FX9 mix", Description = "Effect slot 9: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100% in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int X9Mix { get => Values[P.X9Mix]; set => Values.Set(P.X9Mix, value); }
 
-        [ParameterDecl(Name = "FX9 p1", Description = "Effect slot 9, parameter 1, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX9 p1", Description = "Effect slot 9, parameter 1, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X9P1 { get => Values[P.X9P1]; set => Values.Set(P.X9P1, value); }
 
-        [ParameterDecl(Name = "FX9 p2", Description = "Effect slot 9, parameter 2, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX9 p2", Description = "Effect slot 9, parameter 2, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X9P2 { get => Values[P.X9P2]; set => Values.Set(P.X9P2, value); }
 
-        [ParameterDecl(Name = "FX9 p3", Description = "Effect slot 9, parameter 3, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX9 p3", Description = "Effect slot 9, parameter 3, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X9P3 { get => Values[P.X9P3]; set => Values.Set(P.X9P3, value); }
 
-        [ParameterDecl(Name = "FX9 p4", Description = "Effect slot 9, parameter 4, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX9 p4", Description = "Effect slot 9, parameter 4, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X9P4 { get => Values[P.X9P4]; set => Values.Set(P.X9P4, value); }
 
-        [ParameterDecl(Name = "FX9 p5", Description = "Effect slot 9, parameter 5, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX9 p5", Description = "Effect slot 9, parameter 5, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X9P5 { get => Values[P.X9P5]; set => Values.Set(P.X9P5, value); }
 
-        [ParameterDecl(Name = "FX9 p6", Description = "Effect slot 9, parameter 6, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX9 p6", Description = "Effect slot 9, parameter 6, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X9P6 { get => Values[P.X9P6]; set => Values.Set(P.X9P6, value); }
 
-        [ParameterDecl(Name = "FX9 p7", Description = "Effect slot 9, parameter 7, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX9 p7", Description = "Effect slot 9, parameter 7, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X9P7 { get => Values[P.X9P7]; set => Values.Set(P.X9P7, value); }
 
-        [ParameterDecl(Name = "FX9 p8", Description = "Effect slot 9, parameter 8, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX9 p8", Description = "Effect slot 9, parameter 8, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X9P8 { get => Values[P.X9P8]; set => Values.Set(P.X9P8, value); }
 
-        [ParameterDecl(Name = "FX9 p9", Description = "Effect slot 9, parameter 9, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX9 p9", Description = "Effect slot 9, parameter 9, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X9P9 { get => Values[P.X9P9]; set => Values.Set(P.X9P9, value); }
 
-        [ParameterDecl(Name = "FX9 p10", Description = "Effect slot 9, parameter 10, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX9 p10", Description = "Effect slot 9, parameter 10, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X9P10 { get => Values[P.X9P10]; set => Values.Set(P.X9P10, value); }
 
         [ParameterDecl(Name = "FX10 type", Description = "Effect slot 10: Off, or the engine of Neo EQ (four bands), Neo Filter, Neo Comp, Neo Clipper, Neo Delay or Neo Verb; or Dimension (a stereo-widening chorus), Bitcrusher (with wow and flutter), Freq shift (a frequency shifter) or Pitch delay (a delay with a pitch shifter in its feedback); Convolution (a partitioned convolution reverb of built-in or imported impulse responses) or Vocoder (a channel vocoder, its modulator an internal voice or an imported sample)", MinValue = 0, MaxValue = 12, DefValue = 0)]
         public int X10Type { get => Values[P.X10Type]; set => Values.Set(P.X10Type, value); }
 
-        [ParameterDecl(Name = "FX10 mix", Description = "Effect slot 10: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100 % in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "FX10 mix", Description = "Effect slot 10: dry to wet (the dry signal is delayed to match the effect's latency). Set a delay or a reverb below 100% in a serial chain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int X10Mix { get => Values[P.X10Mix]; set => Values.Set(P.X10Mix, value); }
 
-        [ParameterDecl(Name = "FX10 p1", Description = "Effect slot 10, parameter 1, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX10 p1", Description = "Effect slot 10, parameter 1, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low freq; Filter: Type; Comp: Mode; Clipper: Drive; Delay: Mode; Verb: Mode; Dimension: Voices; Bitcrusher: Bits; Freq shift: Shift; Pitch delay: Time; Convolution: IR; Vocoder: Modulator", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X10P1 { get => Values[P.X10P1]; set => Values.Set(P.X10P1, value); }
 
-        [ParameterDecl(Name = "FX10 p2", Description = "Effect slot 10, parameter 2, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX10 p2", Description = "Effect slot 10, parameter 2, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Low gain; Filter: Slope; Comp: Threshold; Clipper: Ceiling; Delay: Sync; Verb: Pre-delay; Dimension: Rate; Bitcrusher: Rate; Freq shift: Range; Pitch delay: Pitch; Convolution: Size; Vocoder: Bands", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X10P2 { get => Values[P.X10P2]; set => Values.Set(P.X10P2, value); }
 
-        [ParameterDecl(Name = "FX10 p3", Description = "Effect slot 10, parameter 3, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX10 p3", Description = "Effect slot 10, parameter 3, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 freq; Filter: Cutoff; Comp: Ratio; Clipper: Shape; Delay: Feel; Verb: Size; Dimension: Depth; Bitcrusher: Anti-alias; Freq shift: Mode; Pitch delay: Fine; Convolution: Pre-delay; Vocoder: Formant", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X10P3 { get => Values[P.X10P3]; set => Values.Set(P.X10P3, value); }
 
-        [ParameterDecl(Name = "FX10 p4", Description = "Effect slot 10, parameter 4, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX10 p4", Description = "Effect slot 10, parameter 4, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 gain; Filter: Resonance; Comp: Knee; Clipper: Knee; Delay: Time; Verb: Decay; Dimension: Delay; Bitcrusher: Drive; Freq shift: Feedback; Pitch delay: Feedback; Convolution: Decay; Vocoder: Low", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X10P4 { get => Values[P.X10P4]; set => Values.Set(P.X10P4, value); }
 
-        [ParameterDecl(Name = "FX10 p5", Description = "Effect slot 10, parameter 5, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX10 p5", Description = "Effect slot 10, parameter 5, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 1 Q; Filter: Drive; Comp: Attack; Clipper: Oversampling; Delay: Offset; Verb: Low decay; Dimension: Width; Bitcrusher: Quantizer; Freq shift: Feedback tone; Pitch delay: Grain; Convolution: Damping; Vocoder: High", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X10P5 { get => Values[P.X10P5]; set => Values.Set(P.X10P5, value); }
 
-        [ParameterDecl(Name = "FX10 p6", Description = "Effect slot 10, parameter 6, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX10 p6", Description = "Effect slot 10, parameter 6, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 freq; Filter: Env amount; Comp: Release; Clipper: Bands; Delay: Feedback; Verb: Damping; Dimension: Shape; Bitcrusher: Bias; Freq shift: Stereo; Pitch delay: Mode; Convolution: Low cut; Vocoder: Attack", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X10P6 { get => Values[P.X10P6]; set => Values.Set(P.X10P6, value); }
 
-        [ParameterDecl(Name = "FX10 p7", Description = "Effect slot 10, parameter 7, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX10 p7", Description = "Effect slot 10, parameter 7, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 gain; Filter: LFO rate; Comp: SC low cut; Clipper: Crossover 1; Delay: Low cut; Verb: Shimmer; Dimension: Tone; Bitcrusher: Dither; Freq shift: LFO rate; Pitch delay: Tone; Convolution: High cut; Vocoder: Release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X10P7 { get => Values[P.X10P7]; set => Values.Set(P.X10P7, value); }
 
-        [ParameterDecl(Name = "FX10 p8", Description = "Effect slot 10, parameter 8, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX10 p8", Description = "Effect slot 10, parameter 8, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: Mid 2 Q; Filter: LFO sync; Comp: Makeup; Clipper: Crossover 2; Delay: High cut; Verb: Width; Dimension: Low cut; Bitcrusher: Tone; Freq shift: LFO depth; Pitch delay: Low cut; Convolution: Width; Vocoder: Sibilance", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X10P8 { get => Values[P.X10P8]; set => Values.Set(P.X10P8, value); }
 
-        [ParameterDecl(Name = "FX10 p9", Description = "Effect slot 10, parameter 9, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX10 p9", Description = "Effect slot 10, parameter 9, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High freq; Filter: LFO shape; Comp: Character; Clipper: Stereo; Delay: Mod depth; Verb: Low cut; Dimension: Drift; Bitcrusher: Wobble; Freq shift: Glide; Pitch delay: Spread; Convolution: Reverse; Vocoder: Speed", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X10P9 { get => Values[P.X10P9]; set => Values.Set(P.X10P9, value); }
 
-        [ParameterDecl(Name = "FX10 p10", Description = "Effect slot 10, parameter 10, as the type names it (0-100 % spans the engine parameter's range, 50 % is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "FX10 p10", Description = "Effect slot 10, parameter 10, as the type names it (0-100% spans the engine parameter's range, 50% is the engine's own default). EQ: High gain; Filter: LFO depth; Comp: Link; Clipper: Output; Delay: Width; Verb: High cut; Dimension: Feedback; Bitcrusher: Output; Freq shift: Output; Pitch delay: Cross-feed; Convolution: Output; Vocoder: Output", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int X10P10 { get => Values[P.X10P10]; set => Values.Set(P.X10P10, value); }
 
-        [ParameterDecl(Name = "A spectral speed", Description = "Spectral engine: how fast the sample is read, as a share of its own speed, without changing its pitch (100 %: as recorded, 25 %: four times slower, 0: frozen at \"A position\")", MinValue = 0, MaxValue = 1000, DefValue = 250)]
+        [ParameterDecl(Name = "A spectral speed", Description = "Spectral engine: how fast the sample is read, as a share of its own speed, without changing its pitch (100%: as recorded, 25%: four times slower, 0: frozen at \"A position\")", MinValue = 0, MaxValue = 1000, DefValue = 250)]
         public int ASpSpeed { get => Values[P.ASpSpeed]; set => Values.Set(P.ASpSpeed, value); }
 
-        [ParameterDecl(Name = "A key tracking", Description = "Spectral engine: how much the pitch follows the key played (100 %: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "A key tracking", Description = "Spectral engine: how much the pitch follows the key played (100%: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int ASpKey { get => Values[P.ASpKey]; set => Values.Set(P.ASpKey, value); }
 
         [ParameterDecl(Name = "A formant keep", Description = "Spectral engine: holds the sample's spectral envelope (its vowel or body color) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int ASpFormant { get => Values[P.ASpFormant]; set => Values.Set(P.ASpFormant, value); }
 
-        [ParameterDecl(Name = "A harmonic snap", Description = "Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100 %: all partials exactly harmonic; frames without a clear pitch are left alone)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "A harmonic snap", Description = "Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100%: all partials exactly harmonic; frames without a clear pitch are left alone)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int ASpSnap { get => Values[P.ASpSnap]; set => Values.Set(P.ASpSnap, value); }
 
-        [ParameterDecl(Name = "A tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analyzed, 100 % the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "A tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50% both as analyzed, 100% the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int ASpBalance { get => Values[P.ASpBalance]; set => Values.Set(P.ASpBalance, value); }
 
         [ParameterDecl(Name = "A blur", Description = "Spectral engine: smooths the model over time (up to 300 ms either side), so that attacks and changes are spread out and drift into each other", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -1333,19 +1333,19 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A spectral stretch", Description = "Spectral engine: spreads the partials from whole multiples of the fundamental: + stretches them apart (bells, glass), - bunches them", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int ASpStretch { get => Values[P.ASpStretch]; set => Values.Set(P.ASpStretch, value); }
 
-        [ParameterDecl(Name = "B spectral speed", Description = "Spectral engine: how fast the sample is read, as a share of its own speed, without changing its pitch (100 %: as recorded, 25 %: four times slower, 0: frozen at \"B position\")", MinValue = 0, MaxValue = 1000, DefValue = 250)]
+        [ParameterDecl(Name = "B spectral speed", Description = "Spectral engine: how fast the sample is read, as a share of its own speed, without changing its pitch (100%: as recorded, 25%: four times slower, 0: frozen at \"B position\")", MinValue = 0, MaxValue = 1000, DefValue = 250)]
         public int BSpSpeed { get => Values[P.BSpSpeed]; set => Values.Set(P.BSpSpeed, value); }
 
-        [ParameterDecl(Name = "B key tracking", Description = "Spectral engine: how much the pitch follows the key played (100 %: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "B key tracking", Description = "Spectral engine: how much the pitch follows the key played (100%: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int BSpKey { get => Values[P.BSpKey]; set => Values.Set(P.BSpKey, value); }
 
         [ParameterDecl(Name = "B formant keep", Description = "Spectral engine: holds the sample's spectral envelope (its vowel or body color) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int BSpFormant { get => Values[P.BSpFormant]; set => Values.Set(P.BSpFormant, value); }
 
-        [ParameterDecl(Name = "B harmonic snap", Description = "Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100 %: all partials exactly harmonic; frames without a clear pitch are left alone)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "B harmonic snap", Description = "Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100%: all partials exactly harmonic; frames without a clear pitch are left alone)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int BSpSnap { get => Values[P.BSpSnap]; set => Values.Set(P.BSpSnap, value); }
 
-        [ParameterDecl(Name = "B tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analyzed, 100 % the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "B tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50% both as analyzed, 100% the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int BSpBalance { get => Values[P.BSpBalance]; set => Values.Set(P.BSpBalance, value); }
 
         [ParameterDecl(Name = "B blur", Description = "Spectral engine: smooths the model over time (up to 300 ms either side), so that attacks and changes are spread out and drift into each other", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -1360,19 +1360,19 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "B spectral stretch", Description = "Spectral engine: spreads the partials from whole multiples of the fundamental: + stretches them apart (bells, glass), - bunches them", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int BSpStretch { get => Values[P.BSpStretch]; set => Values.Set(P.BSpStretch, value); }
 
-        [ParameterDecl(Name = "C spectral speed", Description = "Spectral engine: how fast the sample is read, as a share of its own speed, without changing its pitch (100 %: as recorded, 25 %: four times slower, 0: frozen at \"C position\")", MinValue = 0, MaxValue = 1000, DefValue = 250)]
+        [ParameterDecl(Name = "C spectral speed", Description = "Spectral engine: how fast the sample is read, as a share of its own speed, without changing its pitch (100%: as recorded, 25%: four times slower, 0: frozen at \"C position\")", MinValue = 0, MaxValue = 1000, DefValue = 250)]
         public int CSpSpeed { get => Values[P.CSpSpeed]; set => Values.Set(P.CSpSpeed, value); }
 
-        [ParameterDecl(Name = "C key tracking", Description = "Spectral engine: how much the pitch follows the key played (100 %: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "C key tracking", Description = "Spectral engine: how much the pitch follows the key played (100%: the sample sounds at its own pitch on its root note and moves with the keys; 0: every key sounds the sample's own pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int CSpKey { get => Values[P.CSpKey]; set => Values.Set(P.CSpKey, value); }
 
         [ParameterDecl(Name = "C formant keep", Description = "Spectral engine: holds the sample's spectral envelope (its vowel or body color) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int CSpFormant { get => Values[P.CSpFormant]; set => Values.Set(P.CSpFormant, value); }
 
-        [ParameterDecl(Name = "C harmonic snap", Description = "Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100 %: all partials exactly harmonic; frames without a clear pitch are left alone)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "C harmonic snap", Description = "Spectral engine: pulls each partial toward the nearest multiple of the sample's fundamental (100%: all partials exactly harmonic; frames without a clear pitch are left alone)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int CSpSnap { get => Values[P.CSpSnap]; set => Values.Set(P.CSpSnap, value); }
 
-        [ParameterDecl(Name = "C tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analyzed, 100 % the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "C tonal noise", Description = "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50% both as analyzed, 100% the partials only", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int CSpBalance { get => Values[P.CSpBalance]; set => Values.Set(P.CSpBalance, value); }
 
         [ParameterDecl(Name = "C blur", Description = "Spectral engine: smooths the model over time (up to 300 ms either side), so that attacks and changes are spread out and drift into each other", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -1390,13 +1390,13 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A import partials", Description = "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analyzed) instead of the two sets", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int AHImp { get => Values[P.AHImp]; set => Values.Set(P.AHImp, value); }
 
-        [ParameterDecl(Name = "A import from", Description = "Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "A import from", Description = "Harmonic engine: where in the sample the imported partials are taken from (0% the start, 100% the end)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int AHImpFrom { get => Values[P.AHImpFrom]; set => Values.Set(P.AHImpFrom, value); }
 
         [ParameterDecl(Name = "A import span", Description = "Harmonic engine: how much of the sample after \"import from\" is averaged into the partials (0: the single frame)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int AHImpSpan { get => Values[P.AHImpSpan]; set => Values.Set(P.AHImpSpan, value); }
 
-        [ParameterDecl(Name = "A import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "A import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100%: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int AHImpRatio { get => Values[P.AHImpRatio]; set => Values.Set(P.AHImpRatio, value); }
 
         [ParameterDecl(Name = "A mode table", Description = "Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -1408,19 +1408,19 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "A ir length", Description = "Modal engine: how long a stretch of the sample is analyzed for modes", MinValue = 0, MaxValue = 1000, DefValue = 624)]
         public int AMImpLen { get => Values[P.AMImpLen]; set => Values.Set(P.AMImpLen, value); }
 
-        [ParameterDecl(Name = "A ir decay", Description = "Modal engine: scales the decay of every imported mode (100 %: as measured)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
+        [ParameterDecl(Name = "A ir decay", Description = "Modal engine: scales the decay of every imported mode (100%: as measured)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int AMImpDecay { get => Values[P.AMImpDecay]; set => Values.Set(P.AMImpDecay, value); }
 
         [ParameterDecl(Name = "B import partials", Description = "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analyzed) instead of the two sets", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int BHImp { get => Values[P.BHImp]; set => Values.Set(P.BHImp, value); }
 
-        [ParameterDecl(Name = "B import from", Description = "Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "B import from", Description = "Harmonic engine: where in the sample the imported partials are taken from (0% the start, 100% the end)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int BHImpFrom { get => Values[P.BHImpFrom]; set => Values.Set(P.BHImpFrom, value); }
 
         [ParameterDecl(Name = "B import span", Description = "Harmonic engine: how much of the sample after \"import from\" is averaged into the partials (0: the single frame)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int BHImpSpan { get => Values[P.BHImpSpan]; set => Values.Set(P.BHImpSpan, value); }
 
-        [ParameterDecl(Name = "B import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "B import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100%: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int BHImpRatio { get => Values[P.BHImpRatio]; set => Values.Set(P.BHImpRatio, value); }
 
         [ParameterDecl(Name = "B mode table", Description = "Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -1432,19 +1432,19 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "B ir length", Description = "Modal engine: how long a stretch of the sample is analyzed for modes", MinValue = 0, MaxValue = 1000, DefValue = 624)]
         public int BMImpLen { get => Values[P.BMImpLen]; set => Values.Set(P.BMImpLen, value); }
 
-        [ParameterDecl(Name = "B ir decay", Description = "Modal engine: scales the decay of every imported mode (100 %: as measured)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
+        [ParameterDecl(Name = "B ir decay", Description = "Modal engine: scales the decay of every imported mode (100%: as measured)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int BMImpDecay { get => Values[P.BMImpDecay]; set => Values.Set(P.BMImpDecay, value); }
 
         [ParameterDecl(Name = "C import partials", Description = "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analyzed) instead of the two sets", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int CHImp { get => Values[P.CHImp]; set => Values.Set(P.CHImp, value); }
 
-        [ParameterDecl(Name = "C import from", Description = "Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "C import from", Description = "Harmonic engine: where in the sample the imported partials are taken from (0% the start, 100% the end)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int CHImpFrom { get => Values[P.CHImpFrom]; set => Values.Set(P.CHImpFrom, value); }
 
         [ParameterDecl(Name = "C import span", Description = "Harmonic engine: how much of the sample after \"import from\" is averaged into the partials (0: the single frame)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int CHImpSpan { get => Values[P.CHImpSpan]; set => Values.Set(P.CHImpSpan, value); }
 
-        [ParameterDecl(Name = "C import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "C import ratios", Description = "Harmonic engine: how much of the imported partials' spacing is kept (100%: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int CHImpRatio { get => Values[P.CHImpRatio]; set => Values.Set(P.CHImpRatio, value); }
 
         [ParameterDecl(Name = "C mode table", Description = "Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -1456,7 +1456,7 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "C ir length", Description = "Modal engine: how long a stretch of the sample is analyzed for modes", MinValue = 0, MaxValue = 1000, DefValue = 624)]
         public int CMImpLen { get => Values[P.CMImpLen]; set => Values.Set(P.CMImpLen, value); }
 
-        [ParameterDecl(Name = "C ir decay", Description = "Modal engine: scales the decay of every imported mode (100 %: as measured)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
+        [ParameterDecl(Name = "C ir decay", Description = "Modal engine: scales the decay of every imported mode (100%: as measured)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
         public int CMImpDecay { get => Values[P.CMImpDecay]; set => Values.Set(P.CMImpDecay, value); }
 
         [ParameterDecl(Name = "LFO1 feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the tempo sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
@@ -1471,10 +1471,10 @@ namespace NeoBuzz.DyeEssence
         [ParameterDecl(Name = "LFO4 feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the tempo sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]
         public int L4Feel { get => Values[P.L4Feel]; set => Values.Set(P.L4Feel, value); }
 
-        [ParameterDecl(Name = "Arp free time", Description = "Arpeggiator: the length of a step in milliseconds when Arp rate is Free (10 ... 4000)", MinValue = 0, MaxValue = 1000, DefValue = 422)]
+        [ParameterDecl(Name = "Arp free time", Description = "Arpeggiator: the length of a step in milliseconds when Arp rate is Free (10 … 4000)", MinValue = 0, MaxValue = 1000, DefValue = 422)]
         public int ArpFreeMs { get => Values[P.ArpFreeMs]; set => Values.Set(P.ArpFreeMs, value); }
 
-        [ParameterDecl(Name = "Seq free time", Description = "Step sequencer: the length of a step in milliseconds when Seq rate is Free (10 ... 4000)", MinValue = 0, MaxValue = 1000, DefValue = 422)]
+        [ParameterDecl(Name = "Seq free time", Description = "Step sequencer: the length of a step in milliseconds when Seq rate is Free (10 … 4000)", MinValue = 0, MaxValue = 1000, DefValue = 422)]
         public int SeqFreeMs { get => Values[P.SeqFreeMs]; set => Values.Set(P.SeqFreeMs, value); }
 
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]

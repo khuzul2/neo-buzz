@@ -27,7 +27,7 @@ A stereo imager in four bands. In each band the signal is split into its mid (wh
 
 - "Mastering — Widen the Highs" (Width 3 115 %, Width 4 135 %), "Mastering — Focus the Lows (Mono Below 150 Hz)", "Mastering — Air and Width", "Mastering — Stereoize the Top".
 - "Mixing — Narrow a Wide Mix, Keep the Level" (Width 1 0 %, the rest 70 %, Recover sides On), "Mixing — Wide Pad".
-- "Mixing — Mono Check (Everything at 0 %, Recovered)": every width 0 % with Recover sides On is a mono fold-down at the same level.
+- "Mixing — Mono Check (Everything at 0%, Recovered)": every width 0 % with Recover sides On is a mono fold-down at the same level.
 - "Mono-Safe Widening (Stereoize Only)" and "Lows Mono, Rest as It Is" (Crossover 1 120 Hz, Width 1 0 %).
 
 ## Pitfalls

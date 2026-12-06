@@ -19,10 +19,10 @@ namespace NeoBuzz.Comp
         [ParameterDecl(Name = "Knee", Description = "Width of the soft knee", MinValue = 0, MaxValue = 1000, DefValue = 250)]
         public int Knee { get => Values[P.Knee]; set => Values.Set(P.Knee, value); }
 
-        [ParameterDecl(Name = "Attack", Description = "Time to 63 % of the gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "Attack", Description = "Time to 63% of the gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int Attack { get => Values[P.Attack]; set => Values.Set(P.Attack, value); }
 
-        [ParameterDecl(Name = "Release", Description = "Time back to 37 % of the gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "Release", Description = "Time back to 37% of the gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int Release { get => Values[P.Release]; set => Values.Set(P.Release, value); }
 
         [ParameterDecl(Name = "Auto release", Description = "Program-dependent release: fast after transients, slow under sustained compression", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -37,7 +37,7 @@ namespace NeoBuzz.Comp
         [ParameterDecl(Name = "Lookahead", Description = "Delays the audio so the detector sees peaks coming (adds latency)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Lookahead { get => Values[P.Lookahead]; set => Values.Set(P.Lookahead, value); }
 
-        [ParameterDecl(Name = "Stereo link", Description = "100 %: both channels get the same gain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Stereo link", Description = "100%: both channels get the same gain", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Link { get => Values[P.Link]; set => Values.Set(P.Link, value); }
 
         [ParameterDecl(Name = "Makeup", Description = "Gain after compression", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -55,7 +55,7 @@ namespace NeoBuzz.Comp
         [ParameterDecl(Name = "Output", Description = "Output level", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Output { get => Values[P.Output]; set => Values.Set(P.Output, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
     }
 }

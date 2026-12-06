@@ -19,13 +19,13 @@ namespace NeoBuzz.Grain
         [ParameterDecl(Name = "Density", Description = "Grains started each second by each note, 1 to 200", MinValue = 0, MaxValue = 1000, DefValue = 565)]
         public int Density { get => Values[P.Density]; set => Values.Set(P.Density, value); }
 
-        [ParameterDecl(Name = "Position", Description = "Where in the source the grains are read, 0 to 100 % of its length (the point the scan starts from at each note); with Grains from set to Live, how far back from now, 0 % (the input as it arrives) to 100 % (4 s ago)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Position", Description = "Where in the source the grains are read, 0 to 100% of its length (the point the scan starts from at each note); with Grains from set to Live, how far back from now, 0% (the input as it arrives) to 100% (4 s ago)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Position { get => Values[P.Position]; set => Values.Set(P.Position, value); }
 
         [ParameterDecl(Name = "Spray", Description = "Random spread of each grain's start around the position, plus or minus this many milliseconds of the source", MinValue = 0, MaxValue = 1000, DefValue = 80)]
         public int Spray { get => Values[P.Spray]; set => Values.Set(P.Spray, value); }
 
-        [ParameterDecl(Name = "Scan speed", Description = "How fast the position moves through the source after a note starts: 100 % is the source's own speed, 0 is frozen, negative runs backwards", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Scan speed", Description = "How fast the position moves through the source after a note starts: 100% is the source's own speed, 0 is frozen, negative runs backwards", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Scan { get => Values[P.Scan]; set => Values.Set(P.Scan, value); }
 
         [ParameterDecl(Name = "Window", Description = "The grain's fade in and out: Hann (smooth bell), Tukey (flat top with soft edges) or Gauss (narrow bell)", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -43,7 +43,7 @@ namespace NeoBuzz.Grain
         [ParameterDecl(Name = "Reverse chance", Description = "The share of grains that are read backwards", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Reverse { get => Values[P.Reverse]; set => Values.Set(P.Reverse, value); }
 
-        [ParameterDecl(Name = "Pan spread", Description = "How far each grain is placed at random left or right (0 % is all center, 100 % anywhere)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Pan spread", Description = "How far each grain is placed at random left or right (0% is all center, 100% anywhere)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int PanSpread { get => Values[P.PanSpread]; set => Values.Set(P.PanSpread, value); }
 
         [ParameterDecl(Name = "Attack", Description = "Attack time of each note's cloud", MinValue = 0, MaxValue = 1000, DefValue = 459)]
@@ -76,13 +76,13 @@ namespace NeoBuzz.Grain
         [ParameterDecl(Name = "Mix", Description = "Live only: dry/wet, the audio coming in against the cloud (the dry signal is not delayed: there is no latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Live only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (twice the spray, pitch, detune and reversed share)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Amount", Description = "Live only: effect strength, 100% = the settings as they stand, 0 = the input unchanged (bit for bit), 200% = exaggerated (twice the spray, pitch, detune and reversed share)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Live stereo", Description = "Live only: how the cloud treats the input's two channels: Off cuts the grains from the mono sum (placed by Pan spread), Keep reads the left and right of the input so a stereo input keeps its width, Wide does that and also gives a mono input a stereo image of its own", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int LiveStereo { get => Values[P.LiveStereo]; set => Values.Set(P.LiveStereo, value); }
 
-        [ParameterDecl(Name = "Bloom", Description = "Live only: lifts the fading end of a decaying note in the cloud, up to 12 dB, so a struck or plucked note blooms instead of dying away (0 % is off; a steady note is not changed)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Bloom", Description = "Live only: lifts the fading end of a decaying note in the cloud, up to 12 dB, so a struck or plucked note blooms instead of dying away (0% is off; a steady note is not changed)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Bloom { get => Values[P.Bloom]; set => Values.Set(P.Bloom, value); }
 
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]

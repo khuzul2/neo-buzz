@@ -48,7 +48,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "Level (dBFS, the louder channel's peak) the gate opens at; it closes 3 dB lower, after the hold",
-   "how": "Sets the level, from -80 to 0 dBFS, at which the gate opens.",
+   "how": "Sets the level, from −80 to 0 dBFS, at which the gate opens.",
    "sound": "Higher values remove more background noise but can cut into soft notes."
   },
   {
@@ -194,7 +194,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Low shelf gain in 0.1 dB steps",
-   "how": "Sets the low shelf's gain from -24 to +24 dB.",
+   "how": "Sets the low shelf's gain from −24 to +24 dB.",
    "sound": "Positive values add weight and warmth; negative values thin out the bass."
   },
   {
@@ -226,7 +226,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Low-mid bell gain in 0.1 dB steps",
-   "how": "Sets the low-mid bell's gain from -24 to +24 dB.",
+   "how": "Sets the low-mid bell's gain from −24 to +24 dB.",
    "sound": "Cutting clears muddiness; boosting adds body."
   },
   {
@@ -273,7 +273,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "High-mid bell gain in 0.1 dB steps",
-   "how": "Sets the high-mid bell's gain from -24 to +24 dB.",
+   "how": "Sets the high-mid bell's gain from −24 to +24 dB.",
    "sound": "Boosting adds presence and bite; cutting softens harshness."
   },
   {
@@ -320,7 +320,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "High shelf gain in 0.1 dB steps",
-   "how": "Sets the high shelf's gain from -24 to +24 dB.",
+   "how": "Sets the high shelf's gain from −24 to +24 dB.",
    "sound": "Positive values add air and brightness; negative values darken the sound."
   },
   {
@@ -405,7 +405,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "Level where compression starts",
-   "how": "Sets the level, from -60 to 0 dB, above which compression starts.",
+   "how": "Sets the level, from −60 to 0 dB, above which compression starts.",
    "sound": "Lower values compress more of the signal and sound denser."
   },
   {
@@ -437,7 +437,7 @@
    "a": 5e-05,
    "b": 0.2,
    "unit": "s",
-   "description": "Time to 63 % of the gain change",
+   "description": "Time to 63% of the gain change",
    "how": "Sets how fast the gain falls above the threshold, from 0.05 ms to 200 ms.",
    "sound": "Fast attacks dull the punch; slow ones let hits through."
   },
@@ -453,7 +453,7 @@
    "a": 0.005,
    "b": 3.0,
    "unit": "s",
-   "description": "Time back to 37 % of the gain change",
+   "description": "Time back to 37% of the gain change",
    "how": "Sets how fast the gain recovers, from 5 ms to 3 s.",
    "sound": "Short releases sound lively and can pump; long ones sound smooth."
   },
@@ -587,7 +587,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "The clipper's ceiling (dBFS) and the limiter's true-peak ceiling (dBTP); the limiter's range is −12 to 0 dB",
-   "how": "Sets the clipper's ceiling from -24 to 0 dBFS and the limiter's true-peak ceiling from -12 to 0 dBTP.",
+   "how": "Sets the clipper's ceiling from −24 to 0 dBFS and the limiter's true-peak ceiling from −12 to 0 dBTP.",
    "sound": "A lower ceiling cuts the peaks harder and gives a quieter, more squashed top."
   },
   {
@@ -619,7 +619,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Gain after the strip, 0.1 dB steps (the editor's Match sets it from the gain-match reading)",
-   "how": "Adds -24 to +24 dB of gain after the strip.",
+   "how": "Adds −24 to +24 dB of gain after the strip.",
    "sound": "It matches the loudness to the untreated sound so you judge the processing fairly."
   },
   {
@@ -651,8 +651,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales the strip's effect: the gate range, the compressor's reduction and makeup, the drive, the EQ gains and the ceiling. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales the strip's effect: the gate range, the compressor's reduction and makeup, the drive, the EQ gains and the ceiling. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it down to ease the whole strip towards the input, up to push every stage further."
   },
   {
@@ -665,7 +665,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)",
+   "description": "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)",
    "how": "Blends the processed signal with the dry signal, which is delayed to match the effect's latency.",
    "sound": "Lower values keep more of the original sound, so the effect works as a parallel layer."
   }

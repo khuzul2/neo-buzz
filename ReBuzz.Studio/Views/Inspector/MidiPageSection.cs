@@ -285,7 +285,7 @@ namespace ReBuzz.Studio.Views.Inspector
             var cs = mm.Controllers();
             if (cs.Count == 0) return "No controller is open. Connect one, then press Teach knobs and turn its knobs in order.";
             if (cs.All(c => c.Knobs == 0)) return "Press Teach knobs, then turn the controller's knobs in order, so they drive these slots.";
-            return "Each knob drives the slot with its number. A grey outline means the slot follows the machine's pinned parameter; drop another parameter on it to replace that.";
+            return "Each knob drives the slot with its number. A gray outline means the slot follows the machine's pinned parameter; drop another parameter on it to replace that.";
         }
 
         static string ValueOf(MidiMapping mm, MapInfo info)

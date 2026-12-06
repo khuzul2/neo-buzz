@@ -18,7 +18,7 @@ Vib delay = 220
 Stereo spread = 0
 Volume = 2.5
 
-preset "Lead — Thin 12 %"
+preset "Lead — Thin 12%"
 comment "Cutting 12.5 % pulse lead with animated PWM and lively vibrato."
 Voice mode = Mono
 P1 duty = 12.5%

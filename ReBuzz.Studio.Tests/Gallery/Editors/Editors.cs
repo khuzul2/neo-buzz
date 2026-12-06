@@ -58,12 +58,18 @@ namespace ReBuzz.Studio.Tests
             return m;
         }
 
+        /// <summary>
+        /// The machines whose editor has a shot of its own with a fixed number (972 to 976, Coverage.cs). They are left out of the run below, so that the run
+        /// (900 and up: 74 machines before, 69 now) ends at 968 and never reaches the fixed numbers (UX51; 972 and up are taken).
+        /// </summary>
+        static readonly HashSet<string> HasFixedShot = new() { "Neo Scope", "Neo Sampler", "Neo Wave", "Neo LFO", "Neo Macro" };
+
         static void AutoEditors(GallerySong.Song demo, List<MachineCore> made)
         {
             // UX14: the editors and pages that had no shot (Coverage.cs), whatever the loop below finds.
             CoverageShots(demo, made);
             // Every Neo machine's editor, as a double click opens it.
-            var neo = Core.MachineDLLs.Values.Where(d => d?.Info != null && d.Name.StartsWith("Neo ") && !d.Name.StartsWith("Neo Learn ") && !d.Name.StartsWith("Neo Plug") && d.Name != "Neo Patch" && d.Name != "Neo Tune" && d.Name != "Neo Harmony" && d.Info.Type != MachineType.Master)
+            var neo = Core.MachineDLLs.Values.Where(d => d?.Info != null && d.Name.StartsWith("Neo ") && !d.Name.StartsWith("Neo Learn ") && !d.Name.StartsWith("Neo Plug") && d.Name != "Neo Patch" && d.Name != "Neo Tune" && d.Name != "Neo Harmony" && d.Info.Type != MachineType.Master && !HasFixedShot.Contains(d.Name))
                 .Select(d => d.Name).OrderBy(x => x, System.StringComparer.Ordinal).ToList();
             // Dye Essence, a Neo-family machine with its own name (docs/specs/dye-essence.md), after them (the others keep their numbers).
             if (Core.MachineDLLs.ContainsKey("Dye Essence")) neo.Add("Dye Essence");

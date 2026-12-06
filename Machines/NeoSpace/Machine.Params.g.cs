@@ -25,16 +25,16 @@ namespace NeoBuzz.Space
         [ParameterDecl(Name = "High cut", Description = "Low-pass on the response (12 dB/oct, twice); at its highest it is off", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int HighCut { get => Values[P.HighCut]; set => Values.Set(P.HighCut, value); }
 
-        [ParameterDecl(Name = "Width", Description = "Stereo width of the response: 0 is mono, 100 % as it is, 200 % twice the side", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Width", Description = "Stereo width of the response: 0 is mono, 100% as it is, 200% twice the side", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Width { get => Values[P.Width]; set => Values.Set(P.Width, value); }
 
         [ParameterDecl(Name = "Reverse", Description = "Plays the response backwards: the tail swells up into the sound", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Reverse { get => Values[P.Reverse]; set => Values.Set(P.Reverse, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry/wet (100 % for a send); the dry sound is never delayed", MinValue = 0, MaxValue = 1000, DefValue = 300)]
+        [ParameterDecl(Name = "Mix", Description = "Dry/wet (100% for a send); the dry sound is never delayed", MinValue = 0, MaxValue = 1000, DefValue = 300)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (bit for bit the input), 200 % = twice the wet level", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (bit for bit the input), 200% = twice the wet level", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Output", Description = "Level of the reverb (the wet signal)", MinValue = 0, MaxValue = 1000, DefValue = 500)]

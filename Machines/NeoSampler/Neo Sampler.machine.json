@@ -94,9 +94,9 @@
    "default": 700,
    "kind": "percent",
    "unit": "%",
-   "description": "How much velocity sets the level: the gain is velocity^(2 × this) (100 %: velocity 64 is −12 dB; 0 %: every note at full level)",
-   "how": "Sets how strongly note velocity changes the loudness, from 0 to 100 %.",
-   "sound": "High values make dynamics audible, and 0 % makes all notes equally loud."
+   "description": "How much velocity sets the level: the gain is velocity^(2 × this) (100%: velocity 64 is −12 dB; 0%: every note at full level)",
+   "how": "Sets how strongly note velocity changes the loudness, from 0 to 100%.",
+   "sound": "High values make dynamics audible, and 0% makes all notes equally loud."
   },
   {
    "index": 5,
@@ -126,7 +126,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Output level",
-   "how": "Sets the output level of the sampler, from -60 to +12 dB, or off.",
+   "how": "Sets the output level of the sampler, from −60 to +12 dB, or off.",
    "sound": "Use it to place the instrument in the mix without changing its tone."
   },
   {
@@ -172,8 +172,8 @@
    "kind": "percent",
    "unit": "%",
    "description": "Sustain level",
-   "how": "Sets the loudness the note holds while the key stays down, from 0 to 100 %.",
-   "sound": "A low sustain makes the note die away even when held, and 100 % keeps it at full volume."
+   "how": "Sets the loudness the note holds while the key stays down, from 0 to 100%.",
+   "sound": "A low sustain makes the note die away even when held, and 100% keeps it at full volume."
   },
   {
    "index": 10,
@@ -238,7 +238,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Resonance (the ladder self-oscillates at the top)",
-   "how": "Sets the filter resonance, from 0 to 100 %.",
+   "how": "Sets the filter resonance, from 0 to 100%.",
    "sound": "More resonance puts a whistling peak at the cutoff, and the top turns it into a ringing tone."
   },
   {
@@ -265,9 +265,9 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Cutoff follows the keyboard around C4 (100 %: an octave per octave)",
-   "how": "Sets how much the cutoff follows the note pitch, from 0 to 100 %.",
-   "sound": "At 100 % the brightness stays even over the keyboard, and lower values make high notes duller."
+   "description": "Cutoff follows the keyboard around C4 (100%: an octave per octave)",
+   "how": "Sets how much the cutoff follows the note pitch, from 0 to 100%.",
+   "sound": "At 100% the brightness stays even over the keyboard, and lower values make high notes duller."
   },
   {
    "index": 16,
@@ -326,7 +326,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Sustain level",
-   "how": "Sets the level the filter envelope holds while the key stays down, from 0 to 100 %.",
+   "how": "Sets the level the filter envelope holds while the key stays down, from 0 to 100%.",
    "sound": "A high sustain keeps the filter open while a key is held, and a low one lets it close."
   },
   {
@@ -479,7 +479,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 1: level",
-   "how": "Sets the level of zone 1, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 1, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -495,7 +495,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 1: pan (a stereo wave: balance)",
-   "how": "Places zone 1 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 1 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -511,7 +511,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 1: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 1 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 1 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -527,7 +527,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 1: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 1 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 1 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -562,7 +562,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 1: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 1 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 1 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -578,7 +578,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 1: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 1 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 1 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -780,7 +780,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 2: level",
-   "how": "Sets the level of zone 2, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 2, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -796,7 +796,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 2: pan (a stereo wave: balance)",
-   "how": "Places zone 2 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 2 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -812,7 +812,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 2: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 2 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 2 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -828,7 +828,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 2: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 2 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 2 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -863,7 +863,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 2: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 2 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 2 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -879,7 +879,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 2: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 2 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 2 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -1081,7 +1081,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 3: level",
-   "how": "Sets the level of zone 3, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 3, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -1097,7 +1097,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 3: pan (a stereo wave: balance)",
-   "how": "Places zone 3 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 3 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -1113,7 +1113,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 3: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 3 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 3 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -1129,7 +1129,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 3: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 3 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 3 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -1164,7 +1164,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 3: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 3 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 3 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -1180,7 +1180,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 3: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 3 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 3 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -1382,7 +1382,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 4: level",
-   "how": "Sets the level of zone 4, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 4, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -1398,7 +1398,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 4: pan (a stereo wave: balance)",
-   "how": "Places zone 4 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 4 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -1414,7 +1414,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 4: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 4 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 4 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -1430,7 +1430,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 4: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 4 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 4 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -1465,7 +1465,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 4: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 4 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 4 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -1481,7 +1481,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 4: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 4 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 4 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -1683,7 +1683,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 5: level",
-   "how": "Sets the level of zone 5, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 5, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -1699,7 +1699,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 5: pan (a stereo wave: balance)",
-   "how": "Places zone 5 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 5 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -1715,7 +1715,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 5: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 5 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 5 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -1731,7 +1731,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 5: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 5 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 5 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -1766,7 +1766,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 5: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 5 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 5 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -1782,7 +1782,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 5: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 5 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 5 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -1984,7 +1984,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 6: level",
-   "how": "Sets the level of zone 6, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 6, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -2000,7 +2000,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 6: pan (a stereo wave: balance)",
-   "how": "Places zone 6 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 6 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -2016,7 +2016,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 6: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 6 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 6 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -2032,7 +2032,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 6: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 6 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 6 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -2067,7 +2067,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 6: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 6 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 6 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -2083,7 +2083,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 6: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 6 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 6 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -2285,7 +2285,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 7: level",
-   "how": "Sets the level of zone 7, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 7, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -2301,7 +2301,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 7: pan (a stereo wave: balance)",
-   "how": "Places zone 7 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 7 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -2317,7 +2317,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 7: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 7 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 7 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -2333,7 +2333,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 7: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 7 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 7 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -2368,7 +2368,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 7: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 7 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 7 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -2384,7 +2384,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 7: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 7 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 7 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -2586,7 +2586,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 8: level",
-   "how": "Sets the level of zone 8, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 8, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -2602,7 +2602,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 8: pan (a stereo wave: balance)",
-   "how": "Places zone 8 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 8 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -2618,7 +2618,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 8: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 8 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 8 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -2634,7 +2634,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 8: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 8 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 8 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -2669,7 +2669,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 8: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 8 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 8 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -2685,7 +2685,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 8: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 8 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 8 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -2887,7 +2887,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 9: level",
-   "how": "Sets the level of zone 9, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 9, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -2903,7 +2903,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 9: pan (a stereo wave: balance)",
-   "how": "Places zone 9 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 9 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -2919,7 +2919,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 9: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 9 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 9 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -2935,7 +2935,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 9: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 9 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 9 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -2970,7 +2970,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 9: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 9 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 9 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -2986,7 +2986,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 9: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 9 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 9 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -3188,7 +3188,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 10: level",
-   "how": "Sets the level of zone 10, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 10, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -3204,7 +3204,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 10: pan (a stereo wave: balance)",
-   "how": "Places zone 10 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 10 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -3220,7 +3220,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 10: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 10 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 10 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -3236,7 +3236,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 10: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 10 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 10 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -3271,7 +3271,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 10: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 10 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 10 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -3287,7 +3287,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 10: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 10 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 10 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -3489,7 +3489,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 11: level",
-   "how": "Sets the level of zone 11, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 11, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -3505,7 +3505,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 11: pan (a stereo wave: balance)",
-   "how": "Places zone 11 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 11 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -3521,7 +3521,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 11: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 11 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 11 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -3537,7 +3537,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 11: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 11 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 11 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -3572,7 +3572,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 11: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 11 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 11 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -3588,7 +3588,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 11: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 11 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 11 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -3790,7 +3790,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 12: level",
-   "how": "Sets the level of zone 12, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 12, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -3806,7 +3806,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 12: pan (a stereo wave: balance)",
-   "how": "Places zone 12 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 12 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -3822,7 +3822,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 12: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 12 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 12 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -3838,7 +3838,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 12: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 12 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 12 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -3873,7 +3873,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 12: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 12 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 12 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -3889,7 +3889,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 12: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 12 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 12 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -4091,7 +4091,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 13: level",
-   "how": "Sets the level of zone 13, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 13, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -4107,7 +4107,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 13: pan (a stereo wave: balance)",
-   "how": "Places zone 13 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 13 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -4123,7 +4123,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 13: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 13 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 13 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -4139,7 +4139,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 13: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 13 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 13 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -4174,7 +4174,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 13: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 13 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 13 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -4190,7 +4190,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 13: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 13 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 13 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -4392,7 +4392,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 14: level",
-   "how": "Sets the level of zone 14, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 14, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -4408,7 +4408,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 14: pan (a stereo wave: balance)",
-   "how": "Places zone 14 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 14 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -4424,7 +4424,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 14: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 14 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 14 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -4440,7 +4440,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 14: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 14 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 14 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -4475,7 +4475,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 14: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 14 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 14 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -4491,7 +4491,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 14: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 14 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 14 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -4693,7 +4693,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 15: level",
-   "how": "Sets the level of zone 15, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 15, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -4709,7 +4709,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 15: pan (a stereo wave: balance)",
-   "how": "Places zone 15 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 15 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -4725,7 +4725,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 15: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 15 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 15 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -4741,7 +4741,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 15: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 15 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 15 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -4776,7 +4776,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 15: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 15 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 15 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -4792,7 +4792,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 15: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 15 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 15 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -4994,7 +4994,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Zone 16: level",
-   "how": "Sets the level of zone 16, from -48 to +12 dB, or off.",
+   "how": "Sets the level of zone 16, from −48 to +12 dB, or off.",
    "sound": "Use it to balance zones against each other."
   },
   {
@@ -5010,7 +5010,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 16: pan (a stereo wave: balance)",
-   "how": "Places zone 16 from 100 % left to 100 % right; a stereo wave is balanced instead.",
+   "how": "Places zone 16 from 100% left to 100% right; a stereo wave is balanced instead.",
    "sound": "Panning zones apart widens layered sounds or spreads a drum kit."
   },
   {
@@ -5026,7 +5026,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 16: where it starts, in % of the wave (the end, reversed)",
-   "how": "Sets where zone 16 starts playing in the wave, from 0 to 100 %.",
+   "how": "Sets where zone 16 starts playing in the wave, from 0 to 100%.",
    "sound": "Moving the start skips a quiet or unwanted beginning and tightens the attack."
   },
   {
@@ -5042,7 +5042,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 16: where it ends, in % of the wave (the start, reversed); it fades out over 2 ms before it",
-   "how": "Sets where zone 16 stops playing in the wave, from 0 to 100 %; a short fade avoids a click.",
+   "how": "Sets where zone 16 stops playing in the wave, from 0 to 100%; a short fade avoids a click.",
    "sound": "Moving the end trims off a tail, and an end before the start plays the wave backwards."
   },
   {
@@ -5077,7 +5077,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 16: loop start, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 16 begins, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 16 begins, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {
@@ -5093,7 +5093,7 @@
    "b": 100.0,
    "unit": "%",
    "description": "Zone 16: loop end, in % of the wave (Forward, Ping-pong)",
-   "how": "Sets where the loop of zone 16 ends, from 0 to 100 % of the wave.",
+   "how": "Sets where the loop of zone 16 ends, from 0 to 100% of the wave.",
    "sound": "The loop points decide which part of the sample repeats while a note is held."
   },
   {

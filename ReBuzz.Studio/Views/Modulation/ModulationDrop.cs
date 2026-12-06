@@ -64,7 +64,7 @@ namespace ReBuzz.Studio.Views.Modulation
             var main = MainWindow.OpenWindows.LastOrDefault();
             if (main != null)
                 main.Notice(refusal != null ? $"{source.Machine.Name} → {machine.Name} {parameter.Name}: {refusal}"
-                                            : $"{source.Machine.Name} now modulates {machine.Name} {parameter.Name} (depth {ModulationEdits.DefaultDepth} %). Undo takes it back.");
+                                            : $"{source.Machine.Name} now modulates {machine.Name} {parameter.Name} (depth {ModulationEdits.DefaultDepth}%). Undo takes it back.");
             return refusal;
         }
     }

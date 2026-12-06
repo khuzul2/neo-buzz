@@ -19,7 +19,7 @@ Trigger   "Trigger"      0 2    1    enum Off Rising Falling                    
     how Starts each sweep where the trace crosses the Level going up, going down, or at any moment.
     sound The audio does not change; a trigger holds a repeating wave steady instead of letting it drift.
 Level     "Level"        0 2000 1000 lin -100 100 % 1                            | The trigger's level, in percent of full scale (0 dBFS)
-    how Sets the level the trigger waits for, as a percentage of full scale from -100 to +100 %.
+    how Sets the level the trigger waits for, as a percentage of full scale from −100 to +100%.
     sound The audio does not change; it decides which part of the wave starts the sweep.
 Holdoff   "Holdoff"      0 1000 0    pow 0 500 2 ms 1                            | After a sweep, the trigger waits this long before it looks for the next crossing (0 – 500 ms)
     how Makes the trigger wait up to 500 ms after a sweep before it looks for the next crossing.
@@ -29,7 +29,7 @@ AutoScale "Auto scale"   0 1    1    switch                                     
     how Fits both displays to the signal automatically.
     sound The audio does not change; quiet and loud signals both fill the screen.
 Gain      "Gain"         0 120  24   db -12 48                                   | With Auto scale Off: the vertical gain of both displays, in 0.5 dB steps (0 dB: full scale fills the screen)
-    how Sets the vertical zoom of both displays, from -12 to +48 dB, when Auto scale is off.
+    how Sets the vertical zoom of both displays, from −12 to +48 dB, when Auto scale is off.
     sound The audio does not change; quiet detail looks bigger as you raise it.
 Trail     "Trail"        0 3    1    enum Off Short Medium Long                  | Earlier sweeps stay behind the newest, fading over about 0.15, 0.4 or 1 s
     how Keeps earlier sweeps on screen, fading over about 0.15, 0.4 or 1 second.

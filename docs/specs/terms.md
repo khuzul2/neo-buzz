@@ -114,7 +114,7 @@ The banned forms, each one rule with its own name in the report:
 | `term` | a word of the glossary's "Never" column that is exact: "MIDI learn", "MIDI Map Mode", "Bind to MIDI Controller", "Select None", "Sequence editor" | the glossary word |
 | `banned-name` | a name in `banned-names.txt` | none: describe it |
 
-It is a **ratchet**: `Ux/Baselines/wording.txt` holds the violations that exist (a count for each file and rule); the test fails when a file has more of a rule than its baseline says, and prints the new ones with their line. A task fixes the violations in its files, and the coordinator regenerates the baseline (`NEOBUZZ_WRITE_BASELINES=1`). UX51 deletes it, and every rule is then a hard failure.
+Every rule is a **hard failure** (UX51 deleted the baseline the test had while the studio, the editors and the machine texts were being fixed): the test lists each violation with its file and line.
 
 An intended exception (a format string that really holds a hyphen, a test fixture) puts `wording-ok` in a comment on its line.
 

@@ -332,6 +332,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(Views.Session.TrackInputView.ShortMidiLabel("All inputs"), Is.EqualTo("All inputs"));
             Assert.That(Views.Session.TrackInputView.ShortMidiLabel("Computer keyboard"), Is.EqualTo("Computer keyboard"));
             Assert.That(Views.Session.TrackInputView.ShortMidiLabel(null), Is.EqualTo(""));
+            Assert.That(Views.Session.TrackInputView.ShortMidiLabel("USB Keyboard (offline)"), Is.EqualTo("\u2298 USB Keyboard"), "an offline device is cut short in the narrow box; the tooltip has the whole name");
         }
 
         [AvaloniaTest]

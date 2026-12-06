@@ -27,7 +27,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Gain into the limiter in 0.1 dB steps: raises loudness by pushing the signal into the ceiling",
-   "how": "Raises the level going into the limiter, from -12 to +24 dB.",
+   "how": "Raises the level going into the limiter, from −12 to +24 dB.",
    "sound": "More gain pushes the signal into the ceiling, making the track louder and denser."
   },
   {
@@ -43,7 +43,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "The output's true-peak limit (dBTP), 0.1 dB steps",
-   "how": "Sets the highest true-peak level the output can reach, from -12 to 0 dBTP.",
+   "how": "Sets the highest true-peak level the output can reach, from −12 to 0 dBTP.",
    "sound": "A lower ceiling leaves safety room for later conversion; the music itself is not quieter at the top."
   },
   {
@@ -58,8 +58,8 @@
    "a": 0.001,
    "b": 1.0,
    "unit": "s",
-   "description": "Time for 63 % of a reduction to recover; with Auto release, the time sustained limiting recovers in (short peaks recover faster)",
-   "how": "Sets how long 63 % of a reduction takes to recover, from 1 ms to 1 s.",
+   "description": "Time for 63% of a reduction to recover; with Auto release, the time sustained limiting recovers in (short peaks recover faster)",
+   "how": "Sets how long 63% of a reduction takes to recover, from 1 ms to 1 s.",
    "sound": "Short releases sound loud and punchy but can distort; long ones sound smooth and steady."
   },
   {
@@ -105,8 +105,8 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "100 %: both channels get the same gain (the image stays put); 0 %: each channel on its own",
-   "how": "Sets how much both channels share the same gain reduction, from 0 % to 100 %.",
+   "description": "100%: both channels get the same gain (the image stays put); 0%: each channel on its own",
+   "how": "Sets how much both channels share the same gain reduction, from 0% to 100%.",
    "sound": "Linked keeps the stereo image steady; lower values let each side limit on its own."
   },
   {
@@ -138,7 +138,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "The RMS level (dBFS, after Input gain) under which Upward lifts",
-   "how": "Sets the 3 second RMS level, from -40 to 0 dB, below which the upward lift works.",
+   "how": "Sets the 3 second RMS level, from −40 to 0 dB, below which the upward lift works.",
    "sound": "A higher setting lifts more of the track; a lower one lifts only the quietest parts."
   },
   {
@@ -187,7 +187,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "How much of the soft clip is heard (the rest the signal unclipped, delayed to match); the ceiling holds either way",
-   "how": "Sets how much of the soft clip is heard, from 0 to 100 %.",
+   "how": "Sets how much of the soft clip is heard, from 0 to 100%.",
    "sound": "Lower values blend in the unclipped signal for a more open, natural sound."
   },
   {
@@ -200,7 +200,7 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Two-stage release (v2): a slow stage holds this much of the sustained reduction, so dense material doesn't pump between hits. 0 %: off (as v1)",
+   "description": "Two-stage release (v2): a slow stage holds this much of the sustained reduction, so dense material doesn't pump between hits. 0%: off (as v1)",
    "how": "Sets how much of the sustained gain reduction is held by a second, slower release.",
    "sound": "Dense material stops pumping between hits and sounds steadier."
   },
@@ -230,8 +230,8 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Transients limited per channel (v2): on hits the stereo link drops by this much, so one side's transient doesn't duck the other; sustained sound stays linked. 0 %: as v1",
-   "how": "Limits transients on each channel separately by up to this amount, from 0 to 100 %.",
+   "description": "Transients limited per channel (v2): on hits the stereo link drops by this much, so one side's transient doesn't duck the other; sustained sound stays linked. 0%: as v1",
+   "how": "Limits transients on each channel separately by up to this amount, from 0 to 100%.",
    "sound": "A loud hit on one side no longer ducks the other side, so the stereo image stays wider."
   },
   {
@@ -280,8 +280,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales how hard it limits: the input gain, the ceiling's distance from 0 dB, the upward and transient stages and the slow stage. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales how hard it limits: the input gain, the ceiling's distance from 0 dB, the upward and transient stages and the slow stage. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it down for a lighter touch, up to push harder into the ceiling."
   },
   {
@@ -294,7 +294,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)",
+   "description": "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)",
    "how": "Blends the processed signal with the dry signal, which is delayed to match the effect's latency.",
    "sound": "Lower values keep more of the original sound, so the effect works as a parallel layer."
   }

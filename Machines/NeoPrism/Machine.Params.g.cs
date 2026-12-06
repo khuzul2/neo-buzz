@@ -10,7 +10,7 @@ namespace NeoBuzz.Prism
         [ParameterDecl(Name = "Pitch", Description = "The spectral pitch shift: on or off", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int PitchOn { get => Values[P.PitchOn]; set => Values.Set(P.PitchOn, value); }
 
-        [ParameterDecl(Name = "Semitones", Description = "Shift in semitones, -24 to +24", MinValue = 0, MaxValue = 48, DefValue = 24)]
+        [ParameterDecl(Name = "Semitones", Description = "Shift in semitones, −24 to +24", MinValue = 0, MaxValue = 48, DefValue = 24)]
         public int Semi { get => Values[P.Semi]; set => Values.Set(P.Semi, value); }
 
         [ParameterDecl(Name = "Cents", Description = "Fine shift in cents, added to the semitones", MinValue = 0, MaxValue = 200, DefValue = 100)]
@@ -49,7 +49,7 @@ namespace NeoBuzz.Prism
         [ParameterDecl(Name = "Freeze length", Description = "Synced: how long each freeze is held", MinValue = 0, MaxValue = 4, DefValue = 3)]
         public int FreezeLen { get => Values[P.FreezeLen]; set => Values.Set(P.FreezeLen, value); }
 
-        [ParameterDecl(Name = "Hold blend", Description = "How much of the output is frozen (100 %) and how much live; fades over at least 20 ms", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Hold blend", Description = "How much of the output is frozen (100%) and how much live; fades over at least 20 ms", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Hold { get => Values[P.Hold]; set => Values.Set(P.Hold, value); }
 
         [ParameterDecl(Name = "Blur", Description = "The spectral blur: on or off", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -73,7 +73,7 @@ namespace NeoBuzz.Prism
         [ParameterDecl(Name = "Delay sync", Description = "Free: the times as set; otherwise each time is rounded to a multiple of this note at the song's tempo", MinValue = 0, MaxValue = 10, DefValue = 0)]
         public int DelSync { get => Values[P.DelSync]; set => Values.Set(P.DelSync, value); }
 
-        [ParameterDecl(Name = "Feedback", Description = "Share of the delayed spectrum fed back in (kept below 100 %)", MinValue = 0, MaxValue = 1000, DefValue = 404)]
+        [ParameterDecl(Name = "Feedback", Description = "Share of the delayed spectrum fed back in (kept below 100%)", MinValue = 0, MaxValue = 1000, DefValue = 404)]
         public int DelFeedback { get => Values[P.DelFeedback]; set => Values.Set(P.DelFeedback, value); }
 
         [ParameterDecl(Name = "Damping", Description = "Extra loss of high frequencies at every repeat", MinValue = 0, MaxValue = 1000, DefValue = 300)]
@@ -85,7 +85,7 @@ namespace NeoBuzz.Prism
         [ParameterDecl(Name = "Mix", Description = "Dry/wet (the dry signal is delayed by the latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as they stand, 0 = clean (bit for bit the input), 200% = exaggerated", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Scramble feel", Description = "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long) (with the scramble sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]

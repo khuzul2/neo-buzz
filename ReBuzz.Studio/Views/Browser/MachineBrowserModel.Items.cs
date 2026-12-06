@@ -151,7 +151,7 @@ namespace ReBuzz.Studio.Views.Browser
             {
                 string dll = e.Gear.Instrument.MachineDLL?.Name;
                 if (string.IsNullOrEmpty(dll) || e.Gear.Instrument.Name.Length > 0) continue;
-                string dir = Path.Combine(GearFolder, e.Gear.Instrument.Type == InstrumentType.Generator ? "Generators" : e.Gear.Instrument.Type == InstrumentType.Effect ? "Effects" : "");
+                string dir = Path.Combine(GearFolder, e.Gear.Instrument.Type == InstrumentType.Generator ? "Generators" /* wording-ok: the gear folder's name */ : e.Gear.Instrument.Type == InstrumentType.Effect ? "Effects" : "");
                 map[e.Name] = (dir, dll);
             }
             return presetGears = map;
@@ -238,7 +238,7 @@ namespace ReBuzz.Studio.Views.Browser
                 case "midi":
                     if (!File.Exists(id)) return null;
                     var f = Library.Index.Find(id);
-                    return f != null ? FileItem(f, "Favourites") : new BrowserItem(kind == "midi" ? BrowserKind.Midi : BrowserKind.Audio, id, Path.GetFileNameWithoutExtension(id), "Favourites", "", key);
+                    return f != null ? FileItem(f, "Favorites") : new BrowserItem(kind == "midi" ? BrowserKind.Midi : BrowserKind.Audio, id, Path.GetFileNameWithoutExtension(id), "Favorites", "", key);
                 default:
                     return null;
             }
@@ -250,7 +250,7 @@ namespace ReBuzz.Studio.Views.Browser
         public List<BrowserSource> Sources()
         {
             var list = new List<BrowserSource> { new(BrowserSource.All, "All", "") };
-            list.Add(new(BrowserSource.Favourites, "Favourites", "Collections"));
+            list.Add(new(BrowserSource.Favourites, "Favorites", "Collections"));
             for (int i = 1; i <= BrowserCollections.Colours; i++) list.Add(new("col:" + i, BrowserCollections.ColourNames[i - 1], "Collections"));
             foreach (var (id, title) in CategorySources) list.Add(new(id, title, "Categories"));
             foreach (var p in Library.Places) list.Add(new("place:" + p, Path.GetFileName(p).Length > 0 ? Path.GetFileName(p) : p, "Places"));

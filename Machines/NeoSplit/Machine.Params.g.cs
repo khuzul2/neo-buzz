@@ -25,7 +25,7 @@ namespace NeoBuzz.Split
         [ParameterDecl(Name = "Crossover 3", Description = "Between the third and the fourth band (kept at least a third of an octave above Crossover 2)", MinValue = 0, MaxValue = 10000, DefValue = 8257)]
         public int Xo3 { get => Values[P.Xo3]; set => Values.Set(P.Xo3, value); }
 
-        [ParameterDecl(Name = "Sensitivity", Description = "Transient and Body mode: how easily a rise in level counts as a transient (0 % only the sharpest hits, 100 % every swell)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Sensitivity", Description = "Transient and Body mode: how easily a rise in level counts as a transient (0% only the sharpest hits, 100% every swell)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Sensitivity { get => Values[P.Sensitivity]; set => Values.Set(P.Sensitivity, value); }
 
         [ParameterDecl(Name = "Transient length", Description = "Transient and Body mode: how long after an onset the sound still counts as the transient (the detector's followers: 2 to 100 ms)", MinValue = 0, MaxValue = 1000, DefValue = 589)]

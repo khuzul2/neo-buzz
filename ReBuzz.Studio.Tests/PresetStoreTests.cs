@@ -455,6 +455,24 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
+        public void PresetLoadStillFindsAPresetByItsOlderSpelling()
+        {
+            // The house style renamed "Narrow 50 %" to "Narrow 50%" and wrote the real minus in "Trim −6 dB"; agents that learned the old spellings still load them.
+            var m = Add("Neo Utility", "PRS1 Spelling");
+            try
+            {
+                var names = m.GetPresetNames().ToList();
+                Assert.That(names, Does.Contain("Stereo \u2014 Narrow 50%"));
+                Assert.That(names, Does.Contain("Gain \u2014 Trim \u22126\u00a0dB").Or.Contain("Gain \u2014 Trim \u22126 dB"));
+                var a = UxP4aTests.Call("preset_load", UxP4aTests.Args(("machine", "PRS1 Spelling"), ("preset", "Stereo \u2014 Narrow 50 %")));
+                Assert.That(a["preset"]!.GetValue<string>(), Is.EqualTo("Stereo \u2014 Narrow 50%"));
+                var b = UxP4aTests.Call("preset_load", UxP4aTests.Args(("machine", "PRS1 Spelling"), ("preset", "Gain \u2014 Trim -6 dB")));
+                Assert.That(b["preset"]!.GetValue<string>(), Does.StartWith("Gain \u2014 Trim \u22126"));
+            }
+            finally { Remove(m); }
+        }
+
+        [AvaloniaTest]
         public void TheBrowsersPresetItemsListFactoryAndUserPresetsTogetherAndMarkTheUsers()
         {
             var m = Add("Neo Filter", "PRS1 Browser");

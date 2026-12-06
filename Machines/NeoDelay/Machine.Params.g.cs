@@ -19,10 +19,10 @@ namespace NeoBuzz.Delay
         [ParameterDecl(Name = "Time", Description = "The delay when Sync is Free, 1 ms – 5 s", MinValue = 0, MaxValue = 10000, DefValue = 6959)]
         public int Time { get => Values[P.Time]; set => Values.Set(P.Time, value); }
 
-        [ParameterDecl(Name = "Offset", Description = "The right line's time against the left's: −50 % half as long, +100 % twice as long (0: the same)", MinValue = 0, MaxValue = 1500, DefValue = 500)]
+        [ParameterDecl(Name = "Offset", Description = "The right line's time against the left's: −50% half as long, +100% twice as long (0: the same)", MinValue = 0, MaxValue = 1500, DefValue = 500)]
         public int Offset { get => Values[P.Offset]; set => Values.Set(P.Offset, value); }
 
-        [ParameterDecl(Name = "Feedback", Description = "Echoes fed back into the line; negative inverts each repeat. Bounded to ±99 %, and the line saturates softly, so it can't run away", MinValue = 0, MaxValue = 1980, DefValue = 1340)]
+        [ParameterDecl(Name = "Feedback", Description = "Echoes fed back into the line; negative inverts each repeat. Bounded to ±99%, and the line saturates softly, so it can't run away", MinValue = 0, MaxValue = 1980, DefValue = 1340)]
         public int Feedback { get => Values[P.Feedback]; set => Values.Set(P.Feedback, value); }
 
         [ParameterDecl(Name = "Low cut", Description = "High-pass in the loop, 12 dB/oct (Butterworth), −3 dB here: each repeat thinner. At its bottom (20 Hz) it is off", MinValue = 0, MaxValue = 1000, DefValue = 291)]
@@ -49,16 +49,16 @@ namespace NeoBuzz.Delay
         [ParameterDecl(Name = "Duck release", Description = "How fast the echoes come back once the input falls (time constant)", MinValue = 0, MaxValue = 1000, DefValue = 548)]
         public int DuckRelease { get => Values[P.DuckRelease]; set => Values.Set(P.DuckRelease, value); }
 
-        [ParameterDecl(Name = "Width", Description = "The echoes' side signal × width: 0 % mono echoes, 100 % as they are, 200 % twice as wide", MinValue = 0, MaxValue = 200, DefValue = 100)]
+        [ParameterDecl(Name = "Width", Description = "The echoes' side signal × width: 0% mono echoes, 100% as they are, 200% twice as wide", MinValue = 0, MaxValue = 200, DefValue = 100)]
         public int Width { get => Values[P.Width]; set => Values.Set(P.Width, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry against wet (a crossfade): 100 % for a send", MinValue = 0, MaxValue = 1000, DefValue = 300)]
+        [ParameterDecl(Name = "Mix", Description = "Dry against wet (a crossfade): 100% for a send", MinValue = 0, MaxValue = 1000, DefValue = 300)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
         [ParameterDecl(Name = "Output", Description = "Output gain, −12 … +12 dB in 0.1 dB steps", MinValue = 0, MaxValue = 240, DefValue = 120)]
         public int Output { get => Values[P.Output]; set => Values.Set(P.Output, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Tap sync", Description = "This tap's delay as a note value of the song's tempo (Tap feel makes it dotted or triplet); Free: Tap time in ms", MinValue = 0, MaxValue = 10, DefValue = 4)]
@@ -70,13 +70,13 @@ namespace NeoBuzz.Delay
         [ParameterDecl(Name = "Tap time", Description = "This tap's delay when Tap sync is Free, 1 ms - 5 s", MinValue = 0, MaxValue = 10000, DefValue = 6959)]
         public void SetTapTime(int value, int track) => OnTapParameter(TapP.TapTime, track, value);
 
-        [ParameterDecl(Name = "Tap level", Description = "This tap's level, -60 to 0 dB; at the bottom it is off", MinValue = 0, MaxValue = 120, DefValue = 108)]
+        [ParameterDecl(Name = "Tap level", Description = "This tap's level, −60 to 0 dB; at the bottom it is off", MinValue = 0, MaxValue = 120, DefValue = 108)]
         public void SetTapLevel(int value, int track) => OnTapParameter(TapP.TapLevel, track, value);
 
-        [ParameterDecl(Name = "Tap pan", Description = "This tap's place in the stereo picture, -100 % (left) to +100 % (right)", MinValue = 0, MaxValue = 200, DefValue = 100)]
+        [ParameterDecl(Name = "Tap pan", Description = "This tap's place in the stereo picture, −100% (left) to +100% (right)", MinValue = 0, MaxValue = 200, DefValue = 100)]
         public void SetTapPan(int value, int track) => OnTapParameter(TapP.TapPan, track, value);
 
-        [ParameterDecl(Name = "Tap feedback", Description = "How much of this tap's echo returns into its own line, 0-95 % (it cannot run away)", MinValue = 0, MaxValue = 95, DefValue = 0)]
+        [ParameterDecl(Name = "Tap feedback", Description = "How much of this tap's echo returns into its own line, 0-95% (it cannot run away)", MinValue = 0, MaxValue = 95, DefValue = 0)]
         public void SetTapFeedback(int value, int track) => OnTapParameter(TapP.TapFeedback, track, value);
 
         [ParameterDecl(Name = "Tap tone", Description = "Low-pass in this tap's loop, 200 Hz - 20 kHz; at the top it is open", MinValue = 0, MaxValue = 200, DefValue = 200)]

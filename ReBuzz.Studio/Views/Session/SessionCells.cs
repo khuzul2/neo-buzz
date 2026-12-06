@@ -500,7 +500,7 @@ namespace ReBuzz.Studio.Views.Session
                 string settings = Settings(info);
                 ToolTip.SetTip(this, $"Scene {scene + 1}: click launches the row" + (scene < 9 ? $" (key {scene + 1})" : "") +
                                      (settings.Length > 0 ? $"\nSets {settings} on its launch beat" : "") +
-                                     "\nright-click for more (name, colour, tempo, beats per bar)" + (midiText == null ? "" : "\n" + midiText));
+                                     "\nright-click for more (name, color, tempo, beats per bar)" + (midiText == null ? "" : "\n" + midiText));
 
                 var strip = new Border { Width = 4, Background = SessionPalette.ColorBrush(info?.ColorIndex ?? -1) ?? SessionPalette.Transparent, IsHitTestVisible = false };
                 var text = new TextBlock
@@ -590,7 +590,7 @@ namespace ReBuzz.Studio.Views.Session
                 Machine = machine;
                 Background = SessionPalette.Header;
                 Margin = new Thickness(0, 0, Gap, Gap);
-                ToolTip.SetTip(this, name + (track < 0 ? "\nright-click for more" : "\nright-click: colour, rename, arm, stop, remove the track"));
+                ToolTip.SetTip(this, name + (track < 0 ? "\nright-click for more" : "\nright-click: color, rename, arm, stop, remove the track"));
 
                 // UX16 (A-003): two rows. The colour bar and the whole name, then the chips under them: the name had the 25 pt that four chips left it.
                 var strip = new Border { Height = 3, Background = SessionPalette.ColorBrush(colorIndex) ?? SessionPalette.IdentityBrush(machine) ?? SessionPalette.Transparent, IsHitTestVisible = false };

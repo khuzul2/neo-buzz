@@ -84,7 +84,7 @@
       <Comment></Comment>
     </Preset>
   </Item>
-  <Item Key="Stereo — Narrow 50 %">
+  <Item Key="Stereo — Narrow 50%">
     <Preset Machine="Neo Utility">
       <Parameters>
         <Parameter Name="Gain" Group="1" Index="0" Track="0" Value="601" />
@@ -105,7 +105,7 @@
       <Comment></Comment>
     </Preset>
   </Item>
-  <Item Key="Stereo — Wide 140 %">
+  <Item Key="Stereo — Wide 140%">
     <Preset Machine="Neo Utility">
       <Parameters>
         <Parameter Name="Gain" Group="1" Index="0" Track="0" Value="601" />
@@ -168,7 +168,7 @@
       <Comment></Comment>
     </Preset>
   </Item>
-  <Item Key="Mixing — Mono Pan Left 30 %">
+  <Item Key="Mixing — Mono Pan Left 30%">
     <Preset Machine="Neo Utility">
       <Parameters>
         <Parameter Name="Gain" Group="1" Index="0" Track="0" Value="601" />
@@ -189,7 +189,7 @@
       <Comment></Comment>
     </Preset>
   </Item>
-  <Item Key="Mixing — Mono Pan Right 30 %">
+  <Item Key="Mixing — Mono Pan Right 30%">
     <Preset Machine="Neo Utility">
       <Parameters>
         <Parameter Name="Gain" Group="1" Index="0" Track="0" Value="601" />
@@ -210,7 +210,7 @@
       <Comment></Comment>
     </Preset>
   </Item>
-  <Item Key="Mixing — Balance Left 20 %">
+  <Item Key="Mixing — Balance Left 20%">
     <Preset Machine="Neo Utility">
       <Parameters>
         <Parameter Name="Gain" Group="1" Index="0" Track="0" Value="601" />

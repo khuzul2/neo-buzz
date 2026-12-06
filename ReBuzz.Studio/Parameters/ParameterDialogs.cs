@@ -36,27 +36,24 @@ namespace ReBuzz.Studio.Parameters
             var box = new TextBox { Text = start.ToString(), MinWidth = 80 };
             var range = new TextBlock { Text = $"[{min}..{max}]", FontSize = 11, Foreground = ReBuzz.Studio.Shell.Design.StudioTokens.TextPlaceholderBrush, VerticalAlignment = VerticalAlignment.Center };
             int? result = null;
-            var window = new Window
-            {
-                SizeToContent = SizeToContent.WidthAndHeight,
-                CanResize = false,
-                ShowInTaskbar = false,
-                Title = "Value",
-                WindowStartupLocation = WindowStartupLocation.Manual,
-                Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(6), Children = { box, range } },
-            };
+            var ok = ReBuzz.Studio.Shell.Design.StudioDialog.Primary();
+            var cancel = ReBuzz.Studio.Shell.Design.StudioDialog.Secondary();
+            var window = ReBuzz.Studio.Shell.Design.StudioDialog.Create("Value");
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Content = ReBuzz.Studio.Shell.Design.StudioDialog.Compose("Type a Value",
+                new Control[] { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { box, range } } }, ok, cancel);
             bool Valid(out int v) => int.TryParse(box.Text, out v) && v >= min && v <= max;
-            box.TextChanged += (s, e) => box.Foreground = Valid(out _) ? ReBuzz.Studio.Shell.Design.StudioTokens.TextPrimaryBrush : ReBuzz.Studio.Shell.Design.StudioTokens.ErrorTextBrush;
-            box.KeyDown += (s, e) =>
+            box.TextChanged += (s, e) =>
             {
-                if (e.Key == Key.Escape) { window.Close(); e.Handled = true; }
-                else if (e.Key == Key.Return && Valid(out int v)) { result = v; window.Close(); e.Handled = true; }
+                box.Foreground = Valid(out _) ? ReBuzz.Studio.Shell.Design.StudioTokens.TextPrimaryBrush : ReBuzz.Studio.Shell.Design.StudioTokens.ErrorTextBrush;
+                ok.IsEnabled = Valid(out _);
             };
-            window.PointerPressed += (s, e) =>
+            ok.Click += (s, e) =>
             {
                 if (Valid(out int v)) result = v;
                 window.Close();
             };
+            cancel.Click += (s, e) => window.Close();
             window.Opened += (s, e) =>
             {
                 box.Focus();
