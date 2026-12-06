@@ -437,13 +437,24 @@ namespace NeoBuzz.Machine
         /// Off the audio thread (the first Work after a change, and a timer): follows renames, drops deleted targets, finds a target by
         /// name where its machine was made again, and follows the listened machine.
         /// </summary>
-        internal void Maintain()
+        internal void Maintain(bool wait = false)
         {
             if (disposed) return;
             if (!run.TryEnter())
             {
-                run.Request();   // a round is running: the timer comes again at once
-                return;
+                if (!wait)
+                {
+                    run.Request();   // a round is running: the timer comes again at once
+                    return;
+                }
+                // The offline render needs this round done before any audio: wait for the one that is running, then do its own.
+                var spin = new SpinWait();
+                long until = Environment.TickCount64 + 2000;
+                while (!run.TryEnter())
+                {
+                    if (disposed || Environment.TickCount64 > until) return;
+                    spin.SpinOnce();
+                }
             }
             try
             {
@@ -470,6 +481,17 @@ namespace NeoBuzz.Machine
             {
                 run.Exit();
             }
+        }
+
+        /// <summary>
+        /// ReBuzz's offline render (and nothing else) calls this under the audio lock before it runs any audio (RenderTools): the targets and the
+        /// listened machine are found now, so the first block already writes them and two renders of a song are the same samples. Live, the timer
+        /// does it a moment after the first block.
+        /// </summary>
+        public void ResetForRender()
+        {
+            run.TakeRequest();
+            Maintain(true);
         }
 
         bool ResolveSlot(ModSlot s, IList<IMachine> machines)
