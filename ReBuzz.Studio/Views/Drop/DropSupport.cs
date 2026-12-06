@@ -64,7 +64,7 @@ namespace ReBuzz.Studio.Views.Drop
                 if (ChoiceResponder != null)
                 {
                     string pick = ChoiceResponder(result.Message, result.Choices);
-                    result = pick == null ? new DropResult { Ok = false, Message = "Cancelled." } : router.Drop(items, With(target, branch: (target.Branch ?? Array.Empty<string>()).Append(pick).ToList()));
+                    result = pick == null ? new DropResult { Ok = false, Message = "Canceled." } : router.Drop(items, With(target, branch: (target.Branch ?? Array.Empty<string>()).Append(pick).ToList()));
                 }
                 else
                 {

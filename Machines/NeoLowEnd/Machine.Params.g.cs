@@ -25,7 +25,7 @@ namespace NeoBuzz.LowEnd
         [ParameterDecl(Name = "Lookahead", Description = "The shaping's gains are worked out this long before the audio they act on, so Punch is already up at a kick's first peak. Minimum phase: the audio is delayed this long (the latency, reported and compensated). Linear phase: free (the FIR's latency is far longer)", MinValue = 0, MaxValue = 100, DefValue = 50)]
         public int Lookahead { get => Values[P.Lookahead]; set => Values.Set(P.Lookahead, value); }
 
-        [ParameterDecl(Name = "Contrast", Description = "Gain from how far the low band is above or below its slow level (300 ms): +100 % keeps the strongest parts and pulls the rest (up to 12 dB), −100 % does the reverse, 0 leaves it. The band's energy is kept", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Contrast", Description = "Gain from how far the low band is above or below its slow level (300 ms): +100% keeps the strongest parts and pulls the rest (up to 12 dB), −100% does the reverse, 0 leaves it. The band's energy is kept", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Contrast { get => Values[P.Contrast]; set => Values.Set(P.Contrast, value); }
 
         [ParameterDecl(Name = "Target", Description = "The level of the low band over the mid band (the band above the crossover up to 2 kHz) Balance moves toward, measured over 1 s", MinValue = 0, MaxValue = 300, DefValue = 180)]
@@ -52,10 +52,10 @@ namespace NeoBuzz.LowEnd
         [ParameterDecl(Name = "Delta", Description = "Hear only what Low End changes: the output minus the input, delayed to match (gliding over 10 ms)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Delta { get => Values[P.Delta]; set => Values.Set(P.Delta, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
     }
 }

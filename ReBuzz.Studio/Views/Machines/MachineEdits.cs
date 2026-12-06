@@ -63,7 +63,7 @@ namespace ReBuzz.Studio.Views.Machines
                 usable.Where(i => i.Type == t).Select(i => new GearItem(i)).OrderBy(g => g.DisplayName, StringComparer.OrdinalIgnoreCase).ToList();
             return new (string, IReadOnlyList<GearItem>)[]
             {
-                ("Generators", Of(InstrumentType.Generator)),
+                ("Instruments", Of(InstrumentType.Generator)),
                 ("Effects", Of(InstrumentType.Effect)),
                 ("Control", Of(InstrumentType.Control)),
             };

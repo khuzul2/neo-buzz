@@ -118,7 +118,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Gate release", Description = "How long a step takes to close", MinValue = 0, MaxValue = 1000, DefValue = 565)]
         public int GateRelease { get => Values[P.GateRelease]; set => Values.Set(P.GateRelease, value); }
 
-        [ParameterDecl(Name = "Gate depth", Description = "How far an off step closes: 100 % is silence", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Gate depth", Description = "How far an off step closes: 100% is silence", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int GateDepth { get => Values[P.GateDepth]; set => Values.Set(P.GateDepth, value); }
 
         [ParameterDecl(Name = "Accent", Description = "Extra level on accented steps", MinValue = 0, MaxValue = 120, DefValue = 40)]
@@ -181,7 +181,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Pan rate", Description = "Cycles per second, when Pan sync is Free", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int PanRate { get => Values[P.PanRate]; set => Values.Set(P.PanRate, value); }
 
-        [ParameterDecl(Name = "Pan depth", Description = "How far the sound swings to each side: 100 % is hard left and right", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Pan depth", Description = "How far the sound swings to each side: 100% is hard left and right", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int PanDepth { get => Values[P.PanDepth]; set => Values.Set(P.PanDepth, value); }
 
         [ParameterDecl(Name = "Pan shape", Description = "The shape of the swing; the square has its edges rounded over the Smoothness time", MinValue = 0, MaxValue = 2, DefValue = 0)]
@@ -199,7 +199,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Mix", Description = "Dry/wet (the dry signal is not delayed: there is no latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as they stand, 0 = clean (bit for bit the input), 200% = exaggerated", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Stop feel", Description = "Straight, dotted (x1.5), triplet (x2/3) or quintuplet (x4/5) (with Stop sync)", MinValue = 0, MaxValue = 3, DefValue = 0)]

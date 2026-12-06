@@ -49,7 +49,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "Level where compression starts",
-   "how": "Sets the level in dB, from -60 to 0, above which the compressor starts turning the signal down.",
+   "how": "Sets the level in dB, from −60 to 0, above which the compressor starts turning the signal down.",
    "sound": "A lower threshold compresses more of the signal and makes the sound more even and dense."
   },
   {
@@ -97,7 +97,7 @@
    "a": 5e-05,
    "b": 0.2,
    "unit": "s",
-   "description": "Time to 63 % of the gain change",
+   "description": "Time to 63% of the gain change",
    "how": "Sets how fast the gain falls once the signal passes the threshold, from 0.05 ms to 200 ms.",
    "sound": "Fast attacks tame transients and dull the punch; slow ones let the hit through before the squeeze."
   },
@@ -113,7 +113,7 @@
    "a": 0.005,
    "b": 3.0,
    "unit": "s",
-   "description": "Time back to 37 % of the gain change",
+   "description": "Time back to 37% of the gain change",
    "how": "Sets how fast the gain recovers after the signal drops, from 5 ms to 3 s.",
    "sound": "Short releases sound lively and can pump; long ones sound smooth and steady."
   },
@@ -193,8 +193,8 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "100 %: both channels get the same gain",
-   "how": "Sets how much both channels share the same gain reduction, from independent (0 %) to fully linked (100 %).",
+   "description": "100%: both channels get the same gain",
+   "how": "Sets how much both channels share the same gain reduction, from independent (0%) to fully linked (100%).",
    "sound": "Linked keeps the stereo image steady; unlinked can widen it but may shift the image on loud one-sided parts."
   },
   {
@@ -227,7 +227,7 @@
     "On"
    ],
    "description": "Adds the gain a −12 dBFS signal loses",
-   "how": "Adds the gain that a -12 dBFS signal loses to compression, automatically.",
+   "how": "Adds the gain that a −12 dBFS signal loses to compression, automatically.",
    "sound": "The level stays about the same as you change Threshold and Ratio, so you hear the character, not the volume."
   },
   {
@@ -271,7 +271,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Output level",
-   "how": "Sets the final level in dB, from -24 to +24.",
+   "how": "Sets the final level in dB, from −24 to +24.",
    "sound": "It makes the whole sound louder or quieter without changing its tone."
   },
   {
@@ -286,8 +286,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales how far the compressor moves the sound from neutral: the gain it takes off (the ratio's reduction), the makeup and the character. 0 % is bypass, 100 % your settings, 200 % twice as much.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales how far the compressor moves the sound from neutral: the gain it takes off (the ratio's reduction), the makeup and the character. 0% is bypass, 100% your settings, 200% twice as much.",
    "sound": "Turn it down to ease the compression in without touching the other controls, up to squash harder than the ratio alone allows."
   }
  ]

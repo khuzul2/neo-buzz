@@ -97,7 +97,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "The loudness (LUFS, written in dB) the meters are colored against: −14 for streaming, −23 for broadcast",
-   "how": "Sets the loudness in LUFS that the meters are colored against, from -36 to 0; -14 suits streaming, -23 broadcast.",
+   "how": "Sets the loudness in LUFS that the meters are colored against, from −36 to 0; −14 suits streaming, −23 broadcast.",
    "sound": "The audio does not change; the meters show how far the track sits above or below the target."
   },
   {

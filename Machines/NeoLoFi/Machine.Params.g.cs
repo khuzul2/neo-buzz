@@ -25,7 +25,7 @@ namespace NeoBuzz.LoFi
         [ParameterDecl(Name = "Hiss", Description = "Hiss level in dBFS (RMS); off at its minimum", MinValue = 0, MaxValue = 700, DefValue = 0)]
         public int Hiss { get => Values[P.Hiss]; set => Values.Set(P.Hiss, value); }
 
-        [ParameterDecl(Name = "Hiss follow", Description = "The hiss follows the input's level, and closes when the input is silent (below -70 dBFS)", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "Hiss follow", Description = "The hiss follows the input's level, and closes when the input is silent (below −70 dBFS)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int HissFollow { get => Values[P.HissFollow]; set => Values.Set(P.HissFollow, value); }
 
         [ParameterDecl(Name = "Crackle", Description = "Vinyl dust: pops per second", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -55,7 +55,7 @@ namespace NeoBuzz.LoFi
         [ParameterDecl(Name = "Output", Description = "Output level", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Output { get => Values[P.Output]; set => Values.Set(P.Output, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: how strong the whole effect is, 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: how strong the whole effect is, 100% = the settings as they stand, 0 = clean (bit for bit the input), 200% = exaggerated", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
     }
 }

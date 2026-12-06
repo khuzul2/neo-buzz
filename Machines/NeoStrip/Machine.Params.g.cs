@@ -82,10 +82,10 @@ namespace NeoBuzz.Strip
         [ParameterDecl(Name = "Comp ratio", Description = "Compression ratio (top: limiting)", MinValue = 0, MaxValue = 1000, DefValue = 463)]
         public int CompRatio { get => Values[P.CompRatio]; set => Values.Set(P.CompRatio, value); }
 
-        [ParameterDecl(Name = "Comp attack", Description = "Time to 63 % of the gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
+        [ParameterDecl(Name = "Comp attack", Description = "Time to 63% of the gain change", MinValue = 0, MaxValue = 1000, DefValue = 639)]
         public int CompAttack { get => Values[P.CompAttack]; set => Values.Set(P.CompAttack, value); }
 
-        [ParameterDecl(Name = "Comp release", Description = "Time back to 37 % of the gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
+        [ParameterDecl(Name = "Comp release", Description = "Time back to 37% of the gain change", MinValue = 0, MaxValue = 1000, DefValue = 532)]
         public int CompRelease { get => Values[P.CompRelease]; set => Values.Set(P.CompRelease, value); }
 
         [ParameterDecl(Name = "Comp makeup", Description = "Gain after compression", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -121,10 +121,10 @@ namespace NeoBuzz.Strip
         [ParameterDecl(Name = "Delta", Description = "Hear only what the strip changes: the output minus the input, delayed to match (glides over 10 ms)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Delta { get => Values[P.Delta]; set => Values.Set(P.Delta, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
     }
 }

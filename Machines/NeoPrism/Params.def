@@ -11,7 +11,7 @@ group Spectral Pitch
 PitchOn         "Pitch"              0 1 0       switch                                       | The spectral pitch shift: on or off
     how Turns the spectral pitch shift on or off.
     sound On, every partial in the sound moves by the same number of semitones.
-Semi            "Semitones"          0 48 24     int -24 st signed                            | Shift in semitones, -24 to +24
+Semi            "Semitones"          0 48 24     int -24 st signed                            | Shift in semitones, −24 to +24
     how Sets the shift in whole semitones.
     sound Seven up is a fifth above, twelve up an octave, twelve down an octave below.
 Cents           "Cents"              0 200 100   int -100 cents signed                        | Fine shift in cents, added to the semitones
@@ -52,7 +52,7 @@ FreezeEvery     "Freeze every"       0 4 2       enum 1_beat 2_beats 1_bar 2_bar
 FreezeLen       "Freeze length"      0 4 3       enum 1/16 1/8 1/4 1/2 1_bar                  | Synced: how long each freeze is held
     how Sets how long each synced freeze is held.
     sound Short holds clip the frozen sound off between catches.
-Hold            "Hold blend"         0 1000 1000 pct                                          | How much of the output is frozen (100 %) and how much live; fades over at least 20 ms
+Hold            "Hold blend"         0 1000 1000 pct                                          | How much of the output is frozen (100%) and how much live; fades over at least 20 ms
     how Blends the live and the frozen spectrum; the change takes at least 20 ms.
     sound Half and half lets new notes ring over the held chord.
 group Blur
@@ -78,9 +78,9 @@ DelHigh         "High time"          0 1000 447  pow 0 2000 2 ms 0              
 DelSync         "Delay sync"         0 10 0      enum Free 1/16 1/8 1/4 1/2 1/32 1/64 1_bar 2_bars 4_bars 8_bars | Free: the times as set; otherwise each time is rounded to a multiple of this note at the song's tempo
     how Rounds both delay times to a multiple of a note length of the song.
     sound Synced delays echo in time with the music.
-DelFeedback     "Feedback"           0 1000 404  lin 0 99 % 0                                 | Share of the delayed spectrum fed back in (kept below 100 %)
+DelFeedback     "Feedback"           0 1000 404  lin 0 99 % 0                                 | Share of the delayed spectrum fed back in (kept below 100%)
     how Feeds the delayed sound back into the delay.
-    sound More feedback gives more repeats; it is always kept below 100 % so it dies away.
+    sound More feedback gives more repeats; it is always kept below 100% so it dies away.
 DelDamping      "Damping"            0 1000 300  pct                                          | Extra loss of high frequencies at every repeat
     how Makes each repeat darker than the one before.
     sound High damping turns the repeats into a dark, fading wash.
@@ -91,7 +91,7 @@ FftSize         "FFT size"           0 3 2       enum 1024 2048 4096 8192       
 Mix             "Mix"                0 1000 1000 pct                                          | Dry/wet (the dry signal is delayed by the latency)
     how Blends the processed sound with the dry input.
     sound Lower values keep the original and lay the effect on top.
-Amount          "Amount"             0 1000 500  lin 0 200 % 0                                | Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated
+Amount          "Amount"             0 1000 500  lin 0 200 % 0                                | Effect strength: 100% = the settings as they stand, 0 = clean (bit for bit the input), 200% = exaggerated
     how Scales the shift, the scramble, the blur, the delay times and the feedback together.
     sound Turn it down to fade the effect out, up to push it harder; at 0 the sound is clean.
 

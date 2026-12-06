@@ -22,7 +22,7 @@ namespace NeoBuzz.Exciter
         [ParameterDecl(Name = "Crossover 3", Description = "Between the third and the fourth band (never below Crossover 2)", MinValue = 0, MaxValue = 10000, DefValue = 8674)]
         public int Xo3 { get => Values[P.Xo3]; set => Values.Set(P.Xo3, value); }
 
-        [ParameterDecl(Name = "Amount 1", Description = "How much of the first band's harmonics is added. 0 % leaves the band alone", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Amount 1", Description = "How much of the first band's harmonics is added. 0% leaves the band alone", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Amount1 { get => Values[P.Amount1]; set => Values.Set(P.Amount1, value); }
 
         [ParameterDecl(Name = "Amount 2", Description = "The second band's Amount", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -52,10 +52,10 @@ namespace NeoBuzz.Exciter
         [ParameterDecl(Name = "Delta", Description = "Hear only what the exciter adds: the output minus the input, delayed to match (glides over 10 ms)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Delta { get => Values[P.Delta]; set => Values.Set(P.Delta, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
     }
 }

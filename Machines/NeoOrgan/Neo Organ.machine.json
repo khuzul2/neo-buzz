@@ -225,7 +225,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Level of the click each key makes as it closes and opens; 0 is no click",
-   "how": "Sets the loudness of the contact click at note on and note off, from 0 to 100 %.",
+   "how": "Sets the loudness of the contact click at note on and note off, from 0 to 100%.",
    "sound": "Off the notes start smoothly like a pipe organ; more adds the percussive chiff of a tonewheel organ's contacts."
   },
   {
@@ -238,8 +238,8 @@
    "default": 250,
    "kind": "percent",
    "unit": "%",
-   "description": "Crosstalk: every wheel leaks a trace of its signal into the unpressed keys (up to -56 dB each)",
-   "how": "Sets how much of every tonewheel leaks into the other keys, from 0 to 100 %.",
+   "description": "Crosstalk: every wheel leaks a trace of its signal into the unpressed keys (up to −56 dB each)",
+   "how": "Sets how much of every tonewheel leaks into the other keys, from 0 to 100%.",
    "sound": "A little makes the tone slightly alive and fuzzy under the notes, as a real tonewheel organ is; none is a perfectly clean generator."
   },
   {
@@ -290,8 +290,8 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Tube-style overdrive before the rotary speaker, with level compensation (a -14 dBFS sine keeps its peak level at any setting); 0 is clean",
-   "how": "Sets how hard the sound is pushed into a tube-style overdrive, from 0 (clean) to 100 %.",
+   "description": "Tube-style overdrive before the rotary speaker, with level compensation (a −14 dBFS sine keeps its peak level at any setting); 0 is clean",
+   "how": "Sets how hard the sound is pushed into a tube-style overdrive, from 0 (clean) to 100%.",
    "sound": "More drive adds warm, singing harmonics and a growl on the low drawbars; the loudness stays about the same."
   },
   {
@@ -405,7 +405,7 @@
    "a": 0.05,
    "b": 8.0,
    "unit": "s",
-   "description": "The horn's inertia: the time constant of its speed change (it covers 63 % of the change in this time; 90 % of the fast speed from Slow takes about 2.2 times as long)",
+   "description": "The horn's inertia: the time constant of its speed change (it covers 63% of the change in this time; 90% of the fast speed from Slow takes about 2.2 times as long)",
    "how": "Sets how quickly the horn changes speed, as a time constant from 0.05 to 8 s.",
    "sound": "Short times make the swirl jump to the new speed; long times give a slow, heavy run-up."
   },
@@ -436,7 +436,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "How deeply the rotors change the loudness as they turn past the microphones",
-   "how": "Sets the depth of the loudness swirl, from 0 to 100 %.",
+   "how": "Sets the depth of the loudness swirl, from 0 to 100%.",
    "sound": "More depth gives a stronger tremolo; less sounds more like a chorus."
   },
   {
@@ -451,8 +451,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "The pitch change of the moving sources, in percent of the real geometry (100 % is about 36 cents at the horn's fast speed)",
-   "how": "Sets the strength of the Doppler pitch wobble, from 0 to 200 % of the real size.",
+   "description": "The pitch change of the moving sources, in percent of the real geometry (100% is about 36 cents at the horn's fast speed)",
+   "how": "Sets the strength of the Doppler pitch wobble, from 0 to 200% of the real size.",
    "sound": "It adds the typical shimmering detune of a rotating speaker; zero leaves only the loudness swirl."
   },
   {
@@ -465,8 +465,8 @@
    "default": 800,
    "kind": "percent",
    "unit": "%",
-   "description": "The angle between the two virtual microphones (0 % is the same place, 100 % is opposite sides)",
-   "how": "Sets how far apart the two virtual microphones stand, from 0 to 100 %.",
+   "description": "The angle between the two virtual microphones (0% is the same place, 100% is opposite sides)",
+   "how": "Sets how far apart the two virtual microphones stand, from 0 to 100%.",
    "sound": "More spread makes the swirl travel between the left and right speakers; none is mono."
   },
   {
@@ -479,7 +479,7 @@
    "default": 500,
    "kind": "bipolar",
    "unit": "%",
-   "description": "Balance between the horn (highs, above 800 Hz) and the drum (lows): -100 % is all drum, +100 % is 6 dB more horn and 6 dB less drum",
+   "description": "Balance between the horn (highs, above 800 Hz) and the drum (lows): −100% is all drum, +100% is 6 dB more horn and 6 dB less drum",
    "how": "Sets the balance between the horn and the drum, from drum to horn.",
    "sound": "Towards the horn the swirl is brighter and more fluttery; towards the drum it is darker and rounder."
   },
@@ -510,8 +510,8 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "A swell pedal before the overdrive and the speaker: the gain is the square of the setting, so 50 % is -12 dB",
-   "how": "Sets the swell pedal from 0 to 100 %, before the overdrive and the rotary speaker.",
+   "description": "A swell pedal before the overdrive and the speaker: the gain is the square of the setting, so 50% is −12 dB",
+   "how": "Sets the swell pedal from 0 to 100%, before the overdrive and the rotary speaker.",
    "sound": "Rolling it back softens the whole organ and cleans up the overdrive, as pulling back on a swell pedal does."
   }
  ]

@@ -36,7 +36,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Output level",
-   "how": "Sets the machine's output level, from -40 dB up to +6 dB or silence, after the patch's Out node.",
+   "how": "Sets the machine's output level, from −40 dB up to +6 dB or silence, after the patch's Out node.",
    "sound": "It scales the whole sound; a safety limiter after it keeps the peaks under full scale, so loud settings saturate softly instead of clipping."
   },
   {
@@ -322,8 +322,8 @@
    "kind": "percent",
    "unit": "%",
    "description": "How much note velocity changes loudness",
-   "how": "Sets how strongly note velocity changes the loudness of each note, from 0 to 100 %. At 0 every note is as loud as the patch makes it.",
-   "sound": "At 70 % a soft note is clearly quieter than a hard one, as on any played instrument; 0 % ignores velocity unless the patch wires it from the Keys node."
+   "how": "Sets how strongly note velocity changes the loudness of each note, from 0 to 100%. At 0 every note is as loud as the patch makes it.",
+   "sound": "At 70% a soft note is clearly quieter than a hard one, as on any played instrument; 0% ignores velocity unless the patch wires it from the Keys node."
   }
  ],
  "readings": [
@@ -354,7 +354,7 @@
    "extensions": [
     ".txt"
    ],
-   "description": "A patch as one line of text (what the machine saves with the song): \"neopatch 1;n 1 Keys ...;w ...\". It replaces the machine's patch; the parameters stay as they are."
+   "description": "A patch as one line of text (what the machine saves with the song): \"neopatch 1;n 1 Keys …;w …\". It replaces the machine's patch; the parameters stay as they are."
   },
   {
    "kind": "sample",

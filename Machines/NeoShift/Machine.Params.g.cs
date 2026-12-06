@@ -10,7 +10,7 @@ namespace NeoBuzz.Shift
         [ParameterDecl(Name = "Mode", Description = "What the effect does: pitch shift, frequency shift or ring modulation", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int Mode { get => Values[P.Mode]; set => Values.Set(P.Mode, value); }
 
-        [ParameterDecl(Name = "Pitch", Description = "Pitch shift in semitones, -24 to +24", MinValue = 0, MaxValue = 48, DefValue = 12)]
+        [ParameterDecl(Name = "Pitch", Description = "Pitch shift in semitones, −24 to +24", MinValue = 0, MaxValue = 48, DefValue = 12)]
         public int Pitch { get => Values[P.Pitch]; set => Values.Set(P.Pitch, value); }
 
         [ParameterDecl(Name = "Fine", Description = "Fine pitch shift in cents, added to the semitones", MinValue = 0, MaxValue = 200, DefValue = 100)]
@@ -25,13 +25,13 @@ namespace NeoBuzz.Shift
         [ParameterDecl(Name = "Stereo detune", Description = "The left side is shifted down and the right side up by this many cents, for doubling", MinValue = 0, MaxValue = 50, DefValue = 0)]
         public int Detune { get => Values[P.Detune]; set => Values.Set(P.Detune, value); }
 
-        [ParameterDecl(Name = "Shift", Description = "Frequency shift in hertz, -2000 to +2000: every partial moves by the same number of hertz", MinValue = 0, MaxValue = 4000, DefValue = 2000)]
+        [ParameterDecl(Name = "Shift", Description = "Frequency shift in hertz, −2000 to +2000: every partial moves by the same number of hertz", MinValue = 0, MaxValue = 4000, DefValue = 2000)]
         public int Shift { get => Values[P.Shift]; set => Values.Set(P.Shift, value); }
 
         [ParameterDecl(Name = "Shift fine", Description = "Fine frequency shift in hertz, added to Shift", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int ShiftFine { get => Values[P.ShiftFine]; set => Values.Set(P.ShiftFine, value); }
 
-        [ParameterDecl(Name = "Feedback", Description = "Share of the shifted sound fed back in: positive rises, negative falls (-95 to +95 %)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Feedback", Description = "Share of the shifted sound fed back in: positive rises, negative falls (−95 to +95%)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Feedback { get => Values[P.Feedback]; set => Values.Set(P.Feedback, value); }
 
         [ParameterDecl(Name = "Spread", Description = "The right side is shifted the other way by this share of the shift", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -43,7 +43,7 @@ namespace NeoBuzz.Shift
         [ParameterDecl(Name = "Shape", Description = "The carrier's shape (triangle and square are band-limited)", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int Shape { get => Values[P.Shape]; set => Values.Set(P.Shape, value); }
 
-        [ParameterDecl(Name = "Depth", Description = "0 % = amplitude modulation (the sound keeps its own level), 100 % = ring modulation (only the sidebands)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Depth", Description = "0% = amplitude modulation (the sound keeps its own level), 100% = ring modulation (only the sidebands)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Depth { get => Values[P.Depth]; set => Values.Set(P.Depth, value); }
 
         [ParameterDecl(Name = "Follow notes", Description = "Notes set the effect: the pitch shift in Pitch mode (note minus Root), the carrier in Ring mode", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -61,7 +61,7 @@ namespace NeoBuzz.Shift
         [ParameterDecl(Name = "Mix", Description = "Dry/wet (the dry signal is delayed by the latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = twice the shift, fine shift, detune, feedback and spread", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as they stand, 0 = clean (bit for bit the input), 200% = twice the shift, fine shift, detune, feedback and spread", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Output", Description = "Output level of the wet sound", MinValue = 0, MaxValue = 1000, DefValue = 500)]

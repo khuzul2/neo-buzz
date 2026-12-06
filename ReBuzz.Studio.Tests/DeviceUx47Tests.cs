@@ -103,11 +103,11 @@ namespace ReBuzz.Studio.Tests
                 var p = page.Parameters.Layout.All.First(x => !x.IsChoice);
                 var menu = DeviceMenus.ForParam(m, p, () => { }, null);
                 var heads = menu.Items.OfType<MenuItem>().Select(i => (string)i.Header!).ToList();
-                Assert.That(heads, Does.Contain("_Type a Value..."));
+                Assert.That(heads, Does.Contain("_Type a Value…"));
                 Assert.That(heads, Does.Not.Contain("A_dd Track").And.Not.Contain("D_elete Last Track"));
                 var choice = page.Parameters.Layout.All.FirstOrDefault(x => x.IsChoice);
                 if (choice != null)
-                    Assert.That(DeviceMenus.ForParam(m, choice, null, null).Items.OfType<MenuItem>().Select(i => (string)i.Header!), Does.Contain("_Type a Value..."), "the same menu on a choice");
+                    Assert.That(DeviceMenus.ForParam(m, choice, null, null).Items.OfType<MenuItem>().Select(i => (string)i.Header!), Does.Contain("_Type a Value…"), "the same menu on a choice");
                 Assert.That(page.TracksButton.IsVisible, Is.EqualTo(DeviceMenus.HasTrackRange(m)));
                 Assert.That(DeviceMenus.Tracks(m, null).Items.OfType<MenuItem>().Select(i => (string)i.Header!), Is.EquivalentTo(new[] { "A_dd Track", "D_elete Last Track" }));
             }

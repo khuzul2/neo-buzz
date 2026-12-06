@@ -13,7 +13,7 @@ namespace NeoBuzz.Limiter
         [ParameterDecl(Name = "Ceiling", Description = "The output's true-peak limit (dBTP), 0.1 dB steps", MinValue = 0, MaxValue = 120, DefValue = 110)]
         public int Ceiling { get => Values[P.Ceiling]; set => Values.Set(P.Ceiling, value); }
 
-        [ParameterDecl(Name = "Release", Description = "Time for 63 % of a reduction to recover; with Auto release, the time sustained limiting recovers in (short peaks recover faster)", MinValue = 0, MaxValue = 1500, DefValue = 1000)]
+        [ParameterDecl(Name = "Release", Description = "Time for 63% of a reduction to recover; with Auto release, the time sustained limiting recovers in (short peaks recover faster)", MinValue = 0, MaxValue = 1500, DefValue = 1000)]
         public int Release { get => Values[P.Release]; set => Values.Set(P.Release, value); }
 
         [ParameterDecl(Name = "Auto release", Description = "Program-dependent release: short peaks recover fast, sustained limiting slowly (less distortion on dense material)", MinValue = 0, MaxValue = 1, DefValue = 1)]
@@ -22,7 +22,7 @@ namespace NeoBuzz.Limiter
         [ParameterDecl(Name = "Lookahead", Description = "The gain starts falling this long before a peak arrives (longer: smoother, less distortion; adds latency)", MinValue = 0, MaxValue = 450, DefValue = 150)]
         public int Lookahead { get => Values[P.Lookahead]; set => Values.Set(P.Lookahead, value); }
 
-        [ParameterDecl(Name = "Stereo link", Description = "100 %: both channels get the same gain (the image stays put); 0 %: each channel on its own", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Stereo link", Description = "100%: both channels get the same gain (the image stays put); 0%: each channel on its own", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Link { get => Values[P.Link]; set => Values.Set(P.Link, value); }
 
         [ParameterDecl(Name = "Upward", Description = "Upward compression before the limiter (v2): quiet passages lifted by up to this much, half a dB for each dB their 3 s RMS sits under Upward threshold. 0 dB: off (as v1)", MinValue = 0, MaxValue = 60, DefValue = 0)]
@@ -40,13 +40,13 @@ namespace NeoBuzz.Limiter
         [ParameterDecl(Name = "Clip mix", Description = "How much of the soft clip is heard (the rest the signal unclipped, delayed to match); the ceiling holds either way", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int ClipMix { get => Values[P.ClipMix]; set => Values.Set(P.ClipMix, value); }
 
-        [ParameterDecl(Name = "Slow stage", Description = "Two-stage release (v2): a slow stage holds this much of the sustained reduction, so dense material doesn't pump between hits. 0 %: off (as v1)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Slow stage", Description = "Two-stage release (v2): a slow stage holds this much of the sustained reduction, so dense material doesn't pump between hits. 0%: off (as v1)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int SlowStage { get => Values[P.SlowStage]; set => Values.Set(P.SlowStage, value); }
 
         [ParameterDecl(Name = "Slow release", Description = "The slow stage's release", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int SlowRelease { get => Values[P.SlowRelease]; set => Values.Set(P.SlowRelease, value); }
 
-        [ParameterDecl(Name = "Transient unlink", Description = "Transients limited per channel (v2): on hits the stereo link drops by this much, so one side's transient doesn't duck the other; sustained sound stays linked. 0 %: as v1", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Transient unlink", Description = "Transients limited per channel (v2): on hits the stereo link drops by this much, so one side's transient doesn't duck the other; sustained sound stays linked. 0%: as v1", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Unlink { get => Values[P.Unlink]; set => Values.Set(P.Unlink, value); }
 
         [ParameterDecl(Name = "Unity listen", Description = "Monitor at the input's loudness (v2): the output trimmed by the gain-match reading (short-term loudness out − in), to judge what limiting does at equal loudness. Off for rendering", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -55,10 +55,10 @@ namespace NeoBuzz.Limiter
         [ParameterDecl(Name = "Delta", Description = "Hear only what the limiting changes (v2): the output minus the driven input, delayed to match, at the input's level (the input gain taken back off), gliding over 10 ms", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Delta { get => Values[P.Delta]; set => Values.Set(P.Delta, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
     }
 }

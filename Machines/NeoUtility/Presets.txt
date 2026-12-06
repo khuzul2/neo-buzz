@@ -13,10 +13,10 @@ Gain = -12
 preset "Stereo — Mono"
 Width = 0
 
-preset "Stereo — Narrow 50 %"
+preset "Stereo — Narrow 50%"
 Width = 50
 
-preset "Stereo — Wide 140 %"
+preset "Stereo — Wide 140%"
 Width = 140
 
 preset "Mastering — Bass Mono 120 Hz"
@@ -28,15 +28,15 @@ Bass mono = On
 Bass mono freq = 80
 DC removal = On
 
-preset "Mixing — Mono Pan Left 30 %"
+preset "Mixing — Mono Pan Left 30%"
 Pan law = Mono pan
 Pan = -30
 
-preset "Mixing — Mono Pan Right 30 %"
+preset "Mixing — Mono Pan Right 30%"
 Pan law = Mono pan
 Pan = 30
 
-preset "Mixing — Balance Left 20 %"
+preset "Mixing — Balance Left 20%"
 Pan = -20
 
 preset "Fix — Flip Polarity"

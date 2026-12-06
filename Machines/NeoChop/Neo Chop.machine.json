@@ -265,7 +265,7 @@
    "unit": "%",
    "description": "The chance that a repeat happens at an interval",
    "how": "Sets how likely each interval is to get a repeat.",
-   "sound": "Below 100 % the repeat comes and goes at random, the same way on every play."
+   "sound": "Below 100% the repeat comes and goes at random, the same way on every play."
   },
   {
    "index": 13,
@@ -731,7 +731,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "How far an off step closes: 100 % is silence",
+   "description": "How far an off step closes: 100% is silence",
    "how": "Sets how far the gate closes on the steps that are off.",
    "sound": "Full depth is a hard rhythm, partial depth is a pulse."
   },
@@ -1108,7 +1108,7 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "How far the sound swings to each side: 100 % is hard left and right",
+   "description": "How far the sound swings to each side: 100% is hard left and right",
    "how": "Sets how wide the pan swings.",
    "sound": "Small depths sway, full depth throws it to the sides."
   },
@@ -1205,7 +1205,7 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated",
+   "description": "Effect strength: 100% = the settings as they stand, 0 = clean (bit for bit the input), 200% = exaggerated",
    "how": "Scales the stutter pitch, decay and filter, the repeat chance and the depth of the gate and the pan together.",
    "sound": "Turn it down to fade the chopping out without changing its rhythm, up to push it harder; at 0 the sound is clean."
   },

@@ -31,7 +31,7 @@ namespace NeoBuzz.Transient
         [ParameterDecl(Name = "Crossover 3", Description = "Between the third and the fourth band (never below Crossover 2)", MinValue = 0, MaxValue = 10000, DefValue = 8257)]
         public int Xo3 { get => Values[P.Xo3]; set => Values.Set(P.Xo3, value); }
 
-        [ParameterDecl(Name = "Impact 1", Description = "The first band's microdynamics: −100 % takes them out (the band follows its slow level), +100 % doubles them (in dB), 0 leaves them", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Impact 1", Description = "The first band's microdynamics: −100% takes them out (the band follows its slow level), +100% doubles them (in dB), 0 leaves them", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Impact1 { get => Values[P.Impact1]; set => Values.Set(P.Impact1, value); }
 
         [ParameterDecl(Name = "Impact 2", Description = "The second band's microdynamics", MinValue = 0, MaxValue = 1000, DefValue = 500)]
@@ -58,7 +58,7 @@ namespace NeoBuzz.Transient
         [ParameterDecl(Name = "Delta", Description = "Hear only what the shaper changes: the output minus the input, delayed to match (gliding over 10 ms)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Delta { get => Values[P.Delta]; set => Values.Set(P.Delta, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
     }
 }

@@ -1,12 +1,13 @@
 // Fork (UX4 of #246): one dialog and one tool-window header. A dialog has its title in the body, one default button and a Close or Cancel;
-// StudioDialog.Compose refuses to build one without. The studio's questions, errors, prompts and About are checked as built; a ratchet
-// scan says every file that opens a window as a dialog composes it so (the files not yet moved are in Baselines/Dialogs.txt).
+// StudioDialog.Compose refuses to build one without. The studio's questions, errors, prompts and About are checked as built; a scan
+// says every file that opens a window as a dialog composes it so (no file is exempt: UX51 closed the baseline).
 
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
@@ -407,36 +408,23 @@ namespace ReBuzz.Studio.Tests.Ux
 
         // ------------------------------------------------------------------ the ratchet
 
-        static string RepoRoot()
-        {
-            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-                if (File.Exists(Path.Combine(dir.FullName, "ReBuzz.sln"))) return dir.FullName;
-            return null;
-        }
-
-        /// <summary>The baseline's lines (repo-relative paths), blank lines and # comments left out. Its own loader: each check has its own file.</summary>
-        static HashSet<string> Baseline(string root)
-        {
-            string path = Path.Combine(root, "ReBuzz.Studio.Tests", "Ux", "Baselines", "Dialogs.txt");
-            if (!File.Exists(path)) return new HashSet<string>();
-            return File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet(StringComparer.Ordinal);
-        }
+        static string RepoRoot() => UxBaseline.RepoRoot();
 
         [Test]
-        public void EveryFileThatOpensADialogComposesItWithAStudioDialogOutsideTheBaseline()
+        public void EveryFileThatOpensADialogComposesItWithAStudioDialog()
         {
             string root = RepoRoot();
             Assert.That(root, Is.Not.Null);
-            var baseline = Baseline(root);
             var found = new List<string>();
             foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "ReBuzz.Studio"), "*.cs", SearchOption.AllDirectories))
             {
                 string rel = Path.GetRelativePath(root, file).Replace('\\', '/');
                 if (rel.Contains("/obj/") || rel.Contains("/bin/") || rel == "ReBuzz.Studio/Shell/Design/StudioDialog.cs") continue;
                 string text = File.ReadAllText(file);
-                bool opens = text.Contains(".ShowDialog(") || text.Contains("StudioDialog.Run(");
+                // A machine's own dialogs (IMachine.ShowDialog(MachineDialog.Rename, ...)) are the engine's, not a window of the studio.
+                bool opens = Regex.IsMatch(text, @"\.ShowDialog\((?!Machine(Group)?Dialog\.)") || text.Contains("StudioDialog.Run(");
                 bool composes = text.Contains("StudioDialog.Compose(") || text.Contains("StudioDialog.ComposeFill(");
-                if (opens && !composes && !baseline.Contains(rel)) found.Add(rel);
+                if (opens && !composes) found.Add(rel);
             }
             Assert.That(found, Is.Empty, "compose it with StudioDialog.Compose: a title in the body, a default button and a Close or Cancel");
         }

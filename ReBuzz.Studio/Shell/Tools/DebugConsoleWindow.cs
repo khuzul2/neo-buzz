@@ -51,7 +51,7 @@ namespace ReBuzz.Studio.Shell.Tools
             DockPanel.SetDock(bar, Dock.Top);
             dock.Children.Add(bar);
             dock.Children.Add(Text);
-            Content = dock;
+            Content = ToolWindowHeader.Wrap(this, "Debug Console", dock);
             Closed += (s, e) => { if (current == this) current = null; };
         }
 

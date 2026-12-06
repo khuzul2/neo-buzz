@@ -217,7 +217,8 @@ namespace ReBuzz.Studio.Shell
                     if (!running) Close();
                 };
                 bar.IsVisible = false;
-                Content = StudioDialog.Body(
+                Content = StudioDialog.Compose("Separate Stems", new Control[]
+                {
                     new TextBlock
                     {
                         Text = $"Splits \"{source.Name}\" into stems on this computer, one new audio track each, aligned with the source. It takes a while: " +
@@ -230,7 +231,7 @@ namespace ReBuzz.Studio.Shell
                     install,
                     status,
                     bar,
-                    StudioDialog.Buttons(go, cancel));
+                }, StudioDialog.Buttons(go, cancel));
             }
 
             /// <summary>The first installed quality is the choice; the others that aren't installed are greyed with the hint.</summary>
@@ -270,7 +271,7 @@ namespace ReBuzz.Studio.Shell
                 }
                 catch (OperationCanceledException)
                 {
-                    LastSummary = "Stem separation cancelled.";
+                    LastSummary = "Stem separation canceled.";
                 }
                 catch (Exception e)
                 {

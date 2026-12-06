@@ -44,7 +44,7 @@ namespace ReBuzz.Studio.Shell.Tools
             ToolTip.SetTip(Samples, "Samples of delay the engine compensates for this machine");
             ToolTip.SetTip(ClearAll, "Take the override off every machine of the song");
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { Samples, new TextBlock { Text = "samples", Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center } } };
-            Content = StudioDialog.Body(Status, Override, row, Problem, ClearAll, StudioDialog.Buttons(Ok, CancelButton));
+            Content = StudioDialog.Compose("Latency of " + machine.Name, new Avalonia.Controls.Control[] { Status, Override, row, Problem, ClearAll }, StudioDialog.Buttons(Ok, CancelButton));
             Samples.PropertyChanged += (s, e) => { if (e.Property == TextBox.TextProperty) Validate(); };
             Override.IsCheckedChanged += (s, e) => Validate();
             Ok.Click += (s, e) => { if (Apply()) Close(true); };

@@ -15,7 +15,7 @@ VowelMorph       "Vowel (A-E-I-O-U)" 0 1000 0 pct
 TractScale       "Tract Size" 0 1000 500 bip
     id vocal_tract_scale
     how Shifts all four formant frequencies down or up in unison without changing the played musical pitch.
-    sound Changes the perceived singer from a giant deep bass (-100%) to a baritone (0%) to a high soprano/child (+100%).
+    sound Changes the perceived singer from a giant deep bass (−100%) to a baritone (0%) to a high soprano/child (+100%).
 FormantQ         "Formant Q" 0 1000 350 pct
     id formant_resonance
     how Controls the bandwidth (sharpness) of the four resonant vocal tract filter peaks.

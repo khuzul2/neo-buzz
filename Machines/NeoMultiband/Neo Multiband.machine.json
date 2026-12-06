@@ -126,8 +126,8 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "100 %: both channels (or mid and side) get the same gain, from the louder; 0 %: each its own",
-   "how": "Sets how much both channels share the same gain, from 0 % to 100 %.",
+   "description": "100%: both channels (or mid and side) get the same gain, from the louder; 0%: each its own",
+   "how": "Sets how much both channels share the same gain, from 0% to 100%.",
    "sound": "Linked keeps the stereo image steady; unlinked lets each side react on its own."
   },
   {
@@ -143,7 +143,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "Band 1: level where the gain starts to change (the band's peak)",
-   "how": "Sets the level, from -60 to 0 dB, at which band 1's gain starts to change.",
+   "how": "Sets the level, from −60 to 0 dB, at which band 1's gain starts to change.",
    "sound": "Lower values act on more of the band and make it denser and more even."
   },
   {
@@ -175,7 +175,7 @@
    "a": 5e-05,
    "b": 0.2,
    "unit": "s",
-   "description": "Band 1: time to 63 % of a gain change",
+   "description": "Band 1: time to 63% of a gain change",
    "how": "Sets how fast band 1's gain reacts, from 0.05 ms to 200 ms.",
    "sound": "Fast attacks tame the start of hits; slow ones let them through for more punch."
   },
@@ -191,7 +191,7 @@
    "a": 0.005,
    "b": 3.0,
    "unit": "s",
-   "description": "Band 1: time back to 37 % of a gain change",
+   "description": "Band 1: time back to 37% of a gain change",
    "how": "Sets how fast band 1's gain returns, from 5 ms to 3 s.",
    "sound": "Short releases sound lively and can pump; long ones sound smooth."
   },
@@ -290,7 +290,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "Band 2: level where the gain starts to change (the band's peak)",
-   "how": "Sets the level, from -60 to 0 dB, at which band 2's gain starts to change.",
+   "how": "Sets the level, from −60 to 0 dB, at which band 2's gain starts to change.",
    "sound": "Lower values act on more of the band and make it denser and more even."
   },
   {
@@ -322,7 +322,7 @@
    "a": 5e-05,
    "b": 0.2,
    "unit": "s",
-   "description": "Band 2: time to 63 % of a gain change",
+   "description": "Band 2: time to 63% of a gain change",
    "how": "Sets how fast band 2's gain reacts, from 0.05 ms to 200 ms.",
    "sound": "Fast attacks tame the start of hits; slow ones let them through for more punch."
   },
@@ -338,7 +338,7 @@
    "a": 0.005,
    "b": 3.0,
    "unit": "s",
-   "description": "Band 2: time back to 37 % of a gain change",
+   "description": "Band 2: time back to 37% of a gain change",
    "how": "Sets how fast band 2's gain returns, from 5 ms to 3 s.",
    "sound": "Short releases sound lively and can pump; long ones sound smooth."
   },
@@ -437,7 +437,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "Band 3: level where the gain starts to change (the band's peak)",
-   "how": "Sets the level, from -60 to 0 dB, at which band 3's gain starts to change.",
+   "how": "Sets the level, from −60 to 0 dB, at which band 3's gain starts to change.",
    "sound": "Lower values act on more of the band and make it denser and more even."
   },
   {
@@ -469,7 +469,7 @@
    "a": 5e-05,
    "b": 0.2,
    "unit": "s",
-   "description": "Band 3: time to 63 % of a gain change",
+   "description": "Band 3: time to 63% of a gain change",
    "how": "Sets how fast band 3's gain reacts, from 0.05 ms to 200 ms.",
    "sound": "Fast attacks tame the start of hits; slow ones let them through for more punch."
   },
@@ -485,7 +485,7 @@
    "a": 0.005,
    "b": 3.0,
    "unit": "s",
-   "description": "Band 3: time back to 37 % of a gain change",
+   "description": "Band 3: time back to 37% of a gain change",
    "how": "Sets how fast band 3's gain returns, from 5 ms to 3 s.",
    "sound": "Short releases sound lively and can pump; long ones sound smooth."
   },
@@ -584,7 +584,7 @@
    "b": 0.0,
    "unit": "dB",
    "description": "Band 4: level where the gain starts to change (the band's peak)",
-   "how": "Sets the level, from -60 to 0 dB, at which band 4's gain starts to change.",
+   "how": "Sets the level, from −60 to 0 dB, at which band 4's gain starts to change.",
    "sound": "Lower values act on more of the band and make it denser and more even."
   },
   {
@@ -616,7 +616,7 @@
    "a": 5e-05,
    "b": 0.2,
    "unit": "s",
-   "description": "Band 4: time to 63 % of a gain change",
+   "description": "Band 4: time to 63% of a gain change",
    "how": "Sets how fast band 4's gain reacts, from 0.05 ms to 200 ms.",
    "sound": "Fast attacks tame the start of hits; slow ones let them through for more punch."
   },
@@ -632,7 +632,7 @@
    "a": 0.005,
    "b": 3.0,
    "unit": "s",
-   "description": "Band 4: time back to 37 % of a gain change",
+   "description": "Band 4: time back to 37% of a gain change",
    "how": "Sets how fast band 4's gain returns, from 5 ms to 3 s.",
    "sound": "Short releases sound lively and can pump; long ones sound smooth."
   },
@@ -745,7 +745,7 @@
    "b": 24.0,
    "unit": "dB",
    "description": "Output gain, −24 … +24 dB in 0.1 dB steps",
-   "how": "Sets the output gain, from -24 to +24 dB.",
+   "how": "Sets the output gain, from −24 to +24 dB.",
    "sound": "It makes the whole sound louder or quieter without changing the tone."
   },
   {
@@ -793,7 +793,7 @@
    "a": 1.0,
    "b": 8.0,
    "unit": ":1",
-   "description": "Band 1: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)",
+   "description": "Band 1: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)",
    "how": "Raises band 1 when it falls below its threshold, up to 8:1 (1:1 is off).",
    "sound": "Quiet detail and tails in the band come up, giving a fuller, more even sound."
   },
@@ -826,7 +826,7 @@
    "a": 1.0,
    "b": 8.0,
    "unit": ":1",
-   "description": "Band 2: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)",
+   "description": "Band 2: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)",
    "how": "Raises band 2 when it falls below its threshold, up to 8:1 (1:1 is off).",
    "sound": "Quiet detail and tails in the band come up, giving a fuller, more even sound."
   },
@@ -859,7 +859,7 @@
    "a": 1.0,
    "b": 8.0,
    "unit": ":1",
-   "description": "Band 3: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)",
+   "description": "Band 3: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)",
    "how": "Raises band 3 when it falls below its threshold, up to 8:1 (1:1 is off).",
    "sound": "Quiet detail and tails in the band come up, giving a fuller, more even sound."
   },
@@ -892,7 +892,7 @@
    "a": 1.0,
    "b": 8.0,
    "unit": ":1",
-   "description": "Band 4: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under -80 dBFS)",
+   "description": "Band 4: below the threshold the band is raised by (threshold - level) x (1 - 1/ratio), within Range, on the same knee and times (1:1 off; nothing is raised under −80 dBFS)",
    "how": "Raises band 4 when it falls below its threshold, up to 8:1 (1:1 is off).",
    "sound": "Quiet detail and tails in the band come up, giving a fuller, more even sound."
   },
@@ -925,8 +925,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales the gain reduction in every band (the ratios, upward ratios and range) and each band's makeup. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales the gain reduction in every band (the ratios, upward ratios and range) and each band's makeup. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it down for gentler dynamics in every band, up for tighter control."
   }
  ],

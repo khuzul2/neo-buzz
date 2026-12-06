@@ -22,10 +22,10 @@ namespace NeoBuzz.FollowMachine
         [ParameterDecl(Name = "Release", Description = "Time constant of the fall when the level goes down", MinValue = 0, MaxValue = 1000, DefValue = 622)]
         public int Release { get => Values[P.Release]; set => Values.Set(P.Release, value); }
 
-        [ParameterDecl(Name = "Floor", Description = "The level that gives 0 % (anything quieter stays at 0 %)", MinValue = 0, MaxValue = 800, DefValue = 200)]
+        [ParameterDecl(Name = "Floor", Description = "The level that gives 0% (anything quieter stays at 0%)", MinValue = 0, MaxValue = 800, DefValue = 200)]
         public int Floor { get => Values[P.Floor]; set => Values.Set(P.Floor, value); }
 
-        [ParameterDecl(Name = "Ceiling", Description = "The level that gives 100 % (anything louder stays at 100 %)", MinValue = 0, MaxValue = 800, DefValue = 740)]
+        [ParameterDecl(Name = "Ceiling", Description = "The level that gives 100% (anything louder stays at 100%)", MinValue = 0, MaxValue = 800, DefValue = 740)]
         public int Ceiling { get => Values[P.Ceiling]; set => Values.Set(P.Ceiling, value); }
 
         [ParameterDecl(Name = "Curve", Description = "Bends the level to control mapping: + eases in (slow start), - eases out", MinValue = 0, MaxValue = 1000, DefValue = 500)]
@@ -34,10 +34,10 @@ namespace NeoBuzz.FollowMachine
         [ParameterDecl(Name = "Pitch range", Description = "The lowest and highest pitch it listens for: Voice 70 Hz to 1.1 kHz, Guitar 80 Hz to 1.2 kHz, Bass 38 to 400 Hz, Full 38 Hz to 2 kHz", MinValue = 0, MaxValue = 3, DefValue = 3)]
         public int PitchRange { get => Values[P.PitchRange]; set => Values.Set(P.PitchRange, value); }
 
-        [ParameterDecl(Name = "Low note", Description = "The MIDI note that gives 0 % (36 = C2)", MinValue = 0, MaxValue = 127, DefValue = 36)]
+        [ParameterDecl(Name = "Low note", Description = "The MIDI note that gives 0% (36 = C2)", MinValue = 0, MaxValue = 127, DefValue = 36)]
         public int Low { get => Values[P.Low]; set => Values.Set(P.Low, value); }
 
-        [ParameterDecl(Name = "High note", Description = "The MIDI note that gives 100 % (84 = C6)", MinValue = 0, MaxValue = 127, DefValue = 84)]
+        [ParameterDecl(Name = "High note", Description = "The MIDI note that gives 100% (84 = C6)", MinValue = 0, MaxValue = 127, DefValue = 84)]
         public int High { get => Values[P.High]; set => Values.Set(P.High, value); }
 
         [ParameterDecl(Name = "Confidence", Description = "How clear the pitch must be to count (under it the output holds)", MinValue = 0, MaxValue = 1000, DefValue = 800)]
@@ -49,7 +49,7 @@ namespace NeoBuzz.FollowMachine
         [ParameterDecl(Name = "Sensitivity", Description = "How soft a hit may be and still fire a pulse", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Sensitivity { get => Values[P.Sensitivity]; set => Values.Set(P.Sensitivity, value); }
 
-        [ParameterDecl(Name = "Decay", Description = "How long a pulse takes to fall (the time to lose 63 %)", MinValue = 0, MaxValue = 1000, DefValue = 616)]
+        [ParameterDecl(Name = "Decay", Description = "How long a pulse takes to fall (the time to lose 63%)", MinValue = 0, MaxValue = 1000, DefValue = 616)]
         public int Decay { get => Values[P.Decay]; set => Values.Set(P.Decay, value); }
 
         [ParameterDecl(Name = "Hold", Description = "How long a pulse stays at full before it falls", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -64,13 +64,13 @@ namespace NeoBuzz.FollowMachine
         [ParameterDecl(Name = "Invert", Description = "Turns the control signal upside down", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Invert { get => Values[P.Invert]; set => Values.Set(P.Invert, value); }
 
-        [ParameterDecl(Name = "Depth", Description = "Scales the width of the control signal (0 to 100 %)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Depth", Description = "Scales the width of the control signal (0 to 100%)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Depth { get => Values[P.Depth]; set => Values.Set(P.Depth, value); }
 
-        [ParameterDecl(Name = "Bias", Description = "Shifts the center or floor of the control signal (-100 % to +100 %)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Bias", Description = "Shifts the center or floor of the control signal (−100% to +100%)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Bias { get => Values[P.Bias]; set => Values.Set(P.Bias, value); }
 
-        [ParameterDecl(Name = "Range", Description = "Unipolar rises from Bias; Bipolar centers symmetrically around 50 % + Bias", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "Range", Description = "Unipolar rises from Bias; Bipolar centers symmetrically around 50% + Bias", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Range { get => Values[P.Range]; set => Values.Set(P.Range, value); }
 
         [ParameterDecl(Name = "Write glide", Description = "Least time a target takes to cross its whole range: no write moves further than this allows", MinValue = 0, MaxValue = 1000, DefValue = 492)]

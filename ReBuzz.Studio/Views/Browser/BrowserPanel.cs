@@ -569,7 +569,7 @@ namespace ReBuzz.Studio.Views.Browser
 
         static string EmptyText(string source) => source switch
         {
-            BrowserSource.Favourites => "No favourites yet: star an item",
+            BrowserSource.Favourites => "No favorites yet: star an item",
             var s when s.StartsWith("col:") => "Nothing has this tag yet: right-click an item",
             "cat:presets" => "No factory presets found for the installed machines",
             "cat:clips" => "The song has no clips yet",

@@ -10,7 +10,7 @@ namespace NeoBuzz.Clipper
         [ParameterDecl(Name = "Drive", Description = "Gain into the clipper in 0.1 dB steps", MinValue = 0, MaxValue = 360, DefValue = 120)]
         public int Drive { get => Values[P.Drive]; set => Values.Set(P.Drive, value); }
 
-        [ParameterDecl(Name = "Ceiling", Description = "Where it clips, dBFS (0.1 dB steps): no sample leaves above it at Mix 100 %", MinValue = 0, MaxValue = 240, DefValue = 237)]
+        [ParameterDecl(Name = "Ceiling", Description = "Where it clips, dBFS (0.1 dB steps): no sample leaves above it at Mix 100%", MinValue = 0, MaxValue = 240, DefValue = 237)]
         public int Ceiling { get => Values[P.Ceiling]; set => Values.Set(P.Ceiling, value); }
 
         [ParameterDecl(Name = "Shape", Description = "Hard: flat at the ceiling. Soft: a cubic that bends from 0 and reaches the ceiling at 1.5× it. Tanh: the tanh curve, the ceiling its asymptote. Knee: straight up to Knee under the ceiling, then a quadratic bend into it", MinValue = 0, MaxValue = 3, DefValue = 3)]
@@ -43,7 +43,7 @@ namespace NeoBuzz.Clipper
         [ParameterDecl(Name = "Stereo", Description = "What is clipped: left and right, or mid and side (then left and right again at the ceiling)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Stereo { get => Values[P.Stereo]; set => Values.Set(P.Stereo, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry/wet (the dry signal is delayed to match). Below 100 % the dry signal can pass the ceiling", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Dry/wet (the dry signal is delayed to match). Below 100% the dry signal can pass the ceiling", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
         [ParameterDecl(Name = "Output", Description = "Gain after the clipper, 0.1 dB steps (the editor's Match sets it from the gain-match reading)", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -52,7 +52,7 @@ namespace NeoBuzz.Clipper
         [ParameterDecl(Name = "Delta", Description = "Hear only what the clipper changes: the output minus the input, delayed to match (gliding over 10 ms)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Delta { get => Values[P.Delta]; set => Values.Set(P.Delta, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
     }
 }

@@ -25,7 +25,7 @@ namespace NeoBuzz.Tune
         [ParameterDecl(Name = "Humanize", Description = "How much of a held note's own slow drift is kept", MinValue = 0, MaxValue = 1000, DefValue = 300)]
         public int Humanize { get => Values[P.Humanize]; set => Values.Set(P.Humanize, value); }
 
-        [ParameterDecl(Name = "Correction", Description = "How much of the correction is applied: 0 % leaves the voice as sung, 100 % moves it fully to the note", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Correction", Description = "How much of the correction is applied: 0% leaves the voice as sung, 100% moves it fully to the note", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Transpose", Description = "Moves the whole voice up or down by whole semitones, after the correction", MinValue = 0, MaxValue = 48, DefValue = 24)]
@@ -64,16 +64,16 @@ namespace NeoBuzz.Tune
         [ParameterDecl(Name = "Transients", Description = "Keeps the sharp start of a sound (a b, d or p) as sung instead of re-synthesising it", MinValue = 0, MaxValue = 1, DefValue = 1)]
         public int Transients { get => Values[P.Transients]; set => Values.Set(P.Transients, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Wet against dry; at 0 % the output is the delayed input, bit for bit", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Wet against dry; at 0% the output is the delayed input, bit for bit", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Natural", Description = "How natural the correction sounds: 0 % is the hard, robotic effect, 100 % is a transparent correction that keeps the singer's expression. Moving it sets Retune speed, Correction zone, Keep vibrato, Humanize, Transition and Note stickiness together", MinValue = 0, MaxValue = 1000, DefValue = 600)]
+        [ParameterDecl(Name = "Natural", Description = "How natural the correction sounds: 0% is the hard, robotic effect, 100% is a transparent correction that keeps the singer's expression. Moving it sets Retune speed, Correction zone, Keep vibrato, Humanize, Transition and Note stickiness together", MinValue = 0, MaxValue = 1000, DefValue = 600)]
         public int Natural { get => Values[P.Natural]; set => Values.Set(P.Natural, value); }
 
         [ParameterDecl(Name = "Correction zone", Description = "How far from a note the correction still pulls: movement outside the zone passes through as sung (100 cents and more: no zone, every pitch is corrected)", MinValue = 0, MaxValue = 1000, DefValue = 760)]
         public int Zone { get => Values[P.Zone]; set => Values.Set(P.Zone, value); }
 
-        [ParameterDecl(Name = "Transition", Description = "Between notes: 0 % snaps at the midpoint, 100 % leaves the singer's own glide untouched", MinValue = 0, MaxValue = 1000, DefValue = 600)]
+        [ParameterDecl(Name = "Transition", Description = "Between notes: 0% snaps at the midpoint, 100% leaves the singer's own glide untouched", MinValue = 0, MaxValue = 1000, DefValue = 600)]
         public int Glide { get => Values[P.Glide]; set => Values.Set(P.Glide, value); }
 
         [ParameterDecl(Name = "Note stickiness", Description = "How hard it is to leave a note: how far past the midpoint, and for how long, the pitch has to be before the target changes", MinValue = 0, MaxValue = 1000, DefValue = 600)]
@@ -82,7 +82,7 @@ namespace NeoBuzz.Tune
         [ParameterDecl(Name = "Method", Description = "Auto: period splicing for small corrections, PSOLA when formants or a large transpose are used. Splice or PSOLA: always that engine", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int Method { get => Values[P.Method]; set => Values.Set(P.Method, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int FxAmount { get => Values[P.FxAmount]; set => Values.Set(P.FxAmount, value); }
     }
 }

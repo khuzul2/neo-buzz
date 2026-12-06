@@ -10,10 +10,10 @@ namespace NeoBuzz.Vocoder
         [ParameterDecl(Name = "Carrier", Description = "What the bands are cut from: the synth (played by notes), the sidechain input (input 2), or noise", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int Carrier { get => Values[P.Carrier]; set => Values.Set(P.Carrier, value); }
 
-        [ParameterDecl(Name = "Wave", Description = "Synth waveform: 0 % saw, 100 % pulse (square)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Wave", Description = "Synth waveform: 0% saw, 100% pulse (square)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Wave { get => Values[P.Wave]; set => Values.Set(P.Wave, value); }
 
-        [ParameterDecl(Name = "Noise blend", Description = "Synth: noise mixed into the tone, 0 to 100 %", MinValue = 0, MaxValue = 1000, DefValue = 50)]
+        [ParameterDecl(Name = "Noise blend", Description = "Synth: noise mixed into the tone, 0 to 100%", MinValue = 0, MaxValue = 1000, DefValue = 50)]
         public int Noise { get => Values[P.Noise]; set => Values.Set(P.Noise, value); }
 
         [ParameterDecl(Name = "Detune", Description = "Synth: the two oscillators of each voice are detuned by this much (and spread left and right)", MinValue = 0, MaxValue = 1000, DefValue = 200)]
@@ -46,28 +46,28 @@ namespace NeoBuzz.Vocoder
         [ParameterDecl(Name = "Width", Description = "Bandwidth of each band as a share of the spacing between bands (Q follows)", MinValue = 0, MaxValue = 1000, DefValue = 333)]
         public int Width { get => Values[P.Width]; set => Values.Set(P.Width, value); }
 
-        [ParameterDecl(Name = "Attack", Description = "Band level follower: time to rise from 10 to 90 % of a step", MinValue = 0, MaxValue = 1000, DefValue = 338)]
+        [ParameterDecl(Name = "Attack", Description = "Band level follower: time to rise from 10 to 90% of a step", MinValue = 0, MaxValue = 1000, DefValue = 338)]
         public int Attack { get => Values[P.Attack]; set => Values.Set(P.Attack, value); }
 
-        [ParameterDecl(Name = "Release", Description = "Band level follower: time to fall from 90 to 10 % of a step", MinValue = 0, MaxValue = 1000, DefValue = 469)]
+        [ParameterDecl(Name = "Release", Description = "Band level follower: time to fall from 90 to 10% of a step", MinValue = 0, MaxValue = 1000, DefValue = 469)]
         public int Release { get => Values[P.Release]; set => Values.Set(P.Release, value); }
 
         [ParameterDecl(Name = "Formant", Description = "Formant shift: the carrier's bands move this many semitones against the modulator's", MinValue = 0, MaxValue = 24, DefValue = 12)]
         public int Formant { get => Values[P.Formant]; set => Values.Set(P.Formant, value); }
 
-        [ParameterDecl(Name = "Sibilance", Description = "The modulator's highs above about 5 kHz, passed straight through, 0 to 100 %", MinValue = 0, MaxValue = 1000, DefValue = 350)]
+        [ParameterDecl(Name = "Sibilance", Description = "The modulator's highs above about 5 kHz, passed straight through, 0 to 100%", MinValue = 0, MaxValue = 1000, DefValue = 350)]
         public int Sibilance { get => Values[P.Sibilance]; set => Values.Set(P.Sibilance, value); }
 
         [ParameterDecl(Name = "Freeze", Description = "Holds the band levels where they are", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Freeze { get => Values[P.Freeze]; set => Values.Set(P.Freeze, value); }
 
-        [ParameterDecl(Name = "Spread", Description = "Odd bands to the left, even bands to the right, 0 to 100 %", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Spread", Description = "Odd bands to the left, even bands to the right, 0 to 100%", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Spread { get => Values[P.Spread]; set => Values.Set(P.Spread, value); }
 
         [ParameterDecl(Name = "Mix", Description = "Dry/wet (the vocoder has no latency, so the dry signal is not delayed)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (bit for bit the input), 200 % = twice the formant shift, sibilance and spread (held to their limits)", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (bit for bit the input), 200% = twice the formant shift, sibilance and spread (held to their limits)", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Output", Description = "Level of the vocoded sound", MinValue = 0, MaxValue = 1000, DefValue = 500)]

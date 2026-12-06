@@ -8,10 +8,8 @@
 // EveryNeoEditorsRowsEndTogetherAndNoPanelIsClipped opens each Neo editor and finds its panels (Sections
 // that are not inside another Section). Panels that overlap in height are one row; the row's right edge is
 // the right-most panel's. A violation is a row that ends more than 1 pt from the widest row ("ragged"), or a
-// panel that sticks out of its editor or whose content sticks out of the panel ("clipped"). It is a ratchet:
-// Baselines/editor-layout.txt holds the violations that exist (one count for each machine and rule); the test
-// fails when a machine has more than its baseline says. An editor task leaves its machine out of the baseline.
-// The coordinator regenerates it with NEOBUZZ_WRITE_BASELINES=1; UX51 deletes it.
+// panel that sticks out of its editor or whose content sticks out of the panel ("clipped"). Every violation is a failure
+// (UX51 deleted the baseline).
 
 using System.Runtime.InteropServices;
 using System.Text;
@@ -364,30 +362,6 @@ namespace ReBuzz.Studio.Tests.Ux
             return found;
         }
 
-        static string RepoRoot()
-        {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "AGENTS.md"))) dir = dir.Parent;
-            Assert.That(dir, Is.Not.Null, "the repository root (AGENTS.md) above the test output");
-            return dir!.FullName;
-        }
-
-        static string BaselinePath(string root) => Path.Combine(root, "ReBuzz.Studio.Tests", "Ux", "Baselines", "editor-layout.txt");
-
-        static Dictionary<(string Machine, string Rule), int> LoadBaseline(string path)
-        {
-            var d = new Dictionary<(string, string), int>();
-            if (!File.Exists(path)) return d;
-            foreach (var raw in File.ReadAllLines(path))
-            {
-                if (raw.Length == 0 || raw[0] == '#') continue;
-                var p = raw.Split('\t');
-                Assert.That(p.Length, Is.EqualTo(3), "Baselines/editor-layout.txt: a line is 'machine<TAB>rule<TAB>count': " + raw);
-                d[(p[0], p[1])] = int.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture);
-            }
-            return d;
-        }
-
         [AvaloniaTest]
         public void EveryNeoEditorsRowsEndTogetherAndNoPanelIsClipped()
         {
@@ -411,32 +385,15 @@ namespace ReBuzz.Studio.Tests.Ux
                 }
             }
 
-            var path = BaselinePath(RepoRoot());
-            if (Environment.GetEnvironmentVariable("NEOBUZZ_WRITE_BASELINES") == "1")
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                var sb = new StringBuilder();
-                sb.Append("# The editor layout violations that exist (EditorLayoutTests, UX6): machine, rule, how many. A machine may have fewer, never more.\n");
-                sb.Append("# The coordinator regenerates it: NEOBUZZ_WRITE_BASELINES=1 dotnet test --filter EditorLayoutTests. UX51 deletes it.\n");
-                foreach (var g in all.GroupBy(v => (v.Machine, v.Rule)).OrderBy(g => g.Key.Machine, StringComparer.Ordinal).ThenBy(g => g.Key.Rule, StringComparer.Ordinal))
-                    sb.Append(g.Key.Machine).Append('\t').Append(g.Key.Rule).Append('\t').Append(g.Count()).Append('\n');
-                File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
-                TestContext.Out.WriteLine($"wrote {path}: {all.Count} violations");
-                return;
-            }
-
-            var baseline = LoadBaseline(path);
             var report = new List<string>();
             foreach (var g in all.GroupBy(v => (v.Machine, v.Rule)).OrderBy(g => g.Key.Machine, StringComparer.Ordinal))
             {
-                baseline.TryGetValue(g.Key, out int allowed);
-                if (g.Count() <= allowed) continue;
-                report.Add($"{g.Key.Machine}: {g.Count()} {g.Key.Rule} (baseline {allowed})");
+                report.Add($"{g.Key.Machine}: {g.Count()} {g.Key.Rule}");
                 foreach (var v in g.Take(8)) report.Add("    " + v.Detail);
             }
             Assert.That(report, Is.Empty,
-                "Editor layout violations beyond the baseline. Build the editor's panels with Layout.Rows (every row ends with the widest) and keep each panel inside its editor:\n" + string.Join("\n", report));
-            TestContext.Out.WriteLine($"{all.Count} violations, all in the baseline ({baseline.Values.Sum()} allowed for {baseline.Count} machine and rule pairs)");
+                "Editor layout violations. Build the editor's panels with Layout.Rows (every row ends with the widest) and keep each panel inside its editor:\n" + string.Join("\n", report));
+            TestContext.Out.WriteLine($"{all.Count} violations");
         }
     }
 }

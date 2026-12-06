@@ -16,7 +16,7 @@ namespace NeoBuzz.Mallet
         [ParameterDecl(Name = "Position", Description = "Where along the body the mallet strikes: each mode n is weighed by the sine of n times pi times the position (bells, glass and plates by their own shape), so a mode at a node is nearly silent", MinValue = 0, MaxValue = 1000, DefValue = 300)]
         public int Position { get => Values[P.Position]; set => Values.Set(P.Position, value); }
 
-        [ParameterDecl(Name = "Velocity to hardness", Description = "How much the note's velocity changes the contact time: at 100 % a hard hit (velocity 127) is about 8 times shorter, and a soft hit 8 times longer, than the Hardness setting", MinValue = 0, MaxValue = 1000, DefValue = 600)]
+        [ParameterDecl(Name = "Velocity to hardness", Description = "How much the note's velocity changes the contact time: at 100% a hard hit (velocity 127) is about 8 times shorter, and a soft hit 8 times longer, than the Hardness setting", MinValue = 0, MaxValue = 1000, DefValue = 600)]
         public int VelHard { get => Values[P.VelHard]; set => Values.Set(P.VelHard, value); }
 
         [ParameterDecl(Name = "Mallet noise", Description = "The share of noise in the strike, a short burst shaped by the contact: the sound of the mallet's own impact", MinValue = 0, MaxValue = 1000, DefValue = 100)]
@@ -25,10 +25,10 @@ namespace NeoBuzz.Mallet
         [ParameterDecl(Name = "Decay", Description = "Decay time of the fundamental, the time it takes to fall by 60 dB (T60)", MinValue = 0, MaxValue = 1000, DefValue = 616)]
         public int Decay { get => Values[P.Decay]; set => Values.Set(P.Decay, value); }
 
-        [ParameterDecl(Name = "Damping tilt", Description = "How much sooner the high modes die than the fundamental: at 100 % a mode twice as high decays in a quarter of the time (a model that rings on in the highs, such as the metal bar, uses less)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Damping tilt", Description = "How much sooner the high modes die than the fundamental: at 100% a mode twice as high decays in a quarter of the time (a model that rings on in the highs, such as the metal bar, uses less)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Tilt { get => Values[P.Tilt]; set => Values.Set(P.Tilt, value); }
 
-        [ParameterDecl(Name = "Brightness", Description = "Tilts the level of the modes with frequency: +100 % raises each octave up by 6 dB, -100 % lowers it by 6 dB", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Brightness", Description = "Tilts the level of the modes with frequency: +100% raises each octave up by 6 dB, −100% lowers it by 6 dB", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Bright { get => Values[P.Bright]; set => Values.Set(P.Bright, value); }
 
         [ParameterDecl(Name = "Release damping", Description = "How fast a released note is damped: the time for it to fall by 60 dB after the key goes up (a stopped note is faded in at least 3 ms)", MinValue = 0, MaxValue = 1000, DefValue = 683)]
@@ -40,16 +40,16 @@ namespace NeoBuzz.Mallet
         [ParameterDecl(Name = "Stretch", Description = "Custom model: each mode is this many cents higher than a harmonic series would put it, per mode number step (0 is a harmonic series, positive bends it bell-like)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Stretch { get => Values[P.Stretch]; set => Values.Set(P.Stretch, value); }
 
-        [ParameterDecl(Name = "Inharmonicity", Description = "Stiff-string and Custom models: the inharmonicity B of a stiff string, mode n sits at n times the fundamental times the square root of one plus B times n squared, with B = 0.02 times the setting squared, so B = 0.02 at 100 %", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Inharmonicity", Description = "Stiff-string and Custom models: the inharmonicity B of a stiff string, mode n sits at n times the fundamental times the square root of one plus B times n squared, with B = 0.02 times the setting squared, so B = 0.02 at 100%", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Inharm { get => Values[P.Inharm]; set => Values.Set(P.Inharm, value); }
 
         [ParameterDecl(Name = "Tremolo rate", Description = "Rate of the tremolo, the level swing of a vibraphone's rotating fans", MinValue = 0, MaxValue = 1000, DefValue = 691)]
         public int TremRate { get => Values[P.TremRate]; set => Values.Set(P.TremRate, value); }
 
-        [ParameterDecl(Name = "Tremolo depth", Description = "Depth of the tremolo: at 100 % the level swings between full and silent", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Tremolo depth", Description = "Depth of the tremolo: at 100% the level swings between full and silent", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int TremDepth { get => Values[P.TremDepth]; set => Values.Set(P.TremDepth, value); }
 
-        [ParameterDecl(Name = "Stereo spread", Description = "How far the notes are placed left and right by their pitch (0 % is all center)", MinValue = 0, MaxValue = 1000, DefValue = 400)]
+        [ParameterDecl(Name = "Stereo spread", Description = "How far the notes are placed left and right by their pitch (0% is all center)", MinValue = 0, MaxValue = 1000, DefValue = 400)]
         public int Spread { get => Values[P.Spread]; set => Values.Set(P.Spread, value); }
 
         [ParameterDecl(Name = "Volume", Description = "Output level", MinValue = 0, MaxValue = 1000, DefValue = 750)]
@@ -67,7 +67,7 @@ namespace NeoBuzz.Mallet
         [ParameterDecl(Name = "Mix", Description = "Resonator only: dry/wet, the audio coming in against the sound of the bodies (the dry signal is not delayed: there is no latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Resonator only: effect strength, 100 % = the settings as they stand, 0 = the input unchanged (bit for bit), 200 % = exaggerated (a longer decay)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Amount", Description = "Resonator only: effect strength, 100% = the settings as they stand, 0 = the input unchanged (bit for bit), 200% = exaggerated (a longer decay)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]

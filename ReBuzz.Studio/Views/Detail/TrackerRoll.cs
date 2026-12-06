@@ -147,9 +147,9 @@ namespace ReBuzz.Studio.Views.Detail
             tools.AddMore(Tool("−", $"Zoom out ({mod}+wheel)", () => Zoom(0.8)));
             tools.AddMore(Tool("+", $"Zoom in ({mod}+wheel)", () => Zoom(1.25)));
             tools.AddMore(stepBox);
-            colourBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Colour: by sample", IsChecked = true, IsVisible = false });
-            ToolTip.SetTip(colourBox, "Colour every note by its sample, so a re-sequenced break reads at a glance");
-            AutomationProperties.SetName(colourBox, "Colour by sample");
+            colourBox = StudioButtons.KeepFocus(new ToggleButton { Content = "Color: by sample", IsChecked = true, IsVisible = false });
+            ToolTip.SetTip(colourBox, "Color every note by its sample, so a re-sequenced break reads at a glance");
+            AutomationProperties.SetName(colourBox, "Color by sample");
             colourBox.IsCheckedChanged += (s, e) => { if (sampleContext != null) sampleContext.ColourBySample = colourBox.IsChecked == true; roll?.InvalidateVisual(); roll?.Focus(); };
             tools.AddMore(colourBox);
             SetDock(tools, Dock.Top);

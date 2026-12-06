@@ -16,7 +16,7 @@ namespace NeoBuzz.Imager
         [ParameterDecl(Name = "Crossover 3", Description = "Between the third and the fourth band (never below Crossover 2)", MinValue = 0, MaxValue = 10000, DefValue = 8257)]
         public int Xo3 { get => Values[P.Xo3]; set => Values.Set(P.Xo3, value); }
 
-        [ParameterDecl(Name = "Width 1", Description = "The first band's width: the side against the mid. 0 % is mono, 100 % as it came in, 200 % twice the side", MinValue = 0, MaxValue = 200, DefValue = 100)]
+        [ParameterDecl(Name = "Width 1", Description = "The first band's width: the side against the mid. 0% is mono, 100% as it came in, 200% twice the side", MinValue = 0, MaxValue = 200, DefValue = 100)]
         public int Width1 { get => Values[P.Width1]; set => Values.Set(P.Width1, value); }
 
         [ParameterDecl(Name = "Width 2", Description = "The second band's width", MinValue = 0, MaxValue = 200, DefValue = 100)]
@@ -28,7 +28,7 @@ namespace NeoBuzz.Imager
         [ParameterDecl(Name = "Width 4", Description = "The fourth band's width", MinValue = 0, MaxValue = 200, DefValue = 100)]
         public int Width4 { get => Values[P.Width4]; set => Values.Set(P.Width4, value); }
 
-        [ParameterDecl(Name = "Stereoize 1", Description = "Adds a decorrelated copy of the first band's mid to its side (the mono sum is not changed). 0 % off", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Stereoize 1", Description = "Adds a decorrelated copy of the first band's mid to its side (the mono sum is not changed). 0% off", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Stereo1 { get => Values[P.Stereo1]; set => Values.Set(P.Stereo1, value); }
 
         [ParameterDecl(Name = "Stereoize 2", Description = "The second band's Stereoize", MinValue = 0, MaxValue = 1000, DefValue = 0)]
@@ -49,10 +49,10 @@ namespace NeoBuzz.Imager
         [ParameterDecl(Name = "Delta", Description = "Hear only what the imager changes: the output minus the input (glides over 10 ms)", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Delta { get => Values[P.Delta]; set => Values.Set(P.Delta, value); }
 
-        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Amount", Description = "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int Amount { get => Values[P.Amount]; set => Values.Set(P.Amount, value); }
 
-        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100 % = only the effect, 0 % = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Mix", Description = "Dry/wet: 100% = only the effect, 0% = only the dry signal (delayed by the effect's latency)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Mix { get => Values[P.Mix]; set => Values.Set(P.Mix, value); }
     }
 }

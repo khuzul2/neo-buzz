@@ -2,7 +2,7 @@
 # store values by position. Regenerate: python3 tools/gen-machine-params.py Machines/NeoLoFi
 namespace NeoBuzz.LoFi
 class NeoLoFiMachine
-summary Lo-fi in one effect, with zero latency: bit-depth reduction (1 to 24 bits, fractional, optional TPDF dither), sample-and-hold rate reduction down to 200 Hz with an optional anti-alias filter and hold-clock jitter, hiss (optionally following the input), vinyl crackle, light wow, flutter and drift, a tone control, Mix, Output and an Amount knob for the strength of the whole effect (0 to 200 %). A fresh instance is lo-fi at once: 8 bits held at 12 kHz. Everything is smoothed; with every stage off, or Mix or Amount at 0, the input passes bit for bit. Use it for 8-bit and early-sampler grit, cassette and radio color, dusty vinyl, telephone and small-speaker sounds.
+summary Lo-fi in one effect, with zero latency: bit-depth reduction (1 to 24 bits, fractional, optional TPDF dither), sample-and-hold rate reduction down to 200 Hz with an optional anti-alias filter and hold-clock jitter, hiss (optionally following the input), vinyl crackle, light wow, flutter and drift, a tone control, Mix, Output and an Amount knob for the strength of the whole effect (0 to 200%). A fresh instance is lo-fi at once: 8 bits held at 12 kHz. Everything is smoothed; with every stage off, or Mix or Amount at 0, the input passes bit for bit. Use it for 8-bit and early-sampler grit, cassette and radio color, dusty vinyl, telephone and small-speaker sounds.
 
 group Crush
 Bits        "Bits"          0 2300 700    lin 1 24 bit 1                  | Word length of the output in bits; 24 is off. Fractional values give a fractional number of levels
@@ -22,16 +22,16 @@ Jitter      "Jitter"        0 1000  0     pct                             | Rand
     sound A little roughens the aliasing into noise; more adds a rough, unstable grain.
 group Noise
 Hiss        "Hiss"          0 700   0     db -90 -20 inf                  | Hiss level in dBFS (RMS); off at its minimum
-    how Adds a steady hiss from -90 to -20 dB, or turns it off at the minimum.
+    how Adds a steady hiss from −90 to −20 dB, or turns it off at the minimum.
     sound A little hiss gives a worn tape or old preamp feel; more covers quiet passages.
-HissFollow  "Hiss follow"   0 1     0     switch                          | The hiss follows the input's level, and closes when the input is silent (below -70 dBFS)
+HissFollow  "Hiss follow"   0 1     0     switch                          | The hiss follows the input's level, and closes when the input is silent (below −70 dBFS)
     how Makes the hiss follow the loudness of the input, gated off when nothing plays.
     sound The hiss rises and falls with the music, like noise that comes from the signal itself; silence stays silent.
 Crackle     "Crackle"       0 1000  0     lin 0 100 /s 1                  | Vinyl dust: pops per second
     how Sets how many pops per second are added, from 0 to 100.
     sound A few pops a second sound like a dusty record; many sound like a worn one.
 CrackleLevel "Crackle level" 0 540  300   db -60 -6                       | Peak level of the loudest pops in dBFS
-    how Sets the level of the crackle pops, from -60 to -6 dB.
+    how Sets the level of the crackle pops, from −60 to −6 dB.
     sound Low levels are a faint dust under the music; high levels are loud clicks.
 group Motion
 Wow         "Wow"           0 500   0     lin 0 50 cents 1                   | Slow pitch variation: peak deviation in cents (the modulated read delays the sound by a few ms, never reported as latency)
@@ -54,8 +54,8 @@ Mix         "Mix"           0 1000  1000  pct                             | Dry/
     how Blends the processed signal with the dry input.
     sound Lower values keep the original and add the lo-fi as a layer.
 Output      "Output"        0 1000  500   db -24 24                       | Output level
-    how Sets the final level in dB, from -24 to +24.
+    how Sets the final level in dB, from −24 to +24.
     sound It makes the sound louder or quieter without changing its character.
-Amount      "Amount"        0 1000  500   lin 0 200 % 0                   | Effect strength: how strong the whole effect is, 100 % = the settings as they stand, 0 = clean (bit for bit the input), 200 % = exaggerated
+Amount      "Amount"        0 1000  500   lin 0 200 % 0                   | Effect strength: how strong the whole effect is, 100% = the settings as they stand, 0 = clean (bit for bit the input), 200% = exaggerated
     how Scales every active stage at once on a perceptual scale: bits removed and rate reduction in octaves, hiss and crackle level in dB, the depth of wow, flutter and drift, the tone cut. Mix still blends the dry back in.
     sound Turn it down to hear the lo-fi fade out of the sound without changing its character, and up to push every stage further; at 0 the sound is clean.

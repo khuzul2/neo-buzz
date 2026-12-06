@@ -106,13 +106,13 @@ ArpSteps    "Arp steps"     1 3    3    int 0                           | Number
     how Chooses how many of the three semitone offset slots participate in each arpeggio cycle, from 1 to 3.
     sound Two steps give tight octave or fifth trills, and three steps play full triad arpeggios.
 ArpStep1    "Arp step 1"    0 48   24   int -24 st signed               | First arpeggio offset in semitones
-    how Sets the pitch offset of the first arpeggio step relative to the played note, from -24 to +24 semitones.
+    how Sets the pitch offset of the first arpeggio step relative to the played note, from −24 to +24 semitones.
     sound Leave at 0 semitones to anchor the root note or shift it for transposed figures.
 ArpStep2    "Arp step 2"    0 48   28   int -24 st signed               | Second arpeggio offset in semitones
-    how Sets the pitch offset of the second arpeggio step relative to the played note, from -24 to +24 semitones.
+    how Sets the pitch offset of the second arpeggio step relative to the played note, from −24 to +24 semitones.
     sound Set +3 for minor or +4 for major triads, or +5 and +7 for punchy fourths and fifths.
 ArpStep3    "Arp step 3"    0 48   31   int -24 st signed               | Third arpeggio offset in semitones
-    how Sets the pitch offset of the third arpeggio step relative to the played note, from -24 to +24 semitones.
+    how Sets the pitch offset of the third arpeggio step relative to the played note, from −24 to +24 semitones.
     sound Set +7 for a classic triad fifth or +12 for a bright octave leap.
 ArpRate     "Arp rate"      0 1000 607  exp 1 60 Hz 1                   | Free arpeggio step rate in Hz
     how Sets the step speed of the per-track arpeggiator from 1 to 60 Hz when Arp sync is Free.
@@ -123,7 +123,7 @@ ArpSync     "Arp sync"      0 13   0    enum Free 1/16 1/16T 1/32 1/32T 1/64 1/6
 
 group Motion
 Sweep       "Pitch sweep"   0 1000 500  lin -96 96 st/s 1               | Linear pitch sweep rate in semitones per second
-    how Sweeps each note's pitch continuously upward or downward after note-on, from -96 to +96 semitones per second.
+    how Sweeps each note's pitch continuously upward or downward after note-on, from −96 to +96 semitones per second.
     sound Fast downward sweeps make laser zaps and snare punch, while upward sweeps create rising effects.
 VibDepth    "Vib depth"     0 1000 0    lin 0 200 cents 0                  | Vibrato depth in cents
     how Sets how far the per-channel vibrato LFO bends pitch around the note, from 0 to 200 cents.
@@ -143,7 +143,7 @@ LoResDac    "Lo-res DAC"    0 1    0    switch                          | 4-bit 
     how Quantizes each channel's output to a 4-bit stepped DAC grid before linear stereo mixing.
     sound Adds crunchy, authentic low-resolution quantization grain and harmonic grit on quiet tails and sweeps.
 Volume      "Volume"        0 1000 739  db -40 6 inf                    | Master output level
-    how Sets the overall output level of the instrument from -40 to +6 dB, or silence at minimum.
+    how Sets the overall output level of the instrument from −40 to +6 dB, or silence at minimum.
     sound Balances the instrument in the mix without altering its tone or quantization grain.
 
 # Smooth envelope option (state version 1). Appended: older songs and presets default to Stepped (0).

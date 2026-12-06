@@ -1,6 +1,6 @@
 // Fork (UX3 of #246): the studio's one number field. Typing, dragging, the wheel and the keys, the limits, and no clipped digits at the
 // widest value of every range the studio uses; and the style rule that no file under ReBuzz.Studio/ builds Avalonia's NumericUpDown (the
-// tracker's is in Baselines/NumericUpDown.txt until UX20).
+// tracker's moved in UX20, so no file is exempt).
 
 using System;
 using System.Collections.Generic;
@@ -239,27 +239,13 @@ namespace ReBuzz.Studio.Tests.Ux
 
         // ------------------------------------------------------------------ the style rule
 
-        static string RepoRoot()
-        {
-            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-                if (File.Exists(Path.Combine(dir.FullName, "ReBuzz.sln"))) return dir.FullName;
-            return null;
-        }
-
-        /// <summary>The baseline's lines (repo-relative paths), blank lines and # comments left out. Its own loader: each check has its own file.</summary>
-        static HashSet<string> Baseline(string root)
-        {
-            string path = Path.Combine(root, "ReBuzz.Studio.Tests", "Ux", "Baselines", "NumericUpDown.txt");
-            if (!File.Exists(path)) return new HashSet<string>();
-            return File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet(StringComparer.Ordinal);
-        }
+        static string RepoRoot() => UxBaseline.RepoRoot();
 
         [Test]
-        public void NoFileBuildsAStockNumericUpDownOutsideTheBaseline()
+        public void NoFileBuildsAStockNumericUpDown()
         {
             string root = RepoRoot();
             Assert.That(root, Is.Not.Null, "the repo root (ReBuzz.sln) is above the test's output");
-            var baseline = Baseline(root);
             var use = new Regex(@"\bNumericUpDown\b");
             var found = new List<string>();
             foreach (string dir in new[] { "ReBuzz.Studio", "ModernPatternEditor" })
@@ -272,10 +258,10 @@ namespace ReBuzz.Studio.Tests.Ux
                     if (rel.Contains("/obj/") || rel.Contains("/bin/")) continue;
                     // Code only: a comment that names the control it replaced is not a use.
                     bool uses = File.ReadLines(file).Any(l => use.IsMatch(l.Split("//")[0]));
-                    if (uses && !baseline.Contains(rel)) found.Add(rel);
+                    if (uses) found.Add(rel);
                 }
             }
-            Assert.That(found, Is.Empty, "use StudioNumberField (Shell/Design/StudioNumberField.cs); the tracker is baselined until UX20");
+            Assert.That(found, Is.Empty, "use StudioNumberField (Shell/Design/StudioNumberField.cs)");
         }
     }
 }

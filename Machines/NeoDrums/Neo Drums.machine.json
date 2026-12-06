@@ -46,7 +46,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Output level",
-   "how": "Sets the overall output level of the kit, from -60 to +12 dB, or off.",
+   "how": "Sets the overall output level of the kit, from −60 to +12 dB, or off.",
    "sound": "Use it to place the whole kit in the mix without changing the balance between drums."
   },
   {
@@ -75,9 +75,9 @@
    "default": 700,
    "kind": "percent",
    "unit": "%",
-   "description": "How much velocity sets a hit's level: the gain is velocity^(2 × this) (100 %: velocity 64 is −12 dB; 0 %: every hit at full level)",
-   "how": "Sets how strongly velocity changes the level of a hit, from 0 to 100 %.",
-   "sound": "High values give a lively, dynamic kit, and 0 % makes every hit equally loud like a drum machine."
+   "description": "How much velocity sets a hit's level: the gain is velocity^(2 × this) (100%: velocity 64 is −12 dB; 0%: every hit at full level)",
+   "how": "Sets how strongly velocity changes the level of a hit, from 0 to 100%.",
+   "sound": "High values give a lively, dynamic kit, and 0% makes every hit equally loud like a drum machine."
   },
   {
    "index": 3,
@@ -90,7 +90,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "How much velocity (and accent) opens a hit: the kick's click and sweep, the snare's snap and tone, the toms' attack, the hats' and cymbals' tone; a hit at velocity 100 sounds as its parameters say",
-   "how": "Sets how much velocity and accent open up the tone of a hit, from 0 to 100 %.",
+   "how": "Sets how much velocity and accent open up the tone of a hit, from 0 to 100%.",
    "sound": "Harder hits get a sharper click, snap and brightness, and softer ones sound duller and rounder."
   },
   {
@@ -137,7 +137,7 @@
    "a": 0.002,
    "b": 0.2,
    "unit": "s",
-   "description": "The sweep's time constant: the pitch is 63 % of the way down after this",
+   "description": "The sweep's time constant: the pitch is 63% of the way down after this",
    "how": "Sets how quickly the kick falls from its start pitch to its tune, from 2 to 200 ms.",
    "sound": "Short sweeps sound clicky and tight, and long ones sound like a falling laser."
   },
@@ -168,7 +168,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Level of the attack's click (a short burst of high-passed noise)",
-   "how": "Sets the level of the noisy click at the start of the kick, from 0 to 100 %.",
+   "how": "Sets the level of the noisy click at the start of the kick, from 0 to 100%.",
    "sound": "More click makes the beater attack audible and helps the kick cut through a mix."
   },
   {
@@ -181,8 +181,8 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "How much louder the body starts (up to +12 dB at 100 %), falling back with the sweep: a classic analog kit's attack",
-   "how": "Boosts the level of the kick's first moments by up to 12 dB, from 0 to 100 %.",
+   "description": "How much louder the body starts (up to +12 dB at 100%), falling back with the sweep: a classic analog kit's attack",
+   "how": "Boosts the level of the kick's first moments by up to 12 dB, from 0 to 100%.",
    "sound": "More punch gives a harder, more percussive attack that then settles into the body."
   },
   {
@@ -215,7 +215,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the kick",
-   "how": "Sets the level of the kick, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the kick, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the kick against the other drums."
   },
   {
@@ -230,8 +230,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the kick sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the kick from 100 % left to 100 % right.",
+   "description": "Where the kick sits, from −100% (left) to +100% (right)",
+   "how": "Places the kick from 100% left to 100% right.",
    "sound": "The center is the usual place for a kick; moving it makes the kit feel off-balance."
   },
   {
@@ -276,8 +276,8 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "The snappy noise against the body (0 %: the body alone)",
-   "how": "Sets the level of the snappy noise against the body, from 0 to 100 %.",
+   "description": "The snappy noise against the body (0%: the body alone)",
+   "how": "Sets the level of the snappy noise against the body, from 0 to 100%.",
    "sound": "Zero leaves only the drum body, while more snap adds the sizzle of the snare wires."
   },
   {
@@ -310,7 +310,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the snare",
-   "how": "Sets the level of the snare, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the snare, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the snare against the other drums."
   },
   {
@@ -325,8 +325,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the snare sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the snare from 100 % left to 100 % right.",
+   "description": "Where the snare sits, from −100% (left) to +100% (right)",
+   "how": "Places the snare from 100% left to 100% right.",
    "sound": "Center is standard; a slight offset gives a more natural kit image."
   },
   {
@@ -391,7 +391,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the clap",
-   "how": "Sets the level of the clap, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the clap, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the clap against the other drums."
   },
   {
@@ -406,8 +406,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the clap sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the clap from 100 % left to 100 % right.",
+   "description": "Where the clap sits, from −100% (left) to +100% (right)",
+   "how": "Places the clap from 100% left to 100% right.",
    "sound": "Off-center claps help them sit beside the snare."
   },
   {
@@ -456,7 +456,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the rim shot",
-   "how": "Sets the level of the rim shot, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the rim shot, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the rim shot against the other drums."
   },
   {
@@ -471,8 +471,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the rim shot sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the rim shot from 100 % left to 100 % right.",
+   "description": "Where the rim shot sits, from −100% (left) to +100% (right)",
+   "how": "Places the rim shot from 100% left to 100% right.",
    "sound": "Moving it aside gives a sparse beat more width."
   },
   {
@@ -537,7 +537,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the closed hat",
-   "how": "Sets the level of the closed hat, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the closed hat, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the hat against the other drums."
   },
   {
@@ -552,8 +552,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the closed hat sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the closed hat from 100 % left to 100 % right.",
+   "description": "Where the closed hat sits, from −100% (left) to +100% (right)",
+   "how": "Places the closed hat from 100% left to 100% right.",
    "sound": "Moving the hats slightly off-center widens the top of the kit."
   },
   {
@@ -618,7 +618,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the open hat",
-   "how": "Sets the level of the open hat, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the open hat, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the hat against the other drums."
   },
   {
@@ -633,8 +633,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the open hat sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the open hat from 100 % left to 100 % right.",
+   "description": "Where the open hat sits, from −100% (left) to +100% (right)",
+   "how": "Places the open hat from 100% left to 100% right.",
    "sound": "Moving the hats slightly off-center widens the top of the kit."
   },
   {
@@ -680,7 +680,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Level of the attack's noise",
-   "how": "Sets the level of the noisy attack of the low tom, from 0 to 100 %.",
+   "how": "Sets the level of the noisy attack of the low tom, from 0 to 100%.",
    "sound": "More tone adds a stick-on-skin click, and less leaves a smooth, round sound."
   },
   {
@@ -697,7 +697,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the low tom",
-   "how": "Sets the level of the low tom, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the low tom, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the tom against the other drums."
   },
   {
@@ -712,8 +712,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the low tom sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the low tom from 100 % left to 100 % right.",
+   "description": "Where the low tom sits, from −100% (left) to +100% (right)",
+   "how": "Places the low tom from 100% left to 100% right.",
    "sound": "Spreading the three toms from left to right gives fills a natural sweep."
   },
   {
@@ -759,7 +759,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Level of the attack's noise",
-   "how": "Sets the level of the noisy attack of the mid tom, from 0 to 100 %.",
+   "how": "Sets the level of the noisy attack of the mid tom, from 0 to 100%.",
    "sound": "More tone adds a stick-on-skin click, and less leaves a smooth, round sound."
   },
   {
@@ -776,7 +776,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the mid tom",
-   "how": "Sets the level of the mid tom, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the mid tom, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the tom against the other drums."
   },
   {
@@ -791,8 +791,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the mid tom sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the mid tom from 100 % left to 100 % right.",
+   "description": "Where the mid tom sits, from −100% (left) to +100% (right)",
+   "how": "Places the mid tom from 100% left to 100% right.",
    "sound": "Spreading the three toms from left to right gives fills a natural sweep."
   },
   {
@@ -838,7 +838,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Level of the attack's noise",
-   "how": "Sets the level of the noisy attack of the high tom, from 0 to 100 %.",
+   "how": "Sets the level of the noisy attack of the high tom, from 0 to 100%.",
    "sound": "More tone adds a stick-on-skin click, and less leaves a smooth, round sound."
   },
   {
@@ -855,7 +855,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the high tom",
-   "how": "Sets the level of the high tom, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the high tom, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the tom against the other drums."
   },
   {
@@ -870,8 +870,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the high tom sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the high tom from 100 % left to 100 % right.",
+   "description": "Where the high tom sits, from −100% (left) to +100% (right)",
+   "how": "Places the high tom from 100% left to 100% right.",
    "sound": "Spreading the three toms from left to right gives fills a natural sweep."
   },
   {
@@ -920,7 +920,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the cowbell",
-   "how": "Sets the level of the cowbell, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the cowbell, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the cowbell against the other drums."
   },
   {
@@ -935,8 +935,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the cowbell sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the cowbell from 100 % left to 100 % right.",
+   "description": "Where the cowbell sits, from −100% (left) to +100% (right)",
+   "how": "Places the cowbell from 100% left to 100% right.",
    "sound": "Moving it aside keeps it from crowding the center."
   },
   {
@@ -1001,7 +1001,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the crash",
-   "how": "Sets the level of the crash, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the crash, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the cymbal against the other drums."
   },
   {
@@ -1016,8 +1016,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the crash sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the crash from 100 % left to 100 % right.",
+   "description": "Where the crash sits, from −100% (left) to +100% (right)",
+   "how": "Places the crash from 100% left to 100% right.",
    "sound": "A slight offset gives the cymbal a place in the kit's stereo picture."
   },
   {
@@ -1082,7 +1082,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Level of the ride",
-   "how": "Sets the level of the ride, from -60 to +6 dB, or off.",
+   "how": "Sets the level of the ride, from −60 to +6 dB, or off.",
    "sound": "Use it to balance the cymbal against the other drums."
   },
   {
@@ -1097,8 +1097,8 @@
    "a": -100.0,
    "b": 100.0,
    "unit": "%",
-   "description": "Where the ride sits, from −100 % (left) to +100 % (right)",
-   "how": "Places the ride from 100 % left to 100 % right.",
+   "description": "Where the ride sits, from −100% (left) to +100% (right)",
+   "how": "Places the ride from 100% left to 100% right.",
    "sound": "A slight offset gives the cymbal a place in the kit's stereo picture."
   }
  ]

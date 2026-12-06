@@ -289,7 +289,7 @@ namespace ReBuzz.Studio.Views.Browser
             {
                 if (SongIsEmpty) Section("Start here", Starters);
                 Section("Recent", RecentEntries);
-                Section("Favourites", FavouriteEntries);
+                Section("Favorites", FavouriteEntries);
             }
             foreach (var c in Categories.Append(PlugIns).Append(Other))
             {

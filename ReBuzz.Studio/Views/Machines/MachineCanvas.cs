@@ -935,7 +935,7 @@ namespace ReBuzz.Studio.Views.Machines
                         try { targets = mod.Targets; } catch (Exception) { continue; }
                         foreach (var group in targets.Where(t => t.State == ModulationState.Active)
                                      .GroupBy(t => ModulationBoard.Resolve(mod, t)).Where(g => g.Key != null && shown.Contains(g.Key)))
-                            found.Add(new ModLink(src, group.Key, string.Join(", ", group.Select(t => $"{t.Param} {t.Depth:+0;-0;0} %"))));
+                            found.Add(new ModLink(src, group.Key, string.Join(", ", group.Select(t => $"{t.Param} {t.Depth:+0;-0;0}%"))));
                     }
                     if (hoverMod != null) hoverMod = found.FirstOrDefault(l => l.Source == hoverMod.Source && l.Target == hoverMod.Target);
                     modLinks = found;
@@ -1536,7 +1536,7 @@ namespace ReBuzz.Studio.Views.Machines
             return m.DLL.Info.Type switch
             {
                 MachineType.Master => colours.Colour("MV Master"),
-                MachineType.Generator => colours.Colour(m.IsMuted ? "MV Generator Mute" : "MV Generator"),
+                MachineType.Generator => colours.Colour(m.IsMuted ? "MV Generator Mute" : "MV Generator"), // wording-ok: the theme's keys
                 MachineType.Effect => colours.Colour(m.IsMuted ? "MV Effect Mute" : "MV Effect"),
                 _ => Shell.Design.StudioTokens.TextSecondary,
             };
@@ -1547,7 +1547,7 @@ namespace ReBuzz.Studio.Views.Machines
             string kind = m.DLL.Info.Type switch
             {
                 MachineType.Master => "Master",
-                MachineType.Generator => "Generator",
+                MachineType.Generator => "Instrument",
                 MachineType.Effect => "Effect",
                 _ => null,
             };

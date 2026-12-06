@@ -121,7 +121,7 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "Transient and Body mode: how easily a rise in level counts as a transient (0 % only the sharpest hits, 100 % every swell)",
+   "description": "Transient and Body mode: how easily a rise in level counts as a transient (0% only the sharpest hits, 100% every swell)",
    "how": "Sets how large a rise in level must be to count as a transient.",
    "sound": "Low values send only the hardest hits to Out 1; high values send smaller attacks and swells too."
   },

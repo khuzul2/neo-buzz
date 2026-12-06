@@ -65,6 +65,10 @@ namespace ReBuzz.Agent
 
     internal static class StateTools
     {
+        /// <summary>A preset name with the spelling differences of the house style folded away (no-break space, real minus, a space before %), so an older spelling still finds the preset.</summary>
+        internal static string FoldPresetName(string name) =>
+            (name ?? "").Replace('\u00a0', ' ').Replace('\u2212', '-').Replace(" %", "%");
+
         /// <summary>The machine's presets (docs/specs/machines.md §3.6): the gear's factory presets (read-only) and the user's, read without dialogs.</summary>
         static MachinePresets Presets(MachineCore m, List<string> problems = null)
         {
@@ -207,7 +211,8 @@ namespace ReBuzz.Agent
                         string name = c.RequiredString("preset");
                         var pd = Presets(m);
                         var keys = pd.Names;
-                        string key = keys.FirstOrDefault(k => k == name) ?? keys.FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
+                        string key = keys.FirstOrDefault(k => k == name) ?? keys.FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase))
+                                  ?? keys.FirstOrDefault(k => string.Equals(FoldPresetName(k), FoldPresetName(name), StringComparison.OrdinalIgnoreCase));
                         if (key == null)
                         {
                             var near = Text.Closest(name, keys);

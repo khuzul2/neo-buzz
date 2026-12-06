@@ -157,7 +157,7 @@ namespace ReBuzz.Studio.Platform
                 string tag = System.Text.RegularExpressions.Regex.Replace(instrument, "[^A-Za-z0-9]+", "-").Trim('-');
                 // A sandboxed editor is a window of another process: its pixels can't be read from here (H2), so only that it opened is checked.
                 if (colours < 0 && Sandboxed) Say($"ok {r}: the editor is a window of the plug-in's sandbox (its pixels are not readable from here)");
-                else Check(colours > 150, $"{r}: the plug-in drew its view ({colours} colours)");
+                else Check(colours > 150, $"{r}: the plug-in drew its view ({colours} colors)");
                 if (Export) Check(Shot(session, $"{tag}-{(round == 1 ? "open" : "reopen")}") > 150 || (colours < 0 && Sandboxed), $"{r}: the screenshot shows more than a blank view");
 
                 if (round == 1 && Export) await Interact(host, machine, session, tag);
@@ -171,7 +171,7 @@ namespace ReBuzz.Studio.Platform
                         await Pause(800);
                         for (int tries = 0; tries < 8 && Colours(session) <= 150; tries++) await Pause(400);   // a resized view repaints on the plug-in's next frame
                         Check(session.Width > 0 && session.Height > 0, $"resized from the host: {w0} x {h0} to {session.Width} x {session.Height}");
-                        { int again = Colours(session); if (again < 0 && Sandboxed) Say("ok and the sandbox's window is still there"); else Check(again > 150, $"and the view still draws ({again} colours)"); }
+                        { int again = Colours(session); if (again < 0 && Sandboxed) Say("ok and the sandbox's window is still there"); else Check(again > 150, $"and the view still draws ({again} colors)"); }
                         if (Export) Check(Shot(session, tag + "-resized") > 150 || Sandboxed, "the resized view's screenshot shows more than a blank view");
                     }
                     else Say($"the editor has a fixed size ({session.Width} x {session.Height})");

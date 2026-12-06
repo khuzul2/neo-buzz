@@ -49,7 +49,7 @@ namespace NeoBuzz.Organ
         [ParameterDecl(Name = "Key click", Description = "Level of the click each key makes as it closes and opens; 0 is no click", MinValue = 0, MaxValue = 1000, DefValue = 300)]
         public int KeyClick { get => Values[P.KeyClick]; set => Values.Set(P.KeyClick, value); }
 
-        [ParameterDecl(Name = "Leakage", Description = "Crosstalk: every wheel leaks a trace of its signal into the unpressed keys (up to -56 dB each)", MinValue = 0, MaxValue = 1000, DefValue = 250)]
+        [ParameterDecl(Name = "Leakage", Description = "Crosstalk: every wheel leaks a trace of its signal into the unpressed keys (up to −56 dB each)", MinValue = 0, MaxValue = 1000, DefValue = 250)]
         public int Leakage { get => Values[P.Leakage]; set => Values.Set(P.Leakage, value); }
 
         [ParameterDecl(Name = "Vibrato", Description = "Scanner vibrato or chorus on or off", MinValue = 0, MaxValue = 1, DefValue = 0)]
@@ -58,7 +58,7 @@ namespace NeoBuzz.Organ
         [ParameterDecl(Name = "Vibrato type", Description = "V1 - V3: vibrato of 6, 12 and 24 cents; C1 - C3: the same sweep mixed with the dry sound as chorus", MinValue = 0, MaxValue = 5, DefValue = 4)]
         public int VibMode { get => Values[P.VibMode]; set => Values.Set(P.VibMode, value); }
 
-        [ParameterDecl(Name = "Drive", Description = "Tube-style overdrive before the rotary speaker, with level compensation (a -14 dBFS sine keeps its peak level at any setting); 0 is clean", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Drive", Description = "Tube-style overdrive before the rotary speaker, with level compensation (a −14 dBFS sine keeps its peak level at any setting); 0 is clean", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Drive { get => Values[P.Drive]; set => Values.Set(P.Drive, value); }
 
         [ParameterDecl(Name = "Rotary", Description = "Rotary speaker on or off (off is a plain stereo pair of the dry sound)", MinValue = 0, MaxValue = 1, DefValue = 1)]
@@ -79,7 +79,7 @@ namespace NeoBuzz.Organ
         [ParameterDecl(Name = "Drum fast", Description = "The drum's fast speed in revolutions per second (5.7 Hz is 342 rpm)", MinValue = 0, MaxValue = 1000, DefValue = 584)]
         public int DrumFast { get => Values[P.DrumFast]; set => Values.Set(P.DrumFast, value); }
 
-        [ParameterDecl(Name = "Horn accel", Description = "The horn's inertia: the time constant of its speed change (it covers 63 % of the change in this time; 90 % of the fast speed from Slow takes about 2.2 times as long)", MinValue = 0, MaxValue = 1000, DefValue = 454)]
+        [ParameterDecl(Name = "Horn accel", Description = "The horn's inertia: the time constant of its speed change (it covers 63% of the change in this time; 90% of the fast speed from Slow takes about 2.2 times as long)", MinValue = 0, MaxValue = 1000, DefValue = 454)]
         public int HornAccel { get => Values[P.HornAccel]; set => Values.Set(P.HornAccel, value); }
 
         [ParameterDecl(Name = "Drum accel", Description = "The drum's inertia: the time constant of its speed change (the drum is heavier, so its default is five times the horn's)", MinValue = 0, MaxValue = 1000, DefValue = 608)]
@@ -88,19 +88,19 @@ namespace NeoBuzz.Organ
         [ParameterDecl(Name = "Depth", Description = "How deeply the rotors change the loudness as they turn past the microphones", MinValue = 0, MaxValue = 1000, DefValue = 750)]
         public int RotDepth { get => Values[P.RotDepth]; set => Values.Set(P.RotDepth, value); }
 
-        [ParameterDecl(Name = "Doppler", Description = "The pitch change of the moving sources, in percent of the real geometry (100 % is about 36 cents at the horn's fast speed)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Doppler", Description = "The pitch change of the moving sources, in percent of the real geometry (100% is about 36 cents at the horn's fast speed)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Doppler { get => Values[P.Doppler]; set => Values.Set(P.Doppler, value); }
 
-        [ParameterDecl(Name = "Mic spread", Description = "The angle between the two virtual microphones (0 % is the same place, 100 % is opposite sides)", MinValue = 0, MaxValue = 1000, DefValue = 800)]
+        [ParameterDecl(Name = "Mic spread", Description = "The angle between the two virtual microphones (0% is the same place, 100% is opposite sides)", MinValue = 0, MaxValue = 1000, DefValue = 800)]
         public int Spread { get => Values[P.Spread]; set => Values.Set(P.Spread, value); }
 
-        [ParameterDecl(Name = "Horn/drum", Description = "Balance between the horn (highs, above 800 Hz) and the drum (lows): -100 % is all drum, +100 % is 6 dB more horn and 6 dB less drum", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Horn/drum", Description = "Balance between the horn (highs, above 800 Hz) and the drum (lows): −100% is all drum, +100% is 6 dB more horn and 6 dB less drum", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Balance { get => Values[P.Balance]; set => Values.Set(P.Balance, value); }
 
         [ParameterDecl(Name = "Volume", Description = "Output level", MinValue = 0, MaxValue = 1000, DefValue = 825)]
         public int Volume { get => Values[P.Volume]; set => Values.Set(P.Volume, value); }
 
-        [ParameterDecl(Name = "Expression", Description = "A swell pedal before the overdrive and the speaker: the gain is the square of the setting, so 50 % is -12 dB", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
+        [ParameterDecl(Name = "Expression", Description = "A swell pedal before the overdrive and the speaker: the gain is the square of the setting, so 50% is −12 dB", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Expression { get => Values[P.Expression]; set => Values.Set(P.Expression, value); }
 
         [ParameterDecl(Name = "Note", IsStateless = true, Description = "Note (off releases the track's note)")]

@@ -28,10 +28,10 @@ namespace NeoBuzz.Groove
         [ParameterDecl(Name = "Bars", Description = "How many bars the template covers", MinValue = 0, MaxValue = 2, DefValue = 0)]
         public int Bars { get => Values[P.Bars]; set => Values.Set(P.Bars, value); }
 
-        [ParameterDecl(Name = "Timing", Description = "How far each note moves toward its step's groove position: 0 % leaves it where it was, 100 % puts it on the groove, up to 150 %", MinValue = 0, MaxValue = 150, DefValue = 100)]
+        [ParameterDecl(Name = "Timing", Description = "How far each note moves toward its step's groove position: 0% leaves it where it was, 100% puts it on the groove, up to 150%", MinValue = 0, MaxValue = 150, DefValue = 100)]
         public int Timing { get => Values[P.Timing]; set => Values.Set(P.Timing, value); }
 
-        [ParameterDecl(Name = "Velocity", Description = "How much of each step's accent is applied: 0 % leaves every velocity as it was, 100 % applies it as taken, up to 150 %", MinValue = 0, MaxValue = 150, DefValue = 100)]
+        [ParameterDecl(Name = "Velocity", Description = "How much of each step's accent is applied: 0% leaves every velocity as it was, 100% applies it as taken, up to 150%", MinValue = 0, MaxValue = 150, DefValue = 100)]
         public int Velocity { get => Values[P.Velocity]; set => Values.Set(P.Velocity, value); }
 
         [ParameterDecl(Name = "Length", Description = "Whether a note keeps its length or its end follows the groove too", MinValue = 0, MaxValue = 1, DefValue = 0)]

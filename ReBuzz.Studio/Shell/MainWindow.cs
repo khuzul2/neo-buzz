@@ -572,7 +572,7 @@ namespace ReBuzz.Studio.Shell
             yield return Command("view.inspector", mac, () => inspector?.Toggle(), () => inspector != null, () => inspector?.IsOpen == true);
             // UX44 (A-070): the Detail panel's five pages as one group, in tab order on ⌥⌘1 to ⌥⌘5; the one Mixer item is the page's (the Session View's mixer keeps ⌥⌘M, listed under Session).
             yield return Sub("_Detail", () => DetailItems(mac));
-            yield return Command("view.maximise", mac, () => ToggleTrackerMaximised(), () => detail != null, () => detail?.IsMaximised == true);
+            yield return Command(Shell.Commands.StudioKeymap.MaximizeId, mac, () => ToggleTrackerMaximised(), () => detail != null, () => detail?.IsMaximised == true);
             yield return Command("device.find", mac, FindParameter, () => detail?.DevicePage != null);
             yield return Command("view.samples", mac, () => Views.Samples.SamplesWindow.Open(this), () => host.Core != null);
             yield return Command("view.modulation", mac, () => Views.Modulation.ModulationMatrixWindow.Open(null, this), () => host.Core != null);
@@ -847,7 +847,7 @@ namespace ReBuzz.Studio.Shell
             Bind("view.pattern", () => ShowView("Clip"), k => k.KeyModifiers.HasFlag(KeyModifiers.Alt));      // ⌥⌘1: the Tracker's page key (⌘4 is its view key, above)
             Bind("view.pianoroll", ShowPianoRoll);
             Bind("view.detailaudio", ShowAudioPage);
-            Bind("view.maximise", () => ToggleTrackerMaximised(), k => k.Key == Key.F);
+            Bind(Shell.Commands.StudioKeymap.MaximizeId, () => ToggleTrackerMaximised(), k => k.Key == Key.F);
             Bind("view.browser", () => browser?.Toggle());
             Bind("view.addmachine", AddMachine);
             Bind("view.inspector", () => inspector?.Toggle());

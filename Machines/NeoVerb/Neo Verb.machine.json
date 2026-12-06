@@ -60,7 +60,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Scales the space (delay lengths and reflections)",
-   "how": "Scales the size of the space from 0 to 100 %.",
+   "how": "Scales the size of the space from 0 to 100%.",
    "sound": "Small values sound like a tight room and large values like a vast hall."
   },
   {
@@ -122,7 +122,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Density of the build-up",
-   "how": "Sets how densely the echoes build up, from 0 to 100 %.",
+   "how": "Sets how densely the echoes build up, from 0 to 100%.",
    "sound": "High diffusion is smooth and creamy, and low diffusion lets the individual echoes be heard."
   },
   {
@@ -136,7 +136,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Movement in the tail (breaks up metallic ringing)",
-   "how": "Sets the amount of movement in the tail, from 0 to 100 %.",
+   "how": "Sets the amount of movement in the tail, from 0 to 100%.",
    "sound": "A little breaks up metallic ringing, and a lot gives a lush, chorused wash."
   },
   {
@@ -183,7 +183,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Feeds the tail back an octave up",
-   "how": "Feeds the tail back an octave higher, from 0 to 100 %.",
+   "how": "Feeds the tail back an octave higher, from 0 to 100%.",
    "sound": "The tail climbs upwards in a bright, angelic glow."
   },
   {
@@ -200,7 +200,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Early reflections level",
-   "how": "Sets the level of the early reflections, from -40 to +6 dB, or off.",
+   "how": "Sets the level of the early reflections, from −40 to +6 dB, or off.",
    "sound": "More early reflections place the sound in a definite room, fewer leave it more diffuse."
   },
   {
@@ -217,7 +217,7 @@
    "flag": true,
    "unit": "dB",
    "description": "Tail level",
-   "how": "Sets the level of the late tail, from -40 to +6 dB, or off.",
+   "how": "Sets the level of the late tail, from −40 to +6 dB, or off.",
    "sound": "A higher tail sounds more spacious, and a lower one keeps the reverb tight."
   },
   {
@@ -233,7 +233,7 @@
    "b": 150.0,
    "unit": "%",
    "description": "Stereo width of the reverb",
-   "how": "Sets the stereo width of the reverb, from 0 to 150 %.",
+   "how": "Sets the stereo width of the reverb, from 0 to 150%.",
    "sound": "A low width is focused in the middle, and a high width is wide and enveloping."
   },
   {
@@ -278,9 +278,9 @@
    "default": 300,
    "kind": "percent",
    "unit": "%",
-   "description": "Dry/wet (100 % for a send)",
-   "how": "Blends the dry sound with the reverb from 0 to 100 %.",
-   "sound": "Use a low value as an insert, or 100 % when the reverb sits on a send."
+   "description": "Dry/wet (100% for a send)",
+   "how": "Blends the dry sound with the reverb from 0 to 100%.",
+   "sound": "Use a low value as an insert, or 100% when the reverb sits on a send."
   },
   {
    "index": 17,
@@ -294,8 +294,8 @@
    "a": 0.0,
    "b": 200.0,
    "unit": "%",
-   "description": "Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral",
-   "how": "Scales the reverb: the wet level (the Mix) and the decay time, in octaves from the shortest. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.",
+   "description": "Effect strength: 100% = the settings as shown, 0% = bypass (the input, delayed by the latency), 200% = twice as far from neutral",
+   "how": "Scales the reverb: the wet level (the Mix) and the decay time, in octaves from the shortest. 0% is bypass, 100% your settings, 200% twice as far from neutral.",
    "sound": "Turn it down for a smaller, drier space, up for a bigger and wetter one."
   },
   {

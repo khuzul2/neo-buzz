@@ -45,7 +45,7 @@
    "unit": "%",
    "description": "Shifts all four formant frequencies down or up in unison without changing the played musical pitch.",
    "how": "Shifts all four formant frequencies down or up in unison without changing the played musical pitch.",
-   "sound": "Changes the perceived singer from a giant deep bass (-100%) to a baritone (0%) to a high soprano/child (+100%)."
+   "sound": "Changes the perceived singer from a giant deep bass (−100%) to a baritone (0%) to a high soprano/child (+100%)."
   },
   {
    "index": 2,
