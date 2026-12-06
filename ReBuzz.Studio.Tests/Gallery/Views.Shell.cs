@@ -124,8 +124,8 @@ namespace ReBuzz.Studio.Tests
                 window.ShowView("Machines");
                 foreach (var (id, w, h, what) in new[]
                 {
-                    ("620-top-bar-1024", 1024.0, 768.0, "The main window at 1024×768 pt, the smallest window the app is made for (UX23, A-017): the top bar is one row; Keys and Lock have gone into the \"⋯\" menu and the master meter stays."),
-                    ("621-top-bar-1280", 1280.0, 800.0, "The main window at 1280×800 pt (UX23): the top bar is one row; the MIDI group shows \"MIDI to: [machine]\" and the \"⋯\" menu for what does not fit."),
+                    ("627-top-bar-1024", 1024.0, 768.0, "The main window at 1024×768 pt, the smallest window the app is made for (UX23, A-017): the top bar is one row; Keys and Lock have gone into the \"⋯\" menu and the master meter stays."),
+                    ("628-top-bar-1280", 1280.0, 800.0, "The main window at 1280×800 pt (UX23): the top bar is one row; the MIDI group shows \"MIDI to: [machine]\" and the \"⋯\" menu for what does not fit."),
                 })
                     Try(id, () =>
                     {
