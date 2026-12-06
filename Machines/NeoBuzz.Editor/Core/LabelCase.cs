@@ -44,7 +44,7 @@ namespace NeoBuzz.Editor
             { "acc", "Accent" }, { "amt", "Amount" }, { "att", "Attack" }, { "ch", "Channel" }, { "comp", "Compressor" },
             { "crv", "Curve" }, { "damp", "Damping" }, { "dec", "Decay" }, { "dep", "Depth" }, { "dest", "Destination" },
             { "div", "Division" }, { "flt", "Filter" }, { "hf", "High" },
-            { "ir", "Reverb" }, { "perc", "Percussion" }, { "pos", "Position" }, { "rel", "Release" }, { "reso", "Resonance" },
+            { "ir", "IR" }, { "perc", "Percussion" }, { "pos", "Position" }, { "rel", "Release" }, { "reso", "Resonance" },
             { "rot", "Rotation" }, { "sc", "Scaling" }, { "semi", "Semitone" }, { "sens", "Sensitivity" },
             { "thresh", "Threshold" }, { "transp", "Transpose" }, { "uni", "Unison" }, { "vel", "Velocity" }, { "vib", "Vibrato" },
             { "whl", "Wheel" }, { "xover", "Crossover" },

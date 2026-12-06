@@ -835,7 +835,7 @@ namespace ReBuzz.Studio.Tests.Ux
         [TestCase("1/4 dotted", "1/4 Dotted", TestName = "ADigitOpeningAWordStays")]
         [TestCase("Warp 1 amt", "Warp 1 Amount", TestName = "AnAbbreviationIsWrittenOut")]
         [TestCase("Hf damp", "High Damping")]
-        [TestCase("Ir start", "Reverb Start")]
+        [TestCase("Ir start", "IR Start")]
         [TestCase("HF loss", "HF Loss", TestName = "CapitalsAreNotExpanded")]
         [TestCase("LM freq", "Low Mid Freq")]
         [TestCase("XO 1", "Crossover 1")]
