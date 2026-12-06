@@ -26,7 +26,8 @@ namespace ReBuzz.Core
     public class MachineCore : IMachine, IMachineExtension, UiEventQueue.ITarget, INoteEmitter, INoteTapSource
     {
         public static long machineHostId = 1;
-        public readonly Lock workLock = new();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, not a System.Threading.Lock, whose first wait on a thread allocates (56 bytes).
+        public readonly object workLock = new object();
 
         IMachineGraph graph;
         public IMachineGraph Graph { get => graph; set => graph = value; }

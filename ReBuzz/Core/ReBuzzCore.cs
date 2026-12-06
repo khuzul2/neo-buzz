@@ -2442,7 +2442,18 @@ namespace ReBuzz.Core
             return name + num;
         }
 
-        public static Lock AudioLock = new();
+        /// <summary>
+        /// The engine's lock: the audio thread holds it for the whole buffer. Fork (AUD2 CR2, ENG-4): a plain monitor
+        /// (<c>lock (AudioLock)</c>), not a System.Threading.Lock: the first time a thread waits for a given Lock, .NET makes
+        /// that lock's wait event on the waiting thread (56 bytes), and the audio thread must not allocate.
+        /// </summary>
+        public static AudioMonitor AudioLock = new();
+
+        /// <summary>The type of <see cref="AudioLock"/>: a monitor that can tell whether the calling thread holds it.</summary>
+        public sealed class AudioMonitor
+        {
+            public bool IsHeldByCurrentThread => Monitor.IsEntered(this);
+        }
 
         // #107 prototype: bumped on every connection add/remove (see
         // MachineCore.AddInput/RemoveInput). The cached work order rebuilds when
@@ -2932,7 +2943,8 @@ namespace ReBuzz.Core
             AudioReceived?.Invoke(samples, frames, channels);
         }
 
-        Lock audioOutLock = new();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, as AudioLock is (a machine's AudioOut runs on the audio thread).
+        readonly object audioOutLock = new object();
         public void AudioOut(int channel, Sample[] samples, int n)
         {
             lock (audioOutLock)

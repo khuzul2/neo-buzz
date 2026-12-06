@@ -136,7 +136,8 @@ namespace ReBuzz.Audio.Engine
             }
         }
 
-        private readonly Lock bufferLock = new();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, not a System.Threading.Lock, whose first wait on a thread allocates (56 bytes).
+        private readonly object bufferLock = new object();
 
         public int OutputChannels => outputChannels;
 

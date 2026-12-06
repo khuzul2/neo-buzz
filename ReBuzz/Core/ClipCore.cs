@@ -314,7 +314,8 @@ namespace ReBuzz.Core
         public event Action<IClipColumn> ColumnRemoved;
         public event PropertyChangedEventHandler PropertyChanged;
         public event Action<IClipColumn> ClipChanged;
-        Lock clipLock = new();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, not a System.Threading.Lock, whose first wait on a thread allocates (56 bytes).
+        readonly object clipLock = new object();
 
         public void DeleteColumn(int index)
         {

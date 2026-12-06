@@ -34,7 +34,8 @@ namespace ReBuzz.Core
             public int Kind;
         }
 
-        readonly Lock gate = new();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, not a System.Threading.Lock, whose first wait on a thread allocates (56 bytes).
+        readonly object gate = new object();
         Entry[] queue = new Entry[64];
         Entry[] draining = new Entry[64];
         int count;
