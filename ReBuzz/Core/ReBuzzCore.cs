@@ -264,7 +264,6 @@ namespace ReBuzz.Core
         public int OutputChannels { get => AudioEngine.GetAudioProvider()?.AudioSampleProvider.OutputChannels ?? 0; }
         public int InputChannels { get => AudioEngine.SelectedInDevice != null ? AudioEngine.SelectedInDevice.WaveFormat.Channels : 0; }
 
-        int speed;
         bool playing;
         bool recording;
         bool looping;
@@ -397,7 +396,6 @@ namespace ReBuzz.Core
                 }
             }
         }
-        public int Speed { get => speed; set { speed = value; PropertyChanged.Raise(this, "Speed"); } }
 
         /// <summary>
         /// Fork: raises PropertyChanged on the UI thread, never under AudioLock. On the UI thread
@@ -2876,7 +2874,6 @@ namespace ReBuzz.Core
             master.ClipsList.Clear();
             SetClipEditorClip(null);
 
-            Speed = 0;
             FileEvent?.Invoke(FileEventType.Close, "Done.", null);
 
             // Center Master position
@@ -2898,13 +2895,13 @@ namespace ReBuzz.Core
             // Fork (AUD2 CR2, ENG-11): a new song starts at the master level and the tempo nudge it was made with (the master machine
             // stays, with its volume parameter, so File > New kept the last song's level). A snapshot restore keeps the nudge: it is not
             // in a song's data. Looping is a transport setting, not the song's: File > New and File > Open (the same path) start with
-            {
             // Loop off (AUD2 CR10, coordinator decision D6).
-                if (looping) Looping = false;
-            }
             MasterVolume = 1;
             if (!restoringSnapshot)
+            {
                 TempoNudge = 1f;
+                if (looping) Looping = false;
+            }
             SessionCore.Reset();
             SessionLayout?.Reset();
             Modified = false;

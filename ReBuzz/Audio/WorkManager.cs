@@ -59,7 +59,6 @@ namespace ReBuzz.Audio
         // Use HashSet to ensure do duplicate list items
         readonly HashSet<MachineCore> workSet = new HashSet<MachineCore>();
         private bool stopped;
-        readonly bool SpeedAdjustLinear = false;
 
         float[] playWaveBuffer = new float[256 * 2];
         // Audio-thread-owned reusable buffer for PlayClipColumnEvents (zero-alloc
@@ -1758,30 +1757,6 @@ namespace ReBuzz.Audio
             // topology change rebuilt the order of all of them: a long session slowed down and grew with each render.
             buzzCore.PrebuildWorkOrder -= PrebuildOrder;
             workSet.Clear();
-        }
-
-        internal int ThreadReadSpeedAdjust(float[] buffer, int offset, int count)
-        {
-            if (buzzCore.Speed == 0)
-            {
-                return MainAudioFillBuffer(buffer, offset, count);
-            }
-            else
-            {
-                double div = (Math.Abs(buzzCore.Speed) / 20.0 + 1.0);
-
-                int sCount = (int)(count / div);
-                sCount = sCount % 2 != 0 ? sCount - 1 : sCount;
-
-                if (sCount == 0)
-                    return 0;
-
-                float[] sBuffer = new float[sCount];
-                MainAudioFillBuffer(sBuffer, 0, sCount);
-
-                SpeedDown(buffer, offset, count, sBuffer, sCount, SpeedAdjustLinear);
-            }
-            return count;
         }
 
         internal static void SpeedDown(float[] buffer, int offset, int count, float[] sBuffer, int sCount, bool SpeedAdjustLinear)

@@ -399,18 +399,21 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void SongSpeedIsSetAndUndone()
+        public void SongSetRefusesSpeedWithAClearErrorAndTheStatusHasNone()
         {
             var window = Song(out var restore);
             using var _ = restore;
             int steps = Steps;
-            var set = Call("song_set", Args(("speed", 12)));
-            Assert.That(set["speed"]!.GetValue<int>(), Is.EqualTo(12));
-            Assert.That(Host.Core.Speed, Is.EqualTo(12));
-            Assert.That(Steps, Is.EqualTo(steps + 1));
-            Host.Core.SongCore.ActionStack.Undo();
-            Assert.That(Host.Core.Speed, Is.EqualTo(0));
-            Assert.That(Try("song_set", Args(("speed", 5000))).Error, Is.True, "the dialog's range is -1000 to 1000");
+            int bpm = Host.Core.BPM;
+            foreach (int speed in new[] { 12, -10, 0, 5000 })
+            {
+                var r = Try("song_set", Args(("speed", speed)));
+                Assert.That(r.Error, Is.True, $"speed {speed} is refused: songs have no speed setting");
+                Assert.That(r.Text, Does.Contain("speed").And.Contain("tempo_bpm"), "the error says what to use instead");
+            }
+            Assert.That(Try("song_set", Args(("speed", 12), ("tempo_bpm", bpm + 1))).Error, Is.True, "and nothing else in the call is done");
+            Assert.That((Host.Core.BPM, Steps), Is.EqualTo((bpm, steps)), "no step was made");
+            Assert.That(Call("song_set", Args(("tempo_bpm", bpm)))["speed"], Is.Null, "the status has no speed");
         }
 
         [AvaloniaTest]
