@@ -83,7 +83,7 @@ namespace NeoBuzz.Editor
         {
             var def = ctx.Table[index];
             ParamIndex = index;
-            Label = label ?? ctx.LabelOf(index);
+            Label = LabelCase.Format(label ?? ctx.LabelOf(index));
             Origin = ParamMapping.ArcOrigin(def);
             Steps = def.Max - def.Min;
             Binding = ctx.Bind(index, Show);
@@ -160,7 +160,7 @@ namespace NeoBuzz.Editor
             canvas = new AvaloniaCanvas(this);
             gesture = new EditGesture(this);
             var def = ctx.Table[index];
-            strip = new ChoiceStrip(label ?? ctx.LabelOf(index), names ?? ParamMapping.ChoiceNames(def), cellWidth, vertical, canvas);
+            strip = new ChoiceStrip(LabelCase.Format(label ?? ctx.LabelOf(index)), names ?? ParamMapping.ChoiceNames(def), cellWidth, vertical, canvas);
             if (names == null && ParamMapping.IsToggle(def)) toggle = new ToggleFace(strip.Label, strip.Width, canvas, compact);
             Width = toggle?.Width ?? strip.Width;
             Height = toggle?.Height ?? strip.Height;
@@ -730,8 +730,8 @@ namespace NeoBuzz.Editor
         {
             this.ctx = ctx;
             var def = ctx.Table[index];
-            this.names = names ?? def.Names ?? new[] { "Off", "On" };
-            Label = label ?? ctx.LabelOf(index);
+            this.names = names ?? LabelCase.FormatAll(def.Names) ?? new[] { "Off", "On" };
+            Label = LabelCase.Format(label ?? ctx.LabelOf(index));
             Width = width;
             Height = DropdownFace.Height;
             canvas = new AvaloniaCanvas(this);

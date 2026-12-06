@@ -66,8 +66,8 @@
    "default": 500,
    "kind": "bipolar",
    "unit": "%",
-   "description": "Shifts the curve off centre: even harmonics",
-   "how": "Shifts the signal off centre before the saturation.",
+   "description": "Shifts the curve off center: even harmonics",
+   "how": "Shifts the signal off center before the saturation.",
    "sound": "Pushing it away from the middle adds even harmonics, which sound fuller and more asymmetric."
   },
   {
@@ -82,7 +82,7 @@
    "unit": "%",
    "description": "Tape: emphasis. Tube: sag. Transistor: hardness. Diode: asymmetry. Fold: folds. Overdrive: hump 500 Hz to 2 kHz. Fuzz: gating. Hard clip: knee, hard to soft. Rectify: half to full wave. Transformer: low corner 40 to 300 Hz",
    "how": "Sets the model's trait: tape emphasis, tube sag, transistor hardness, diode asymmetry, fold amount, overdrive hump (500 Hz to 2 kHz), fuzz gating, clip knee, rectifier half to full wave, or transformer low corner (40 to 300 Hz).",
-   "sound": "Higher values make each model more pronounced and more obviously coloured: a higher mid hump, a starved and spitting fuzz, a softer knee, more octave-up, a higher corner where the lows saturate."
+   "sound": "Higher values make each model more pronounced and more obviously colored: a higher mid hump, a starved and spitting fuzz, a softer knee, more octave-up, a higher corner where the lows saturate."
   },
   {
    "index": 4,

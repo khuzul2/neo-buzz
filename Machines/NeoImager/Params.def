@@ -17,7 +17,7 @@ Xo3        "Crossover 3"  0 10000 8257  freq 20 20000                      | Bet
 group Width
 Width1     "Width 1"      0 200   100   lin 0 200 % 0                      | The first band's width: the side against the mid. 0 % is mono, 100 % as it came in, 200 % twice the side
     how Sets the width of the first band, from 0 % (mono) through 100 % (unchanged) to 200 % (twice the side signal).
-    sound Lowering it makes the bass centred and solid; raising it spreads the lows, which can weaken mono playback.
+    sound Lowering it makes the bass centered and solid; raising it spreads the lows, which can weaken mono playback.
 Width2     "Width 2"      0 200   100   lin 0 200 % 0                      | The second band's width
     how Sets the width of the second band, from 0 % (mono) to 200 %.
     sound Narrow values focus the lower midrange, wide values spread it.
@@ -29,19 +29,19 @@ Width4     "Width 4"      0 200   100   lin 0 200 % 0                      | The
     sound Wider values make the highs and air feel open and spacious.
 group Stereoize
 Stereo1    "Stereoize 1"  0 1000  0     pct                                | Adds a decorrelated copy of the first band's mid to its side (the mono sum is not changed). 0 % off
-    how Adds a decorrelated copy of the first band's centre to its sides, from 0 to 100 %.
+    how Adds a decorrelated copy of the first band's center to its sides, from 0 to 100 %.
     sound A mono-like bass gains some width, while the mono sum stays the same.
 Stereo2    "Stereoize 2"  0 1000  0     pct                                | The second band's Stereoize
-    how Adds a decorrelated copy of the second band's centre to its sides.
+    how Adds a decorrelated copy of the second band's center to its sides.
     sound A narrow lower midrange sounds broader without changing in mono.
 Stereo3    "Stereoize 3"  0 1000  0     pct                                | The third band's Stereoize
-    how Adds a decorrelated copy of the third band's centre to its sides.
+    how Adds a decorrelated copy of the third band's center to its sides.
     sound A narrow upper midrange sounds more spacious without changing in mono.
 Stereo4    "Stereoize 4"  0 1000  0     pct                                | The fourth band's Stereoize
-    how Adds a decorrelated copy of the fourth band's centre to its sides.
+    how Adds a decorrelated copy of the fourth band's center to its sides.
     sound A narrow top end sounds airier and more open without changing in mono.
 Recover    "Recover sides" 0 1    0     switch                             | The side that narrowing takes away is returned to the mid, turned 90 degrees against it so it adds to the level without combing
-    how Returns the side signal removed by narrowing to the centre, turned 90 degrees so it does not comb.
+    how Returns the side signal removed by narrowing to the center, turned 90 degrees so it does not comb.
     sound The level stays fuller when a band is narrowed, instead of getting thinner.
 group Output
 Output     "Output"       0 480   240   db -24 24                          | Gain after the imager, 0.1 dB steps (the editor's Match sets it from the gain-match reading)

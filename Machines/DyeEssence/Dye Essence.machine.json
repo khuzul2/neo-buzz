@@ -170,7 +170,7 @@
     "Modal",
     "Spectral"
    ],
-   "description": "What slot A plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analysed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)",
+   "description": "What slot A plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analyzed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)",
    "how": "Chooses what slot A plays: off, a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a resonating body or the resynthesis of a sample.",
    "sound": "Each engine has its own character, from bright and digital through warm and analog to glassy, airy, struck and woody, or a sample made to hold, stretch or change pitch."
   },
@@ -211,7 +211,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Position in the table (frames morph smoothly)",
-   "how": "Sets the place the engine reads from: the frame in the table, the start of a sample, the centre grains are taken from, the morph between two partial sets, or the strike point on a body.",
+   "how": "Sets the place the engine reads from: the frame in the table, the start of a sample, the center grains are taken from, the morph between two partial sets, or the strike point on a body.",
    "sound": "Moving it changes the timbre smoothly, so it is the main control to sweep or modulate for a living, evolving tone."
   },
   {
@@ -288,7 +288,7 @@
    "unit": "%",
    "description": "Pan",
    "how": "Places slot A in the stereo field, from hard left to hard right.",
-   "sound": "Off-centre slots make the sound wider; unison spread works around this position."
+   "sound": "Off-center slots make the sound wider; unison spread works around this position."
   },
   {
    "index": 16,
@@ -500,7 +500,7 @@
     "Modal",
     "Spectral"
    ],
-   "description": "What slot B plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analysed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)",
+   "description": "What slot B plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analyzed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)",
    "how": "Chooses what slot B plays: off, a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a resonating body or the resynthesis of a sample.",
    "sound": "Each engine has its own character, from bright and digital through warm and analog to glassy, airy, struck and woody, or a sample made to hold, stretch or change pitch."
   },
@@ -541,7 +541,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Position in the table (frames morph smoothly)",
-   "how": "Sets the place the engine reads from: the frame in the table, the start of a sample, the centre grains are taken from, the morph between two partial sets, or the strike point on a body.",
+   "how": "Sets the place the engine reads from: the frame in the table, the start of a sample, the center grains are taken from, the morph between two partial sets, or the strike point on a body.",
    "sound": "Moving it changes the timbre smoothly, so it is the main control to sweep or modulate for a living, evolving tone."
   },
   {
@@ -618,7 +618,7 @@
    "unit": "%",
    "description": "Pan",
    "how": "Places slot B in the stereo field, from hard left to hard right.",
-   "sound": "Off-centre slots make the sound wider; unison spread works around this position."
+   "sound": "Off-center slots make the sound wider; unison spread works around this position."
   },
   {
    "index": 35,
@@ -830,7 +830,7 @@
     "Modal",
     "Spectral"
    ],
-   "description": "What slot C plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analysed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)",
+   "description": "What slot C plays: a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a struck, plucked or bowed resonating body, or the resynthesis of a sample from its analyzed partials and noise (samples, grains, partials, bodies and resynthesis take no warps)",
    "how": "Chooses what slot C plays: off, a morphing wavetable, an analog wave, a sample, grains of a sample, additive partials, a resonating body or the resynthesis of a sample.",
    "sound": "Each engine has its own character, from bright and digital through warm and analog to glassy, airy, struck and woody, or a sample made to hold, stretch or change pitch."
   },
@@ -871,7 +871,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "Position in the table (frames morph smoothly)",
-   "how": "Sets the place the engine reads from: the frame in the table, the start of a sample, the centre grains are taken from, the morph between two partial sets, or the strike point on a body.",
+   "how": "Sets the place the engine reads from: the frame in the table, the start of a sample, the center grains are taken from, the morph between two partial sets, or the strike point on a body.",
    "sound": "Moving it changes the timbre smoothly, so it is the main control to sweep or modulate for a living, evolving tone."
   },
   {
@@ -948,7 +948,7 @@
    "unit": "%",
    "description": "Pan",
    "how": "Places slot C in the stereo field, from hard left to hard right.",
-   "sound": "Off-centre slots make the sound wider; unison spread works around this position."
+   "sound": "Off-center slots make the sound wider; unison spread works around this position."
   },
   {
    "index": 54,
@@ -1231,7 +1231,7 @@
    "kind": "percent",
    "unit": "%",
    "description": "0 %: dark (lowpassed from 100 Hz); 100 %: white",
-   "how": "Sets the colour of the noise, from dark (0 %, low-passed from 100 Hz) to white (100 %).",
+   "how": "Sets the color of the noise, from dark (0 %, low-passed from 100 Hz) to white (100 %).",
    "sound": "Dark noise sounds like a soft rumble or wind; white noise sounds hissy and bright."
   },
   {
@@ -1260,7 +1260,7 @@
    "unit": "%",
    "description": "Places the noise in the stereo field, from left to right.",
    "how": "Places the noise in the stereo field, from left to right.",
-   "sound": "Off-centre noise makes the sound feel wider."
+   "sound": "Off-center noise makes the sound feel wider."
   },
   {
    "index": 73,
@@ -1302,7 +1302,7 @@
    ],
    "description": "Filter model (Comb: the cutoff is its pitch)",
    "how": "Chooses the model of filter 1: off, ladder, low-pass, band-pass, high-pass, notch, peak or comb.",
-   "sound": "Ladders sound warm and thick, the others clean or specialised, and combs ring at the pitch of the cutoff."
+   "sound": "Ladders sound warm and thick, the others clean or specialized, and combs ring at the pitch of the cutoff."
   },
   {
    "index": 75,
@@ -1422,7 +1422,7 @@
    ],
    "description": "Filter model (Comb: the cutoff is its pitch)",
    "how": "Chooses the model of filter 2: off, ladder, low-pass, band-pass, high-pass, notch, peak or comb.",
-   "sound": "Ladders sound warm and thick, the others clean or specialised, and combs ring at the pitch of the cutoff."
+   "sound": "Ladders sound warm and thick, the others clean or specialized, and combs ring at the pitch of the cutoff."
   },
   {
    "index": 82,
@@ -1534,7 +1534,7 @@
    "index": 89,
    "id": "AmpA",
    "name": "Amp attack",
-   "group": "Amp env",
+   "group": "Amp Env",
    "min": 0,
    "max": 1000,
    "default": 100,
@@ -1550,7 +1550,7 @@
    "index": 90,
    "id": "AmpD",
    "name": "Amp decay",
-   "group": "Amp env",
+   "group": "Amp Env",
    "min": 0,
    "max": 1000,
    "default": 500,
@@ -1566,7 +1566,7 @@
    "index": 91,
    "id": "AmpS",
    "name": "Amp sustain",
-   "group": "Amp env",
+   "group": "Amp Env",
    "min": 0,
    "max": 1000,
    "default": 800,
@@ -1580,7 +1580,7 @@
    "index": 92,
    "id": "AmpR",
    "name": "Amp release",
-   "group": "Amp env",
+   "group": "Amp Env",
    "min": 0,
    "max": 1000,
    "default": 450,
@@ -1596,7 +1596,7 @@
    "index": 93,
    "id": "FltA",
    "name": "Flt attack",
-   "group": "Filter env",
+   "group": "Filter Env",
    "min": 0,
    "max": 1000,
    "default": 100,
@@ -1612,7 +1612,7 @@
    "index": 94,
    "id": "FltD",
    "name": "Flt decay",
-   "group": "Filter env",
+   "group": "Filter Env",
    "min": 0,
    "max": 1000,
    "default": 520,
@@ -1628,7 +1628,7 @@
    "index": 95,
    "id": "FltS",
    "name": "Flt sustain",
-   "group": "Filter env",
+   "group": "Filter Env",
    "min": 0,
    "max": 1000,
    "default": 300,
@@ -1642,7 +1642,7 @@
    "index": 96,
    "id": "FltR",
    "name": "Flt release",
-   "group": "Filter env",
+   "group": "Filter Env",
    "min": 0,
    "max": 1000,
    "default": 450,
@@ -1808,7 +1808,7 @@
    "index": 106,
    "id": "E1Delay",
    "name": "Env1 delay",
-   "group": "Mod env 1",
+   "group": "Mod Env 1",
    "min": 0,
    "max": 1000,
    "default": 0,
@@ -1825,7 +1825,7 @@
    "index": 107,
    "id": "E1A",
    "name": "Env1 attack",
-   "group": "Mod env 1",
+   "group": "Mod Env 1",
    "min": 0,
    "max": 1000,
    "default": 300,
@@ -1841,7 +1841,7 @@
    "index": 108,
    "id": "E1Hold",
    "name": "Env1 hold",
-   "group": "Mod env 1",
+   "group": "Mod Env 1",
    "min": 0,
    "max": 1000,
    "default": 0,
@@ -1858,7 +1858,7 @@
    "index": 109,
    "id": "E1D",
    "name": "Env1 decay",
-   "group": "Mod env 1",
+   "group": "Mod Env 1",
    "min": 0,
    "max": 1000,
    "default": 600,
@@ -1874,7 +1874,7 @@
    "index": 110,
    "id": "E1S",
    "name": "Env1 sustain",
-   "group": "Mod env 1",
+   "group": "Mod Env 1",
    "min": 0,
    "max": 1000,
    "default": 0,
@@ -1888,7 +1888,7 @@
    "index": 111,
    "id": "E1R",
    "name": "Env1 release",
-   "group": "Mod env 1",
+   "group": "Mod Env 1",
    "min": 0,
    "max": 1000,
    "default": 500,
@@ -1904,7 +1904,7 @@
    "index": 112,
    "id": "E1ACurve",
    "name": "Env1 att curve",
-   "group": "Mod env 1",
+   "group": "Mod Env 1",
    "min": 0,
    "max": 1000,
    "default": 500,
@@ -1918,7 +1918,7 @@
    "index": 113,
    "id": "E1DCurve",
    "name": "Env1 dec curve",
-   "group": "Mod env 1",
+   "group": "Mod Env 1",
    "min": 0,
    "max": 1000,
    "default": 200,
@@ -1932,7 +1932,7 @@
    "index": 114,
    "id": "E1RCurve",
    "name": "Env1 rel curve",
-   "group": "Mod env 1",
+   "group": "Mod Env 1",
    "min": 0,
    "max": 1000,
    "default": 200,
@@ -1946,7 +1946,7 @@
    "index": 115,
    "id": "E1Sync",
    "name": "Env1 sync",
-   "group": "Mod env 1",
+   "group": "Mod Env 1",
    "min": 0,
    "max": 1,
    "default": 0,
@@ -1963,7 +1963,7 @@
    "index": 116,
    "id": "E2Delay",
    "name": "Env2 delay",
-   "group": "Mod env 2",
+   "group": "Mod Env 2",
    "min": 0,
    "max": 1000,
    "default": 0,
@@ -1980,7 +1980,7 @@
    "index": 117,
    "id": "E2A",
    "name": "Env2 attack",
-   "group": "Mod env 2",
+   "group": "Mod Env 2",
    "min": 0,
    "max": 1000,
    "default": 300,
@@ -1996,7 +1996,7 @@
    "index": 118,
    "id": "E2Hold",
    "name": "Env2 hold",
-   "group": "Mod env 2",
+   "group": "Mod Env 2",
    "min": 0,
    "max": 1000,
    "default": 0,
@@ -2013,7 +2013,7 @@
    "index": 119,
    "id": "E2D",
    "name": "Env2 decay",
-   "group": "Mod env 2",
+   "group": "Mod Env 2",
    "min": 0,
    "max": 1000,
    "default": 600,
@@ -2029,7 +2029,7 @@
    "index": 120,
    "id": "E2S",
    "name": "Env2 sustain",
-   "group": "Mod env 2",
+   "group": "Mod Env 2",
    "min": 0,
    "max": 1000,
    "default": 0,
@@ -2043,7 +2043,7 @@
    "index": 121,
    "id": "E2R",
    "name": "Env2 release",
-   "group": "Mod env 2",
+   "group": "Mod Env 2",
    "min": 0,
    "max": 1000,
    "default": 500,
@@ -2059,7 +2059,7 @@
    "index": 122,
    "id": "E2ACurve",
    "name": "Env2 att curve",
-   "group": "Mod env 2",
+   "group": "Mod Env 2",
    "min": 0,
    "max": 1000,
    "default": 500,
@@ -2073,7 +2073,7 @@
    "index": 123,
    "id": "E2DCurve",
    "name": "Env2 dec curve",
-   "group": "Mod env 2",
+   "group": "Mod Env 2",
    "min": 0,
    "max": 1000,
    "default": 200,
@@ -2087,7 +2087,7 @@
    "index": 124,
    "id": "E2RCurve",
    "name": "Env2 rel curve",
-   "group": "Mod env 2",
+   "group": "Mod Env 2",
    "min": 0,
    "max": 1000,
    "default": 200,
@@ -2101,7 +2101,7 @@
    "index": 125,
    "id": "E2Sync",
    "name": "Env2 sync",
-   "group": "Mod env 2",
+   "group": "Mod Env 2",
    "min": 0,
    "max": 1,
    "default": 0,
@@ -4228,7 +4228,7 @@
    "unit": "%",
    "description": "Sample engine: where the loop starts, as a share of the sample",
    "how": "Sets where the loop of slot A's sample begins, as a share of its length from 0 to 100 %.",
-   "sound": "Moving it changes which part of the sample is repeated, so the held tone changes colour."
+   "sound": "Moving it changes which part of the sample is repeated, so the held tone changes color."
   },
   {
    "index": 206,
@@ -4319,8 +4319,8 @@
    "default": 100,
    "kind": "percent",
    "unit": "%",
-   "description": "Granular engine: how far from the centre grains may start (100%: anywhere in the sample)",
-   "how": "Sets how far from the centre position grains may start, from 0 to 100 % of the sample.",
+   "description": "Granular engine: how far from the center grains may start (100%: anywhere in the sample)",
+   "how": "Sets how far from the center position grains may start, from 0 to 100 % of the sample.",
    "sound": "At 0 % the sound is a stable, focused tone; more spray gives a diffuse, scattered cloud."
   },
   {
@@ -4335,8 +4335,8 @@
    "a": -2.0,
    "b": 2.0,
    "unit": "×",
-   "description": "Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)",
-   "how": "Sets how fast the grain centre moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).",
+   "description": "Granular engine: how fast the center moves through the sample (1×: its own speed, 0: frozen, negative: backwards)",
+   "how": "Sets how fast the grain center moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).",
    "sound": "At 0 the sound holds still like a frozen moment; other speeds sweep through the sample's evolution."
   },
   {
@@ -4402,7 +4402,7 @@
    "unit": "%",
    "description": "Granular engine: how far grains scatter across the stereo field",
    "how": "Sets how far grains scatter across the stereo field, from 0 to 100 %.",
-   "sound": "Higher values make a wide, enveloping cloud; 0 % keeps it in the centre."
+   "sound": "Higher values make a wide, enveloping cloud; 0 % keeps it in the center."
   },
   {
    "index": 217,
@@ -4470,7 +4470,7 @@
    "unit": "%",
    "description": "Sample engine: where the loop starts, as a share of the sample",
    "how": "Sets where the loop of slot B's sample begins, as a share of its length from 0 to 100 %.",
-   "sound": "Moving it changes which part of the sample is repeated, so the held tone changes colour."
+   "sound": "Moving it changes which part of the sample is repeated, so the held tone changes color."
   },
   {
    "index": 221,
@@ -4561,8 +4561,8 @@
    "default": 100,
    "kind": "percent",
    "unit": "%",
-   "description": "Granular engine: how far from the centre grains may start (100%: anywhere in the sample)",
-   "how": "Sets how far from the centre position grains may start, from 0 to 100 % of the sample.",
+   "description": "Granular engine: how far from the center grains may start (100%: anywhere in the sample)",
+   "how": "Sets how far from the center position grains may start, from 0 to 100 % of the sample.",
    "sound": "At 0 % the sound is a stable, focused tone; more spray gives a diffuse, scattered cloud."
   },
   {
@@ -4577,8 +4577,8 @@
    "a": -2.0,
    "b": 2.0,
    "unit": "×",
-   "description": "Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)",
-   "how": "Sets how fast the grain centre moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).",
+   "description": "Granular engine: how fast the center moves through the sample (1×: its own speed, 0: frozen, negative: backwards)",
+   "how": "Sets how fast the grain center moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).",
    "sound": "At 0 the sound holds still like a frozen moment; other speeds sweep through the sample's evolution."
   },
   {
@@ -4644,7 +4644,7 @@
    "unit": "%",
    "description": "Granular engine: how far grains scatter across the stereo field",
    "how": "Sets how far grains scatter across the stereo field, from 0 to 100 %.",
-   "sound": "Higher values make a wide, enveloping cloud; 0 % keeps it in the centre."
+   "sound": "Higher values make a wide, enveloping cloud; 0 % keeps it in the center."
   },
   {
    "index": 232,
@@ -4712,7 +4712,7 @@
    "unit": "%",
    "description": "Sample engine: where the loop starts, as a share of the sample",
    "how": "Sets where the loop of slot C's sample begins, as a share of its length from 0 to 100 %.",
-   "sound": "Moving it changes which part of the sample is repeated, so the held tone changes colour."
+   "sound": "Moving it changes which part of the sample is repeated, so the held tone changes color."
   },
   {
    "index": 236,
@@ -4803,8 +4803,8 @@
    "default": 100,
    "kind": "percent",
    "unit": "%",
-   "description": "Granular engine: how far from the centre grains may start (100%: anywhere in the sample)",
-   "how": "Sets how far from the centre position grains may start, from 0 to 100 % of the sample.",
+   "description": "Granular engine: how far from the center grains may start (100%: anywhere in the sample)",
+   "how": "Sets how far from the center position grains may start, from 0 to 100 % of the sample.",
    "sound": "At 0 % the sound is a stable, focused tone; more spray gives a diffuse, scattered cloud."
   },
   {
@@ -4819,8 +4819,8 @@
    "a": -2.0,
    "b": 2.0,
    "unit": "×",
-   "description": "Granular engine: how fast the centre moves through the sample (1×: its own speed, 0: frozen, negative: backwards)",
-   "how": "Sets how fast the grain centre moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).",
+   "description": "Granular engine: how fast the center moves through the sample (1×: its own speed, 0: frozen, negative: backwards)",
+   "how": "Sets how fast the grain center moves through the sample, from 2 times backwards to 2 times forwards (1 is its own speed, 0 is frozen).",
    "sound": "At 0 the sound holds still like a frozen moment; other speeds sweep through the sample's evolution."
   },
   {
@@ -4886,7 +4886,7 @@
    "unit": "%",
    "description": "Granular engine: how far grains scatter across the stereo field",
    "how": "Sets how far grains scatter across the stereo field, from 0 to 100 %.",
-   "sound": "Higher values make a wide, enveloping cloud; 0 % keeps it in the centre."
+   "sound": "Higher values make a wide, enveloping cloud; 0 % keeps it in the center."
   },
   {
    "index": 247,
@@ -4913,9 +4913,9 @@
     "Octaves",
     "User"
    ],
-   "description": "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analysed)",
+   "description": "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analyzed)",
    "how": "Picks the first set of partial levels in slot A's Harmonic engine, such as Saw, Organ, Strings or a vowel.",
-   "sound": "The set decides the basic tone colour, from bright and full to hollow, reedy or vocal."
+   "sound": "The set decides the basic tone color, from bright and full to hollow, reedy or vocal."
   },
   {
    "index": 248,
@@ -5047,9 +5047,9 @@
     "Octaves",
     "User"
    ],
-   "description": "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analysed)",
+   "description": "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analyzed)",
    "how": "Picks the first set of partial levels in slot B's Harmonic engine, such as Saw, Organ, Strings or a vowel.",
-   "sound": "The set decides the basic tone colour, from bright and full to hollow, reedy or vocal."
+   "sound": "The set decides the basic tone color, from bright and full to hollow, reedy or vocal."
   },
   {
    "index": 255,
@@ -5181,9 +5181,9 @@
     "Octaves",
     "User"
    ],
-   "description": "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analysed)",
+   "description": "Harmonic engine: the first set of partial levels (made by code; User: the first frame of the slot's loaded wavetable, analyzed)",
    "how": "Picks the first set of partial levels in slot C's Harmonic engine, such as Saw, Organ, Strings or a vowel.",
-   "sound": "The set decides the basic tone colour, from bright and full to hollow, reedy or vocal."
+   "sound": "The set decides the basic tone color, from bright and full to hollow, reedy or vocal."
   },
   {
    "index": 262,
@@ -7888,7 +7888,7 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Spectral engine: holds the sample's spectral envelope (its vowel or body colour) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant",
+   "description": "Spectral engine: holds the sample's spectral envelope (its vowel or body color) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant",
    "how": "Sets how much of the sample's spectral envelope stays where it was when the pitch is shifted, instead of moving with the partials.",
    "sound": "At 100 % a voice pitched up keeps its vowel and size; at 0 % the whole timbre moves with the pitch, as in a sped-up recording."
   },
@@ -7916,9 +7916,9 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analysed, 100 % the partials only",
+   "description": "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analyzed, 100 % the partials only",
    "how": "Sets the balance between the sample's noise and its partials: 0 % plays only the noise, 50 % both as recorded, 100 % only the partials.",
-   "sound": "Toward 100 % the sound becomes clean and pitched; toward 0 % it turns into a breathy, pitchless wash that keeps the sample's colour."
+   "sound": "Toward 100 % the sound becomes clean and pitched; toward 0 % it turns into a breathy, pitchless wash that keeps the sample's color."
   },
   {
    "index": 438,
@@ -8020,7 +8020,7 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Spectral engine: holds the sample's spectral envelope (its vowel or body colour) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant",
+   "description": "Spectral engine: holds the sample's spectral envelope (its vowel or body color) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant",
    "how": "Sets how much of the sample's spectral envelope stays where it was when the pitch is shifted, instead of moving with the partials.",
    "sound": "At 100 % a voice pitched up keeps its vowel and size; at 0 % the whole timbre moves with the pitch, as in a sped-up recording."
   },
@@ -8048,9 +8048,9 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analysed, 100 % the partials only",
+   "description": "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analyzed, 100 % the partials only",
    "how": "Sets the balance between the sample's noise and its partials: 0 % plays only the noise, 50 % both as recorded, 100 % only the partials.",
-   "sound": "Toward 100 % the sound becomes clean and pitched; toward 0 % it turns into a breathy, pitchless wash that keeps the sample's colour."
+   "sound": "Toward 100 % the sound becomes clean and pitched; toward 0 % it turns into a breathy, pitchless wash that keeps the sample's color."
   },
   {
    "index": 447,
@@ -8152,7 +8152,7 @@
    "default": 0,
    "kind": "percent",
    "unit": "%",
-   "description": "Spectral engine: holds the sample's spectral envelope (its vowel or body colour) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant",
+   "description": "Spectral engine: holds the sample's spectral envelope (its vowel or body color) in place when the pitch changes, so that a shifted voice does not turn into a chipmunk or a giant",
    "how": "Sets how much of the sample's spectral envelope stays where it was when the pitch is shifted, instead of moving with the partials.",
    "sound": "At 100 % a voice pitched up keeps its vowel and size; at 0 % the whole timbre moves with the pitch, as in a sped-up recording."
   },
@@ -8180,9 +8180,9 @@
    "default": 500,
    "kind": "percent",
    "unit": "%",
-   "description": "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analysed, 100 % the partials only",
+   "description": "Spectral engine: the balance of the two halves of the model: 0 is the noise only, 50 % both as analyzed, 100 % the partials only",
    "how": "Sets the balance between the sample's noise and its partials: 0 % plays only the noise, 50 % both as recorded, 100 % only the partials.",
-   "sound": "Toward 100 % the sound becomes clean and pitched; toward 0 % it turns into a breathy, pitchless wash that keeps the sample's colour."
+   "sound": "Toward 100 % the sound becomes clean and pitched; toward 0 % it turns into a breathy, pitchless wash that keeps the sample's color."
   },
   {
    "index": 456,
@@ -8257,9 +8257,9 @@
     "Off",
     "Sample"
    ],
-   "description": "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analysed) instead of the two sets",
+   "description": "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analyzed) instead of the two sets",
    "how": "Replaces the two sets in the slot's Harmonic engine with the partials of the slot's sample, found by the same analysis as the Spectral engine's: each partial's level and where it sits against the pitch.",
-   "sound": "The slot plays the sample's own tone colour, as a steady chord of sines: a clarinet, a bell or a voice with its real overtones, inharmonic ones included."
+   "sound": "The slot plays the sample's own tone color, as a steady chord of sines: a clarinet, a bell or a voice with its real overtones, inharmonic ones included."
   },
   {
    "index": 461,
@@ -8273,7 +8273,7 @@
    "unit": "%",
    "description": "Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)",
    "how": "Sets where in the sample the partial table is read, as a share of its length.",
-   "sound": "Moving it changes the tone colour to that of another moment of the sample, from an attack's bright mix to the settled body."
+   "sound": "Moving it changes the tone color to that of another moment of the sample, from an attack's bright mix to the settled body."
   },
   {
    "index": 462,
@@ -8287,7 +8287,7 @@
    "unit": "%",
    "description": "Harmonic engine: how much of the sample after \"import from\" is averaged into the partials (0: the single frame)",
    "how": "Sets how much of the sample, from the starting point on, is averaged into one table, as a share of its length; 0 % takes a single frame.",
-   "sound": "A single frame is a snapshot and can be thin or sharp; a longer span gives the average colour of that part of the sound."
+   "sound": "A single frame is a snapshot and can be thin or sharp; a longer span gives the average color of that part of the sound."
   },
   {
    "index": 463,
@@ -8299,8 +8299,8 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analysed, bell-like or reedy; 0: whole multiples of the pitch)",
-   "how": "Blends the spacing of the imported partials between whole multiples of the pitch at 0 % and exactly as analysed at 100 %.",
+   "description": "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)",
+   "how": "Blends the spacing of the imported partials between whole multiples of the pitch at 0 % and exactly as analyzed at 100 %.",
    "sound": "At 100 % an inharmonic sample keeps its metallic or noisy character; at 0 % the same levels sound like a clean, tuned tone."
   },
   {
@@ -8317,7 +8317,7 @@
     "Impulse response"
    ],
    "description": "Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response",
-   "how": "Chooses whether the body's modes come from the geometry or from the slot's sample, read as an impulse response and analysed into its modes.",
+   "how": "Chooses whether the body's modes come from the geometry or from the slot's sample, read as an impulse response and analyzed into its modes.",
    "sound": "The geometry gives the idealised bodies; the impulse response gives the body that was recorded: a bell, a box, a room or a plate."
   },
   {
@@ -8346,8 +8346,8 @@
    "a": 0.05,
    "b": 2.0,
    "unit": "s",
-   "description": "Modal engine: how long a stretch of the sample is analysed for modes",
-   "how": "Sets the length of the stretch analysed, from 50 ms to 2 s; the modes are those that ring through at least three analysis frames in it.",
+   "description": "Modal engine: how long a stretch of the sample is analyzed for modes",
+   "how": "Sets the length of the stretch analyzed, from 50 ms to 2 s; the modes are those that ring through at least three analysis frames in it.",
    "sound": "Short finds only the fast, bright modes; long finds the slow, low ones too, and takes more of the body in."
   },
   {
@@ -8379,9 +8379,9 @@
     "Off",
     "Sample"
    ],
-   "description": "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analysed) instead of the two sets",
+   "description": "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analyzed) instead of the two sets",
    "how": "Replaces the two sets in the slot's Harmonic engine with the partials of the slot's sample, found by the same analysis as the Spectral engine's: each partial's level and where it sits against the pitch.",
-   "sound": "The slot plays the sample's own tone colour, as a steady chord of sines: a clarinet, a bell or a voice with its real overtones, inharmonic ones included."
+   "sound": "The slot plays the sample's own tone color, as a steady chord of sines: a clarinet, a bell or a voice with its real overtones, inharmonic ones included."
   },
   {
    "index": 469,
@@ -8395,7 +8395,7 @@
    "unit": "%",
    "description": "Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)",
    "how": "Sets where in the sample the partial table is read, as a share of its length.",
-   "sound": "Moving it changes the tone colour to that of another moment of the sample, from an attack's bright mix to the settled body."
+   "sound": "Moving it changes the tone color to that of another moment of the sample, from an attack's bright mix to the settled body."
   },
   {
    "index": 470,
@@ -8409,7 +8409,7 @@
    "unit": "%",
    "description": "Harmonic engine: how much of the sample after \"import from\" is averaged into the partials (0: the single frame)",
    "how": "Sets how much of the sample, from the starting point on, is averaged into one table, as a share of its length; 0 % takes a single frame.",
-   "sound": "A single frame is a snapshot and can be thin or sharp; a longer span gives the average colour of that part of the sound."
+   "sound": "A single frame is a snapshot and can be thin or sharp; a longer span gives the average color of that part of the sound."
   },
   {
    "index": 471,
@@ -8421,8 +8421,8 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analysed, bell-like or reedy; 0: whole multiples of the pitch)",
-   "how": "Blends the spacing of the imported partials between whole multiples of the pitch at 0 % and exactly as analysed at 100 %.",
+   "description": "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)",
+   "how": "Blends the spacing of the imported partials between whole multiples of the pitch at 0 % and exactly as analyzed at 100 %.",
    "sound": "At 100 % an inharmonic sample keeps its metallic or noisy character; at 0 % the same levels sound like a clean, tuned tone."
   },
   {
@@ -8439,7 +8439,7 @@
     "Impulse response"
    ],
    "description": "Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response",
-   "how": "Chooses whether the body's modes come from the geometry or from the slot's sample, read as an impulse response and analysed into its modes.",
+   "how": "Chooses whether the body's modes come from the geometry or from the slot's sample, read as an impulse response and analyzed into its modes.",
    "sound": "The geometry gives the idealised bodies; the impulse response gives the body that was recorded: a bell, a box, a room or a plate."
   },
   {
@@ -8468,8 +8468,8 @@
    "a": 0.05,
    "b": 2.0,
    "unit": "s",
-   "description": "Modal engine: how long a stretch of the sample is analysed for modes",
-   "how": "Sets the length of the stretch analysed, from 50 ms to 2 s; the modes are those that ring through at least three analysis frames in it.",
+   "description": "Modal engine: how long a stretch of the sample is analyzed for modes",
+   "how": "Sets the length of the stretch analyzed, from 50 ms to 2 s; the modes are those that ring through at least three analysis frames in it.",
    "sound": "Short finds only the fast, bright modes; long finds the slow, low ones too, and takes more of the body in."
   },
   {
@@ -8501,9 +8501,9 @@
     "Off",
     "Sample"
    ],
-   "description": "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analysed) instead of the two sets",
+   "description": "Harmonic engine: take the partials from a sample (its frame or range of the Spectral engine's analysis: their levels and their spacing, as analyzed) instead of the two sets",
    "how": "Replaces the two sets in the slot's Harmonic engine with the partials of the slot's sample, found by the same analysis as the Spectral engine's: each partial's level and where it sits against the pitch.",
-   "sound": "The slot plays the sample's own tone colour, as a steady chord of sines: a clarinet, a bell or a voice with its real overtones, inharmonic ones included."
+   "sound": "The slot plays the sample's own tone color, as a steady chord of sines: a clarinet, a bell or a voice with its real overtones, inharmonic ones included."
   },
   {
    "index": 477,
@@ -8517,7 +8517,7 @@
    "unit": "%",
    "description": "Harmonic engine: where in the sample the imported partials are taken from (0 % the start, 100 % the end)",
    "how": "Sets where in the sample the partial table is read, as a share of its length.",
-   "sound": "Moving it changes the tone colour to that of another moment of the sample, from an attack's bright mix to the settled body."
+   "sound": "Moving it changes the tone color to that of another moment of the sample, from an attack's bright mix to the settled body."
   },
   {
    "index": 478,
@@ -8531,7 +8531,7 @@
    "unit": "%",
    "description": "Harmonic engine: how much of the sample after \"import from\" is averaged into the partials (0: the single frame)",
    "how": "Sets how much of the sample, from the starting point on, is averaged into one table, as a share of its length; 0 % takes a single frame.",
-   "sound": "A single frame is a snapshot and can be thin or sharp; a longer span gives the average colour of that part of the sound."
+   "sound": "A single frame is a snapshot and can be thin or sharp; a longer span gives the average color of that part of the sound."
   },
   {
    "index": 479,
@@ -8543,8 +8543,8 @@
    "default": 1000,
    "kind": "percent",
    "unit": "%",
-   "description": "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analysed, bell-like or reedy; 0: whole multiples of the pitch)",
-   "how": "Blends the spacing of the imported partials between whole multiples of the pitch at 0 % and exactly as analysed at 100 %.",
+   "description": "Harmonic engine: how much of the imported partials' spacing is kept (100 %: as analyzed, bell-like or reedy; 0: whole multiples of the pitch)",
+   "how": "Blends the spacing of the imported partials between whole multiples of the pitch at 0 % and exactly as analyzed at 100 %.",
    "sound": "At 100 % an inharmonic sample keeps its metallic or noisy character; at 0 % the same levels sound like a clean, tuned tone."
   },
   {
@@ -8561,7 +8561,7 @@
     "Impulse response"
    ],
    "description": "Modal engine: where the modes come from: the chosen geometry, or the modes (frequency, decay, gain) found in a short sample treated as an impulse response",
-   "how": "Chooses whether the body's modes come from the geometry or from the slot's sample, read as an impulse response and analysed into its modes.",
+   "how": "Chooses whether the body's modes come from the geometry or from the slot's sample, read as an impulse response and analyzed into its modes.",
    "sound": "The geometry gives the idealised bodies; the impulse response gives the body that was recorded: a bell, a box, a room or a plate."
   },
   {
@@ -8590,8 +8590,8 @@
    "a": 0.05,
    "b": 2.0,
    "unit": "s",
-   "description": "Modal engine: how long a stretch of the sample is analysed for modes",
-   "how": "Sets the length of the stretch analysed, from 50 ms to 2 s; the modes are those that ring through at least three analysis frames in it.",
+   "description": "Modal engine: how long a stretch of the sample is analyzed for modes",
+   "how": "Sets the length of the stretch analyzed, from 50 ms to 2 s; the modes are those that ring through at least three analysis frames in it.",
    "sound": "Short finds only the fast, bright modes; long finds the slow, low ones too, and takes more of the body in."
   },
   {
@@ -8753,7 +8753,7 @@
    "extensions": [
     ".wav"
    ],
-   "description": "A WAV impulse response for the Convolution type (mono or stereo, any rate; at most 480000 frames, 10 s at 48 kHz, the rest is cut; kept in the machine state). item 0-9 picks the effect slot (FX1-FX10): it is set to Convolution and its IR (p1) to User. The response is resampled to the host rate, shaped by the slot's Size, Pre-delay, Decay, Damping, Low cut, High cut, Width and Reverse and normalised to unit energy."
+   "description": "A WAV impulse response for the Convolution type (mono or stereo, any rate; at most 480000 frames, 10 s at 48 kHz, the rest is cut; kept in the machine state). item 0-9 picks the effect slot (FX1-FX10): it is set to Convolution and its IR (p1) to User. The response is resampled to the host rate, shaped by the slot's Size, Pre-delay, Decay, Damping, Low cut, High cut, Width and Reverse and normalized to unit energy."
   },
   {
    "kind": "modulator",

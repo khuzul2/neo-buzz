@@ -178,7 +178,7 @@ namespace ReBuzz.Studio.Tests.Ux
             {
                 var labels = Controls(e.Editor, "ParamKnob").Select(k => (string)Get(k, "Label")).Distinct().ToList();
                 Assert.That(labels, Has.None.EqualTo("Hum time").Or.EqualTo("Hum vel").Or.EqualTo("Acc pulses").Or.EqualTo("Acc rot").Or.EqualTo("Acc vel").Or.EqualTo("Rot").Or.EqualTo("Div").Or.EqualTo("Ratchet %").Or.EqualTo("Fill"));
-                Assert.That(labels, Is.SupersetOf(new[] { "Humanize time", "Humanize velocity", "Fill chance", "Accent pulses", "Accent rotation", "Accent velocity", "Ratchet chance" }));
+                Assert.That(labels, Is.SupersetOf(new[] { "Humanize Time", "Humanize Velocity", "Fill Chance", "Accent Pulses", "Accent Rotation", "Accent Velocity", "Ratchet Chance" }));
                 foreach (var knob in Controls(e.Editor, "ParamKnob").Where(k => k.IsEffectivelyVisible))
                     Assert.That((double)Get(knob, "LabelWidth"), Is.LessThanOrEqualTo(knob.Bounds.Width + 0.5), $"{Get(knob, "Label")} fits its knob's cell");
             }
@@ -249,7 +249,7 @@ namespace ReBuzz.Studio.Tests.Ux
                 Assert.That(keys.Bounds.Width, Is.GreaterThan(In(notes, e.Window).Width - 30), "and starts there");
                 var names = Controls(Section(e.Editor, "Output"), "ParamKnob").Select(k => AutomationProperties.GetName(k)).ToList();
                 Assert.That(names.Take(2), Is.EqualTo(new[] { "Amount", "Mix" }), "the kit's Output section");
-                Assert.That(names, Is.SupersetOf(new[] { "Glide", "Expression", "Dry level" }));
+                Assert.That(names, Is.SupersetOf(new[] { "Glide", "Expression", "Dry Level" }));
             }
             finally { Close(e); }
         }
@@ -278,7 +278,7 @@ namespace ReBuzz.Studio.Tests.Ux
                         }
                     }
                 });
-                var board = Section(e.Editor, "Chord sent");
+                var board = Section(e.Editor, "Chord Sent");
                 var keys = Controls(board, "GraphView").Single();
                 Assert.That(In(board, e.Window).Right - In(keys, e.Window).Right, Is.InRange(0, 14), "the keyboard ends at its panel's padding");
                 Assert.That(keys.Bounds.Width, Is.GreaterThan(In(board, e.Window).Width - 30), "and starts there");

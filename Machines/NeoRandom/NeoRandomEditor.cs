@@ -33,7 +33,7 @@ namespace NeoBuzz.RandomMachine
                 new ParamKnob(ctx, P.Depth, diameter: 46),
                 new ParamKnob(ctx, P.Bias, diameter: 46),
                 new ParamKnob(ctx, P.Quantise, diameter: 46))),
-            new Section("Behaviour", AccentColor, Layout.Row(
+            new Section("Behavior", AccentColor, Layout.Row(
                 new ParamDropdown(ctx, P.Retrigger, "Retrigger", 92),
                 new ParamKnob(ctx, P.Seed, diameter: 46),
                 new ParamKnob(ctx, P.Glide, diameter: 46))));

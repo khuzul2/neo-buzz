@@ -285,7 +285,7 @@ namespace NeoBuzz.AudioToMidi
             string text = e.Learning >= 0
                 ? $"Calibrating {NeoAudioToMidiMachine.DrumNames[e.Learning]}: {e.LearnedThisPass} of {AudioMidiEngine.CalibrationHits} heard."
                 : !drumModeShown ? "Set Mode to Drums to calibrate."
-                : e.Classifier.ClassesTrained >= 3 ? "Calibrated: the kit is recognised from your hits." : "Press Calibrate, then hit the drum five times.";
+                : e.Classifier.ClassesTrained >= 3 ? "Calibrated: the kit is recognized from your hits." : "Press Calibrate, then hit the drum five times.";
             g.Text(text, r.X + 2, r.Y + 3, 10, Palette.DimText, false, NeoAlign.Left, r.Width - 4);
         }
     }

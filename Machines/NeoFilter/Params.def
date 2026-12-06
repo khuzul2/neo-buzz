@@ -13,8 +13,8 @@ Slope     "Slope"           0 1     0     enum 12_dB/oct 24_dB/oct      | SVF lo
     how Chooses a 12 or 24 dB per octave slope for the state-variable low-pass, band-pass, high-pass and notch (the ladder and peak ignore it).
     sound 24 dB per octave cuts more sharply, so the filtered range disappears faster; 12 dB is gentler and more natural.
     when Type in SVF_LP SVF_BP SVF_HP SVF_Notch
-Cutoff    "Cutoff"          0 10000 6667  freq 20 20000                 | Cutoff frequency (the ladder's stages, the SVF's centre): where the resonance peaks and the filter self-oscillates. Vowel: shifts every formant together (2 kHz, the default: the table's own frequencies; within ±2 octaves)
-    how Sets the filter's frequency, from 20 Hz to 20 kHz: the corner, or the centre for band-pass, notch and peak. In Vowel it shifts all the formants up or down together (2 kHz, the default, leaves them as spoken).
+Cutoff    "Cutoff"          0 10000 6667  freq 20 20000                 | Cutoff frequency (the ladder's stages, the SVF's center): where the resonance peaks and the filter self-oscillates. Vowel: shifts every formant together (2 kHz, the default: the table's own frequencies; within ±2 octaves)
+    how Sets the filter's frequency, from 20 Hz to 20 kHz: the corner, or the center for band-pass, notch and peak. In Vowel it shifts all the formants up or down together (2 kHz, the default, leaves them as spoken).
     sound Sweeping it makes the sound darker or brighter, or moves the thin band you hear.
 Resonance "Resonance"       0 1000  66    exp 0.5 100 2                 | Resonance as the Q of the filter's resonant poles: 0.5 none, 0.71 flat (Butterworth), 2–5 a bump, 10 and up a whistle; at its top the filter self-oscillates, at a bounded level. Vowel: scales the formants' bandwidths, so higher values make sharper, more whistling formants (0.71: as spoken)
     how Boosts the region around the cutoff by raising Q from 0.5 to 100. In Vowel it narrows the formants.
@@ -80,8 +80,8 @@ Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect 
     how Scales how far the filter moves the sound: the cutoff in octaves from fully open, the band types' resonance, the drive, the envelope and the LFO depth. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
     sound Turn it down to open the filter and calm its movement, up to close it further and sweep wider.
 group Vowel
-Vowel     "Vowel"           0 1000  0     pct                           | Vowel type only: the vowel, morphing A, E, I, O, U (a quarter each), the formants moving in log frequency between neighbours
-    how Picks the vowel the formant filter says, from A through E, I and O to U (0 % is A, 100 % is U), blending smoothly between neighbours.
+Vowel     "Vowel"           0 1000  0     pct                           | Vowel type only: the vowel, morphing A, E, I, O, U (a quarter each), the formants moving in log frequency between neighbors
+    how Picks the vowel the formant filter says, from A through E, I and O to U (0 % is A, 100 % is U), blending smoothly between neighbors.
     sound It turns the sound into a voice: A open and bright, E and I thin and high, O and U round and dark.
     when Type in Vowel
 Voice     "Voice"           0 2     0     enum Man Woman Child          | Vowel type only: which speaker's formant frequencies (Peterson and Barney's averages for men, women and children): higher for smaller vocal tracts

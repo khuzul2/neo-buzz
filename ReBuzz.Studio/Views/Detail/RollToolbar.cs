@@ -47,7 +47,7 @@ namespace ReBuzz.Studio.Views.Detail
 
             moreButton = StudioButtons.KeepFocus(new Button { Content = "More", VerticalAlignment = VerticalAlignment.Center });
             AutomationProperties.SetName(moreButton, "More piano roll tools");
-            ToolTip.SetTip(moreButton, "More: slide, velocity, delete, follow, zoom, step input");
+            ToolTip.SetTip(moreButton, "More: slide, velocity, delete, select all, follow, zoom, step input");
             flyout = new Flyout { Content = new Border { Padding = new Thickness(6), Child = more }, Placement = PlacementMode.BottomEdgeAlignedRight };
             moreButton.Flyout = flyout;
 

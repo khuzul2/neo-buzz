@@ -44,7 +44,7 @@ namespace NeoBuzz.Notes
             var scale = Stage("Scale", P.ScaleOn,
                 new ParamDropdown(ctx, P.Key, "Key", 60), Layout.Gap(6),
                 new ParamDropdown(ctx, P.Scale, "Type", 124), Layout.Gap(6),
-                new ParamDropdown(ctx, P.ScaleMode, "Out of scale", 88));
+                new ParamDropdown(ctx, P.ScaleMode, "Out of Scale", 88));
             var spread = Stage("Spread", P.SpreadOn,
                 new ParamKnob(ctx, P.SpreadRange, diameter: D), Layout.Gap(6),
                 new ParamDropdown(ctx, P.SpreadPat, "Pattern", 92));
@@ -64,7 +64,7 @@ namespace NeoBuzz.Notes
                 new ParamKnob(ctx, P.EchoDrop, diameter: D), new ParamKnob(ctx, P.EchoStep, diameter: D), new ParamKnob(ctx, P.EchoLen, diameter: D));
             var humanize = Stage("Humanize", P.HumOn,
                 new ParamKnob(ctx, P.HumTime, diameter: D), new ParamKnob(ctx, P.HumVel, diameter: D), new ParamKnob(ctx, P.Seed, diameter: D), Layout.Gap(8),
-                new ParamChoice(ctx, P.HumChord, "Keep chords"));
+                new ParamChoice(ctx, P.HumChord, "Keep Chords"));
 
             // Three rows of the seven stages in the order they work; the panels of a row share its width.
             foreach (var stage in new[] { transpose, scale, spread, velocity, length, echo, humanize }) stage.Stretch = true;
@@ -79,8 +79,8 @@ namespace NeoBuzz.Notes
         static void DrawStrip(INeoCanvas g, NeoRect r, NotesEngine e)
         {
             double w = (r.Width - 8) / 128.0, x0 = r.X + 4, h = 15, yIn = r.Y + 14, yOut = yIn + h + 3;
-            g.Text("held on the input", x0, r.Y, 9, Palette.DimText, false, NeoAlign.Left);
-            g.Text("sounding on the output", x0 + 160, r.Y, 9, Palette.DimText, false, NeoAlign.Left);
+            g.Text("Held on the Input", x0, r.Y, 9, Palette.DimText, false, NeoAlign.Left);
+            g.Text("Sounding on the Output", x0 + 160, r.Y, 9, Palette.DimText, false, NeoAlign.Left);
             var held = AccentColor.Tint(0.35);
             for (int p = 0; p < 128; p++)
             {

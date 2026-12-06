@@ -12,7 +12,7 @@ Lo-fi keys, loop pads, drones, and bells and plucks made from a recording.
 - `Start Offset` moves where playback starts, up to 80 % into the sample: past the attack, the note swells in.
 - `Tone` tilts the spectrum around 1 kHz: to the left a gentle low-pass, to the right a high shelf.
 - `Loop` is 0 % for a single play; above it a region after the start loops while the note is held, crossfaded at the seam (40 ms), and the region grows with the value.
-- `Vintage Grit` engages 12-bit quantisation, a lower sample rate and a slow tape wow, together.
+- `Vintage Grit` engages 12-bit quantization, a lower sample rate and a slow tape wow, together.
 - `Room Acoustic` blends in early reflections and a short tail.
 - `Attack`, `Decay`, `Sustain`, `Release` shape the level. `Unison / Spread`: 0 % is one voice per note; above it each note plays 5 detuned, spread voices (a step, not a ramp).
 - `Output` is the level after synthesis (presets sit near -22 dB RMS). There is no limiter; the clip light shows over 0 dBFS. 16 notes.

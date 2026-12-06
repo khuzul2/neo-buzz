@@ -19,7 +19,7 @@ Noise       "Noise blend"    0 1000 50   pct                                    
     when Carrier in Synth
 Detune      "Detune"         0 1000 200  lin 0 50 cents 1                                   | Synth: the two oscillators of each voice are detuned by this much (and spread left and right)
     how Detunes the two oscillators of every voice apart by this many cents and spreads them across the stereo field.
-    sound More detune makes a wider, chorused carrier; zero is one steady, centred tone.
+    sound More detune makes a wider, chorused carrier; zero is one steady, centered tone.
     when Carrier in Synth
 Glide       "Glide"          0 1000 0    pow 0 1000 2 ms 0                                  | Synth: time for a new note to glide from the last one; 0 is off
     how Sets how long a note takes to slide from the previous pitch to its own.
@@ -49,14 +49,14 @@ group Bands
 Bands       "Bands"          0 32 8      int 8                                              | Number of filter bands, 8 to 40
     how Sets how many band-pass filters cut up the spectrum, from 8 to 40.
     sound Few bands give the classic robot with little detail; many bands keep more of the words.
-Low         "Low"            0 1000 301  exp 50 500 Hz 0                                    | Centre of the lowest band, 50 to 500 Hz
-    how Sets the centre frequency of the lowest band, from 50 to 500 Hz.
+Low         "Low"            0 1000 301  exp 50 500 Hz 0                                    | Center of the lowest band, 50 to 500 Hz
+    how Sets the center frequency of the lowest band, from 50 to 500 Hz.
     sound Lower values keep more body of the voice; higher values drop the lows out.
-High        "High"           0 1000 667  exp 2000 16000 Hz 0                                | Centre of the highest band, 2 to 16 kHz
-    how Sets the centre frequency of the highest band, from 2 to 16 kHz.
+High        "High"           0 1000 667  exp 2000 16000 Hz 0                                | Center of the highest band, 2 to 16 kHz
+    how Sets the center frequency of the highest band, from 2 to 16 kHz.
     sound Higher values keep more air and clarity in the consonants; lower values are darker.
 Width       "Width"          0 1000 333  lin 50 200 % 0                                     | Bandwidth of each band as a share of the spacing between bands (Q follows)
-    how Sets how wide each band is against the gap to its neighbour: 100 % makes neighbours meet at their half-power points.
+    how Sets how wide each band is against the gap to its neighbor: 100 % makes neighbors meet at their half-power points.
     sound Narrow bands are more articulate but thinner; wide bands are smoother and blur the words a little.
 group Followers
 Attack      "Attack"         0 1000 338  exp 0.5 100 ms 1                                   | Band level follower: time to rise from 10 to 90 % of a step

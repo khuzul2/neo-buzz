@@ -72,7 +72,7 @@ namespace NeoBuzz.Editor
         /// <summary>The names of a choice parameter's values: its own, Off/On for a switch, else each value described.</summary>
         public static string[] ChoiceNames(ParamDef def)
         {
-            if (def.Names != null) return def.Names;
+            if (def.Names != null) return LabelCase.FormatAll(def.Names);
             if (def.Kind == MapKind.Switch) return new[] { "Off", "On" };
             var n = new string[def.Max - def.Min + 1];
             for (int i = 0; i < n.Length; i++) n[i] = ValueText(def, def.Min + i);

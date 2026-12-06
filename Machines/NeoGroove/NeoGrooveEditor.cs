@@ -35,23 +35,24 @@ namespace NeoBuzz.Groove
 
             ctx.UseRules(ParamRules.Applies, ParamRules.Label, ParamRules.When);   // Wave dims unless the room (the source) is a wave (Params.def `when`)
             var wave = WaveKnob(ctx, machine, out var updateWave, D);
-            var analyse = new ActionButton("Analyze the wave", AccentColor, 140);
+            var analyse = new ActionButton("Analyze the Wave", AccentColor, 140);
             analyse.Click += () => machine?.Analyse();
             var status = new GraphView(ViewWidth - 560, StatusHeight, (g, r) => { updateWave(); DrawStatus(g, r, ctx, machine); }, animate: true);
 
             var source = S("Groove", Layout.Column(
                 Layout.Row(
                     new ParamChoice(ctx, P.Source, "Source", 130), Layout.Gap(8),
-                    new ParamDropdown(ctx, P.Groove, "Built-in groove", 170), Layout.Gap(8),
+                    new ParamDropdown(ctx, P.Groove, "Built-in Groove", 170), Layout.Gap(8),
                     wave, Layout.Gap(6),
-                    new ParamDropdown(ctx, P.GridFrom, "Grid from", 80), Layout.Gap(8), analyse),
+                    new ParamDropdown(ctx, P.GridFrom, "Grid From", 80), Layout.Gap(8), analyse),
                 status));
             var grid = S("Grid", Layout.Row(
                 new ParamDropdown(ctx, P.Grid, "Grid", 70), Layout.Gap(6),
                 new ParamDropdown(ctx, P.Feel, "Feel", 90), Layout.Gap(6),
                 new ParamDropdown(ctx, P.Bars, "Bars", 60)));
             var view = new GraphView(ViewWidth, ViewHeight, (g, r) => DrawTemplate(g, r, ctx, engine), animate: true);
-            var template = S("Template: each step's nudge from its line, and its accent", view);
+            view.ToolTip = "Each step's nudge from its line, and its accent: a bar's width is a step's, and a nudge to the right is late, to the left early.";
+            var template = S("Template", view);
             var amounts = S("Amounts", Layout.Row(
                 new ParamKnob(ctx, P.Timing, diameter: D), new ParamKnob(ctx, P.Velocity, diameter: D), Layout.Gap(8),
                 new ParamDropdown(ctx, P.LengthMode, "Length", 112), Layout.Gap(8),
@@ -121,11 +122,11 @@ namespace NeoBuzz.Groove
                 switch (m.Status)
                 {
                     case GrooveStatus.Reading: a = $"Reading wave {ctx.Raw(P.Wave) + 1}..."; break;
-                    case GrooveStatus.Analysing: a = "Analysing the wave..."; break;
+                    case GrooveStatus.Analysing: a = "Analyzing the wave…"; break;
                     case GrooveStatus.Failed: a = "The analysis failed: " + m.Reason; b = "The template it had keeps playing."; c = WarnColor; break;
                     default:
                         if (!wave) a = "Built-in groove: it needs no wave.";
-                        else if (m.Stored == null) a = "No template yet: pick a wave slot or press Analyze the wave.";
+                        else if (m.Stored == null) a = "No template yet: pick a wave slot or press Analyze the Wave.";
                         else
                         {
                             a = $"Template from wave {slot} '{name}', {m.Stored.Bars} bar(s) at 1/{(new[] { 8, 16, 32 })[m.Stored.Grid]}{(m.Stored.Feel == 1 ? " triplets" : "")}. It is saved in the song.";

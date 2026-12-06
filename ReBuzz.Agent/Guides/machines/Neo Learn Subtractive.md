@@ -40,7 +40,7 @@ A teaching subtractive synth: one Dye Essence patch driven by 12 controls, so ev
 
 ## Pairs well with
 
-- Neo Filter and Neo Drive for more colour, Neo Delay and Neo Verb for space, Neo Ensemble for width, Neo Comp on a bass.
+- Neo Filter and Neo Drive for more color, Neo Delay and Neo Verb for space, Neo Ensemble for width, Neo Comp on a bass.
 - Dye Essence itself when you outgrow the 12 controls.
 
 ## Checklist

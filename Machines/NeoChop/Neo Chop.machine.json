@@ -192,7 +192,7 @@
    "b": 2.0,
    "unit": "oct",
    "description": "Octaves per repeat: below 0 a low-pass closes down, above 0 a high-pass opens up",
-   "how": "Moves a filter by this many octaves with each repeat: left of centre it darkens, right of centre it thins.",
+   "how": "Moves a filter by this many octaves with each repeat: left of center it darkens, right of center it thins.",
    "sound": "Darkening repeats sink into the mix; thinning ones fly away."
   },
   {
@@ -583,7 +583,7 @@
    "default": 1000,
    "kind": "bipolar",
    "unit": "%",
-   "description": "Shape of the slowdown: left of centre it slows early and trails off, right of centre it keeps speed and stops late",
+   "description": "Shape of the slowdown: left of center it slows early and trails off, right of center it keeps speed and stops late",
    "how": "Bends the slowdown.",
    "sound": "Left slows early and drags, right keeps going and then drops."
   },

@@ -93,16 +93,16 @@ Depth     "Depth"       0 1000 1000 pct 0                     | Scales the width
     id depth
     how Scales how far the control swings before it reaches the target slots; at 0 % the targets stay where they are.
     sound Low depth gives subtle movement and high depth sweeps the whole span of each target.
-Bias      "Bias"        0 1000 500 bip                        | Shifts the centre or floor of the control signal (-100 % to +100 %)
+Bias      "Bias"        0 1000 500 bip                        | Shifts the center or floor of the control signal (-100 % to +100 %)
     id bias
-    how Offsets the control signal's floor in Unipolar range or its centre in Bipolar range before clamping to 0 to 100 %.
+    how Offsets the control signal's floor in Unipolar range or its center in Bipolar range before clamping to 0 to 100 %.
     sound Positive bias keeps the target higher and negative bias pulls it lower.
-Range     "Range"       0 1 0    enum Unipolar Bipolar         | Unipolar rises from Bias; Bipolar centres symmetrically around 50 % + Bias
+Range     "Range"       0 1 0    enum Unipolar Bipolar         | Unipolar rises from Bias; Bipolar centers symmetrically around 50 % + Bias
     id range
     how Selects whether the control signal rises from its floor (Unipolar) or swings around the middle (Bipolar).
     sound Unipolar opens a target from its set value; Bipolar swings it both ways around that value.
 
-group Behaviour
+group Behavior
 Glide     "Write glide" 0 1000 492 time 0.001 1               | Least time a target takes to cross its whole range: no write moves further than this allows
     id glide
     how Limits how fast each target parameter may move so writes never step faster than this full-range travel time.

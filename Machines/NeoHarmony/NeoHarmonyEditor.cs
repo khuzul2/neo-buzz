@@ -45,8 +45,8 @@ namespace NeoBuzz.Harmony
                 new ParamChoice(ctx, P.Mode, "Mode", 56), Layout.Gap(10),
                 new ParamDropdown(ctx, P.Key, "Key", 60), Layout.Gap(6),
                 new ParamDropdown(ctx, P.Scale, "Scale", 132), Layout.Gap(10),
-                new ParamChoice(ctx, P.NoChord, "No chord", 62), Layout.Gap(6),
-                new ParamDropdown(ctx, P.Channel, "Note channel", 74)));
+                new ParamChoice(ctx, P.NoChord, "No Chord", 62), Layout.Gap(6),
+                new ParamDropdown(ctx, P.Channel, "Note Channel", 74)));
             var tracker = S("Tracker", Layout.Row(
                 new ParamChoice(ctx, P.Range, "Range", 78), Layout.Gap(8),
                 new ParamKnob(ctx, P.LowNote, "Lowest", D), new ParamKnob(ctx, P.HighNote, "Highest", D)));

@@ -1,5 +1,5 @@
 // Fork (docs/specs/ux-overhaul.md, the parameter panel redesign PP2): the polish after PP1's review (prefix stripping, drop-downs for many
-// choices, the docked height, card packing, the floating width, the chips' overflow, one colour, sentence case) and what PP1 dropped (the
+// choices, the docked height, card packing, the floating width, the chips' overflow, one colour, Title Case since UX58) and what PP1 dropped (the
 // menu's Automate and Modulate, Lock and Hide with Show hidden, Randomize and Morph, the computer's keys playing the machine, pins that follow
 // a rename).
 
@@ -77,19 +77,20 @@ namespace ReBuzz.Studio.Tests
         // ------------------------------------------------------------------ polish
 
         [Test]
-        public void SentenceCaseIsForDisplayAndLeavesTheParametersNameAlone()
+        public void TitleCaseIsForDisplayAndLeavesTheParametersNameAlone()
         {
-            Assert.That(DeviceParam.SentenceCase("attack"), Is.EqualTo("Attack"));
-            Assert.That(DeviceParam.SentenceCase("Volume"), Is.EqualTo("Volume"));
-            Assert.That(DeviceParam.SentenceCase("Filter Env"), Is.EqualTo("Filter env"));
-            Assert.That(DeviceParam.SentenceCase("LFO rate"), Is.EqualTo("LFO rate"), "an acronym stays");
-            Assert.That(DeviceParam.SentenceCase("Osc B level"), Is.EqualTo("Osc B level"), "a letter stays");
-            Assert.That(DeviceParam.SentenceCase("Cutoff Hz"), Is.EqualTo("Cutoff Hz"), "a unit stays");
-            Assert.That(DeviceParam.SentenceCase("warp 1 amt"), Is.EqualTo("Warp 1 amt"));
+            // UX58: the Device panel's labels are Title Case (LabelCase), not the sentence case of PP2.
+            Assert.That(DeviceParam.TitleCase("attack"), Is.EqualTo("Attack"));
+            Assert.That(DeviceParam.TitleCase("Volume"), Is.EqualTo("Volume"));
+            Assert.That(DeviceParam.TitleCase("Filter env"), Is.EqualTo("Filter Env"));
+            Assert.That(DeviceParam.TitleCase("LFO rate"), Is.EqualTo("LFO Rate"), "an acronym stays");
+            Assert.That(DeviceParam.TitleCase("Osc B level"), Is.EqualTo("Osc B Level"), "a letter stays");
+            Assert.That(DeviceParam.TitleCase("Cutoff Hz"), Is.EqualTo("Cutoff Hz"), "a unit stays");
+            Assert.That(DeviceParam.TitleCase("warp 1 amt"), Is.EqualTo("Warp 1 Amount"), "an abbreviation is written out");
         }
 
         [AvaloniaTest]
-        public void EveryLabelIsSentenceCaseAndTheNamesAreAsTheMachineSaysThem()
+        public void EveryLabelIsTitleCaseAndTheNamesAreAsTheMachineSaysThem()
         {
             var m = Add("Dye Essence", "PP2 Case");
             var (window, page, view) = Stage(m, floating: true, width: 1200, height: 900);
@@ -97,7 +98,7 @@ namespace ReBuzz.Studio.Tests
             {
                 foreach (var p in view.Layout.All.Where(p => !p.IsTrack))
                 {
-                    Assert.That(p.Label, Is.EqualTo(DeviceParam.SentenceCase(p.Name)));
+                    Assert.That(p.Label, Is.EqualTo(DeviceParam.TitleCase(p.Name)));
                     Assert.That(char.IsLower(p.Label[0]), Is.False, p.Label + " starts with a capital");
                     Assert.That(p.Parameter.Name, Is.Not.Null.And.Not.Empty);
                 }

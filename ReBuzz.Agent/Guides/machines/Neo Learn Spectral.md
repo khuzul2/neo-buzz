@@ -1,6 +1,6 @@
 ## How it sounds
 
-A teaching spectral synth: one Dye Essence patch driven by 12 controls, so every control does something you can hear and the Explain strip says what. One recording (Dye Essence's five built-in samples, or your own WAV) is analysed once into up to 64 tracked partials and a band-by-band noise, and then rebuilt at any key: its partials spread apart or bunched, smeared in time, frozen at one moment, thinned to the loudest few, or balanced against the noise. Frozen pads, bell-like stretches, ghostly textures and slowed-down sounds. The picture is a spectrogram of the analysis.
+A teaching spectral synth: one Dye Essence patch driven by 12 controls, so every control does something you can hear and the Explain strip says what. One recording (Dye Essence's five built-in samples, or your own WAV) is analyzed once into up to 64 tracked partials and a band-by-band noise, and then rebuilt at any key: its partials spread apart or bunched, smeared in time, frozen at one moment, thinned to the loudest few, or balanced against the noise. Frozen pads, bell-like stretches, ghostly textures and slowed-down sounds. The picture is a spectrogram of the analysis.
 
 ## Use it for
 
@@ -8,7 +8,7 @@ Frozen and slowed pads, bell and glass stretches of any sound, whispering textur
 
 ## Key controls
 
-- `Source` chooses the recording: Choir, Strings, Bell, Pluck, Texture or User (your own WAV; with none loaded it plays Choir). A WAV is analysed in the background, a second or less for a short one, and is silent until then.
+- `Source` chooses the recording: Choir, Strings, Bell, Pluck, Texture or User (your own WAV; with none loaded it plays Choir). A WAV is analyzed in the background, a second or less for a short one, and is silent until then.
 - `Stretch` moves each partial away from its whole multiple of the pitch (+ apart: bells, glass; - bunched: dense, clustered). The pitch does not change.
 - `Time Smear` averages the partials over up to 300 ms either side: attacks and movement drift into a liquid wash.
 - `Freeze` slows the reading to a stop and moves its start to 40 % into the sample; at 100 % one moment is held while the key is down.

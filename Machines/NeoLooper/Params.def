@@ -33,6 +33,7 @@ Sync     "Sync"     0 1 1 enum Free Sync | Sync: starts and stops wait for the n
 Quantise "Quantise" 0 1 0 enum Bar Beat | Sync: what starts and stops wait for
     how Chooses the next bar or the next beat as the landing point in Sync.
     sound Beat lets you drop in sooner, bar keeps the phrase whole.
+    label Quantize
 MultiplyBy "Multiply by" 0 2 0 enum x2 x3 x4 | How many times as long Multiply makes the loop
     how Sets the factor of the Multiply trigger.
     sound A longer cycle that repeats the take until you overdub.

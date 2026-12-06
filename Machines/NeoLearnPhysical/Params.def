@@ -5,7 +5,7 @@
 namespace NeoBuzz.LearnPhys
 class NeoLearnPhysicalMachine
 tracks 16
-summary Teaching physical-modelling synth: one Dye Essence patch driven by 12 controls. A bank of 32 resonating modes (a string, tube, bar or plate, and everything between) with a material from wood through nylon and glass to metal, struck, plucked or bowed, and anything between, with force, damping and body size, an ADSR, unison and an output gain. Every control says what it does and what you will hear. Use it for marimbas, plucked strings, glass bowls, bells and bowed or breathy tones, or to learn how modal synthesis works.
+summary Teaching physical-modeling synth: one Dye Essence patch driven by 12 controls. A bank of 32 resonating modes (a string, tube, bar or plate, and everything between) with a material from wood through nylon and glass to metal, struck, plucked or bowed, and anything between, with force, damping and body size, an ADSR, unison and an output gain. Every control says what it does and what you will hear. Use it for marimbas, plucked strings, glass bowls, bells and bowed or breathy tones, or to learn how modal synthesis works.
 
 group Core
 Material         "Material" 0 1000 200 pct

@@ -13,7 +13,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B1 type", Description = "Band 1: bell, shelves (half the gain at the frequency), Butterworth cuts (−3 dB at the frequency with Q 0.71), notch", MinValue = 0, MaxValue = 5, DefValue = 3)]
         public int B1Type { get => Values[P.B1Type]; set => Values.Set(P.B1Type, value); }
 
-        [ParameterDecl(Name = "B1 freq", Description = "Band 1 frequency: centre, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 587)]
+        [ParameterDecl(Name = "B1 freq", Description = "Band 1 frequency: center, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 587)]
         public int B1Freq { get => Values[P.B1Freq]; set => Values.Set(P.B1Freq, value); }
 
         [ParameterDecl(Name = "B1 gain", Description = "Band 1 gain in 0.1 dB steps (bells and shelves)", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -31,7 +31,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B2 type", Description = "Band 2: bell, shelves (half the gain at the frequency), Butterworth cuts (−3 dB at the frequency with Q 0.71), notch", MinValue = 0, MaxValue = 5, DefValue = 1)]
         public int B2Type { get => Values[P.B2Type]; set => Values.Set(P.B2Type, value); }
 
-        [ParameterDecl(Name = "B2 freq", Description = "Band 2 frequency: centre, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 2330)]
+        [ParameterDecl(Name = "B2 freq", Description = "Band 2 frequency: center, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 2330)]
         public int B2Freq { get => Values[P.B2Freq]; set => Values.Set(P.B2Freq, value); }
 
         [ParameterDecl(Name = "B2 gain", Description = "Band 2 gain in 0.1 dB steps (bells and shelves)", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -49,7 +49,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B3 type", Description = "Band 3: bell, shelves (half the gain at the frequency), Butterworth cuts (−3 dB at the frequency with Q 0.71), notch", MinValue = 0, MaxValue = 5, DefValue = 0)]
         public int B3Type { get => Values[P.B3Type]; set => Values.Set(P.B3Type, value); }
 
-        [ParameterDecl(Name = "B3 freq", Description = "Band 3 frequency: centre, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 3656)]
+        [ParameterDecl(Name = "B3 freq", Description = "Band 3 frequency: center, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 3656)]
         public int B3Freq { get => Values[P.B3Freq]; set => Values.Set(P.B3Freq, value); }
 
         [ParameterDecl(Name = "B3 gain", Description = "Band 3 gain in 0.1 dB steps (bells and shelves)", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -67,7 +67,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B4 type", Description = "Band 4: bell, shelves (half the gain at the frequency), Butterworth cuts (−3 dB at the frequency with Q 0.71), notch", MinValue = 0, MaxValue = 5, DefValue = 0)]
         public int B4Type { get => Values[P.B4Type]; set => Values.Set(P.B4Type, value); }
 
-        [ParameterDecl(Name = "B4 freq", Description = "Band 4 frequency: centre, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 4924)]
+        [ParameterDecl(Name = "B4 freq", Description = "Band 4 frequency: center, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 4924)]
         public int B4Freq { get => Values[P.B4Freq]; set => Values.Set(P.B4Freq, value); }
 
         [ParameterDecl(Name = "B4 gain", Description = "Band 4 gain in 0.1 dB steps (bells and shelves)", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -85,7 +85,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B5 type", Description = "Band 5: bell, shelves (half the gain at the frequency), Butterworth cuts (−3 dB at the frequency with Q 0.71), notch", MinValue = 0, MaxValue = 5, DefValue = 0)]
         public int B5Type { get => Values[P.B5Type]; set => Values.Set(P.B5Type, value); }
 
-        [ParameterDecl(Name = "B5 freq", Description = "Band 5 frequency: centre, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 6250)]
+        [ParameterDecl(Name = "B5 freq", Description = "Band 5 frequency: center, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 6250)]
         public int B5Freq { get => Values[P.B5Freq]; set => Values.Set(P.B5Freq, value); }
 
         [ParameterDecl(Name = "B5 gain", Description = "Band 5 gain in 0.1 dB steps (bells and shelves)", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -103,7 +103,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B6 type", Description = "Band 6: bell, shelves (half the gain at the frequency), Butterworth cuts (−3 dB at the frequency with Q 0.71), notch", MinValue = 0, MaxValue = 5, DefValue = 0)]
         public int B6Type { get => Values[P.B6Type]; set => Values.Set(P.B6Type, value); }
 
-        [ParameterDecl(Name = "B6 freq", Description = "Band 6 frequency: centre, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 7670)]
+        [ParameterDecl(Name = "B6 freq", Description = "Band 6 frequency: center, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 7670)]
         public int B6Freq { get => Values[P.B6Freq]; set => Values.Set(P.B6Freq, value); }
 
         [ParameterDecl(Name = "B6 gain", Description = "Band 6 gain in 0.1 dB steps (bells and shelves)", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -121,7 +121,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B7 type", Description = "Band 7: bell, shelves (half the gain at the frequency), Butterworth cuts (−3 dB at the frequency with Q 0.71), notch", MinValue = 0, MaxValue = 5, DefValue = 2)]
         public int B7Type { get => Values[P.B7Type]; set => Values.Set(P.B7Type, value); }
 
-        [ParameterDecl(Name = "B7 freq", Description = "Band 7 frequency: centre, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 8674)]
+        [ParameterDecl(Name = "B7 freq", Description = "Band 7 frequency: center, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 8674)]
         public int B7Freq { get => Values[P.B7Freq]; set => Values.Set(P.B7Freq, value); }
 
         [ParameterDecl(Name = "B7 gain", Description = "Band 7 gain in 0.1 dB steps (bells and shelves)", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -139,7 +139,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "B8 type", Description = "Band 8: bell, shelves (half the gain at the frequency), Butterworth cuts (−3 dB at the frequency with Q 0.71), notch", MinValue = 0, MaxValue = 5, DefValue = 4)]
         public int B8Type { get => Values[P.B8Type]; set => Values.Set(P.B8Type, value); }
 
-        [ParameterDecl(Name = "B8 freq", Description = "Band 8 frequency: centre, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 9847)]
+        [ParameterDecl(Name = "B8 freq", Description = "Band 8 frequency: center, shelf midpoint or cutoff", MinValue = 0, MaxValue = 10000, DefValue = 9847)]
         public int B8Freq { get => Values[P.B8Freq]; set => Values.Set(P.B8Freq, value); }
 
         [ParameterDecl(Name = "B8 gain", Description = "Band 8 gain in 0.1 dB steps (bells and shelves)", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -154,7 +154,7 @@ namespace NeoBuzz.Eq
         [ParameterDecl(Name = "Output", Description = "Output gain in 0.1 dB steps", MinValue = 0, MaxValue = 480, DefValue = 240)]
         public int Output { get => Values[P.Output]; set => Values.Set(P.Output, value); }
 
-        [ParameterDecl(Name = "Mode", Description = "Parametric: the eight bands above. Graphic: 31 constant-Q bands at the ISO third-octave centres, 20 Hz – 20 kHz, set by the G sliders; the response passes through every slider (the bands' overlap compensated), and the parametric bands rest", MinValue = 0, MaxValue = 1, DefValue = 0)]
+        [ParameterDecl(Name = "Mode", Description = "Parametric: the eight bands above. Graphic: 31 constant-Q bands at the ISO third-octave centers, 20 Hz – 20 kHz, set by the G sliders; the response passes through every slider (the bands' overlap compensated), and the parametric bands rest", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int Mode { get => Values[P.Mode]; set => Values.Set(P.Mode, value); }
 
         [ParameterDecl(Name = "G 20 Hz", Description = "Graphic mode: the response at 20 Hz (an ISO third-octave band), −18 … +18 dB in 0.1 dB steps", MinValue = 0, MaxValue = 360, DefValue = 180)]

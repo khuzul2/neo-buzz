@@ -55,6 +55,7 @@ Cabinet    "Cabinet"      0 7 3      enum Off Open_1x12 Closed_2x12 Closed_4x12 
 CabWave    "Wave"         0 199 0    int 1 wave                   | The wave slot (1 to 200) used when Cabinet is Wave; the song saves the wave, this only names its slot
     how Picks the slot of the song's wavetable used as the cabinet's impulse response when Cabinet is Wave, from 1 to 200.
     sound A short recorded impulse of a speaker or a room gives that speaker; an empty slot falls back to the closed 4x12 and the editor says so.
+    when Cabinet in Wave
 MicPos     "Mic position" 0 1000 300 pct                          | Microphone from the center of the cone (0) to its edge (100%): brighter to darker
     how Moves the microphone across the speaker from the center of the cone to its edge.
     sound The center is bright and bitey, the edge is darker and smoother.
@@ -89,40 +90,68 @@ group Cabinet
 MicDist    "Mic distance" 0 1000 500 exp 1 100 cm 1               | Physical cabinet: how far the microphone is from the speaker, 1 to 100 cm
     how Sets the distance from the microphone to the speaker cone, from 1 to 100 cm. Works with the Physical cabinet model and a built-in cabinet.
     sound Close up is warm and full in the lows (the proximity effect) and tight; further away is thinner and more natural, with the cabinet's own sound.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
 MicAngle   "Mic angle"    0 1000 0   lin 0 90 ° 0                 | Physical cabinet: how far off the speaker's axis the microphone sits, 0 to 90 degrees
     how Moves the microphone around the speaker, from straight in front (0) to level with the cone (90 degrees).
     sound Off to the side the highs fall away, as they do from a real speaker: darker and smoother.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
 MicType    "Mic type"     0 3 0      enum Dynamic_cardioid Condenser_cardioid Ribbon_figure-8 Condenser_omni | Physical cabinet: the microphone: a dynamic or a condenser (both cardioid), a ribbon (figure-of-eight) or an omnidirectional condenser
     how Chooses the microphone: the dynamic lifts the presence and rolls off the top fast, the condenser is flat with some air, the ribbon is dark with the most proximity effect, the omnidirectional condenser has none.
     sound Dynamic is punchy and forward, condenser open and detailed, ribbon warm and soft.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
 Mic2       "Mics"         0 1 0      enum 1 2                     | Physical cabinet: one microphone, or two blended
     was "Mic 2"
     how Chooses one microphone or two. It has its own position, distance, angle and type, and is blended with the first by Mic blend.
     sound Two microphones on one speaker give a fuller, more three-dimensional sound than either alone.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
 Mic2Pos    "Mic 2 position" 0 1000 700 pct                        | Physical cabinet: the second microphone from the center of the cone (0) to its edge (100%)
     how Moves the second microphone across the speaker from the center of the cone to its edge.
     sound The center is bright, the edge darker and smoother.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
+    when Mic2 in 2
 Mic2Dist   "Mic 2 distance" 0 1000 750 exp 1 100 cm 1             | Physical cabinet: how far the second microphone is from the speaker, 1 to 100 cm
     how Sets the distance from the second microphone to the speaker cone, from 1 to 100 cm.
     sound A second microphone further back adds the room-like body of the cabinet.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
+    when Mic2 in 2
 Mic2Angle  "Mic 2 angle"  0 1000 0   lin 0 90 ° 0                 | Physical cabinet: how far off the speaker's axis the second microphone sits, 0 to 90 degrees
     how Moves the second microphone around the speaker, from straight in front (0) to level with the cone (90 degrees).
     sound Off to the side the highs fall away.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
+    when Mic2 in 2
 Mic2Type   "Mic 2 type"   0 3 1      enum Dynamic_cardioid Condenser_cardioid Ribbon_figure-8 Condenser_omni | Physical cabinet: the second microphone's type
     how Chooses the kind of the second microphone, as Mic type does for the first.
     sound Pair a dynamic with a ribbon for punch and warmth, or with a condenser for bite and air.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
+    when Mic2 in 2
 MicBlend   "Mic blend"    0 1000 500 pct                          | Physical cabinet: the mix of the two microphones, 0 = the first only, 100% = the second only
     how Blends the two microphones from the first alone (0) to the second alone (100%). Works when Mic 2 is on.
     sound Move it to taste: more of the second microphone brings in its position and its distance.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
+    when Mic2 in 2
 Mic2Align  "Mic 2 align"  0 1 0      switch                       | Physical cabinet: Off = the second microphone is later by the real time its sound takes, which makes a comb; On = the two are lined up in time
     how Off leaves the time the sound takes to reach each microphone (the nearer one hears it first), so the two together make a comb of notches. On lines the microphones up in time, like moving one until the sound adds.
     sound Off gives the hollow, phasey character of two real microphones at different distances; On gives a clean, full blend.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
+    when Mic2 in 2
 Wave2      "Wave 2"       0 200 0    int 0 wave                   | The second wave slot (1 to 200, 0 = none) blended with Wave when Cabinet is Wave
     how Picks a second wave of the song as a second cabinet impulse response, from 1 to 200; 0 means none. Both waves are used when Cabinet is Wave, in both engines.
     sound Two recorded speakers or rooms blended into one cabinet; an empty slot plays the closed 4x12 in its place and the editor says so.
+    when Cabinet in Wave
 WaveBlend  "Wave blend"   0 1000 500 pct                          | Wave and Wave 2 mixed into one cabinet, 0 = Wave only, 100% = Wave 2 only
     how Blends the two waves from the first alone (0) to the second alone (100%). Works when Wave 2 is set.
     sound Slide from one recorded speaker to the other, or keep them half and half for a mixed cabinet.
+    when Cabinet in Wave
 group Sections
 Preamp     "Preamp"       0 1 0      enum Shaped Tube             | Shaped: the designed gain stages; Tube: the circuit's triode stages with grid stoppers, Miller capacitance and bias shift
     how Chooses how the gain stages are made: Shaped keeps the designed stages; Tube solves each triode stage as a circuit, so it blocks on a hard hit and cleans up as you play softer. Changing it while playing crossfades over 30 ms.
@@ -137,46 +166,68 @@ group Speaker
 SpkSize    "Speaker size" 0 3 2      enum 8_in 10_in 12_in 15_in  | Physical cabinet: the diameter of each speaker, 8, 10, 12 or 15 inches
     how Sets the size of the speakers. A bigger cone beams the highs more narrowly and reaches lower. Each cabinet sets it to its own value.
     sound Small speakers are lighter and brighter, big ones fuller and darker off axis.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
 SpkCount   "Speakers"     0 3 2      enum 1 2 4 8                 | Physical cabinet: how many speakers the cabinet has: 1, 2, 4 or 8
     how Sets how many speakers share the box. The microphone also hears the other speakers: together at low frequencies, with comb notches above. Each cabinet sets it to its own value.
     sound More speakers are firmer and louder in the lows and a little less sharp in the highs.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
 SpkBack    "Speaker back" 0 1 0      enum Closed Open             | Physical cabinet: a closed box, or an open back that lets the cone's back wave round the baffle
     how Chooses a closed box (a second-order high-pass at the box resonance) or an open back (the front and back waves cancel the lows). Each cabinet sets it to its own value.
     sound Closed is tight and deep, open is airy with thin lows.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
 BoxFreq    "Box resonance" 0 1000 530 exp 25 250 Hz 0             | Physical cabinet: the resonance of the speaker in its box, 25 to 250 Hz
     how Sets the frequency of the low resonance of the speaker in its box (a second-order high-pass). It is also where the amp's output stage sees the speaker's impedance peak.
     sound Low values are deeper, high values thinner and boomier around the resonance.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
 BoxQ       "Box damping"  0 1000 600 lin 0.4 1.6 Q 2               | Physical cabinet: the damping of the box resonance as a Q, 0.4 to 1.6
     how Sets the Q of the box resonance: low is heavily damped (a tight, dry bottom), high is a resonant peak (a boomy one).
     sound Low Q is tight, high Q rings and thumps around the resonance frequency.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
 BrkAmount  "Breakup"      0 2000 1000 lin 0 200 % 0               | Physical cabinet: the level of the cone's breakup peaks, 0 to 200%; 100% is the cabinet as modeled
     how Scales (in dB) the peaks and dips the cone's vibration modes make in the upper mids. At 0% the response is smooth, at 200% the peaks are twice as high in dB.
     sound More breakup is edgier and more characterful, less is smooth and plain.
+    when CabModel in Physical
+    when Cabinet not in Off Wave
 BrkTone    "Breakup tone" 0 1000 500 lin -1 1 oct 2               | Physical cabinet: shifts the frequencies of the breakup peaks up or down by up to an octave
     how Moves every cone breakup mode up or down in frequency, by up to one octave either way (a lighter or heavier cone).
     sound Down is darker and woolly, up is brighter and more cutting.
-group Tube preamp
+    when CabModel in Physical
+    when Cabinet not in Off Wave
+group Tube Preamp
 TubeStages "Stages"       0 3 2      enum 1 2 3 4                 | Tube preamp: how many clipping stages, 1 to 4
     how Sets how many triode stages the preamp has, 1 to 4. Each voicing sets it to its own value. Changing it while playing crossfades over about 30 ms.
     sound More stages are more gain and sustain and a more compressed, singing distortion.
+    when Preamp in Tube
 Triode     "Triode"       0 2 0      enum High_gain Medium Low   | Tube preamp: the kind of triode, high gain (mu about 100), medium (about 60) or low (about 20)
     how Chooses the triode of every stage: high gain (mu about 100), medium (about 60) or low (about 20), generic profiles made from published model constants. Changing it while playing crossfades over about 30 ms.
     sound High gain is the most gain and breakup, low is clean and open with a lot of headroom.
+    when Preamp in Tube
 TubeBias   "Bias"         0 1000 693 lin -3 -0.6 V 2              | Tube preamp: the grid bias of the first stage in volts, −3.0 to −0.6; later stages keep the voicing's own ratios
     how Sets the grid bias of the stages. A colder bias (more negative) lets the stage clip earlier and more on one side, which makes even harmonics; a hotter bias is cleaner.
     sound Colder is rounder and more even-harmonic, hotter is cleaner and tighter.
+    when Preamp in Tube
 TubeSupply "Supply"       0 1000 432 lin 150 400 V 0              | Tube preamp: the plate supply of the first stage in volts, 150 to 400
     how Sets the plate supply of the preamp stages; later stages keep the voicing's own ratios. More supply is more headroom.
     sound Low supply clips earlier and sounds starved, high supply stays clean for longer.
+    when Preamp in Tube
 CathodeBypass "Cathode bypass" 0 2 2 enum Off Partial Full       | Tube preamp: how much of each stage's cathode resistor is bypassed
     how Off leaves the cathode resistor unbypassed (less gain and a flatter response), Full bypasses it with a large capacitor (the most gain, and the bass passes), Partial bypasses the highs only. A voicing's own setting is the one nearest its own capacitors.
     sound Off is lean and clean, Partial is tight, Full is fat and high in gain.
+    when Preamp in Tube
 Coupling   "Coupling"     0 1000 330 exp 5 700 Hz 0              | Tube preamp: the low cut of the first coupling network between stages, 5 to 700 Hz
     how Sets the corner of the capacitor between the first two stages and the next grid's leak; later stages keep the voicing's own ratios. It also sets how long a stage blocks after a hard hit.
     sound Low values keep the bottom open and loose, high values tighten it and make the stage block and recover faster.
+    when Preamp in Tube
 StageCut   "Stage high cut" 0 1000 857 exp 3 40 kHz 1              | Tube preamp: the band limit of the first stage from its grid stopper and Miller capacitance, as the −3 dB corner at the core rate, 3 to 40 kHz
     how Sets the corner of the first stage's input low-pass (the grid stopper against the grid's capacitance, Miller effect included); later stages keep the voicing's own ratios.
     sound Low values are smooth, high values are open and fizzy when the stages clip.
+    when Preamp in Tube
 TubeBright "Bright"       0 1 0      switch                       | Tube preamp: the bright capacitor across the volume control
     how Switches the bright capacitor on: it lets the highs round the volume control, strongest when the volume is low. Each voicing sets it to its own value. Changing it while playing crossfades over about 30 ms.
     sound The highs open up at low volume settings and the effect falls as the volume rises.
+    when Preamp in Tube

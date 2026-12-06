@@ -94,7 +94,7 @@ namespace NeoBuzz.Chop
         [ParameterDecl(Name = "Stop time", Description = "How long the slowdown to a stop takes, when Stop sync is Free", MinValue = 0, MaxValue = 1000, DefValue = 642)]
         public int StopTime { get => Values[P.StopTime]; set => Values.Set(P.StopTime, value); }
 
-        [ParameterDecl(Name = "Stop curve", Description = "Shape of the slowdown: left of centre it slows early and trails off, right of centre it keeps speed and stops late", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
+        [ParameterDecl(Name = "Stop curve", Description = "Shape of the slowdown: left of center it slows early and trails off, right of center it keeps speed and stops late", MinValue = 0, MaxValue = 2000, DefValue = 1000)]
         public int TapeCurve { get => Values[P.TapeCurve]; set => Values.Set(P.TapeCurve, value); }
 
         [ParameterDecl(Name = "Start sync", Description = "The start time as a note value of the song (Free: the Start time in ms)", MinValue = 0, MaxValue = 10, DefValue = 0)]

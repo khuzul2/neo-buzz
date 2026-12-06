@@ -42,7 +42,7 @@ namespace NeoBuzz.LowEnd
                 new ParamKnob(ctx, P.Balance, diameter: 50));
 
             var shaping = Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Peak, "Peak control", 40), new ParamKnob(ctx, P.PeakLevel, "Level", 40)),
+                Layout.Row(new ParamChoice(ctx, P.Peak, "Peak Control", 40), new ParamKnob(ctx, P.PeakLevel, "Level", 40)),
                 Layout.Row(new ParamChoice(ctx, P.Mono, "Mono", 40), new ParamKnob(ctx, P.MonoFreq, "Below", 40)));
 
             var match = new ActionButton("Match", AccentColor, 104) { ToolTip = "Output takes back the loudness Low End added (the gain-match reading, 3 s): one undo step" };
@@ -132,7 +132,7 @@ namespace NeoBuzz.LowEnd
                 double ci = machine.Engine.CrestInDb, co = machine.Engine.CrestOutDb;
                 if (double.IsFinite(ci) && double.IsFinite(co))
                 {
-                    g.Text("low band crest", rx, ty, 10, Palette.DimText, align: NeoAlign.Right);
+                    g.Text("Low Band Crest", rx, ty, 10, Palette.DimText, align: NeoAlign.Right);
                     g.Text($"{ci:F1} → {co:F1} dB", rx, ty + 13, 10, Palette.DimText, align: NeoAlign.Right);
                     ty += 30;
                 }

@@ -45,7 +45,7 @@ namespace NeoBuzz.Prism
             var pitch = Layout.Row(
                 Layout.Row(new ParamKnob(ctx, P.Semi), new ParamKnob(ctx, P.Cents)),
                 Layout.Gap(8),
-                new ParamChoice(ctx, P.FormantKeep, "Formant keep", 90));
+                new ParamChoice(ctx, P.FormantKeep, "Formant Keep", 90));
 
             var scramble = Layout.Row(
                 ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.ScrSync, Feel = P.ScrFeel, Rate = P.ScrRate, Hz = true, RateLabel = "Rate" }),
@@ -83,7 +83,7 @@ namespace NeoBuzz.Prism
 
             // Amount and Mix first and at one size (OutputSection, machines.md "Mix and Amount"), then the frame size; the captioned meters at the section's edge.
             var output = OutputSection.Create(ctx,
-                extra: new UIElement[] { new ParamDropdown(ctx, P.FftSize, "FFT size", 80) },
+                extra: new UIElement[] { new ParamDropdown(ctx, P.FftSize, "FFT Size", 80) },
                 meters: new UIElement[]
                 {
                     new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 96),

@@ -44,10 +44,10 @@ PeakLevel  "Peak level"   0 240   180   db -24 0                           | Whe
 group Mono
 Mono       "Mono"         0 1     0     switch                             | Makes the low band mono below Mono freq (the side signal is removed there)
     how Makes the low band mono below Mono freq.
-    sound The bass becomes centred and solid, and translates better to small speakers and club systems.
+    sound The bass becomes centered and solid, and translates better to small speakers and club systems.
 MonoFreq   "Mono freq"    0 10000 5119  freq 20 300                        | Below this the low band's side signal is removed (a 4th-order Linkwitz–Riley high-pass on it, −6 dB here)
     how Sets the frequency, from 20 to 300 Hz, below which the sides of the low band are removed.
-    sound Higher values centre more of the bass, lower ones keep stereo width higher up.
+    sound Higher values center more of the bass, lower ones keep stereo width higher up.
 group Output
 Output     "Output"       0 480   240   db -24 24                          | Gain after the shaper, 0.1 dB steps (the editor's Match sets it from the gain-match reading)
     how Adds -24 to +24 dB of gain after the low-end shaping.

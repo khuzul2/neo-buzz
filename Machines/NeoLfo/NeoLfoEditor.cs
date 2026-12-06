@@ -25,7 +25,7 @@ namespace NeoBuzz.LfoMachine
                 new ParamDropdown(ctx, P.Shape, "Shape", 112),
                 ParamTempoTime.Create(ctx, new TempoTimeSpec { Division = P.Sync, Feel = P.Feel, Rate = P.Rate, Hz = true }),
                 new ParamKnob(ctx, P.Phase, diameter: 54))),
-            new Section("Behaviour", AccentColor, Layout.Row(
+            new Section("Behavior", AccentColor, Layout.Row(
                 new ParamDropdown(ctx, P.Retrigger, "Retrigger", 96),
                 new ParamKnob(ctx, P.Smooth, diameter: 54),
                 new ParamKnob(ctx, P.Glide, diameter: 54))));

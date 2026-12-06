@@ -19,22 +19,22 @@ Sync      "Sync"      0 14   0    enum Free 1/32 1/16T 1/16 1/8T 1/8 1/4T 1/4 1/
 Shape     "Shape"     0 1    0    enum Sine Triangle                  | LFO waveform
     how Chooses a sine or a triangle for the sweep.
     sound Sine is smooth and even; triangle moves at a steady speed and sounds slightly more mechanical.
-Depth     "Depth"     0 1000 300  pct                                 | Sweep: at 100 % the delay moves an octave either side of Delay (Chorus), two octaves (Flanger); the phaser's frequency three octaves either side of Centre
+Depth     "Depth"     0 1000 300  pct                                 | Sweep: at 100 % the delay moves an octave either side of Delay (Chorus), two octaves (Flanger); the phaser's frequency three octaves either side of Center
     how Sets how far the sweep moves the delay or the filter frequency, from 0 to 100 %.
     sound Low depth is a subtle shimmer, and high depth is a dramatic, obvious sweep.
 Spread    "Spread"    0 180  90   lin 0 180 ° 0                       | The right channel's LFO phase against the left's: 0° moves both alike, 180° opposite (with several chorus voices, a share of the gap between them: at 180° the right's voices fall halfway between the left's)
     how Offsets the right channel's sweep against the left, from 0 to 180 degrees.
     sound At 0 degrees both sides move together; wider values make the movement circle through the stereo picture.
 group Sound
-Delay     "Delay"     0 1000 710  time 0.0002 0.03                    | Chorus and Flanger: the delay at the centre of the sweep (geometric), 0.2–30 ms
-    how Sets the delay at the centre of the sweep for Chorus and Flanger, from 0.2 to 30 ms.
+Delay     "Delay"     0 1000 710  time 0.0002 0.03                    | Chorus and Flanger: the delay at the center of the sweep (geometric), 0.2–30 ms
+    how Sets the delay at the center of the sweep for Chorus and Flanger, from 0.2 to 30 ms.
     sound Short delays make a metallic flanger tone, and longer ones a thicker, more detuned chorus.
 Voices    "Voices"    1 4    2    int 0                               | Chorus: delayed voices, their LFOs spread evenly over the cycle
     how Sets the number of chorus voices, from 1 to 4.
     sound More voices make a lusher, denser ensemble; one voice is a clear single doubling.
-Centre    "Centre"    0 1000 469  freq 50 10000                       | Phaser: the stages' frequency at the centre of the sweep (geometric)
+Centre    "Centre"    0 1000 469  freq 50 10000   # wording-ok: the name is kept so songs, presets and maps load | Phaser: the stages' frequency at the center of the sweep (geometric)
     how Sets the middle frequency of the phaser sweep, from 50 Hz to 10 kHz.
-    sound A low centre swirls the body of the sound and a high one makes the sweep thinner and airier.
+    sound A low center swirls the body of the sound and a high one makes the sweep thinner and airier.
     label Center
 Stages    "Stages"    2 12   4    int 0                               | Phaser: first-order allpass stages (an even count gives Stages ÷ 2 notches)
     how Sets the number of phaser stages, from 2 to 12.

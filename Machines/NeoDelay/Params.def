@@ -8,9 +8,9 @@ timing TapSync feel=TapFeel rate=TapTime
 summary Tempo-synced stereo delay: stereo, ping-pong or cross-feedback lines, the time free in ms or synced to the song (straight, dotted, triplet), feedback to ±99 % through a high-pass, a low-pass and a tape-style saturator in the loop, a little modulation, ducking by the input, width, mix and output. Time changes glide (small ones bend the pitch, large ones crossfade); the line can't run away at any setting. Zero latency; at Mix 0 % it passes the input bit for bit. Use it for echoes and space in a mix (a send at 100 % wet, or an insert), dub and tape echoes, ping-pong throws, slapback and doubling.
 
 group Time
-Mode      "Mode"           0 2     0     enum Stereo Ping-pong Cross     | Stereo: each channel echoes on its own side; Ping-pong: the input (mono) enters the left line and the echoes bounce left, right, left; Cross: each side's echo feeds the other side's line, so a left sound's echoes bounce and a centred one stays centred
+Mode      "Mode"           0 2     0     enum Stereo Ping-pong Cross     | Stereo: each channel echoes on its own side; Ping-pong: the input (mono) enters the left line and the echoes bounce left, right, left; Cross: each side's echo feeds the other side's line, so a left sound's echoes bounce and a centered one stays centered
     how Chooses how the echoes travel: each side on its own, bouncing left and right, or crossing from side to side.
-    sound Stereo keeps a wide source wide, Ping-pong throws each echo across the picture, and Cross bounces off-centre sounds while centred ones stay put.
+    sound Stereo keeps a wide source wide, Ping-pong throws each echo across the picture, and Cross bounces off-center sounds while centered ones stay put.
 Sync      "Sync"           0 10    4     enum Free 1/64 1/32 1/16 1/8 1/4 1/2 1_bar 2_bars 4_bars 8_bars | The delay as a note value of the song's tempo (Feel makes it dotted or triplet); Free: Time in ms
     how Locks the delay time to a note length of the song tempo, or leaves it free in milliseconds.
     sound Synced echoes sit in the groove of the track; Free lets the repeats drift against it for slapback or loose tape echoes.

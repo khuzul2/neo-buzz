@@ -90,8 +90,8 @@
    "default": 2,
    "kind": "int",
    "a": 0.0,
-   "description": "Widens the cut across neighbouring frequencies (each bin is 23 Hz at 48 kHz)",
-   "how": "Spreads each cut over neighbouring frequency bins, from 0 to 6.",
+   "description": "Widens the cut across neighboring frequencies (each bin is 23 Hz at 48 kHz)",
+   "how": "Spreads each cut over neighboring frequency bins, from 0 to 6.",
    "sound": "Larger values make the cuts broader and softer; 0 gives the narrowest, most surgical notches."
   },
   {

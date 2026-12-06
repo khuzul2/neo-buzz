@@ -136,9 +136,9 @@ namespace NeoBuzz.Verb
             Band(VerbEngine.DecayAt(values, 20000), HighColor, "High");
 
             g.Text(freeze ? "Frozen" : $"T60 {ParamDef.Time(t60)}", r.X + 6, r.Y + 3, 10, Palette.DimText);
-            g.Text("low", r.Right - 70, r.Y + 3, 10, LowColor);
-            g.Text("mid", r.Right - 48, r.Y + 3, 10, AccentColor);
-            g.Text("high", r.Right - 26, r.Y + 3, 10, HighColor);
+            g.Text("Low", r.Right - 70, r.Y + 3, 10, LowColor);
+            g.Text("Mid", r.Right - 48, r.Y + 3, 10, AccentColor);
+            g.Text("High", r.Right - 26, r.Y + 3, 10, HighColor);
         }
     }
 }

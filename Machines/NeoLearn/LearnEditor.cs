@@ -96,7 +96,7 @@ namespace NeoBuzz.Learn
             bool clip = host != null && host.Clipping;
             var col = clip ? NeoColor.FromRgb(0xFF, 0x4A, 0x4A) : Palette.Grid;
             g.Ellipse(new NeoPoint(r.Right - 52, r.Y + 11), 5, 5, col, NeoStroke.None);
-            g.Text("clip", r.Right - 44, r.Y + 4, 10, Palette.DimText);
+            g.Text("Clip", r.Right - 44, r.Y + 4, 10, Palette.DimText);
         }
 
         /// <summary>The pad's two controls: a drag writes both inside one undo gesture, and the strip names both.</summary>

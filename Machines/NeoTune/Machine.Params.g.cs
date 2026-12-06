@@ -31,10 +31,10 @@ namespace NeoBuzz.Tune
         [ParameterDecl(Name = "Transpose", Description = "Moves the whole voice up or down by whole semitones, after the correction", MinValue = 0, MaxValue = 48, DefValue = 24)]
         public int Transpose { get => Values[P.Transpose]; set => Values.Set(P.Transpose, value); }
 
-        [ParameterDecl(Name = "Formant preserve", Description = "On: the vowel colour stays where it was when the pitch moves. Off: the vowel colour moves with the pitch (a sped-up or slowed voice)", MinValue = 0, MaxValue = 1, DefValue = 1)]
+        [ParameterDecl(Name = "Formant preserve", Description = "On: the vowel color stays where it was when the pitch moves. Off: the vowel color moves with the pitch (a sped-up or slowed voice)", MinValue = 0, MaxValue = 1, DefValue = 1)]
         public int Preserve { get => Values[P.Preserve]; set => Values.Set(P.Preserve, value); }
 
-        [ParameterDecl(Name = "Formant shift", Description = "Moves the vowel colour by whole semitones, up for a smaller voice, down for a larger one", MinValue = 0, MaxValue = 24, DefValue = 12)]
+        [ParameterDecl(Name = "Formant shift", Description = "Moves the vowel color by whole semitones, up for a smaller voice, down for a larger one", MinValue = 0, MaxValue = 24, DefValue = 12)]
         public int Formant { get => Values[P.Formant]; set => Values.Set(P.Formant, value); }
 
         [ParameterDecl(Name = "Keep vibrato", Description = "How much of the singer's own vibrato stays in the corrected voice", MinValue = 0, MaxValue = 1000, DefValue = 1000)]

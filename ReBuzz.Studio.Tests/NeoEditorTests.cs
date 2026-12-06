@@ -626,10 +626,10 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 var window = OpenEditor(m);
-                var makeup = Find(window, "ParamChoice", "Auto makeup");
+                var makeup = Find(window, "ParamChoice", "Auto Makeup");
                 Assert.That((bool)Get(makeup, "IsToggle"), Is.True, "Auto makeup is a toggle");
                 Assert.That(Controls(window, "ParamChoice").Where(c => (bool)Get(c, "IsToggle")).Select(c => AutomationProperties.GetName(c)),
-                    Is.EquivalentTo(new[] { "Auto release", "Auto makeup" }), "Neo Comp's two switches; its choices stay rows");
+                    Is.EquivalentTo(new[] { "Auto Release", "Auto Makeup" }), "Neo Comp's two switches; its choices stay rows");
                 var area = BoundsIn(makeup, window);
                 var param = Global(m, "Auto makeup");
                 Assert.That(param.GetValue(0), Is.EqualTo(0));
@@ -1657,7 +1657,7 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 var window = OpenEditor(m);
-                var knob = Find(window, "ParamKnob", "Duck threshold");
+                var knob = Find(window, "ParamKnob", "Duck Threshold");
                 double label = (double)Get(knob, "LabelWidth");
                 Assert.That(label, Is.GreaterThan(60), "the label was measured");
                 Assert.That(knob.Bounds.Width, Is.GreaterThanOrEqualTo(label), "the knob is as wide as its label");
@@ -2036,7 +2036,7 @@ namespace ReBuzz.Studio.Tests
         // Neo Learn L1a: FM, Wavetable and Additive on the same template, each with its own picture.
         [AvaloniaTest]
         [TestCase("Neo Learn FM", "NeoLearnFMEditor", "neo-learn-fm-editor", "Mod Ratio")]
-        [TestCase("Neo Learn Wavetable", "NeoLearnWavetableEditor", "neo-learn-wavetable-editor", "Frame Pos")]
+        [TestCase("Neo Learn Wavetable", "NeoLearnWavetableEditor", "neo-learn-wavetable-editor", "Frame Position")]
         [TestCase("Neo Learn Additive", "NeoLearnAdditiveEditor", "neo-learn-additive-editor", "Odd / Even")]
         [TestCase("Neo Learn Granular", "NeoLearnGranularEditor", "neo-learn-granular-editor", "Scan Position")]
         [TestCase("Neo Learn Physical", "NeoLearnPhysicalEditor", "neo-learn-physical-editor", "Exciter Mode")]

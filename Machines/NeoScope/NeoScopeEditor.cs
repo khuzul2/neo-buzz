@@ -241,7 +241,7 @@ namespace NeoBuzz.Scope
                 new ParamChoice(ctx, P.Vector, cellWidth: 74));
 
             var viewSection = Layout.Column(
-                new ParamChoice(ctx, P.AutoScale, "Auto scale", 34),
+                new ParamChoice(ctx, P.AutoScale, "Auto Scale", 34),
                 Layout.Gap(1, 6),
                 new ParamKnob(ctx, P.Gain, diameter: 40),
                 Layout.Gap(1, 6),

@@ -161,7 +161,7 @@ namespace ReBuzz.Studio.Views.Audio
             follow.Padding = new Thickness(4, 0);
             clear = Btn("Clear markers", "Back to straight, at the clip's tempo", () => Apply(new AudioClipEdit { Markers = new() }, "Clear Warp Markers"), "Clear markers");
             quantize = Btn("Quantize", "Move the selected markers (or the markers, or transients, in the selected range) toward the nearest grid line by the strength beside it. " + (KeyText.IsMac ? "⌘U" : "Ctrl+U"), () => wave.Quantize(), "Quantize");
-            strength = Box("How far Quantize moves a marker toward the grid, 0 to 100 % (kept with the song)", CommitStrength, "Quantize strength");
+            strength = Box("How far Quantize moves a marker toward the grid, 0 to 100% (kept with the song)", CommitStrength, "Quantize strength");
             strength.Width = 44;
             segBefore = Box("The tempo of the segment before the selected marker, BPM. Type one: the marker moves and only that segment is stretched.", () => CommitSegment(false), "Segment tempo before");
             segAfter = Box("The tempo of the segment after the selected marker, BPM. Type one: the next marker moves and only that segment is stretched.", () => CommitSegment(true), "Segment tempo after");

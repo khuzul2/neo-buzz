@@ -31,10 +31,10 @@ namespace NeoBuzz.RandomMachine
         [ParameterDecl(Name = "Depth", Description = "Scales the width of the modulation output (0 to 100 %)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]
         public int Depth { get => Values[P.Depth]; set => Values.Set(P.Depth, value); }
 
-        [ParameterDecl(Name = "Bias", Description = "Shifts the output centre or floor (-100 % to +100 %)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
+        [ParameterDecl(Name = "Bias", Description = "Shifts the output center or floor (-100 % to +100 %)", MinValue = 0, MaxValue = 1000, DefValue = 500)]
         public int Bias { get => Values[P.Bias]; set => Values.Set(P.Bias, value); }
 
-        [ParameterDecl(Name = "Range", Description = "Unipolar swings upward from Bias; Bipolar centres symmetrically around 50 % + Bias", MinValue = 0, MaxValue = 1, DefValue = 1)]
+        [ParameterDecl(Name = "Range", Description = "Unipolar swings upward from Bias; Bipolar centers symmetrically around 50 % + Bias", MinValue = 0, MaxValue = 1, DefValue = 1)]
         public int Range { get => Values[P.Range]; set => Values.Set(P.Range, value); }
 
         [ParameterDecl(Name = "Quantise", Description = "0: off (continuous). 1 to 32: snaps the output to N evenly spaced levels", MinValue = 0, MaxValue = 32, DefValue = 0)]

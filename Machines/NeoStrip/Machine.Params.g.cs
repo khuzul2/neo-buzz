@@ -40,7 +40,7 @@ namespace NeoBuzz.Strip
         [ParameterDecl(Name = "Low shelf gain", Description = "Low shelf gain in 0.1 dB steps", MinValue = 0, MaxValue = 480, DefValue = 240)]
         public int LoShelfGain { get => Values[P.LoShelfGain]; set => Values.Set(P.LoShelfGain, value); }
 
-        [ParameterDecl(Name = "Low mid freq", Description = "Low-mid bell centre", MinValue = 0, MaxValue = 10000, DefValue = 4337)]
+        [ParameterDecl(Name = "Low mid freq", Description = "Low-mid bell center", MinValue = 0, MaxValue = 10000, DefValue = 4337)]
         public int LmFreq { get => Values[P.LmFreq]; set => Values.Set(P.LmFreq, value); }
 
         [ParameterDecl(Name = "Low mid gain", Description = "Low-mid bell gain in 0.1 dB steps", MinValue = 0, MaxValue = 480, DefValue = 240)]
@@ -49,7 +49,7 @@ namespace NeoBuzz.Strip
         [ParameterDecl(Name = "Low mid Q", Description = "Low-mid bell width", MinValue = 0, MaxValue = 2000, DefValue = 807)]
         public int LmQ { get => Values[P.LmQ]; set => Values.Set(P.LmQ, value); }
 
-        [ParameterDecl(Name = "High mid freq", Description = "High-mid bell centre", MinValue = 0, MaxValue = 10000, DefValue = 7254)]
+        [ParameterDecl(Name = "High mid freq", Description = "High-mid bell center", MinValue = 0, MaxValue = 10000, DefValue = 7254)]
         public int HmFreq { get => Values[P.HmFreq]; set => Values.Set(P.HmFreq, value); }
 
         [ParameterDecl(Name = "High mid gain", Description = "High-mid bell gain in 0.1 dB steps", MinValue = 0, MaxValue = 480, DefValue = 240)]

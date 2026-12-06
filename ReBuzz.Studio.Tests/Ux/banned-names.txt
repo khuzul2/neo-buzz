@@ -68,7 +68,19 @@ Audio Damage
 u-he
 Sonnox
 
+# Stem-separation models (UX58): described by what they do in the UI and the agent text ("Fast: four stems"); named only in the About credits.
+Demucs
+htdemucs
+RoFormer
+
 # Credits and citations (a licence notice, a paper's author, a publisher): one line each, with the reason.
 allow docs/specs/neo-shift.md Moog  # paper author (H. Bode and R. Moog), a citation
 allow FORK.md Moog  # the same citation
 allow docs/specs/pitch.md Spotify  # the copyright line of Basic Pitch's licence notice
+allow ReBuzz.Studio/Shell/AboutWindow.cs Demucs  # the credit of the stem-separation model
+allow ReBuzz.Studio/Shell/AboutWindow.cs RoFormer  # the credit of the stem-separation model
+allow docs/specs/stem-separation.md Demucs  # the spec names the models it exports and runs
+allow docs/specs/stem-separation.md htdemucs  # the same
+allow docs/specs/stem-separation.md RoFormer  # the same
+allow FORK.md htdemucs  # the stem-separation entry names its models
+allow FORK.md RoFormer  # the same

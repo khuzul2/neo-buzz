@@ -1,5 +1,5 @@
 // Fork (docs/specs/stem-separation.md): Preferences ▸ Stems. Where the stem models are (Gear/Models/Stems, or a folder chosen here), which
-// of the three qualities are installed, Install models… (the zip the stem-models workflow makes), and the cache of results.
+// of the three qualities are installed, Install Models… (the zip the stem-models workflow makes), and the cache of results.
 // The weights are for personal use: they are never part of the app or the repository.
 
 using System;
@@ -17,7 +17,7 @@ namespace ReBuzz.Studio.Shell.Preferences
     {
         readonly TextBox folder = new TextBox { Width = 420, Watermark = "Default: Gear/Models/Stems" };
         readonly Button choose = new Button { Content = "Choose…" };
-        readonly Button install = new Button { Content = "Install models…" };
+        readonly Button install = new Button { Content = "Install Models…" };
         readonly Button clear = new Button { Content = "Clear the cache" };
         readonly StackPanel found = new StackPanel { Spacing = 4 };
         readonly TextBlock details = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = 12, Foreground = Dim, Margin = new Avalonia.Thickness(0, 4) };
@@ -27,8 +27,8 @@ namespace ReBuzz.Studio.Shell.Preferences
         public StemsPage(PrefsModel model) : base(model)
         {
             Heading("Stem models");
-            Note("Separate stems… splits a clip or a file into vocals, drums, bass and other, on this computer, with one of three models: Fast, Balanced (slower, cleaner) " +
-                 "and Best (slowest, cleanest). The models are not part of the app: Install models… takes the zip the Stem Models workflow makes. " +
+            Note("Separate Stems… splits a clip or a file into vocals, drums, bass and other, on this computer, with one of three models: Fast, Balanced (slower, cleaner) " +
+                 "and Best (slowest, cleanest). The models are not part of the app: Install Models… takes the zip the Stem Models workflow makes. " +
                  "Their weights have no clear license: use them for yourself only, and do not share them.");
             Row("Models folder", folder, "Leave empty for Gear/Models/Stems of this installation (or, where that can't be written, the app's data folder).", choose);
             Row("", install);

@@ -8,7 +8,7 @@ A stereo imager in four bands. In each band the signal is split into its mid (wh
 
 ## Use it for
 
-- Widening the highs while keeping the lows centred, repairing a mix that collapses in mono, widening a pad without mono risk, a mono fold-down check.
+- Widening the highs while keeping the lows centered, repairing a mix that collapses in mono, widening a pad without mono risk, a mono fold-down check.
 
 ## Key controls
 

@@ -30,7 +30,7 @@
    ],
    "description": "What the scope draws: the left or right channel, mid (L + R)/2, side (L − R)/2, or left and right overlaid",
    "how": "Chooses what the scope draws: left, right, mid, side, or left and right overlaid.",
-   "sound": "The audio does not change; you see the wave of the channel or of the centre or width signal."
+   "sound": "The audio does not change; you see the wave of the channel or of the center or width signal."
   },
   {
    "index": 1,

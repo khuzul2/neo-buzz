@@ -279,8 +279,8 @@ namespace ReBuzz.Studio.Tests.Ux
             try
             {
                 var window = Open(m);
-                Assert.That(KnobLabels(SectionNamed(window, "Synth envelope")), Is.EqualTo(new[] { "Attack", "Decay", "Sustain", "Release" }), "no \"Synth attack|Synth decay\" labels touching");
-                Assert.That(KnobLabels(SectionNamed(window, "Carrier")), Is.EqualTo(new[] { "Wave", "Noise blend", "Detune", "Glide" }), "the carrier keeps the tone");
+                Assert.That(KnobLabels(SectionNamed(window, "Synth Envelope")), Is.EqualTo(new[] { "Attack", "Decay", "Sustain", "Release" }), "no \"Synth attack|Synth decay\" labels touching");
+                Assert.That(KnobLabels(SectionNamed(window, "Carrier")), Is.EqualTo(new[] { "Wave", "Noise Blend", "Detune", "Glide" }), "the carrier keeps the tone");
                 Assert.That(KnobLabels(SectionNamed(window, "Followers")), Is.EqualTo(new[] { "Attack", "Release" }));
                 Assert.That(window.GetVisualDescendants().OfType<Control>().Count(c => Word(c) == "Meter"), Is.EqualTo(2), "the two meters (captioned In and Out by the kit)");
             }
@@ -299,9 +299,9 @@ namespace ReBuzz.Studio.Tests.Ux
                 Set(m, "Carrier", carrier);
                 var window = Open(m);
                 var all = window.GetVisualDescendants().OfType<Control>().Where(c => Word(c) == "ParamKnob").ToList();
-                foreach (var label in new[] { "Wave", "Noise blend", "Detune", "Glide" })
+                foreach (var label in new[] { "Wave", "Noise Blend", "Detune", "Glide" })
                     AssertLit(all.Single(k => (string)k.GetType().GetProperty("Label")!.GetValue(k)! == label && SectionNamed(window, "Carrier").IsVisualAncestorOf(k)), lit, label);
-                foreach (var k in KnobsIn(SectionNamed(window, "Synth envelope"))) AssertLit(k, lit, "Synth envelope");
+                foreach (var k in KnobsIn(SectionNamed(window, "Synth Envelope"))) AssertLit(k, lit, "Synth envelope");
                 foreach (var k in KnobsIn(SectionNamed(window, "Voice"))) AssertLit(k, true, "Voice");
                 foreach (var k in KnobsIn(SectionNamed(window, "Followers"))) AssertLit(k, true, "Followers");
             }

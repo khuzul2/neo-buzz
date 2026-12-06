@@ -99,7 +99,7 @@ namespace NeoBuzz.Multiband
                 new ParamChoice(ctx, P.Bands, "Bands", 54),
                 Layout.Gap(1, 2),
                 new ParamChoice(ctx, P.Phase, "Phase", 64),
-                Layout.Row(new ParamKnob(ctx, P.Xo1, "XO 1"), new ParamKnob(ctx, P.Xo2, "XO 2"), new ParamKnob(ctx, P.Xo3, "XO 3")));
+                Layout.Row(new ParamKnob(ctx, P.Xo1, "Crossover 1"), new ParamKnob(ctx, P.Xo2, "Crossover 2"), new ParamKnob(ctx, P.Xo3, "Crossover 3")));
 
             var detector = Layout.Row(
                 Layout.Column(
@@ -112,7 +112,7 @@ namespace NeoBuzz.Multiband
             return Layout.Rows(
                 Layout.Row(
                     new Section("Bands", AccentColor, view) { Stretch = true },
-                    new Section("Gain change", AccentColor, meters),
+                    new Section("Gain Change", AccentColor, meters),
                     output),
                 Layout.Row(
                     new Section("Band", AccentColor, Layout.Row(tabs, Layout.Gap(10), rows)),

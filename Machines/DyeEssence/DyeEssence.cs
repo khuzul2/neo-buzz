@@ -664,7 +664,7 @@ namespace NeoBuzz.DyeEssence
         {
             new MenuItemVM
             {
-                Text = "About Dye Essence...",
+                Text = "About Dye Essence…",
                 Command = new SimpleCommand
                 {
                     CanExecuteDelegate = _ => true,

@@ -1,6 +1,6 @@
 ## How it sounds
 
-A tape machine: a record pre-emphasis (`Emphasis`, a high shelf), an oversampled, anti-aliased tape saturation (`Saturation`, `Bias`), the matching de-emphasis, the head bump and high-frequency loss of the tape `Speed`, an even-harmonic `Electronics` stage, optional `Hiss`, and `Wow` and `Flutter` from a modulated read. It rounds peaks, thickens the lows and softens the top; at a low `Saturation` it is mostly colour from the head bump and the loss.
+A tape machine: a record pre-emphasis (`Emphasis`, a high shelf), an oversampled, anti-aliased tape saturation (`Saturation`, `Bias`), the matching de-emphasis, the head bump and high-frequency loss of the tape `Speed`, an even-harmonic `Electronics` stage, optional `Hiss`, and `Wow` and `Flutter` from a modulated read. It rounds peaks, thickens the lows and softens the top; at a low `Saturation` it is mostly color from the head bump and the loss.
 
 - `Speed` 7.5, 15 or 30 ips moves the head bump (35, 70, 140 Hz), the high-frequency loss corner (6, 9.5, 14 kHz) and the hiss.
 - `Saturation` is the gain into the curve: small signals pass unchanged, louder ones are rounded off earlier, odd harmonics first. `Bias` adds even harmonics.
@@ -32,7 +32,7 @@ A tape machine: a record pre-emphasis (`Emphasis`, a high shelf), an oversampled
 
 ## Pitfalls
 
-- Tape colours the lows and highs even at a low `Saturation`: set `Head bump` and `HF loss` to 0 to hear the saturation alone.
+- Tape colors the lows and highs even at a low `Saturation`: set `Head bump` and `HF loss` to 0 to hear the saturation alone.
 - `Hiss` makes sound with no input; the machine never rests while it is on.
 - `Wow` or `Flutter` above 0 delays everything by 5.2 ms (reported); use Live and no wow for zero latency.
 - It is louder or quieter than the input: compare at matched loudness, not at the same fader.

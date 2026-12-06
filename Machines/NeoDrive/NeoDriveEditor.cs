@@ -49,7 +49,7 @@ namespace NeoBuzz.Drive
                 Layout.Column(
                     Layout.Row(new ParamKnob(ctx, P.Amount, diameter: Std), new ParamKnob(ctx, P.Mix, diameter: Std)),
                     new ParamKnob(ctx, P.Output, diameter: Std),
-                    new ParamChoice(ctx, P.AutoGain, "Auto gain", 32)),
+                    new ParamChoice(ctx, P.AutoGain, "Auto Gain", 32)),
                 Layout.Gap(6),
                 Layout.Column(
                     new ParamChoice(ctx, P.Quality, "Oversampling", 30),

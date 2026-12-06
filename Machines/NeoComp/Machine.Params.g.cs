@@ -46,7 +46,7 @@ namespace NeoBuzz.Comp
         [ParameterDecl(Name = "Auto makeup", Description = "Adds the gain a −12 dBFS signal loses", MinValue = 0, MaxValue = 1, DefValue = 0)]
         public int AutoMakeup { get => Values[P.AutoMakeup]; set => Values.Set(P.AutoMakeup, value); }
 
-        [ParameterDecl(Name = "Character", Description = "Mode colour: Glue VCA, FET and Opto saturation (Clean ignores it)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
+        [ParameterDecl(Name = "Character", Description = "Mode color: Glue VCA, FET and Opto saturation (Clean ignores it)", MinValue = 0, MaxValue = 1000, DefValue = 0)]
         public int Character { get => Values[P.Character]; set => Values.Set(P.Character, value); }
 
         [ParameterDecl(Name = "Mix", Description = "Dry/wet (parallel compression)", MinValue = 0, MaxValue = 1000, DefValue = 1000)]

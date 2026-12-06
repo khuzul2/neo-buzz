@@ -13,7 +13,7 @@ Drive       "Saturation"    0 300   60    db 0 30                            | G
     sound A little rounds the peaks and adds warmth, and a lot compresses and distorts the sound.
 Bias        "Bias"          0 1000  500   bip                                | Moves the working point on the curve: positive and negative values make even harmonics (the DC they cause is removed)
     how Shifts the working point of the tape curve, from minus 100 % to plus 100 %.
-    sound Moving it away from the middle adds even harmonics and a thicker, more lopsided colour.
+    sound Moving it away from the middle adds even harmonics and a thicker, more lopsided color.
 Emphasis    "Emphasis"      0 120   60    lin 0 12 dB 1                      | Record pre-emphasis (a high shelf at 2.5 kHz) before the tape and the matching de-emphasis after it: the highs saturate earlier, the small-signal response stays flat
     how Boosts the highs before the tape and cuts them after it by up to 12 dB.
     sound The highs saturate earlier and sound airier and more compressed, while the overall balance stays flat.
@@ -27,7 +27,7 @@ Loss        "HF loss"       0 120   30    lin 0 12 dB 1                      | T
 group Character
 Electronics "Electronics"   0 1000  200   pct                                | An even-harmonic stage after the tape (second harmonic, with its DC removed)
     how Adds an even-harmonic stage after the tape, from 0 to 100 %.
-    sound It adds a smooth, warm sweetness on top of the tape's own colour.
+    sound It adds a smooth, warm sweetness on top of the tape's own color.
 Noise       "Hiss"          0 400   0     db -80 -40 inf                     | Tape hiss in dBFS (shaped, per speed); off at its minimum
     how Adds tape hiss from -80 to -40 dB, or turns it off at the minimum.
     sound A little hiss gives a vintage feel, and too much simply covers quiet passages.
@@ -50,10 +50,10 @@ Mix         "Mix"           0 1000  1000  pct                                | D
     sound Lower values give parallel tape saturation that keeps the transients of the dry signal.
 Output      "Output"        0 480   240   db -24 24                          | Gain after the tape, 0.1 dB steps (the editor's Match sets it from the gain-match reading)
     how Sets the gain after the tape, from minus 24 to plus 24 dB.
-    sound Use it to match the level with the input so you judge the colour, not the loudness.
+    sound Use it to match the level with the input so you judge the color, not the loudness.
 Delta       "Delta"         0 1     0     switch                             | Hear only what the tape adds: the output minus the input, delayed to match (glides over 10 ms)
     how Plays only what the tape adds to the signal.
-    sound It lets you hear the exact colour and distortion the tape is contributing.
+    sound It lets you hear the exact color and distortion the tape is contributing.
 
 # What the tape measures (NeoTapeMachine.Readings, machine_readings).
 reading added_db          dB    | Level of what the tape changes (output minus input, RMS) against the input over the last 3 s; −100 when nothing is changed
@@ -62,4 +62,4 @@ reading latency_samples   samples | The oversampling's delay (High) plus the mod
 group Output
 Amount      "Amount"        0 2000 1000 lin 0 200 % 1                  | Effect strength: 100 % = the settings as shown, 0 % = bypass (the input, delayed by the latency), 200 % = twice as far from neutral
     how Scales the saturation, emphasis, head bump, HF loss, electronics, wow and flutter. 0 % is bypass, 100 % your settings, 200 % twice as far from neutral.
-    sound Turn it down for a cleaner tape, up for more of its colour and wobble.
+    sound Turn it down for a cleaner tape, up for more of its color and wobble.

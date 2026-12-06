@@ -37,9 +37,9 @@ namespace NeoBuzz.Imager
             var graph = new GraphView(230, 196, (g, r) => DrawBands(g, r, machine), animate: true) { Stretch = true };
 
             var split = Layout.Column(
-                Layout.Row(new ParamKnob(ctx, P.Xo1, "Xover 1", 40), new ParamKnob(ctx, P.Xo2, "Xover 2", 40), new ParamKnob(ctx, P.Xo3, "Xover 3", 40)),
+                Layout.Row(new ParamKnob(ctx, P.Xo1, "Crossover 1", 40), new ParamKnob(ctx, P.Xo2, "Crossover 2", 40), new ParamKnob(ctx, P.Xo3, "Crossover 3", 40)),
                 Layout.Gap(1, 4),
-                new ParamChoice(ctx, P.Recover, "Recover sides", 40));
+                new ParamChoice(ctx, P.Recover, "Recover Sides", 40));
 
             var match = new ActionButton("Match", AccentColor, 104) { ToolTip = "Output takes back the loudness the imager added (the gain-match reading, 3 s): one undo step" };
             match.Click += () =>

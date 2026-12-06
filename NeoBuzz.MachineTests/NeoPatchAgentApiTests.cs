@@ -68,9 +68,9 @@ namespace NeoBuzz.MachineTests
             var nodes = d["nodes"].AsArray();
             Assert.That(nodes.Select(n => (string)n["kind"]), Is.EqualTo(new[] { "Keys", "Osc", "Envelope", "Filter", "Envelope", "VCA", "Out" }));
             var filter = nodes[3];
-            Assert.That(filter["controls"].AsArray().Select(c => (string)c["name"]), Is.EqualTo(new[] { "Mode", "Cutoff", "Resonance", "Cutoff mod" }));
+            Assert.That(filter["controls"].AsArray().Select(c => (string)c["name"]), Is.EqualTo(new[] { "Mode", "Cutoff", "Resonance", "Cutoff Mod" }));
             Assert.That((string)filter["controls"][1]["unit"], Is.EqualTo("Hz"));
-            Assert.That(filter["controls"][0]["choices"].AsArray().Select(c => (string)c), Does.Contain("ladder 24"));
+            Assert.That(filter["controls"][0]["choices"].AsArray().Select(c => (string)c), Does.Contain("Ladder 24"));
             Assert.That(filter["inputs"].AsArray().Select(p => (string)p["name"]), Is.EqualTo(new[] { "In", "Cutoff", "Resonance" }));
             Assert.That((string)nodes[1]["scope"], Is.EqualTo("per voice"));
             Assert.That((string)nodes[6]["scope"], Is.EqualTo("global"));
@@ -101,7 +101,7 @@ namespace NeoBuzz.MachineTests
         public void AddNodeTakesTheKindByAnyNameAndSetsControlsInRealUnits()
         {
             var rig = new Rig();
-            foreach (var (name, kind) in new[] { ("Osc", "Osc"), ("osc", "Osc"), ("wavetable osc", "Wavetable Osc"), ("Wavetable_Osc", "Wavetable Osc"), ("sample & hold", "Sample & Hold"), ("VCA", "VCA"), ("voice sum", "Voice sum"), ("global keys", "Global Keys"), ("lfo", "LFO") })
+            foreach (var (name, kind) in new[] { ("Osc", "Osc"), ("osc", "Osc"), ("wavetable osc", "Wavetable Osc"), ("Wavetable_Osc", "Wavetable Osc"), ("sample & hold", "Sample & Hold"), ("VCA", "VCA"), ("voice sum", "Voice Sum"), ("global keys", "Global Keys"), ("lfo", "LFO") })
                 Assert.That((string)rig.Ok("add_node", $"{{\"kind\":\"{name}\"}}")["kind"], Is.EqualTo(kind), name);
             Assert.That(rig.History.List.Count, Is.EqualTo(9), "one step for each node");
 
@@ -127,7 +127,7 @@ namespace NeoBuzz.MachineTests
             Assert.That(rig.Error("add_node", "{}"), Does.Contain("Give the node's kind"));
             Assert.That(rig.Error("add_node", "{\"kind\":\"Filter\",\"controls\":{\"Cutoff\":50000}}"), Does.Contain("Filter 0 Cutoff runs from 20 Hz to 20 kHz").And.Contain("outside"));
             Assert.That(rig.Error("add_node", "{\"kind\":\"Filter\",\"controls\":{\"Cutt\":500}}"), Does.Contain("has no control").And.Contain("Cutoff"));
-            Assert.That(rig.Error("add_node", "{\"kind\":\"Filter\",\"controls\":{\"Mode\":\"lowpass\"}}"), Does.Contain("is one of").And.Contain("ladder 24"));
+            Assert.That(rig.Error("add_node", "{\"kind\":\"Filter\",\"controls\":{\"Mode\":\"lowpass\"}}"), Does.Contain("is one of").And.Contain("Ladder 24"));
             Assert.That(rig.Error("add_node", "{\"kind\":\"Keys\",\"global\":true}"), Does.Contain("always per voice"));
             Assert.That(rig.Error("add_node", "{\"kind\":\"Filter\",\"controls\":{\"Cutoff\":\"3 parsecs\"}}"), Does.Contain("does not fit"));
         }
@@ -239,7 +239,7 @@ namespace NeoBuzz.MachineTests
             string e = rig.Error("set", "{\"changes\":[{\"node\":4,\"control\":\"Resonance\",\"value\":3},{\"node\":4,\"control\":\"Cutoff\",\"value\":1}]}");
             Assert.That(e, Does.Contain("Filter 4 Cutoff runs from 20 Hz"));
             Assert.That(rig.Error("set", "{\"node\":4,\"control\":\"Cutoff\"}"), Does.Contain("Give the value"));
-            Assert.That(rig.Error("set", "{\"node\":4,\"control\":\"Volume\",\"value\":1}"), Does.Contain("has no control \"Volume\"").And.Contain("Cutoff mod"));
+            Assert.That(rig.Error("set", "{\"node\":4,\"control\":\"Volume\",\"value\":1}"), Does.Contain("has no control \"Volume\"").And.Contain("Cutoff Mod"));
             Assert.That(rig.Error("set", "{\"node\":1,\"control\":0,\"value\":1}"), Does.Contain("has no controls"));
             Assert.That(rig.Error("set", "{\"node\":\"x\",\"control\":0,\"value\":1}"), Does.Contain("node id"));
             Assert.That(rig.Error("set", "{\"changes\":[]}"), Does.Contain("empty"));

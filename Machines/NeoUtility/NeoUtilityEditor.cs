@@ -43,16 +43,16 @@ namespace NeoBuzz.Utility
                 Layout.Gap(6),
                 // UX34: the knobs stand on one grid and the Bass mono toggle under its first cell (it hung over the knob column).
                 Layout.Column(
-                    Layout.Row(new ParamKnob(ctx, P.Width), new ParamKnob(ctx, P.BassFreq, "Mono below")),
+                    Layout.Row(new ParamKnob(ctx, P.Width), new ParamKnob(ctx, P.BassFreq, "Mono Below")),
                     Layout.Gap(1, 4),
-                    new ParamChoice(ctx, P.BassMono, "Bass mono", ToggleCell)));
+                    new ParamChoice(ctx, P.BassMono, "Bass Mono", ToggleCell)));
 
             // The switches are toggles (the kit's ToggleFace), all as wide, so the column lines up.
             var channels = Layout.Column(
                 new ParamChoice(ctx, P.InvertL, "Invert L", ToggleCell),
                 new ParamChoice(ctx, P.InvertR, "Invert R", ToggleCell),
                 new ParamChoice(ctx, P.Swap, "Swap L/R", ToggleCell),
-                new ParamChoice(ctx, P.DcRemove, "DC removal", ToggleCell),
+                new ParamChoice(ctx, P.DcRemove, "DC Removal", ToggleCell),
                 // The mid/side matrix (docs/specs/mastering-tools.md, M1): a three-way choice (Off, Encode M/S, Decode M/S),
                 // not a switch: a drop-down that keeps the column's width.
                 new ParamDropdown(ctx, P.Matrix, "Matrix", 96));

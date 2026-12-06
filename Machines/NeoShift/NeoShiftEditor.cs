@@ -69,7 +69,7 @@ namespace NeoBuzz.Shift
                 new ParamKnob(ctx, P.Depth));
 
             var notes = Layout.Row(
-                new ParamChoice(ctx, P.Follow, "Follow notes", 90),
+                new ParamChoice(ctx, P.Follow, "Follow Notes", 90),
                 Layout.Gap(8),
                 new ParamKnob(ctx, P.Root));
 

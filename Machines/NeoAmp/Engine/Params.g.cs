@@ -120,14 +120,240 @@ namespace NeoBuzz.Amp
             new ParamDef(P.BoxQ, "BoxQ", "Box damping", 0, 1000, 600, MapKind.Linear, a: 0.4, b: 1.6, unit: "Q", digits: 2, group: "Speaker", description: "Physical cabinet: the damping of the box resonance as a Q, 0.4 to 1.6", how: "Sets the Q of the box resonance: low is heavily damped (a tight, dry bottom), high is a resonant peak (a boomy one).", sound: "Low Q is tight, high Q rings and thumps around the resonance frequency."),
             new ParamDef(P.BrkAmount, "BrkAmount", "Breakup", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Speaker", description: "Physical cabinet: the level of the cone's breakup peaks, 0 to 200%; 100% is the cabinet as modeled", how: "Scales (in dB) the peaks and dips the cone's vibration modes make in the upper mids. At 0% the response is smooth, at 200% the peaks are twice as high in dB.", sound: "More breakup is edgier and more characterful, less is smooth and plain."),
             new ParamDef(P.BrkTone, "BrkTone", "Breakup tone", 0, 1000, 500, MapKind.Linear, a: -1, b: 1, unit: "oct", digits: 2, group: "Speaker", description: "Physical cabinet: shifts the frequencies of the breakup peaks up or down by up to an octave", how: "Moves every cone breakup mode up or down in frequency, by up to one octave either way (a lighter or heavier cone).", sound: "Down is darker and woolly, up is brighter and more cutting."),
-            new ParamDef(P.TubeStages, "TubeStages", "Stages", 0, 3, 2, MapKind.Enum, names: new[] { "1", "2", "3", "4" }, group: "Tube preamp", description: "Tube preamp: how many clipping stages, 1 to 4", how: "Sets how many triode stages the preamp has, 1 to 4. Each voicing sets it to its own value. Changing it while playing crossfades over about 30 ms.", sound: "More stages are more gain and sustain and a more compressed, singing distortion."),
-            new ParamDef(P.Triode, "Triode", "Triode", 0, 2, 0, MapKind.Enum, names: new[] { "High gain", "Medium", "Low" }, group: "Tube preamp", description: "Tube preamp: the kind of triode, high gain (mu about 100), medium (about 60) or low (about 20)", how: "Chooses the triode of every stage: high gain (mu about 100), medium (about 60) or low (about 20), generic profiles made from published model constants. Changing it while playing crossfades over about 30 ms.", sound: "High gain is the most gain and breakup, low is clean and open with a lot of headroom."),
-            new ParamDef(P.TubeBias, "TubeBias", "Bias", 0, 1000, 693, MapKind.Linear, a: -3, b: -0.6, unit: "V", digits: 2, group: "Tube preamp", description: "Tube preamp: the grid bias of the first stage in volts, −3.0 to −0.6; later stages keep the voicing's own ratios", how: "Sets the grid bias of the stages. A colder bias (more negative) lets the stage clip earlier and more on one side, which makes even harmonics; a hotter bias is cleaner.", sound: "Colder is rounder and more even-harmonic, hotter is cleaner and tighter."),
-            new ParamDef(P.TubeSupply, "TubeSupply", "Supply", 0, 1000, 432, MapKind.Linear, a: 150, b: 400, unit: "V", digits: 0, group: "Tube preamp", description: "Tube preamp: the plate supply of the first stage in volts, 150 to 400", how: "Sets the plate supply of the preamp stages; later stages keep the voicing's own ratios. More supply is more headroom.", sound: "Low supply clips earlier and sounds starved, high supply stays clean for longer."),
-            new ParamDef(P.CathodeBypass, "CathodeBypass", "Cathode bypass", 0, 2, 2, MapKind.Enum, names: new[] { "Off", "Partial", "Full" }, group: "Tube preamp", description: "Tube preamp: how much of each stage's cathode resistor is bypassed", how: "Off leaves the cathode resistor unbypassed (less gain and a flatter response), Full bypasses it with a large capacitor (the most gain, and the bass passes), Partial bypasses the highs only. A voicing's own setting is the one nearest its own capacitors.", sound: "Off is lean and clean, Partial is tight, Full is fat and high in gain."),
-            new ParamDef(P.Coupling, "Coupling", "Coupling", 0, 1000, 330, MapKind.Exp, a: 5, b: 700, unit: "Hz", digits: 0, group: "Tube preamp", description: "Tube preamp: the low cut of the first coupling network between stages, 5 to 700 Hz", how: "Sets the corner of the capacitor between the first two stages and the next grid's leak; later stages keep the voicing's own ratios. It also sets how long a stage blocks after a hard hit.", sound: "Low values keep the bottom open and loose, high values tighten it and make the stage block and recover faster."),
-            new ParamDef(P.StageCut, "StageCut", "Stage high cut", 0, 1000, 857, MapKind.Exp, a: 3, b: 40, unit: "kHz", digits: 1, group: "Tube preamp", description: "Tube preamp: the band limit of the first stage from its grid stopper and Miller capacitance, as the −3 dB corner at the core rate, 3 to 40 kHz", how: "Sets the corner of the first stage's input low-pass (the grid stopper against the grid's capacitance, Miller effect included); later stages keep the voicing's own ratios.", sound: "Low values are smooth, high values are open and fizzy when the stages clip."),
-            new ParamDef(P.TubeBright, "TubeBright", "Bright", 0, 1, 0, MapKind.Switch, group: "Tube preamp", description: "Tube preamp: the bright capacitor across the volume control", how: "Switches the bright capacitor on: it lets the highs round the volume control, strongest when the volume is low. Each voicing sets it to its own value. Changing it while playing crossfades over about 30 ms.", sound: "The highs open up at low volume settings and the effect falls as the volume rises."),
+            new ParamDef(P.TubeStages, "TubeStages", "Stages", 0, 3, 2, MapKind.Enum, names: new[] { "1", "2", "3", "4" }, group: "Tube Preamp", description: "Tube preamp: how many clipping stages, 1 to 4", how: "Sets how many triode stages the preamp has, 1 to 4. Each voicing sets it to its own value. Changing it while playing crossfades over about 30 ms.", sound: "More stages are more gain and sustain and a more compressed, singing distortion."),
+            new ParamDef(P.Triode, "Triode", "Triode", 0, 2, 0, MapKind.Enum, names: new[] { "High gain", "Medium", "Low" }, group: "Tube Preamp", description: "Tube preamp: the kind of triode, high gain (mu about 100), medium (about 60) or low (about 20)", how: "Chooses the triode of every stage: high gain (mu about 100), medium (about 60) or low (about 20), generic profiles made from published model constants. Changing it while playing crossfades over about 30 ms.", sound: "High gain is the most gain and breakup, low is clean and open with a lot of headroom."),
+            new ParamDef(P.TubeBias, "TubeBias", "Bias", 0, 1000, 693, MapKind.Linear, a: -3, b: -0.6, unit: "V", digits: 2, group: "Tube Preamp", description: "Tube preamp: the grid bias of the first stage in volts, −3.0 to −0.6; later stages keep the voicing's own ratios", how: "Sets the grid bias of the stages. A colder bias (more negative) lets the stage clip earlier and more on one side, which makes even harmonics; a hotter bias is cleaner.", sound: "Colder is rounder and more even-harmonic, hotter is cleaner and tighter."),
+            new ParamDef(P.TubeSupply, "TubeSupply", "Supply", 0, 1000, 432, MapKind.Linear, a: 150, b: 400, unit: "V", digits: 0, group: "Tube Preamp", description: "Tube preamp: the plate supply of the first stage in volts, 150 to 400", how: "Sets the plate supply of the preamp stages; later stages keep the voicing's own ratios. More supply is more headroom.", sound: "Low supply clips earlier and sounds starved, high supply stays clean for longer."),
+            new ParamDef(P.CathodeBypass, "CathodeBypass", "Cathode bypass", 0, 2, 2, MapKind.Enum, names: new[] { "Off", "Partial", "Full" }, group: "Tube Preamp", description: "Tube preamp: how much of each stage's cathode resistor is bypassed", how: "Off leaves the cathode resistor unbypassed (less gain and a flatter response), Full bypasses it with a large capacitor (the most gain, and the bass passes), Partial bypasses the highs only. A voicing's own setting is the one nearest its own capacitors.", sound: "Off is lean and clean, Partial is tight, Full is fat and high in gain."),
+            new ParamDef(P.Coupling, "Coupling", "Coupling", 0, 1000, 330, MapKind.Exp, a: 5, b: 700, unit: "Hz", digits: 0, group: "Tube Preamp", description: "Tube preamp: the low cut of the first coupling network between stages, 5 to 700 Hz", how: "Sets the corner of the capacitor between the first two stages and the next grid's leak; later stages keep the voicing's own ratios. It also sets how long a stage blocks after a hard hit.", sound: "Low values keep the bottom open and loose, high values tighten it and make the stage block and recover faster."),
+            new ParamDef(P.StageCut, "StageCut", "Stage high cut", 0, 1000, 857, MapKind.Exp, a: 3, b: 40, unit: "kHz", digits: 1, group: "Tube Preamp", description: "Tube preamp: the band limit of the first stage from its grid stopper and Miller capacitance, as the −3 dB corner at the core rate, 3 to 40 kHz", how: "Sets the corner of the first stage's input low-pass (the grid stopper against the grid's capacitance, Miller effect included); later stages keep the voicing's own ratios.", sound: "Low values are smooth, high values are open and fizzy when the stages clip."),
+            new ParamDef(P.TubeBright, "TubeBright", "Bright", 0, 1, 0, MapKind.Switch, group: "Tube Preamp", description: "Tube preamp: the bright capacitor across the volume control", how: "Switches the bright capacitor on: it lets the highs round the volume control, strongest when the volume is low. Each voicing sets it to its own value. Changing it while playing crossfades over about 30 ms.", sound: "The highs open up at low volume settings and the effect falls as the volume rises."),
         };
+    }
+
+    /// <summary>
+    /// What Params.def says beyond the table (UX13): when a parameter applies (`when`) and the label its editor shows (`label`).
+    /// The name, the id and the table stay as they are: automation, the Device panel and the manifest use them.
+    /// </summary>
+    internal static class ParamRules
+    {
+        /// <summary>Whether a parameter does anything now, given the others' raw values (<paramref name="raw"/> reads one). Editors dim it when not.</summary>
+        public static bool Applies(int param, System.Func<int, int> raw)
+        {
+            switch (param)
+            {
+                case P.CabWave:
+                {
+                    int v0 = raw(P.Cabinet);
+                    return v0 == 7;
+                }
+                case P.MicDist:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.MicAngle:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.MicType:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.Mic2:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.Mic2Pos:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    int v2 = raw(P.Mic2);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6) && v2 == 1;
+                }
+                case P.Mic2Dist:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    int v2 = raw(P.Mic2);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6) && v2 == 1;
+                }
+                case P.Mic2Angle:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    int v2 = raw(P.Mic2);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6) && v2 == 1;
+                }
+                case P.Mic2Type:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    int v2 = raw(P.Mic2);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6) && v2 == 1;
+                }
+                case P.MicBlend:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    int v2 = raw(P.Mic2);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6) && v2 == 1;
+                }
+                case P.Mic2Align:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    int v2 = raw(P.Mic2);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6) && v2 == 1;
+                }
+                case P.Wave2:
+                {
+                    int v0 = raw(P.Cabinet);
+                    return v0 == 7;
+                }
+                case P.WaveBlend:
+                {
+                    int v0 = raw(P.Cabinet);
+                    return v0 == 7;
+                }
+                case P.SpkSize:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.SpkCount:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.SpkBack:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.BoxFreq:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.BoxQ:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.BrkAmount:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.BrkTone:
+                {
+                    int v0 = raw(P.CabModel);
+                    int v1 = raw(P.Cabinet);
+                    return v0 == 1 && (v1 >= 1 && v1 <= 6);
+                }
+                case P.TubeStages:
+                {
+                    int v0 = raw(P.Preamp);
+                    return v0 == 1;
+                }
+                case P.Triode:
+                {
+                    int v0 = raw(P.Preamp);
+                    return v0 == 1;
+                }
+                case P.TubeBias:
+                {
+                    int v0 = raw(P.Preamp);
+                    return v0 == 1;
+                }
+                case P.TubeSupply:
+                {
+                    int v0 = raw(P.Preamp);
+                    return v0 == 1;
+                }
+                case P.CathodeBypass:
+                {
+                    int v0 = raw(P.Preamp);
+                    return v0 == 1;
+                }
+                case P.Coupling:
+                {
+                    int v0 = raw(P.Preamp);
+                    return v0 == 1;
+                }
+                case P.StageCut:
+                {
+                    int v0 = raw(P.Preamp);
+                    return v0 == 1;
+                }
+                case P.TubeBright:
+                {
+                    int v0 = raw(P.Preamp);
+                    return v0 == 1;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>When a parameter applies, in words for its tooltip ("Applies when Type is SVF LP or SVF BP"; null: always).</summary>
+        public static string When(int param)
+        {
+            switch (param)
+            {
+                case P.CabWave: return "Applies when Cabinet is Wave";
+                case P.MicDist: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.MicAngle: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.MicType: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.Mic2: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.Mic2Pos: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave and Mics is 2";
+                case P.Mic2Dist: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave and Mics is 2";
+                case P.Mic2Angle: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave and Mics is 2";
+                case P.Mic2Type: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave and Mics is 2";
+                case P.MicBlend: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave and Mics is 2";
+                case P.Mic2Align: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave and Mics is 2";
+                case P.Wave2: return "Applies when Cabinet is Wave";
+                case P.WaveBlend: return "Applies when Cabinet is Wave";
+                case P.SpkSize: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.SpkCount: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.SpkBack: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.BoxFreq: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.BoxQ: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.BrkAmount: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.BrkTone: return "Applies when Cabinet model is Physical and Cabinet is not Off or Wave";
+                case P.TubeStages: return "Applies when Preamp is Tube";
+                case P.Triode: return "Applies when Preamp is Tube";
+                case P.TubeBias: return "Applies when Preamp is Tube";
+                case P.TubeSupply: return "Applies when Preamp is Tube";
+                case P.CathodeBypass: return "Applies when Preamp is Tube";
+                case P.Coupling: return "Applies when Preamp is Tube";
+                case P.StageCut: return "Applies when Preamp is Tube";
+                case P.TubeBright: return "Applies when Preamp is Tube";
+                default: return null;
+            }
+        }
+
+        /// <summary>The label an editor puts on a parameter's control (null: the parameter's name).</summary>
+        public static string Label(int param)
+        {
+            switch (param)
+            {
+                default: return null;
+            }
+        }
     }
 }

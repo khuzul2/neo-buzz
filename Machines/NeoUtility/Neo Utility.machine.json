@@ -58,7 +58,7 @@
     "Balance",
     "Mono pan"
    ],
-   "description": "Balance: the far side fades linearly, 0 dB at centre (stereo sources). Mono pan: sums to mono, sine/cosine law, −3 dB per side at centre",
+   "description": "Balance: the far side fades linearly, 0 dB at center (stereo sources). Mono pan: sums to mono, sine/cosine law, −3 dB per side at center",
    "how": "Chooses Balance, where the far side fades, or Mono pan, which sums to mono and pans with a sine/cosine law.",
    "sound": "Balance suits stereo sources; Mono pan suits a single mono source and keeps its loudness even as it moves."
   },
@@ -93,7 +93,7 @@
    ],
    "description": "Makes everything below Bass mono freq mono",
    "how": "Makes everything below Bass mono freq mono.",
-   "sound": "The bass is centred and solid, which helps on small speakers and in clubs."
+   "sound": "The bass is centered and solid, which helps on small speakers and in clubs."
   },
   {
    "index": 5,
@@ -109,7 +109,7 @@
    "unit": "Hz",
    "description": "Below this the side signal is removed (4th-order Butterworth high-pass, −3 dB here)",
    "how": "Sets the frequency, from 20 to 500 Hz, below which the sound is made mono.",
-   "sound": "Higher values centre more of the low end, lower values keep more of it wide."
+   "sound": "Higher values center more of the low end, lower values keep more of it wide."
   },
   {
    "index": 6,
@@ -195,7 +195,7 @@
    ],
    "description": "Mid/side for the machines between two Utilities. Encode M/S: after the other stages, the output carries mid (L + R)/2 on the left and side (L − R)/2 on the right. Decode M/S: before them, the input is read as mid and side and turned back into L = M + S, R = M − S. Off: left and right as they are",
    "how": "Turns left/right into mid/side (Encode) or back (Decode), for processing between two Utilities.",
-   "sound": "Between an encode and a decode, a machine in the chain works on the centre and the sides separately."
+   "sound": "Between an encode and a decode, a machine in the chain works on the center and the sides separately."
   },
   {
    "index": 11,

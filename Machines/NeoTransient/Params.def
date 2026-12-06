@@ -48,7 +48,7 @@ Auto       "Auto gain"    0 1     1     switch                             | Imp
 group Output
 Stereo     "Stereo"       0 1     0     enum L/R M/S                       | What is shaped: left and right (one gain for both, from the louder), or mid and side (each its own)
     how Chooses whether the shaping works on left and right, or on mid and side.
-    sound Mid/side lets the centre and the width be shaped separately; left/right keeps one gain for both sides.
+    sound Mid/side lets the center and the width be shaped separately; left/right keeps one gain for both sides.
 Mix        "Mix"          0 1000  1000  pct                                | Dry/wet (the dry signal is delayed to match)
     how Blends the shaped signal with the dry signal.
     sound Lower values give a subtler effect that keeps more of the original dynamics.

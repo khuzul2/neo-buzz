@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Editor;
 using ReBuzz.Agent;
 using ReBuzz.Agent.Model;
 using ReBuzz.Studio.Parameters;
@@ -47,7 +48,6 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>The macro strip's label: the plain name, else the name, in Title Case ("L depth" is "L Depth").</summary>
         public string MacroLabel => TitleCase(PlainName.Length > 0 ? PlainName : Name);
 
-        /// <summary>Capitalises each lower-case word; words with a capital in them (LFO, PEG, Hz) stay.</summary>
         /// <summary>A parameter's name as the machine shows it: inputs "a-"/"p-", tracks "1-Name".</summary>
         public static string DisplayName(IParameter parameter, int track)
         {
@@ -70,31 +70,8 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>A unit written against its number ("0.0dB") gets the no-break space ("0.0 dB").</summary>
         static string SpaceUnit(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\d)(dB|Hz|kHz|ms)$", "\u00A0$1");
 
-        /// <summary>The name shown on a control: sentence case ("Filter Env" is "Filter env", "attack" is "Attack"); words with a capital inside (LFO, PW), single letters and units stay. Display only: the parameter keeps its name.</summary>
-        public string Label => SentenceCase(Name);
-
-        static readonly HashSet<string> KeepCase = new(StringComparer.Ordinal) { "Hz", "Db", "Ms" };
-
-        public static string SentenceCase(string s)
-        {
-            if (string.IsNullOrWhiteSpace(s)) return s ?? "";
-            var words = s.Split(' ');
-            bool first = true;
-            for (int i = 0; i < words.Length; i++)
-            {
-                string w = words[i];
-                if (w.Length == 0) continue;
-                if (first)
-                {
-                    if (char.IsLower(w[0])) w = char.ToUpperInvariant(w[0]) + w.Substring(1);
-                    first = false;
-                }
-                else if (w.Length >= 2 && char.IsUpper(w[0]) && !KeepCase.Contains(w) && w.Skip(1).All(c => !char.IsUpper(c)) && w.Skip(1).Any(char.IsLetter))
-                    w = char.ToLowerInvariant(w[0]) + w.Substring(1);
-                words[i] = w;
-            }
-            return string.Join(" ", words);
-        }
+        /// <summary>The name shown on a control, in Title Case by the one label formatter (UX58, <see cref="LabelCase"/>): "Filter env" is "Filter Env", "Hf damp" is "High Damping". Display only: the parameter keeps its name.</summary>
+        public string Label => LabelCase.Format(Name);
 
         /// <summary>The machine this parameter belongs to.</summary>
         public IMachine Machine => Parameter?.Group?.Machine;
@@ -114,8 +91,7 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>A choice (a strip, a toggle or a drop-down) rather than a knob.</summary>
         public bool IsChoice => Kind != DeviceKind.Slider;
 
-        public static string TitleCase(string s) =>
-            string.Join(" ", (s ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => char.IsLower(w[0]) ? char.ToUpperInvariant(w[0]) + w.Substring(1) : w));
+        public static string TitleCase(string s) => LabelCase.Format(s);
 
         public ParamInfo Info { get; init; }
         /// <summary>Where the manifest's value is zero inside the range (a bipolar mapping, a linear one through zero, a count that starts below it); null: not inside it.</summary>
@@ -313,7 +289,7 @@ namespace ReBuzz.Studio.Views.Device
                     Max = p.MaxValue,
                     Default = Math.Clamp(p.DefValue, p.MinValue, p.MaxValue),
                     Kind = kind,
-                    Choices = choices,
+                    Choices = LabelCase.FormatAll(choices as string[] ?? choices?.ToArray()) ?? Array.Empty<string>(),
                     Unit = entry != null ? DeviceExplain.Unit(entry) : "",
                     Description = entry?.Description is { Length: > 0 } d ? d : p.Description ?? "",
                     How = DeviceExplain.How(entry),

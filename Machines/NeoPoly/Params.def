@@ -196,7 +196,7 @@ Routing     "Routing"       0 1    0    enum Serial Parallel            | Filter
     sound Serial gives steeper, more focused shaping, and parallel mixes two different filtered versions.
     when F2Type not in Off
 
-group Amp env
+group Amp Env
 AmpA        "Amp attack"    0 1000 100  time 0.0005 20                  | Attack time
     how Sets how long the amp envelope takes to rise from nothing to full, from 0.5 ms to 20 seconds.
     sound Short attacks hit instantly for plucks and basses, and long ones fade in slowly like a pad.
@@ -213,7 +213,7 @@ AmpR        "Amp release"   0 1000 450  time 0.0005 20                  | Releas
     how Sets how long the amp envelope takes to fall back after the key is released, from 0.5 ms to 20 seconds.
     sound Short releases stop the note cleanly, and long ones let it fade out after you let go.
     label Release
-group Filter env
+group Filter Env
 FltA        "Flt attack"    0 1000 100  time 0.0005 20                  | Attack time
     how Sets how long the filter envelope takes to rise from nothing to full, from 0.5 ms to 20 seconds.
     sound Short attacks open at once, and long ones make the effect swell in after the note starts.
@@ -230,7 +230,7 @@ FltR        "Flt release"   0 1000 450  time 0.0005 20                  | Releas
     how Sets how long the filter envelope takes to fall back after the key is released, from 0.5 ms to 20 seconds.
     sound Short releases end the effect at once, and long ones let it tail off after the note.
     label Release
-group Mod env
+group Mod Env
 ModA        "Mod attack"    0 1000 300  time 0.0005 20                  | Attack time
     how Sets how long the mod envelope takes to rise from nothing to full, from 0.5 ms to 20 seconds.
     sound Short attacks open at once, and long ones make the effect swell in after the note starts.
@@ -388,7 +388,7 @@ AccentSweep "Accent sweep"  0 1000 0    lin 0 3 oct 2                   | Accent
     how Sets how far a run of accents in quick succession can raise the filter envelope's depth, up to 3 octaves; it relaxes between accents.
     sound More makes a run of accents climb and squeal, and zero keeps every accent the same.
     label Sweep
-group Amp env
+group Amp Env
 AccentLevel "Accent level"  0 1000 0    lin 0 12 dB 1                   | Extra level on accented notes
     how Sets how much louder accented notes play, from 0 to 12 dB.
     sound Accents punch out of the line.
@@ -409,7 +409,7 @@ AcidQuality "Filter quality" 0 2 1 enum Eco_1x High_2x Ultra_4x        | Oversam
     how Runs the acid ladder or diode filter at once, twice or four times the sample rate; 2x and 4x add 15 and 23 samples of delay to the filter.
     sound Eco is lightest and can alias a loud, resonant filter near the top of its range; High is clean; Ultra is cleanest and uses the most processing power.
     label Filter Quality
-group Amp env
+group Amp Env
 AcidSoft    "Soft start"    0 1000 650  time 0.0005 0.01                | How smoothly an acid patch's notes start and end
     how Sets the length of the smooth onset of an acid note, from 0.5 to 10 ms, and the matching shortest release.
     sound Longer values round the start of each note and remove clicks; shorter ones are snappier and can click.

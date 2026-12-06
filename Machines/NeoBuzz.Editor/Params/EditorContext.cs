@@ -143,8 +143,8 @@ namespace NeoBuzz.Editor
         /// <summary>When a parameter applies, in words ("Applies when Type is SVF LP"); null when always. The control's tooltip says it.</summary>
         public string WhenOf(int index) => whenRule?.Invoke(index);
 
-        /// <summary>The label a control for a parameter wears: Params.def's `label` line, else the parameter's name.</summary>
-        public string LabelOf(int index) => labelRule?.Invoke(index) ?? Table[index].Name;
+        /// <summary>The label a control for a parameter wears: Params.def's `label` line, else the parameter's name, in Title Case (UX58, <see cref="LabelCase"/>).</summary>
+        public string LabelOf(int index) => LabelCase.Format(labelRule?.Invoke(index) ?? Table[index].Name);
 
         /// <summary>
         /// The song's tempo (BPM), playing or stopped: what editors show and time things by. A machine's engine hears

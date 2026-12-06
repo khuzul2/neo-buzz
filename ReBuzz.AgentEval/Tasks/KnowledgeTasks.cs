@@ -305,7 +305,7 @@ namespace ReBuzz.AgentEval
                     var nodes = d.IsError ? new List<JsonObject>() : J.Objects(d.Data["nodes"]).ToList();
                     var osc = nodes.FirstOrDefault(n => J.Str(n["kind"]) == "Osc");
                     var shape = J.Objects(osc?["controls"]).FirstOrDefault(x => J.Str(x["name"]) == "Shape");
-                    ck.Add("square", J.Str(shape?["shown"]) == "square", $"Osc Shape shows {J.Str(shape?["shown"]) ?? "n/a"}");
+                    ck.Add("square", J.Str(shape?["shown"]) == "Square", $"Osc Shape shows {J.Str(shape?["shown"]) ?? "n/a"}");
                     int heard = nodes.Count(n => J.Bool(n["heard"]));
                     ck.Add("wired", nodes.Count > 0 && nodes.All(n => J.Bool(n["heard"]) || J.Str(n["kind"]) is "Envelope" or "Keys") && heard >= 3, $"{heard} of {nodes.Count} nodes reach the output");
                     K.Sounds(ck, s);

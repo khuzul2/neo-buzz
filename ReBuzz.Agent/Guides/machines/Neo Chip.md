@@ -1,6 +1,6 @@
 ## How it sounds
 
-A four-channel sound-chip instrument: three pulse channels with selectable duty cycles (12.5, 25, 50 and 75 %) plus continuous pulse-width modulation, and a linear-feedback shift-register noise channel with a 15-bit long mode for crisp percussion and a 7-bit short mode for pitched metallic buzz. Pulse edges are band-limited by default for clean high notes, with a `Raw` switch that keeps the stepped, aliased edges in on purpose, and a `Lo-res DAC` switch that quantises each channel to 4-bit resolution before linear mixing.
+A four-channel sound-chip instrument: three pulse channels with selectable duty cycles (12.5, 25, 50 and 75 %) plus continuous pulse-width modulation, and a linear-feedback shift-register noise channel with a 15-bit long mode for crisp percussion and a 7-bit short mode for pitched metallic buzz. Pulse edges are band-limited by default for clean high notes, with a `Raw` switch that keeps the stepped, aliased edges in on purpose, and a `Lo-res DAC` switch that quantizes each channel to 4-bit resolution before linear mixing.
 
 - Tracks 1–3 drive pulse channels 1–3 directly and track 4 drives the noise channel. From MIDI or the piano roll, `Voice mode` routes notes across the three pulse channels (`Poly` round-robin with oldest-note stealing, `Mono` last-note, or `Unison` detuned by `Detune`), while `Noise MIDI ch` (default `10`, or `All` for noise-only kits) routes MIDI notes to noise.
 - The volume envelope supports ADSR (either `Envelope` = `Stepped` in 16 discrete 4-bit steps 0–15, or `Envelope` = `Smooth` for a continuous crackle-free curve with the same times and sustain level) and five hardware-style repeating and one-shot shapes (`Saw down`, `Saw up`, `Triangle`, `Decay shot`, `Attack hold`) with a period in milliseconds or tempo-synced (`Env sync` `8 bars` down to `1/64`, with `Env feel`). Hardware envelope modes always stay stepped in both `Stepped` and `Smooth` settings.
@@ -22,7 +22,7 @@ A four-channel sound-chip instrument: three pulse channels with selectable duty 
 | Envelope | Stepped | Stepped gives 16-level chip decay grit; Smooth gives continuous ADSR without release crackle |
 | Arp mode | Off | Up, Down, Up-Down or As written cycles `Arp step 1` to `Arp step 3` per track |
 | Noise mode | Long | Long (15-bit) is white noise for snares; Short (7-bit) is pitched metallic buzz |
-| Lo-res DAC | Off | Quantises each channel to 4-bit steps before linear mixing for authentic grain |
+| Lo-res DAC | Off | Quantizes each channel to 4-bit steps before linear mixing for authentic grain |
 
 ## Starting points
 
@@ -36,7 +36,7 @@ A four-channel sound-chip instrument: three pulse channels with selectable duty 
 
 - `Drums — Noise hat` and `Drums — Noise snare` set `Noise MIDI ch` to `All` so keyboard or piano-roll notes trigger noise immediately; set `Noise MIDI ch` back to `10` when switching manually to melodic pulse work on MIDI channel 1.
 - Fast repeating hardware envelopes (`Env mode` Triangle with `Env period` under 30 ms) create audio-rate amplitude modulation sidebands—ideal for bells, less suited to smooth pads.
-- `Raw` On and `Lo-res DAC` On intentionally introduce aliasing and 4-bit quantisation noise; turn both Off when you want clean band-limited pulse tones.
+- `Raw` On and `Lo-res DAC` On intentionally introduce aliasing and 4-bit quantization noise; turn both Off when you want clean band-limited pulse tones.
 - In `Poly` mode there are three pulse channels, so a fourth simultaneous MIDI note steals the oldest held channel.
 
 ## Pairs well with

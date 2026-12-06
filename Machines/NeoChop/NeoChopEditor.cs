@@ -107,7 +107,7 @@ namespace NeoBuzz.Chop
             // Amount (the strength of the whole effect) and Mix (dry/wet) first, the same size as on every Neo effect (machines.md, "Mix and Amount");
             // the crossfade time and the note's choice of slice beside them, the meters at the section's edge.
             var output = OutputSection.Create(ctx,
-                extra: new UIElement[] { new ParamKnob(ctx, P.Smoothness), new ParamChoice(ctx, P.NotePick, "Note picks slice", 100) },
+                extra: new UIElement[] { new ParamKnob(ctx, P.Smoothness), new ParamChoice(ctx, P.NotePick, "Note Picks Slice", 100) },
                 meters: new UIElement[]
                 {
                     new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 96),
@@ -125,7 +125,7 @@ namespace NeoBuzz.Chop
             pages.ShowFirstOn();
             return Layout.Rows(
                 new Section("Modes", AccentColor, pages),
-                new Section("Gate steps", AccentColor, steps),
+                new Section("Gate Steps", AccentColor, steps),
                 output);
         }
 

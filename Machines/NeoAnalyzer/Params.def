@@ -18,8 +18,8 @@ Tilt        "Tilt"        0 2    0    enum 0_dB/oct 3_dB/oct 4.5_dB/oct        |
     how Tilts the displayed spectrum around 1 kHz by 0, 3 or 4.5 dB per octave, without touching the audio or the readings.
     sound At 3 dB per octave a typical finished mix looks about flat, which makes its balance easier to judge by eye.
 group Loudness
-Target      "Target"      0 360  220  db -36 0                                 | The loudness (LUFS, written in dB) the meters are coloured against: −14 for streaming, −23 for broadcast
-    how Sets the loudness in LUFS that the meters are coloured against, from -36 to 0; -14 suits streaming, -23 broadcast.
+Target      "Target"      0 360  220  db -36 0                                 | The loudness (LUFS, written in dB) the meters are colored against: −14 for streaming, −23 for broadcast
+    how Sets the loudness in LUFS that the meters are colored against, from -36 to 0; -14 suits streaming, -23 broadcast.
     sound The audio does not change; the meters show how far the track sits above or below the target.
 Reset       "Reset"       0 1    0    switch                                   | On: the integrated loudness, loudness range, maxima and held peaks start again. Turn it Off, then On, for the next reset
     how Switching it on restarts the integrated loudness, the loudness range, the maxima and the held peaks.
@@ -43,34 +43,34 @@ reading mid_db                dB    | Level of 500 Hz – 2 kHz over the last 3 
 reading high_mid_db           dB    | Level of 2–4 kHz over the last 3 s, dB RMS
 reading presence_db           dB    | Level of 4–6 kHz over the last 3 s, dB RMS
 reading air_db                dB    | Level of 6–20 kHz over the last 3 s, dB RMS
-reading band_20hz_db          dB    | Third octave at 20 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_25hz_db          dB    | Third octave at 25 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_31_5hz_db        dB    | Third octave at 31.5 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_40hz_db          dB    | Third octave at 40 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_50hz_db          dB    | Third octave at 50 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_63hz_db          dB    | Third octave at 63 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_80hz_db          dB    | Third octave at 80 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_100hz_db         dB    | Third octave at 100 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_125hz_db         dB    | Third octave at 125 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_160hz_db         dB    | Third octave at 160 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_200hz_db         dB    | Third octave at 200 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_250hz_db         dB    | Third octave at 250 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_315hz_db         dB    | Third octave at 315 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_400hz_db         dB    | Third octave at 400 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_500hz_db         dB    | Third octave at 500 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_630hz_db         dB    | Third octave at 630 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_800hz_db         dB    | Third octave at 800 Hz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_1000hz_db        dB    | Third octave at 1 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_1250hz_db        dB    | Third octave at 1.25 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_1600hz_db        dB    | Third octave at 1.6 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_2000hz_db        dB    | Third octave at 2 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_2500hz_db        dB    | Third octave at 2.5 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_3150hz_db        dB    | Third octave at 3.15 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_4000hz_db        dB    | Third octave at 4 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_5000hz_db        dB    | Third octave at 5 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_6300hz_db        dB    | Third octave at 6.3 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_8000hz_db        dB    | Third octave at 8 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_10000hz_db       dB    | Third octave at 10 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_12500hz_db       dB    | Third octave at 12.5 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_16000hz_db       dB    | Third octave at 16 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
-reading band_20000hz_db       dB    | Third octave at 20 kHz over the last 3 s, dB RMS (ISO 266 nominal centre)
+reading band_20hz_db          dB    | Third octave at 20 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_25hz_db          dB    | Third octave at 25 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_31_5hz_db        dB    | Third octave at 31.5 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_40hz_db          dB    | Third octave at 40 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_50hz_db          dB    | Third octave at 50 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_63hz_db          dB    | Third octave at 63 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_80hz_db          dB    | Third octave at 80 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_100hz_db         dB    | Third octave at 100 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_125hz_db         dB    | Third octave at 125 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_160hz_db         dB    | Third octave at 160 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_200hz_db         dB    | Third octave at 200 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_250hz_db         dB    | Third octave at 250 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_315hz_db         dB    | Third octave at 315 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_400hz_db         dB    | Third octave at 400 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_500hz_db         dB    | Third octave at 500 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_630hz_db         dB    | Third octave at 630 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_800hz_db         dB    | Third octave at 800 Hz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_1000hz_db        dB    | Third octave at 1 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_1250hz_db        dB    | Third octave at 1.25 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_1600hz_db        dB    | Third octave at 1.6 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_2000hz_db        dB    | Third octave at 2 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_2500hz_db        dB    | Third octave at 2.5 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_3150hz_db        dB    | Third octave at 3.15 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_4000hz_db        dB    | Third octave at 4 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_5000hz_db        dB    | Third octave at 5 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_6300hz_db        dB    | Third octave at 6.3 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_8000hz_db        dB    | Third octave at 8 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_10000hz_db       dB    | Third octave at 10 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_12500hz_db       dB    | Third octave at 12.5 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_16000hz_db       dB    | Third octave at 16 kHz over the last 3 s, dB RMS (ISO 266 nominal center)
+reading band_20000hz_db       dB    | Third octave at 20 kHz over the last 3 s, dB RMS (ISO 266 nominal center)

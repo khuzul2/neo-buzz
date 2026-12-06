@@ -42,8 +42,8 @@
    "a": 2000.0,
    "b": 16000.0,
    "unit": "Hz",
-   "description": "Centre of the sibilance band",
-   "how": "Sets the centre of the sibilance band, from 2 to 16 kHz.",
+   "description": "Center of the sibilance band",
+   "how": "Sets the center of the sibilance band, from 2 to 16 kHz.",
    "sound": "Aim it at the harsh hiss of the voice, typically 5 to 9 kHz, so only that sound is turned down."
   },
   {

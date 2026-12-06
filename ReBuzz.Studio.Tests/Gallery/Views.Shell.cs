@@ -54,7 +54,7 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 try
                 {
-                    DialogShot(window, sheet, "347-export-audio-sheet", "Export Audio (P3j): the range (song or loop), the bit depth (16, 24, 32 float), dither (on for 16 bit; Neo Dither's), the sample rate, normalise (off), stems, and the file; Export and Cancel. It runs the agent's export_audio, so the file is the one the tool writes.", "File ▸ Export Audio… (Shift+Cmd+R).", notes: Headless);
+                    DialogShot(window, sheet, "347-export-audio-sheet", "Export Audio: the range (song or loop), the bit depth (16, 24, 32 float), dither (on for 16 bit; Neo Dither's), the sample rate, normalize (off), stems, and the file; Export and Cancel. It runs the agent's export_audio, so the file is the one the tool writes.", "File ▸ Export Audio… (Shift+Cmd+R).", notes: Headless);
                 }
                 finally
                 {

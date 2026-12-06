@@ -37,10 +37,10 @@ namespace NeoBuzz.Vocoder
         [ParameterDecl(Name = "Bands", Description = "Number of filter bands, 8 to 40", MinValue = 0, MaxValue = 32, DefValue = 8)]
         public int Bands { get => Values[P.Bands]; set => Values.Set(P.Bands, value); }
 
-        [ParameterDecl(Name = "Low", Description = "Centre of the lowest band, 50 to 500 Hz", MinValue = 0, MaxValue = 1000, DefValue = 301)]
+        [ParameterDecl(Name = "Low", Description = "Center of the lowest band, 50 to 500 Hz", MinValue = 0, MaxValue = 1000, DefValue = 301)]
         public int Low { get => Values[P.Low]; set => Values.Set(P.Low, value); }
 
-        [ParameterDecl(Name = "High", Description = "Centre of the highest band, 2 to 16 kHz", MinValue = 0, MaxValue = 1000, DefValue = 667)]
+        [ParameterDecl(Name = "High", Description = "Center of the highest band, 2 to 16 kHz", MinValue = 0, MaxValue = 1000, DefValue = 667)]
         public int High { get => Values[P.High]; set => Values.Set(P.High, value); }
 
         [ParameterDecl(Name = "Width", Description = "Bandwidth of each band as a share of the spacing between bands (Q follows)", MinValue = 0, MaxValue = 1000, DefValue = 333)]

@@ -46,7 +46,7 @@ namespace NeoBuzz.Delay
 
             var echoes = new GraphView(300, 214, (g, r) => DrawEchoes(g, r, ctx, machine), animate: true)
             {
-                ToolTip = "The echoes of a centred sound: left above the line, right below, as tall as their level; the song's beats behind. " +
+                ToolTip = "The echoes of a centered sound: left above the line, right below, as tall as their level; the song's beats behind. " +
                           "Below: one pass through the loop's filters, and the fourth (fainter)",
                 Stretch = true,
             };

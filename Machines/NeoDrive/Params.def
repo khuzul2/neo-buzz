@@ -11,12 +11,12 @@ Mode       "Mode"       0 9    0    enum Tape Tube Transistor Diode Fold Overdri
 Drive      "Drive"      0 1000 250  lin 0 36 dB 1          | Gain into the saturation
     how Raises the level going into the saturation by 0 to 36 dB.
     sound More drive adds harmonics, going from a subtle warmth to heavy distortion.
-Bias       "Bias"       0 1000 500  bip                    | Shifts the curve off centre: even harmonics
-    how Shifts the signal off centre before the saturation.
+Bias       "Bias"       0 1000 500  bip                    | Shifts the curve off center: even harmonics
+    how Shifts the signal off center before the saturation.
     sound Pushing it away from the middle adds even harmonics, which sound fuller and more asymmetric.
 Character  "Character"  0 1000 500  pct                    | Tape: emphasis. Tube: sag. Transistor: hardness. Diode: asymmetry. Fold: folds. Overdrive: hump 500 Hz to 2 kHz. Fuzz: gating. Hard clip: knee, hard to soft. Rectify: half to full wave. Transformer: low corner 40 to 300 Hz
     how Sets the model's trait: tape emphasis, tube sag, transistor hardness, diode asymmetry, fold amount, overdrive hump (500 Hz to 2 kHz), fuzz gating, clip knee, rectifier half to full wave, or transformer low corner (40 to 300 Hz).
-    sound Higher values make each model more pronounced and more obviously coloured: a higher mid hump, a starved and spitting fuzz, a softer knee, more octave-up, a higher corner where the lows saturate.
+    sound Higher values make each model more pronounced and more obviously colored: a higher mid hump, a starved and spitting fuzz, a softer knee, more octave-up, a higher corner where the lows saturate.
 group Tone
 LowCut     "Low cut"    0 1000 0    freq 10 1000           | High-pass before the saturation
     how Filters the low frequencies, from 10 Hz to 1 kHz, out of the signal before it is saturated.

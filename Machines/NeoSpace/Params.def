@@ -11,7 +11,7 @@ Room       "Room"          0 9 5      enum Small_room Ambience Drum_room Chamber
     sound Small rooms add closeness, a chamber or a hall add depth, a plate is bright and dense, a cathedral and a tunnel ring for seconds, and a wave puts the sound inside that wave.
 Wave       "Wave"          0 199 0    int 1 wave                       | The wave slot (1 to 200) used when Room is Wave; the song saves the wave, this only names its slot
     how Picks the slot of the song's wavetable that is the room when Room is Wave, from 1 to 200.
-    sound Any recording works as a room: a clap or a burst of noise gives a natural space, a drone or a voice gives a strange, coloured wash. An empty slot falls back to the hall.
+    sound Any recording works as a room: a clap or a burst of noise gives a natural space, a drone or a voice gives a strange, colored wash. An empty slot falls back to the hall.
     when Room in Wave
 PreDelay   "Pre-delay"     0 1000 40  lin 0 250 ms 1                  | Silence before the reverb starts (the response's first reflection arrives this late)
     how Sets the gap before the reverb starts, from 0 to 250 ms.

@@ -342,9 +342,9 @@ namespace NeoBuzz.Pulse
                 ParamTempoTime.Create(ctx, new TempoTimeSpec { Mode = P.Sync, Division = P.Rate, Feel = P.Feel, Rate = P.FreeMs, KnobDiameter = D, Wide = true, MaxSeconds = 2 }),
                 Layout.Gap(12),
                 new ParamKnob(ctx, P.Swing, "Swing", D),
-                new ParamKnob(ctx, P.Fill, "Fill chance", D),
-                new ParamKnob(ctx, P.HumTime, "Humanize time", D), Layout.Gap(8),
-                new ParamKnob(ctx, P.HumVel, "Humanize velocity", D),
+                new ParamKnob(ctx, P.Fill, "Fill Chance", D),
+                new ParamKnob(ctx, P.HumTime, "Humanize Time", D), Layout.Gap(8),
+                new ParamKnob(ctx, P.HumVel, "Humanize Velocity", D),
                 new ParamKnob(ctx, P.Seed, "Seed", D));
 
             // Lane 1..8 detail pages below, kept in sync with clicking any row in the Lanes overview.
@@ -359,15 +359,15 @@ namespace NeoBuzz.Pulse
                     new ParamKnob(ctx, b + PulseEngine.FPulses, "Pulses", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FRot, "Rotation", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FChance, "Chance", SmallD),
-                    new ParamKnob(ctx, b + PulseEngine.FAccPulses, "Accent pulses", SmallD), Layout.Gap(8),
-                    new ParamKnob(ctx, b + PulseEngine.FAccRot, "Accent rotation", SmallD),
+                    new ParamKnob(ctx, b + PulseEngine.FAccPulses, "Accent Pulses", SmallD), Layout.Gap(8),
+                    new ParamKnob(ctx, b + PulseEngine.FAccRot, "Accent Rotation", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FNote, "Note", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FVel, "Velocity", SmallD),
-                    new ParamKnob(ctx, b + PulseEngine.FAccVel, "Accent velocity", SmallD),
+                    new ParamKnob(ctx, b + PulseEngine.FAccVel, "Accent Velocity", SmallD),
                     new ParamKnob(ctx, b + PulseEngine.FGate, "Gate", SmallD));
                 var rowB = Layout.Row(
                     new ParamKnob(ctx, b + PulseEngine.FRatchet, "Ratchet", SmallD),
-                    new ParamKnob(ctx, b + PulseEngine.FRatchetCh, "Ratchet chance", SmallD),
+                    new ParamKnob(ctx, b + PulseEngine.FRatchetCh, "Ratchet Chance", SmallD),
                     Layout.Gap(10),
                     new ParamDropdown(ctx, b + PulseEngine.FDiv, "Divider", 66, new[] { "1×", "2×", "3×", "4×" }),
                     Layout.Gap(10),

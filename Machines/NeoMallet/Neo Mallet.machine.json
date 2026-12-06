@@ -74,7 +74,7 @@
    "unit": "%",
    "description": "Where along the body the mallet strikes: each mode n is weighed by the sine of n times pi times the position (bells, glass and plates by their own shape), so a mode at a node is nearly silent",
    "how": "Moves the strike across the body from one end (0 %) to the other (100 %).",
-   "sound": "The centre brings out the fundamental and hides the second mode; towards the ends the overtones take over and the tone turns thin and nasal."
+   "sound": "The center brings out the fundamental and hides the second mode; towards the ends the overtones take over and the tone turns thin and nasal."
   },
   {
    "index": 3,
@@ -248,7 +248,7 @@
    "default": 400,
    "kind": "percent",
    "unit": "%",
-   "description": "How far the notes are placed left and right by their pitch (0 % is all centre)",
+   "description": "How far the notes are placed left and right by their pitch (0 % is all center)",
    "how": "Sets how widely low and high notes are spread across the stereo field, from 0 to 100 %.",
    "sound": "Like a real instrument seen from the front, low bars sit left and high bars right."
   },
