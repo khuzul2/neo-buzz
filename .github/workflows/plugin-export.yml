@@ -105,10 +105,10 @@ jobs:
         ls _publish_dsp | grep -q "neo_dsp"
         if [ -f PluginExport/editor/NeoEditor.csproj ]; then
           dotnet publish PluginExport/editor/NeoEditor.csproj -c Release -r ${{ matrix.rid }} $WINPROPS -o "$PWD/_publish_editor" 2>&1 | grep -E "error|Generating|neo_editor|Warning count|warning IL[0-9]+" | sort -u | head -40
-          ls -la _publish_editor | head -30
+          ls -la _publish_editor | head -30 || true
           ls _publish_editor | grep -q "neo_editor"
         else mkdir -p _publish_editor; fi
-        ls -la _publish_dsp | head
+        ls -la _publish_dsp | head || true
 
     - name: SDKs (CLAP 1.2.10, VST3 SDK 3.8.0 / 3.8.1, clap-wrapper 0.17, AudioUnitSDK)
       run: |
@@ -133,7 +133,7 @@ jobs:
         cmake -S PluginExport -B _build "${gen[@]}" -DCMAKE_BUILD_TYPE=Release -DCLAP_SDK_ROOT="$T/clap" -DVST3_SDK_ROOT="$T/vst3sdk380" -DCLAP_WRAPPER_DIR="$T/cw" 2>&1 | tail -8
         cmake --build _build --config Release -j 4 > build.log 2>&1 || { grep -E -B3 -A6 "FAILED|error|undefined|relocation" build.log | cut -c1-300 | head -60; exit 1; }
         tail -2 build.log
-        find _build/assets -maxdepth 3 | head -60
+        find _build/assets -maxdepth 3 | head -60 || true
 
     - name: Stage (the AOT libraries next to every module)
       run: python3 PluginExport/ci/stage.py _build/assets _publish_dsp _publish_editor
@@ -268,7 +268,7 @@ jobs:
         pattern: bundles-*
         path: all
         merge-multiple: true
-    - run: find all -maxdepth 3 | head -40
+    - run: find all -maxdepth 3 | head -40 || true
     - uses: actions/upload-artifact@v4
       with:
         name: NeoBuzz Live Plug-ins
