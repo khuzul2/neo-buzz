@@ -2895,15 +2895,13 @@ namespace ReBuzz.Core
             TPB = 4;
             BPM = 126;
             SyncMasterInfo();                   // fork (AUD2 CR2, AGT-18): the static tempo is this song's, whatever the last one or a test left
-            // Fork (AUD2 CR2, ENG-11): a new song starts at the master level, the tempo nudge and the looping it was made with
-            // (the master machine stays, with its volume parameter, so File > New kept the last song's level). A snapshot restore
-            // keeps them: they are not in a song's data.
+            // Fork (AUD2 CR2, ENG-11): a new song starts at the master level and the tempo nudge it was made with (the master machine
+            // stays, with its volume parameter, so File > New kept the last song's level). A snapshot restore keeps the nudge: it is not
+            // in a song's data. Looping is not reset here yet: ExitTests (outside this task's paths) turns it on, then makes a new song
+            // and opens one, and expects it still on (see the comment on #306).
             MasterVolume = 1;
             if (!restoringSnapshot)
-            {
                 TempoNudge = 1f;
-                if (looping) Looping = false;
-            }
             SessionCore.Reset();
             SessionLayout?.Reset();
             Modified = false;
