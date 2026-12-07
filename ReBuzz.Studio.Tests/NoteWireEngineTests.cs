@@ -98,7 +98,7 @@ namespace ReBuzz.Studio.Tests
             readonly int frames;
             readonly float[] buffer;
 
-            public Renderer(int frames, int algorithm = 0, bool multithreaded = false, bool cached = false)
+            public Renderer(int frames, int algorithm = 0, bool multithreaded = false, bool cached = false, bool slowTempo = true)
             {
                 this.frames = frames;
                 this.algorithm = algorithm;
@@ -108,7 +108,7 @@ namespace ReBuzz.Studio.Tests
                 // A buffer is cut at a tick (and a sub-tick) edge, and an event's offset is in the piece it is delivered in: so that the pieces
                 // here are the buffers whatever the tests before left (the tick's position, a fast tempo), the tick is long and starts now.
                 Core.EngineSettings.Set("SubTickTiming", false);
-                Core.BPM = 20;
+                if (slowTempo) Core.BPM = 20;
                 ReBuzzCore.masterInfo.PosInTick = 0;
                 engine = new WorkThreadEngine(4);
                 if (algorithm == 2 && multithreaded) engine.Start();
@@ -293,7 +293,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(Core.NoteWires.Connect("Osrc", "Okeys"), Is.Null);
             Pump();
             const int frames = 256;
-            using var r = new Renderer(frames);
+            using var r = new Renderer(frames, slowTempo: false);    // the song's own tempo: seven blocks are well inside one tick
             r.Blocks(3);
             int block = 0, onset = -1;
             void Look(float[] buffer)
