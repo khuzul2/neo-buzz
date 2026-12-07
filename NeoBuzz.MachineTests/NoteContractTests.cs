@@ -28,6 +28,21 @@ namespace NeoBuzz.MachineTests
             public Func<int> Held;
             /// <summary>Voices or hits still sounding (released ones too).</summary>
             public Func<int> Sounding;
+            /// <summary>What a failure should print about the engine (null: nothing to add).</summary>
+            public Func<string> Info;
+            /// <summary>Ended when the test ends (an engine that owns a thread).</summary>
+            public IDisposable Owner;
+        }
+
+        // Rigs made by the test on this thread, ended at its end (Neo Patch's compiler thread).
+        [ThreadStatic] static List<Rig> made;
+
+        [TearDown]
+        public void EndTheRigs()
+        {
+            if (made == null) return;
+            foreach (var r in made) r.Owner?.Dispose();
+            made.Clear();
         }
 
         public sealed class Row
@@ -55,8 +70,12 @@ namespace NeoBuzz.MachineTests
 
         // ------------------------------------------------------------------ the rows: one line per machine
 
-        static Rig Of(Func<float[], float[], int, bool> process, INoteSink sink, Func<int> held, Func<int> sounding) =>
-            new Rig { Process = process, Sink = sink, Held = held, Sounding = sounding };
+        static Rig Of(Func<float[], float[], int, bool> process, INoteSink sink, Func<int> held, Func<int> sounding, IDisposable owner = null, Func<string> info = null)
+        {
+            var rig = new Rig { Process = process, Sink = sink, Held = held, Sounding = sounding, Owner = owner, Info = info };
+            if (owner != null) (made ??= new List<Rig>()).Add(rig);
+            return rig;
+        }
 
         static int Raw(ParamDef[] t, string id, double value) => t.First(p => p.Id == id).Raw(value);
 
@@ -138,8 +157,9 @@ namespace NeoBuzz.MachineTests
                 for (int i = 0; i < TableBank.Count; i++) TableBank.GetNow(i);   // as for Neo Wave: a Wavetable Osc on an unbuilt table is silent
                 var e = new NeoBuzz.Patch.PatchEngine(v); e.SetSampleRate(Rate); e.SetGraph(NeoBuzz.Patch.PatchPresets.Build(0)); e.Prepare();
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                while (e.Runtime.Compiling && sw.ElapsedMilliseconds < 30000) Thread.Sleep(1);     // the patch compiles in the background
-                return Of(e.Process, e, () => e.Runtime.HeldNotes, () => e.Runtime.ActiveVoices);
+                while (e.Busy && sw.ElapsedMilliseconds < 30000) Thread.Sleep(1);     // the patch compiles in the background, and its tables and samples build
+                return Of(e.Process, e, () => e.Runtime.HeldNotes, () => e.Runtime.ActiveVoices, e,
+                    () => $"Current.Nodes {e.Runtime.Current?.Nodes}, ActiveVoices {e.Runtime.ActiveVoices}, NonFinite {e.Runtime.NonFinite}, Busy {e.Busy}");
             } },
             new Row { Name = "Dye Essence", Make = () =>
             {
@@ -214,7 +234,9 @@ namespace NeoBuzz.MachineTests
             var rig = row.Make();
             rig.Sink.NoteOn(0, row.Pitch, velocity / 127f);
             var y = Render(rig, Rate / 2);
-            return Measure.Db(Measure.Rms(y, 0, Rate * 3 / 10));
+            double db = Measure.Db(Measure.Rms(y, 0, Rate * 3 / 10));
+            if (db < -90 && rig.Info != null) Measure.Report($"{row.Name}: silent at velocity {velocity}: {rig.Info()}");
+            return db;
         }
 
         // ------------------------------------------------------------------ velocity

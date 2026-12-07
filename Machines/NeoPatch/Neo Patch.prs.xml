@@ -236,7 +236,7 @@
         <Parameter Name="Vel -&gt; level" Group="1" Index="20" Track="0" Value="700" />
       </Parameters>
       <Attributes />
-      <Comment>Per voice: a saw and a VCA. After the Voice sum: one echo and one low-pass for all notes, with a global LFO on the cutoff. Macro 1: feedback. Macro 2: cutoff.</Comment>
+      <Comment>Per voice: a saw and a VCA. After the Voice Sum: one echo and one low-pass for all notes, with a global LFO on the cutoff. Macro 1: feedback. Macro 2: cutoff.</Comment>
       <Data>AhwCAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJ1dGYtOCI/Pgo8TmVvUGF0Y2hTdGF0ZT48UGF0Y2g+bmVvcGF0Y2ggMTtuYW1lIEZYJTIwJUUyJTgwJTk0JTIwRWNobyUyMEFmdGVyJTIwdGhlJTIwU3VtO24gMSBLZXlzIDAgMCAwO24gMiBPc2MgMCAwIDAgMCAwIDAgMCAwLjUgMSAwIDA7biAzIEVudmVsb3BlIDAgMCAwIDAuMDAyIDAuMTUgMCAwLjE1IDAgMCAwO24gNCBWY2EgMCAwIDAgMTtuIDUgVm9pY2VTdW0gMCAwIDA7biA2IERlbGF5IDAgMCAwIDM3NSAwLjU0ODk5OTYgNTAwMCAwLjYgMTtuIDcgTGZvIDEgMCAwIDAgMC4zIDAuNCAwIDAgMCAxO24gOCBGaWx0ZXIgMSAwIDAgMCAyMzk4Ljc5ODMgMS4xIDI7biA5IE91dCAwIDAgMCAxIDAgMCAwIDAgMDt3IDEgMCAyIDAgMTt3IDEgMSAzIDAgMTt3IDIgMCA0IDAgMTt3IDMgMCA0IDEgMTt3IDQgMCA1IDAgMTt3IDUgMCA2IDAgMTt3IDYgMCA4IDAgMTt3IDcgMCA4IDEgMTt3IDggMCA5IDAgMTttIDAgNiAxIDAgMC45O20gMSA4IDEgNDAwIDgwMDA8L1BhdGNoPjwvTmVvUGF0Y2hTdGF0ZT4=</Data>
     </Preset>
   </Item>

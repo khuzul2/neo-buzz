@@ -75,31 +75,60 @@ namespace ReBuzz.FileOps
 
         // ------------------------------------------------------------------ load
 
-        public void Load(string path, float x = 0, float y = 0, ImportSongAction importAction = null)
+        /// <summary>What reading a file gives, before any of it touches the song in memory.</summary>
+        sealed class Prepared
         {
-            bool import = importAction != null;
-            Stream stream;
-            NblCarry carry;
-            JsonArray keyedMachines;
-            List<ReBuzz.Core.AudioLibrary.AudioAsset> audioAssets;
+            public string Path;
+            public int Version;
+            public Stream Stream;
+            public NblCarry Carry;
+            public JsonArray Keyed;
+            public List<ReBuzz.Core.AudioLibrary.AudioAsset> Audio;
+        }
+
+        Prepared prepared;
+        readonly List<string> warnings = new();
+
+        /// <summary>What the last <see cref="Load"/> found that the user should know (settings skipped as damaged, a state saved by a newer build).</summary>
+        public IReadOnlyList<string> Warnings => warnings;
+
+        /// <summary>
+        /// Fork (CR1, ENG-9): reads the file as far as <see cref="Load"/> needs, with no effect on the song in memory: the container and its
+        /// checksum, the manifest, the migrations, the core and the audio. Throws what <see cref="Load"/> would. The next <see cref="Load"/> of
+        /// the same path uses this, so the file is read once. A missing machine is not an error here: it loads as a placeholder.
+        /// </summary>
+        public void Prepare(string path) => prepared = Read(path, false);
+
+        static Prepared Read(string path, bool import)
+        {
+            var p = new Prepared { Path = path };
             using (var reader = new NblContainer.Reader(path))
             {
                 var manifest = JsonNode.Parse(reader.Manifest) as JsonObject ?? throw new InvalidDataException("The song file's manifest isn't a JSON object.");
                 if ((string)manifest["format"] != FormatName) throw new InvalidDataException("Not a NeoBuzz Live song.");
                 var ctx = new NblReadContext(reader) { Path = path };
-                if (!import) buzz.OpenedNativeVersion = NblMigrations.VersionOf(manifest);      // before the steps bring it up: 3 says the lanes are in the store
+                p.Version = NblMigrations.VersionOf(manifest);      // before the steps bring it up: 3 says the lanes are in the store
                 NblMigrations.Default.Migrate(manifest, ctx);
-                audioAssets = NblAudio.Read(manifest, ctx);
-                (stream, carry) = ToBmxLayout(manifest, ctx, import);
-                keyedMachines = manifest["machines"] as JsonArray;
+                p.Audio = NblAudio.Read(manifest, ctx);
+                (p.Stream, p.Carry) = ToBmxLayout(manifest, ctx, import);
+                p.Keyed = manifest["machines"] as JsonArray;
             }
-            if (!import) buzz.NativeCarry = carry;
+            return p;
+        }
+
+        public void Load(string path, float x = 0, float y = 0, ImportSongAction importAction = null)
+        {
+            bool import = importAction != null;
+            var p = !import && prepared != null && prepared.Path == path ? prepared : Read(path, import);
+            prepared = null;
+            warnings.Clear();
+            if (!import) { buzz.OpenedNativeVersion = p.Version; buzz.NativeCarry = p.Carry; }
             // The audio assets come before the sections: the Session View's clips name them (docs/specs/neo-audio.md).
-            if (import) foreach (var a in audioAssets) buzz.AudioAssets.Add(a);
-            else buzz.AudioAssets.ReplaceWith(audioAssets);
+            if (import) foreach (var a in p.Audio) buzz.AudioAssets.Add(a);
+            else buzz.AudioAssets.ReplaceWith(p.Audio);
             using (NblCoreSections.Utf8Strings())
-                inner.LoadFrom(stream, path, x, y, importAction);
-            if (!import && keyedMachines != null) ApplyKeyed(buzz, keyedMachines);
+                inner.LoadFrom(p.Stream, path, x, y, importAction);
+            if (!import && p.Keyed != null) ApplyKeyed(buzz, p.Keyed, warnings);
         }
 
         /// <summary>
@@ -125,27 +154,59 @@ namespace ReBuzz.FileOps
 
         static bool IsState(IParameter p) => p.Flags.HasFlag(ParameterFlags.State) && p.Type != ParameterType.Note;
 
-        static void ApplyKeyed(ReBuzzCore buzz, JsonArray saved)
+        /// <summary>
+        /// A damaged entry is skipped with a warning (the machine keeps what the song's core holds): the song is already loaded by now, and one
+        /// machine's settings must not fail the open (CR1, ENG-20). A state saved by a newer build is told to the user, not only logged.
+        /// </summary>
+        static void ApplyKeyed(ReBuzzCore buzz, JsonArray saved, List<string> warnings)
         {
             foreach (var entry in saved)
             {
-                var m = buzz.SongCore.MachinesList.FirstOrDefault(x => x.Name == (string)entry["name"]);
-                if (m?.ManagedMachine is not IVersionedMachine v) continue;
-                int from = (int?)entry["stateVersion"] ?? 0;
-                var raw = new Dictionary<string, int>();
-                foreach (var p in (JsonObject)entry["params"]) raw[p.Key] = (int)p.Value;
-                IReadOnlyDictionary<string, int> current = from == v.StateVersion ? raw : from < v.StateVersion ? v.MigrateKeyed(from, raw) : null;
-                if (current == null)
+                string name = null;
+                try
                 {
-                    buzz.DCWriteLine($"{m.Name}: its parameters were saved at state version {from}, this build has {v.StateVersion}; they keep what the song's core holds.", DCLogLevel.Warning);
-                    continue;
+                    if (entry is not JsonObject e) { Skip(buzz, warnings, null, "its entry isn't an object"); continue; }
+                    name = e["name"] is JsonValue nv && nv.TryGetValue<string>(out var n) ? n : null;
+                    if (name == null) { Skip(buzz, warnings, null, "an entry has no machine name"); continue; }
+                    var m = buzz.SongCore.MachinesList.FirstOrDefault(x => x.Name == name);
+                    if (m?.ManagedMachine is not IVersionedMachine v) continue;
+                    int from = 0;
+                    if (e["stateVersion"] is JsonValue fv && !fv.TryGetValue(out from)) { Skip(buzz, warnings, name, "its state version isn't a number"); continue; }
+                    if (e["params"] is not JsonObject ps) { Skip(buzz, warnings, name, "it holds no parameters"); continue; }
+                    var raw = new Dictionary<string, int>();
+                    bool bad = false;
+                    foreach (var p in ps)
+                    {
+                        if (p.Value is JsonValue pv && pv.TryGetValue<int>(out int iv)) raw[p.Key] = iv;
+                        else bad = true;
+                    }
+                    if (bad) { Skip(buzz, warnings, name, "a parameter isn't a whole number"); continue; }
+                    IReadOnlyDictionary<string, int> current = from == v.StateVersion ? raw : from < v.StateVersion ? v.MigrateKeyed(from, raw) : null;
+                    if (current == null)
+                    {
+                        string msg = $"{m.Name}: its parameters were saved by a newer version (state {from}, this build has {v.StateVersion}); they keep what the song's core holds.";
+                        buzz.DCWriteLine(msg, DCLogLevel.Warning);
+                        warnings.Add(msg);
+                        continue;
+                    }
+                    var globals = m.ParameterGroupsList[1].ParametersList;
+                    var keys = v.ParameterKeys;
+                    for (int i = 0; i < globals.Count && i < keys.Count; i++)
+                        if (IsState(globals[i]) && current.TryGetValue(keys[i], out int value))
+                            globals[i].SetValue(0, value);
                 }
-                var globals = m.ParameterGroupsList[1].ParametersList;
-                var keys = v.ParameterKeys;
-                for (int i = 0; i < globals.Count && i < keys.Count; i++)
-                    if (IsState(globals[i]) && current.TryGetValue(keys[i], out int value))
-                        globals[i].SetValue(0, value);
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    Skip(buzz, warnings, name, ex.Message);
+                }
             }
+        }
+
+        static void Skip(ReBuzzCore buzz, List<string> warnings, string machine, string why)
+        {
+            string msg = machine == null ? $"A saved machine setting was skipped: {why}." : $"{machine}: its saved settings were skipped ({why}); the machine keeps what the song's core holds.";
+            buzz.DCWriteLine(msg, DCLogLevel.Warning);
+            warnings.Add(msg);
         }
 
         /// <summary>The song's sections laid out as a BMX file has them, for the loader; and the parts this build doesn't know.</summary>

@@ -17,13 +17,12 @@ namespace NeoBuzz.Patch
 {
     internal sealed class PatchVoice : IVoice
     {
-        readonly float sr;
         readonly PatchRuntime rt;
         public bool Sounding, Gate, Fresh;
         public float Cur, Target, Vel, Loud, GainEnd = 1f;
         /// <summary>The MIDI channel of the note (0: the main channel, or a pattern note; 1 … 15: an MPE member).</summary>
         public int Channel;
-        bool pending;
+        bool pending, pendRelease;
         float pNote, pVel, pGlide;
         int pChannel;
         StealFade fade;
@@ -32,7 +31,8 @@ namespace NeoBuzz.Patch
         // The velocity gain of the last block (the machine's Vel -> level, 1 - a (1 - velocity)): a change of the setting ramps across a block like the voice's other gain.
         float lastVelGain = float.NaN;
 
-        public PatchVoice(float sampleRate, PatchRuntime runtime) { sr = sampleRate; rt = runtime; }
+        // The sample rate is the runtime's, read when it is used: the host may change it after the voices were made.
+        public PatchVoice(float sampleRate, PatchRuntime runtime) { rt = runtime; }
 
         public bool IsActive => Sounding || pending;
         public float Loudness => Loud;
@@ -41,8 +41,8 @@ namespace NeoBuzz.Patch
         {
             if (Sounding)
             {
-                pending = true; pNote = note; pVel = velocity; pGlide = glideFrom; pChannel = rt.NoteChannel;
-                fade.Start(sr);
+                pending = true; pendRelease = false; pNote = note; pVel = velocity; pGlide = glideFrom; pChannel = rt.NoteChannel;
+                fade.Start(rt.SampleRateNow);
             }
             else { Channel = rt.NoteChannel; Begin(note, velocity, glideFrom); }
         }
@@ -60,13 +60,23 @@ namespace NeoBuzz.Patch
         }
 
         public void Legato(float note, bool glide) { Target = note; if (!glide) Cur = note; }
-        public void NoteOff() { Gate = false; releaseBlocks = 0; }
-        public void Kill() { Sounding = false; pending = false; Gate = false; fade.Cancel(); GainEnd = 0f; }
+        public void NoteOff()
+        {
+            // Released before the steal finished: the pending note starts when the fade ends and releases at once (as in Neo FM6).
+            if (pending) { pendRelease = true; return; }
+            Gate = false; releaseBlocks = 0;
+        }
+
+        public void Kill() { Sounding = false; pending = false; pendRelease = false; Gate = false; fade.Cancel(); GainEnd = 0f; }
 
         /// <summary>Writes this voice's slot of the context for the next block; <paramref name="glideK"/> is the block's glide step (1: none).</summary>
         public void Prepare(PatchContext c, int v, float glideK)
         {
-            if (pending && !fade.Fading) { Channel = pChannel; Begin(pNote, pVel, pGlide); }
+            if (pending && !fade.Fading)
+            {
+                Channel = pChannel; Begin(pNote, pVel, pGlide);
+                if (pendRelease) { pendRelease = false; NoteOff(); }
+            }
             c.VActive[v] = Sounding;
             float g0 = Sounding ? GainEnd : 0f;
             if (Sounding && fade.Fading)
@@ -105,7 +115,7 @@ namespace NeoBuzz.Patch
                 releaseBlocks++;
                 quiet = Loud < 1e-5f ? quiet + 1 : 0;
                 // Out of sound after two quiet blocks, or after 20 s of release (a patch that never falls silent).
-                if (quiet >= 2 || releaseBlocks > 20 * sr / PatchContext.Block) Sounding = false;
+                if (quiet >= 2 || releaseBlocks > 20 * rt.SampleRateNow / PatchContext.Block) Sounding = false;
             }
         }
     }
@@ -144,10 +154,19 @@ namespace NeoBuzz.Patch
         int heldCount;
         float lastNote = 60f, lastVel = 0.8f, gCur = 60f, gTarget = 60f;
 
-        // Compiling in the background (the Voices setting or the sample rate changed under a compiled patch).
-        readonly AutoResetEvent wake = new AutoResetEvent(false);
-        volatile bool wantRecompile, compiling, stopWorker;
-        Thread worker;
+        // Compiling in the background (the sample rate changed under a compiled patch). The worker is started with the runtime and the audio thread only
+        // signals it (a counter and an event: no allocation, no thread start). It holds the runtime weakly, so a runtime nobody disposed still ends its thread.
+        sealed class CompileWorker
+        {
+            public readonly AutoResetEvent Wake = new AutoResetEvent(false);
+            public volatile bool Stop;
+            public int Requested, Done;
+            public WeakReference<PatchRuntime> Target;
+            public Thread Thread;
+        }
+
+        readonly CompileWorker cw = new CompileWorker();
+        bool disposed;
         public readonly object GraphLock = new object();
 
         public PatchRuntime(float sampleRate = 48000f, LaneKind lanes = LaneKind.Auto, int tick = 16)
@@ -155,7 +174,8 @@ namespace NeoBuzz.Patch
             this.sampleRate = sampleRate;
             ctx.SampleRate = sampleRate;
             ctx.Tick = tick;
-            ctx.VoiceSlots = 8;
+            // Compiled for all 16 voices when the machine is made, so that the Voices setting never asks for a compile.
+            ctx.VoiceSlots = PatchContext.MaxVoices;
             ctx.Kind = lanes == LaneKind.Auto ? (Avx2Lanes.Supported ? LaneKind.Avx2 : LaneKind.Pair)
                 : lanes == LaneKind.Avx2 && !Avx2Lanes.Supported ? LaneKind.Pair : lanes;
             var iv = new IVoice[voices.Length];
@@ -163,11 +183,21 @@ namespace NeoBuzz.Patch
             alloc = new VoiceAllocator(iv) { Polyphony = 8 };
             dcL.Set(sampleRate); dcR.Set(sampleRate);
             macroK = (float)(1.0 - PortableMath.Exp(-Block / (0.02 * sampleRate)));
+            volume.Setup(0.02, sampleRate);
+            cw.Target = new WeakReference<PatchRuntime>(this);
+            cw.Thread = new Thread(Work) { IsBackground = true, Name = "Neo Patch compiler" };
+            cw.Thread.Start(cw);
         }
+
+        ~PatchRuntime() { cw.Stop = true; cw.Wake.Set(); }
 
         public LaneKind Lanes => ctx.Kind;
         public float SampleRateNow => sampleRate;
-        public float Volume = 0.5f;
+        /// <summary>The output gain. A change ramps over 20 ms (SmoothRamp); the first block starts at the value that was set, so a static Volume is a plain gain.</summary>
+        public float Volume { get => volumeTarget; set => volumeTarget = value; }
+        float volumeTarget = 0.5f;
+        SmoothRamp volume;
+        bool volumeStarted;
         /// <summary>Set by a test: each job's accumulated time of the current patch, in Stopwatch ticks.</summary>
         public long[] Profile;
         /// <summary>Notes that can sound at once, 1 … 16.</summary>
@@ -177,7 +207,6 @@ namespace NeoBuzz.Patch
             set
             {
                 alloc.Polyphony = Math.Clamp(value, 1, PatchContext.MaxVoices);
-                if (alloc.Polyphony > ctx.VoiceSlots && lastGraph != null) RequestRecompile();
             }
         }
         /// <summary>How much velocity sets a note's level (0 … 1): the gain is 1 - VelLevel (1 - velocity), applied to the voice's output.</summary>
@@ -214,6 +243,7 @@ namespace NeoBuzz.Patch
             ctx.SampleRate = sr;
             dcL.Set(sr); dcR.Set(sr);
             macroK = (float)(1.0 - PortableMath.Exp(-Block / (0.02 * sr)));
+            volume.Setup(0.02, sr);
             if (lastGraph != null) RequestRecompile();
         }
 
@@ -242,7 +272,6 @@ namespace NeoBuzz.Patch
         /// <summary>Compiles a graph (allocates: not for the audio thread). The patch isn't heard until <see cref="Publish"/>.</summary>
         public CompileResult Compile(PatchGraph g)
         {
-            ctx.VoiceSlots = Math.Max(ctx.VoiceSlots, alloc.Polyphony);
             Kernels.Warm();
             return PatchCompiler.Compile(g, ctx, lastPublished);
         }
@@ -267,44 +296,61 @@ namespace NeoBuzz.Patch
         }
 
         /// <summary>Compiles the graph again (a node setting that only a compile applies, or after the graph was edited); false when there is none.</summary>
-        public string Recompile() => lastGraph == null ? null : SetGraph(lastGraph);
+        public string Recompile()
+        {
+            TestBeforeRecompileLock?.Invoke();
+            // The graph is read inside the lock: a SetGraph that got in first is the one compiled, not a stale one published over it.
+            lock (GraphLock) return lastGraph == null ? null : SetGraph(lastGraph);
+        }
+
+        /// <summary>Tests only: runs in <see cref="Recompile"/> where the graph used to be read, before the lock is taken.</summary>
+        internal Action TestBeforeRecompileLock;
 
         /// <summary>True from the request of a background compile (the sample rate or the Voices setting changed under a compiled patch) until its patch is
         /// published. An offline render waits for it (<see cref="PatchEngine.Busy"/>): a patch that lands at some block of the render, by thread timing, moves the samples.</summary>
         /// <summary>Tests only: the background compile waits this long first (a slow machine).</summary>
         internal int TestCompileDelayMs;
 
-        public bool Compiling => wantRecompile || compiling;
+        public bool Compiling => Volatile.Read(ref cw.Requested) != Volatile.Read(ref cw.Done);
 
+        /// <summary>The compiler thread's name and whether it still runs (tests: a disposed runtime has none).</summary>
+        internal bool WorkerRunning => cw.Thread.IsAlive;
+
+        // The audio thread's side: a counter and an event, nothing allocated.
         void RequestRecompile()
         {
-            if (worker == null)
-            {
-                worker = new Thread(Worker) { IsBackground = true, Name = "Neo Patch compiler" };
-                worker.Start();
-            }
-            wantRecompile = true;
-            wake.Set();
+            Interlocked.Increment(ref cw.Requested);
+            try { cw.Wake.Set(); } catch (ObjectDisposedException) { }
         }
 
-        void Worker()
+        static void Work(object state)
         {
-            while (!stopWorker)
+            var w = (CompileWorker)state;
+            while (true)
             {
-                wake.WaitOne();
-                if (stopWorker) return;
-                if (!wantRecompile) continue;
-                compiling = true;
-                wantRecompile = false;
-                try { if (TestCompileDelayMs > 0) Thread.Sleep(TestCompileDelayMs); Recompile(); } catch (Exception) { }
-                finally { compiling = false; }
+                w.Wake.WaitOne();
+                if (w.Stop) return;
+                int asked = Volatile.Read(ref w.Requested);
+                if (asked == Volatile.Read(ref w.Done)) continue;
+                if (w.Target.TryGetTarget(out var rt))
+                {
+                    try { if (rt.TestCompileDelayMs > 0) Thread.Sleep(rt.TestCompileDelayMs); rt.Recompile(); } catch (Exception) { }
+                }
+                // A request that came in while this one compiled leaves Requested ahead of what is stored here: the loop compiles again.
+                Volatile.Write(ref w.Done, asked);
+                if (Volatile.Read(ref w.Requested) != asked) w.Wake.Set();
             }
         }
 
+        /// <summary>Ends the compiler thread (waits for a compile that is running).</summary>
         public void Dispose()
         {
-            stopWorker = true;
-            wake.Set();
+            if (disposed) return;
+            disposed = true;
+            cw.Stop = true;
+            cw.Wake.Set();
+            if (Thread.CurrentThread != cw.Thread && cw.Thread.Join(5000)) cw.Wake.Dispose();
+            GC.SuppressFinalize(this);
         }
 
         // ------------------------------------------------------------ notes (audio thread, at a block's start)
@@ -403,6 +449,8 @@ namespace NeoBuzz.Patch
         {
             var p = Interlocked.Exchange(ref pending, null);
             if (p != null) { ramp = cur != null; cur = p; }
+            if (volumeStarted) volume.SetTarget(volumeTarget);
+            else { volume.Reset(volumeTarget); volumeStarted = true; }
 
             float glideK = glideSeconds > 0f ? (float)(1.0 - PortableMath.Exp(-Block / (glideSeconds * sampleRate))) : 1f;
             for (int g = 0; g < PatchContext.Groups; g++) ctx.VGroupOn[g] = false;
@@ -449,8 +497,9 @@ namespace NeoBuzz.Patch
 
             for (int i = 0; i < Block; i++)
             {
-                left[i] = Master(ctx.OutL[i], ref dcL);
-                right[i] = Master(ctx.OutR[i], ref dcR);
+                float gain = volume.Next();
+                left[i] = Master(ctx.OutL[i], ref dcL, gain);
+                right[i] = Master(ctx.OutR[i], ref dcR, gain);
             }
         }
 
@@ -488,10 +537,10 @@ namespace NeoBuzz.Patch
             }
         }
 
-        float Master(float x, ref DcBlocker dc)
+        float Master(float x, ref DcBlocker dc, float gain)
         {
             if (!(Math.Abs(x) < 1e6f)) { x = 0f; nonFinite++; }
-            x = dc.Process(x) * Volume;
+            x = dc.Process(x) * gain;
             // Soft safety limiter: untouched to 0.9, then a tanh knee that never reaches 1.
             float a = Math.Abs(x);
             if (a > 0.9f)

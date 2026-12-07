@@ -93,34 +93,42 @@ namespace ReBuzz.Agent.Audio
             if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "WAVE") throw new ToolError($"{path} isn't a WAV file.");
             int format = 0, channels = 0, rate = 0, bits = 0;
             byte[] data = null;
-            while (r.BaseStream.Position + 8 <= r.BaseStream.Length)
+            try
             {
-                string id = Encoding.ASCII.GetString(r.ReadBytes(4));
-                int size = r.ReadInt32();
-                long next = r.BaseStream.Position + size + (size & 1);
-                if (id == "fmt ")
+                while (r.BaseStream.Position + 8 <= r.BaseStream.Length)
                 {
-                    format = (ushort)r.ReadInt16();
-                    channels = r.ReadInt16();
-                    rate = r.ReadInt32();
-                    r.ReadInt32();
-                    r.ReadInt16();
-                    bits = r.ReadInt16();
-                    if (format == Extensible && size >= 40)
+                    long chunkStart = r.BaseStream.Position;
+                    string id = Encoding.ASCII.GetString(r.ReadBytes(4));
+                    uint size = r.ReadUInt32();   // unsigned: a size of 0xFFFFFFFF (streamed WAVs) or "-8" is huge, never negative
+                    long next = r.BaseStream.Position + size + (size & 1);
+                    if (id == "fmt ")
                     {
-                        r.ReadInt16();
-                        r.ReadInt16();
+                        format = (ushort)r.ReadInt16();
+                        channels = r.ReadInt16();
+                        rate = r.ReadInt32();
                         r.ReadInt32();
-                        format = r.ReadInt16();   // the sub-format GUID starts with the format code
+                        r.ReadInt16();
+                        bits = r.ReadInt16();
+                        if (format == Extensible && size >= 40)
+                        {
+                            r.ReadInt16();
+                            r.ReadInt16();
+                            r.ReadInt32();
+                            format = r.ReadInt16();   // the sub-format GUID starts with the format code
+                        }
                     }
+                    else if (id == "data")
+                    {
+                        // a size past the end of the file means "to the end of the file"
+                        long take = Math.Min(size, r.BaseStream.Length - r.BaseStream.Position);
+                        if (take > Array.MaxLength) throw new ToolError($"{path} is too large to read ({take / 1048576} MB of audio).");
+                        data = r.ReadBytes((int)take);
+                    }
+                    if (next > r.BaseStream.Length || next <= chunkStart) break;   // past the end, or no progress: stop
+                    r.BaseStream.Position = next;
                 }
-                else if (id == "data")
-                {
-                    data = r.ReadBytes((int)Math.Min(size, r.BaseStream.Length - r.BaseStream.Position));
-                }
-                if (next > r.BaseStream.Length) break;
-                r.BaseStream.Position = next;
             }
+            catch (EndOfStreamException) { throw new ToolError($"{path} is cut short (a chunk ends past the end of the file)."); }
             if (data == null || channels < 1 || rate <= 0) throw new ToolError($"{path} has no audio data or no format chunk.");
             int bytesPer = bits / 8;
             if (!(format == PcmFormat && bits is 16 or 24 or 32) && !(format == FloatFormat && bits == 32))

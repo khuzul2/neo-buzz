@@ -42,13 +42,18 @@ jobs:
               sys.exit(f"::error::{branch}: an Antigravity branch must be named ag/<issue number>-<slug> (lower case).")
           number = m.group(1)
 
-          req = urllib.request.Request(
-              f"https://api.github.com/repos/{os.environ['REPO']}/issues/{number}",
-              headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"})
-          try:
-              issue = json.load(urllib.request.urlopen(req))
-          except Exception as e:
-              sys.exit(f"::error::Issue #{number} could not be read: {e}")
+          # SCOPE_GUARD_ISSUE_JSON: a dry run (the test of this script) reads the issue from a file and not from GitHub.
+          dry = os.environ.get("SCOPE_GUARD_ISSUE_JSON")
+          if dry:
+              issue = json.load(open(dry, encoding="utf-8"))
+          else:
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{os.environ['REPO']}/issues/{number}",
+                  headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"})
+              try:
+                  issue = json.load(urllib.request.urlopen(req))
+              except Exception as e:
+                  sys.exit(f"::error::Issue #{number} could not be read: {e}")
           labels = {l["name"] for l in issue.get("labels", [])}
           problems = []
           if "pull_request" in issue:
@@ -66,8 +71,11 @@ jobs:
           if not block:
               sys.exit(f"::error::Issue #{number} has no 'Allowed paths' block; ask in the issue.")
           allowed = [l.strip() for l in block.group(1).splitlines() if l.strip() and not l.strip().startswith("#")]
-          shared = [l.strip() for l in open(".github/scope/shared-paths.txt", encoding="utf-8")
-                    if l.strip() and not l.strip().startswith("#")]
+          # CR8 (AGT-16): the allow-list comes from origin/main, never from the branch it guards (a branch could add ** to its own copy).
+          subprocess.run(["git", "fetch", "-q", "origin", "main"], check=True)
+          shared_text = subprocess.run(["git", "show", "origin/main:.github/scope/shared-paths.txt"],
+                                       check=True, capture_output=True, text=True).stdout
+          shared = [l.strip() for l in shared_text.splitlines() if l.strip() and not l.strip().startswith("#")]
 
           def rx(glob):
               out, i = "", 0
@@ -87,10 +95,11 @@ jobs:
               return re.compile(out + r"\Z")
 
           patterns = [rx(g) for g in allowed + shared]
-          subprocess.run(["git", "fetch", "-q", "origin", "main"], check=True)
-          files = subprocess.run(["git", "diff", "--name-only", "origin/main...HEAD"],
+          # CR8 (AGT-16): --no-renames lists a moved file's old path too, so a rename from a forbidden path into an allowed one is seen.
+          # Anything under .github/ (the workflows, this guard, the allow-list) is flagged whatever the lists say.
+          files = subprocess.run(["git", "diff", "--name-only", "--no-renames", "origin/main...HEAD"],
                                  check=True, capture_output=True, text=True).stdout.splitlines()
-          outside = [f for f in files if not any(p.match(f) for p in patterns)]
+          outside = [f for f in files if f.startswith(".github/") or not any(p.match(f) for p in patterns)]
           print(f"Issue #{number}: {issue['title']}")
           print(f"{len(files)} files changed, {len(outside)} outside the allowed paths.")
           if outside:

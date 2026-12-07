@@ -25,7 +25,7 @@ Every agent that changes this repository follows these rules: Claude workers, An
 - **Wording and units** follow `docs/specs/terms.md`: American spelling, Title Case menus, and units written with no space before % ("100%", "0–200%") and a no-break space before every other unit ("−6.0 dB", "440 Hz"). `WordingTests` checks it.
 - **Presets are clearly audible** at first listen on full-scale material and clearly different from each other. Subtle is a bug.
 - **Audio thread:** 0 bytes allocated per buffer, no locks the UI can hold, no denormals, all parameters smoothed (no zipper noise above −60 dB under automation).
-- **Licences:** training data CC BY or CC0 only; never commit model weights, third-party audio, rendered audio, features or evaluation data.
+- **Licences:** training data CC BY or CC0 only; never commit third-party audio, rendered audio, features or evaluation data. Model weights may be committed and shipped in the build whatever their licence (the owner's exception of 2026-12-06, for this personal build); each model keeps its licence and notice next to it and in the package's Licenses folder.
 - Keep each file's BOM and line endings as they are.
 
 ## 4. A new machine needs all of this

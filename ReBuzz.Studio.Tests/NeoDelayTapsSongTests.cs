@@ -55,7 +55,7 @@ namespace ReBuzz.Studio.Tests
 
         internal static void RestoreRate()
         {
-            if (savedRate >= 0) { Studio.Host.Core.SelectedAudioDriverSampleRate = savedRate; ReBuzzCore.masterInfo.BeatsPerMin = savedBpm; }
+            if (savedRate >= 0) { Studio.Host.Core.SelectedAudioDriverSampleRate = savedRate; Studio.Host.Core.BPM = savedBpm; }
             savedRate = -1;
         }
 
@@ -65,9 +65,9 @@ namespace ReBuzz.Studio.Tests
         /// </summary>
         internal static void Prepare()
         {
-            if (savedRate < 0) { savedRate = Studio.Host.Core.SelectedAudioDriverSampleRate; savedBpm = ReBuzzCore.masterInfo.BeatsPerMin; }
+            if (savedRate < 0) { savedRate = Studio.Host.Core.SelectedAudioDriverSampleRate; savedBpm = Studio.Host.Core.BPM; }
             Studio.Host.Core.SelectedAudioDriverSampleRate = 44100;
-            ReBuzzCore.masterInfo.BeatsPerMin = 126;   // the host's tempo the machine reads, a static that earlier tests leave (120 BPM on the CI runners gives another echo time); Core.BPM does not set it
+            Studio.Host.Core.BPM = 126;   // the host's tempo the machine reads (120 BPM on the CI runners gives another echo time)
         }
 
         internal static void Shape(MachineCore m)
@@ -172,7 +172,7 @@ namespace ReBuzz.Studio.Tests
         public void ANewNeoDelayInASongHasNoTrackAndRendersBitForBitAsMainsDoes()
         {
             AudioHygieneTests.NewSong();
-            ReBuzzCore.masterInfo.BeatsPerMin = 120;   // what the suite's earlier tests leave on the runners: 120 BPM moves the echo, Prepare must not let it
+            Core.BPM = 120;   // what the suite's earlier tests leave on the runners: 120 BPM moves the echo, Prepare must not let it
             NeoDelaySongRender.Prepare();
             var m = Add("Neo Delay", "Song Delay");
             try

@@ -76,7 +76,7 @@ namespace ReBuzz.Core
                 // Fork: the song end stops only the arrangement; keep running while session clips play or wait.
                 if (!Buzz.Looping && !BuzzCore.SessionCore.HasActivity)
                 {
-                    Buzz.Playing = false;
+                    BuzzCore.StopAtSongEnd();       // fork (AUD2 CR2, ENG-16): the flags here, the rest through the UI event queue
                 }
             }
 
@@ -122,11 +122,19 @@ namespace ReBuzz.Core
                 songEnd = newEnd;
                 ReBuzzCore.GlobalState.SongEnd = newEnd;
             }
-            dispatcher.BeginInvoke(() =>
-            {
-                PropertyChanged.Raise(this, "LoopEnd");
-                PropertyChanged.Raise(this, "SongEnd");
-            });
+            // Fork (AUD2 CR2, ENG-5): through the UI event queue (a posted closure was 216 bytes on the audio thread).
+            if (endNotice != null)
+                endNotice.Post();
+            else
+                dispatcher.BeginInvoke(RaiseEndChanged);
+        }
+
+        UiEventQueue.Notice endNotice;
+
+        void RaiseEndChanged()
+        {
+            PropertyChanged.Raise(this, "LoopEnd");
+            PropertyChanged.Raise(this, "SongEnd");
         }
 
         void UpdateSpecialSequeceEvents()
@@ -254,6 +262,7 @@ namespace ReBuzz.Core
             {
                 uiEvents = UiEventQueue.For(dispatcher);
                 uiEvents.Reserve(1);                    // its PlayPosition event
+                endNotice = new UiEventQueue.Notice(uiEvents, RaiseEndChanged);     // fork (AUD2 CR2, ENG-5): the end moved on the audio thread
             }
         }
 

@@ -67,7 +67,8 @@ namespace ReBuzz.Agent
                 Input = Object(null,
                     Req("name", String("The target's name")),
                     Req("sources", Array(String("A WAV file's full path, a render id or a probe"), "The references (1 to 20)", 1)),
-                    Opt("file", String("Where to save it (a .target.json path); default: targets/<name>.target.json beside the agent's log"))),
+                    Opt("file", String("Where to save it (a .target.json path); default: targets/<name>.target.json beside the agent's log")),
+                    Opt("overwrite", Boolean("Replace the file if it exists (default false: the call fails and writes nothing)"))),
                 Output = Object(null,
                     Req("name", String("The target")),
                     Req("file", String("Where it was saved")),
@@ -77,6 +78,10 @@ namespace ReBuzz.Agent
                 {
                     string name = c.RequiredString("name").Trim();
                     if (name.Length == 0) throw new ToolError("name: give the target a name.");
+                    // checked first: a refused path costs nothing
+                    string file = TargetFiles.CheckNew(c.String("file") is string f && f.Trim().Length > 0
+                        ? f.Trim().Trim('"')
+                        : Path.Combine(Folder(host), Slug(name) + MasteringReport.TargetExtension), c.Bool("overwrite") == true);
                     var sources = c.List("sources")!.Select(x => x!.GetValue<string>()).ToList();
                     if (sources.Count > 20) throw new ToolError("sources: at most 20 references.");
                     var audio = new System.Collections.Generic.List<(string, StereoAudio)>();
@@ -87,10 +92,6 @@ namespace ReBuzz.Agent
                         audio.Add((label, a));
                     }
                     var target = await System.Threading.Tasks.Task.Run(() => MasteringReport.Build(name, audio), c.Cancellation);
-                    string file = c.String("file") is string f && f.Trim().Length > 0
-                        ? Path.GetFullPath(f.Trim().Trim('"'))
-                        : Path.Combine(Folder(host), Slug(name) + MasteringReport.TargetExtension);
-                    if (!file.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) file += MasteringReport.TargetExtension;
                     target.Save(file);
                     host.Targets[name] = target;
                     var r = new JsonObject { ["name"] = name, ["file"] = file, ["target"] = target.ToJson() };

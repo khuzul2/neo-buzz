@@ -5,8 +5,8 @@
 // most once per 64 samples, slewed by the machine's Write glide, with SendControlChanges so a target takes the value in the same block.
 //
 // Targets are held by identity (the IMachine), saved by name and parameter (name, index, group), and found again by name when a song
-// loads or a deleted machine comes back. All the finding runs off the audio thread (first the machine's first Work after a change,
-// then a timer); the audio thread only reads the slots' ports. A write is a modulation, not an edit: SetValue records no undo step.
+// loads or a deleted machine comes back. All the finding runs off the audio thread (a timer, kicked by the first Work after a change); the audio thread only reads
+// the slots' ports, and takes the bank's lock only if it is free. A write is a modulation, not an edit: SetValue records no undo step.
 
 using System;
 using System.Collections.Generic;
@@ -71,14 +71,13 @@ namespace NeoBuzz.Machine
 
         int lastPos = -1, lastSpt;
         int pending;
-        volatile bool needResolve = true;
+        readonly ModMaintenance run = new ModMaintenance();
         volatile float output;
         readonly float[] scope = new float[ScopeSize];
         int scopeAt;
         volatile bool disposed;
         string listenMachine = "";
         int listenTrack = -1;
-        bool resolveBusy;
 
         // Notes heard on the listened machine (counted where the host raises them, taken by Work).
         int noteOns, noteOffs;
@@ -143,6 +142,7 @@ namespace NeoBuzz.Machine
         /// </summary>
         protected void Run()
         {
+            if (run.Fault != null) return;   // it faulted once: kept for the editor, and it no longer runs (a throw per block would allocate per block)
             try
             {
                 RunCore();
@@ -150,12 +150,12 @@ namespace NeoBuzz.Machine
             catch (Exception ex)
             {
                 // A control machine's fault must not stop the engine: kept for the editor.
-                Fault = ex.GetType().Name + ": " + ex.Message;
+                run.Record(ex);
             }
         }
 
         /// <summary>The first fault Work caught (null: none).</summary>
-        public string Fault { get; private set; }
+        public string Fault => run.Fault;
 
         void RunCore()
         {
@@ -166,11 +166,8 @@ namespace NeoBuzz.Machine
             if (adv < 0) adv += lastSpt > 0 ? lastSpt : spt;
             lastPos = pos;
             lastSpt = spt;
-            if (needResolve)
-            {
-                needResolve = false;
-                Maintain();
-            }
+            // Finding the targets again walks the graph and takes locks: the timer does it, at once (never on this thread).
+            if (run.TakeRequest()) maintenance.Change(0, 700);
             pending += adv;
             if (pending < SubBlock) return;
             int samples = pending;
@@ -273,7 +270,7 @@ namespace NeoBuzz.Machine
                         };
                     }
                 }
-                needResolve = true;
+                run.Request();
             }
         }
 
@@ -285,7 +282,7 @@ namespace NeoBuzz.Machine
             set
             {
                 listenMachine = value ?? "";
-                needResolve = true;
+                run.Request();
                 Maintain();
                 ModulationBoard.Raise();
             }
@@ -440,10 +437,25 @@ namespace NeoBuzz.Machine
         /// Off the audio thread (the first Work after a change, and a timer): follows renames, drops deleted targets, finds a target by
         /// name where its machine was made again, and follows the listened machine.
         /// </summary>
-        internal void Maintain()
+        internal void Maintain(bool wait = false)
         {
-            if (disposed || resolveBusy) return;
-            resolveBusy = true;
+            if (disposed) return;
+            if (!run.TryEnter())
+            {
+                if (!wait)
+                {
+                    run.Request();   // a round is running: the timer comes again at once
+                    return;
+                }
+                // The offline render needs this round done before any audio: wait for the one that is running, then do its own.
+                var spin = new SpinWait();
+                long until = Environment.TickCount64 + 2000;
+                while (!run.TryEnter())
+                {
+                    if (disposed || Environment.TickCount64 > until) return;
+                    spin.SpinOnce();
+                }
+            }
             try
             {
                 var machines = host?.Machine?.Graph?.Machines;
@@ -467,8 +479,19 @@ namespace NeoBuzz.Machine
             }
             finally
             {
-                resolveBusy = false;
+                run.Exit();
             }
+        }
+
+        /// <summary>
+        /// ReBuzz's offline render (and nothing else) calls this under the audio lock before it runs any audio (RenderTools): the targets and the
+        /// listened machine are found now, so the first block already writes them and two renders of a song are the same samples. Live, the timer
+        /// does it a moment after the first block.
+        /// </summary>
+        public void ResetForRender()
+        {
+            run.TakeRequest();
+            Maintain(true);
         }
 
         bool ResolveSlot(ModSlot s, IList<IMachine> machines)

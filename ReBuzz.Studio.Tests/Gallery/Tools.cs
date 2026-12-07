@@ -94,7 +94,7 @@ namespace ReBuzz.Studio.Tests
                 "535-latency", "Latency... on a machine's menu: the latency the machine reports and a switch to override it with a number of samples for the delay compensation.",
                 "Right click a machine ▸ Latency...."));
             Try("536-song-properties", () => DialogOnOpen(window, () => _ = ReBuzz.Studio.Shell.Tools.SongPropertiesDialog.Ask(Studio.Host.Core),
-                "536-song-properties", "Edit ▸ Song Properties...: tempo, ticks per beat and playback speed (a percent of normal, 100% = normal) of the song, checked as they are typed.",
+                "536-song-properties", "Edit ▸ Song Properties...: tempo and ticks per beat of the song, checked as they are typed.",
                 "Edit ▸ Song Properties..."));
         }
     }

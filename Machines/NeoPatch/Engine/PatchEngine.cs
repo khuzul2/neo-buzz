@@ -9,7 +9,7 @@ using NeoBuzz.DyeEssence;
 
 namespace NeoBuzz.Patch
 {
-    internal sealed class PatchEngine : IChannelNoteSink
+    internal sealed class PatchEngine : IChannelNoteSink, IDisposable
     {
         public const int MaxBlock = 256;
         readonly ParamValues values;
@@ -28,6 +28,8 @@ namespace NeoBuzz.Patch
         }
 
         public PatchRuntime Runtime => rt;
+        /// <summary>Ends the runtime's compiler thread.</summary>
+        public void Dispose() => rt.Dispose();
         /// <summary>The patch's CPU, percent of one core (the editor's readout) and its recent peak.</summary>
         public float CpuPercent => rt.CpuLoad * 100f;
         public float CpuPeakPercent => rt.CpuPeak * 100f;
