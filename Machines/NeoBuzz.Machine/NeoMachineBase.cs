@@ -202,14 +202,16 @@ namespace NeoBuzz.Machine
         /// <summary>The transport has been stopped for a while (as of the last <see cref="TransportStopped"/> poll).</summary>
         protected bool StoppedForAWhile => !wasPlaying && Environment.TickCount64 - stoppedAt > 400;
 
-        /// <summary>Buzz samples (±32768) to two float channels (±1).</summary>
+        /// <summary>Buzz samples (±32768) to two float channels (±1); a sample that is NaN or infinite becomes 0.</summary>
         protected static void Split(Sample[] input, float[] left, float[] right, int n)
         {
             const float s = 1f / DspMath.BuzzScale;
             for (int i = 0; i < n; i++)
             {
-                left[i] = input[i].L * s;
-                right[i] = input[i].R * s;
+                float l = input[i].L * s, r = input[i].R * s;
+                // A NaN or Inf from the machine before would stay in this one's filters, delay lines and detectors until the song is reloaded.
+                left[i] = float.IsFinite(l) ? l : 0f;
+                right[i] = float.IsFinite(r) ? r : 0f;
             }
         }
 
