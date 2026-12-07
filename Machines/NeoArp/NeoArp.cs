@@ -22,10 +22,10 @@ namespace NeoBuzz.Arp
         INoteEmitter emitter;
         readonly ArpEvent[] input = new ArpEvent[InputCapacity];
         int inputCount;
-        // Notes that came the old way (MidiNote, from a thread that is not the audio thread): taken at the start of the next block.
+        // Notes that came the old way (MidiNote, from a thread that is not the audio thread): taken at the start of the next block, from the shared
+        // lock-free ring (the last 256 places are for note-offs only); `late` is the audio thread's scratch for them.
+        readonly NoteRing<ArpEvent> lateRing = new NoteRing<ArpEvent>(InputCapacity, 256);
         readonly ArpEvent[] late = new ArpEvent[InputCapacity];
-        int lateCount;
-        readonly object lateGate = new object();
         int rate;
         double beatsPerBar = 4;
         int barCheck;
@@ -55,15 +55,13 @@ namespace NeoBuzz.Arp
         public void MidiNote(int channel, int value, int velocity)
         {
             var e = velocity > 0 ? ArpEvent.On(0, channel, value, velocity) : ArpEvent.Off(0, channel, value);
-            lock (lateGate)
-                if (lateCount < InputCapacity) late[lateCount++] = e;
+            lateRing.TryPush(e, velocity <= 0);
         }
 
         public void MidiControlChange(int ctrl, int channel, int value)
         {
             var e = new ArpEvent { Offset = 0, Kind = ArpKind.Controller, Channel = (byte)(channel & 15), Data1 = (byte)(ctrl & 127), Data2 = value };
-            lock (lateGate)
-                if (lateCount < InputCapacity) late[lateCount++] = e;
+            lateRing.TryPush(e, false);
         }
 
         /// <summary>The Panic command: every note off, every held note forgotten.</summary>
@@ -80,20 +78,13 @@ namespace NeoBuzz.Arp
             emitter ??= host.Machine as INoteEmitter;
 
             // The notes that came by MidiNote go first (offset 0), then the wire's, which are in time order.
-            if (lateCount > 0)
+            int free = InputCapacity - inputCount, take = 0;
+            while (take < free && lateRing.TryPop(out late[take])) take++;
+            if (take > 0)
             {
-                lock (lateGate)
-                {
-                    int free = InputCapacity - inputCount;
-                    int take = Math.Min(free, lateCount);
-                    if (take > 0)
-                    {
-                        Array.Copy(input, 0, input, take, Math.Min(inputCount, InputCapacity - take));
-                        Array.Copy(late, 0, input, 0, take);
-                        inputCount = Math.Min(InputCapacity, inputCount + take);
-                    }
-                    lateCount = 0;
-                }
+                Array.Copy(input, 0, input, take, Math.Min(inputCount, InputCapacity - take));
+                Array.Copy(late, 0, input, 0, take);
+                inputCount = Math.Min(InputCapacity, inputCount + take);
             }
 
             var block = new ArpBlock { Samples = n, BeatsPerBar = beatsPerBar };

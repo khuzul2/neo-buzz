@@ -20,9 +20,8 @@ namespace NeoBuzz.Notes
         volatile bool stopRequested;
 
         // Events the old way in (MidiNote, MidiControlChange: a machine that is not on a note wire is played by MIDI): kept until the next block.
-        readonly object gate = new object();
-        readonly NotesEvent[] legacy = new NotesEvent[256];
-        int legacyCount;
+        // The shared lock-free ring: the MIDI thread pushes, the audio thread pops; the last 32 places are for note-offs only (notes.md G5).
+        readonly NoteRing<NotesEvent> legacy = new NoteRing<NotesEvent>(256, 32);
 
         public NeoNotesMachine(IBuzzMachineHost host) : base(host, Params.Table)
         {
@@ -61,11 +60,7 @@ namespace NeoBuzz.Notes
 
         void Push(in NotesEvent e)
         {
-            lock (gate)
-            {
-                // The note queue's reserve (notes.md G5): a note off always finds room.
-                if (legacyCount < legacy.Length - (e.Kind == NotesEvent.Off ? 0 : 32)) legacy[legacyCount++] = e;
-            }
+            legacy.TryPush(e, e.Kind == NotesEvent.Off);   // the reserve (notes.md G5): a note off always finds room
         }
 
         /// <summary>ReBuzz: stop. Every note ends at the next block.</summary>
@@ -75,7 +70,7 @@ namespace NeoBuzz.Notes
         public void ResetForRender()
         {
             stopRequested = false;
-            lock (gate) legacyCount = 0;
+            legacy.Clear();
             engine.Reset();
             ResetTransport();
         }
@@ -94,11 +89,7 @@ namespace NeoBuzz.Notes
             bool stop = stopRequested;
             stopRequested = false;
             if (edge || stop) engine.Panic();
-            lock (gate)
-            {
-                for (int i = 0; i < legacyCount; i++) engine.Input(legacy[i]);
-                legacyCount = 0;
-            }
+            while (legacy.TryPop(out var queued)) engine.Input(queued);
             var events = engine.Process(n);
             if (emitter != null)
                 for (int i = 0; i < events.Length; i++)

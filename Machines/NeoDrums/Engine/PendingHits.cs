@@ -4,6 +4,7 @@
 // its own velocity; an Accent on any track's row accents the whole tick. Pure; no allocation after construction.
 
 using System;
+using System.Threading;
 
 namespace NeoBuzz.Drums
 {
@@ -11,8 +12,7 @@ namespace NeoBuzz.Drums
     {
         readonly int tracks;
         readonly byte[] velocity;
-        readonly object gate = new object();
-        bool any, accent;
+        int any, accent;     // flags, set by Set and Accent (any thread) and taken by the audio thread; no lock, so neither waits for the other
 
         public PendingHits(int tracks)
         {
@@ -24,47 +24,27 @@ namespace NeoBuzz.Drums
         public void Set(int track, int voice, int value)
         {
             if ((uint)track >= (uint)tracks || (uint)voice >= DrumsEngine.VoiceCount || value <= 0) return;
-            lock (gate)
-            {
-                velocity[track * DrumsEngine.VoiceCount + voice] = (byte)Math.Min(127, value);
-                any = true;
-            }
+            Volatile.Write(ref velocity[track * DrumsEngine.VoiceCount + voice], (byte)Math.Min(127, value));
+            Volatile.Write(ref any, 1);
         }
 
         /// <summary>The Accent column on a row: the tick's hits are accented.</summary>
-        public void Accent()
-        {
-            lock (gate) accent = true;
-        }
+        public void Accent() => Volatile.Write(ref accent, 1);
 
         /// <summary>Whether the tick is accented (and clears it).</summary>
-        public bool TakeAccent()
-        {
-            if (!accent) return false;
-            lock (gate)
-            {
-                bool a = accent;
-                accent = false;
-                return a;
-            }
-        }
+        public bool TakeAccent() => Volatile.Read(ref accent) != 0 && Interlocked.Exchange(ref accent, 0) != 0;
 
         /// <summary>At a block's start: plays what's queued, track by track, voice by voice.</summary>
         public void Drain(DrumsEngine engine, bool accented)
         {
-            if (!any) return;
-            lock (gate)
-            {
-                any = false;
-                for (int t = 0; t < tracks; t++)
-                    for (int v = 0; v < DrumsEngine.VoiceCount; v++)
-                    {
-                        int i = t * DrumsEngine.VoiceCount + v;
-                        if (velocity[i] == 0) continue;
-                        engine.Hit(v, velocity[i] / 127f, accented);
-                        velocity[i] = 0;
-                    }
-            }
+            if (Volatile.Read(ref any) == 0) return;
+            Volatile.Write(ref any, 0);
+            for (int t = 0; t < tracks; t++)
+                for (int v = 0; v < DrumsEngine.VoiceCount; v++)
+                {
+                    byte hit = Interlocked.Exchange(ref velocity[t * DrumsEngine.VoiceCount + v], 0);
+                    if (hit != 0) engine.Hit(v, hit / 127f, accented);
+                }
         }
     }
 }
