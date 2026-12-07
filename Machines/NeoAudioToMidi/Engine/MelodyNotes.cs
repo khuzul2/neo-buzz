@@ -18,32 +18,32 @@ using NeoBuzz.Dsp;
 
 namespace NeoBuzz.AudioToMidi
 {
-    /// <summary>AT1 melody tuning constants (docs/specs/audio-to-midi.md §3.5). Static so the evaluation tool can set them from the environment.</summary>
+    /// <summary>AT1 melody tuning constants (docs/specs/audio-to-midi.md §3.5): fixed, so no test or probe can change what every instance reads.</summary>
     internal static class MelodyTuning
     {
         /// <summary>A pitch change over a sounding note (hammer-on, pull-off, slide) needs this clarity, and may not be an octave or a fifth jump unless NoOctaveBlock is 0.</summary>
-        public static float ChangeConf = 0.8f;
-        public static float ChangeSettleMs = 0f;
-        public static int ChangeNoOctave = 0;
+        public static readonly float ChangeConf = 0.8f;
+        public static readonly float ChangeSettleMs = 0f;
+        public static readonly int ChangeNoOctave = 0;
         /// <summary>Fast correction of a first note: the clarity the new pitch needs, and whether any change but an octave may correct it.</summary>
-        public static float CorrConf = 0.9f;
-        public static int CorrOctaveOnly = 0;
-        public static int CorrOff = 0;
+        public static readonly float CorrConf = 0.9f;
+        public static readonly int CorrOctaveOnly = 0;
+        public static readonly int CorrOff = 0;
         /// <summary>A note may start without an onset (1) or not (0).</summary>
-        public static int IdleStart = 1;
+        public static readonly int IdleStart = 1;
         /// <summary>Stable: how long a pitch without an onset is held before it starts a note (0: the Settle parameter), ms.</summary>
-        public static float IdleSettleMs = 8f;
+        public static readonly float IdleSettleMs = 8f;
         /// <summary>Stable: the least time after the onset, the clarity two agreeing estimates need, and the longest wait at 0.5 clarity, ms.</summary>
-        public static float StableMinMs = 20f, StableConf = 0.70f, StableWaitMs = 30f;
+        public static readonly float StableMinMs = 20f, StableConf = 0.70f, StableWaitMs = 30f;
         /// <summary>Fast: the clarity two agreeing estimates need, and the longest wait, ms.</summary>
-        public static float FastAgreeConf = 0.55f, FastWaitMs = 25f;
+        public static readonly float FastAgreeConf = 0.55f, FastWaitMs = 25f;
         /// <summary>The octave check (OctaveCheck): 0 off, else the margin by which half or double the tracker's pitch must outscore it. OctChange also checks a change over a sounding note.</summary>
-        public static float OctMargin = 0f;
+        public static readonly float OctMargin = 0f;
         /// <summary>Fast over a sounding note: the share of the pitch window that must lie after the onset, and the clarity two agreeing estimates then need.</summary>
-        public static float FreshShare = 0.5f, OverConf = 0.55f;
+        public static readonly float FreshShare = 0.5f, OverConf = 0.55f;
         /// <summary>The time constant, seconds, of the memory of the loudest recent attack that the level gates measure against.</summary>
-        public static float RefTauSec = 6f;
-        public static int OctChange = 0;
+        public static readonly float RefTauSec = 6f;
+        public static readonly int OctChange = 0;
     }
 
     internal sealed class MelodyNotes
@@ -67,7 +67,7 @@ namespace NeoBuzz.AudioToMidi
 
         // ---- constants (docs/specs/audio-to-midi.md §3.4)
         /// <summary>Fast: the clarity (0 to 1) that lets the first note play alone, or with two agreeing estimates at the lower one, and the longest wait after the first pitched estimate, in ms (Stable: two agreeing estimates at 0.8, over a whole window when a note still sounds).</summary>
-        public static float FastConfidence = 0.95f; public const float FastAgreeConfidence = 0.55f, StableConfidence = 0.80f;
+        public const float FastConfidence = 0.95f; public const float FastAgreeConfidence = 0.55f, StableConfidence = 0.80f;
         public const double FastWaitMs = 25, StableWaitMs = 40;
         /// <summary>How long a first note may still be corrected, ms.</summary>
         public const double CorrectionMs = 80;
