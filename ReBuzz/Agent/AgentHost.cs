@@ -38,6 +38,61 @@ namespace ReBuzz.Agent
         }
     }
 
+    /// <summary>
+    /// What agents leave on disk (AGT-15): renders ("renders") and plots ("plots") beside the log, old logs, and the wave backups in
+    /// %TEMP%/ReBuzzAgent. Pruned when a host starts: files past their age, then the oldest renders and plots beyond a size cap.
+    /// Style targets ("targets") are the user's and are never touched.
+    /// </summary>
+    internal static class AgentFiles
+    {
+        public static readonly TimeSpan RenderAge = TimeSpan.FromDays(7), LogAge = TimeSpan.FromDays(30), BackupAge = TimeSpan.FromDays(1);
+        public const long RenderBytes = 2L * 1024 * 1024 * 1024;
+
+        /// <summary>Deletes what is stale; returns how many files went. Never throws: a file in use stays for next time.</summary>
+        public static int Prune(string logFolder, string backupFolder, string currentLog, DateTime? now = null, long renderBytes = RenderBytes)
+        {
+            var t = now ?? DateTime.UtcNow;
+            int gone = 0;
+            gone += Older(logFolder, "agent-*.jsonl", t - LogAge, currentLog);
+            gone += Older(backupFolder, "wave-*.wav", t - BackupAge, null);
+            foreach (var (sub, glob) in new[] { ("renders", "*.wav"), ("plots", "*.png") })
+                gone += Older(Path.Combine(logFolder, sub), glob, t - RenderAge, null);
+            // Over the cap: the oldest renders and plots go first.
+            try
+            {
+                var files = new[] { "renders", "plots" }.Select(s => Path.Combine(logFolder, s)).Where(Directory.Exists)
+                    .SelectMany(d => new DirectoryInfo(d).EnumerateFiles()).OrderByDescending(f => f.LastWriteTimeUtc).ToList();
+                long total = 0;
+                foreach (var f in files)
+                {
+                    total += f.Length;
+                    if (total > renderBytes && Delete(f.FullName)) gone++;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            return gone;
+        }
+
+        static int Older(string folder, string glob, DateTime before, string keep)
+        {
+            int gone = 0;
+            try
+            {
+                if (!Directory.Exists(folder)) return 0;
+                foreach (var f in new DirectoryInfo(folder).EnumerateFiles(glob))
+                    if (f.LastWriteTimeUtc < before && !string.Equals(f.FullName, keep, StringComparison.OrdinalIgnoreCase) && Delete(f.FullName)) gone++;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            return gone;
+        }
+
+        static bool Delete(string file)
+        {
+            try { File.Delete(file); return true; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        }
+    }
+
     internal sealed class AgentHost : IDisposable
     {
         public const string Version = "0.7 (A7)";
@@ -51,6 +106,7 @@ namespace ReBuzz.Agent
             Mode = mode;
             Queue = new EngineQueue(new DispatcherEngineThread(dispatcher), timeout ?? TimeSpan.FromSeconds(120));
             Log = new AgentLog(logFolder, mode);
+            AgentFiles.Prune(logFolder, Path.Combine(Path.GetTempPath(), "ReBuzzAgent"), Log.FilePath);   // AGT-15: renders, plots, backups and logs of earlier sessions
             var tools = Tools = new ToolRegistry();
             StudioTools.Register(tools, this);
             NotesTools.Register(tools, this);       // fork (machine-safety.md §3.5): Song Notes
