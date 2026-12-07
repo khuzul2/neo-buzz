@@ -30,7 +30,9 @@ int envInt(const char* name, int def)
     return v && *v ? std::atoi(v) : def;
 }
 
-int ctrlTimeoutMs() { static int v = envInt("NEOPLUG_CTRL_TIMEOUT_MS", 60000); return v; }
+int ctrlTimeoutMs() { static int v = envInt("NEOPLUG_CTRL_TIMEOUT_MS", 60000); return v; }   // the slow calls: activate, state
+// The cheap calls (a parameter, a size, a latency) wait only a few seconds: a plug-in that sleeps in one holds the link and the UI thread behind it.
+int cheapTimeoutMs() { static int v = envInt("NEOPLUG_CHEAP_TIMEOUT_MS", 5000); return v; }
 int openTimeoutMs() { static int v = envInt("NEOPLUG_OPEN_TIMEOUT_MS", 180000); return v; }
 int processTimeoutMs() { static int v = envInt("NEOPLUG_PROCESS_TIMEOUT_MS", 500); return v; }
 int64_t spinNs()
@@ -51,7 +53,16 @@ std::string describeEnd(const ipc::Child& c)
     return c.code == 0 ? "ended" : "ended unexpectedly";
 }
 
+/// How many output events to take from a lane: what the server says, held to what the host asked for and to what the lane holds.
+int clampOutCount(int32_t outCount, int32_t outCap)
+{
+    return std::clamp((int)outCount, 0, std::max(0, std::min((int)outCap, MaxOutEvents)));
+}
+
 } // namespace
+
+// For the sandbox test (it cannot make a server write a bad count): the same clamp, through the C ABI.
+extern "C" NP_API int np_test_clamp_out_count(int outCount, int outCap) { return clampOutCount(outCount, outCap); }
 
 namespace np {
 
@@ -141,7 +152,7 @@ public:
 
     bool rpc(uint32_t op, const Wr* w, int32_t& rc, std::vector<uint8_t>* resp = nullptr, int timeoutMs = 0)
     {
-        return link->call(op, inst, w ? w->p : nullptr, w ? w->n : 0, timeoutMs > 0 ? timeoutMs : ctrlTimeoutMs(), rc, resp);
+        return link->call(op, inst, w ? w->p : nullptr, w ? w->n : 0, timeoutMs > 0 ? timeoutMs : cheapTimeoutMs(), rc, resp);
     }
 
     // --- opening ------------------------------------------------------------------------------------------
@@ -224,11 +235,11 @@ public:
         w.f64(rate); w.i32(maxFrames); w.i32(offline ? 1 : 0);
         int32_t rc;
         std::vector<uint8_t> resp;
-        if (!rpc(OpActivate, &w, rc, &resp)) { err = "the sandbox is gone"; return false; }
+        if (!rpc(OpActivate, &w, rc, &resp, ctrlTimeoutMs())) { err = "the sandbox is gone"; return false; }
         if (rc != 0) { Rd r(resp.data(), resp.size()); err = r.str(); return false; }
         return true;
     }
-    void deactivate() override { int32_t rc; rpc(OpDeactivate, nullptr, rc); }
+    void deactivate() override { int32_t rc; rpc(OpDeactivate, nullptr, rc, nullptr, ctrlTimeoutMs()); }
     int channels(bool input) override
     {
         uint8_t b[8]; Wr w(b, sizeof b); w.i32(input ? 1 : 0);
@@ -302,7 +313,7 @@ public:
     bool saveState(std::vector<uint8_t>& out) override
     {
         int32_t size = 0;
-        if (!rpc(OpStateSave, nullptr, size) || size < 0) return false;
+        if (!rpc(OpStateSave, nullptr, size, nullptr, ctrlTimeoutMs()) || size < 0) return false;
         out.resize((size_t)size);
         const size_t chunk = CtrlData - 64;
         for (size_t off = 0; off < (size_t)size; off += chunk)
@@ -310,7 +321,7 @@ public:
             uint8_t b[16]; Wr w(b, sizeof b);
             w.u32((uint32_t)off); w.u32((uint32_t)std::min(chunk, (size_t)size - off));
             int32_t rc; std::vector<uint8_t> resp;
-            if (!rpc(OpStateGet, &w, rc, &resp) || resp.size() < std::min(chunk, (size_t)size - off)) return false;
+            if (!rpc(OpStateGet, &w, rc, &resp, ctrlTimeoutMs()) || resp.size() < std::min(chunk, (size_t)size - off)) return false;
             std::memcpy(out.data() + off, resp.data(), std::min(chunk, (size_t)size - off));
         }
         return true;
@@ -325,7 +336,7 @@ public:
             Wr w(b.data(), b.size());
             w.u32((uint32_t)off); w.bytes(data + off, n);
             int32_t rc;
-            if (!rpc(OpStatePut, &w, rc) || rc != 0) { err = "the sandbox is gone"; return false; }
+            if (!rpc(OpStatePut, &w, rc, nullptr, ctrlTimeoutMs()) || rc != 0) { err = "the sandbox is gone"; return false; }
         }
         uint8_t h[8]; Wr w(h, sizeof h); w.u32((uint32_t)size);
         int32_t rc; std::vector<uint8_t> resp;
@@ -485,7 +496,9 @@ public:
             for (int c = 0; c < io.out_ch; c++)
                 if (c < x->outCh) std::memcpy(io.out[c] + done, x->out[c], sizeof(float) * (size_t)n);
                 else std::memset(io.out[c] + done, 0, sizeof(float) * (size_t)n);
-            for (int k = 0; k < x->outCount && io.out_events && io.out_count < io.out_cap; k++)
+            // outCount is written by the sandboxed plug-in's process: never trust it past what the lane holds
+            const int nOut = clampOutCount(x->outCount, x->outCap);
+            for (int k = 0; k < nOut && io.out_events && io.out_count < io.out_cap; k++)
             {
                 io.out_events[io.out_count] = x->outEvents[k];
                 io.out_events[io.out_count].frame += (uint32_t)done;

@@ -6,6 +6,7 @@
 //  - neoplug.test.octaver: a note effect: every note in comes out an octave up on its note output; no audio.
 //  - neoplug.test.crasher: a gain that misbehaves on command (param Crash: 1 crashes in process(), 2 hangs in process(), 3 crashes
 //                        while saving its state); used by the sandbox tests (H2). Crash is never saved: a reload starts clean.
+//                        With NEOPLUG_TEST_HANG_GET_MS set and Crash not 0, reading a parameter sleeps that long (a plug-in stuck in get_value).
 //  - neoplug.test.drums: the synth, with note names (clap.note-name): Test Kick on 36, Test Snare on 38, Test Hat on 42 (NM1).
 //  - neoplug.test.drums-morph: the same, whose Kit parameter (1) names the keys another way, and (2) none, and tells the host (the note-name
 //                        extension's changed), from the audio thread's value through the main thread's callback, as a plug-in does (NM1).
@@ -15,9 +16,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
+#include <thread>
 #include <vector>
 
 extern "C" {
@@ -89,6 +93,9 @@ bool paramsValue(const clap_plugin_t* p, clap_id id, double* out)
     auto* s = self(p);
     int i = s->indexOf(id);
     if (i < 0) return false;
+    if (s->kind == 4 && s->values.size() > 1 && s->values[1] != 0.0)
+        if (const char* ms = std::getenv("NEOPLUG_TEST_HANG_GET_MS"))
+            std::this_thread::sleep_for(std::chrono::milliseconds(std::atoi(ms)));
     *out = s->values[i];
     return true;
 }
