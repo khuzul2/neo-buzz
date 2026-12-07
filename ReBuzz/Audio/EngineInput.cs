@@ -69,6 +69,14 @@ namespace ReBuzz.Audio
             var shown = new string[n];
             for (int i = 0; i < n; i++)
                 shown[i] = channelNames != null && i < channelNames.Length && !string.IsNullOrWhiteSpace(channelNames[i]) ? channelNames[i].Trim() : "In " + (i + 1);
+            // Fork (AUD2 CR11, ENG-19): offline renders call BeginBlock under AudioLock while the device is reopened from another thread;
+            // swapping the ring and the block's channels under it keeps a render from indexing an array that just got shorter.
+            lock (ReBuzz.Core.ReBuzzCore.AudioLock)
+                Rebuild(n, shown, rate, latency);
+        }
+
+        void Rebuild(int n, string[] shown, int rate, int latency)
+        {
             Volatile.Write(ref channels, 0);                       // pushes see no device while it is rebuilt
             ring = n == 0 ? Array.Empty<float>() : new float[RingFrames * n];
             block = new float[n][];
