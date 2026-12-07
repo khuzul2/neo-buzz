@@ -597,8 +597,10 @@ namespace ReBuzz.Studio.Views.Detail
                 FitRows();
                 loopUndoable = loopRedoable = false;
             }
-            if (controllers != null)
+            // The controllers are in the notes' own column: while its version stands, they stand (no read of the whole column every 80 ms).
+            if (controllers != null && (now.Count >= 0 || now != ctrlVersion))
             {
+                ctrlVersion = now;
                 var c = ControllerSignature();
                 if (c != ctrlSeen)
                 {
@@ -611,8 +613,16 @@ namespace ReBuzz.Studio.Views.Detail
             RefreshBars();
         }
 
-        (int, long) Signature()
+        (int Count, long Sum) ctrlVersion;
+
+        /// <summary>
+        /// What the notes are now, to tell a change by: the source's version (UI-25: no read of the clip's notes while nothing wrote to its
+        /// lanes) as (-1, version), else a hash of the notes themselves for a source that cannot tell.
+        /// </summary>
+        (int Count, long Sum) Signature()
         {
+            long version = source.Version;
+            if (version >= 0) return (-1, version);
             var notes = source.Notes();
             long sum = 0;
             foreach (var n in notes) sum = sum * 31 + n.Time * 7 + n.Duration * 3 + n.Note * 131 + n.Velocity + n.Sample * 17 + n.Offset * 29 + n.Tune * 37;

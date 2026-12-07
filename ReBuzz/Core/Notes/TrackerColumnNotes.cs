@@ -191,6 +191,26 @@ namespace ReBuzz.Core.Notes
 
         public override List<ClipNote> Notes() => IsLive ? Read().Select(n => n.Note).ToList() : new List<ClipNote>();
 
+        /// <summary>The lanes the notes are read from (note, velocity and a sample per note's parameters, every track), the clip's length and the machine's tracks.</summary>
+        public override long Version
+        {
+            get
+            {
+                if (!IsLive) return 0;
+                long v = Fold(Fold(1, clip.Length), Tracks);
+                foreach (var c in clip.Columns)
+                {
+                    var q = c.Parameter;
+                    if (c.Type != ClipColumnType.Parameter || q == null) continue;
+                    if (!ReferenceEquals(q, noteParameter) && !ReferenceEquals(q, velocityParameter) && !ReferenceEquals(q, sampleParameter) && !ReferenceEquals(q, offsetParameter)
+                        && !ReferenceEquals(q, offsetHiParameter) && !ReferenceEquals(q, tuneParameter)) continue;
+                    if (LaneVersion(c) is not long lane) return -1;
+                    v = Fold(Fold(v, c.Track), lane);
+                }
+                return v;
+            }
+        }
+
         public override string WhyNotEditable =>
             !IsLive ? "The clip was deleted."
             : buzz.SessionLayout?.IsRecordingClip(clip) == true ? "Recording: edits wait until it stops."

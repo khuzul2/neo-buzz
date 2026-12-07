@@ -27,6 +27,16 @@ namespace ReBuzz.Core.Notes
 
         public override List<ClipNote> Notes() => IsLive ? layout.NotesOf(Clip) : new List<ClipNote>();
 
+        public override long Version
+        {
+            get
+            {
+                if (!IsLive) return 0;
+                long inner = (Inner() ?? new MidiColumnNotes(layout.Buzz, Clip)).Version;
+                return inner < 0 ? -1 : Fold(1, inner);
+            }
+        }
+
         public override int RowTime => Inner()?.RowTime ?? base.RowTime;
 
         INoteSource Inner() => Clip is { } p ? SongNotes.For(layout.Buzz, p) : null;
