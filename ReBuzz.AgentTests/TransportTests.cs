@@ -183,5 +183,40 @@ namespace ReBuzz.AgentTests
             var error = Assert.ThrowsAsync<ToolError>(() => slow.Run("render", () => { Thread.Sleep(400); return 0; }));
             Assert.That(error!.Message, Does.Contain("render took longer than"));
         }
+
+        [Test]
+        public async Task AnAbandonedCallKeepsTheGateUntilItsWorkEnds()
+        {
+            // AGT-24: a 2 s timeout on work that sleeps 6 s (a margin past the refused call's own 2 s wait). A background call at 3 s must not run beside it.
+            using var thread = new DedicatedEngineThread();
+            var q = new EngineQueue(thread, TimeSpan.FromSeconds(2));
+            int inside = 0, most = 0;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var slow = Assert.ThrowsAsync<ToolError>(() => q.Run("render", () =>
+            {
+                Interlocked.Increment(ref inside);
+                Thread.Sleep(6000);
+                Interlocked.Decrement(ref inside);
+                return 0;
+            }));
+            Assert.That(slow!.Message, Does.Contain("render took longer than"));
+            await Task.Delay(TimeSpan.FromSeconds(3) - clock.Elapsed);
+            Assert.That(q.Current, Is.EqualTo("render"), "the abandoned call is still what the queue is busy with");
+            double at = clock.Elapsed.TotalSeconds;
+            var refused = Assert.ThrowsAsync<ToolError>(() => q.Run("export", () =>
+            {
+                int now = Interlocked.Increment(ref inside);
+                most = Math.Max(most, now);
+                Interlocked.Decrement(ref inside);
+                return 0;
+            }, background: true));
+            Assert.That(refused!.Message, Does.Contain("still busy with render"));
+            TestContext.Out.WriteLine($"background call made at {at:F1} s was refused at {clock.Elapsed.TotalSeconds:F1} s; most work inside at once: {most}");
+            Assert.That(most, Is.EqualTo(0), "the background work never ran beside the abandoned one");
+            // Once the abandoned work ends the gate opens again.
+            await Task.Delay(TimeSpan.FromSeconds(6.3) - clock.Elapsed);
+            Assert.That(await q.Run("export", () => 7, background: true), Is.EqualTo(7));
+            Assert.That(q.Current, Is.Null);
+        }
     }
 }
