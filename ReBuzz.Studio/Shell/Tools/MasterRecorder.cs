@@ -19,19 +19,33 @@ namespace ReBuzz.Studio.Shell.Tools
     /// <summary>A wave file written block by block; the header's sizes are filled in when it closes.</summary>
     internal sealed class WavStreamWriter : IDisposable
     {
-        readonly FileStream file;
+        /// <summary>The most a wave file's data can hold: RIFF sizes are unsigned 32 bit, so a take ends just under 4 GB (a whole number of frames).</summary>
+        public const long MaxDataBytes = (uint.MaxValue - 36L) & ~7L;
+
+        readonly Stream file;
         readonly WavFormat format;
         readonly int channels;
         readonly byte[] scratch = new byte[16384 * 4];
         long dataBytes;
 
         public WavStreamWriter(string path, int rate, int channels, WavFormat format)
+            : this(new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read), rate, channels, format) { }
+
+        /// <summary>Writes to any seekable stream (tests use one that fails like a full disk).</summary>
+        internal WavStreamWriter(Stream stream, int rate, int channels, WavFormat format)
         {
             this.format = format;
             this.channels = channels;
-            file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
+            file = stream;
             WriteHeader(rate);
         }
+
+        /// <summary>The data size at which the take ends (tests lower it; the format's limit otherwise).</summary>
+        internal long LimitBytes { get; set; } = MaxDataBytes;
+
+        /// <summary>True once the file is at its limit: what came after was not written.</summary>
+        public bool Full => Volatile.Read(ref full) != 0;
+        int full;
 
         public int BytesPerSample => format switch { WavFormat.Pcm16 => 2, WavFormat.Pcm24 => 3, _ => 4 };
         public long DataBytes => Volatile.Read(ref dataBytes);
@@ -52,6 +66,12 @@ namespace ReBuzz.Studio.Shell.Tools
         public void Write(float[] samples, int offset, int count)
         {
             int per = BytesPerSample;
+            long room = (Math.Min(LimitBytes, MaxDataBytes) - dataBytes) / (per * channels) * channels;      // whole frames only
+            if (count > room)
+            {
+                count = (int)Math.Max(0, room);
+                Volatile.Write(ref full, 1);
+            }
             while (count > 0)
             {
                 int n = Math.Min(count, scratch.Length / per);
@@ -79,17 +99,23 @@ namespace ReBuzz.Studio.Shell.Tools
             }
         }
 
+        /// <summary>Fills in the RIFF and data sizes (unsigned 32 bit; a take never gets past them).</summary>
+        internal static void WriteSizes(Stream stream, long dataBytes)
+        {
+            uint data = (uint)Math.Min(MaxDataBytes, dataBytes);
+            stream.Position = 4;
+            using var w = new BinaryWriter(stream, System.Text.Encoding.ASCII, leaveOpen: true);
+            w.Write(36 + data);
+            stream.Position = 40;
+            w.Write(data);
+        }
+
+        /// <summary>Closes the file; a failing disk throws after the file is closed (the recorder reports it).</summary>
         public void Dispose()
         {
             if (!file.CanWrite) return;
-            file.Position = 4;
-            using (var w = new BinaryWriter(file, System.Text.Encoding.ASCII, leaveOpen: true))
-            {
-                w.Write((int)Math.Min(int.MaxValue, 36 + dataBytes));
-                file.Position = 40;
-                w.Write((int)Math.Min(int.MaxValue, dataBytes));
-            }
-            file.Dispose();
+            try { WriteSizes(file, dataBytes); }
+            finally { file.Dispose(); }
         }
     }
 
@@ -107,6 +133,7 @@ namespace ReBuzz.Studio.Shell.Tools
         long head, tail;                      // written by the tap, read by the worker
         volatile bool done;
         int dropped;
+        Exception error;
         int state;
         int started;
         double progress;
@@ -130,6 +157,9 @@ namespace ReBuzz.Studio.Shell.Tools
 
         public long Bytes => writer?.DataBytes ?? 0;
 
+        /// <summary>Why the take ended early (a full or unplugged disk, the format's 4 GB limit), or null.</summary>
+        public string Error => Volatile.Read(ref error)?.Message;
+
         /// <summary>0 to 1 across the loop while a loop records.</summary>
         public double Progress => Volatile.Read(ref progress);
 
@@ -138,8 +168,13 @@ namespace ReBuzz.Studio.Shell.Tools
         /// <summary>Opens the file and starts listening. A loop recording starts the song at the loop's start.</summary>
         public void Start(string path, WavFormat format)
         {
+            Start(path, new WavStreamWriter(path, core.SelectedAudioDriverSampleRate, 2, format));
+        }
+
+        internal void Start(string path, WavStreamWriter target)
+        {
             Path = path;
-            writer = new WavStreamWriter(path, core.SelectedAudioDriverSampleRate, 2, format);
+            writer = target;
             worker = new Thread(Drain) { IsBackground = true, Name = "Hard Disk Recorder" };
             worker.Start();
             Volatile.Write(ref state, (int)(loop ? State.WaitingForLoop : State.Recording));
@@ -185,9 +220,11 @@ namespace ReBuzz.Studio.Shell.Tools
             Volatile.Write(ref head, h + n);
         }
 
+        /// <summary>The worker: writes the ring to the file. A failing disk ends the take (the error is kept, the state goes to Stopped) and the ring is still emptied.</summary>
         void Drain()
         {
             var chunk = new float[16384];
+            bool failed = false;
             while (true)
             {
                 long t = Volatile.Read(ref tail), h = Volatile.Read(ref head);
@@ -198,14 +235,32 @@ namespace ReBuzz.Studio.Shell.Tools
                     Thread.Sleep(2);
                     continue;
                 }
-                for (int i = 0; i < n; i++) chunk[i] = ring[(int)((t + i) & (RingSamples - 1))];
-                writer.Write(chunk, 0, n);
+                if (!failed)
+                {
+                    try
+                    {
+                        for (int i = 0; i < n; i++) chunk[i] = ring[(int)((t + i) & (RingSamples - 1))];
+                        writer.Write(chunk, 0, n);
+                        if (writer.Full) Fail(new IOException("the file reached 4 GB, the most a WAV file can hold"));
+                    }
+                    catch (Exception e) { Fail(e); }
+                    failed = Volatile.Read(ref error) != null;
+                }
                 Volatile.Write(ref tail, t + n);
             }
         }
 
+        void Fail(Exception e)
+        {
+            Interlocked.CompareExchange(ref error, e, null);
+            Volatile.Write(ref state, (int)State.Stopped);      // the tap stops filling the ring; the window sees it and finishes
+        }
+
         /// <summary>True once a loop recording has passed the loop's end (the window then calls <see cref="Stop"/>).</summary>
         public bool LoopFinished => loop && Now == State.Stopped && !done;
+
+        /// <summary>True once the take ended by itself (a loop's end, or an error) and <see cref="Stop"/> has not been called yet.</summary>
+        public bool Ended => Now == State.Stopped && !done;
 
         /// <summary>Stops listening, lets the worker write what is left and closes the file. The song stops for a loop recording.</summary>
         public void Stop()
@@ -217,7 +272,8 @@ namespace ReBuzz.Studio.Shell.Tools
             if (loop && core.Playing) core.Playing = false;
             done = true;
             worker?.Join();
-            writer?.Dispose();
+            try { writer?.Dispose(); }
+            catch (Exception e) { Fail(e); }       // the header couldn't be written: the take is saved, the sizes may be wrong
         }
 
         public void Dispose() => Stop();
