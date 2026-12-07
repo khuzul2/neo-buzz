@@ -207,19 +207,8 @@ namespace NeoBuzz.MachineTests
         public void ReceiveNeverWaitsForALockAUiCallerHolds()
         {
             var input = new NoteInput(1);
-            var lockField = typeof(NoteInput).GetField("midiLock", BindingFlags.NonPublic | BindingFlags.Instance);
-            var gate = lockField.GetValue(input);
-            var held = new ManualResetEventSlim();
-            var release = new ManualResetEventSlim();
-            var ui = new Thread(() => { lock (gate) { held.Set(); release.Wait(); } }) { IsBackground = true };
-            ui.Start();
-            Assert.That(held.Wait(5000), Is.True);
-            try
-            {
-                var audio = Task.Run(() => input.Receive(new[] { NoteMessage.On(10, 0, 60, 100), NoteMessage.Off(20, 0, 60) }));
-                Assert.That(audio.Wait(2000), Is.True, "Receive finished while the UI held the MIDI lock");
-            }
-            finally { release.Set(); ui.Join(); }
+            // CR20: the MIDI queue is a lock-free ring now; whatever a UI caller could hold (the input, its ring, its arrays), Receive does not wait for it.
+            NoteRingTests.DoesNotWait(input, () => input.Receive(new[] { NoteMessage.On(10, 0, 60, 100), NoteMessage.Off(20, 0, 60) }), "Receive");
             Assert.That(input.NextWireOffset, Is.EqualTo(10));
         }
 
