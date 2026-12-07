@@ -43,6 +43,9 @@ namespace ReBuzz.Agent
         {
             if (!await gate.WaitAsync(Timeout, cancellation).ConfigureAwait(false))
                 throw new ToolError($"{Product.Name} is still busy with {current ?? "another call"} after {Timeout.TotalSeconds:F0} s; try again shortly.");
+            // On a timeout the work is still on the engine thread: the gate stays closed until it ends (AGT-24), so the next call, a
+            // background render included, hears "still busy" instead of running beside it on the same song.
+            bool abandoned = false;
             try
             {
                 current = what;
@@ -64,6 +67,8 @@ namespace ReBuzz.Agent
                 var finished = await Task.WhenAny(task, Task.Delay(Timeout, cancellation)).ConfigureAwait(false);
                 if (finished != task)
                 {
+                    abandoned = true;
+                    task.ContinueWith(_ => Finish(), TaskScheduler.Default);
                     cancellation.ThrowIfCancellationRequested();
                     throw new ToolError($"{what} took longer than {Timeout.TotalSeconds:F0} s and was abandoned; {Product.Name} may finish it later. Check studio_status before retrying.");
                 }
@@ -71,10 +76,15 @@ namespace ReBuzz.Agent
             }
             finally
             {
-                current = null;
-                CurrentChanged?.Invoke(null);
-                gate.Release();
+                if (!abandoned) Finish();
             }
+        }
+
+        void Finish()
+        {
+            current = null;
+            CurrentChanged?.Invoke(null);
+            gate.Release();
         }
 
         public Task Run(string what, Action work, CancellationToken cancellation = default) =>
