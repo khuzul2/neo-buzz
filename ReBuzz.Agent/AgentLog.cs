@@ -37,9 +37,9 @@ namespace ReBuzz.Agent
                 {
                     File.AppendAllText(FilePath, JsonRpc.Serialize(entry) + "\n");
                 }
-                catch (IOException)
+                catch (Exception)
                 {
-                    // The log must never fail a call.
+                    // The log must never fail a call (a read-only folder, a full disk, a locked file).
                 }
             }
         }

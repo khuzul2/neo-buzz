@@ -23,6 +23,12 @@ namespace ReBuzz.Agent.Mcp
     {
         const int MaxHead = 64 * 1024;
         const int MaxBody = 32 * 1024 * 1024;
+        /// <summary>Open connections at once (AGT-22): more are closed at once.</summary>
+        public const int MaxConnections = 16;
+        /// <summary>Sessions kept (AGT-25): the least recently used goes first; any idle over a day goes too.</summary>
+        public const int MaxSessions = 64;
+        static readonly TimeSpan SessionIdle = TimeSpan.FromHours(24);
+        int connections;
 
         readonly McpServer server;
         readonly string token;
@@ -83,8 +89,20 @@ namespace ReBuzz.Agent.Mcp
                 {
                     continue;
                 }
-                _ = Serve(client, ct);
+                if (Interlocked.Increment(ref connections) > MaxConnections)
+                {
+                    Interlocked.Decrement(ref connections);
+                    client.Dispose();
+                    continue;
+                }
+                _ = ServeAndCount(client, ct);
             }
+        }
+
+        async Task ServeAndCount(TcpClient client, CancellationToken ct)
+        {
+            try { await Serve(client, ct).ConfigureAwait(false); }
+            finally { Interlocked.Decrement(ref connections); }
         }
 
         sealed class Request
@@ -108,9 +126,9 @@ namespace ReBuzz.Agent.Mcp
                     {
                         using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
                         idle.CancelAfter(TimeSpan.FromMinutes(5));
-                        var request = await ReadRequest(reader, idle.Token).ConfigureAwait(false);
+                        var request = await ReadHead(reader, idle.Token).ConfigureAwait(false);
                         if (request == null) return;
-                        bool keepAlive = await Respond(request, stream, ct).ConfigureAwait(false);
+                        bool keepAlive = await Respond(request, reader, stream, ct, idle.Token).ConfigureAwait(false);
                         if (!keepAlive || string.Equals(request.Header("Connection"), "close", StringComparison.OrdinalIgnoreCase)) return;
                     }
                 }
@@ -120,7 +138,12 @@ namespace ReBuzz.Agent.Mcp
                 }
                 catch (HttpError e)
                 {
-                    try { await WriteText(stream, e.Status, e.Message, close: true).ConfigureAwait(false); } catch (IOException) { }
+                    try { await WriteText(stream, e.Status, e.Message, close: true).ConfigureAwait(false); } catch (Exception) { }
+                }
+                catch (Exception)
+                {
+                    // Anything else a request can throw (a malformed message): answer 400 and close, never leave it unobserved.
+                    try { await WriteText(stream, 400, "Bad request.", close: true).ConfigureAwait(false); } catch (Exception) { }
                 }
             }
         }
@@ -131,7 +154,8 @@ namespace ReBuzz.Agent.Mcp
             public int Status { get; }
         }
 
-        static async Task<Request?> ReadRequest(BufferedReader reader, CancellationToken ct)
+        /// <summary>The request line and headers only: the body is read after Host, Origin and the token are checked.</summary>
+        static async Task<Request?> ReadHead(BufferedReader reader, CancellationToken ct)
         {
             string? line = await reader.ReadLine(MaxHead, ct).ConfigureAwait(false);
             if (line == null) return null;
@@ -156,6 +180,11 @@ namespace ReBuzz.Agent.Mcp
                 string name = h.Substring(0, colon).Trim(), value = h.Substring(colon + 1).Trim();
                 r.Headers[name] = r.Headers.TryGetValue(name, out var prev) ? prev + ", " + value : value;
             }
+            return r;
+        }
+
+        static async Task ReadBody(Request r, BufferedReader reader, CancellationToken ct)
+        {
             if (string.Equals(r.Header("Transfer-Encoding"), "chunked", StringComparison.OrdinalIgnoreCase))
             {
                 var body = new MemoryStream();
@@ -163,7 +192,8 @@ namespace ReBuzz.Agent.Mcp
                 {
                     string? sizeLine = await reader.ReadLine(1024, ct).ConfigureAwait(false) ?? throw new HttpError(400, "Truncated chunk");
                     int semi = sizeLine.IndexOf(';');
-                    int size = Convert.ToInt32((semi >= 0 ? sizeLine.Substring(0, semi) : sizeLine).Trim(), 16);
+                    if (!int.TryParse((semi >= 0 ? sizeLine.Substring(0, semi) : sizeLine).Trim(), System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out int size) || size < 0)
+                        throw new HttpError(400, "Bad chunk size");
                     if (size == 0)
                     {
                         while ((await reader.ReadLine(MaxHead, ct).ConfigureAwait(false))?.Length > 0) { }
@@ -181,7 +211,6 @@ namespace ReBuzz.Agent.Mcp
                 if (length > MaxBody) throw new HttpError(413, "Body too large");
                 r.Body = await reader.ReadBytes(length, ct).ConfigureAwait(false);
             }
-            return r;
         }
 
         bool LocalHost(string? host)
@@ -209,17 +238,19 @@ namespace ReBuzz.Agent.Mcp
         }
 
         /// <summary>Answers one request; false when the connection must close afterwards.</summary>
-        async Task<bool> Respond(Request r, NetworkStream stream, CancellationToken ct)
+        async Task<bool> Respond(Request r, BufferedReader reader, NetworkStream stream, CancellationToken ct, CancellationToken readToken)
         {
             string target = r.Target;
             int q = target.IndexOf('?');
             if (q >= 0) target = target.Substring(0, q);
             if (!LocalHost(r.Header("Host"))) return await WriteText(stream, 403, "Forbidden: this server only answers to localhost.", close: true).ConfigureAwait(false);
             if (!LocalOrigin(r.Header("Origin"))) return await WriteText(stream, 403, "Forbidden: requests from web pages are not allowed.", close: true).ConfigureAwait(false);
-            if (target != path) return await WriteText(stream, 404, $"Not found. The MCP endpoint is {path}.").ConfigureAwait(false);
+            // The body has not been read yet, so every refusal before this point closes the connection.
+            if (target != path) return await WriteText(stream, 404, $"Not found. The MCP endpoint is {path}.", close: true).ConfigureAwait(false);
             if (!Authorized(r.Header("Authorization")))
                 return await Write(stream, 401, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes($"Unauthorized: send the token shown in {Product.Name} (Settings → Agent, Preferences ▸ Agent) as a bearer token."),
-                    new[] { ("WWW-Authenticate", $"Bearer realm=\"{Product.Name}\"") }).ConfigureAwait(false);
+                    new[] { ("WWW-Authenticate", $"Bearer realm=\"{Product.Name}\""), ("Connection", "close") }).ConfigureAwait(false);
+            await ReadBody(r, reader, readToken).ConfigureAwait(false);
 
             switch (r.Method)
             {
@@ -246,11 +277,11 @@ namespace ReBuzz.Agent.Mcp
 
             McpSession session;
             var extraHeaders = new List<(string, string)>();
-            bool initialize = messages.Count == 1 && messages[0]["method"]?.GetValue<string>() == "initialize";
+            bool initialize = messages.Count == 1 && messages[0]["method"] is JsonValue mv && mv.TryGetValue(out string? methodName) && methodName == "initialize";
             if (initialize)
             {
                 session = new McpSession();
-                sessions[session.Id] = session;
+                AddSession(session);
                 extraHeaders.Add(("Mcp-Session-Id", session.Id));
             }
             else
@@ -258,12 +289,16 @@ namespace ReBuzz.Agent.Mcp
                 string? sid = r.Header("Mcp-Session-Id");
                 if (sid == null) return await WriteJson(stream, 400, JsonRpc.Error(null, JsonRpc.InvalidRequest, "Missing Mcp-Session-Id header: send initialize first.")).ConfigureAwait(false);
                 if (!sessions.TryGetValue(sid, out session!)) return await WriteJson(stream, 404, JsonRpc.Error(null, JsonRpc.InvalidRequest, "Unknown or expired session: initialize again.")).ConfigureAwait(false);
+                session.Touch();
             }
 
             var requests = messages.Where(JsonRpc.IsRequest).ToList();
             if (requests.Count == 0)
             {
-                foreach (var m in messages) await server.HandleAsync(m, session, _ => Task.CompletedTask, ct).ConfigureAwait(false);
+                // Notifications and responses: 202, unless one was malformed (then its InvalidRequest answer).
+                JsonObject? refused = null;
+                foreach (var m in messages) refused ??= await server.HandleAsync(m, session, _ => Task.CompletedTask, ct).ConfigureAwait(false);
+                if (refused != null) return await WriteJson(stream, 400, refused).ConfigureAwait(false);
                 return await Write(stream, 202, null, Array.Empty<byte>()).ConfigureAwait(false);
             }
 
@@ -290,24 +325,51 @@ namespace ReBuzz.Agent.Mcp
             async Task Event(JsonNode message)
             {
                 byte[] bytes = Encoding.UTF8.GetBytes("event: message\ndata: " + JsonRpc.Serialize(message) + "\n\n");
-                await writeLock.WaitAsync().ConfigureAwait(false);
+                bool held = false;
                 try
                 {
+                    await writeLock.WaitAsync().ConfigureAwait(false);
+                    held = true;
                     await stream.WriteAsync(bytes).ConfigureAwait(false);
                     await stream.FlushAsync().ConfigureAwait(false);
                 }
+                catch (Exception e) when (e is IOException or ObjectDisposedException or SocketException)
+                {
+                    // The client went away: a late progress event has nowhere to go.
+                }
                 finally
                 {
-                    writeLock.Release();
+                    if (held) writeLock.Release();
                 }
             }
-            await stream.WriteAsync(Encoding.ASCII.GetBytes(head.ToString())).ConfigureAwait(false);
-            foreach (var m in messages)
+            try
             {
-                var resp = await server.HandleAsync(m, session, n => Event(n), ct).ConfigureAwait(false);
-                if (resp != null) await Event(resp).ConfigureAwait(false);
+                await stream.WriteAsync(Encoding.ASCII.GetBytes(head.ToString())).ConfigureAwait(false);
+                foreach (var m in messages)
+                {
+                    // HandleAsync waits for the notifications of its call, so none is left when the response goes out.
+                    var resp = await server.HandleAsync(m, session, n => Event(n), ct).ConfigureAwait(false);
+                    if (resp != null) await Event(resp).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                writeLock.Dispose();
             }
             return false;
+        }
+
+        /// <summary>Keeps at most <see cref="MaxSessions"/>: sessions idle for over a day go first, then the least recently used.</summary>
+        void AddSession(McpSession session)
+        {
+            foreach (var old in sessions.Values)
+                if (System.Diagnostics.Stopwatch.GetElapsedTime(old.LastUsed) > SessionIdle) sessions.TryRemove(old.Id, out _);
+            while (sessions.Count >= MaxSessions)
+            {
+                var oldest = sessions.Values.OrderBy(s => s.LastUsed).FirstOrDefault();
+                if (oldest == null || !sessions.TryRemove(oldest.Id, out _)) break;
+            }
+            sessions[session.Id] = session;
         }
 
         static Task<bool> WriteJson(NetworkStream stream, int status, JsonNode body, IEnumerable<(string, string)>? headers = null) =>
