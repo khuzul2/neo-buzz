@@ -157,6 +157,9 @@ namespace NeoBuzz.Plug
         PlugState lastGood;                                  // the state a reload starts from: the last one saved, loaded or taken in the background
         int changes, snapped;
         long snapAt = Environment.TickCount64;
+        int reactivateQueued;       // 1 while a re-activation (the host's rate changed) waits on PlugMain: a block posts one job, not one each
+        readonly Action reactivateJob;
+        internal Action<Action> Poster = PlugMain.Post;   // a test replaces it to see how many jobs a mismatch posts
         long lastRender;   // when a block last came in (the audio is running): the snapshot waits, its state save holds the gate
         IntPtr workgroupSet;
         /// <summary>Raised on PlugMain when the placement or the crash state changed (the machine refreshes its menu and manifest).</summary>
@@ -171,6 +174,7 @@ namespace NeoBuzz.Plug
         {
             this.host = host;
             this.effect = effect;
+            reactivateJob = ReactivateIfMismatched;
             if (effect) mix = new PlugMixStage();
             Array.Fill(pending, -1);
             Array.Fill(trackKey, -1);
@@ -192,6 +196,24 @@ namespace NeoBuzz.Plug
         }
 
         static void Log(string m) => Console.Error.WriteLine("[neoplug] " + m);
+
+        /// <summary>
+        /// Audio thread: the host plays at <paramref name="hostRate"/> and the plug-in does not. Asks PlugMain to re-activate it, once until that has run
+        /// (a block each posted a closure and took PlugMain's queue lock). Returns whether a job was posted.
+        /// </summary>
+        internal bool RequestReactivate(int hostRate)
+        {
+            if (hostRate <= 0 || hostRate == rate) return false;
+            if (Interlocked.Exchange(ref reactivateQueued, 1) != 0) return false;
+            Poster(reactivateJob);
+            return true;
+        }
+
+        void ReactivateIfMismatched()
+        {
+            try { if (HostRate() != rate) Reactivate(offlineMode); }
+            finally { Volatile.Write(ref reactivateQueued, 0); }
+        }
 
         int HostRate()
         {
@@ -1115,7 +1137,7 @@ namespace NeoBuzz.Plug
                 double bpm = master.BeatsPerMin > 0 ? master.BeatsPerMin : 120;
                 int samplesPerTick = master.SamplesPerTick > 0 ? master.SamplesPerTick : 5000;
                 int hostRate = master.SamplesPerSec;
-                if (hostRate > 0 && hostRate != rate) PlugMain.Post(() => { if (HostRate() != rate) Reactivate(offlineMode); });
+                RequestReactivate(hostRate);
 
                 if (stopAll)
                 {

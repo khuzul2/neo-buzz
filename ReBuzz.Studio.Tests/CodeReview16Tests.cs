@@ -54,6 +54,41 @@ namespace ReBuzz.Studio.Tests
             return s;
         }
 
+        // ------------------------------------------------------------------ MAC-12
+
+        [AvaloniaTest]
+        public void AHostRateThatDiffersPostsOneReactivationAndAllocatesNothingFor100Blocks()
+        {
+            NewSong();
+            var m = Add("Neo Plug", null, "CR16 Rate Plug");
+            try
+            {
+                var core = PlugCoreOf(m);
+                int posts = 0;
+                Action first = null;
+                core.GetType().GetField("Poster", Any)!.SetValue(core, (Action<Action>)(job => { posts++; first ??= job; }));
+                var request = Method<Func<int, bool>>(core, "RequestReactivate");
+                int hostRate = Field<int>(core, "rate") + 1000;
+
+                Assert.That(request(hostRate), Is.True, "the first block of a mismatch asks");
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                int asked = 0;
+                for (int block = 0; block < 100; block++)
+                    if (request(hostRate)) asked++;
+                long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+                TestContext.Out.WriteLine($"[cr16] 100 blocks of rate mismatch: {bytes} B allocated, {posts} job(s) posted, {asked} more asked");
+                Assert.That(bytes, Is.EqualTo(0), "no closure per block");
+                Assert.That(posts, Is.EqualTo(1), "the queue holds one job (queue length <= 1)");
+                Assert.That(asked, Is.EqualTo(0));
+
+                first!();   // PlugMain has run it: the next mismatch asks again
+                Assert.That(request(hostRate), Is.True, "once the job has run, a mismatch that is still there asks again");
+                Assert.That(posts, Is.EqualTo(2));
+                Assert.That(request(Field<int>(core, "rate")), Is.False, "no mismatch, no job");
+            }
+            finally { NewSong(); }
+        }
+
         // ------------------------------------------------------------------ MAC-13
 
         /// <summary>The names of the effects that take a main input and give a made output (meters, analysers and routers pass audio unchanged, and are exempt).</summary>
