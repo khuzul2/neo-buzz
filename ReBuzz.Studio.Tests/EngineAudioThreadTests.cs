@@ -4,7 +4,7 @@
 //  - a scene launched with a tempo, and a song end, allocate nothing on the audio thread (ENG-5, ENG-16, ENG-24);
 //  - reopening the audio device during a long note sends the note's note-off (ENG-7);
 //  - the tempo set on a host with no audio running reaches the machines made after it, whatever the sample rate (ENG-10, AGT-18);
-//  - File > New starts at the master level and tempo nudge of a new song (ENG-11, AGT-19, UI-34); looping waits for the coordinator (see #314).
+//  - File > New starts at the master level and tempo nudge of a new song (ENG-11, AGT-19, UI-34); File > New also turns Loop off, and File > Open leaves all three as they were (CR10).
 
 using System;
 using System.Collections.Generic;
@@ -416,6 +416,41 @@ namespace ReBuzz.Studio.Tests
             Assert.That(Core.MasterVolume, Is.EqualTo(1.0), "the master volume is back to 0 dB");
             Assert.That(volume.GetValue(0), Is.EqualTo(0), "and the master's own parameter");
             Assert.That(Core.TempoNudge, Is.EqualTo(1f), "and the tempo nudge");
+        }
+
+        [AvaloniaTest]
+        public void FileNewTurnsLoopOff()
+        {
+            using var restore = Restore();
+            NewSong();
+            Core.Looping = true;
+            Assert.That(Core.Looping, Is.True);
+
+            Core.Modified = false;
+            Core.ExecuteCommand(BuzzCommand.NewFile);
+            Pump();
+
+            Assert.That(Core.Looping, Is.False, "Loop on, File > New, Loop off");
+        }
+
+        [AvaloniaTest]
+        public void FileOpenKeepsLoop()
+        {
+            using var restore = Restore();
+            NewSong();
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cr10-open-" + Guid.NewGuid().ToString("N") + ".nbl");
+            try
+            {
+                Core.SaveSongCopy(path);
+                Core.Looping = true;
+                Core.TempoNudge = 0.96f;
+                Core.Modified = false;
+                Assert.That(Core.TryOpenSongFile(path), Is.True, "the song opens");
+                Pump();
+                Assert.That(Core.Looping, Is.True, "File > Open leaves Loop on (Loop is not in a song file)");
+                Assert.That(Core.TempoNudge, Is.EqualTo(0.96f), "and the tempo nudge");
+            }
+            finally { System.IO.File.Delete(path); }
         }
     }
 }

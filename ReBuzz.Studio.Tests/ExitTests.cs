@@ -505,9 +505,12 @@ namespace ReBuzz.Studio.Tests
                     string path = Path.Combine(dir, "exit song" + ext);
                     Key(window, PhysicalKey.N, Cmd);
                     Assert.That(Graph(), Is.EqualTo("Master"), "a new song");
+                    Assert.That(Core.Looping, Is.False, "File > New starts with Loop off (AUD2 CR10)");
+                    Core.Looping = true;                    // the song as it was made had Loop on: turned on again after the New
                     SongFiles.Picker = saving => saving ? null : path;
                     Key(window, PhysicalKey.O, Cmd);
                     Settle();
+                    Assert.That(Core.Looping, Is.True, "File > Open leaves Loop as it was");
                     Assert.That(Core.SongCore.SongName, Is.EqualTo(path), ext + " opened");
                     AssertSame(made, Snapshot(), ext);
                     var again = Play(window, 48);
