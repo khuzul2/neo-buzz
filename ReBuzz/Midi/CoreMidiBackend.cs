@@ -38,7 +38,11 @@ namespace ReBuzz.Midi
         readonly Action<int> toCore;
         readonly Action<string> log;
         readonly object scanLock = new object();
-        volatile Devices devices;
+        // CR32 (ENG-21): the CoreMIDI client is made the first time the devices are asked for, not when the app starts: a
+        // client starts macOS's MIDI server and its network driver, and a launch that uses no MIDI should not make macOS ask
+        // to find devices on local networks. Null until then; the virtual ports are made with the client.
+        volatile Devices current;
+        bool wantVirtual;
         Action<MidiDeviceChange> changed;
         CoreMidi.VirtualDestination virtualIn;
         CoreMidi.VirtualSource virtualOut;
@@ -49,7 +53,28 @@ namespace ReBuzz.Midi
         {
             this.toCore = toCore;
             this.log = log ?? (_ => { });
-            devices = Scan();
+        }
+
+        /// <summary>Whether CoreMIDI has been touched yet (the client is made on the first call that needs it).</summary>
+        public bool Started => current != null;
+
+        /// <summary>The device snapshot; the first call makes the CoreMIDI client (and the virtual ports, if they were asked for).</summary>
+        Devices devices
+        {
+            get
+            {
+                var d = current;
+                if (d != null) return d;
+                lock (scanLock)
+                {
+                    if (current == null)
+                    {
+                        if (wantVirtual && virtualIn == null) MakeVirtualPorts();
+                        current = Scan();
+                    }
+                    return current;
+                }
+            }
         }
 
         /// <summary>An output: a destination, or our virtual source.</summary>
@@ -149,9 +174,10 @@ namespace ReBuzz.Midi
             {
                 lock (scanLock)
                 {
-                    var before = devices;
+                    var before = current;
+                    if (before == null) return;          // nothing was asked for yet: there is no client to rescan
                     var after = Scan();
-                    devices = after;
+                    current = after;
                     var report = changed;
                     if (report == null) return;
                     var was = Names(before);
@@ -185,34 +211,52 @@ namespace ReBuzz.Midi
 
         // ------------------------------------------------------------------ the virtual endpoints
 
+        /// <summary>
+        /// The virtual ports are wanted: they are made with the CoreMIDI client, the first time the devices are asked for
+        /// (the MIDI page, a saved device or clock out, a controller), not here at launch.
+        /// </summary>
         public bool CreateMidi2Endpoint()
         {
-            if (virtualIn == null)
+            wantVirtual = true;
+            if (current == null) return true;
+            lock (scanLock)
             {
-                try
-                {
-                    virtualIn = new CoreMidi.VirtualDestination(VirtualName, toCore);
-                    virtualOut = new CoreMidi.VirtualSource(VirtualName);
-                }
-                catch (Exception e)
-                {
-                    log($"The {VirtualName} virtual MIDI ports didn't open: " + e.Message);
-                    ReleaseMidi2();
-                    return false;
-                }
+                if (virtualIn == null && !MakeVirtualPorts()) return false;
             }
             Rescan();                // the virtual source is an output now
             return true;
         }
 
-        public void ReleaseMidi2()
+        bool MakeVirtualPorts()
+        {
+            try
+            {
+                virtualIn = new CoreMidi.VirtualDestination(VirtualName, toCore);
+                virtualOut = new CoreMidi.VirtualSource(VirtualName);
+                return true;
+            }
+            catch (Exception e)
+            {
+                log($"The {VirtualName} virtual MIDI ports didn't open: " + e.Message);
+                DisposeVirtualPorts();
+                return false;
+            }
+        }
+
+        void DisposeVirtualPorts()
         {
             var source = virtualOut;
             virtualOut = null;
             source?.Dispose();
             virtualIn?.Dispose();
             virtualIn = null;
-            Rescan();
+        }
+
+        public void ReleaseMidi2()
+        {
+            wantVirtual = false;
+            DisposeVirtualPorts();
+            Rescan();                // nothing if CoreMIDI was never touched
         }
 
         // ------------------------------------------------------------------ the devices

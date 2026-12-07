@@ -371,7 +371,11 @@ namespace ReBuzz.Midi
         internal void OpenMidiInDevices()
         {
             var inputsInfo = registryEx.ReadDictionary("MIDI In List").KeyValuesToStringInt();
-            
+
+            // CR32 (ENG-21): with no input switched on the devices aren't asked for, so a launch that uses no MIDI never starts
+            // CoreMIDI (whose client makes macOS ask to find devices on local networks).
+            if (!inputsInfo.Any(item => ((Int32)item.Value & 1) > 0)) return;
+
             int midiInDevsCount = backend.InputCount;
 
             foreach (var item in inputsInfo)
@@ -435,6 +439,8 @@ namespace ReBuzz.Midi
         internal void OpenMidiOutDevices()
         {
             var outputsInfo = registryEx.ReadDictionary("MIDI Out List").KeyValuesToStringInt();
+
+            if (!outputsInfo.Any(item => ((Int32)item.Value & 1) > 0)) return;      // CR32: see OpenMidiInDevices
 
             int midiOutDevsCount = backend.OutputCount;
 
