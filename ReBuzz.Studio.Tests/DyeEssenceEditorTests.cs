@@ -66,7 +66,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>Audio for a moment: the host applies a parameter set from outside on its work thread, and the editor's bindings hear it then.</summary>
         static void Run(double seconds)
         {
-            work ??= new ReBuzz.Audio.WorkManager(Core, new ReBuzz.Audio.WorkThreadEngine(1), 0, Core.EngineSettings);
+            work = Studio.Live(work, () => new ReBuzz.Audio.WorkManager(Core, new ReBuzz.Audio.WorkThreadEngine(1), 0, Core.EngineSettings));
             var buffer = new float[512];
             int blocks = (int)Math.Ceiling(seconds * ReBuzzCore.masterInfo.SamplesPerSec / 256.0);
             lock (ReBuzzCore.AudioLock)

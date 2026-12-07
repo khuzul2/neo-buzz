@@ -146,6 +146,17 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
+        /// <summary>
+        /// A new song when the test ends, passed or failed: <c>using var _ = Studio.NewSongAfter();</c> as the first statement of a test that
+        /// opens or saves a song (its name, its tempo and its transport stay otherwise: <see cref="StudioGuard"/> names such a test).
+        /// </summary>
+        public static System.IDisposable NewSongAfter() => AfterTest(() =>
+        {
+            var core = Host.Core;
+            core.Modified = false;
+            core.ExecuteCommand(BuzzGUI.Interfaces.BuzzCommand.NewFile);
+        });
+
         /// <summary>Draws the window and saves it as name.png; returns the path.</summary>
         public static string Screenshot(TopLevel window, string name)
         {
