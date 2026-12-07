@@ -99,7 +99,7 @@ namespace ReBuzz.Studio.Parameters
             Add(new TextBlock { Text = "Controller", VerticalAlignment = VerticalAlignment.Center }, 2, 0);
             Add(controller, 2, 1);
             Add(ReBuzz.Studio.Shell.Design.StudioDialog.Buttons(ok, cancel), 3, 0, 2);
-            var window = ReBuzz.Studio.Shell.Design.StudioDialog.Create("Midi Controller");
+            var window = ReBuzz.Studio.Shell.Design.StudioDialog.Create("MIDI Controller");
             window.Content = grid;
             ok.Click += (s, e) =>
             {

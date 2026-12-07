@@ -104,7 +104,7 @@ namespace ReBuzz.Studio.Shell
             Export.Click += async (s, e) => await Run();
             CancelButton.Click += (s, e) =>
             {
-                if (Running) { cancel?.Cancel(); Status.Text = "Cancelling…"; }
+                if (Running) { cancel?.Cancel(); Status.Text = "Canceling…"; }
                 else Close();
             };
 
@@ -144,7 +144,7 @@ namespace ReBuzz.Studio.Shell
             {
                 e.Cancel = true;
                 cancel?.Cancel();
-                Status.Text = "Cancelling…";
+                Status.Text = "Canceling…";
             }
             base.OnClosing(e);
         }
