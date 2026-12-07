@@ -91,5 +91,53 @@ namespace ReBuzz.SessionTests
                 if (!p.HasExited) p.Kill();
             }
         }
+
+        // AUD2 CR13 (#317, ENG-29): the engine's tempo runs from 16 BPM; the helper refused anything under 20 and went on at the tempo before, so a slow
+        // song never reached Link peers. Link itself has a floor of 20 BPM, so what the peers get for 16 to 19 is 20, not the old tempo.
+        [Test]
+        public void TheHelperTakesTheEnginesSlowestTempo()
+        {
+            string helper = Environment.GetEnvironmentVariable("REBUZZ_LINK_HELPER") ?? "";
+            if (helper.Length == 0 || !File.Exists(helper)) Assert.Ignore("ReBuzzLink isn't built here (CI sets REBUZZ_LINK_HELPER)");
+
+            var info = new ProcessStartInfo(helper) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true };
+            using var p = Process.Start(info)!;
+            var lines = new BlockingCollection<string>();
+            var reader = new Thread(() =>
+            {
+                string? l;
+                while ((l = p.StandardOutput.ReadLine()) != null) lines.Add(l);
+                lines.CompleteAdding();
+            }) { IsBackground = true };
+            reader.Start();
+            try
+            {
+                Assert.That(lines.TryTake(out var hello, 3000) ? hello : "", Is.EqualTo("hello 1"));
+                p.StandardInput.WriteLine("enable 1");
+                foreach (double bpm in new[] { 100.0, 16.0, 100.0, 19.0 })
+                {
+                    p.StandardInput.WriteLine("tempo " + bpm.ToString(CultureInfo.InvariantCulture));
+                    p.StandardInput.Flush();
+                    double want = Math.Max(bpm, 20);
+                    double seen = double.NaN;
+                    var sw = Stopwatch.StartNew();
+                    while (sw.ElapsedMilliseconds < 3000 && lines.TryTake(out var line, 1000))
+                    {
+                        if (!line.StartsWith("state ")) continue;
+                        seen = Parse(line, 0).Bpm;
+                        if (Math.Abs(seen - want) < 1e-6) break;
+                    }
+                    TestContext.Out.WriteLine($"[notice] asked for {bpm} BPM, the helper reports {seen}");
+                    Assert.That(seen, Is.EqualTo(want).Within(1e-6), $"{bpm} BPM is taken (Link's floor is 20)");
+                }
+                p.StandardInput.WriteLine("quit");
+                p.StandardInput.Flush();
+                Assert.That(p.WaitForExit(3000), Is.True);
+            }
+            finally
+            {
+                if (!p.HasExited) p.Kill();
+            }
+        }
     }
 }
