@@ -453,8 +453,10 @@ int crash(const std::string& path)
         if (!a) return 1;
         fresh(a, 48000, 256, 0);
         long pid = np_server_pid(a);
+        np_param_set(a, 2, 3.0);   // Crash: on save (it only matters when saving); the next block delivers it, and from then on reading a value sleeps
+        check(processOne(a) >= 0, tag + "the block that delivers it plays");
         auto t0 = Clock::now();
-        np_param_set(a, 2, 1.0);   // the server reads every value back after a set, and the first read sleeps
+        np_param_set(a, 1, -3.0);  // the server reads every value back after a set, and the first read sleeps
         double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
         const char* lim = std::getenv("NEOPLUG_CHEAP_TIMEOUT_MS");
         double limit = lim ? std::atof(lim) : 5000;
