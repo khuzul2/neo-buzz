@@ -87,7 +87,7 @@ Get the pitches from `theory(op="progression", key="C major", progression="I V v
 
 - Range: a 5th to an octave per phrase; a 10th to 12th over the song. The chorus sits 3–7 semitones above the verse.
 - Motion: 60–80 % steps (1–2 semitones). After a leap over 4 semitones, step back the other way.
-- Chord tones on strong beats (beats 1 and 3, or the first beat of each chord); passing and neighbour tones between them.
+- Chord tones on strong beats (beats 1 and 3, or the first beat of each chord); passing and neighbor tones between them.
 - Contour: an arch with its peak about two thirds through the phrase; one highest note per section.
 - Phrases: 2 + 2 bars (call and response) inside 4-bar phrases. The first 4 bars end on degree 2 or 5 (open), the answer on 1 or 3 (closed).
 - Rhythm: leads rest 25–50 % of the time. Repeat rhythms more than pitches. Anticipate a beat by a 16th for push.
@@ -178,7 +178,7 @@ Accents: `{"op": "velocity", "accent": "x.x.", "grid": 0.25, "amount": 20}` lift
 
 ## Arrangement energy
 
-Plan an energy curve (1–10) per section, then decide the layers. Neighbouring sections differ by at least two layers or one big move.
+Plan an energy curve (1–10) per section, then decide the layers. Neighboring sections differ by at least two layers or one big move.
 
 | Section (club) | Energy | Layers | Moves |
 |---|---|---|---|

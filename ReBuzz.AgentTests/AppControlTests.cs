@@ -822,6 +822,22 @@ namespace ReBuzz.AgentTests
             Assert.That(Call(s, "window_layout").Data["window"]!["height"]!.GetValue<double>(), Is.EqualTo(900), "no arguments: just reads");
         }
 
+        // CR27: the American names, with the old spellings kept as aliases (arguments and state fields).
+        [Test]
+        public void MaximizedIsTheNameAndMaximisedStaysAnAlias()
+        {
+            var (s, app) = Make();
+            app.ViewFake = new FakeView();
+            var d = Call(s, "panel_set", Args(("panel", "detail"), ("maximized", true)));
+            Assert.That(d.Error, Is.False, d.Text);
+            Assert.That(d.Data["detail"]!["maximized"]!.GetValue<bool>(), Is.True);
+            Assert.That(d.Data["detail"]!["maximised"]!.GetValue<bool>(), Is.True, "the old field is still there");
+            Assert.That(Call(s, "panel_set", Args(("panel", "detail"), ("maximised", false))).Data["detail"]!["maximized"]!.GetValue<bool>(), Is.False, "the old argument still works");
+            Assert.That(Call(s, "window_layout", Args(("maximised", true))).Data["window"]!["maximized"]!.GetValue<bool>(), Is.True);
+            Assert.That(Call(s, "window_layout", Args(("maximized", false))).Data["window"]!["maximised"]!.GetValue<bool>(), Is.False);
+            Assert.That(Call(s, "panel_set", Args(("panel", "browser"), ("maximized", true))).Error, Is.True, "maximized is the detail's");
+        }
+
         [Test]
         public void NothingTakesTheKeyboardOrOpensAWindowWhileRecording()
         {

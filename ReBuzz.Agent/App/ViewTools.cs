@@ -127,26 +127,28 @@ namespace ReBuzz.Agent.App
                 Title = "Open or size a panel",
                 Description =
                     "The studio's side panels: browser (left: machines and clips), inspector (right: the selection and Song notes) and detail (under the view: the Tracker and piano roll). " +
-                    "open shows or hides it; size is the width in pixels (the detail's height); tab picks the inspector's tab (Selection or Song); maximised stretches the detail over the window. " +
+                    "open shows or hides it; size is the width in pixels (the detail's height); tab picks the inspector's tab (Selection or Song); maximized stretches the detail over the window. " +
                     "Studio mode only. Example: panel_set(panel=\"inspector\", open=true, tab=\"Song\").",
                 Input = Object(null,
                     Req("panel", String("Which panel", Panels)),
                     Opt("open", Boolean("Show (true) or hide (false)")),
                     Opt("size", Number("Width in pixels (the detail panel's height); it keeps to the panel's limits", 28, 1200)),
                     Opt("tab", String("Inspector only: Selection or Song", "Selection", "Song")),
-                    Opt("maximised", Boolean("Detail only: over the whole window, or docked"))),
+                    Opt("maximized", Boolean("Detail only: over the whole window, or docked")),
+                    Opt("maximised", Boolean("The same as maximized (the older spelling)"))),
                 Output = StateSchema(),
                 Annotations = ToolAnnotations.WriteIdempotent,
                 Handler = async c =>
                 {
                     var v = View(app);
+                    bool? maximized = c.Bool("maximized") ?? c.Bool("maximised");
                     string panel = Panels.FirstOrDefault(p => p.Equals(c.RequiredString("panel"), StringComparison.OrdinalIgnoreCase)) ?? throw new ToolError($"panel: {string.Join(", ", Panels)}.");
                     if (c.String("tab") != null && panel != "inspector") throw new ToolError("tab is for the inspector.");
-                    if (c.Bool("maximised") != null && panel != "detail") throw new ToolError("maximised is for the detail panel.");
-                    if (c.Bool("open") == null && c.Number("size") == null && c.String("tab") == null && c.Bool("maximised") == null) throw new ToolError("Give open, size, tab or maximised.");
+                    if (maximized != null && panel != "detail") throw new ToolError("maximized is for the detail panel.");
+                    if (c.Bool("open") == null && c.Number("size") == null && c.String("tab") == null && maximized == null) throw new ToolError("Give open, size, tab or maximized.");
                     var s = await app.Engine("panel_set", false, () =>
                     {
-                        v.Panel(panel, c.Bool("open"), c.Number("size"), c.String("tab"), c.Bool("maximised"));
+                        v.Panel(panel, c.Bool("open"), c.Number("size"), c.String("tab"), maximized);
                         return v.State();
                     }, c.Cancellation);
                     return ToolResult.Ok($"{panel} set. " + Line(s), State(s));
@@ -158,20 +160,22 @@ namespace ReBuzz.Agent.App
                 Name = "window_layout",
                 Title = "Window layout",
                 Description =
-                    "Reads the studio window's layout (view, panels, selection, size), and with width, height or maximised changes the window itself. Studio mode only. " +
+                    "Reads the studio window's layout (view, panels, selection, size), and with width, height or maximized changes the window itself. Studio mode only. " +
                     "Example: window_layout(width=1400, height=900).",
                 Input = Object(null,
                     Opt("width", Number("Window width in pixels", 360, 10000)),
                     Opt("height", Number("Window height in pixels", 240, 10000)),
-                    Opt("maximised", Boolean("Maximise or restore the window"))),
+                    Opt("maximized", Boolean("Maximize or restore the window")),
+                    Opt("maximised", Boolean("The same as maximized (the older spelling)"))),
                 Output = StateSchema(),
                 Annotations = ToolAnnotations.WriteIdempotent,
                 Handler = async c =>
                 {
                     var v = View(app);
+                    bool? maximized = c.Bool("maximized") ?? c.Bool("maximised");
                     var s = await app.Engine("window_layout", false, () =>
                     {
-                        if (c.Number("width") != null || c.Number("height") != null || c.Bool("maximised") != null) v.Window(c.Number("width"), c.Number("height"), c.Bool("maximised"));
+                        if (c.Number("width") != null || c.Number("height") != null || maximized != null) v.Window(c.Number("width"), c.Number("height"), maximized);
                         return v.State();
                     }, c.Cancellation);
                     return ToolResult.Ok(Line(s), State(s));
@@ -180,16 +184,16 @@ namespace ReBuzz.Agent.App
         }
 
         static string Line(ViewState s) =>
-            $"{s.View} view; browser {(s.BrowserOpen ? "open" : "closed")}, inspector {(s.InspectorOpen ? "open (" + s.InspectorTab + ")" : "closed")}, detail {(s.DetailOpen ? (s.DetailMaximised ? "maximised " : "open ") + s.DetailPage : "closed")}" +
-            (s.Machine != null ? $"; selected {s.Machine}" + (s.Clip != null ? $" / {s.Clip}" : "") : "; nothing selected") + $"; window {s.WindowWidth:0}x{s.WindowHeight:0}{(s.Maximised ? " (maximised)" : "")}.";
+            $"{s.View} view; browser {(s.BrowserOpen ? "open" : "closed")}, inspector {(s.InspectorOpen ? "open (" + s.InspectorTab + ")" : "closed")}, detail {(s.DetailOpen ? (s.DetailMaximised ? "maximized " : "open ") + s.DetailPage : "closed")}" +
+            (s.Machine != null ? $"; selected {s.Machine}" + (s.Clip != null ? $" / {s.Clip}" : "") : "; nothing selected") + $"; window {s.WindowWidth:0}x{s.WindowHeight:0}{(s.Maximised ? " (maximized)" : "")}.";
 
         static JsonObject StateSchema() => Object("Where the studio window is",
             Req("view", String("The view shown: Arrangement, Session, Machines (or Song notes)")),
             Req("browser", Object(null, Req("open", Boolean("Shown")), Req("width", Number("Pixels")))),
             Req("inspector", Object(null, Req("open", Boolean("Shown")), Req("width", Number("Pixels")), Req("tab", String("Selection or Song")))),
-            Req("detail", Object(null, Req("open", Boolean("Shown")), Req("height", Number("Pixels")), Req("maximised", Boolean("Over the whole window")), Req("page", String("tracker or piano_roll")))),
+            Req("detail", Object(null, Req("open", Boolean("Shown")), Req("height", Number("Pixels")), Req("maximized", Boolean("Over the whole window")), Opt("maximised", Boolean("The same as maximized (the older name)")), Req("page", String("tracker or piano_roll")))),
             Req("selection", Object(null, Opt("machine", String("The selected machine")), Opt("clip", String("Its selected clip")), Opt("scene", Integer("The Session scene")))),
-            Req("window", Object(null, Req("width", Number("Pixels")), Req("height", Number("Pixels")), Req("maximised", Boolean("Maximised")))),
+            Req("window", Object(null, Req("width", Number("Pixels")), Req("height", Number("Pixels")), Req("maximized", Boolean("Maximized")), Opt("maximised", Boolean("The same as maximized (the older name)")))),
             Req("recording", Boolean("The transport records: no windows open and no keyboard is taken")));
 
         static JsonObject State(ViewState s)
@@ -203,9 +207,9 @@ namespace ReBuzz.Agent.App
                 ["view"] = s.View,
                 ["browser"] = new JsonObject { ["open"] = s.BrowserOpen, ["width"] = Math.Round(s.BrowserWidth) },
                 ["inspector"] = new JsonObject { ["open"] = s.InspectorOpen, ["width"] = Math.Round(s.InspectorWidth), ["tab"] = s.InspectorTab },
-                ["detail"] = new JsonObject { ["open"] = s.DetailOpen, ["height"] = Math.Round(s.DetailHeight), ["maximised"] = s.DetailMaximised, ["page"] = s.DetailPage },
+                ["detail"] = new JsonObject { ["open"] = s.DetailOpen, ["height"] = Math.Round(s.DetailHeight), ["maximized"] = s.DetailMaximised, ["maximised"] = s.DetailMaximised, ["page"] = s.DetailPage },
                 ["selection"] = sel,
-                ["window"] = new JsonObject { ["width"] = Math.Round(s.WindowWidth), ["height"] = Math.Round(s.WindowHeight), ["maximised"] = s.Maximised },
+                ["window"] = new JsonObject { ["width"] = Math.Round(s.WindowWidth), ["height"] = Math.Round(s.WindowHeight), ["maximized"] = s.Maximised, ["maximised"] = s.Maximised },
                 ["recording"] = s.Recording,
             };
         }

@@ -47,7 +47,7 @@ Measure: pitch should hold within the drift: `analyze(source=…, metrics=["pitc
 
 Plays a recording at the note's pitch: `A sample` is Choir, Strings, Bell, Pluck or Texture (made by code), or User (yours, `machine_data_import(machine="Dye", kind="sample", path=…, item=1)` loads one into slot B). `A root` is the note it sounds at its own pitch (60 is C4); `A position` where it starts; `A loop` Off plays once, Forward or Ping pong loops between `A loop start` and `A loop end`; `A loop fade` smooths a loop cut from a recording (0 ms is a hard wrap, right for a seamless loop).
 
-- The first 20 s of a loaded WAV are kept; samples are normalised to a peak of 0.9, and decaying ones (Bell, Pluck) are quiet: raise `Volume` or layer a second slot.
+- The first 20 s of a loaded WAV are kept; samples are normalized to a peak of 0.9, and decaying ones (Bell, Pluck) are quiet: raise `Volume` or layer a second slot.
 - With `A loop` Off a Sample slot ends silent when the sample ends.
 - For pads: `A loop` Forward, `A unison` 3 to 8. One sample per slot: layer slots for zones.
 
@@ -55,7 +55,7 @@ Measure: a user sample is in tune only if `A root` is right: `analyze(source=…
 
 ## Granular
 
-The sample is cut into short windowed grains read around a centre. `A position` is the centre, `A scan` moves it (0 frozen, 1× the sample's own speed, negative backwards), `A spray` scatters it, `A grain size`, `A grain rate`, `A grain pitch` (how far each grain may wander), `A grain shape` (Hann, Triangle, Tukey, Gauss, Percussive) and `A grain reverse`.
+The sample is cut into short windowed grains read around a center. `A position` is the center, `A scan` moves it (0 frozen, 1× the sample's own speed, negative backwards), `A spray` scatters it, `A grain size`, `A grain rate`, `A grain pitch` (how far each grain may wander), `A grain shape` (Hann, Triangle, Tukey, Gauss, Percussive) and `A grain reverse`.
 
 | Parameter | Value | Why |
 |---|---|---|
@@ -64,7 +64,7 @@ The sample is cut into short windowed grains read around a centre. `A position` 
 | A scan | 0× | frozen: the cloud stays at `A position` |
 | A grain size | 120 ms | 100 to 200 ms is a smooth cloud; 20 to 40 ms is gritty |
 | A grain rate | 40 | grains a second; 30 to 60 is dense |
-| A spray | 40% | how far the centre scatters |
+| A spray | 40% | how far the center scatters |
 
 A note keeps at most 10 live grains per slot and the whole machine 160, so keep `A grain rate` times `A grain size` (in seconds) under 10 for polyphony: 40 grains a second at 0.12 s is 4.8. Measure: `render(cpu=true)` on the busiest chord; granular cost rises with live grains.
 
@@ -98,7 +98,7 @@ Bell: `A geometry` Bell, `A material` 80 %, a long ring time. Plucked string: Pl
 
 ## Spectral
 
-A sample is analysed once into partials and noise and rebuilt at any key: `A spectral speed` and the pitch are independent. `A spectral speed` (0 holds one moment of the sample at `A position`), `A key tracking`, `A formant keep` (keeps the spectral envelope when the pitch changes), `A harmonic snap`, `A tonal noise` (0 only the noise, 100 only the partials), `A blur`, `A spectral partials` (the cost control), `A spectral tilt` and `A spectral stretch`.
+A sample is analyzed once into partials and noise and rebuilt at any key: `A spectral speed` and the pitch are independent. `A spectral speed` (0 holds one moment of the sample at `A position`), `A key tracking`, `A formant keep` (keeps the spectral envelope when the pitch changes), `A harmonic snap`, `A tonal noise` (0 only the noise, 100 only the partials), `A blur`, `A spectral partials` (the cost control), `A spectral tilt` and `A spectral stretch`.
 
 | Parameter | Value | Why |
 |---|---|---|

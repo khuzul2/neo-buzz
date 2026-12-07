@@ -199,7 +199,7 @@ namespace ReBuzz.Agent.Audio
             if (double.IsNegativeInfinity(i)) yield return "Too short or too quiet for an integrated loudness (needs 400 ms above -70 LUFS).";
             else if (i > -7) yield return $"Integrated {i.ToString("F1", C)} LUFS: very loud, beyond most club masters; expect audible limiting.";
             else if (i > -11) yield return $"Integrated {i.ToString("F1", C)} LUFS: loud (club and EDM masters sit around -9 to -7).";
-            else if (i > -16) yield return $"Integrated {i.ToString("F1", C)} LUFS: streaming level (services normalise to about -14).";
+            else if (i > -16) yield return $"Integrated {i.ToString("F1", C)} LUFS: streaming level (services normalize to about -14).";
             else if (i > -24) yield return $"Integrated {i.ToString("F1", C)} LUFS: moderate; a typical unmastered mix with headroom.";
             else yield return $"Integrated {i.ToString("F1", C)} LUFS: quiet; raise levels before judging the mix.";
             if (!double.IsNaN(r.Range) && !double.IsInfinity(r.Range) && r.Seconds >= 10)
@@ -395,8 +395,8 @@ namespace ReBuzz.Agent.Audio
             var wideLow = low.Where(b => b.Width > 0.25 || b.Correlation < 0.5).ToList();
             if (wideLow.Count > 0)
                 yield return "The low end is wide or out of phase (" + string.Join(", ", wideLow.Select(b => $"{b.Name}: width {F(b.Width, 2)}, correlation {F(b.Correlation, 2)}, mono loss {F(b.MonoLossDb)} dB")) +
-                             "): keep below about 120 Hz mono (Neo Utility's Bass mono at 120 Hz, or pan the bass and kick centre).";
-            if (Math.Abs(s.BalanceDb) > 1.5) yield return $"Off centre: the {(s.BalanceDb > 0 ? "left" : "right")} channel is {F(Math.Abs(s.BalanceDb))} dB louder.";
+                             "): keep below about 120 Hz mono (Neo Utility's Bass mono at 120 Hz, or pan the bass and kick to the center).";
+            if (Math.Abs(s.BalanceDb) > 1.5) yield return $"Off center: the {(s.BalanceDb > 0 ? "left" : "right")} channel is {F(Math.Abs(s.BalanceDb))} dB louder.";
         }
 
         // ---- Pitch -------------------------------------------------------------------------
