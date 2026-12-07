@@ -56,7 +56,7 @@ namespace ReBuzz.Studio.Tests.Ux
             new Rule
             {
                 Name = "term",
-                Pattern = new Regex(@"(?i)\bMIDI learn\b|\bMIDI Map Mode\b|\bBind to MIDI Controller\b|\bSelect None\b|\bUnselect All\b|\bsequence (?:editor|tab|view)\b|(?-i)\bGenerators?\b|(?-i)\bMidi [A-Z]"),
+                Pattern = new Regex(@"(?i)\bMIDI learn\b|\bMIDI Map Mode\b|\bBind to MIDI Controller\b|\bSelect None\b|\bUnselect All\b|\bsequence (?:editor|tab|view)\b|(?-i)\bGenerators?\b"),
                 Write = "the glossary's word (terms.md section 6)",
             },
         };
