@@ -19,10 +19,10 @@ namespace WDE.ModernPatternEditor.AvaloniaView
 
     internal sealed class ClipPropertiesDialog : Window
     {
-        // The studio's dialog (StudioDialog.Compose), written again here: this library is loaded on its own and sees none of the studio's
-        // types (ClipEditorHost). The same window (sized by its content, fixed, over its owner), the 20 pt margin and 12 pt rhythm, the title
-        // in the body (Tag "dialog-title", what StudioDialog.Problems looks for), buttons 88 pt wide in the platform's order with the default
-        // (Return) in the accent and Cancel (Escape).
+        // The studio's dialog (StudioDialog.Compose) comes through the host (ClipEditorHost.Provider.ComposeDialog): this library is loaded on its
+        // own and sees none of the studio's types. Without a host (the engine's tests, the portable build) the same layout is written here: the
+        // 20 pt margin and 12 pt rhythm, the title in the body (Tag "dialog-title", what StudioDialog.Problems looks for), buttons 88 pt wide in
+        // the platform's order with the default (Return) in the accent and Cancel (Escape). The window is sized by its content, fixed, over its owner.
         const double Margin = 20, Spacing = 12, ButtonWidth = 88, RowHeight = 32, VisibleRows = 8, BodyWidth = 420;
         const string TitleTag = "dialog-title";
 
@@ -89,7 +89,7 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             var list = new ScrollViewer
             {
                 Content = tree,
-                Height = RowHeight * VisibleRows,
+                Height = RowHeight * (VisibleRows + 1),   // the machine's heading is the first row: VisibleRows parameter rows under it
                 HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
                 VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             };
@@ -102,15 +102,21 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             cancel.Classes.Add("dialog");
             ok.Click += (s, e) => Close(true);
             cancel.Click += (s, e) => Close(false);
+            var body = new Control[] { fields, new StackPanel { Spacing = 4, Children = { listHeading, listHelp } }, listFrame };
+            if (BuzzGUI.Common.ClipEditorHost.Provider?.ComposeDialog("Clip Properties", body, ok, cancel) is StackPanel composed)
+            {
+                composed.Width = BodyWidth + 2 * Margin;
+                Content = composed;
+                return;
+            }
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
             foreach (var b in OperatingSystem.IsMacOS() ? new[] { cancel, ok } : new[] { ok, cancel }) buttons.Children.Add(b);
-
             Content = new StackPanel
             {
                 Margin = new Thickness(Margin),
                 Spacing = Spacing,
                 Width = BodyWidth + 2 * Margin,
-                Children = { title, fields, new StackPanel { Spacing = 4, Children = { listHeading, listHelp } }, listFrame, buttons },
+                Children = { title, fields, body[1], listFrame, buttons },
             };
         }
 

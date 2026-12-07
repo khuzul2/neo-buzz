@@ -576,6 +576,46 @@ namespace NeoBuzz.Editor
     }
 
     /// <summary>
+    /// The one 33 ms timer every animated <see cref="GraphView"/> shares (as MixerTicker does for the mixers): it runs while at least
+    /// one graph is shown, and stops with the last.
+    /// </summary>
+    internal static class GraphTicker
+    {
+        static readonly List<GraphView> graphs = new();
+        static DispatcherTimer timer;
+
+        /// <summary>The graphs the timer redraws (tests).</summary>
+        internal static int Count => graphs.Count;
+
+        /// <summary>The timers running: 0 or 1, however many graphs there are (tests).</summary>
+        internal static int Timers => timer?.IsEnabled == true ? 1 : 0;
+
+        internal static void Add(GraphView graph)
+        {
+            if (graphs.Contains(graph)) return;
+            graphs.Add(graph);
+            if (timer == null)
+            {
+                timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+                timer.Tick += (s, e) => Tick();
+            }
+            timer.Start();
+        }
+
+        internal static void Remove(GraphView graph)
+        {
+            graphs.Remove(graph);
+            if (graphs.Count == 0) timer?.Stop();
+        }
+
+        /// <summary>One tick: every shown graph redraws unless it says nothing changed (the timer's; tests call it).</summary>
+        internal static void Tick()
+        {
+            foreach (var g in graphs.ToArray()) g.Tick();
+        }
+    }
+
+    /// <summary>
     /// A surface redrawn by a callback, on demand and (when <c>animate</c>) about 30 times a
     /// second while shown: curves, envelopes, waves, meters. The callback draws on an INeoCanvas,
     /// inside the frame (Core/Graphs.cs: GraphFrame).
@@ -584,12 +624,17 @@ namespace NeoBuzz.Editor
     {
         readonly Action<INeoCanvas, NeoRect> draw;
         readonly AvaloniaCanvas canvas;
-        readonly DispatcherTimer timer;
-        readonly double width, height;
+        readonly bool animate;
+        readonly Func<long> revision;
+        long drawn = -1;
         bool stretch;
+        readonly double width, height;
 
-        public GraphView(double width, double height, Action<INeoCanvas, NeoRect> draw, bool animate = false)
+        /// <param name="revision">Optional: a number that changes whenever the picture would. The graph then redraws on the shared tick only when it differs from the one last drawn (a static curve: on a parameter change only); without it, every tick.</param>
+        public GraphView(double width, double height, Action<INeoCanvas, NeoRect> draw, bool animate = false, Func<long> revision = null)
         {
+            this.animate = animate;
+            this.revision = revision;
             this.width = width;
             this.height = height;
             Width = width;
@@ -598,11 +643,26 @@ namespace NeoBuzz.Editor
             canvas = new AvaloniaCanvas(this);
             if (animate)
             {
-                timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-                timer.Tick += (s, e) => { if (IsEffectivelyVisible) InvalidateVisual(); };
-                Loaded += (s, e) => timer.Start();
-                Unloaded += (s, e) => timer.Stop();
+                Loaded += (s, e) => GraphTicker.Add(this);
+                Unloaded += (s, e) => GraphTicker.Remove(this);
             }
+        }
+
+        /// <summary>How many redraws the shared tick has asked for (tests).</summary>
+        internal int Redraws { get; private set; }
+
+        /// <summary>The shared tick: a redraw when shown, and when the revision (if there is one) has moved.</summary>
+        internal void Tick()
+        {
+            if (!IsEffectivelyVisible) return;
+            if (revision != null)
+            {
+                long now = revision();
+                if (now == drawn) return;
+                drawn = now;
+            }
+            Redraws++;
+            InvalidateVisual();
         }
 
         /// <summary>
@@ -627,14 +687,14 @@ namespace NeoBuzz.Editor
         }
 
         /// <summary>True while it redraws on its own (shown, and animated).</summary>
-        public bool Animating => timer?.IsEnabled == true;
+        public bool Animating => animate && IsVisible && IsLoaded;
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (timer == null || change.Property != IsVisibleProperty) return;
-            if (IsVisible && IsLoaded) timer.Start();
-            else timer.Stop();
+            if (!animate || change.Property != IsVisibleProperty) return;
+            if (IsVisible && IsLoaded) GraphTicker.Add(this);
+            else GraphTicker.Remove(this);
         }
 
         protected override void OnRender(DrawingContext dc)
