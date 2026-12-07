@@ -30,6 +30,16 @@ namespace ReBuzz.Core.Notes
             return column == null ? new List<ClipNote>() : ClipNotes.From(column.GetEvents(int.MinValue, int.MaxValue).Select(e => (e.Time, e.Value, e.Duration)));
         }
 
+        public override long Version
+        {
+            get
+            {
+                long v = IsLive ? 1 : 0;
+                if (!IsLive || SessionLayout.ColumnFor(clip, ColumnKey.Midi, create: false) is not { } column) return v;
+                return LaneVersion(column) is long lane ? Fold(v, lane) : -1;
+            }
+        }
+
         public override string WhyNotEditable =>
             !IsLive ? "The clip was deleted."
             : buzz.SessionLayout?.IsRecordingClip(clip) == true ? "Recording: edits wait until it stops."

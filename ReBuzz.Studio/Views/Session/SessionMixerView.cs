@@ -153,7 +153,7 @@ namespace ReBuzz.Studio.Views.Session
             }
 
             var members = col.Members;
-            var stop = new FlatButton("■", () => StopTracks(members), $"Stop every track of {col.Group.Name}")
+            var stop = new FlatButton("■", () => StopTracks(members), $"Stop every track of {col.Group.Name}", $"Stop group {col.Group.Name}")
             {
                 Margin = new Thickness(0, 6, Gap, 0),
                 HorizontalContentAlignment = HorizontalAlignment.Center

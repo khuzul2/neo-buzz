@@ -25,6 +25,13 @@ namespace ReBuzz.Core.Notes
         /// <summary>The notes, in time order (empty when the clip isn't live).</summary>
         List<ClipNote> Notes();
 
+        /// <summary>
+        /// A number that is the same while <see cref="Notes"/> would give the same notes and changes when a lane they come from is written
+        /// (an edit, an undo, a take, a restore, the agent): a host that polls compares it instead of reading every note. Negative when
+        /// the source cannot tell: read the notes then.
+        /// </summary>
+        long Version { get; }
+
         /// <summary>The clip's length in clip time (1/240 tick).</summary>
         int Length { get; }
 
@@ -61,6 +68,15 @@ namespace ReBuzz.Core.Notes
         public virtual bool IsLive => Clip is ClipCore p && !p.IsDeleted && p.Machine?.Graph?.Buzz?.Song?.Machines.Contains(p.Machine) == true;
 
         public abstract List<ClipNote> Notes();
+
+        public virtual long Version => -1;
+
+        /// <summary>Folds one more value into a version (not commutative: the lanes' order counts).</summary>
+        protected static long Fold(long version, long value) => unchecked(version * 1000003 + value) & long.MaxValue;
+
+        /// <summary>The lane as a part of a version: which lane it is and how often it was written; null when it is not an engine lane.</summary>
+        protected static long? LaneVersion(IClipColumn lane) =>
+            lane is ClipColumnCore core ? Fold(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(core), core.Version) : null;
 
         public virtual int RowTime => ClipNotes.TimeBase;
 

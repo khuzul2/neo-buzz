@@ -79,6 +79,13 @@ namespace ReBuzz.Core
             return false;
         }
 
+        /// <summary>
+        /// Fork (CR25, UI-25): counts the writes to the events (every set, remove and live-restore swap), so a reader can tell the lane is as
+        /// it was without reading it. Read from any thread; it never goes back.
+        /// </summary>
+        internal int Version => Volatile.Read(ref version);
+        int version;
+
         public event Action<IEnumerable<ClipEvent>, bool> EventsChanged;
         public event Action<int> BeatSubdivisionChanged;
         public event PropertyChangedEventHandler PropertyChanged;
@@ -156,6 +163,7 @@ namespace ReBuzz.Core
                 clipEvents = events;
                 hasRamps = ramps;
                 hasFineNotes = ScanFine();
+                Interlocked.Increment(ref version);
                 return old;
             }
         }
@@ -192,6 +200,7 @@ namespace ReBuzz.Core
                     ramps = this.clipEvents[i].Duration > 0;
                 hasRamps = ramps;
                 hasFineNotes = ScanFine();
+                Interlocked.Increment(ref version);
             }
             EventsChanged?.Invoke(batch, set);
         }
