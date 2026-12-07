@@ -67,7 +67,7 @@ namespace ReBuzz.Studio.Tests
             return (r.Manifest, set);
         }
 
-        [Test]
+        [AvaloniaTest]
         public void TheStreamingWriterMakesTheOldWritersBytesForEveryKindOfBlob()
         {
             var set = new NblBlobSet();
@@ -117,10 +117,11 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
-        [Test]
+        [AvaloniaTest]
         public void SixHundredMegabytesOfAudioSaveWithoutCopyingTheFile()
         {
             const int chunk = 4 << 20, chunks = 150;                            // 600 MiB of audio, every chunk its own blob
+            long baseline = GC.GetTotalMemory(true);                            // the test host holds other tests' garbage: count only this test's own
             var set = new NblBlobSet();
             var buffer = new byte[chunk];
             var rnd = new Random(600);
@@ -137,8 +138,8 @@ namespace ReBuzz.Studio.Tests
             var manifest = Encoding.UTF8.GetBytes("{\"format\":\"t\"}");
 
             string path = Work("big.nbl");
-            GC.Collect();
-            long resident = GC.GetTotalMemory(true);
+            buffer = null;
+            long resident = GC.GetTotalMemory(true) - baseline;
             long before = GC.GetAllocatedBytesForCurrentThread();
             NblContainer.WriteAtomic(path, manifest, set);
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
