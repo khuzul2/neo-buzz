@@ -24,6 +24,9 @@ namespace ReBuzz.Audio
         /// <summary>What a skip leaves in the ring, in frames.</summary>
         const int KeepAfterSkip = RingFrames / 8;
 
+        /// <summary>What <see cref="Configure"/> locks while it swaps the ring and the block: the engine sets it to the audio lock, so a render inside BeginBlock never sees a half-swapped input.</summary>
+        public object ConfigureGate { get; set; } = new object();
+
         float[] ring = Array.Empty<float>();
         float[][] block = Array.Empty<float[]>();
         float[] peaks = Array.Empty<float>();
@@ -71,7 +74,7 @@ namespace ReBuzz.Audio
                 shown[i] = channelNames != null && i < channelNames.Length && !string.IsNullOrWhiteSpace(channelNames[i]) ? channelNames[i].Trim() : "In " + (i + 1);
             // Fork (AUD2 CR11, ENG-19): offline renders call BeginBlock under AudioLock while the device is reopened from another thread;
             // swapping the ring and the block's channels under it keeps a render from indexing an array that just got shorter.
-            lock (ReBuzz.Core.ReBuzzCore.AudioLock)
+            lock (ConfigureGate)
                 Rebuild(n, shown, rate, latency);
         }
 

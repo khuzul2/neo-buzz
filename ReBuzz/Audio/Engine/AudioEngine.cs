@@ -235,6 +235,7 @@ namespace ReBuzz.Audio.Engine
         void ConfigureInput(AudioInDevice input, int sampleRate)
         {
             int channels = input == null ? 0 : input.Channels > 0 ? input.Channels : input.WaveFormat?.Channels ?? 0;
+            buzzCore.EngineInput.ConfigureGate = ReBuzzCore.AudioLock;
             buzzCore.EngineInput.Configure(channels, input?.ChannelNames, sampleRate, input?.LatencyFrames ?? 0);
         }
 
@@ -249,6 +250,7 @@ namespace ReBuzz.Audio.Engine
             {
                 currentDriver?.Dispose();
                 currentDriver = null;
+                buzzCore.EngineInput.ConfigureGate = ReBuzzCore.AudioLock;
                 buzzCore.EngineInput.Close();
 
                 SelectedOutDevice = null;
