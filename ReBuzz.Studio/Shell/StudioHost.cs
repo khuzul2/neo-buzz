@@ -124,7 +124,7 @@ namespace ReBuzz.Studio.Shell
             var core = Run.Core;
             string Saved() => Registry.Read("AudioDriver", "", "Settings");
             wasapiFollower = new WasapiFollower(factory.Endpoints, factory, Saved, () => core.AudioEngine?.SelectedOutDevice?.Name,
-                (device, reason) => Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
+                (device, reason) => Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = App.Safely(async () =>
                 {
                     string saved = Saved();
                     var audio = new ReBuzz.Agent.AudioBackend(core);
@@ -135,7 +135,7 @@ namespace ReBuzz.Studio.Shell
                     WasapiChoice.Notice = done.Applied ? reason : $"Not applied: {done.Reason} {previous.Device} is back." + done.RevertNote;
                     wasapiFollower?.Opened();
                     Log(WasapiChoice.Notice ?? device);
-                }));
+                }, "Audio Output")));
         }
 
         public void Shutdown()

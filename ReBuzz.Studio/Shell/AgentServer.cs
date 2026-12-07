@@ -91,12 +91,19 @@ namespace ReBuzz.Studio.Shell
 
         public string Url => transport?.Url ?? $"http://127.0.0.1:{PortNumber}/mcp";
 
+        /// <summary>
+        /// The environment variable that gives the start-up option's token, so that <c>--agent-token</c> need not show in the process list
+        /// (a command line is readable by other users' <c>ps</c>, an environment is not). The command-line token wins when both are given.
+        /// </summary>
+        public const string TokenVariable = "NEOBUZZ_AGENT_TOKEN";
+
         /// <summary>The bearer token, made on first use and kept in the settings folder's settings.json.</summary>
         public string Token
         {
             get
             {
                 if (option?.Token is string given) return given;
+                if (option != null && Environment.GetEnvironmentVariable(TokenVariable) is { Length: > 0 } fromEnvironment) return fromEnvironment;
                 string t = store.Get("agent", "token");
                 if (string.IsNullOrEmpty(t))
                 {

@@ -19,7 +19,7 @@ namespace ReBuzz.Studio.Shell
 
         public Action Run { get; init; }
 
-        public Func<bool> CanRun { get; init; }
+        public Func<bool> CanRun { get; set; }
 
         /// <summary>A check mark, read when the menu opens.</summary>
         public Func<bool> IsChecked { get; init; }
@@ -34,7 +34,7 @@ namespace ReBuzz.Studio.Shell
         public bool NativeKey { get; init; } = true;
 
         /// <summary>A submenu, built each time it opens (recent files change).</summary>
-        public Func<IEnumerable<MenuEntry>> Items { get; init; }
+        public Func<IEnumerable<MenuEntry>> Items { get; set; }
 
         public bool IsSeparator { get; init; }
 
@@ -52,6 +52,23 @@ namespace ReBuzz.Studio.Shell
 
         /// <summary>The macOS Services submenu (the system fills it).</summary>
         public bool IsServices { get; init; }
+
+        /// <summary>
+        /// The entries as they are while no export owns the song (CR22, UI-7): every command (and, under each submenu, the commands in it)
+        /// can run only when no render does. The sheet disables the windows, but the macOS menu bar and its key equivalents stay live.
+        /// </summary>
+        public static IEnumerable<MenuEntry> UnlessRendering(IEnumerable<MenuEntry> entries) => entries.Select(e =>
+        {
+            if (e.IsSeparator) return e;
+            var copy = (MenuEntry)e.MemberwiseClone();
+            if (e.Items != null) copy.Items = () => UnlessRendering(e.Items());
+            else
+            {
+                var can = e.CanRun;
+                copy.CanRun = () => !ExportSheet.Rendering && (can?.Invoke() ?? true);
+            }
+            return copy;
+        });
 
         public static MenuEntry Separator => new MenuEntry { IsSeparator = true };
 

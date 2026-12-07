@@ -60,6 +60,7 @@ The server announces itself as `neobuzz-live`, titled "NeoBuzz Live" (`GuideLibr
 
 - **Studio (window open).** `Settings → Agent → Allow agents` starts Streamable HTTP on `127.0.0.1`.
   - The port and a bearer token are shown with a ready-to-paste `claude mcp add --transport http neobuzz-live …` line (`ClaudeCode.HttpCommand`).
+  - A start-up run (`--agent-port <port>`) takes its token from `--agent-token`, else from the `NEOBUZZ_AGENT_TOKEN` environment variable, else from the saved one. The variable keeps the token out of the process list.
   - The `Origin` header is validated and only localhost is served.
   - The user sees every change as it happens; an "Agent" badge shows when a call is running.
   - Every agent edit is one undo step labelled `Agent: <what>`.

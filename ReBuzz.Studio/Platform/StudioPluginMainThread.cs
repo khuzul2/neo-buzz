@@ -36,14 +36,21 @@ namespace ReBuzz.Studio.Platform
         public IDisposable Every(int intervalMs, Action tick)
         {
             DispatcherTimer timer = null;
+            // Set by Dispose from any thread: a timer whose creation was posted from a worker must not start after that.
+            bool stopped = false;
             void Make()
             {
-                timer = new DispatcherTimer(TimeSpan.FromMilliseconds(intervalMs), DispatcherPriority.Normal, (_, _) => tick());
+                if (Volatile.Read(ref stopped)) return;
+                timer = new DispatcherTimer(TimeSpan.FromMilliseconds(intervalMs), DispatcherPriority.Normal, (_, _) => { if (!Volatile.Read(ref stopped)) tick(); });
                 timer.Start();
             }
             if (IsCurrent) Make();
             else Dispatcher.UIThread.Post(Make, DispatcherPriority.Normal);
-            return new Stop(() => { if (IsCurrent) timer?.Stop(); else Dispatcher.UIThread.Post(() => timer?.Stop()); });
+            return new Stop(() =>
+            {
+                Volatile.Write(ref stopped, true);
+                if (IsCurrent) timer?.Stop(); else Dispatcher.UIThread.Post(() => timer?.Stop());
+            });
         }
 
         sealed class Stop : IDisposable

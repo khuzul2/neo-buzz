@@ -167,10 +167,46 @@ namespace ReBuzz.Studio
         /// </summary>
         static async Task AfterStart(StudioHost host)
         {
-            if (!Program.Smoke) await Autosave.OfferRecovery(host.Core);
-            if (!Program.Smoke) await Autosave.OfferTakeRecovery(host.Core);
-            if (Program.Song != null) await SongFiles.Open(Program.Song);
-            Autosave.Start(host.Core);
+            try
+            {
+                if (!Program.Smoke) await Autosave.OfferRecovery(host.Core);
+                if (!Program.Smoke) await Autosave.OfferTakeRecovery(host.Core);
+                if (Program.Song != null) await SongFiles.Open(Program.Song);
+            }
+            catch (Exception e)
+            {
+                host.Log("start-up (recovery or the song on the command line) failed: " + e);
+            }
+            finally
+            {
+                // Fork (CR22, UI-13): whatever the recovery offers or the command line's song did, the autosave starts.
+                Autosave.Start(host.Core);
+            }
+        }
+
+        /// <summary>
+        /// Runs work that nobody awaits (a menu command, a posted close) so that a failure is told and not lost: the exception is logged and
+        /// shown in the error dialog (Details holds it), and the app goes on. A discarded faulted task said nothing, and an exception in an
+        /// async lambda posted to the UI thread ended the process.
+        /// </summary>
+        internal static async Task Safely(Func<Task> work, string caption)
+        {
+            try
+            {
+                await work();
+            }
+            catch (Exception e)
+            {
+                try
+                {
+                    StudioHost.Current?.Log(caption + " failed: " + e);
+                    await Dialogs.Error(caption + " didn't work: " + e.Message, caption, e.ToString());
+                }
+                catch
+                {
+                    // The report itself failed: nothing more to say it with.
+                }
+            }
         }
     }
 }
