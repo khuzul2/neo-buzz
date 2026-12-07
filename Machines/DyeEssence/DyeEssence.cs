@@ -614,8 +614,7 @@ namespace NeoBuzz.DyeEssence
                 catch (Exception) { Engine.SetUserModel(slot, null); }
                 finally
                 {
-                    System.Threading.Interlocked.CompareExchange(ref analysing[slot], null, cts);
-                    System.Threading.Volatile.Write(ref analysisProgress[slot], -1f);
+                    SpectralSources.EndAnalysis(ref analysing[slot], cts, ref analysisProgress[slot]);
                     System.Threading.Interlocked.Decrement(ref analysesRunning);
                 }
             });

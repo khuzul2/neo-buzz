@@ -493,44 +493,12 @@ namespace NeoBuzz.Space
     /// <summary>The one background thread that makes the engines' responses.</summary>
     internal static class SpaceBuilder
     {
-        static readonly object gate = new object();
-        static readonly List<WeakReference<SpaceEngine>> engines = new List<WeakReference<SpaceEngine>>();
-        static readonly ManualResetEventSlim signal = new ManualResetEventSlim(false);
-        static Thread worker;
+        static readonly BackgroundBuilder<SpaceEngine> builder = new BackgroundBuilder<SpaceEngine>("Neo Space builder", e => { if (e.HasWork) e.Work(); });
 
         /// <summary>Makes the engine known to the builder (when it is made, off the audio thread: a request later allocates nothing).</summary>
-        public static void Register(SpaceEngine engine)
-        {
-            lock (gate)
-            {
-                engines.RemoveAll(w => !w.TryGetTarget(out _));
-                engines.Add(new WeakReference<SpaceEngine>(engine));
-                if (worker == null)
-                {
-                    var t = new Thread(Run) { IsBackground = true, Name = "Neo Space builder", Priority = ThreadPriority.BelowNormal };
-                    worker = t;
-                    t.Start();
-                }
-            }
-        }
+        public static void Register(SpaceEngine engine) => builder.Register(engine);
 
         /// <summary>Wakes the builder (any thread, allocation-free).</summary>
-        public static void Kick(SpaceEngine engine) => signal.Set();
-
-        static void Run()
-        {
-            var live = new List<SpaceEngine>();
-            while (true)
-            {
-                signal.Wait();
-                signal.Reset();
-                live.Clear();
-                lock (gate)
-                    foreach (var w in engines)
-                        if (w.TryGetTarget(out var e)) live.Add(e);
-                foreach (var e in live)
-                    if (e.HasWork) e.Work();
-            }
-        }
+        public static void Kick(SpaceEngine engine) => builder.Kick();
     }
 }

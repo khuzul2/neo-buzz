@@ -31,26 +31,24 @@ namespace NeoBuzz.DyeEssence
         static readonly int PitchedRate = (int)Math.Round(Period * 261.6255653005986);
 
         static readonly SampleLayer[] built = new SampleLayer[5];
-        static readonly int[] requested = new int[5];
+        static readonly NeoBuzz.Wave.BackgroundBuilds builds = new NeoBuzz.Wave.BackgroundBuilds(5, i => Volatile.Write(ref built[i], Make(i)));
 
-        /// <summary>The sample if built; otherwise null, and a build is started.</summary>
+        /// <summary>The sample if built; otherwise null, and a build is requested from the builder thread (allocation-free).</summary>
         public static SampleLayer Get(int index)
         {
             if (index < 0 || index >= Count) return null;
             var t = Volatile.Read(ref built[index]);
             if (t != null) return t;
-            if (Interlocked.Exchange(ref requested[index], 1) == 0) Build(index);
+            builds.Request(index);
             return null;
         }
-
-        static void Build(int index) => Task.Run(() => Volatile.Write(ref built[index], Make(index)));
 
         /// <summary>Whether every built-in sample is built (starting the builds not yet asked for). Any thread.</summary>
         public static bool AllBuilt()
         {
             bool all = true;
             for (int i = 0; i < Count; i++)
-                if (Get(i) == null) all = false;
+                if (Get(i) == null && !builds.Settled(i)) all = false;
             return all;
         }
 
@@ -61,7 +59,7 @@ namespace NeoBuzz.DyeEssence
             if (t != null) return t;
             t = Make(index);
             Volatile.Write(ref built[index], t);
-            Interlocked.Exchange(ref requested[index], 1);
+            builds.MarkDone(index);
             return t;
         }
 

@@ -4,34 +4,82 @@
 
 using System;
 using System.Threading;
-using System.Threading.Tasks;
 using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Wave
 {
+    /// <summary>
+    /// Builds a bank's tables on one thread of its own, asked for without allocating: the audio thread's first use of an unbuilt table only
+    /// flips a flag and releases a semaphore (no Task, no closure). A build that throws is marked failed, which counts as settled, so
+    /// whatever waits for "all built" (a machine's Busy, an offline render) never waits for good; the table stays absent (silent).
+    /// </summary>
+    internal sealed class BackgroundBuilds
+    {
+        const int Idle = 0, Queued = 1, Done = 2, Failed = 3;
+        readonly int[] state;
+        readonly Action<int> make;
+        readonly SemaphoreSlim wake = new SemaphoreSlim(0);
+
+        public BackgroundBuilds(int count, Action<int> make)
+        {
+            state = new int[count];
+            this.make = make;
+            new Thread(Run) { IsBackground = true, Name = "Neo table builds" }.Start();
+        }
+
+        /// <summary>Asks for build <paramref name="index"/> once (any thread, allocation-free). True if this call queued it.</summary>
+        public bool Request(int index)
+        {
+            if (Interlocked.CompareExchange(ref state[index], Queued, Idle) != Idle) return false;
+            wake.Release();
+            return true;
+        }
+
+        /// <summary>Whether the build is over, built or failed.</summary>
+        public bool Settled(int index) => Volatile.Read(ref state[index]) >= Done;
+
+        /// <summary>Whether the build threw.</summary>
+        public bool HasFailed(int index) => Volatile.Read(ref state[index]) == Failed;
+
+        /// <summary>A build made by the caller (tests, editors): nothing is left to queue.</summary>
+        public void MarkDone(int index) => Interlocked.Exchange(ref state[index], Done);
+
+        void Run()
+        {
+            while (true)
+            {
+                wake.Wait();
+                for (int i = 0; i < state.Length; i++)
+                {
+                    if (Volatile.Read(ref state[i]) != Queued) continue;
+                    int result = Done;
+                    try { make(i); }
+                    catch (Exception) { result = Failed; }
+                    Volatile.Write(ref state[i], result);
+                }
+            }
+        }
+    }
+
     internal static class Tables
     {
         public const int Frames = 64;
         public static readonly string[] Names = { "Basic", "PWM", "Harmonics", "Formants", "Sync sweep", "FM sweep", "Organ", "Resonant", "Digital", "Grit" };
         static readonly Wavetable[] built = new Wavetable[Names.Length];
-        static readonly int[] requested = new int[Names.Length];
+        static readonly BackgroundBuilds builds = new BackgroundBuilds(Names.Length, i => Volatile.Write(ref built[i], Make(i)));
 
         /// <summary>
-        /// The table if built; otherwise null, and a build is started. Called by every voice's block (the sub oscillator's
-        /// table): the build's lambda is in a method of its own, since a lambda that captures a parameter has C# make its
-        /// closure as the method starts, whether or not it runs (24 bytes a call, a voice's every block: Neo Wave's first
-        /// play allocated about 220 KB on the audio thread).
+        /// The table if built; otherwise null, and a build is requested from the builder thread (allocation-free: see
+        /// <see cref="BackgroundBuilds"/>). Called by every voice's block (the sub oscillator's table).
         /// </summary>
         public static Wavetable Get(int index)
         {
             if (index < 0 || index >= Names.Length) return null;
             var t = Volatile.Read(ref built[index]);
             if (t != null) return t;
-            if (Interlocked.Exchange(ref requested[index], 1) == 0) Build(index);
+            builds.Request(index);
             return null;
         }
-
-        static void Build(int index) => Task.Run(() => Volatile.Write(ref built[index], Make(index)));
 
         /// <summary>
         /// Whether every built-in table is built (asking for those nobody has asked for). Any thread.
@@ -42,7 +90,7 @@ namespace NeoBuzz.Wave
         {
             bool all = true;
             for (int i = 0; i < Names.Length; i++)
-                if (Get(i) == null) all = false;
+                if (Get(i) == null && !builds.Settled(i)) all = false;
             return all;
         }
 
@@ -53,7 +101,7 @@ namespace NeoBuzz.Wave
             if (t != null) return t;
             t = Make(index);
             Volatile.Write(ref built[index], t);
-            Interlocked.Exchange(ref requested[index], 1);
+            builds.MarkDone(index);
             return t;
         }
 

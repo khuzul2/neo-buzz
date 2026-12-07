@@ -31,26 +31,34 @@ namespace NeoBuzz.DyeEssence
     {
         public const int Count = 5;
         static readonly SpectralModel[] built = new SpectralModel[Count];
-        static readonly int[] requested = new int[Count];
+        static readonly NeoBuzz.Wave.BackgroundBuilds builds = new NeoBuzz.Wave.BackgroundBuilds(Count, i => Volatile.Write(ref built[i], Make(i)));
 
         public static SpectralModel Get(int index)
         {
             if (index < 0 || index >= built.Length) return null;
             var t = Volatile.Read(ref built[index]);
             if (t != null) return t;
-            if (Interlocked.Exchange(ref requested[index], 1) == 0) Start(index);
+            builds.Request(index);
             return null;
         }
-
-        // Apart from Get so that its closure is made only when a model is wanted (a closure over a parameter allocates on every call, wanted or not).
-        static void Start(int index) => Task.Run(() => Volatile.Write(ref built[index], Make(index)));
 
         public static bool AllBuilt()
         {
             bool all = true;
             for (int i = 0; i < built.Length; i++)
-                if (Get(i) == null) all = false;
+                if (Get(i) == null && !builds.Settled(i)) all = false;
             return all;
+        }
+
+        /// <summary>
+        /// A user sample's analysis (Dye Essence's slots, Learn Spectral) is over: clears <paramref name="analysing"/> if it still holds
+        /// <paramref name="cts"/>, and resets <paramref name="progress"/> to -1 only if no newer analysis has taken the field, so a cancelled
+        /// one that finishes late leaves the newer one's progress alone.
+        /// </summary>
+        internal static void EndAnalysis(ref CancellationTokenSource analysing, CancellationTokenSource cts, ref float progress)
+        {
+            var was = Interlocked.CompareExchange(ref analysing, null, cts);
+            if (ReferenceEquals(was, cts) || was == null) Volatile.Write(ref progress, -1f);
         }
 
         public static SpectralModel GetNow(int index)
@@ -59,7 +67,7 @@ namespace NeoBuzz.DyeEssence
             if (t != null) return t;
             t = Make(index);
             Volatile.Write(ref built[index], t);
-            Interlocked.Exchange(ref requested[index], 1);
+            builds.MarkDone(index);
             return t;
         }
 

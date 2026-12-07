@@ -854,43 +854,11 @@ namespace NeoBuzz.Amp
     /// <summary>The one background thread that makes the engines' cabinets.</summary>
     internal static class AmpBuilder
     {
-        static readonly object gate = new object();
-        static readonly List<WeakReference<AmpEngine>> engines = new List<WeakReference<AmpEngine>>();
-        static readonly ManualResetEventSlim signal = new ManualResetEventSlim(false);
-        static Thread worker;
+        static readonly BackgroundBuilder<AmpEngine> builder = new BackgroundBuilder<AmpEngine>("Neo Amp builder", e => { if (e.HasWork) e.Work(); });
 
-        public static void Register(AmpEngine engine)
-        {
-            lock (gate)
-            {
-                engines.RemoveAll(w => !w.TryGetTarget(out _));
-                engines.Add(new WeakReference<AmpEngine>(engine));
-                if (worker == null)
-                {
-                    var t = new Thread(Run) { IsBackground = true, Name = "Neo Amp builder", Priority = ThreadPriority.BelowNormal };
-                    worker = t;
-                    t.Start();
-                }
-            }
-        }
+        public static void Register(AmpEngine engine) => builder.Register(engine);
 
         /// <summary>Wakes the builder (any thread, allocation-free).</summary>
-        public static void Kick() => signal.Set();
-
-        static void Run()
-        {
-            var live = new List<AmpEngine>();
-            while (true)
-            {
-                signal.Wait();
-                signal.Reset();
-                live.Clear();
-                lock (gate)
-                    foreach (var w in engines)
-                        if (w.TryGetTarget(out var e)) live.Add(e);
-                foreach (var e in live)
-                    if (e.HasWork) e.Work();
-            }
-        }
+        public static void Kick() => builder.Kick();
     }
 }
