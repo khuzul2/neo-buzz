@@ -47,13 +47,6 @@ namespace ReBuzz.Studio.Tests
         static TDelegate Method<TDelegate>(object o, string name) where TDelegate : Delegate =>
             (TDelegate)Delegate.CreateDelegate(typeof(TDelegate), o, o.GetType().GetMethod(name, Any)!);
 
-        static Sample[] Sine(int n, int at)
-        {
-            var s = new Sample[n];
-            for (int i = 0; i < n; i++) s[i] = new Sample(12000f * MathF.Sin((at + i) * 2f * MathF.PI * 440f / 44100f));
-            return s;
-        }
-
         // ------------------------------------------------------------------ MAC-12
 
         [AvaloniaTest]
@@ -87,6 +80,126 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(request(Field<int>(core, "rate")), Is.False, "no mismatch, no job");
             }
             finally { NewSong(); }
+        }
+
+        // ------------------------------------------------------------------ MAC-14
+
+        [AvaloniaTest]
+        public void ThePlugInsOwnWindowFlushesOnlyWhenNoBlockHasComeInForAMoment()
+        {
+            NewSong();
+            var m = Add("Neo Plug", null, "CR16 Flush Plug");
+            try
+            {
+                var core = PlugCoreOf(m);
+                var due = Method<Func<long, bool>>(core, "FlushDue");
+                long now = Environment.TickCount64;
+                core.GetType().GetField("lastRender", Any)!.SetValue(core, now);
+                Assert.That(due(now), Is.False, "a block has just come in");
+                Assert.That(due(now + 100), Is.False, "audio is running");
+                Assert.That(due(now + 250), Is.True, "no block for 250 ms: the audio has stopped, the flush applies the edit");
+            }
+            finally { NewSong(); }
+        }
+
+        static string PlugName(string gear, string contains) =>
+            Core.Instruments.FirstOrDefault(i => i.MachineDLL?.Name == gear && i.Name != null && i.Name.Contains(contains))?.Name;
+
+        static Sample[] Sine(int n, int at)
+        {
+            var s = new Sample[n];
+            for (int i = 0; i < n; i++) s[i] = new Sample(12000f * MathF.Sin((at + i) * 2f * MathF.PI * 440f / 44100f));
+            return s;
+        }
+
+        static bool Zeroed(Sample[] x, int n)
+        {
+            for (int i = 0; i < n; i++) if (x[i].L != 0 || x[i].R != 0) return false;
+            return true;
+        }
+
+        /// <summary>A Neo Plug FX hosting the test gain, opened; its PlugCore. Ignores the test without the plug-in host.</summary>
+        static (MachineCore Machine, object Core) HostedGain()
+        {
+            string gain = PlugName("Neo Plug FX", "NeoPlug Test Gain");
+            if (gain == null) Assert.Ignore("the plug-in host's library or test plug-ins aren't here");
+            var m = Add("Neo Plug FX", gain, "CR16 Gain Plug");
+            var core = PlugCoreOf(m);
+            var isOpen = core.GetType().GetProperty("IsOpen", Any)!;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (!(bool)isOpen.GetValue(core)! && clock.ElapsedMilliseconds < 20000) Thread.Sleep(20);
+            Assert.That((bool)isOpen.GetValue(core)!, Is.True, "the test gain opened");
+            return (m, core);
+        }
+
+        [AvaloniaTest]
+        public void NoBlockIsZeroedWhileThePlugInsWindowFlushesAndAStateSaveRepeatsTheLastBlock()
+        {
+            NewSong();
+            var (m, core) = HostedGain();
+            try
+            {
+                var render = Method<Func<Sample[], Sample[], Sample[], int, bool>>(core, "Render");
+                var gate = Field<object>(core, "Gate");
+                var due = Method<Func<long, bool>>(core, "FlushDue");
+                const int N = 256;
+                var output = new Sample[N];
+                int at = 0;
+                // Warm up past the plug-in's own latency (64 samples), so every block after it carries sound.
+                for (int b = 0; b < 8; b++) { render(Sine(N, at), null, output, N); at += N; }
+
+                // The pump's flush path on another thread, as PlugCore.Pump runs it each time the plug-in's window changes a value.
+                int flushes = 0, zeroed = 0;
+                using var stop = new CancellationTokenSource();
+                var pump = new Thread(() =>
+                {
+                    while (!stop.IsCancellationRequested)
+                    {
+                        if (due(Environment.TickCount64)) { lock (gate) { Interlocked.Increment(ref flushes); Thread.Sleep(3); } }
+                        Thread.Sleep(1);
+                    }
+                }) { IsBackground = true };
+                pump.Start();
+                for (int b = 0; b < 400; b++)
+                {
+                    render(Sine(N, at), null, output, N);
+                    at += N;
+                    if (Zeroed(output, N)) zeroed++;
+                    Thread.Sleep(1);
+                }
+                stop.Cancel();
+                pump.Join();
+                TestContext.Out.WriteLine($"[cr16] 400 blocks while the flush path ran: {zeroed} zeroed, {flushes} flushes taken");
+                Assert.That(zeroed, Is.EqualTo(0), "no block zeroed while audio runs");
+                Assert.That(flushes, Is.EqualTo(0), "the flush waited for the audio to stop");
+
+                // A state save holds the gate: the block is the last one again, once; the next is silent.
+                render(Sine(N, at), null, output, N); at += N;
+                var last = (Sample[])output.Clone();
+                bool again, next;
+                var again1 = new Sample[N];
+                var again2 = new Sample[N];
+                using (var held = new ManualResetEventSlim())
+                using (var release = new ManualResetEventSlim())
+                {
+                    var saver = new Thread(() => { lock (gate) { held.Set(); release.Wait(5000); } }) { IsBackground = true };
+                    saver.Start();
+                    Assert.That(held.Wait(5000), Is.True);
+                    again = render(Sine(N, at), null, again1, N);
+                    next = render(Sine(N, at + N), null, again2, N);
+                    release.Set();
+                    saver.Join();
+                }
+                Assert.That(again, Is.True);
+                Assert.That(again1.SequenceEqual(last), Is.True, "the last block is repeated once");
+                Assert.That(Zeroed(again2, N), Is.True, "and then silence");
+                Assert.That(next, Is.False);
+            }
+            finally
+            {
+                Core.SongCore.DeleteMachines(new[] { (IMachine)m });
+                NewSong();
+            }
         }
 
         // ------------------------------------------------------------------ MAC-13

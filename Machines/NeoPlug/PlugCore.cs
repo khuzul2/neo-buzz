@@ -160,6 +160,9 @@ namespace NeoBuzz.Plug
         int reactivateQueued;       // 1 while a re-activation (the host's rate changed) waits on PlugMain: a block posts one job, not one each
         readonly Action reactivateJob;
         internal Action<Action> Poster = PlugMain.Post;   // a test replaces it to see how many jobs a mismatch posts
+        readonly Sample[] held = new Sample[2048];   // the last block played: repeated once when a state save holds the gate, not zeros
+        int heldCount;
+        bool heldSound;
         long lastRender;   // when a block last came in (the audio is running): the snapshot waits, its state save holds the gate
         IntPtr workgroupSet;
         /// <summary>Raised on PlugMain when the placement or the crash state changed (the machine refreshes its menu and manifest).</summary>
@@ -214,6 +217,12 @@ namespace NeoBuzz.Plug
             try { if (HostRate() != rate) Reactivate(offlineMode); }
             finally { Volatile.Write(ref reactivateQueued, 0); }
         }
+
+        /// <summary>
+        /// PlugMain: whether the plug-in's own window may flush its edits now. While blocks come in they carry the edits (a flush stops the plug-in's
+        /// processing and takes the gate, which silences the block that finds it taken), so the flush waits until the audio has been quiet for a moment.
+        /// </summary>
+        internal bool FlushDue(long now) => now - Volatile.Read(ref lastRender) >= 250;
 
         int HostRate()
         {
@@ -633,7 +642,7 @@ namespace NeoBuzz.Plug
                     if (Interlocked.Exchange(ref applyQueued, 1) == 0) ThreadPool.QueueUserWorkItem(_ => ApplyToEngine());
                 }
                 int flags = PlugNative.np_poll(plugin);
-                if ((flags & PlugNative.PollFlush) != 0) lock (Gate) PlugNative.np_flush(plugin);   // the plug-in's own window changed a value: apply it now, whether or not audio runs
+                if ((flags & PlugNative.PollFlush) != 0 && FlushDue(Environment.TickCount64)) lock (Gate) PlugNative.np_flush(plugin);   // the plug-in's own window changed a value: apply it now when no audio runs (running blocks carry it)
                 if ((flags & PlugNative.PollDirty) != 0) Interlocked.Increment(ref changes);
                 if ((flags & PlugNative.PollLatency) != 0) Refresh();
                 if ((flags & PlugNative.PollRestart) != 0) Reactivate(offlineMode);
@@ -1111,6 +1120,13 @@ namespace NeoBuzz.Plug
         {
             if (!Monitor.TryEnter(Gate))
             {
+                // The plug-in's state is being saved: the last block again once (a gap would be heard), then silence.
+                if (heldCount == n)
+                {
+                    Array.Copy(held, output, n);
+                    heldCount = 0;
+                    return heldSound;
+                }
                 Array.Clear(output, 0, n);
                 return false;
             }
@@ -1264,7 +1280,14 @@ namespace NeoBuzz.Plug
                 }
                 if (effect && input != null) mix.Apply(output, n, latency, mixRaw, rate);
                 if (any) quiet = 0; else quiet += n;
-                return any || quiet <= limit;
+                bool sound = any || quiet <= limit;
+                if (n <= held.Length)
+                {
+                    Array.Copy(output, held, n);
+                    heldCount = n;
+                    heldSound = sound;
+                }
+                return sound;
             }
             finally
             {
