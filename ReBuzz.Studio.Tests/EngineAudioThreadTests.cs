@@ -198,6 +198,32 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
+        // AUD2 CR13 (#317, from CR2): the MIDI engine's two locks and the work pool's are plain monitors too.
+        [AvaloniaTest]
+        public void TheMidiEnginesAndTheWorkPoolsLocksAreMonitorsAndTheirFirstWaitAllocatesNothing()
+        {
+            var midi = Core.MidiInOutEngine;
+            using var pool = new Helios.Concurrency.DedicatedThreadPool(new Helios.Concurrency.DedicatedThreadPoolSettings(1, "CR13 pool"));
+            var scheduler = new Helios.Concurrency.DedicatedThreadPoolTaskScheduler(pool);
+            var locks = new (string Name, object Lock)[]
+            {
+                ("MidiEngine.midiInLock", FieldOf(midi, midi.GetType(), "midiInLock")),
+                ("MidiEngine.midiOutLock", FieldOf(midi, midi.GetType(), "midiOutLock")),
+                ("DedicatedThreadPoolTaskScheduler._tasksLock", FieldOf(scheduler, scheduler.GetType(), "_tasksLock")),
+            };
+            using var waiter = new Waiter();
+            for (int i = 0; i < 3; i++) waiter.Contended(new object());       // what a thread's first wait costs, apart from a lock's
+            var failures = new List<string>();
+            foreach (var (name, lockObject) in locks)
+            {
+                Assert.That(lockObject, Is.Not.InstanceOf<System.Threading.Lock>(), name + " is a monitor, not a System.Threading.Lock (whose first wait on a thread allocates its wait event: 56 bytes)");
+                long bytes = waiter.Contended(lockObject);
+                TestContext.Out.WriteLine($"[notice] {name}: the first wait allocated {bytes} bytes");
+                if (bytes != 0) failures.Add($"{name}: {bytes} bytes");
+            }
+            Assert.That(failures, Is.Empty, "a thread that waits for a lock another holds allocates nothing");
+        }
+
         // ------------------------------------------------------------------ ENG-5, ENG-16, ENG-24
 
         [AvaloniaTest]
