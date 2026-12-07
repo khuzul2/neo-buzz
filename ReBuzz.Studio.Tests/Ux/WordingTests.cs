@@ -37,7 +37,7 @@ namespace ReBuzz.Studio.Tests.Ux
         static readonly string British =
             @"(?i)\b(?:(?:" + string.Join("|", IseStems) + @")(?:e|ed|es|er|ers|ing|ation|ations)" +
             @"|colour(?:s|ed|ing|ful)?|centr(?:e|es|ed|ing)|behaviour(?:s|al)?|favourite(?:s)?|neighbour(?:s|ing)?|licence(?:s|d)?" +
-            @"|cancelled|labelled|modelling|grey(?:s|ed|er)?|catalogue(?:s)?|metre(?:s)?|analys(?:e|ed|es|ing)|whilst)\b";
+            @"|cancelled|cancelling|labelled|modelling|grey(?:s|ed|er)?|catalogue(?:s)?|metre(?:s)?|analys(?:e|ed|es|ing)|whilst)\b";
 
         sealed class Rule
         {
@@ -47,6 +47,7 @@ namespace ReBuzz.Studio.Tests.Ux
         static readonly Rule[] Rules =
         {
             new Rule { Name = "british", Pattern = new Regex(British), Write = "the American spelling (terms.md section 3)" },
+            new Rule { Name = "midi-case", Pattern = new Regex(@"\bMidi (?=\w)"), Write = "MIDI (capitals)" },
             new Rule { Name = "ok-case", Pattern = new Regex(@"\bOk\b"), Write = "OK" },
             new Rule { Name = "ascii-minus", Pattern = new Regex(@"(?:^|[\s(\[/,;:±])-(?=\d)"), Write = "a minus sign (U+2212): −" },
             new Rule { Name = "unit-glued", Pattern = new Regex(@"(?<![\w#])\d+(?:[.,]\d+)?(?:" + Units + @")\b|\}(?:" + Units + @")\b"), Write = "a space (the formatter writes a no-break space) between the number and the unit" },
@@ -754,6 +755,10 @@ namespace ReBuzz.Studio.Tests.Ux
         [TestCase("Normalise the level", "british")]
         [TestCase("Quantize and Normalize", "")]
         [TestCase("An organism, optimism and the 1st", "")]
+        [TestCase("Canceling…", "")]
+        [TestCase("Cancelling…", "british")]
+        [TestCase("Midi Controller", "midi-case")]
+        [TestCase("MIDI Controller", "")]
         [TestCase("Ok", "ok-case")]
         [TestCase("OK", "")]
         [TestCase("Save As...", "ascii-ellipsis")]
