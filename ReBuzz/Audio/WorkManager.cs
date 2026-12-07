@@ -19,8 +19,15 @@ using System.Threading.Tasks;
 
 namespace ReBuzz.Audio
 {
-    internal class WorkManager
+    internal class WorkManager : IDisposable
     {
+        /// <summary>
+        /// Fork (AUD2 CR12, ENG-12): true only for the manager of the audio device, the one that plays what the user hears. It mixes
+        /// the browser's preview and the wavetable's wave preview; every other manager (an offline render's, a test's) leaves them out,
+        /// so a preview playing when a render starts is not in the file and a looping one does not hold the render's tail wait for 5 s.
+        /// </summary>
+        internal bool MixesPreviews;
+
         // Update this struct and array in the beginning of Thread read.
         // This is optimization. Avoids memory allocations and speeds up data copy.
 
@@ -291,10 +298,10 @@ namespace ReBuzz.Audio
                     ReadWork(buffer, workBufferOffset, framesToProcess);
                     Mark("ReadWork");
 
-                    // Mix waves playing from wavetable 
-                    if (buzzCore.SongCore.WavetableCore.IsPlayingWave())
+                    // Mix waves playing from wavetable (the device's manager only: a render has no previews)
+                    if (MixesPreviews && buzzCore.SongCore.WavetableCore.IsPlayingWave())
                     {
-                        buzzCore.SongCore.WavetableCore.GetPlayWaveSamples(playWaveBuffer, offset, framesToProcess);
+                        buzzCore.SongCore.WavetableCore.GetPlayWaveSamples(playWaveBuffer, 0, framesToProcess);   // Fork (AUD2 CR12, ENG-25): the scratch buffer's own index, not the device buffer's offset
                         // Elementwise multiply-add in single precision with the
                         // same two per-element roundings as the scalar loop
                         // (separate * then +, matching operand order; RyuJIT
@@ -318,7 +325,7 @@ namespace ReBuzz.Audio
                     }
 
                     // Fork (docs/specs/browser.md, BR1): the browser's audio preview, mixed in beside the wave preview.
-                    global::ReBuzz.Core.BrowserPreview.MixInto(buzzCore, buffer, workBufferOffset, framesToProcess);
+                    if (MixesPreviews) global::ReBuzz.Core.BrowserPreview.MixInto(buzzCore, buffer, workBufferOffset, framesToProcess);
 
                     // Master Tap
                     buzzCore.MasterTapSamples(buffer, workBufferOffset, framesToProcess * 2);
@@ -1736,6 +1743,12 @@ namespace ReBuzz.Audio
                 workSet.Add(machine);
             }
         }
+
+        /// <summary>Fork (AUD2 CR12, ENG-14): the same as <see cref="Stop"/>, so a manager is let go with <c>using</c>: it no longer listens for topology changes.</summary>
+        public void Dispose() => Stop();
+
+        /// <summary>Stopped (or disposed): it outputs silence and no longer listens. A test that kept one asks, to make a new one.</summary>
+        internal bool IsStopped => stopped;
 
         internal void Stop()
         {

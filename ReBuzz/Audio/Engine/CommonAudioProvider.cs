@@ -93,7 +93,7 @@ namespace ReBuzz.Audio.Engine
 
             audioBurstProtection = new BurstProtectionEngine(buzz, true);
 
-            workManager = new WorkManager(buzzCore, workEngine, algorithm, engineSettings);
+            workManager = new WorkManager(buzzCore, workEngine, algorithm, engineSettings) { MixesPreviews = true };   // Fork (AUD2 CR12, ENG-12): the device's manager plays the previews
 
             threadType = (EAudioThreadType)registryEx.Read("AudioThreadType", 0, "Settings");
 
