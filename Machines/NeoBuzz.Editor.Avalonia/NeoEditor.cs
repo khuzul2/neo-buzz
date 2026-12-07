@@ -97,7 +97,7 @@ namespace NeoBuzz.Editor
                 Edits = new ParamEdits(machine, Table, a => Dispatcher.UIThread.Post(a, DispatcherPriority.Background), Slots),
             };
             AutomationProperties.SetName(this, Title);
-            StartPoll();
+            if (TopLevel.GetTopLevel(this) != null) StartPoll();   // an editor not shown polls nothing: the attach starts it
             var root = new DockPanel { Background = Theme.Background, LastChildFill = true };
             var header = new DockPanel { Margin = new Thickness(8, 6, 8, 2), LastChildFill = false };
             var title = new TextBlock
