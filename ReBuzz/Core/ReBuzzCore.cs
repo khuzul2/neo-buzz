@@ -1574,8 +1574,8 @@ namespace ReBuzz.Core
                 var result = userMessages.Ask("Save changes to " + (SongCore.SongName == null ? "Untitled" : SongCore.SongName), Product.Name, UserButtons.YesNoCancel);
                 if (result == UserAnswer.Yes)
                 {
-                    SaveSongFile(SongCore.SongName);
-                    return true;
+                    // Fork (AUD2 CR13, CR1 carry): a save that fails keeps the song, its flag and the autosave, so New and Open don't go on.
+                    return SaveSongFile(SongCore.SongName);
                 }
 
                 if (result == UserAnswer.Cancel)
