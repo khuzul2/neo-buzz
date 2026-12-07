@@ -110,7 +110,6 @@ namespace ReBuzz.Studio.Tests
         /// <summary>Machines that own a thread and are not disposable yet, in code outside CR17's paths (reported on #321): the list only shrinks.</summary>
         static readonly Dictionary<string, string> NotYet = new()
         {
-            ["NeoPatchMachine"] = "its PatchRuntime starts a compiler thread and has a Dispose that nothing calls (Machines/NeoPatch)",
         };
 
         [Test]
