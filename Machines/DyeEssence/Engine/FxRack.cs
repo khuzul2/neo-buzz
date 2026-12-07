@@ -593,51 +593,11 @@ namespace NeoBuzz.DyeEssence
     /// <summary>The one background worker that builds the rack's engines (they allocate; the audio thread never does).</summary>
     internal static class FxBuilder
     {
-        static readonly object gate = new object();
-        static readonly List<WeakReference<FxRack>> racks = new List<WeakReference<FxRack>>();
-        static readonly ManualResetEventSlim signal = new ManualResetEventSlim(false);
-        static Thread worker;
+        static readonly BackgroundBuilder<FxRack> builder = new BackgroundBuilder<FxRack>("Dye Essence effects builder", rack => rack.BuildPending());
 
-        public static void Register(FxRack rack)
-        {
-            lock (gate)
-            {
-                racks.RemoveAll(w => !w.TryGetTarget(out _));
-                racks.Add(new WeakReference<FxRack>(rack));
-            }
-        }
+        public static void Register(FxRack rack) => builder.Register(rack);
 
         /// <summary>Wakes the worker (any thread, allocation-free once the worker runs).</summary>
-        public static void Kick()
-        {
-            if (worker == null) Start();
-            signal.Set();
-        }
-
-        static void Start()
-        {
-            lock (gate)
-            {
-                if (worker != null) return;
-                var t = new Thread(Run) { IsBackground = true, Name = "Dye Essence effects builder", Priority = ThreadPriority.BelowNormal };
-                worker = t;
-                t.Start();
-            }
-        }
-
-        static void Run()
-        {
-            var live = new List<FxRack>();
-            while (true)
-            {
-                signal.Wait();
-                signal.Reset();
-                live.Clear();
-                lock (gate)
-                    foreach (var w in racks)
-                        if (w.TryGetTarget(out var rack)) live.Add(rack);
-                foreach (var rack in live) rack.BuildPending();
-            }
-        }
+        public static void Kick() => builder.Kick();
     }
 }
