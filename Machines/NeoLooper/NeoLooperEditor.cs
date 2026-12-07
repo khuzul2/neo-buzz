@@ -48,7 +48,7 @@ namespace NeoBuzz.Looper
                 var e = machine?.Engine;
                 if (e == null) return;
                 long now = Environment.TickCount64;
-                bool over = e.State == LooperState.Overdubbing;
+                bool over = e.State == LooperState.Overdubbing || e.State == LooperState.Recording;   // the loop grows while it is recorded
                 if (e.Revision == revision && !(over && now - last > 100)) return;
                 revision = e.Revision;
                 last = now;
@@ -200,7 +200,7 @@ namespace NeoBuzz.Looper
                 g.Line(x, r.Y + 2, x, r.Bottom - 2, new NeoStroke(Palette.Text, 2, false));
             }
             if (state == LooperState.Empty) g.Text("press REC", r.X + r.Width / 2, mid - 8, 14, Palette.DimText, align: NeoAlign.Center);
-            if (state == LooperState.Recording) g.Text("recording...", r.X + r.Width / 2, mid - 8, 14, Tokens.Record, align: NeoAlign.Center);
+            if (state == LooperState.Recording) g.Text("recording...", r.X + r.Width / 2, r.Y + 6, 14, Tokens.Record, align: NeoAlign.Center);
         }
 
         static void DrawBanner(INeoCanvas g, NeoRect r, LooperEngine e)
