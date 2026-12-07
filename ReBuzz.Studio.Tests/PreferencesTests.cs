@@ -277,7 +277,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void ARenderLoopWhileTheInputIsReconfiguredDoesNotThrow()
         {
-            var input = new EngineInput();
+            var input = new EngineInput { ConfigureGate = ReBuzzCore.AudioLock };   // as the engine sets it
             input.Configure(2, new[] { "L", "R" }, 48000, 0);
             Exception thrown = null;
             long blocks = 0;
