@@ -326,20 +326,52 @@ namespace ReBuzz.Core
                     var master = songCore.MachinesList.FirstOrDefault(m => m.DLL.Info.Type == MachineType.Master);
                     master.ParameterGroups[1].Parameters[1].SetValue(record ? 0 : 1 << 16, value);
                 }
-                // Actual BPM is changed in WorkManager
-                dispatcher.BeginInvoke(() =>
-                {
-                    try
-                    {
-                        if (PropertyChanged != null)
-                            PropertyChanged?.Raise(this, "BPM");
-                        SetModifiedFlag();
-                    }
-                    catch (Exception ex)
-                    {
-                        DCWriteLine(ex.Message);
-                    }
-                });
+                // The engine's own tempo changes at the next block (WorkManager). Fork (AUD2 CR2, ENG-10): from any other thread it
+                // changes now, under AudioLock (the audio thread, holding it, has UpdateMasterParams do it): with no audio running
+                // (a headless host, a test, the gap before a render), a machine made meanwhile no longer reads the last song's tempo.
+                SyncMasterInfo();
+                // Fork (AUD2 CR2, ENG-5): from the audio thread (a scene's tempo, tempo automation) the notice goes through the UI event queue.
+                if (bpmNotice != null && AudioLock.IsHeldByCurrentThread)
+                    bpmNotice.Post();
+                else
+                    dispatcher.BeginInvoke(RaiseBpmChanged);
+            }
+        }
+
+        UiEventQueue.Notice bpmNotice, tpbNotice, stoppedNotice;
+
+        /// <summary>Fork (AUD2 CR2, ENG-10): the engine's tempo and tick length now, from a thread that isn't the audio thread (which holds AudioLock and sets them at its next block).</summary>
+        void SyncMasterInfo()
+        {
+            if (!AudioLock.IsHeldByCurrentThread)
+                lock (AudioLock) UpdateMasterInfo();
+        }
+
+        void RaiseBpmChanged()
+        {
+            try
+            {
+                if (PropertyChanged != null)
+                    PropertyChanged?.Raise(this, "BPM");
+                SetModifiedFlag();
+            }
+            catch (Exception ex)
+            {
+                DCWriteLine(ex.Message);
+            }
+        }
+
+        void RaiseTpbChanged()
+        {
+            try
+            {
+                if (PropertyChanged != null)
+                    PropertyChanged?.Raise(this, "TPB");
+                SetModifiedFlag();
+            }
+            catch (Exception ex)
+            {
+                DCWriteLine(ex.Message);
             }
         }
 
@@ -356,20 +388,12 @@ namespace ReBuzz.Core
                         var master = songCore.MachinesList.FirstOrDefault(m => m.DLL.Info.Type == MachineType.Master);
                         master.ParameterGroups[1].Parameters[2].SetValue(0, value);
                     }
-                    // Actual TPB is changed in WorkManager
-                    dispatcher.BeginInvoke(() =>
-                    {
-                        try
-                        {
-                            if (PropertyChanged != null)
-                                PropertyChanged?.Raise(this, "TPB");
-                            SetModifiedFlag();
-                        }
-                        catch (Exception ex)
-                        {
-                            DCWriteLine(ex.Message);
-                        }
-                    });
+                    // Fork (AUD2 CR2, ENG-10, ENG-5): as SetBPM.
+                    SyncMasterInfo();
+                    if (tpbNotice != null && AudioLock.IsHeldByCurrentThread)
+                        tpbNotice.Post();
+                    else
+                        dispatcher.BeginInvoke(RaiseTpbChanged);
                 }
             }
         }
@@ -465,20 +489,7 @@ namespace ReBuzz.Core
                         GlobalState.StateFlags &= ~SF_PLAYING;
                         SessionCore.OnTransportStopped();
                     }
-                    songCore.WavetableCore.StopPlayingWave();
-
-                    foreach (var machine in songCore.MachinesList)
-                    {
-                        MachineManager.Stop(machine);
-                    }
-
-                    if (Recording)
-                    {
-                        Recording = false;
-                    }
-
-                    SoloClip = null;
-                    RaiseOutsideAudioLock("Playing");   // fork: also set from the audio thread at the song end
+                    FinishStop();
                 }
 
                 if (value)
@@ -488,6 +499,43 @@ namespace ReBuzz.Core
                 }
             }
         }
+
+        /// <summary>The rest of a stop: the machines stop, the recording ends, the editors hear of it (UI thread, no AudioLock held).</summary>
+        void FinishStop()
+        {
+            songCore.WavetableCore.StopPlayingWave();
+
+            foreach (var machine in songCore.MachinesList)
+            {
+                MachineManager.Stop(machine);
+            }
+
+            if (Recording)
+            {
+                Recording = false;
+            }
+
+            SoloClip = null;
+            RaiseOutsideAudioLock("Playing");
+        }
+
+        /// <summary>
+        /// Fork (AUD2 CR2, ENG-16): the song ends while it plays (audio thread, AudioLock held). Only the flags are cleared and the
+        /// session told here; the rest of the stop (every machine's Stop, the recording, the events) was run inline on the audio
+        /// thread, and is posted once through the UI event queue now.
+        /// </summary>
+        internal void StopAtSongEnd()
+        {
+            preparePlaying = false;
+            playing = false;
+            GlobalState.StateFlags &= ~SF_PLAYING;
+            SessionCore.OnTransportStopped();
+            if (stoppedNotice != null)
+                stoppedNotice.Post();
+            else
+                dispatcher.BeginInvoke(FinishStop);
+        }
+
         public bool Recording
         {
             get => recording;
@@ -717,16 +765,22 @@ namespace ReBuzz.Core
         readonly int SubTickSize = 260;
         internal void UpdateMasterInfo()
         {
+            // Fork (AUD2 CR2, AGT-18): the tempo is set whatever the sample rate. masterInfo is static, and with no rate (a headless
+            // host before its first render) it kept the last song's or test's tempo, which tempo-synced machines read.
+            masterInfo.BeatsPerMin = bpm;
+            masterInfo.TicksPerBeat = tpb;
             if (masterInfo.SamplesPerSec > 0)
             {
-                masterInfo.BeatsPerMin = bpm;
-                masterInfo.TicksPerBeat = tpb;
                 double currentASPT = masterInfo.AverageSamplesPerTick;
 
                 masterInfo.AverageSamplesPerTick = 60.0 * masterInfo.SamplesPerSec / (masterInfo.BeatsPerMin * (double)masterInfo.TicksPerBeat);
                 masterInfo.SamplesPerTick = (int)masterInfo.AverageSamplesPerTick;
                 masterInfo.TicksPerSec = masterInfo.BeatsPerMin * masterInfo.TicksPerBeat / 60.0f;
                 masterInfo.PosInTick = (int)(masterInfo.PosInTick * masterInfo.AverageSamplesPerTick / currentASPT);
+                // Fork (AUD2 CR2, ENG-3): never past the tick. The running tick may be longer than the new
+                // tempo's own (a nudge, a groove, a followed clock), and the position is left past its end.
+                if (masterInfo.PosInTick > masterInfo.SamplesPerTick)
+                    masterInfo.PosInTick = masterInfo.SamplesPerTick;
 
                 // Fork (0.6.3): at least one. Short ticks (high tempo and TPB) gave 0, and the audio
                 // thread divided by it (UpdateSubTickLength).
@@ -930,6 +984,10 @@ namespace ReBuzz.Core
             global::ReBuzz.Core.Clips.NeoStretch.Log = line => DCWriteLine(line, DCLogLevel.Warning);   // fork (NA5): the Pro warp mode's missing library says so once
             UiEvents = UiEventQueue.For(dispatcher);    // fork (audio hygiene): with its signal, made here on the UI thread
             UiEvents.Reserve(1);                        // the transport's Playing event (StartPlaying)
+            bpmNotice = new UiEventQueue.Notice(UiEvents, RaiseBpmChanged);        // fork (AUD2 CR2, ENG-5): tempo changes on the audio thread
+            tpbNotice = new UiEventQueue.Notice(UiEvents, RaiseTpbChanged);
+            stoppedNotice = new UiEventQueue.Notice(UiEvents, FinishStop);         // ENG-16: the stop at the song end
+            SessionCore.PrepareNotices(UiEvents);
             midiInputTarget = new MidiInputEvents(this);    // fork (MM1): the UI half of a MIDI message
 
             midiActivityTimer = dispatcher.CreateTimer(TimeSpan.FromSeconds(0.5), () =>
@@ -2490,7 +2548,18 @@ namespace ReBuzz.Core
             return name + num;
         }
 
-        public static Lock AudioLock = new();
+        /// <summary>
+        /// The engine's lock: the audio thread holds it for the whole buffer. Fork (AUD2 CR2, ENG-4): a plain monitor
+        /// (<c>lock (AudioLock)</c>), not a System.Threading.Lock: the first time a thread waits for a given Lock, .NET makes
+        /// that lock's wait event on the waiting thread (56 bytes), and the audio thread must not allocate.
+        /// </summary>
+        public static AudioMonitor AudioLock = new();
+
+        /// <summary>The type of <see cref="AudioLock"/>: a monitor that can tell whether the calling thread holds it.</summary>
+        public sealed class AudioMonitor
+        {
+            public bool IsHeldByCurrentThread => Monitor.IsEntered(this);
+        }
 
         // #107 prototype: bumped on every connection add/remove (see
         // MachineCore.AddInput/RemoveInput). The cached work order rebuilds when
@@ -2877,6 +2946,14 @@ namespace ReBuzz.Core
             SongCore.SongEnd = 16;
             TPB = 4;
             BPM = 126;
+            SyncMasterInfo();                   // fork (AUD2 CR2, AGT-18): the static tempo is this song's, whatever the last one or a test left
+            // Fork (AUD2 CR2, ENG-11): a new song starts at the master level and the tempo nudge it was made with (the master machine
+            // stays, with its volume parameter, so File > New kept the last song's level). A snapshot restore keeps the nudge: it is not
+            // in a song's data. Looping is not reset here yet: ExitTests (outside this task's paths) turns it on, then makes a new song
+            // and opens one, and expects it still on (see the comment on #306).
+            MasterVolume = 1;
+            if (!restoringSnapshot)
+                TempoNudge = 1f;
             SessionCore.Reset();
             SessionLayout?.Reset();
             Modified = false;
@@ -2980,7 +3057,8 @@ namespace ReBuzz.Core
             AudioReceived?.Invoke(samples, frames, channels);
         }
 
-        Lock audioOutLock = new();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, as AudioLock is (a machine's AudioOut runs on the audio thread).
+        readonly object audioOutLock = new object();
         public void AudioOut(int channel, Sample[] samples, int n)
         {
             lock (audioOutLock)

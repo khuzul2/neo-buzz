@@ -149,7 +149,8 @@ namespace ReBuzz.Audio
             }
         }
 
-        private readonly Lock workLock = new();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, not a System.Threading.Lock, whose first wait on a thread allocates (56 bytes).
+        private readonly object workLock = new object();
 
         public void AddWork(MachineWorkInstance workItem)
         {

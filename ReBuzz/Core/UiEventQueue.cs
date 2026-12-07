@@ -27,6 +27,39 @@ namespace ReBuzz.Core
             void Deliver(int arg, int kind);
         }
 
+        /// <summary>
+        /// Fork (AUD2 CR2, ENG-5): a notice for the UI thread that any thread, the audio thread too, can post without allocating:
+        /// a pending flag, once until delivered, and room reserved on the queue (made on a thread that may allocate). Where the
+        /// audio thread posted a closure to the dispatcher (216 bytes a post), it posts one of these. Delivery runs
+        /// <paramref name="action"/> on the UI thread, after clearing the flag, so a change made meanwhile posts again; changes
+        /// before the delivery coalesce into one.
+        /// </summary>
+        internal sealed class Notice : ITarget
+        {
+            readonly UiEventQueue queue;
+            readonly Action action;
+            int pending;
+
+            internal Notice(UiEventQueue queue, Action action)
+            {
+                this.queue = queue;
+                this.action = action;
+                queue.Reserve(1);
+            }
+
+            internal void Post()
+            {
+                if (Interlocked.Exchange(ref pending, 1) == 0)
+                    queue.Enqueue(this, 0, 0);
+            }
+
+            void ITarget.Deliver(int arg, int kind)
+            {
+                Volatile.Write(ref pending, 0);
+                action();
+            }
+        }
+
         struct Entry
         {
             public ITarget Target;
@@ -34,7 +67,8 @@ namespace ReBuzz.Core
             public int Kind;
         }
 
-        readonly Lock gate = new();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, not a System.Threading.Lock, whose first wait on a thread allocates (56 bytes).
+        readonly object gate = new object();
         Entry[] queue = new Entry[64];
         Entry[] draining = new Entry[64];
         int count;
