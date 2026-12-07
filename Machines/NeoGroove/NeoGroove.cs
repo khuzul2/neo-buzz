@@ -18,7 +18,7 @@ using NeoBuzz.Machine;
 namespace NeoBuzz.Groove
 {
     [MachineDecl(Name = "Neo Groove", ShortName = "Groove", Author = "neo-buzz", MaxTracks = 0, InputCount = 0, OutputCount = 1)]
-    public partial class NeoGrooveMachine : NeoMachineBase, IBuzzMachine, INoteCapable, INoteReceiver
+    public partial class NeoGrooveMachine : NeoMachineBase, IBuzzMachine, INoteCapable, INoteReceiver, IDisposable
     {
         readonly GrooveCore core;
         readonly GrooveEngine engine;
