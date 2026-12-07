@@ -1229,6 +1229,8 @@ namespace NeoBuzz.Plug
                         for (int i = 0; i < c; i++)
                         {
                             float l = outL[i] * 32768f, r = outR[i] * 32768f;
+                            if (!float.IsFinite(l)) l = 0;   // a NaN or Inf from the plug-in would stay in every Neo effect's state after it
+                            if (!float.IsFinite(r)) r = 0;
                             output[off + i].L = l;
                             output[off + i].R = r;
                             if (l != 0 || r != 0) any = true;
