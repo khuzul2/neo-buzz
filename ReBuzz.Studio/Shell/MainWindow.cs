@@ -465,9 +465,10 @@ namespace ReBuzz.Studio.Shell
         internal IEnumerable<MenuEntry> MenuModel(bool mac)
         {
             bool running() => host.Core != null;
-            yield return Sub("_File", () => FileItems(mac, running));
-            yield return Sub("_Edit", () => EditItems(mac));
-            yield return Sub("_Transport", () => TransportItems(mac, running));
+            // While an export renders, the song is the render's: File, Edit and Transport (the commands that act on it) wait (UI-7).
+            yield return Sub("_File", () => MenuEntry.UnlessRendering(FileItems(mac, running)));
+            yield return Sub("_Edit", () => MenuEntry.UnlessRendering(EditItems(mac)));
+            yield return Sub("_Transport", () => MenuEntry.UnlessRendering(TransportItems(mac, running)));
             yield return Sub("_View", () => ViewItems(mac));
             yield return Sub("_Window", () => WindowItems(mac, running));
             yield return Sub("_Help", () => HelpItems(mac));
@@ -475,15 +476,15 @@ namespace ReBuzz.Studio.Shell
 
         IEnumerable<MenuEntry> FileItems(bool mac, Func<bool> running)
         {
-            yield return Command("file.new", mac, () => _ = SongFiles.New(), running);
-            yield return Command("file.open", mac, () => _ = SongFiles.Open(), running);
+            yield return Command("file.new", mac, () => _ = App.Safely(() => SongFiles.New(), "New Song"), running);
+            yield return Command("file.open", mac, () => _ = App.Safely(() => SongFiles.Open(), "Open Song"), running);
             yield return Sub("Open _Recent", () => RecentFiles.Menu(host.Registry));
             yield return MenuEntry.Separator;
             var close = Command("file.close", mac, CloseFromMenu);
             if (ActiveWindow == this) close.Header = "_Close Song";
             yield return close;
-            yield return Command("file.save", mac, () => _ = SongFiles.Save(), running);
-            yield return Command("file.saveas", mac, () => _ = SongFiles.SaveAs(), running);
+            yield return Command("file.save", mac, () => _ = App.Safely(() => SongFiles.Save(), "Save Song"), running);
+            yield return Command("file.saveas", mac, () => _ = App.Safely(() => SongFiles.SaveAs(), "Save Song As"), running);
             yield return Command("file.export", mac, () => _ = ExportSheet.Open(host.Core), running);
             // Fork (docs/specs/stem-separation.md): an audio file into stems on new Neo Audio tracks.
             yield return new MenuEntry { Header = "Separate _Stems from Audio File…", Run = () => _ = StemFlow.SeparateFile(), CanRun = running };
@@ -776,7 +777,7 @@ namespace ReBuzz.Studio.Shell
                 front.Close();
                 return;
             }
-            if (host.Core != null) _ = SongFiles.New();
+            if (host.Core != null) _ = App.Safely(() => SongFiles.New(), "New Song");
         }
 
         /// <summary>Revert to Saved: the saved song again, after asking (the changes since are lost).</summary>
@@ -814,11 +815,11 @@ namespace ReBuzz.Studio.Shell
                         KeyBindings.Add(new KeyBinding { Gesture = key, Command = new Command(run, () => !EditorKeepsKey(key)) });
             }
             static bool Modified(KeyGesture k) => k.KeyModifiers != KeyModifiers.None;
-            Bind("file.new", () => _ = SongFiles.New());
-            Bind("file.open", () => _ = SongFiles.Open());
+            Bind("file.new", () => _ = App.Safely(() => SongFiles.New(), "New Song"));
+            Bind("file.open", () => _ = App.Safely(() => SongFiles.Open(), "Open Song"));
             Bind("file.close", CloseFromMenu);
-            Bind("file.save", () => _ = SongFiles.Save());
-            Bind("file.saveas", () => _ = SongFiles.SaveAs());
+            Bind("file.save", () => _ = App.Safely(() => SongFiles.Save(), "Save Song"));
+            Bind("file.saveas", () => _ = App.Safely(() => SongFiles.SaveAs(), "Save Song As"));
             Bind("file.export", () => _ = ExportSheet.Open(host.Core));
             foreach (var key in StudioKeymap.Get("edit.undo").Gestures()) KeyBindings.Add(new KeyBinding { Gesture = key, Command = undo });
             foreach (var key in StudioKeymap.Get("edit.redo").Gestures()) KeyBindings.Add(new KeyBinding { Gesture = key, Command = redo });
@@ -1128,19 +1129,71 @@ namespace ReBuzz.Studio.Shell
             browser?.Refresh();
             undo.Refresh();
             redo.Refresh();
-            string name = core.SongCore.SongName == null ? "Untitled" : Path.GetFileName(core.SongCore.SongName);
-            Title = $"{name}{(core.Modified ? " •" : "")} — {StudioHost.AppTitle}";
+            // UI-32: the title and the status line are built again only when what they say has changed (this runs ten times a second, idle or not).
+            string songName = core.SongCore.SongName;
+            bool modified = core.Modified;
+            if (!titleKnown || !ReferenceEquals(songName, titleSong) || modified != titleModified)
+            {
+                string name = songName == null ? "Untitled" : Path.GetFileName(songName);
+                Title = $"{name}{(modified ? " •" : "")} — {StudioHost.AppTitle}";
+                titleKnown = true;
+                titleSong = songName;
+                titleModified = modified;
+            }
             var device = core.AudioEngine?.SelectedOutDevice;
             if (ticks++ % 10 == 0) MeasureCpu(core);
             // Without an output the audio-health badge before it says so (it was said twice, ux-overhaul.md P1).
             // UX23 (A-087): "48 kHz · 256 frames · CPU 7%" through ValueFormat, and one dropout count: the status line's (the badge says that it dropped out, amber, without a number).
             health.Refresh();
-            string audio = device != null ? DeviceNames.Display(device.Name) + " · " + AudioStatusText(core.SelectedAudioDriverSampleRate, core.AudioEngine.CurrentDriver?.BufferSize ?? 0, cpu) + " · " : "";
-            string dropouts = $"dropouts {ReBuzzCore.DeadlineMisses} · ";
             string agent = host.Agent?.Status;
-            status.Text = $"{audio}{dropouts}{MachineCountText(core)}" + SafetyText(core) + (string.IsNullOrEmpty(agent) ? "" : " · " + agent)
-                          + (Environment.TickCount64 < noticeUntil && notice != null ? " · " + notice : "");
+            string showNotice = Environment.TickCount64 < noticeUntil ? notice : null;
+            var key = new StatusKey(device?.Name, core.SelectedAudioDriverSampleRate, device != null ? core.AudioEngine.CurrentDriver?.BufferSize ?? 0 : 0, cpu,
+                ReBuzzCore.DeadlineMisses, VisibleMachineCount(core), SafetyKey(core), agent, showNotice);
+            if (!statusKnown || key != statusKey)
+            {
+                string audio = device != null ? DeviceNames.Display(device.Name) + " · " + AudioStatusText(core.SelectedAudioDriverSampleRate, core.AudioEngine.CurrentDriver?.BufferSize ?? 0, cpu) + " · " : "";
+                string dropouts = $"dropouts {ReBuzzCore.DeadlineMisses} · ";
+                status.Text = $"{audio}{dropouts}{MachineCountText(core)}" + SafetyText(core) + (string.IsNullOrEmpty(agent) ? "" : " · " + agent)
+                              + (showNotice != null ? " · " + showNotice : "");
+                statusKey = key;
+                statusKnown = true;
+            }
             if (ticks % 5 == 1) RefreshProblems();
+        }
+
+        bool titleKnown, titleModified, statusKnown;
+        string titleSong;
+        StatusKey statusKey;
+
+        /// <summary>What the status line is made of: it is rebuilt only when one of these changes.</summary>
+        readonly record struct StatusKey(string Device, int Rate, int Frames, double? Cpu, long Misses, int Machines, int Safety, string Agent, string Notice);
+
+        /// <summary>The count of machines the status line shows (the machine view's: not the Master, not hidden or unready ones), without a list or an enumerator.</summary>
+        static int VisibleMachineCount(ReBuzzCore core)
+        {
+            var list = core.SongCore.MachinesList;
+            int count = 0;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var m = list[i];
+                if (m != null && !m.Hidden && m.Ready && m.DLL?.Info?.Type != MachineType.Master) count++;
+            }
+            return count;
+        }
+
+        /// <summary>A number that changes when <see cref="SafetyText"/> would: which machines are diverged (and why) or stopped, and the guard.</summary>
+        static int SafetyKey(ReBuzzCore core)
+        {
+            var list = core.SongCore.MachinesList;
+            int h = ReBuzz.Audio.MachineGuard.Enabled ? 1 : 2;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var m = list[i];
+                if (m == null) continue;
+                if (m.IsDiverged) h = h * 31 + (m.Name?.GetHashCode() ?? 0) * 7 + (m.DivergedReason?.GetHashCode() ?? 0) + 1;
+                if (core.IsReportedCrashed(m)) h = h * 31 + (m.Name?.GetHashCode() ?? 0) + 3;
+            }
+            return h;
         }
 
         /// <summary>The problem bar now (the window's timer does it twice a second).</summary>
@@ -1148,10 +1201,22 @@ namespace ReBuzz.Studio.Shell
         {
             var core = host.Core;
             if (core == null) return;
-            problems.Show(ProblemBar.Find(core, ShowMachines, m => Views.Machines.MachineEdits.OpenParameters(m),
-                m => Views.Machines.MachineEdits.Mute(core, new[] { m }, false),
-                on => { core.SafeMaster.LimiterOn = on; core.SafeMaster.Save(host.Registry); }));
+            // UI-32: the actions the problems carry are made once per engine, not on every tick.
+            if (problemActionsFor != core)
+            {
+                problemActionsFor = core;
+                problemShow = ShowMachines;
+                problemOpen = m => Views.Machines.MachineEdits.OpenParameters(m);
+                problemUnmute = m => Views.Machines.MachineEdits.Mute(core, new[] { m }, false);
+                problemLimiter = on => { core.SafeMaster.LimiterOn = on; core.SafeMaster.Save(host.Registry); };
+            }
+            problems.Show(ProblemBar.Find(core, problemShow, problemOpen, problemUnmute, problemLimiter));
         }
+
+        ReBuzzCore problemActionsFor;
+        Action<IReadOnlyList<MachineCore>> problemShow;
+        Action<MachineCore> problemOpen, problemUnmute;
+        Action<bool> problemLimiter;
 
         /// <summary>Add Machine… (decision 58): the Machine View, with the machine browser open on it, as a double click on empty canvas does.</summary>
         internal void AddMachine()
@@ -1257,14 +1322,14 @@ namespace ReBuzz.Studio.Shell
             }
             // Unsaved changes: ask first, then close for real.
             e.Cancel = true;
-            Dispatcher.UIThread.Post(async () =>
+            Dispatcher.UIThread.Post(() => _ = App.Safely(async () =>
             {
                 if (await SongFiles.ConfirmDiscard())
                 {
                     quitting = true;
                     Close();
                 }
-            });
+            }, "Close Song"));
         }
 
         bool quitting;

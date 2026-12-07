@@ -83,6 +83,11 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void TheTopBarPutsKeysThenLockThenTheChooserInTheMenuAsTheRoomShrinks()
         {
+            // UI-20: the shared host's bar depends on what earlier tests left (the chooser's machine name, the time text), so the song
+            // starts new, the width steps by 4 pt and the order is checked as a subsequence: two thresholds inside one step may skip a state.
+            using var restore = Studio.AfterTest(() => Dialogs.Responder = null);
+            Dialogs.Responder = (m, c, b) => UserAnswer.No;
+            SongFiles.New().Wait();
             var window = new MainWindow(Studio.Host) { Width = 1440, Height = 800 };
             window.Show();
             try
@@ -90,7 +95,7 @@ namespace ReBuzz.Studio.Tests
                 window.RefreshNow();
                 var midi = window.Transport.MidiFocus;
                 var seen = new System.Collections.Generic.List<string>();
-                for (int width = 1440; width >= 700; width -= 20)
+                for (int width = 1440; width >= 700; width -= 4)
                 {
                     window.Width = width;
                     window.UpdateLayout();
@@ -98,7 +103,16 @@ namespace ReBuzz.Studio.Tests
                     if (seen.Count == 0 || seen[^1] != state) seen.Add(state);
                     Assert.That(window.Transport.Bounds.Height, Is.LessThan(window.Transport.PlayButton.Bounds.Height * 1.6), $"one row at {width} pt");
                 }
-                Assert.That(seen, Is.EqualTo(new[] { "", "K", "KL", "KLM" }), "Keys, then Lock, then the chooser");
+                string[] order = { "", "K", "KL", "KLM" };
+                int at = -1;
+                foreach (var state in seen)
+                {
+                    int next = Array.IndexOf(order, state);
+                    Assert.That(next, Is.GreaterThan(at), "Keys, then Lock, then the chooser: " + string.Join(" > ", seen));
+                    at = next;
+                }
+                Assert.That(seen[0], Is.EqualTo(""), "all shown at 1440 pt");
+                Assert.That(seen[^1], Is.EqualTo("KLM"), "all in the menu at 700 pt");
             }
             finally { window.Close(); }
         }
@@ -435,6 +449,178 @@ namespace ReBuzz.Studio.Tests
             core.UiHost.ReleaseMachine(machine);
             Assert.That(window.IsVisible, Is.False);
             core.SongCore.DeleteMachines(new[] { machine });
+        }
+    }
+}
+
+namespace ReBuzz.Studio.Tests
+{
+    /// <summary>CR22 (#326): the studio shell's errors, the export's hold on the menus, the plug-in timer and the idle refresh.</summary>
+    public class ShellCr22Tests
+    {
+        static MainWindow NewSongWindow()
+        {
+            Dialogs.Responder = (m, c, b) => UserAnswer.No;
+            SongFiles.New().Wait();
+            var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
+            window.Show();
+            window.RefreshNow();
+            return window;
+        }
+
+        // UI-13: a SaveSong subscriber that throws (the engine calls it outside its own try) faulted a discarded task: Save did nothing and said nothing.
+        [AvaloniaTest]
+        public void AThrowingSaveSongSubscriberShowsAnErrorDialogAndTheWindowStays()
+        {
+            var core = Studio.Host.Core;
+            Action<BuzzGUI.Interfaces.ISaveSong> boom = _ => throw new InvalidOperationException("the subscriber broke");
+            using var restore = Studio.AfterTest(() => { Dialogs.Responder = null; SongFiles.Picker = null; core.SaveSong -= boom; });
+            var window = NewSongWindow();
+            try
+            {
+                string path = System.IO.Path.Combine(NeoBuzz.TestSupport.TestTemp.Path("cr22-save"), "song.nbl");
+                SongFiles.Picker = save => path;
+                core.SaveSong += boom;
+                var asked = new System.Collections.Generic.List<(string Message, string Caption)>();
+                Dialogs.Responder = (m, c, b) => { asked.Add((m, c)); return UserAnswer.Ok; };
+                var save = AppMenu.Find(window.MenuModel(mac: false), "File/Save");
+                Assert.That(save.CanRun(), Is.True);
+                save.Run();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Assert.That(asked, Has.Count.EqualTo(1), "the failure is shown, once");
+                // The engine's own save already tells a subscriber's failure (Error saving file); the shell must not hide or double it.
+                Assert.That(asked[0].Message, Does.Contain("song.nbl"));
+                Assert.That(window.IsVisible, Is.True, "and the app goes on");
+                TestContext.Out.WriteLine("error dialogs asked: " + asked.Count);
+            }
+            finally { window.Close(); }
+        }
+
+        // UI-13: the work posted from OnClosing and the follower is awaited, so a throw there is an error dialog and not an async-void crash.
+        [AvaloniaTest]
+        public void SafelyTellsAFailureAndSurvivesAFailingReport()
+        {
+            using var restore = Studio.AfterTest(() => Dialogs.Responder = null);
+            int asked = 0;
+            Dialogs.Responder = (m, c, b) => { asked++; return UserAnswer.Ok; };
+            // The UI thread pumps while it waits (a blocking Wait would hold the continuation of the async case).
+            static void Pump(System.Threading.Tasks.Task t) { var until = DateTime.UtcNow.AddSeconds(10); while (!t.IsCompleted && DateTime.UtcNow < until) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(1); } Assert.That(t.IsCompleted, Is.True); }
+            Pump(App.Safely(() => throw new InvalidOperationException("sync"), "Close Song"));
+            Pump(App.Safely(async () => { await System.Threading.Tasks.Task.Yield(); throw new InvalidOperationException("async"); }, "Close Song"));
+            Assert.That(asked, Is.EqualTo(2));
+            Dialogs.Responder = (m, c, b) => throw new InvalidOperationException("the report broke too");
+            Assert.DoesNotThrow(() => Pump(App.Safely(() => throw new InvalidOperationException("x"), "Close Song")));
+        }
+
+        // UI-7: on a Mac the menu bar and its key equivalents stay live while the sheet disables the windows.
+        [AvaloniaTest]
+        public void WhileAnExportRendersEveryNativeFileEditAndTransportItemIsDisabled()
+        {
+            bool mac = App.MacMenus;
+            using var restore = Studio.AfterTest(() => { App.MacMenus = mac; ExportSheet.Rendering = false; Dialogs.Responder = null; });
+            App.MacMenus = true;
+            var window = NewSongWindow();
+            try
+            {
+                var menu = AppMenu.ToNativeMenu(window.MenuModel(mac: true));
+                static System.Collections.Generic.IEnumerable<NativeMenuItem> Leaves(NativeMenu m) =>
+                    m.Items.OfType<NativeMenuItem>().SelectMany(i => i.Menu != null ? Leaves(i.Menu) : i.Command != null ? new[] { i } : System.Array.Empty<NativeMenuItem>());
+                var groups = new[] { "File", "Edit", "Transport" }.ToDictionary(n => n, n => Leaves(menu.Items.OfType<NativeMenuItem>().First(i => i.Header == n).Menu).ToList());
+                foreach (var (name, items) in groups) Assert.That(items, Is.Not.Empty, name);
+                Assert.That(groups["File"].Single(i => i.Header == "New").Command.CanExecute(null), Is.True, "File ▸ New is on while nothing renders");
+
+                ExportSheet.Rendering = true;
+                var stillOn = groups.SelectMany(g => g.Value.Where(i => i.Command.CanExecute(null)).Select(i => g.Key + "/" + i.Header)).ToList();
+                Assert.That(stillOn, Is.Empty, "enabled while rendering");
+                int total = groups.Sum(g => g.Value.Count);
+                TestContext.Out.WriteLine($"native items checked while rendering: {total}");
+            }
+            finally { window.Close(); }
+        }
+
+        // AGT-37: the start-up option's token can come from the environment, so --agent-token need not show in the process list.
+        [AvaloniaTest]
+        public void TheStartupAgentTokenCanComeFromTheEnvironment()
+        {
+            int port;
+            using (var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0))
+            {
+                probe.Start();
+                port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+                probe.Stop();
+            }
+            const string fromEnvironment = "cr22-token-from-the-environment-0123456789";
+            string before = Environment.GetEnvironmentVariable(AgentServer.TokenVariable);
+            AgentServer server = null;
+            try
+            {
+                Environment.SetEnvironmentVariable(AgentServer.TokenVariable, fromEnvironment);
+                AgentServer.StartupOption = (port, null);
+                server = new AgentServer(Studio.Host);
+                Assert.That(server.Token, Is.EqualTo(fromEnvironment), "no --agent-token: the variable's");
+                server.Dispose();
+                AgentServer.StartupOption = (port, "on-the-command-line-0123456789");
+                server = new AgentServer(Studio.Host);
+                Assert.That(server.Token, Is.EqualTo("on-the-command-line-0123456789"), "the command line wins");
+                server.Dispose();
+                AgentServer.StartupOption = null;
+                server = new AgentServer(Studio.Host);
+                Assert.That(server.Token, Is.Not.EqualTo(fromEnvironment), "without the option the saved token rules, as before");
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(AgentServer.TokenVariable, before);
+                AgentServer.StartupOption = null;
+                server?.Dispose();
+                Studio.Host.Agent.Set(false, AgentServer.DefaultPort.ToString());
+            }
+        }
+
+        // UI-12: a timer asked for from a worker is made on the UI thread after the post; disposed before that, it must never start.
+        [AvaloniaTest]
+        public void ADisposedEveryNeverTicksEvenWhenItWasAskedForFromAWorker()
+        {
+            var main = new ReBuzz.Studio.Platform.StudioPluginMainThread();
+            int ticks = 0;
+            System.IDisposable timer = null;
+            System.Threading.Tasks.Task.Run(() => timer = main.Every(5, () => ticks++)).Wait();   // posts the timer's creation
+            timer.Dispose();                                                                      // before the UI thread runs that post
+            var until = DateTime.UtcNow.AddMilliseconds(300);
+            while (DateTime.UtcNow < until) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(5); }
+            Assert.That(ticks, Is.Zero, "no tick after Dispose");
+        }
+
+        // UI-32: the 100 ms refresh built a title, a status line and the clock's texts (and three passes over the machines) every tick, idle or not.
+        // The ceiling below is the whole refresh as it is now: the track selector (5.5 KB a tick), the inspector (1.2 KB), the problem bar's search and the
+        // MIDI map layer are outside this task's paths and are reported on the issue; the budget comes down when they are fixed.
+        const long IdleRefreshBudgetBytes = 1_000_000;
+
+        [AvaloniaTest]
+        public void AHundredIdleRefreshesStayInTheAllocationBudgetAndRebuildNoText()
+        {
+            using var restore = Studio.AfterTest(() => Dialogs.Responder = null);
+            var window = NewSongWindow();
+            try
+            {
+                for (int i = 0; i < 30; i++) window.RefreshNow();      // warm: first-time work, the CPU reading, the layout
+                string title = window.Title, position = window.Transport.PositionText, minutes = window.Transport.MinutesText;
+                System.GC.Collect();
+                long before = System.GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 100; i++) window.RefreshNow();
+                long used = System.GC.GetAllocatedBytesForCurrentThread() - before;
+                TestContext.Out.WriteLine($"100 idle RefreshNow: {used} bytes ({used / 100} per refresh)");
+                Assert.That(used, Is.LessThanOrEqualTo(IdleRefreshBudgetBytes), "bytes allocated by 100 idle refreshes");
+                Assert.That(window.Title, Is.SameAs(title), "the title is not built again while nothing changed");
+                Assert.That(window.Transport.PositionText, Is.SameAs(position), "nor the position");
+                Assert.That(window.Transport.MinutesText, Is.SameAs(minutes), "nor the minutes");
+                string status = window.StatusText;
+                int same = 0;
+                for (int i = 0; i < 20; i++) { window.RefreshNow(); if (ReferenceEquals(window.StatusText, status)) same++; }
+                // The CPU reading changes once a second (every 10th tick) and rebuilds the line then; the other ticks keep it.
+                Assert.That(same, Is.GreaterThanOrEqualTo(17), "the status line is kept between changes");
+                TestContext.Out.WriteLine($"status line kept on {same} of 20 ticks");
+            }
+            finally { window.Close(); }
         }
     }
 }
