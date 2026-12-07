@@ -114,11 +114,18 @@ namespace ReBuzz.Core.Actions.GraphActions
                     {
                         removed = connection;
                     }
+                    else
+                    {
+                        connection.ClearEvents();   // never announced, so nobody else holds it
+                    }
                 }
                 buzz.UpdateMachineDelayCompensation();
             }
             if (removed != null)
+            {
                 buzz.SongCore.InvokeConnectionRemoved(removed);   // fork: after releasing AudioLock
+                removed.ClearEvents();   // Fork (AUD2 CR13, ENG-23): its burst protection let go of the engine's events, as DisconnectMachinesAction does
+            }
         }
     }
 }

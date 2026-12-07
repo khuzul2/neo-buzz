@@ -47,8 +47,27 @@ namespace ReBuzz.MachineManagement
         public static readonly int BUZZ_MACHINE_INTERFACE_VERSION_27 = 27;
         public static readonly int BUZZ_MACHINE_INTERFACE_VERSION_42 = 42;
 
-        readonly Dictionary<MachineCore, ManagedMachineHost> managedMachines = new Dictionary<MachineCore, ManagedMachineHost>();
+        // Fork (AUD2 CR13, ENG-15): live MIDI reads this map on the MIDI driver's thread, and the audio thread walks it every block, while the UI thread
+        // adds and deletes machines. A map that is never changed once it is read: a change makes a new one (machines come and go rarely) and swaps it in,
+        // so a reader sees the map as it was or as it is, allocates nothing, and takes no lock.
+        volatile Dictionary<MachineCore, ManagedMachineHost> managedMachines = new Dictionary<MachineCore, ManagedMachineHost>();
+        readonly object managedMachinesWriteLock = new object();
         internal Dictionary<MachineCore, ManagedMachineHost> ManagedMachines { get => managedMachines; }
+
+        void AddManagedMachine(MachineCore machine, ManagedMachineHost host)
+        {
+            lock (managedMachinesWriteLock)
+                managedMachines = new Dictionary<MachineCore, ManagedMachineHost>(managedMachines) { [machine] = host };
+        }
+
+        void RemoveManagedMachine(MachineCore machine)
+        {
+            lock (managedMachinesWriteLock)
+            {
+                var next = new Dictionary<MachineCore, ManagedMachineHost>(managedMachines);
+                if (next.Remove(machine)) managedMachines = next;
+            }
+        }
 
         readonly ConcurrentDictionary<MachineCore, MachineWorkInstance> workInstances = new ConcurrentDictionary<MachineCore, MachineWorkInstance>();
 
@@ -139,7 +158,7 @@ namespace ReBuzz.MachineManagement
 
             lock (ReBuzzCore.AudioLock)
             {
-                ManagedMachines.Add(machine, managedMachineHost);
+                AddManagedMachine(machine, managedMachineHost);
             }
 
             machine.SetCommands();
@@ -449,7 +468,7 @@ namespace ReBuzz.MachineManagement
                     var machineHost = managedMachines[machine];
                         
                     machineHost.Release();
-                    managedMachines.Remove(machine);
+                    RemoveManagedMachine(machine);
                 }
 
                 if (workInstances.ContainsKey(machine))
@@ -490,9 +509,9 @@ namespace ReBuzz.MachineManagement
                 if (mc != null && Buzz?.NoteWires is { } nw && nw.RouteTrackInput(mc, data)) return;
                 // Fork (notes.md G1): the modulators that listen to this machine hear the notes it is given, from any source.
                 if (mc != null && (commandCode == MIDI.NoteOn || commandCode == MIDI.NoteOff)) mc.TapNote(data1, commandCode == MIDI.NoteOn ? data2 : 0);
-                if (managedMachines.ContainsKey(mc))
+                // Fork (AUD2 CR13, ENG-15): one lookup; a machine deleted since is simply not there (it was ContainsKey, then the indexer, which threw).
+                if (mc != null && managedMachines.TryGetValue(mc, out var mmh))
                 {
-                    var mmh = managedMachines[mc];
                     if (commandCode == MIDI.NoteOn)
                     {
                         // Fork (FU2b): a clip note with its Slide flag tells a machine that knows the flag (INoteFlags) just before the note; the others are sent the note alone.
@@ -695,8 +714,10 @@ namespace ReBuzz.MachineManagement
             var masterInfo = ReBuzzCore.masterInfo;
             var subTickInfo = ReBuzzCore.subTickInfo;
 
-            foreach (var machineHost in managedMachines.Values)
+            // The map's own enumerator: .Values makes a collection object the first time a map is asked (a map is new after each machine added or deleted).
+            foreach (var entry in managedMachines)
             {
+                var machineHost = entry.Value;
                 if (machineHost == null) continue;
 
                 var hostInfo = machineHost.MasterInfo;
@@ -813,7 +834,15 @@ namespace ReBuzz.MachineManagement
             if (machine.DLL.IsManaged && managedMachines.ContainsKey(machine))
             {
                 var machineHost = ManagedMachines[machine];
-                machineHost.ImportFinished(importDictionary);
+                // Fork (AUD2 CR13, ENG-22): a machine's own ImportFinished that throws must not abort the clone or the import (EndImport, CloneMachineAction).
+                try
+                {
+                    machineHost.ImportFinished(importDictionary);
+                }
+                catch (Exception e)
+                {
+                    buzz.DCWriteLine("Exception calling ImportFinished for " + machine.DLL.Name + "\n" + (e.InnerException ?? e).Message, DCLogLevel.Error);
+                }
             }
         }
 

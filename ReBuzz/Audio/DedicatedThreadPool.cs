@@ -98,7 +98,7 @@ namespace Helios.Concurrency
 
         private readonly DedicatedThreadPool _pool;
 
-        private readonly Lock _tasksLock = new Lock();
+        private readonly object _tasksLock = new object();
         /// <summary>
         /// TBD
         /// </summary>
