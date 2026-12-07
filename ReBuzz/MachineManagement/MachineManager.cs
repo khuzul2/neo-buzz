@@ -47,9 +47,27 @@ namespace ReBuzz.MachineManagement
         public static readonly int BUZZ_MACHINE_INTERFACE_VERSION_27 = 27;
         public static readonly int BUZZ_MACHINE_INTERFACE_VERSION_42 = 42;
 
-        // Fork (AUD2 CR13, ENG-15): live MIDI reads this map on the MIDI driver's thread while the UI thread adds and deletes machines, so it is concurrent.
-        readonly ConcurrentDictionary<MachineCore, ManagedMachineHost> managedMachines = new ConcurrentDictionary<MachineCore, ManagedMachineHost>();
-        internal ConcurrentDictionary<MachineCore, ManagedMachineHost> ManagedMachines { get => managedMachines; }
+        // Fork (AUD2 CR13, ENG-15): live MIDI reads this map on the MIDI driver's thread, and the audio thread walks it every block, while the UI thread
+        // adds and deletes machines. A map that is never changed once it is read: a change makes a new one (machines come and go rarely) and swaps it in,
+        // so a reader sees the map as it was or as it is, allocates nothing, and takes no lock.
+        volatile Dictionary<MachineCore, ManagedMachineHost> managedMachines = new Dictionary<MachineCore, ManagedMachineHost>();
+        readonly object managedMachinesWriteLock = new object();
+        internal Dictionary<MachineCore, ManagedMachineHost> ManagedMachines { get => managedMachines; }
+
+        void AddManagedMachine(MachineCore machine, ManagedMachineHost host)
+        {
+            lock (managedMachinesWriteLock)
+                managedMachines = new Dictionary<MachineCore, ManagedMachineHost>(managedMachines) { [machine] = host };
+        }
+
+        void RemoveManagedMachine(MachineCore machine)
+        {
+            lock (managedMachinesWriteLock)
+            {
+                var next = new Dictionary<MachineCore, ManagedMachineHost>(managedMachines);
+                if (next.Remove(machine)) managedMachines = next;
+            }
+        }
 
         readonly ConcurrentDictionary<MachineCore, MachineWorkInstance> workInstances = new ConcurrentDictionary<MachineCore, MachineWorkInstance>();
 
@@ -140,7 +158,7 @@ namespace ReBuzz.MachineManagement
 
             lock (ReBuzzCore.AudioLock)
             {
-                ManagedMachines[machine] = managedMachineHost;
+                AddManagedMachine(machine, managedMachineHost);
             }
 
             machine.SetCommands();
@@ -450,7 +468,7 @@ namespace ReBuzz.MachineManagement
                     var machineHost = managedMachines[machine];
                         
                     machineHost.Release();
-                    managedMachines.TryRemove(machine, out _);
+                    RemoveManagedMachine(machine);
                 }
 
                 if (workInstances.ContainsKey(machine))
@@ -696,8 +714,10 @@ namespace ReBuzz.MachineManagement
             var masterInfo = ReBuzzCore.masterInfo;
             var subTickInfo = ReBuzzCore.subTickInfo;
 
-            foreach (var machineHost in managedMachines.Values)
+            // The map's own enumerator: .Values makes a collection object the first time a map is asked (a map is new after each machine added or deleted).
+            foreach (var entry in managedMachines)
             {
+                var machineHost = entry.Value;
                 if (machineHost == null) continue;
 
                 var hostInfo = machineHost.MasterInfo;
