@@ -384,8 +384,10 @@ namespace ReBuzz.Studio.Views.Machines
             selected.Remove(m);
             order.Remove(m);
             dragPositions.Remove(m);
+            moveStart.Remove(m);        // else the next pointer move puts it back and the release moves a machine that is gone
             if (hover == m) hover = null;
             if (connectFrom == m || connectTo == m) EndDrag(commit: false);
+            else if ((drag == Drag.Move || drag == Drag.Group) && moveStart.Count == 0) EndDrag(commit: false);     // nothing left to move
             RefitAfterChange();
             Redraw();
             MachinesChanged?.Invoke();
@@ -628,7 +630,11 @@ namespace ReBuzz.Studio.Views.Machines
             else
             {
                 var at = map.PointAt(middle.X, middle.Y);
+                var before = offset;
                 ScrollToKeepingView(new Vector(at.X * Zoom - size.Width / 2, at.Y * Zoom - size.Height / 2));
+                // The held pointer stays at its view point, so its canvas point moved with the offset: move the drag's start the same way
+                // (else the dragged boxes jump by the scroll; a pan works in view pixels and is not affected).
+                if (drag != Drag.None && drag != Drag.Pan) dragOrigin += (offset - before) / Zoom;
             }
         }
 
