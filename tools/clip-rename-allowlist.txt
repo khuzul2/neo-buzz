@@ -15,7 +15,6 @@ ClipMigration.cs	PatternXP	PatternXP is a third-party file format's name
 PowerCollections	pattern	third-party source (Wintellect PowerCollections): a search pattern, not a clip
 GeneralSettings.cs	PatternLength	the stored name of a setting (settings file)
 GeneralSettings.cs	PatternValues	the stored name of a setting (settings file)
-Templates/	Pattern	XmlSerializer element names of the template files: stored names stay
 IClipColumn.cs	PatternEvent	the stored name of the column's event type in saved data
 ISequence.cs	PlayPattern	the stored name of a sequence event in saved data
 ClipXMLImportExport.cs	Pattern	the MPE XML export's element names: files on disk keep them
