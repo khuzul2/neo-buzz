@@ -1608,10 +1608,25 @@ namespace ReBuzz.Core
             string temp = Path.Combine(Path.GetTempPath(), "NeoBuzz-restore-" + Guid.NewGuid().ToString("N") + NblCoreSections.SnapshotExtension);
             File.WriteAllBytes(temp, bmx);
             var carry = NativeCarry;
+            // Fork (CR1, ENG-9): a snapshot has no way to be checked before it replaces the song, so the song as it is now is kept in memory: a restore
+            // that fails puts it back (its flag as it was) instead of leaving an empty song.
+            bool wasModified = Modified;
+            byte[] before = null;
+            try { before = NblCoreSections.Assemble(CaptureSongSections()); }
+            catch (Exception e) { DCWriteLine("Restore: the song as it is couldn't be kept to fall back on: " + e.Message, DCLogLevel.Warning); }
             try
             {
                 restoringSnapshot = true;
                 bool ok = TryOpenSongFile(temp, songName ?? "", true);
+                if (!ok && before != null)
+                {
+                    File.WriteAllBytes(temp, before);
+                    if (TryOpenSongFile(temp, songName ?? "", true))
+                    {
+                        DCWriteLine("The restore failed; the song is back as it was.", DCLogLevel.Warning);
+                        dispatcher.BeginInvoke(() => Modified = wasModified);       // after the open's own flag, which is set later still
+                    }
+                }
                 NativeCarry = carry;        // a snapshot is core sections; what the file carries stays
                 return ok;
             }
@@ -1681,17 +1696,33 @@ namespace ReBuzz.Core
 
         bool OpenSongFileCore(string filename, string restoreAs = null, bool restore = false)
         {
-            if (restore || CheckSaveSong())
-            {
-                masterLoading = true;
+            if (!restore && !CheckSaveSong())
+                return false;
 
+            // Fork (CR1, ENG-9): the file is read and checked first (container, checksum, migrations, core, audio). A file that can't be opened
+            // leaves the song in memory, its flag and its autosave as they were; only a file that reads is let replace the song.
+            IReBuzzFile bmxFile = null;
+            try
+            {
+                bmxFile = GetReBuzzFile(filename);
+                (bmxFile as NblFile)?.Prepare(filename);
+            }
+            catch (Exception e)
+            {
+                userMessages.Error(OpenFailedMessage(filename, e), Product.Name, e);
+                DCWriteLine($"Opening {filename}: {e}", DCLogLevel.Error);
+                return false;
+            }
+
+            bool loaded = false;
+            masterLoading = true;
+            try
+            {
                 DeleteBackup();
                 NewSong();
 
                 bool playing = Playing;
                 Playing = false;
-
-                IReBuzzFile bmxFile = GetReBuzzFile(filename);
 
                 try
                 {
@@ -1740,14 +1771,25 @@ namespace ReBuzz.Core
                 }
                 SongCore.PlayPosition = 0;
 
+                loaded = true;
                 dispatcher.BeginInvoke(() =>
                 {
                     masterLoading = false;
                     Modified = restore;     // a restored song differs from its file
                 });
+
+                // Fork (CR1, ENG-20): what the open skipped or couldn't honour (damaged settings, a song saved by a newer build) is told, not only logged.
+                if (bmxFile is NblFile native && native.Warnings.Count > 0)
+                    userMessages.Info(string.Join("\n", native.Warnings.Take(5)) + (native.Warnings.Count > 5 ? $"\n(and {native.Warnings.Count - 5} more, in the log)" : ""),
+                        $"\u201C{Path.GetFileName(filename)}\u201D opened with warnings");
                 return true;
             }
-            return false;
+            finally
+            {
+                // Fork (CR1, ENG-1): a failed open must not leave the flag set for good: the Modified setter ignores every write while it is, so the title
+                // shows no dot, quit asks nothing and the autosave never runs.
+                if (!loaded) masterLoading = false;
+            }
         }
 
         /// <summary>
@@ -1802,9 +1844,12 @@ namespace ReBuzz.Core
         /// Save the current song to disk. If filename is null prompts the user
         /// for a file path via the configured save handler.
         /// </summary>
-        public void SaveSongFile(string filename)
+        public bool SaveSongFile(string filename)
         {
-            DeleteBackup();
+            // Fork (CR1, ENG-2 and UI-1): true when the file was written. A save that fails keeps the autosave, the unsaved flag and the old name,
+            // so nothing downstream (quit, new, open) takes the song for saved. The autosave is discarded and the flag cleared only after the write.
+            string previousName = songCore.SongName;
+            bool picked = false;
 
             // Check filename
             if (filename == null)
@@ -1814,21 +1859,12 @@ namespace ReBuzz.Core
                 if (saveFileName.HasValue)
                 {
                     filename = saveFileName.Value();
-                    songCore.SongName = filename;
-                    UpdateRecentFilesList(filename);
+                    picked = true;
                 }
                 else
                 {
-                    return;
+                    return false;
                 }
-            }
-
-            // Fork (history-snapshots.md HS2): the snapshot of a save, kept beside the song (and in it when "embed history" is on).
-            if (Snapshots != null)
-            {
-                Snapshots.Relocate(filename);
-                Snapshots.Capture("Saved " + DateTime.Now.ToString("HH:mm:ss"), "auto", "save");
-                if (Snapshots.Embed) Snapshots.Flush();
             }
 
             // Fork (clean-break.md CB1): .nbl is the only song format.
@@ -1836,28 +1872,44 @@ namespace ReBuzz.Core
             if (!NblFile.IsNative(filename))
             {
                 userMessages.Error(SaveNblOnlyMessage, Product.Name, null);
-                return;
+                return false;
             }
 
-            // Do save
-            IReBuzzFile file = GetReBuzzFile(filename);
-
-            SaveSongCore ss = new SaveSongCore();
-            ss.Song = songCore;
-            SaveSong.Invoke(ss);
-
-            file.SetSubSections(ss);
-
+            if (picked) songCore.SongName = filename;
+            bool relocated = false;
             try
             {
+                // Fork (history-snapshots.md HS2): the snapshot of a save, kept beside the song (and in it when "embed history" is on).
+                if (Snapshots != null)
+                {
+                    Snapshots.Relocate(filename);
+                    relocated = true;
+                    Snapshots.Capture("Saved " + DateTime.Now.ToString("HH:mm:ss"), "auto", "save");
+                    if (Snapshots.Embed) Snapshots.Flush();
+                }
+
+                // Do save
+                IReBuzzFile file = GetReBuzzFile(filename);
+
+                SaveSongCore ss = new SaveSongCore();
+                ss.Song = songCore;
+                SaveSong.Invoke(ss);
+
+                file.SetSubSections(ss);
                 file.Save(filename);
             }
             catch (Exception ex)
             {
+                if (picked) songCore.SongName = previousName;
+                if (relocated && picked && previousName != null) Snapshots?.Bind(previousName);
                 userMessages.Error("Error saving file " + filename + "\n\n" + ex, "Error saving file.", ex);
+                return false;
             }
 
+            DeleteBackup();         // saved on purpose: the autosave (and the backup of the file) are no longer needed
+            if (picked) UpdateRecentFilesList(filename);
             Modified = false;
+            return true;
         }
 
         /// <summary>Fork (0.4.1): autosave of unsaved changes (the main window drives it).</summary>

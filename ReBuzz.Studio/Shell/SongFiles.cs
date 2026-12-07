@@ -46,16 +46,19 @@ namespace ReBuzz.Studio.Shell
         /// Unsaved changes: save them, drop them or stay. True when the caller may go on (and the
         /// engine then won't ask again).
         /// </summary>
-        public static async Task<bool> ConfirmDiscard()
+        public static async Task<bool> ConfirmDiscard() => (await Decide()).Go;
+
+        /// <summary>Go: the caller may carry on. Dropped: the changes were given up with "Don't Save" (the flag is cleared so the engine doesn't ask again); a caller whose next step can still fail puts the flag back.</summary>
+        static async Task<(bool Go, bool Dropped)> Decide()
         {
             var core = Core;
-            if (core == null || !core.Modified) return true;
+            if (core == null || !core.Modified) return (true, false);
             string name = core.SongCore.SongName == null ? "Untitled" : System.IO.Path.GetFileName(core.SongCore.SongName);
             var answer = await Dialogs.Ask($"Save changes to {name}?", Product.Name, UserButtons.YesNoCancel, DialogChoices.SaveChanges);
-            if (answer == UserAnswer.Cancel) return false;
-            if (answer == UserAnswer.Yes) return await Save();
+            if (answer == UserAnswer.Cancel) return (false, false);
+            if (answer == UserAnswer.Yes) return (await Save(), false);     // a save that failed (or was cancelled) keeps the song: the caller stops
             core.Modified = false;
-            return true;
+            return (true, true);
         }
 
         public static async Task New()
@@ -66,7 +69,8 @@ namespace ReBuzz.Studio.Shell
 
         public static async Task<bool> Open(string path = null)
         {
-            if (Core == null || !await ConfirmDiscard()) return false;
+            if (Core == null) return false;
+            // The file is chosen and checked before anything is given up: cancelling the picker, a missing file or another kind of file leaves the song and its flag alone (CR1, UI-2).
             path ??= await PickOpen();
             if (path == null) return false;
             if (System.IO.File.Exists(path) && !ReBuzz.FileOps.NblFile.IsNative(path))
@@ -77,7 +81,12 @@ namespace ReBuzz.Studio.Shell
                 Core.DCWriteLine($"Not opened: {path}: {ReBuzzCore.OpenNblOnlyMessage}", BuzzGUI.Interfaces.DCLogLevel.Warning);
                 return false;
             }
-            return Core.TryOpenSongFile(path);
+            if (!System.IO.File.Exists(path)) return false;
+            var (go, dropped) = await Decide();
+            if (!go) return false;
+            bool opened = Core.TryOpenSongFile(path);
+            if (!opened && dropped) Core.Modified = true;       // the song is still the one in memory (the engine checks the file first): its changes are still unsaved
+            return opened;
         }
 
         public static async Task<bool> Save()
@@ -85,8 +94,7 @@ namespace ReBuzz.Studio.Shell
             var core = Core;
             if (core == null) return false;
             if (core.SongCore.SongName == null) return await SaveAs();
-            core.SaveSongFile(core.SongCore.SongName);
-            return !core.Modified;
+            return core.SaveSongFile(core.SongCore.SongName);       // true only when the file was written
         }
 
         public static async Task<bool> SaveAs()
@@ -96,8 +104,7 @@ namespace ReBuzz.Studio.Shell
             string path = await PickSave(core.SongCore.SongName == null ? null : System.IO.Path.GetFileName(core.SongCore.SongName));
             if (path == null) return false;
             StudioHost.Current.SaveChoice.Next = path;
-            core.SaveSongFile(null);                // the engine takes the name, as from its own dialog
-            return !core.Modified;
+            return core.SaveSongFile(null);          // the engine takes the name, as from its own dialog
         }
     }
 }
