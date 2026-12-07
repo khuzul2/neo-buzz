@@ -297,6 +297,8 @@ namespace ReBuzz.Audio.Engine
             return count - (countRemaining * stereoChannels);
         }
 
+        internal static TimeSpan WorkStopWait = TimeSpan.FromSeconds(5);
+
         public void Stop()
         {
             stopped = true;             // Stop audio thread
@@ -304,8 +306,11 @@ namespace ReBuzz.Audio.Engine
             workManager.Stop();
             if (workEngine != null)
             {
+                workEngine.Log = buzz.DCWriteLine;
                 workEngine.Stop();
-                workEngine.AllDoneEvent().WaitOne();
+                // Fork (AUD2 CR11, ENG-8): bounded; the workers are background threads, so a stuck one does not keep the process or the reopen.
+                if (!workEngine.AllDoneEvent().WaitOne(WorkStopWait))
+                    buzz.DCWriteLine($"Audio: the work threads did not finish in {WorkStopWait.TotalSeconds:0.#} s; going on without them.");
                 workEngine = null;
             }
 

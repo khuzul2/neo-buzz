@@ -83,6 +83,12 @@ namespace ReBuzz.Audio
         static int head, count;
         static int threads;
 
+        // Fork (AUD2 CR11, ENG-8): a parked worker wakes (when a workgroup is detached, and now and then as a backstop) to leave a
+        // workgroup that is gone; it would otherwise stay in the closed device's until its next job.
+        static readonly int ParkedCheckMs = 250;
+        static RenderThreads() => ReBuzz.Platform.AudioWorkgroup.Detached += WakeParked;
+        static void WakeParked() { int n = Volatile.Read(ref threads); if (n > 0) signal.Release(n); }
+
         /// <summary>Render threads running.</summary>
         internal static int Count => Volatile.Read(ref threads);
 
@@ -146,7 +152,11 @@ namespace ReBuzz.Audio
             {
                 while (true)
                 {
-                    signal.Wait();
+                    if (!signal.Wait(ParkedCheckMs))
+                    {
+                        ReBuzz.Platform.AudioWorkgroup.Enter();     // nothing to run: just follow the attached workgroup (it may be gone)
+                        continue;
+                    }
                     RenderJobs.Job job = null;
                     lock (gate)
                     {
@@ -158,7 +168,7 @@ namespace ReBuzz.Audio
                             count--;
                         }
                     }
-                    if (job == null) continue;
+                    if (job == null) { ReBuzz.Platform.AudioWorkgroup.Enter(); continue; }
                     // macOS (mac-engine.md M7): render in the audio device's workgroup.
                     ReBuzz.Platform.AudioWorkgroup.Enter();
                     job.RunQueued();

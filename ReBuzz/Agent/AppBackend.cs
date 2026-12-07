@@ -433,8 +433,7 @@ namespace ReBuzz.Agent
                 core.SelectedAudioDriver = config.Device;
             else
             {
-                engine.CreateAudioOut(config.Device);
-                engine.Play();
+                engine.CreateAudioOut(config.Device, play: true);      // one round: the agent's thread and the UI's can't interleave
             }
             if (engine.SelectedOutDevice == null) throw new ToolError($"{config.Device} did not open (it may be in use by another program).");
         }
