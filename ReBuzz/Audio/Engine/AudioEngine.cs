@@ -6,6 +6,7 @@ using ReBuzz.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ReBuzz.Audio.Engine
@@ -106,9 +107,27 @@ namespace ReBuzz.Audio.Engine
             return deviceService.GetOutputDevices();
         }
 
-        internal void CreateAudioOut(string audioDriver)
+        // Fork (AUD2 CR11, ENG-8): one reopen at a time. The agent and the UI both reopen the device; two at once
+        // stopped, released and opened the same driver from two threads. Waits are bounded, and logged when they run out.
+        readonly object reopenLock = new object();
+        internal static TimeSpan ReopenWait = TimeSpan.FromSeconds(15);
+
+        /// <param name="play">Start the new driver in the same round (no other reopen can come between the open and the start).</param>
+        internal void CreateAudioOut(string audioDriver, bool play = false)
         {
+            // Outside the lock: the UI thread may be waiting for it while this thread waits for the UI.
             dispatcher.Invoke(FinalStop);
+            if (!Monitor.TryEnter(reopenLock, ReopenWait))
+            {
+                buzzCore.DCWriteLine($"Audio: another reopen of the device did not finish in {ReopenWait.TotalSeconds:0.#} s; not opening {audioDriver} now.");
+                return;
+            }
+            try { OpenAudioOut(audioDriver); if (play) Play(); }
+            finally { Monitor.Exit(reopenLock); }
+        }
+
+        void OpenAudioOut(string audioDriver)
+        {
             ReleaseAudioDriver();
 
             var device = deviceService.ResolveDevice(audioDriver);
@@ -216,17 +235,28 @@ namespace ReBuzz.Audio.Engine
         void ConfigureInput(AudioInDevice input, int sampleRate)
         {
             int channels = input == null ? 0 : input.Channels > 0 ? input.Channels : input.WaveFormat?.Channels ?? 0;
+            buzzCore.EngineInput.ConfigureGate = ReBuzzCore.AudioLock;
             buzzCore.EngineInput.Configure(channels, input?.ChannelNames, sampleRate, input?.LatencyFrames ?? 0);
         }
 
         public void ReleaseAudioDriver()
         {
-            currentDriver?.Dispose();
-            currentDriver = null;
-            buzzCore.EngineInput.Close();
+            if (!Monitor.TryEnter(reopenLock, ReopenWait))
+            {
+                buzzCore.DCWriteLine($"Audio: the device was not released, a reopen did not finish in {ReopenWait.TotalSeconds:0.#} s.");
+                return;
+            }
+            try
+            {
+                currentDriver?.Dispose();
+                currentDriver = null;
+                buzzCore.EngineInput.ConfigureGate = ReBuzzCore.AudioLock;
+                buzzCore.EngineInput.Close();
 
-            SelectedOutDevice = null;
-            SelectedInDevice = null;
+                SelectedOutDevice = null;
+                SelectedInDevice = null;
+            }
+            finally { Monitor.Exit(reopenLock); }
         }
 
         internal void ShowControlPanel()

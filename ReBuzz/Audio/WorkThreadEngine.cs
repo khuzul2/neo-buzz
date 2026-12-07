@@ -423,6 +423,11 @@ namespace ReBuzz.Audio
             LastFaultMessage = ex.GetType().Name + ": " + ex.Message;
         }
 
+        /// <summary>Where a timeout is told (the log); null: nowhere.</summary>
+        internal System.Action<string> Log;
+
+        internal static System.TimeSpan JoinWait = System.TimeSpan.FromSeconds(5);
+
         public void Stop()
         {
             lock (workLock)
@@ -436,9 +441,14 @@ namespace ReBuzz.Audio
                 Monitor.PulseAll(gate);
             }
 
+            // Fork (AUD2 CR11, ENG-8): one time budget for all the workers; a worker still running after it is left behind (they are
+            // background threads and observe stopped), and the stop goes on instead of hanging the reopen of the device.
+            var until = System.Diagnostics.Stopwatch.StartNew();
             for (int i = 0; i < threads.Length; i++)
             {
-                threads[i].Join();
+                var left = JoinWait - until.Elapsed;
+                if (threads[i] != null && !threads[i].Join(left > System.TimeSpan.Zero ? left : System.TimeSpan.Zero))
+                    Log?.Invoke($"Audio: work thread {i} did not stop in {JoinWait.TotalSeconds:0.#} s; left behind.");
             }
             allDoneHandle.Set();
         }
