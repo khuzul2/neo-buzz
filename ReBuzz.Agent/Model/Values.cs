@@ -200,8 +200,9 @@ namespace ReBuzz.Agent.Model
             if (ratio.Success)
             {
                 unit = ":1";
-                value = ratio.Groups[1].Value.ToLowerInvariant() == "inf" ? double.PositiveInfinity : double.Parse(ratio.Groups[1].Value, CultureInfo.InvariantCulture);
-                return true;
+                if (ratio.Groups[1].Value.ToLowerInvariant() == "inf") { value = double.PositiveInfinity; return true; }
+                // "1.2.3:1" and ".:1" match the pattern but aren't numbers: no value, not an internal failure.
+                return double.TryParse(ratio.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
             }
             var inf = Regex.Match(t, @"^\s*([+-]?)inf(?:inity)?\s*(.*)$", RegexOptions.IgnoreCase);
             if (inf.Success)
