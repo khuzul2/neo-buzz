@@ -62,7 +62,7 @@ namespace ReBuzz.Agent
                 Description =
                     "Edits the warp markers of an audio clip, as the Audio page's waveform does, one undo step each. A marker pins a sample of the audio to a beat of the clip; the audio " +
                     "between two markers is stretched to fit. The first and last markers are the audio's pinned ends: they can't be deleted or moved along the audio, and no marker passes " +
-                    "its neighbour (it stops one tick, a 64th of a beat, before it). A clip with no markers is straight at its tempo (the list shows its two ends). Markers are numbered " +
+                    "its neighbor (it stops one tick, a 64th of a beat, before it). A clip with no markers is straight at its tempo (the list shows its two ends). Markers are numbered " +
                     "from 0 in beat order (what action=list shows). Positions are a sample of the audio (sample) or a beat of the clip as the page shows it (beat). " +
                     "action: list (the markers, each with its segment's tempo, and the song's quantize strength; changes nothing) · add (a marker at sample or beat, where the audio is: nothing moves) · " +
                     "move (markers = [numbers], delta_beats: all move together, the spacing kept, the audio before and after stretches; for one marker, beat = where to) · " +

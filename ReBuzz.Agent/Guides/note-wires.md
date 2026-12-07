@@ -11,7 +11,7 @@ Who can take or send notes: the Neo synths, Neo Sampler, Neo Drums and Neo Plug 
 Two ways to use them on a track:
 
 - **Free wires**: `note_wire_connect(source="Voice", target="Lead")` sends the notes of one machine to another, across tracks. `note_wire_disconnect(source="Voice", target="Lead")` removes it.
-- **Note inserts**: `note_chain(instrument="Lead", inserts=["Arp","Chord"])` puts note machines before the instrument. The track's clip notes, live MIDI (the selected or armed track) and mapped keys enter the first insert, each insert feeds the next, and the last feeds the instrument. `note_chain(instrument="Lead", add="Arp", index=0)` adds one; `note_chain(instrument="Lead", remove="Arp")` takes one out and joins its neighbours.
+- **Note inserts**: `note_chain(instrument="Lead", inserts=["Arp","Chord"])` puts note machines before the instrument. The track's clip notes, live MIDI (the selected or armed track) and mapped keys enter the first insert, each insert feeds the next, and the last feeds the instrument. `note_chain(instrument="Lead", add="Arp", index=0)` adds one; `note_chain(instrument="Lead", remove="Arp")` takes one out and joins its neighbors.
 
 A wire that would make a loop (with the audio wires and the other note wires) is refused, and the error says which machine already runs before which. A machine that takes no notes, or an unknown name, is refused with the reason. Renaming a machine carries its wires; deleting one hides them, and undoing the delete brings them back. A song saved with a Neo Voice to MIDI or Neo Plug target opens with the same target as a wire.
 ## Checklist

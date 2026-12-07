@@ -4,10 +4,10 @@ The parts of Neo EQ that come after the everyday bands: the 31-band graphic mode
 
 ## Neo EQ: graphic mode
 
-`Mode` = Graphic: 31 sliders at the ISO third-octave centres, `G 20 Hz`, `G 25 Hz`, `G 31.5 Hz` … `G 1 kHz`, `G 1.25 kHz` … `G 16 kHz`, `G 20 kHz`, each −18 to +18 dB in 0.1 dB steps. `Output` still applies.
+`Mode` = Graphic: 31 sliders at the ISO third-octave centers, `G 20 Hz`, `G 25 Hz`, `G 31.5 Hz` … `G 1 kHz`, `G 1.25 kHz` … `G 16 kHz`, `G 20 kHz`, each −18 to +18 dB in 0.1 dB steps. `Output` still applies.
 
-- **The response passes through the sliders.** The bands overlap, so their real gains are solved for: at every centre the response is within 0.2 dB of its slider, even with neighbours 36 dB apart. All sliders at +X is exactly +X.
-- **A slider is about a third of an octave wide**: one slider at +6 dB leaves its neighbours' centres at 0 dB. For a wider move, set the neighbours too, in steps.
+- **The response passes through the sliders.** The bands overlap, so their real gains are solved for: at every center the response is within 0.2 dB of its slider, even with neighbors 36 dB apart. All sliders at +X is exactly +X.
+- **A slider is about a third of an octave wide**: one slider at +6 dB leaves its neighbors' centers at 0 dB. For a wider move, set the neighbors too, in steps.
 - **Below 20 Hz and above 20 kHz** the response settles at the sliders' median (the median is applied as a plain gain), not at 0 dB.
 - Constant-Q, minimum phase, zero latency; the 16 and 20 kHz bands keep their shape at 44.1 and 48 kHz.
 - Use it for a curve given band by band (matching a target spectrum, a loudness contour, a telephone or radio band) or to follow `analyze`'s third-octave bands one for one. For a single precise move (a resonance, a notch, a shelf with a set Q), the parametric bands are better.
@@ -65,7 +65,7 @@ The parts of Neo EQ that come after the everyday bands: the 31-band graphic mode
 
 ## Neo EQ: linear phase and the curve layer
 
-`Phase` Linear runs the same bands as one linear-phase filter: the same dB at every frequency (within 0.05 dB of the minimum-phase design from 30 Hz), no phase turning, so a cut or boost does not smear the transients or shift the low end against the highs. The price is a constant delay of 4607 samples at 44.1/48 kHz (4095 for the filter's centre and 512 for one block of buffering), which the machine reports to the host, and pre-ringing: a narrow, strong band rings before the sound as well as after it (`pre_ringing_db` in machine_readings is the share of the filter's energy before its centre; a bell of +12 dB at 1 kHz with Q 4 is about −17 dB). Use it on a bus or a master, where the delay is compensated; on one track in a mix with others, minimum phase is simpler.
+`Phase` Linear runs the same bands as one linear-phase filter: the same dB at every frequency (within 0.05 dB of the minimum-phase design from 30 Hz), no phase turning, so a cut or boost does not smear the transients or shift the low end against the highs. The price is a constant delay of 4607 samples at 44.1/48 kHz (4095 for the filter's center and 512 for one block of buffering), which the machine reports to the host, and pre-ringing: a narrow, strong band rings before the sound as well as after it (`pre_ringing_db` in machine_readings is the share of the filter's energy before its center; a bell of +12 dB at 1 kHz with Q 4 is about −17 dB). Use it on a bus or a master, where the delay is compensated; on one track in a mix with others, minimum phase is simpler.
 
 - Linear phase works in `Parametric` mode only; `Graphic` mode stays minimum phase with no delay.
 - Dynamic bands are static in linear phase (their setting).

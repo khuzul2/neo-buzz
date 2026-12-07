@@ -288,7 +288,7 @@ Defaults when added: `A table` Basic at position 0 % (a sine), B silent, Ladder 
 | Grit | seeded spectra, morphing |
 | User | a table loaded with `machine_data_import` |
 
-- Warps: Bend+ and Bend− (shift the cycle's centre), Squeeze, Mirror, Asym, Window sync, PM from B (oscillator A only).
+- Warps: Bend+ and Bend− (shift the cycle's center), Squeeze, Mirror, Asym, Window sync, PM from B (oscillator A only).
 - Matrix position amounts move across the whole table: +50 % is half the table.
 - `Sub octave` takes the text "-1" or "-2".
 - Your own table: `machine_data_import(machine="Wave", kind="wavetable", path="C:/Tables/vowels.wav")` (frames of 2048 samples, or one cycle), then set `A table` to User.

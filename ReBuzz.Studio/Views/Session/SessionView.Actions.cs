@@ -830,7 +830,7 @@ namespace ReBuzz.Studio.Views.Session
             AddMixerMenuItems(routing, doc);
             foreach (var (tag, title, help) in new[]
             {
-                ("Sync", (string)null, "Link and MIDI clock, in and out."),
+                ("Sync", (string)null, "Tempo sync over the network and MIDI clock, in and out."),
                 ("Controllers", "Controllers", "Pads and lights of a control surface."),
                 ("Return tracks", "Return Tracks", "Effects that tracks send to."),
                 ("Cue output", "Cue Output", "Where the Cue buttons play to."),
@@ -930,7 +930,7 @@ namespace ReBuzz.Studio.Views.Session
             menu.Items.Add(item);
         }
 
-        /// <summary>Sync (0.8, ported in S7): Ableton Link, MIDI clock in and out. Preferences ▸ Sync has them too.</summary>
+        /// <summary>Sync (0.8, ported in S7): tempo sync over the network, MIDI clock in and out. Preferences ▸ Sync has them too.</summary>
         void AddSyncMenu(ContextMenu menu)
         {
             var sync = buzz.SessionSync;
@@ -941,18 +941,18 @@ namespace ReBuzz.Studio.Views.Session
                 if (sync.Problem != null) _ = Dialogs.Info(sync.Problem, title);
                 RefreshState();
             }
-            item.Items.Add(Check(!sync.LinkEnabled ? "Link" : sync.LinkPeers > 0 ? $"Link ({sync.LinkPeers} peer{(sync.LinkPeers == 1 ? "" : "s")})" : "Link (No Peers Yet)",
-                sync.LinkEnabled, () => { sync.SetLink(!sync.LinkEnabled); Report("Link"); },
-                "On: tempo and bar phase follow the other Link apps on the network; alone, they follow the session.\n" +
-                "A start waits for Link's next bar line, so it lands in step. Runs Link in a helper program (ReBuzzLink).", tag: "Link"));
-            var startStop = Check("Start and Stop with Link Peers", sync.LinkStartStop, () => sync.SetLinkStartStop(!sync.LinkStartStop),
-                "On: play and stop are shared with peers that have start/stop sync on (in their own Link settings).", "Start and stop with Link peers");
+            item.Items.Add(Check(!sync.LinkEnabled ? "Tempo Sync over the Network" : sync.LinkPeers > 0 ? $"Tempo Sync over the Network ({sync.LinkPeers} peer{(sync.LinkPeers == 1 ? "" : "s")})" : "Tempo Sync over the Network (No Peers Yet)",
+                sync.LinkEnabled, () => { sync.SetLink(!sync.LinkEnabled); Report("Tempo Sync over the Network"); },
+                "On: tempo and bar phase follow the other apps on the network that sync tempo; alone, they follow the session.\n" +
+                "A start waits for the next shared bar line, so it lands in step. Runs in a helper program.", tag: "Tempo sync"));
+            var startStop = Check("Share Start and Stop", sync.LinkStartStop, () => sync.SetLinkStartStop(!sync.LinkStartStop),
+                "On: play and stop are shared with the other apps that have it on too.", "Share start and stop");
             startStop.IsEnabled = sync.LinkEnabled;
             item.Items.Add(startStop);
             item.Items.Add(new Separator());
             item.Items.Add(Check("Follow MIDI Clock In", sync.FollowMidiClock, () => { sync.SetFollowMidiClock(!sync.FollowMidiClock); Report("MIDI clock in"); },
                 "On: tempo and beat follow the MIDI clock coming in (any open MIDI input), and so do Start, Continue and Stop.\n" +
-                "Turns Link off.", "Follow MIDI clock in"));
+                "Turns tempo sync over the network off.", "Follow MIDI clock in"));
             var outs = new MenuItem { Header = "Send MIDI Clock to", Tag = "Send MIDI clock to" };
             var open = sync.Outputs;
             foreach (var (_, name) in open)

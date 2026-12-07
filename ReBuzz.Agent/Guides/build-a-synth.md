@@ -37,7 +37,7 @@ Load each with `patch_load_template(template=<slug>)`; Macros 1 to 3 sit at 50 p
 
 ## Make it yours
 
-- Put a knob on it: `patch_macro_map(macro=4, node=<Filter>, control="Cutoff", low="300 Hz", high="6 kHz", label="Brightness")`. Centre low and high on the value you have so 50 percent leaves the sound alone.
+- Put a knob on it: `patch_macro_map(macro=4, node=<Filter>, control="Cutoff", low="300 Hz", high="6 kHz", label="Brightness")`. Center low and high on the value you have so 50 percent leaves the sound alone.
 - Take a node out with `patch_remove(node=<id>)`; its wires go with it.
 - Keep it: `patch_save_preset(name="My sync lead", comment="a sync lead I built")`. Names are plain words, never a product's; a group name and a dash before the name files it in a group.
 

@@ -944,7 +944,7 @@ namespace ReBuzz.Studio.Views.Session
             double error = buzz.SyncClock.ErrorMicros;
             string tip = following && !double.IsNaN(error)
                 ? $"Following: the session is {Math.Abs(error) / 1000:0.0} ms {(error >= 0 ? "ahead of" : "behind")} the clock."
-                : "Sync: Link, MIDI clock in and out.";
+                : "Sync: tempo sync over the network, MIDI clock in and out.";
             if (tip != shownSyncTip)
             {
                 shownSyncTip = tip;

@@ -46,7 +46,7 @@ Words to numbers (a solo render of the sound, full range):
 | Plucky | level falls 20 dB within 0.1–0.4 s | amp sustain 0 %, decay 100–400 ms |
 | Soft, pad-like | slow rise | attack 0.2–2 s, release 0.5–3 s |
 | Wide | correlation 0.2–0.7 | unison 3–7 with spread 60–90 % |
-| Centred | correlation 0.95 or more | unison 1, or spread 0 % |
+| Centered | correlation 0.95 or more | unison 1, or spread 0 % |
 | Moving, evolving | level or centroid changes over 2–8 s | LFO 0.05–0.5 Hz on cutoff or table position |
 | Metallic, bell-like | pitch confidence low, partials not harmonic | FM at non-integer ratios, ring modulation |
 | Warm | tilt −3.5 to −5 dB/oct, gentle harmonics | Tape or Tube drive 3–8 dB, low-pass 2–4 kHz |
@@ -131,7 +131,7 @@ More body and sustain (drums, room):
 | Ratio | 8:1 | |
 | Attack | 0.1 ms | flattens the transient |
 | Release | 60 ms | the tail comes up between hits |
-| Character | 50% | FET colour |
+| Character | 50% | FET color |
 | Makeup | 6 dB | |
 | Mix | 50% | parallel: keeps the punch |
 

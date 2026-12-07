@@ -22,7 +22,7 @@ In a live set (the Session View playing), suggest each move with its numbers and
 |---|---|---|---|
 | Streaming, normal | −14 LUFS ±1 | −1 dBTP or lower | Louder masters are turned down to about −14. The published advice is −2 dBTP when a master is louder than −14 LUFS |
 | Streaming with sound check | −16 LUFS | −1 dBTP or lower | A −14 master simply plays 2 dB quieter |
-| Club, DJ | −9 to −7 LUFS (loudest EDM −6) | −0.5 dBTP or lower; −1 if it will be encoded | No normalisation in clubs |
+| Club, DJ | −9 to −7 LUFS (loudest EDM −6) | −0.5 dBTP or lower; −1 if it will be encoded | No normalization in clubs |
 | Broadcast, EBU R128 (Europe) | −23 LUFS ±0.5 | −1 dBTP or lower | |
 | Broadcast, ATSC A/85 (US) | −24 LKFS ±2 | −2 dBTP or lower | |
 | CD, download | −12 to −9 LUFS by genre | −1 dBTP or lower | Safe for later lossy encoding |
