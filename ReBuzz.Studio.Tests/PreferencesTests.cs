@@ -16,6 +16,7 @@ using Avalonia.VisualTree;
 using BuzzGUI.Common;
 using BuzzGUI.Common.Settings;
 using ReBuzz.Audio;
+using ReBuzz.Audio.Engine;
 using ReBuzz.Core;
 using ReBuzz.Core.Session;
 using ReBuzz.Midi;
@@ -184,6 +185,10 @@ namespace ReBuzz.Studio.Tests
                 Assume.That(page.OutputBox.ItemCount, Is.GreaterThan(0), "no PortAudio output device here");
                 page.Reopen();
                 Settle(prefs);
+                // A listed device that doesn't open (in use, or a sink with no sound card) fails here only where it must open (CI);
+                // anywhere else the test says so and stops (AUD2 CR11, AGT-34).
+                Assume.That(core.AudioEngine.SelectedOutDevice != null || !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("CI")),
+                    "the listed output device didn't open here");
                 Assert.That(core.AudioEngine.SelectedOutDevice, Is.Not.Null, "the device opened");
                 page.Show();
                 Assert.That(page.StatusText, Does.StartWith("Playing through ").And.Not.Contain("PortAudio"));
@@ -212,6 +217,123 @@ namespace ReBuzz.Studio.Tests
                 window.Close();
                 Settle();
             }
+        }
+
+        // ------------------------------------------------------------------ Reopening can't hang (AUD2 CR11, #315)
+
+        /// <summary>ENG-8: 200 reopens of the playing device with each work algorithm; each takes seconds at most, none hangs. Where a device really opens (the Mac job).</summary>
+        [AvaloniaTest]
+        public void TwoHundredReopensWhilePlayingNeverHangWithEachWorkAlgorithm()
+        {
+            Assume.That(PortAudio.Available, "PortAudio isn't installed here");
+            var core = Host.Core;
+            var engine = core.AudioEngine;
+            var registry = Host.Registry;
+            int rate = core.SelectedAudioDriverSampleRate, latency = core.OutputLatencySamples;
+            bool playing = core.Playing;
+            int algorithm = registry.Read("WorkAlgorithm", 1, "Settings");
+            using var restore = Studio.AfterTest(() =>
+            {
+                engine.FinalStop();
+                engine.ReleaseAudioDriver();
+                lock (ReBuzzCore.AudioLock) core.Playing = playing;
+                registry.Write("WorkAlgorithm", algorithm, "Settings");
+                core.SelectedAudioDriverSampleRate = rate;
+                core.OutputLatencySamples = latency;
+                registry.DeleteCurrentUserValue("AudioDriver", "Settings");
+            });
+            var devices = engine.AudioDevices().Where(d => d.Type == AudioEngine.AudioOutType.PortAudio).ToList();
+            Assume.That(devices.Count, Is.GreaterThan(0), "no PortAudio output device here");
+            string device = devices[0].Name;
+            engine.CreateAudioOut(device, play: true);
+            Assume.That(engine.SelectedOutDevice != null || !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("CI")),
+                "the listed output device didn't open here");
+            Assert.That(engine.SelectedOutDevice, Is.Not.Null, "the device opened");
+            lock (ReBuzzCore.AudioLock) core.Playing = true;
+
+            foreach (int alg in new[] { 0, 1, 2 })
+            {
+                registry.Write("WorkAlgorithm", alg, "Settings");
+                int opened = 0;
+                var work = System.Threading.Tasks.Task.Run(() =>
+                {
+                    for (int i = 0; i < 200; i++)
+                    {
+                        engine.CreateAudioOut(device, play: true);
+                        if (engine.SelectedOutDevice != null) opened++;
+                    }
+                });
+                // The engine reopens on a thread of its own and the UI thread is kept free (CreateAudioOut asks it to stop the driver).
+                var until = System.DateTime.UtcNow.AddMinutes(10);
+                while (!work.IsCompleted && System.DateTime.UtcNow < until) { Settle(); System.Threading.Thread.Sleep(5); }
+                Assert.That(work.IsCompleted, Is.True, $"200 reopens with algorithm {alg} finished (none hangs)");
+                work.GetAwaiter().GetResult();
+                Assert.That(opened, Is.EqualTo(200), $"algorithm {alg}: the device opened every time");
+                TestContext.Progress.WriteLine($"CR11 reopen gate: algorithm {alg}: 200 reopens, {opened} opened");
+            }
+        }
+
+        /// <summary>ENG-19: a render loop (BeginBlock under AudioLock) while the device's input is rebuilt, with and without input, doesn't throw.</summary>
+        [AvaloniaTest]
+        public void ARenderLoopWhileTheInputIsReconfiguredDoesNotThrow()
+        {
+            var input = new EngineInput();
+            input.Configure(2, new[] { "L", "R" }, 48000, 0);
+            Exception thrown = null;
+            long blocks = 0;
+            using var stop = new System.Threading.CancellationTokenSource();
+            var render = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    while (!stop.IsCancellationRequested)
+                    {
+                        lock (ReBuzzCore.AudioLock)
+                        {
+                            input.BeginBlock(256);
+                            for (int c = 0; c < 4; c++) _ = input.Channel(c)[0];
+                        }
+                        System.Threading.Interlocked.Increment(ref blocks);
+                    }
+                }
+                catch (Exception e) { thrown = e; }
+            }) { IsBackground = true };
+            render.Start();
+            var samples = new float[512];
+            for (int i = 0; i < 20000 && thrown == null; i++)
+            {
+                input.Configure(i % 3 == 0 ? 0 : 2 + i % 2, new[] { "L", "R", "C" }, 48000, 0);     // reopened: with input, without it, and with another count
+                if (i % 7 == 0) input.Push(samples, 256, 2);
+            }
+            stop.Cancel();
+            Assert.That(render.Join(10000), Is.True, "the render loop ended");
+            Assert.That(thrown, Is.Null, "no exception in the render: " + thrown);
+            TestContext.Progress.WriteLine($"CR11 render-during-reopen gate: 20000 reconfigurations, {blocks} blocks rendered, 0 exceptions");
+        }
+
+        /// <summary>ENG-8: a reopen that waits for another one that never ends gives up with a logged fallback instead of hanging.</summary>
+        [AvaloniaTest]
+        public void AReopenWaitingForAnotherOneGivesUpInsteadOfHanging()
+        {
+            var engine = Host.Core.AudioEngine;
+            var gate = typeof(AudioEngine).GetField("reopenLock", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(engine);
+            var wait = AudioEngine.ReopenWait;
+            AudioEngine.ReopenWait = System.TimeSpan.FromMilliseconds(200);
+            using var restore = Studio.AfterTest(() => AudioEngine.ReopenWait = wait);
+            using var held = new System.Threading.ManualResetEventSlim();
+            using var release = new System.Threading.ManualResetEventSlim();
+            var holder = new System.Threading.Thread(() => { lock (gate) { held.Set(); release.Wait(10000); } }) { IsBackground = true };
+            holder.Start();
+            Assert.That(held.Wait(5000), Is.True);
+            try
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                engine.CreateAudioOut("PortAudio: none", play: true);
+                engine.ReleaseAudioDriver();
+                Assert.That(clock.Elapsed, Is.LessThan(System.TimeSpan.FromSeconds(5)), "both gave up");
+                TestContext.Progress.WriteLine($"CR11 timeout gate: CreateAudioOut + ReleaseAudioDriver gave up in {clock.ElapsedMilliseconds} ms (wait 200 ms each)");
+            }
+            finally { release.Set(); holder.Join(); }
         }
 
         // ------------------------------------------------------------------ MIDI
