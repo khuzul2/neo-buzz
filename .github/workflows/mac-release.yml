@@ -41,9 +41,21 @@ jobs:
       run: |
         set -euo pipefail
         run=""; built=""
+        # CR8 (AGT-17): a green Fork Mac run is only the one to publish if it has the disk image. A gallery dispatch on the same commit is green
+        # and has none, so the runs are walked until one has it.
+        dmgs() { gh api "repos/$R/actions/runs/$1/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false and (.name == "NeoBuzz-Live-macos-arm64-dmg" or .name == "ReBuzz-macos-arm64-dmg"))] | length'; }
         if [ -n "${RUN:-}" ]; then
           run="$RUN"
           built="$(gh api "repos/$R/actions/runs/$RUN" --jq .head_sha)"
+          concl="$(gh api "repos/$R/actions/runs/$RUN" --jq '.conclusion // "unfinished"')"
+          if [ "$concl" != "success" ]; then
+            echo "::error title=Mac release::Run $RUN of $(gh api "repos/$R/actions/runs/$RUN" --jq .name) is $concl, not a green Fork Mac run."
+            exit 1
+          fi
+          if [ "$(dmgs "$RUN")" = "0" ]; then
+            echo "::error title=Mac release::Run $RUN has no disk image artifact (NeoBuzz-Live-macos-arm64-dmg), or it has expired. A gallery run (gallery=true) builds none: give the run_id of a Fork Mac run that built the app."
+            exit 1
+          fi
         else
           tree="$(gh api "repos/$R/commits/$SHA" --jq .commit.tree.sha)"
           for c in "$SHA" $(gh api "repos/$R/commits/$SHA" --jq '.parents[1:][].sha'); do
@@ -51,9 +63,12 @@ jobs:
               echo "$c: not the same tree as $SHA"
               continue
             fi
-            id="$(gh api "repos/$R/actions/workflows/fork-mac.yml/runs?head_sha=$c&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')"
-            if [ -n "$id" ]; then run="$id"; built="$c"; break; fi
-            echo "$c: no green Fork Mac run"
+            for id in $(gh api "repos/$R/actions/workflows/fork-mac.yml/runs?head_sha=$c&status=success&per_page=30" --jq '.workflow_runs[].id'); do
+              if [ "$(dmgs "$id")" != "0" ]; then run="$id"; built="$c"; break; fi
+              echo "$c: run $id is green but has no disk image (a gallery run?)"
+            done
+            if [ -n "$run" ]; then break; fi
+            echo "$c: no green Fork Mac run with a disk image"
           done
         fi
         if [ -z "$run" ]; then
@@ -82,8 +97,8 @@ jobs:
         elif gh run download "$BUILT_RUN" -R "$R" -n ReBuzz-macos-arm64-dmg -D "$RUNNER_TEMP/dmg"; then
           mv "$RUNNER_TEMP/dmg/ReBuzz-macos-arm64.dmg" "$RUNNER_TEMP/dmg/NeoBuzz-Live-macos-arm64.dmg"
         else
-          echo "::warning title=Mac release::Fork Mac run $BUILT_RUN has no disk image (NeoBuzz-Live-macos-arm64-dmg); the release keeps its own."
-          exit 0
+          echo "::error title=Mac release::Fork Mac run $BUILT_RUN is green and has a disk image, but it could not be downloaded (NeoBuzz-Live-macos-arm64-dmg); the release keeps its old build."
+          exit 1
         fi
         dmg="$RUNNER_TEMP/dmg/NeoBuzz-Live-macos-arm64.dmg"
         test -s "$dmg"

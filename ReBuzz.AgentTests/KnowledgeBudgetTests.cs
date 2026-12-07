@@ -166,7 +166,12 @@ namespace ReBuzz.AgentTests
                 }
                 catch (Exception) { }
             }
-            if (python == null) { Assert.Inconclusive("python is not available to run tools/agent-coverage.py --check"); return; }
+            if (python == null)
+            {
+                // CR8 (AGT-33): CI has python; an Inconclusive there would pass the run without checking the report.
+                if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))) Assert.Fail("python is not available to run tools/agent-coverage.py --check (CI is set)");
+                Assert.Inconclusive("python is not available to run tools/agent-coverage.py --check"); return;
+            }
             var info = new ProcessStartInfo(python, "\"" + Path.Combine(root, "tools", "agent-coverage.py") + "\" --check")
             {
                 WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
@@ -186,6 +191,146 @@ namespace ReBuzz.AgentTests
             foreach (var tool in GuideTests.KnownTools.Keys) Assert.That(report, Does.Contain($"| {tool} |"), tool);
             var listed = Regex.Matches(report, @"(?m)^\| ([a-z][a-z0-9_]*) \| \d+ \| \d+ \| (?:yes|no) \|$").Select(m => m.Groups[1].Value).ToList();
             Assert.That(listed, Is.EquivalentTo(GuideTests.KnownTools.Keys), "the tools the report finds in the source are the tools the guide checks know (GuideTests.KnownTools)");
+        }
+
+        // CR8 (#312): the CI workflows fail when they should. The scope guard's script is run on throw-away repositories (its dry-run switch
+        // SCOPE_GUARD_ISSUE_JSON reads the issue from a file); the other workflows are held to their shape.
+
+        static string Workflow(string name) => File.ReadAllText(Path.Combine(CuratedManifestTests.Root(), ".github", "workflows", name));
+
+        static string? Find(params string[] candidates)
+        {
+            foreach (var candidate in candidates)
+            {
+                try
+                {
+                    using var probe = Process.Start(new ProcessStartInfo(candidate, "--version") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false });
+                    probe!.WaitForExit(10000);
+                    if (probe.ExitCode == 0) return candidate;
+                }
+                catch (Exception) { }
+            }
+            return null;
+        }
+
+        static (int code, string output) Run(string exe, string dir, IDictionary<string, string>? env, params string[] args)
+        {
+            var info = new ProcessStartInfo(exe) { WorkingDirectory = dir, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            foreach (var a in args) info.ArgumentList.Add(a);
+            info.Environment["PYTHONDONTWRITEBYTECODE"] = "1";
+            if (env != null) foreach (var kv in env) info.Environment[kv.Key] = kv.Value;
+            using var p = Process.Start(info)!;
+            string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+            p.WaitForExit();
+            return (p.ExitCode, output);
+        }
+
+        static void G(string dir, params string[] args)
+        {
+            var all = new List<string> { "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false" };
+            all.AddRange(args);
+            var (code, output) = Run("git", dir, null, all.ToArray());
+            Assert.That(code, Is.EqualTo(0), "git " + string.Join(" ", args) + "\n" + output);
+        }
+
+        /// <summary>Builds a repository whose main has a forbidden file, an allowed folder and the shared list; the branch ag/5-x starts there and <paramref name="change"/> edits it. Runs the scope guard's script on it.</summary>
+        static (int code, string output) RunScopeGuard(Action<string> change)
+        {
+            string? python = Find("python3", "python"), git = Find("git");
+            if (python == null || git == null)
+            {
+                if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))) Assert.Fail("python and git are needed to run the scope guard's script (CI is set)");
+                Assert.Inconclusive("python or git is not available");
+            }
+            string text = Workflow("scope-guard.yml");
+            int a = text.IndexOf("python3 - <<'EOF'\n", StringComparison.Ordinal) + "python3 - <<'EOF'\n".Length;
+            int b = text.IndexOf("\n          EOF", a, StringComparison.Ordinal);
+            var script = string.Join("\n", text.Substring(a, b - a).Replace("\r\n", "\n").Split('\n').Select(l => l.StartsWith("          ") ? l.Substring(10) : l)) + "\n";
+            string root = Path.Combine(Path.GetTempPath(), "scope-guard-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string origin = Path.Combine(root, "origin"), work = Path.Combine(root, "work");
+                Directory.CreateDirectory(origin);
+                G(origin, "init", "-q", "-b", "main");
+                Directory.CreateDirectory(Path.Combine(origin, "ReBuzz")); File.WriteAllText(Path.Combine(origin, "ReBuzz", "x.cs"), "class X {}\n");
+                Directory.CreateDirectory(Path.Combine(origin, "allowed")); File.WriteAllText(Path.Combine(origin, "allowed", "y.cs"), "class Y {}\n");
+                Directory.CreateDirectory(Path.Combine(origin, ".github", "scope")); File.WriteAllText(Path.Combine(origin, ".github", "scope", "shared-paths.txt"), "# shared\nFORK.md\n");
+                G(origin, "add", "-A"); G(origin, "commit", "-q", "-m", "main");
+                G(root, "clone", "-q", origin, work);
+                G(work, "checkout", "-q", "-b", "ag/5-x");
+                change(work);
+                G(work, "add", "-A"); G(work, "commit", "-q", "-m", "change");
+                string issue = Path.Combine(root, "issue.json");
+                File.WriteAllText(issue, "{\"title\":\"t\",\"state\":\"open\",\"labels\":[{\"name\":\"scope\"},{\"name\":\"owner:antigravity\"}],\"body\":\"Allowed paths\\n\\n```\\nallowed/\\n```\\n\"}");
+                string scriptPath = Path.Combine(root, "guard.py");
+                File.WriteAllText(scriptPath, script);
+                return Run(python!, work, new Dictionary<string, string> { ["BRANCH"] = "ag/5-x", ["REPO"] = "o/r", ["GH_TOKEN"] = "x", ["SCOPE_GUARD_ISSUE_JSON"] = issue }, "-I", scriptPath);
+            }
+            finally { try { foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(root, true); } catch (Exception) { } }
+        }
+
+        [Test]
+        public void ScopeGuardPassesAChangeInsideTheAllowedPaths()
+        {
+            var (code, output) = RunScopeGuard(w => File.WriteAllText(Path.Combine(w, "allowed", "y.cs"), "class Y { int a; }\n"));
+            TestContext.Out.WriteLine(output);
+            Assert.That(code, Is.EqualTo(0), output);
+        }
+
+        [Test]
+        public void ScopeGuardFailsARenameFromAForbiddenPathIntoAnAllowedFolder()
+        {
+            var (code, output) = RunScopeGuard(w => G(w, "mv", "ReBuzz/x.cs", "allowed/x.cs"));
+            TestContext.Out.WriteLine(output);
+            Assert.That(code, Is.Not.EqualTo(0), "the deletion of ReBuzz/x.cs hid behind the rename\n" + output);
+            Assert.That(output, Does.Contain("ReBuzz/x.cs is outside"), output);
+        }
+
+        [Test]
+        public void ScopeGuardReadsTheAllowListFromMainAndFlagsGithubFiles()
+        {
+            var (code, output) = RunScopeGuard(w =>
+            {
+                File.WriteAllText(Path.Combine(w, ".github", "scope", "shared-paths.txt"), "# shared\nFORK.md\n**\n");
+                File.WriteAllText(Path.Combine(w, "ReBuzz", "x.cs"), "class X { int a; }\n");
+            });
+            TestContext.Out.WriteLine(output);
+            Assert.That(code, Is.Not.EqualTo(0), "a branch widened its own allow-list\n" + output);
+            Assert.That(output, Does.Contain("ReBuzz/x.cs is outside").And.Contain(".github/scope/shared-paths.txt is outside"), output);
+        }
+
+        [Test]
+        public void TheGalleryStepsBuildFirstAndFailOnACrashOrNoPictures()
+        {
+            string mac = Workflow("fork-mac.yml").Replace("\r\n", "\n");
+            int build = mac.IndexOf("- name: Build the studio tests", StringComparison.Ordinal), gallery = mac.IndexOf("- name: Headless gallery (macOS fonts)", StringComparison.Ordinal);
+            Assert.That(build, Is.GreaterThan(0).And.LessThan(gallery), "the build is its own step, before the gallery");
+            string buildStep = mac.Substring(build, gallery - build);
+            Assert.That(buildStep, Does.Contain("dotnet build ReBuzz.Studio.Tests -c Release").And.Not.Contain("|| true").And.Not.Contain("continue-on-error"), "a compile error must fail the job");
+            foreach (var line in mac.Split('\n').Where(l => l.Contains("dotnet test ReBuzz.Studio.Tests") && (l.Contains("$f") || l.Contains("UxMeasure"))))
+                Assert.That(line, Does.Contain("--no-build"), line.Trim());
+            Assert.That(Regex.Matches(mac, "grep -q \"Total tests:\"").Count, Is.EqualTo(2), "dark and light each check the log");
+            Assert.That(Regex.Matches(mac, @"\[ ""\$n"" -gt 0 \]").Count, Is.EqualTo(2), "dark and light each check for pictures");
+            string pkg = Workflow("fork-package.yml").Replace("\r\n", "\n");
+            Assert.That(pkg, Does.Contain("Select-String -Path $log -Pattern 'Total tests:' -Quiet").And.Contain("wrote no pictures").And.Contain("- name: Gallery verdict"));
+            Assert.That(pkg, Does.Not.Contain("        exit 0\n\n    - name: Publish the gallery to ci-artifacts-studio-windows"), "the Windows gallery step no longer ends in exit 0");
+        }
+
+        [Test]
+        public void TheMacReleaseNeedsADiskImageAndFailsWithoutOne()
+        {
+            string rel = Workflow("mac-release.yml");
+            Assert.That(rel, Does.Contain("has no disk image artifact").And.Contain("dmgs()"), "a gallery run id gives a clear error");
+            Assert.That(rel, Does.Not.Contain("the release keeps its own.\"\n          exit 0"), "no image is a failure, not a warning");
+            Assert.That(rel, Does.Contain("status=success&per_page=30"), "the runs are walked until one has the image");
+        }
+
+        [Test]
+        public void ThePluginExportListingsDoNotFailOnSigpipe()
+        {
+            string text = Workflow("plugin-export.yml").Replace("\r\n", "\n");
+            foreach (var line in text.Split('\n').Where(l => Regex.IsMatch(l, @"^\s*(?:- run: )?(?:ls -la|find) .*\| head(?: -\d+)?$|^\s*(?:- run: )?(?:ls -la|find) .*\| head(?: -\d+)? \|\| true$")))
+                Assert.That(line, Does.EndWith("|| true"), line.Trim());
         }
     }
 }
