@@ -10,7 +10,7 @@ namespace NeoBuzz.Patch
     /// <summary>A note event: <paramref name="Velocity"/> 0 is a note off. It lands at the first block start at or after <paramref name="Sample"/>.</summary>
     internal readonly record struct NoteEvent(int Sample, int Key, float Velocity);
 
-    internal sealed class PatchHost
+    internal sealed class PatchHost : IDisposable
     {
         public readonly PatchRuntime Runtime;
         public readonly PatchGraph Graph;
@@ -22,6 +22,8 @@ namespace NeoBuzz.Patch
             string error = Runtime.SetGraph(graph);
             if (error != null) throw new InvalidOperationException(error);
         }
+
+        public void Dispose() => Runtime.Dispose();
 
         /// <summary>Key numbers are MIDI notes (the pitch in semitones is the key).</summary>
         public (float[] L, float[] R) Render(IReadOnlyList<NoteEvent> events, int frames)
