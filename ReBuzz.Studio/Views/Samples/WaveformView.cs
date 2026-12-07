@@ -2,9 +2,12 @@
 // the loop shaded between its points, and a line where the preview is. Read-only: the loop points are the numbers beside it.
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using BuzzGUI.Interfaces;
 using ReBuzz.Studio.Shell.Design;
 
@@ -42,43 +45,77 @@ namespace ReBuzz.Studio.Views.Samples
             }
         }
 
+        CancellationTokenSource cancel;
+        Task computing = Task.CompletedTask;
+
+        /// <summary>The peaks of the last <see cref="Show"/> are drawn once this has finished (tests wait on it).</summary>
+        internal Task Computing => computing;
+
+        /// <summary>
+        /// Shows a layer: the loop and length at once, the peaks when a worker has read the samples (a long wave is millions of them, so
+        /// never on the UI thread). A newer Show cancels the older one.
+        /// </summary>
         public void Show(IWaveLayer layer, bool loopOn)
         {
+            cancel?.Cancel();
+            cancel = null;
+            lo = hi = Array.Empty<float>();
             if (layer == null || layer.SampleCount <= 0)
             {
-                lo = hi = Array.Empty<float>();
                 count = 0;
+                computing = Task.CompletedTask;
             }
             else
             {
                 count = layer.SampleCount;
-                int bins = Math.Min(Bins, count);
-                lo = new float[bins];
-                hi = new float[bins];
-                var buffer = new float[Math.Max(1, (int)Math.Ceiling(count / (double)bins))];
-                int channels = Math.Max(1, layer.ChannelCount);
-                for (int b = 0; b < bins; b++)
-                {
-                    int from = (int)((long)b * count / bins), to = (int)((long)(b + 1) * count / bins);
-                    int n = Math.Max(1, Math.Min(buffer.Length, to - from));
-                    float min = 0, max = 0;
-                    try
-                    {
-                        for (int ch = 0; ch < channels; ch++)
-                        {
-                            layer.GetDataAsFloat(buffer, 0, 1, ch, from, n);
-                            for (int i = 0; i < n; i++) { if (buffer[i] < min) min = buffer[i]; if (buffer[i] > max) max = buffer[i]; }
-                        }
-                    }
-                    catch (Exception) { }
-                    lo[b] = min;
-                    hi[b] = max;
-                }
                 loopStart = layer.LoopStart;
                 loopEnd = layer.LoopEnd;
+                var source = cancel = new CancellationTokenSource();
+                var token = source.Token;
+                int length = count;
+                computing = Task.Run(() =>
+                {
+                    var peaks = ReadPeaks(layer, length, token);
+                    if (peaks.lo == null || token.IsCancellationRequested) return;
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (token.IsCancellationRequested) return;
+                        lo = peaks.lo;
+                        hi = peaks.hi;
+                        InvalidateVisual();
+                    });
+                });
             }
             loop = loopOn && loopEnd > loopStart;
             InvalidateVisual();
+        }
+
+        static (float[] lo, float[] hi) ReadPeaks(IWaveLayer layer, int count, CancellationToken token)
+        {
+            int bins = Math.Min(Bins, count);
+            var lo = new float[bins];
+            var hi = new float[bins];
+            var buffer = new float[Math.Max(1, (int)Math.Ceiling(count / (double)bins))];
+            int channels = Math.Max(1, layer.ChannelCount);
+            for (int b = 0; b < bins; b++)
+            {
+                if (token.IsCancellationRequested) return (null, null);
+                int from = (int)((long)b * count / bins), to = (int)((long)(b + 1) * count / bins);
+                int n = Math.Max(1, Math.Min(buffer.Length, to - from));
+                float min = 0, max = 0;
+                try
+                {
+                    for (int ch = 0; ch < channels; ch++)
+                    {
+                        layer.GetDataAsFloat(buffer, 0, 1, ch, from, n);
+                        for (int i = 0; i < n; i++) { if (buffer[i] < min) min = buffer[i]; if (buffer[i] > max) max = buffer[i]; }
+                    }
+                }
+                catch (Exception) { }
+                lo[b] = min;
+                hi[b] = max;
+            }
+            return (lo, hi);
         }
 
         /// <summary>Moves the loop shading (the points in samples).</summary>
@@ -106,7 +143,7 @@ namespace ReBuzz.Studio.Views.Samples
             context.FillRectangle(StudioTokens.SurfaceBaseBrush, b);
             double mid = b.Height / 2;
             context.FillRectangle(StudioTokens.SurfaceBorderBrush, new Rect(0, mid, b.Width, 1));
-            if (count <= 0 || lo.Length == 0)
+            if (count <= 0)
             {
                 var t = new FormattedText("Empty", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, StudioTokens.FontBody, StudioTokens.TextSecondaryBrush);
                 context.DrawText(t, new Point((b.Width - t.Width) / 2, mid - t.Height / 2));
@@ -121,7 +158,7 @@ namespace ReBuzz.Studio.Views.Samples
                 context.FillRectangle(new SolidColorBrush(accent), new Rect(Math.Max(0, x1 - 1.5), 0, 1.5, b.Height));
             }
             double half = mid - 2;
-            for (int x = 0; x < (int)b.Width; x++)
+            for (int x = 0; lo.Length > 0 && x < (int)b.Width; x++)
             {
                 int bin = Math.Min(lo.Length - 1, (int)((long)x * lo.Length / Math.Max(1, (int)b.Width)));
                 double top = mid - Math.Clamp(hi[bin], 0, 1) * half, bottom = mid - Math.Clamp(lo[bin], -1, 0) * half;
