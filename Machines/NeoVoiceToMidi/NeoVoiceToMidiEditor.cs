@@ -75,10 +75,15 @@ namespace NeoBuzz.VoiceToMidi
             train.Click += () => machine?.StartTraining(selected);
             stop.Click += () => machine?.StopTraining();
             forget.Click += () => machine?.ClearSound(selected);
-            var perSound = new UIElement[8];
+            // UX33: the pad is the column header (as the Audio to MIDI drum matrix has it): one cell as wide as a pad per sound, its Note knob and then its Sensitivity knob, no numbered labels.
+            var perSound = new UIElement[16];
             for (int i = 0; i < 8; i++)
-                perSound[i] = Layout.Column(Fit(ctx, P.T1Note + 3 * i, "Note " + (i + 1), 38), Fit(ctx, P.T1Sens + 3 * i, "Sens " + (i + 1), 38));
-            var perSoundRow = Layout.Row(perSound);
+            {
+                perSound[i] = Fit(ctx, P.T1Note + 3 * i, "Note", 38);
+                perSound[8 + i] = Fit(ctx, P.T1Sens + 3 * i, "Sensitivity", 38);
+            }
+            var perSoundRow = Layout.Grid(8, perSound);
+            perSoundRow.Width = 8 * PadW;
             var triggers = new Section("Triggers", AccentColor, Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.Triggers, "Triggers", 40), new ParamChoice(ctx, P.Window, "Window", 60)),
                 Layout.Row(Fit(ctx, P.Sensitivity, null, 36), Fit(ctx, P.Gap, null, 36), Fit(ctx, P.Length, null, 36), Fit(ctx, P.TrigCh, null, 36)),

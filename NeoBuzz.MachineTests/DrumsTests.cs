@@ -54,9 +54,10 @@ namespace NeoBuzz.MachineTests
         }
 
         /// <summary>The mono sum (L + R) / 2 of a hit of <paramref name="voice"/> at velocity 127.</summary>
-        static float[] Hit(int voice, double seconds, Action<ParamValues> setup = null, int rate = Rate)
+        static float[] Hit(int voice, double seconds, Action<ParamValues> setup = null, int rate = Rate, bool metalOnly = false)
         {
             var (e, _) = Make(setup, rate);
+            if (metalOnly) for (int k = 0; k < DrumsEngine.HitsPerVoice; k++) e.HitOf(voice, k).MetalOnly = true;
             var (l, r) = Run(e, (int)(seconds * rate), DrumsEngine.MaxBlock, (0, () => e.Hit(voice, 1f)));
             var x = new float[l.Length];
             for (int i = 0; i < x.Length; i++) x[i] = 0.5f * (l[i] + r[i]);
@@ -298,8 +299,6 @@ namespace NeoBuzz.MachineTests
         /// </summary>
         static double AliasFloor(int voice, double tune, double tone, double[] baseHz, int rate = Rate)
         {
-            DrumHit.MetalOnly = true;
-            try
             {
                 const int n = 1 << 16;
                 var x = Hit(voice, 0.2 + n / (double)rate + 0.01, v =>
@@ -309,7 +308,7 @@ namespace NeoBuzz.MachineTests
                     else Set(v, p.Tune, tune);
                     if (p.Tone >= 0) Set(v, p.Tone, tone);
                     v.Set(p.Decay, NeoBuzz.Drums.Params.Table[p.Decay].Max);
-                }, rate);
+                }, rate, metalOnly: true);
                 var w = Bh7(n);
                 var re = new double[n];
                 int from = (int)(0.2 * rate);
@@ -333,10 +332,6 @@ namespace NeoBuzz.MachineTests
                     else alias = Math.Max(alias, mag[k]);
                 }
                 return Measure.Db(alias / loudest);
-            }
-            finally
-            {
-                DrumHit.MetalOnly = false;
             }
         }
 

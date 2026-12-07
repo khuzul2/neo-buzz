@@ -270,8 +270,8 @@ namespace NeoBuzz.Drums
             }
         }
 
-        /// <summary>For tests: the hats and cymbals without their noise (the oscillators alone are what could alias).</summary>
-        internal static bool MetalOnly;
+        /// <summary>For tests, per hit (never shared between engines): the hats and cymbals without their noise (the oscillators alone are what could alias).</summary>
+        internal bool MetalOnly;
 
         /// <summary>sin(2π p), from a polynomial on a quarter wave (IEEE basic operations only: the same bits everywhere).</summary>
         internal static double Sin2Pi(double p)
