@@ -276,7 +276,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | song_open | 2 | 0 | yes |
 | song_recent | 1 | 1 | yes |
 | song_save | 7 | 6 | yes |
-| song_set | 6 | 8 | yes |
+| song_set | 6 | 9 | yes |
 | studio_status | 12 | 0 | yes |
 | takes | 3 | 7 | yes |
 | target_build | 1 | 2 | yes |

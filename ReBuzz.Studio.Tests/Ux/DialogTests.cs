@@ -352,44 +352,6 @@ namespace ReBuzz.Studio.Tests.Ux
         }
 
         [AvaloniaTest]
-        public void SongPropertiesWritesThePlaybackSpeedAsAPercentOfNormal()
-        {
-            var window = UxP4aTests.SongWith("Neo Poly", 8);
-            var core = Studio.Host.Core;
-            using var restore = Studio.AfterTest(() => { core.Speed = 0; UxP4aTests.Restore(window, null); });
-            core.Speed = 0;
-            var d = new SongPropertiesDialog(core);
-            try
-            {
-                Show(d);
-                Assert.That(d.Speed.Text, Is.EqualTo("100%"), "normal speed reads as 100%");
-                Assert.That(StudioDialog.Problems(d), Is.Empty);
-                d.Speed.Text = "50";
-                Assert.That(d.Apply(), Is.True);
-                Assert.That(core.Speed, Is.EqualTo(20), "half speed is the engine's 20");
-                d.Speed.Text = "1%";
-                Assert.That(d.Ok.IsEnabled, Is.False);
-                Assert.That(d.Problem.Text, Does.Contain("2%").And.Contain("100%"));
-                d.Speed.Text = "101";
-                Assert.That(d.Ok.IsEnabled, Is.False, "faster than normal is not a thing the engine does");
-                d.Speed.Text = "100%";
-                Assert.That(d.Apply(), Is.True);
-                Assert.That(core.Speed, Is.EqualTo(0));
-            }
-            finally { d.Close(); }
-            core.Speed = 7;
-            var untouched = new SongPropertiesDialog(core);
-            try
-            {
-                Show(untouched);
-                Assert.That(untouched.Speed.Text, Is.EqualTo("74.1%"));
-                Assert.That(untouched.Apply(), Is.True);
-                Assert.That(core.Speed, Is.EqualTo(7), "a box nobody touched leaves the setting as it was");
-            }
-            finally { untouched.Close(); }
-        }
-
-        [AvaloniaTest]
         public void ExportSaysDitherTpdfAFileForEachTrackAndMinusOneDbfs()
         {
             var window = UxP4aTests.SongWith("Neo Poly", 8);

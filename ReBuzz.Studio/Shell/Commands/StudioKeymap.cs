@@ -136,7 +136,7 @@ namespace ReBuzz.Studio.Shell.Commands
             // UX44 (A-070): not a View menu item (the menu has the one Mixer); its key stays, listed under Session.
             C("view.mixer", "Session", "Session Mi_xer", "Ctrl+Alt+M", "Alt+Cmd+M", help: "Shows or hides the mixer under the Session View's grid"),
 
-            C("edit.songproperties", "Edit", "Song P_roperties…", help: "Tempo, ticks per beat and playback speed of the song"),
+            C("edit.songproperties", "Edit", "Song P_roperties…", help: "Tempo and ticks per beat of the song"),
 
             C("window.minimize", "Window", "_Minimize", null, "Cmd+M"),
             C("window.zoom", "Window", "_Zoom"),

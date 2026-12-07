@@ -119,7 +119,7 @@ namespace ReBuzz.Studio.Tests
         public void SongPropertiesSetsTempoAndTicksPerBeatInOneUndoStepAndRefusesBadNumbers()
         {
             var window = SongWith("Neo Poly", 8);
-            using var restore = Studio.AfterTest(() => { Core.Speed = 0; Restore(window, null); });
+            using var restore = Studio.AfterTest(() => Restore(window, null));
             int bpm = Core.BPM, tpb = Core.TPB;
             var d = new SongPropertiesDialog(Core);
             Assert.That((d.Bpm.Text, d.Tpb.Text), Is.EqualTo((bpm.ToString(), tpb.ToString())));
@@ -128,10 +128,10 @@ namespace ReBuzz.Studio.Tests
             Assert.That(d.Problem.Text, Does.Contain("Tempo"));
             d.Bpm.Text = "140"; d.Tpb.Text = "33";
             Assert.That(d.Problem.Text, Does.Contain("Ticks per beat"));
-            d.Tpb.Text = "8"; d.Speed.Text = "50%";      // UX48: percent of normal speed; 50% is the engine's setting 20
+            d.Tpb.Text = "8";
             Assert.That(d.Apply(), Is.True);
             Settle();
-            Assert.That((Core.BPM, Core.TPB, Core.Speed), Is.EqualTo((140, 8, 20)));
+            Assert.That((Core.BPM, Core.TPB), Is.EqualTo((140, 8)));
             Core.SongCore.ActionStack.Undo();
             Assert.That((Core.BPM, Core.TPB), Is.EqualTo((bpm, tpb)), "tempo and ticks per beat are one undo step");
         }

@@ -28,7 +28,6 @@ namespace BuzzGUI.Interfaces
 
         int BPM { get; set; }
         int TPB { get; set; }
-        int Speed { get; set; }
 
         bool Playing { get; set; }
         bool Recording { get; set; }

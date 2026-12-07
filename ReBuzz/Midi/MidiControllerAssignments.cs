@@ -124,12 +124,6 @@ namespace ReBuzz.Midi
                 case ReBuzzMIDIControllerType.Beginning:
                     buzz.Song.PlayPosition = buzz.Song.LoopStart;
                     break;
-                case ReBuzzMIDIControllerType.SpeedUp:
-                    buzz.Speed += 1;
-                    break;
-                case ReBuzzMIDIControllerType.SpeedDown:
-                    buzz.Speed -= 1;
-                    break;
                 case ReBuzzMIDIControllerType.ClipView:
                     buzz.ActiveView = BuzzView.ClipView;
                     break;

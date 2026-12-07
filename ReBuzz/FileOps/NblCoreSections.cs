@@ -96,7 +96,7 @@ namespace ReBuzz.FileOps
             XTAP = 0x58544150, // Link clip to editor machine
             TAP2 = 0x32544150, // Experimental clip editor data. Dropped?
             IUGB = 0x49554742, // Ok, SubSections
-            RBSG = 0x52425347, // ReBuzz Song Settings
+            RBSG = 0x52425347, // ReBuzz Song Settings: only ever held Speed, which is gone (AUD2 CR10); neither read nor written, and an old file's section is ignored
             XQES = 0x58514553, // Sequence properties
             MGRP = 0x5052474D,  // Machine groups
             YNOC = 0x7A7A7543,
@@ -165,8 +165,6 @@ namespace ReBuzz.FileOps
                 LoadWaves();
                 LoadInfoText();
                 LoadTAP2();
-                if (!import)
-                    LoadReBuzzSongSettings();
                 LoadDialogProperties();
                 LoadXQES();
                 LoadMGRP(x, y, import);
@@ -1444,38 +1442,6 @@ namespace ReBuzz.FileOps
             }
         }
 
-        void LoadReBuzzSongSettings()
-        {
-            Section section;
-            if (sections.TryGetValue(SectionType.RBSG, out section))
-            {
-                FileOpsEvent(FileEventType.StatusUpdate, "Load Song Settings...");
-
-                fs.Position = section.Offset;
-                int numberOfItems = ReadInt(fs);
-
-                for (int j = 0; j < numberOfItems; j++)
-                {
-                    string itemName = ReadString(fs);
-                    int itemSize = ReadInt(fs);
-                    int val = 0;
-                    if (itemSize == 1)
-                    {
-                        val = ReadByte(fs);
-                    }
-                    else if (itemSize == 4)
-                    {
-                        val = ReadInt(fs);
-                    }
-
-                    if (itemName == "Speed")
-                    {
-                        buzz.Speed = val;
-                    }
-                }
-            }
-        }
-
         public bool LoadWaveTable()
         {
             Section section;
@@ -1740,7 +1706,6 @@ namespace ReBuzz.FileOps
             CreateXCAMSection();
             CreateWavesSection();
             CreateInfoTextSection();
-            CreateReBuzzSongSettings();
             CreateTAP2Section();
             CreateDialogPropertiesSection();
             CreateXQESSection();
@@ -1819,20 +1784,6 @@ namespace ReBuzz.FileOps
                 fs.Write(section.Data, 0, (int)section.Size);
             }
             EndFileOperation(false);
-        }
-
-        private void CreateReBuzzSongSettings()
-        {
-            MemoryStream ms = new MemoryStream();
-
-            int numberOfItems = 1;
-            WriteInt(ms, numberOfItems);
-
-            WriteString(ms, "Speed"); // Name
-            WriteInt(ms, 4); // Size
-            WriteInt(ms, buzz.Speed); // Value
-
-            AddSection(ms.ToArray(), SectionType.RBSG);
         }
 
         void CreateParaSection()

@@ -264,7 +264,6 @@ namespace ReBuzz.Core
         public int OutputChannels { get => AudioEngine.GetAudioProvider()?.AudioSampleProvider.OutputChannels ?? 0; }
         public int InputChannels { get => AudioEngine.SelectedInDevice != null ? AudioEngine.SelectedInDevice.WaveFormat.Channels : 0; }
 
-        int speed;
         bool playing;
         bool recording;
         bool looping;
@@ -397,7 +396,6 @@ namespace ReBuzz.Core
                 }
             }
         }
-        public int Speed { get => speed; set { speed = value; PropertyChanged.Raise(this, "Speed"); } }
 
         /// <summary>
         /// Fork: raises PropertyChanged on the UI thread, never under AudioLock. On the UI thread
@@ -1510,7 +1508,7 @@ namespace ReBuzz.Core
             {
                 if (CheckSaveSong())
                 {
-                    NewSong();
+                    NewSong(resetTransport: true);      // fork (AUD2 CR10): File > New only; File > Open keeps the transport as it is
                     BuzzCommandRaised?.Invoke(cmd);
                 }
             }
@@ -2821,7 +2819,8 @@ namespace ReBuzz.Core
         /// <summary>Fork: a snapshot is being restored (the song's audio assets stay: a snapshot holds the core sections, which name them).</summary>
         internal bool IsRestoringSnapshot => restoringSnapshot;
 
-        internal void NewSong()
+        /// <param name="resetTransport">File > New (not Open, not a snapshot restore): master volume, tempo nudge and Loop go back to a new song's.</param>
+        internal void NewSong(bool resetTransport = false)
         {
             NativeCarry = null;
             if (!restoringSnapshot) AudioAssets.Clear();       // fork (neo-audio.md)
@@ -2829,7 +2828,7 @@ namespace ReBuzz.Core
             SongLoading = true;                 // fork (0.6.1)
             try
             {
-                NewSongCore();
+                NewSongCore(resetTransport);
             }
             finally
             {
@@ -2837,7 +2836,7 @@ namespace ReBuzz.Core
             }
         }
 
-        void NewSongCore()
+        void NewSongCore(bool resetTransport)
         {
             lock (reportedCrashes) reportedCrashes.Clear();     // fork: a new song's machines are new
             Autosave?.Discard();   // fork (0.4.1)
@@ -2928,7 +2927,6 @@ namespace ReBuzz.Core
             master.ClipsList.Clear();
             SetClipEditorClip(null);
 
-            Speed = 0;
             FileEvent?.Invoke(FileEventType.Close, "Done.", null);
 
             // Center Master position
@@ -2949,11 +2947,15 @@ namespace ReBuzz.Core
             SyncMasterInfo();                   // fork (AUD2 CR2, AGT-18): the static tempo is this song's, whatever the last one or a test left
             // Fork (AUD2 CR2, ENG-11): a new song starts at the master level and the tempo nudge it was made with (the master machine
             // stays, with its volume parameter, so File > New kept the last song's level). A snapshot restore keeps the nudge: it is not
-            // in a song's data. Looping is not reset here yet: ExitTests (outside this task's paths) turns it on, then makes a new song
-            // and opens one, and expects it still on (see the comment on #306).
-            MasterVolume = 1;
-            if (!restoringSnapshot)
-                TempoNudge = 1f;
+            // in a song's data. These are the transport's, not a song's, so only File > New resets them (AUD2 CR10, option c): File > Open
+            // keeps them as they were, and Looping, which is not in a song file, stays too (the agent evaluation saves, opens and reads it).
+            if (resetTransport)
+            {
+                MasterVolume = 1;
+                if (!restoringSnapshot)
+                    TempoNudge = 1f;
+                if (looping) Looping = false;
+            }
             SessionCore.Reset();
             SessionLayout?.Reset();
             Modified = false;

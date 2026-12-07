@@ -153,7 +153,7 @@ namespace ReBuzz.Audio.Engine
                 }
 
                 int totalWritten = 0;
-                int numRead = workManager.ThreadReadSpeedAdjust(fillBuffer, 0, readSize);
+                int numRead = workManager.MainAudioFillBuffer(fillBuffer, 0, readSize);
 
                 int offset = 0;
                 while (numRead > 0)
@@ -384,40 +384,13 @@ namespace ReBuzz.Audio.Engine
             var fillChannel = fillBufferChannel[channel];
             var workBufferOffset = workManager.workBufferOffset;    // Ugly, but we need to know where to write
             int j = 0;
-            
-            if (buzz.Speed == 0)
+
+            for (int i = 0; i < n; i++)
             {
-                for (int i = 0; i < n; i++)
-                {
-                    fillChannel[workBufferOffset + j] += samples[i].L;
-                    fillChannel[workBufferOffset + j + 1] += samples[i].R;
+                fillChannel[workBufferOffset + j] += samples[i].L;
+                fillChannel[workBufferOffset + j + 1] += samples[i].R;
 
-                    j += 2;
-                }
-            }
-            else
-            {
-                double mul = (Math.Abs(buzz.Speed) / 20.0 + 1.0);
-                int targetCount = (int)(n * mul * 2); // Stereo
-
-                float[] toBuffer = new float[targetCount];
-                float[] fromBuffer = new float[n * 2];
-
-                // Copy incoming samples to fromBuffer
-                j = 0;
-                for (int i = 0; i < fromBuffer.Length; i += 2)
-                {
-                    fromBuffer[i] = samples[j].L;
-                    fromBuffer[i + 1] = samples[j].R;
-                    j++;
-                }
-
-                WorkManager.SpeedDown(fromBuffer, 0, fromBuffer.Length, toBuffer, targetCount, false);
-
-                for (int i = 0; i < targetCount; i++)
-                {
-                    fillChannel[i + workBufferOffset] += toBuffer[i];
-                }
+                j += 2;
             }
         }
     }
