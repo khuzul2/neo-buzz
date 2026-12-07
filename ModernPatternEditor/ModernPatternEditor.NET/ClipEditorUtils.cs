@@ -99,7 +99,7 @@ namespace WDE.ModernPatternEditor
 
             pat.RowsPerBeat = rowsPerBeat;
 
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < count && index < machineClipsData.Length; i++)
             {
                 LoadColumn(pat, machineClipsData, ref index, ver);
             }
@@ -117,7 +117,7 @@ namespace WDE.ModernPatternEditor
 
             if (ver >= 3)
             {
-                graphical = BitConverter.ToBoolean(machineClipsData, index);
+                graphical = index < machineClipsData.Length && BitConverter.ToBoolean(machineClipsData, index);   // AUD2 CR13 (UI-5): a short blob ends the column, not the load
                 index += sizeof(bool);
             }
 
@@ -135,7 +135,7 @@ namespace WDE.ModernPatternEditor
 
             // The events are the store's (CU7): a song's own are moved there on open by ClipMigration, which reads the same bytes. They are skipped here.
             int count = BCReadInt(machineClipsData, ref index);
-            index += count * 2 * sizeof(int);
+            index += Math.Max(0, count) * 2 * sizeof(int);
 
             if (parameter != null)
                 pat.MPEClipColumns.Add(mpeColumn);
@@ -172,7 +172,7 @@ namespace WDE.ModernPatternEditor
 
             pat.RowsPerBeat = rowsPerBeat;
 
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < count && index < machineClipsData.Length; i++)
             {
                 LoadModernPatternEditorColumn(pat, machineClipsData, ref index, ver, numberOfBeats);
             }
@@ -191,7 +191,7 @@ namespace WDE.ModernPatternEditor
 
             if (ver >= 3)
             {
-                graphical = BitConverter.ToBoolean(machineClipsData, index);
+                graphical = index < machineClipsData.Length && BitConverter.ToBoolean(machineClipsData, index);   // AUD2 CR13 (UI-5): a short blob ends the column, not the load
                 index += sizeof(bool);
             }
 
@@ -210,11 +210,11 @@ namespace WDE.ModernPatternEditor
 
             // The events are the store's (CU7); a song's own are moved there on open by ClipMigration, which reads the same bytes. They are skipped here.
             int count = BCReadInt(machineClipsData, ref index);
-            index += count * 2 * sizeof(int);
+            index += Math.Max(0, count) * 2 * sizeof(int);
 
             List<int> beatRows = new List<int>();
             // Read rows in beat
-            for (int i = 0; i < numberOfBeats; i++)
+            for (int i = 0; i < numberOfBeats && index < machineClipsData.Length; i++)
             {
                 beatRows.Add(BCReadInt(machineClipsData, ref index));
             }
@@ -232,6 +232,10 @@ namespace WDE.ModernPatternEditor
 
         private static IParameter GetParameter(IMachine machine, int paramIndex, int paramTrack)
         {
+            // AUD2 CR13 (UI-5): a blob can name a machine that is not in the song (LoadColumn looks it up by name): the column is skipped.
+            if (machine == null || machine.ParameterGroups.Count < 3)
+                return null;
+
             IParameter ret = null;
 
             if (paramIndex == (int)InternalParameter.MidiNote)
@@ -351,7 +355,7 @@ namespace WDE.ModernPatternEditor
 
             while (true)
             {
-                if (machineClipsData[index] == 0)
+                if (index >= machineClipsData.Length || machineClipsData[index] == 0)
                     break;
 
                 result += (char)(machineClipsData[index]);
@@ -366,7 +370,7 @@ namespace WDE.ModernPatternEditor
         public static int BCReadInt(byte[] data, ref int index)
         {
             int ret = 0;
-            if (index < data.Length)
+            if (index >= 0 && index + sizeof(int) <= data.Length)
             {
                 ret = BitConverter.ToInt32(data, index);
                 index += sizeof(int);
