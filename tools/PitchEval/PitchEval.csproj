@@ -31,6 +31,8 @@
     <Compile Include="..\..\Machines\NeoAudioToMidi\Engine\**\*.cs" Link="AudioToMidi\%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- Neo Tune's engine (docs/specs/neo-tune.md §9): the corrector as the machine runs it, evaluated on VocalSet (Tune.cs). -->
     <Compile Include="$(TuneEngineDir)\*.cs" Link="Tune\%(Filename)%(Extension)" />
+    <!-- CR20: the engine's MIDI target queue is the shared lock-free note ring. -->
+    <Compile Include="..\..\Machines\NeoBuzz.Machine\NoteRing.cs" Link="Tune\NoteRing.cs" />
     <!-- TuneQuality.cs (the metrics, also run by the machine tests) and TuneNt1\ (NT1's engine frozen as it shipped, for the before/after comparison) are compiled with the project (TuneGates.cs). -->
   </ItemGroup>
 

@@ -63,6 +63,8 @@ namespace NeoBuzz.Grain
 
         public string GetChannelName(bool input, int index) => input ? "Audio" : "Output";
 
+        internal override bool Render(float[] left, float[] right, int n) => Engine.Process(left, right, n);
+
         public bool Work(IList<Sample[]> output, IList<Sample[]> input, int n, WorkModes mode)
         {
             var o = output[0];
@@ -75,7 +77,7 @@ namespace NeoBuzz.Grain
             // Under the audio lock: the song's wave cannot change while it is copied in.
             Waves.Pump(GrainWaveSource.FramesPerBlock);
             Engine.Playing = IsPlaying();
-            BeginBlock(Engine);
+            BeginBlock(Engine, true);
             n = Math.Min(n, GrainEngine.MaxBlock);
             bool live = Engine.WantsInput();
             if (live && inp != null) Split(inp, left, right, n);
@@ -84,7 +86,7 @@ namespace NeoBuzz.Grain
                 Array.Clear(left, 0, n);
                 Array.Clear(right, 0, n);
             }
-            bool sounding = Engine.Process(left, right, n);
+            bool sounding = ProcessBlock(Engine, left, right, n);
             if (!sounding && !(live && inp != null)) return false;      // the dry passes with an input wired
             return Join(left, right, o, n);
         }

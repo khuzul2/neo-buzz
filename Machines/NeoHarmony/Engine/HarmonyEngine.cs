@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using NeoBuzz.Dsp;
+using NeoBuzz.Machine;
 
 namespace NeoBuzz.Harmony
 {
@@ -70,9 +71,9 @@ namespace NeoBuzz.Harmony
         long lastTime = long.MinValue;
 
         // note input
-        readonly object midiLock = new object();
-        readonly int[] qA = new int[256], qB = new int[256];
-        int qWrite, qRead;
+        // The shared lock-free ring (any thread pushes, the audio thread pops): (kind, note | channel << 8). The last 256 places are for the releases
+        // (note-off, pedal up, all-notes-off), so a flood of note-ons can never leave a chord note held.
+        readonly NoteRing<(int Kind, int B)> queue = new NoteRing<(int Kind, int B)>(1024, 256);
         readonly bool[] down = new bool[128], sustained = new bool[128];
         bool pedal;
         int chordMask, lastMask, heldCount;
@@ -130,13 +131,7 @@ namespace NeoBuzz.Harmony
 
         void Push(int kind, int a, int ch)
         {
-            lock (midiLock)
-            {
-                int next = (qWrite + 1) & 255;
-                if (next == qRead) return;
-                qA[qWrite] = kind; qB[qWrite] = a | ch << 8;
-                qWrite = next;
-            }
+            queue.TryPush((kind, a | ch << 8), kind == 2 || kind == 4 || (kind == 3 && a < 64));
         }
 
         public IReadOnlyDictionary<string, double> Readings() => new Dictionary<string, double>
@@ -329,33 +324,29 @@ namespace NeoBuzz.Harmony
 
         void DrainMidi()
         {
-            if (qRead == qWrite) return;
-            lock (midiLock)
+            if (queue.IsEmpty) return;
+            while (queue.TryPop(out var q))
             {
-                while (qRead != qWrite)
+                int kind = q.Kind, b = q.B;
+                int n = b & 0xFF, ch = b >> 8 & 15;
+                if (kind == 4)
                 {
-                    int kind = qA[qRead], b = qB[qRead];
-                    qRead = (qRead + 1) & 255;
-                    int n = b & 0xFF, ch = b >> 8 & 15;
-                    if (kind == 4)
-                    {
-                        Array.Clear(down, 0, 128); Array.Clear(sustained, 0, 128);
-                        pedal = false; lastMask = 0;
-                        continue;
-                    }
-                    if (channelSel != 0 && ch != channelSel - 1) continue;
-                    if (kind == 1) { down[n] = true; sustained[n] = false; }
-                    else if (kind == 2)
-                    {
-                        down[n] = false;
-                        if (pedal) sustained[n] = true;
-                    }
-                    else if (kind == 3)
-                    {
-                        bool now = n >= 64;
-                        if (pedal && !now) Array.Clear(sustained, 0, 128);
-                        pedal = now;
-                    }
+                    Array.Clear(down, 0, 128); Array.Clear(sustained, 0, 128);
+                    pedal = false; lastMask = 0;
+                    continue;
+                }
+                if (channelSel != 0 && ch != channelSel - 1) continue;
+                if (kind == 1) { down[n] = true; sustained[n] = false; }
+                else if (kind == 2)
+                {
+                    down[n] = false;
+                    if (pedal) sustained[n] = true;
+                }
+                else if (kind == 3)
+                {
+                    bool now = n >= 64;
+                    if (pedal && !now) Array.Clear(sustained, 0, 128);
+                    pedal = now;
                 }
             }
             int mask = 0, count = 0;

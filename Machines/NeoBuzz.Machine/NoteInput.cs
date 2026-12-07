@@ -9,6 +9,13 @@ using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Machine
 {
+    /// <summary>What renders a block of audio (a synth's engine), for <see cref="NoteInput.ProcessBlock"/>.</summary>
+    internal interface IBlockRender
+    {
+        /// <summary>Renders <paramref name="n"/> samples into the buffers (in place: what they hold goes in). True when anything sounds.</summary>
+        bool Render(float[] left, float[] right, int n);
+    }
+
     internal sealed class NoteInput
     {
         public const int MidiKeyBase = 1000;
@@ -24,30 +31,34 @@ namespace NeoBuzz.Machine
         public const int OffsetStep = 32768;
         const int DefaultVelocity = 100;
 
-        // Track notes: written by setters during ReBuzz's tick, read at the next Work (same thread
-        // in practice; the lock covers the rare call from elsewhere).
-        readonly byte[] pendingNote;
+        // Track notes: written by setters during ReBuzz's tick, read at the next Work (same thread in practice). Every field is one atomic
+        // value, so a caller from elsewhere never waits and the audio thread never waits for it; the row is complete when hasNote is set.
+        readonly int[] pendingNote;
         readonly int[] pendingVelocity;
-        readonly bool[] hasNote;
+        readonly int[] hasNote;               // 1: a note is waiting on the track (written last, taken first)
         readonly int[] pendingExtra;          // [track * ExtraCount + kind]; -1: not set on this row
-        bool anyTrack;
-        readonly object trackLock = new object();
+        int anyTrack;
 
-        // MIDI events: (kind, a, b) ring buffer, multiple producers under a lock, one consumer.
+        // MIDI events: (kind, a, b, channel) in the shared lock-free ring, many producers, one consumer.
         // 4096 events; the last Reserve slots are for note-offs only, so a flood of note-ons can never leave a note stuck (G5, notes.md). Drops are counted.
         const int RingSize = 4096, Reserve = 256;
-        readonly int[] ringKind = new int[RingSize], ringA = new int[RingSize], ringB = new int[RingSize], ringC = new int[RingSize];
-        int ringWrite, ringRead;
-        readonly object midiLock = new object();
+        struct MidiEvent { public int Kind, A, B, C; }
+        readonly NoteRing<MidiEvent> ring = new NoteRing<MidiEvent>(RingSize, Reserve);
+
+        // Note-wire events (docs/specs/note-wires.md): the audio thread writes them just before Work and reads them in Work, so the ring takes no lock
+        // (as the MIDI ring, a NoteRing, takes none) and each event keeps its sample offset inside the block.
+        const int WireSize = 1024, WireReserve = 128;
+        readonly int[] wireKind = new int[WireSize], wireA = new int[WireSize], wireB = new int[WireSize], wireC = new int[WireSize], wireAt = new int[WireSize];
+        int wireWrite, wireRead;
 
         const int KindNoteOn = 1, KindNoteOff = 2, KindControl = 3, KindSample = 4, KindSlide = 5;
 
         public NoteInput(int tracks)
         {
             Tracks = Math.Max(1, tracks);
-            pendingNote = new byte[Tracks];
+            pendingNote = new int[Tracks];
             pendingVelocity = new int[Tracks];
-            hasNote = new bool[Tracks];
+            hasNote = new int[Tracks];
             pendingExtra = new int[Tracks * ExtraCount];
             for (int t = 0; t < Tracks; t++) pendingVelocity[t] = -1;
             Array.Fill(pendingExtra, -1);
@@ -57,32 +68,29 @@ namespace NeoBuzz.Machine
 
         long dropped;
         /// <summary>MIDI events dropped because the queue was full (a note-off only when it was completely full), for tests and diagnosis.</summary>
-        public long Dropped => Interlocked.Read(ref dropped);
+        public long Dropped => Interlocked.Read(ref dropped) + ring.Dropped;
 
         /// <summary>A Buzz note on a track (setter). 255 is note off.</summary>
         public void SetNote(int track, byte value)
         {
             if ((uint)track >= (uint)Tracks || value == 0) return;
-            lock (trackLock)
-            {
-                pendingNote[track] = value;
-                hasNote[track] = true;
-                anyTrack = true;
-            }
+            Volatile.Write(ref pendingNote[track], value);
+            Volatile.Write(ref hasNote[track], 1);
+            Volatile.Write(ref anyTrack, 1);
         }
 
         /// <summary>The velocity for the note on the same row (setter).</summary>
         public void SetVelocity(int track, int value)
         {
             if ((uint)track >= (uint)Tracks) return;
-            lock (trackLock) pendingVelocity[track] = Math.Clamp(value, 1, 127);
+            Volatile.Write(ref pendingVelocity[track], Math.Clamp(value, 1, 127));
         }
 
         /// <summary>A value a track parameter besides Note and Velocity gave this row (a sample number, an offset, a tune).</summary>
         public void SetExtra(int track, int kind, int value)
         {
             if ((uint)track >= (uint)Tracks || (uint)kind >= ExtraCount) return;
-            lock (trackLock) pendingExtra[track * ExtraCount + kind] = value;
+            Volatile.Write(ref pendingExtra[track * ExtraCount + kind], value);
         }
 
         /// <summary>Starts (or ends) a sample at its own speed, for the picker's hover (any thread; applied at the next block).</summary>
@@ -109,21 +117,12 @@ namespace NeoBuzz.Machine
 
         void Push(int kind, int a, int b, int channel)
         {
-            lock (midiLock)
-            {
-                int next = (ringWrite + 1) & (RingSize - 1);
-                int used = (ringWrite - Volatile.Read(ref ringRead)) & (RingSize - 1);
-                bool off = kind == KindNoteOff;
-                if (next == Volatile.Read(ref ringRead) || (!off && used >= RingSize - 1 - Reserve)) { dropped++; return; }   // full (or full but for the note-offs' room): drop
-                ringKind[ringWrite] = kind;
-                ringA[ringWrite] = a;
-                ringB[ringWrite] = b;
-                ringC[ringWrite] = channel;
-                Volatile.Write(ref ringWrite, next);
-            }
+            // Full (or full but for the note-offs' room): dropped, and counted by the ring.
+            ring.TryPush(new MidiEvent { Kind = kind, A = a, B = b, C = channel }, kind == KindNoteOff);
         }
 
-        /// <summary>Events a note wire carried this block (audio thread, just before Work): queued as the MIDI events are.</summary>
+        /// <summary>Events a note wire carried this block (audio thread, just before Work): queued with their sample offsets, applied there by <see cref="DrainWire"/>
+        /// (or all at the block's start by <see cref="Drain"/>, for a machine that does not split its block).</summary>
         public void Receive(ReadOnlySpan<NoteMessage> events)
         {
             for (int i = 0; i < events.Length; i++)
@@ -131,12 +130,75 @@ namespace NeoBuzz.Machine
                 ref readonly var e = ref events[i];
                 switch (e.Kind)
                 {
-                    case NoteMessageKind.NoteOn: MidiNote(e.Channel, e.Data1, Math.Max(1, e.Data2)); break;
-                    case NoteMessageKind.NoteOff: MidiNote(e.Channel, e.Data1, 0); break;
-                    case NoteMessageKind.Controller: MidiControl(e.Data1, e.Channel, e.Data2); break;
-                    case NoteMessageKind.PitchBend: MidiControl(0xE0, e.Channel, e.Data2); break;
-                    case NoteMessageKind.Pressure: MidiControl(0xD0, e.Channel, e.Data2); break;
+                    case NoteMessageKind.NoteOn:
+                        if (e.Data1 <= 127) PushWire(KindNoteOn, e.Data1, Math.Max(1, e.Data2), e.Channel, e.Offset);
+                        break;
+                    case NoteMessageKind.NoteOff:
+                        if (e.Data1 <= 127) PushWire(KindNoteOff, e.Data1, 0, e.Channel, e.Offset);
+                        break;
+                    case NoteMessageKind.Controller: PushWire(KindControl, e.Data1, e.Data2, e.Channel, e.Offset); break;
+                    case NoteMessageKind.PitchBend: PushWire(KindControl, 0xE0, e.Data2, e.Channel, e.Offset); break;
+                    case NoteMessageKind.Pressure: PushWire(KindControl, 0xD0, e.Data2, e.Channel, e.Offset); break;
                 }
+            }
+        }
+
+        void PushWire(int kind, int a, int b, int channel, int offset)
+        {
+            int next = (wireWrite + 1) & (WireSize - 1);
+            int used = (wireWrite - wireRead) & (WireSize - 1);
+            if (next == wireRead || (kind != KindNoteOff && used >= WireSize - 1 - WireReserve)) { Interlocked.Increment(ref dropped); return; }   // note-offs keep the last slots, as the MIDI ring's do
+            wireKind[wireWrite] = kind;
+            wireA[wireWrite] = a;
+            wireB[wireWrite] = b;
+            wireC[wireWrite] = channel;
+            wireAt[wireWrite] = Math.Max(0, offset);
+            wireWrite = next;
+        }
+
+        /// <summary>Audio thread: the sample offset of the oldest note-wire event not applied yet, or −1 when there is none.</summary>
+        public int NextWireOffset => wireRead == wireWrite ? -1 : wireAt[wireRead];
+
+        // The pieces of a split block, rendered here and copied back (blocks are at most 256 samples; it grows if one is longer).
+        float[] pieceLeft = new float[256], pieceRight = new float[256];
+
+        /// <summary>
+        /// Audio thread, after <c>Drain(sink, true)</c>: renders the block in pieces cut where note-wire events fall, applying each event at its offset
+        /// (the sample it was sent at), so a wire note is as exact as a note in a song. A block with no later wire event is one render call, as before.
+        /// Returns whether anything sounds.
+        /// </summary>
+        public bool ProcessBlock(INoteSink sink, IBlockRender engine, float[] left, float[] right, int n)
+        {
+            if (NextWireOffset < 0) return engine.Render(left, right, n);
+            if (pieceLeft.Length < n) { pieceLeft = new float[n]; pieceRight = new float[n]; }
+            bool sounding = false;
+            int pos = 0;
+            while (pos < n)
+            {
+                int due = NextWireOffset;
+                if (due >= 0 && due <= pos) { DrainWire(sink, pos); continue; }
+                int end = due < 0 || due > n ? n : due;
+                int len = end - pos;
+                Array.Copy(left, pos, pieceLeft, 0, len);
+                Array.Copy(right, pos, pieceRight, 0, len);
+                sounding |= engine.Render(pieceLeft, pieceRight, len);
+                Array.Copy(pieceLeft, 0, left, pos, len);
+                Array.Copy(pieceRight, 0, right, pos, len);
+                pos = end;
+            }
+            DrainWire(sink, int.MaxValue);   // an event at or after the block's end goes in with the next block's
+            return sounding;
+        }
+
+        /// <summary>Audio thread: applies the note-wire events due at sample <paramref name="upTo"/> of the block or earlier (in order).</summary>
+        public void DrainWire(INoteSink sink, int upTo)
+        {
+            var ch = sink as IChannelNoteSink;
+            while (wireRead != wireWrite && wireAt[wireRead] <= upTo)
+            {
+                int r = wireRead;
+                wireRead = (r + 1) & (WireSize - 1);
+                Apply(sink, ch, wireKind[r], wireA[r], wireB[r], wireC[r]);
             }
         }
 
@@ -152,85 +214,83 @@ namespace NeoBuzz.Machine
         /// <summary>Forgets everything queued (a render starts from nothing).</summary>
         public void Clear()
         {
-            lock (trackLock)
-            {
-                anyTrack = false;
-                for (int t = 0; t < Tracks; t++) { hasNote[t] = false; pendingVelocity[t] = -1; }
-                Array.Fill(pendingExtra, -1);
-            }
-            lock (midiLock) Volatile.Write(ref ringRead, Volatile.Read(ref ringWrite));
+            Volatile.Write(ref anyTrack, 0);
+            for (int t = 0; t < Tracks; t++) { Volatile.Write(ref hasNote[t], 0); Volatile.Write(ref pendingVelocity[t], -1); }
+            for (int i = 0; i < pendingExtra.Length; i++) Volatile.Write(ref pendingExtra[i], -1);
+            ring.Clear();
+            wireRead = wireWrite;
         }
 
-        /// <summary>Audio thread, at the start of a block: applies everything queued.</summary>
-        public void Drain(INoteSink sink)
+        /// <summary>Audio thread, at the start of a block: applies everything queued, the note-wire events too (at the block's start, whatever their offsets).</summary>
+        public void Drain(INoteSink sink) => Drain(sink, false);
+
+        /// <summary>Audio thread, at the start of a block: applies everything queued. With <paramref name="keepWireOffsets"/> only the note-wire events at offset 0
+        /// go in now; the later ones wait for <see cref="DrainWire"/> at their offsets.</summary>
+        public void Drain(INoteSink sink, bool keepWireOffsets)
         {
-            if (anyTrack)
+            if (Volatile.Read(ref anyTrack) != 0)
             {
-                lock (trackLock)
+                Volatile.Write(ref anyTrack, 0);
+                for (int t = 0; t < Tracks; t++)
                 {
-                    anyTrack = false;
-                    for (int t = 0; t < Tracks; t++)
+                    int x = t * ExtraCount;
+                    if (Interlocked.Exchange(ref hasNote[t], 0) == 0)
                     {
-                        int x = t * ExtraCount;
-                        if (!hasNote[t])
-                        {
-                            pendingVelocity[t] = -1;
-                            for (int k = 0; k < ExtraCount; k++) pendingExtra[x + k] = -1;
-                            continue;
-                        }
-                        hasNote[t] = false;
-                        byte b = pendingNote[t];
-                        int vel = pendingVelocity[t] > 0 ? pendingVelocity[t] : DefaultVelocity;
-                        pendingVelocity[t] = -1;
-                        if (b == 255)
-                        {
-                            for (int k = 0; k < ExtraCount; k++) pendingExtra[x + k] = -1;
-                            sink.NoteOff(t);
-                            continue;
-                        }
-                        int sample = pendingExtra[x + ExtraSample];
-                        int offset = Math.Max(0, pendingExtra[x + ExtraOffset]) + OffsetStep * Math.Max(0, pendingExtra[x + ExtraOffsetHi]);
-                        int tune = pendingExtra[x + ExtraTune] < 0 ? 0 : pendingExtra[x + ExtraTune] - TuneCentre;
-                        for (int k = 0; k < ExtraCount; k++) pendingExtra[x + k] = -1;
-                        int midi = BuzzToMidi(b);
-                        if (midi < 0) continue;
-                        if (sample > 0 && sink is ITrackNoteSink withSample) withSample.NoteOnSample(t, midi, vel / 127f, sample, offset, tune);
-                        else sink.NoteOn(t, midi, vel / 127f);
+                        Volatile.Write(ref pendingVelocity[t], -1);
+                        for (int k = 0; k < ExtraCount; k++) Volatile.Write(ref pendingExtra[x + k], -1);
+                        continue;
                     }
+                    byte b = (byte)Volatile.Read(ref pendingNote[t]);
+                    int pv = Interlocked.Exchange(ref pendingVelocity[t], -1);
+                    int vel = pv > 0 ? pv : DefaultVelocity;
+                    if (b == 255)
+                    {
+                        for (int k = 0; k < ExtraCount; k++) Volatile.Write(ref pendingExtra[x + k], -1);
+                        sink.NoteOff(t);
+                        continue;
+                    }
+                    int sample = Interlocked.Exchange(ref pendingExtra[x + ExtraSample], -1);
+                    int off = Interlocked.Exchange(ref pendingExtra[x + ExtraOffset], -1);
+                    int offHi = Interlocked.Exchange(ref pendingExtra[x + ExtraOffsetHi], -1);
+                    int tuneRaw = Interlocked.Exchange(ref pendingExtra[x + ExtraTune], -1);
+                    int offset = Math.Max(0, off) + OffsetStep * Math.Max(0, offHi);
+                    int tune = tuneRaw < 0 ? 0 : tuneRaw - TuneCentre;
+                    int midi = BuzzToMidi(b);
+                    if (midi < 0) continue;
+                    if (sample > 0 && sink is ITrackNoteSink withSample) withSample.NoteOnSample(t, midi, vel / 127f, sample, offset, tune);
+                    else sink.NoteOn(t, midi, vel / 127f);
                 }
             }
-            int read = ringRead;
-            int write = Volatile.Read(ref ringWrite);
-            while (read != write)
+            var ch = sink as IChannelNoteSink;
+            while (ring.TryPop(out var e)) Apply(sink, ch, e.Kind, e.A, e.B, e.C);
+            DrainWire(sink, keepWireOffsets ? 0 : int.MaxValue);
+        }
+
+        void Apply(INoteSink sink, IChannelNoteSink ch, int kind, int a, int b, int c)
+        {
+            switch (kind)
             {
-                int kind = ringKind[read], a = ringA[read], b = ringB[read], c = ringC[read];
-                read = (read + 1) & (RingSize - 1);
-                var ch = sink as IChannelNoteSink;
-                switch (kind)
-                {
-                    case KindSlide:
-                        slideNext = true;
-                        break;
-                    case KindNoteOn:
-                        if (slideNext && sink is ISlideNoteSink slider) slider.SlideNextNote();
-                        slideNext = false;
-                        if (ch != null) ch.NoteOn(MidiKeyBase + a, a, Math.Clamp(b, 1, 127) / 127f, Math.Clamp(c, 0, 15));
-                        else sink.NoteOn(MidiKeyBase + a, a, Math.Clamp(b, 1, 127) / 127f);
-                        break;
-                    case KindNoteOff:
-                        if (ch != null) ch.NoteOff(MidiKeyBase + a, a, Math.Clamp(c, 0, 15));
-                        else sink.NoteOff(MidiKeyBase + a);
-                        break;
-                    case KindSample:
-                        if (b > 0 && sink is ITrackNoteSink previewing) previewing.NoteOnSample(PreviewKey, PreviewNote, 1f, a, 0, 0);
-                        else sink.NoteOff(PreviewKey);
-                        break;
-                    case KindControl:
-                        if (ch == null || !ch.Control(Math.Clamp(c, 0, 15), a, b)) Control(sink, a, b);
-                        break;
-                }
+                case KindSlide:
+                    slideNext = true;
+                    break;
+                case KindNoteOn:
+                    if (slideNext && sink is ISlideNoteSink slider) slider.SlideNextNote();
+                    slideNext = false;
+                    if (ch != null) ch.NoteOn(MidiKeyBase + a, a, Math.Clamp(b, 1, 127) / 127f, Math.Clamp(c, 0, 15));
+                    else sink.NoteOn(MidiKeyBase + a, a, Math.Clamp(b, 1, 127) / 127f);
+                    break;
+                case KindNoteOff:
+                    if (ch != null) ch.NoteOff(MidiKeyBase + a, a, Math.Clamp(c, 0, 15));
+                    else sink.NoteOff(MidiKeyBase + a);
+                    break;
+                case KindSample:
+                    if (b > 0 && sink is ITrackNoteSink previewing) previewing.NoteOnSample(PreviewKey, PreviewNote, 1f, a, 0, 0);
+                    else sink.NoteOff(PreviewKey);
+                    break;
+                case KindControl:
+                    if (ch == null || !ch.Control(Math.Clamp(c, 0, 15), a, b)) Control(sink, a, b);
+                    break;
             }
-            Volatile.Write(ref ringRead, read);
         }
 
         bool slideNext;

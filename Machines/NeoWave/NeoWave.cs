@@ -120,6 +120,8 @@ namespace NeoBuzz.Wave
             Engine.SetUserTable(table);
         }
 
+        internal override bool Render(float[] left, float[] right, int n) => Engine.Process(left, right, n);
+
         public bool Work(Sample[] output, int n, WorkModes mode)
         {
             if (SampleRate != rate)
@@ -128,9 +130,9 @@ namespace NeoBuzz.Wave
                 Engine.SetSampleRate(rate);
             }
             Engine.Tempo = BeatsPerMinute;
-            BeginBlock(Engine);
+            BeginBlock(Engine, true);
             n = Math.Min(n, WaveEngine.MaxBlock);
-            if (!Engine.Process(left, right, n)) return false;
+            if (!ProcessBlock(Engine, left, right, n)) return false;
             return Join(left, right, output, n);
         }
 

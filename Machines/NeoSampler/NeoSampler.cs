@@ -154,6 +154,8 @@ namespace NeoBuzz.Sampler
         /// </summary>
         public bool Busy => !BuiltIns.Ready || Source.Synchronise();
 
+        internal override bool Render(float[] left, float[] right, int n) => Engine.Process(left, right, n);
+
         public bool Work(Sample[] output, int n, WorkModes mode)
         {
             if (SampleRate != rate)
@@ -163,9 +165,9 @@ namespace NeoBuzz.Sampler
             }
             // Under the audio lock: the song's waves can't change while they are copied in.
             Source.Pump(WaveSource.FramesPerBlock);
-            BeginBlock(Engine);
+            BeginBlock(Engine, true);
             n = Math.Min(n, SamplerEngine.MaxBlock);
-            if (!Engine.Process(left, right, n)) return false;
+            if (!ProcessBlock(Engine, left, right, n)) return false;
             return Join(left, right, output, n);
         }
 

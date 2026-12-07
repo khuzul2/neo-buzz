@@ -169,6 +169,8 @@ namespace NeoBuzz.Patch
             throw new ArgumentException($"Neo Patch imports \"patch\" and \"sample\", not \"{kind}\"");
         }
 
+        internal override bool Render(float[] left, float[] right, int n) => Engine.Process(left, right, n);
+
         public bool Work(Sample[] output, int n, WorkModes mode)
         {
             if (SampleRate != rate)
@@ -177,9 +179,9 @@ namespace NeoBuzz.Patch
                 Engine.SetSampleRate(rate);
             }
             ReadClock();
-            BeginBlock(Engine);
+            BeginBlock(Engine, true);
             n = Math.Min(n, PatchEngine.MaxBlock);
-            if (!Engine.Process(left, right, n)) return false;
+            if (!ProcessBlock(Engine, left, right, n)) return false;
             return Join(left, right, output, n);
         }
 
