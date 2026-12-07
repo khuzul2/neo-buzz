@@ -12,7 +12,7 @@ You can do what a person does in the app: change preferences, bind MIDI controll
 | Audio output | `audio_status`, `audio_devices`, `audio_set` | studio and live (headless renders only: they say so) |
 | The studio window | `view_show`, `machine_open_editor`, `select`, `panel_set`, `window_layout` | studio only: elsewhere they answer "Studio only" |
 | Files | `export_audio`, `song_recent` | all |
-| Song properties | `song_set` (tempo, ticks per beat, speed, loop), `song_meter` (bars) | all |
+| Song properties | `song_set` (tempo, ticks per beat, loop), `song_meter` (bars) | all |
 | The machine menu | `machine_clone`, `machine_group`, `machine_latency`, `machine_attributes`, `machine_command` | all |
 | The song's tracks | `machine_tracks` | all (a read) |
 | Recording the Master | `master_record` | studio, with an audio output open |
@@ -78,7 +78,7 @@ The browser panel on the left is one search over everything a person can drag in
 
 ## Song properties and the bars
 
-`song_set(tempo_bpm=124, ticks_per_beat=4, speed=0)` is Edit, Song Properties: tempo 16 to 500, ticks per beat 1 to 32, and the playback speed offset (0 is normal, -1000 to 1000). Set ticks per beat before writing clips: clips keep their length in ticks. `song_meter` reads the bar list; `song_meter(from="9.1", bar_beats=3)` makes the bars 3 beats long from there on. Both are one undo step. The Sequence tab's vertical tracker is the setting `appearance.VerticalTracker`: `settings_set(key="appearance.VerticalTracker", value=true)`.
+`song_set(tempo_bpm=124, ticks_per_beat=4)` is Edit, Song Properties: tempo 16 to 500 and ticks per beat 1 to 32. Songs have no speed setting; `song_set(speed=...)` is an error. Set ticks per beat before writing clips: clips keep their length in ticks. `song_meter` reads the bar list; `song_meter(from="9.1", bar_beats=3)` makes the bars 3 beats long from there on. Both are one undo step. The Sequence tab's vertical tracker is the setting `appearance.VerticalTracker`: `settings_set(key="appearance.VerticalTracker", value=true)`.
 
 ## The machine menu
 

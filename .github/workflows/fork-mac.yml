@@ -283,15 +283,28 @@ jobs:
       shell: bash
       run: tools/ci-plugin-host.sh fixtures
 
+    # CR8 (AGT-1): the build is its own step, so a compile error (a syntax error in GalleryTests.cs) turns the job red; the tests then run with --no-build.
+    - name: Build the studio tests
+      shell: bash
+      run: |
+        git submodule update --init --depth 1 3rdParty/serilog/serilog
+        dotnet build ReBuzz.Studio.Tests -c Release
+
     - name: Headless gallery (macOS fonts)
       shell: bash
       env:
         GALLERY_DIR: ${{ github.workspace }}/gallery/headless
       run: |
-        git submodule update --init --depth 1 3rdParty/serilog/serilog
         # DD1 gave three ordinary tests the Gallery category; with them in the filter NUnit leaves the Explicit GalleryTests out, so each is run by its own filter.
-        dotnet test ReBuzz.Studio.Tests -c Release --filter "FullyQualifiedName~ReBuzz.Studio.Tests.GalleryTests" --logger "console;verbosity=normal" 2>&1 | grep -E "gallery\]|Passed |Failed |Total tests|error" || true
-        dotnet test ReBuzz.Studio.Tests -c Release --filter TestCategory=Gallery --logger "console;verbosity=normal" 2>&1 | grep -E "gallery\]|Passed |Failed |Total tests|error" || true
+        # CR8 (AGT-1): a failing shot stays non-fatal, but a run with no "Total tests:" line (a crash) or with no picture written fails the step.
+        for f in "FullyQualifiedName~ReBuzz.Studio.Tests.GalleryTests" TestCategory=Gallery; do
+          log="$RUNNER_TEMP/gallery-$(echo "$f" | tr -c 'A-Za-z0-9\n' _).log"
+          dotnet test ReBuzz.Studio.Tests -c Release --no-build --filter "$f" --logger "console;verbosity=normal" 2>&1 | tee "$log" | grep -E "gallery\]|Passed |Failed |Total tests|error" || true
+          grep -q "Total tests:" "$log" || { echo "::error::The gallery run for $f printed no 'Total tests:' line: the test host crashed or found no tests."; exit 1; }
+        done
+        n=$(find "$GALLERY_DIR" -name '*.png' | wc -l)
+        echo "$n pictures in $GALLERY_DIR"
+        [ "$n" -gt 0 ] || { echo "::error::The gallery wrote no pictures to $GALLERY_DIR."; exit 1; }
 
     # Fork (ux-overhaul.md P4b): the same gallery in the Light theme, beside the dark one (GALLERY_THEME=light).
     - name: Headless gallery, Light theme (macOS fonts)
@@ -301,9 +314,14 @@ jobs:
         GALLERY_DIR: ${{ github.workspace }}/gallery/headless-light
         GALLERY_THEME: light
       run: |
-        # DD1 gave three ordinary tests the Gallery category; with them in the filter NUnit leaves the Explicit GalleryTests out, so each is run by its own filter.
-        dotnet test ReBuzz.Studio.Tests -c Release --filter "FullyQualifiedName~ReBuzz.Studio.Tests.GalleryTests" --logger "console;verbosity=normal" 2>&1 | grep -E "gallery\]|Passed |Failed |Total tests|error" || true
-        dotnet test ReBuzz.Studio.Tests -c Release --filter TestCategory=Gallery --logger "console;verbosity=normal" 2>&1 | grep -E "gallery\]|Passed |Failed |Total tests|error" || true
+        for f in "FullyQualifiedName~ReBuzz.Studio.Tests.GalleryTests" TestCategory=Gallery; do
+          log="$RUNNER_TEMP/gallery-$(echo "$f" | tr -c 'A-Za-z0-9\n' _).log"
+          dotnet test ReBuzz.Studio.Tests -c Release --no-build --filter "$f" --logger "console;verbosity=normal" 2>&1 | tee "$log" | grep -E "gallery\]|Passed |Failed |Total tests|error" || true
+          grep -q "Total tests:" "$log" || { echo "::error::The gallery run for $f printed no 'Total tests:' line: the test host crashed or found no tests."; exit 1; }
+        done
+        n=$(find "$GALLERY_DIR" -name '*.png' | wc -l)
+        echo "$n pictures in $GALLERY_DIR"
+        [ "$n" -gt 0 ] || { echo "::error::The gallery wrote no pictures to $GALLERY_DIR."; exit 1; }
 
     # P3g polish: the Machine View's frame time on the big song (49 machines, 46 wires), meters off and on, alternated twice, and the Window's
     # views: UxFrameTimeTests (explicit, category UxMeasure). The figures are the lines "[ux-measure]" of this step's log.
@@ -311,7 +329,7 @@ jobs:
       if: always()
       shell: bash
       run: |
-        dotnet test ReBuzz.Studio.Tests -c Release --filter TestCategory=UxMeasure --logger "console;verbosity=detailed" 2>&1 | grep -E "ux-measure|Passed |Failed |Total tests|error" || true
+        dotnet test ReBuzz.Studio.Tests -c Release --no-build --filter TestCategory=UxMeasure --logger "console;verbosity=detailed" 2>&1 | grep -E "ux-measure|Passed |Failed |Total tests|error" || true
 
     - name: The real app on the runner's screen
       if: always()

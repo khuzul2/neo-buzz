@@ -31,7 +31,8 @@ namespace ReBuzz.Core
         public event Action<int> WaveChanged;
         public event PropertyChangedEventHandler PropertyChanged;
 
-        internal Lock PlayWaveLock = new Lock();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, not a System.Threading.Lock, whose first wait on a thread allocates (56 bytes).
+        internal readonly object PlayWaveLock = new object();
 
         PlayWaveInfo PlayWaveData { get; set; }
         internal class PlayWaveInfo

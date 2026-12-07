@@ -29,7 +29,7 @@ namespace NeoBuzz.Patch
     }
 
     [MachineDecl(Name = "Neo Patch", ShortName = "Patch", Author = "neo-buzz", MaxTracks = 16, InputCount = 0, OutputCount = 1)]
-    public partial class NeoPatchMachine : NeoSynthBase, IBuzzMachine, IPatchAgent
+    public partial class NeoPatchMachine : NeoSynthBase, IBuzzMachine, IPatchAgent, IDisposable
     {
         readonly float[] left = new float[PatchEngine.MaxBlock], right = new float[PatchEngine.MaxBlock];
         int rate;
@@ -43,6 +43,9 @@ namespace NeoBuzz.Patch
         }
 
         internal PatchEngine Engine { get; }
+
+        /// <summary>The host calls this when the machine is deleted: it ends the engine's compiler thread.</summary>
+        public void Dispose() => Engine.Dispose();
 
         // State version 1 (notes.md G2, CU6a): see PatchMigrations.
         internal override StateMigrations Migrations => PatchMigrations.Chain;

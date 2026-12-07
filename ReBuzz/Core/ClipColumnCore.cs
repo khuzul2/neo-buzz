@@ -99,7 +99,8 @@ namespace ReBuzz.Core
         }
 
         ClipEvent[] emptyClipEventList = Array.Empty<ClipEvent>();
-        Lock clipEventsLock = new Lock();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, not a System.Threading.Lock, whose first wait on a thread allocates (56 bytes).
+        readonly object clipEventsLock = new object();
         // Returns the events from ClipColumn object. Not from clip editor machine.
         // Returns a fresh snapshot array (callers may enumerate it multiple times and
         // across threads - e.g. the BMX save path Count()s then foreach()es it). All

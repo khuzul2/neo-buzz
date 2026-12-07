@@ -172,18 +172,26 @@ namespace ReBuzz.Studio.Shell.Tools
             r.Stop();
             string path = r.Path;
             long bytes = r.Bytes;
-            Status.Text = $"Saved {Path.GetFileName(path)}: {r.Elapsed:mm\\:ss\\.f}, {Size(bytes)}" + (r.Dropped > 0 ? $" - {r.Dropped} blocks lost (the disk was too slow)" : "");
+            string error = r.Error?.TrimEnd('.');
+            Status.Text = (error != null ? $"Recording stopped: {error}. Kept {Path.GetFileName(path)}: {Size(bytes)}" : $"Saved {Path.GetFileName(path)}: {Elapsed(r.Elapsed)}, {Size(bytes)}") + (r.Dropped > 0 ? $" - {r.Dropped} blocks lost (the disk was too slow)" : "");
             recorder = null;
             PathBox.Text = MasterRecorder.NextFree(path);
             Host?.Registry?.Write(FolderKey, Path.GetDirectoryName(path) ?? "");
             Refresh(keepStatus: true);
         }
 
+        /// <summary>"mm:ss.f", and "h:mm:ss.f" from the first hour on (it used to wrap).</summary>
+        internal static string Elapsed(TimeSpan t) =>
+            t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.ToString("mm\\:ss\\.f", CultureInfo.InvariantCulture)}" : t.ToString("mm\\:ss\\.f", CultureInfo.InvariantCulture);
+
+        /// <summary>Tests: puts a recorder (started elsewhere) in the window, as Begin does.</summary>
+        internal void Attach(MasterRecorder r) => recorder = r;
+
         static string Size(long bytes) => bytes >= 1 << 20 ? (bytes / (double)(1 << 20)).ToString("0.0", CultureInfo.InvariantCulture) + " MB" : (bytes / 1024.0).ToString("0", CultureInfo.InvariantCulture) + " KB";
 
         internal override void Tick()
         {
-            if (recorder?.LoopFinished == true) Finish();
+            if (recorder?.Ended == true) { Finish(); return; }      // Finish has refreshed and kept its message
             Refresh();
         }
 
@@ -200,9 +208,9 @@ namespace ReBuzz.Studio.Shell.Tools
             Browse.IsEnabled = !rec;
             progress.Value = rec ? recorder.Progress : 0;
             if (rec)
-                Status.Text = (recorder.Now == MasterRecorder.State.WaitingForLoop ? "Waiting for the loop to start…" : "Recording " + recorder.Elapsed.ToString("mm\\:ss\\.f", CultureInfo.InvariantCulture))
+                Status.Text = (recorder.Now == MasterRecorder.State.WaitingForLoop ? "Waiting for the loop to start…" : "Recording " + Elapsed(recorder.Elapsed))
                     + $" - {Size(recorder.Bytes)}" + (recorder.Dropped > 0 ? $" - {recorder.Dropped} blocks lost" : "");
-            else if (!HasOutput)
+            else if (!HasOutput && !keepStatus)
                 Status.Text = "No audio output is open, so there is nothing to record. Choose one in Preferences ▸ Audio.";
             else if (!keepStatus && (Status.Text?.StartsWith("Recording") == true || Status.Text?.StartsWith("No audio") == true || string.IsNullOrEmpty(Status.Text)))
                 Status.Text = "Ready.";

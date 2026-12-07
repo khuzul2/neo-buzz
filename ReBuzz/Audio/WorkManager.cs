@@ -59,7 +59,6 @@ namespace ReBuzz.Audio
         // Use HashSet to ensure do duplicate list items
         readonly HashSet<MachineCore> workSet = new HashSet<MachineCore>();
         private bool stopped;
-        readonly bool SpeedAdjustLinear = false;
 
         float[] playWaveBuffer = new float[256 * 2];
         // Audio-thread-owned reusable buffer for PlayClipColumnEvents (zero-alloc
@@ -239,8 +238,15 @@ namespace ReBuzz.Audio
                     {
                         // Make sure tick will be zero
                         framesToProcess = masterInfo.SamplesPerTick - masterInfo.PosInTick;
-                        if (framesToProcess < 0)
-                            return 0;
+                        if (framesToProcess <= 0)
+                        {
+                            // Fork (AUD2 CR2, ENG-3): the tick is over where the position stands (a tempo change
+                            // shortened it under the position). Upstream returned 0 here, on every call from then
+                            // on, as nothing moved the position: the tick ends now, and the block goes on.
+                            subTickInfo.PosInSubTick = 0;
+                            EndTick(sync);
+                            continue;
+                        }
                     }
 
                     // Ensure we don't go over subtick
@@ -338,32 +344,7 @@ namespace ReBuzz.Audio
                     }
 
                     if (masterInfo.PosInTick >= masterInfo.SamplesPerTick)
-                    {
-                        masterInfo.PosInTick = 0;
-
-                        // Reset subtick counter at tick boundary
-                        subTickInfo.CurrentSubTick = 0;
-
-                        // Advance song position (Buzz behavior). Fork (0.8): a start following
-                        // a clock waits for the tick that ends on its bar line.
-                        if (!(sync.StartDue && buzzCore.StartPlaying()))
-                        {
-                            if (buzzCore.Playing && buzzCore.SoloClip == null)
-                            {
-                                buzzCore.SongCore.UpdatePlayPosition(1);
-
-                                // Session View (fork): advance the session clock, apply due launches/stops.
-                                // UpdatePlayPosition may have stopped the transport at the song end.
-                                if (buzzCore.Playing)
-                                    buzzCore.SessionCore.OnTick(transportJustStarted: false);
-                            }
-                        }
-                        else if (buzzCore.SoloClip == null)
-                        {
-                            // Session View (fork): the session clock starts with the transport.
-                            buzzCore.SessionCore.OnTick(transportJustStarted: true);
-                        }
-                    }
+                        EndTick(sync);
 
                     Mark("tick end (position, session OnTick)");
                     // Update position info in clips
@@ -412,6 +393,39 @@ namespace ReBuzz.Audio
                 buzzCore.SessionCore.PublishRenderedPosition();
 
                 return count;
+            }
+        }
+
+        /// <summary>
+        /// Audio thread, AudioLock held: the tick ends. The position goes back to 0, the subtick counter too, the song
+        /// position moves on and the session clock ticks (a start following a clock waits for the tick that ends on its bar line).
+        /// </summary>
+        void EndTick(global::ReBuzz.Core.Sync.SyncClock sync)
+        {
+            var masterInfo = ReBuzzCore.masterInfo;
+            masterInfo.PosInTick = 0;
+
+            // Reset subtick counter at tick boundary
+            ReBuzzCore.subTickInfo.CurrentSubTick = 0;
+
+            // Advance song position (Buzz behavior). Fork (0.8): a start following
+            // a clock waits for the tick that ends on its bar line.
+            if (!(sync.StartDue && buzzCore.StartPlaying()))
+            {
+                if (buzzCore.Playing && buzzCore.SoloClip == null)
+                {
+                    buzzCore.SongCore.UpdatePlayPosition(1);
+
+                    // Session View (fork): advance the session clock, apply due launches/stops.
+                    // UpdatePlayPosition may have stopped the transport at the song end.
+                    if (buzzCore.Playing)
+                        buzzCore.SessionCore.OnTick(transportJustStarted: false);
+                }
+            }
+            else if (buzzCore.SoloClip == null)
+            {
+                // Session View (fork): the session clock starts with the transport.
+                buzzCore.SessionCore.OnTick(transportJustStarted: true);
             }
         }
 
@@ -1726,35 +1740,23 @@ namespace ReBuzz.Audio
         internal void Stop()
         {
             stopped = true;
+            // Fork (AUD2 CR2, ENG-7): the notes this manager has sounding get their note-off. The list is the manager's own, and a
+            // device reopened (F12, a driver change) makes a new manager: those notes would otherwise sound for ever. Under
+            // AudioLock, which waits for a callback in progress (the stopped flag keeps the next one from touching the list).
+            lock (ReBuzzCore.AudioLock)
+            {
+                for (int i = playingEvents.Count - 1; i >= 0; i--)
+                {
+                    var pes = playingEvents[i];
+                    buzzCore.MachineManager.SendTrackNoteOff(pes.Machine, pes.Channel, pes.MidiNote);
+                    playingEvents.RemoveAt(i);
+                }
+            }
             // Fork (fix/long-session-slowdown): the manager no longer builds orders. A render makes one of its own, and left
             // subscribed each one stayed alive with its cached order (and every machine in it, deleted ones too), and every
             // topology change rebuilt the order of all of them: a long session slowed down and grew with each render.
             buzzCore.PrebuildWorkOrder -= PrebuildOrder;
             workSet.Clear();
-        }
-
-        internal int ThreadReadSpeedAdjust(float[] buffer, int offset, int count)
-        {
-            if (buzzCore.Speed == 0)
-            {
-                return MainAudioFillBuffer(buffer, offset, count);
-            }
-            else
-            {
-                double div = (Math.Abs(buzzCore.Speed) / 20.0 + 1.0);
-
-                int sCount = (int)(count / div);
-                sCount = sCount % 2 != 0 ? sCount - 1 : sCount;
-
-                if (sCount == 0)
-                    return 0;
-
-                float[] sBuffer = new float[sCount];
-                MainAudioFillBuffer(sBuffer, 0, sCount);
-
-                SpeedDown(buffer, offset, count, sBuffer, sCount, SpeedAdjustLinear);
-            }
-            return count;
         }
 
         internal static void SpeedDown(float[] buffer, int offset, int count, float[] sBuffer, int sCount, bool SpeedAdjustLinear)

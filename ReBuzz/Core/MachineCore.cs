@@ -26,7 +26,8 @@ namespace ReBuzz.Core
     public class MachineCore : IMachine, IMachineExtension, UiEventQueue.ITarget, INoteEmitter, INoteTapSource
     {
         public static long machineHostId = 1;
-        public readonly Lock workLock = new();
+        // Fork (AUD2 CR2, ENG-4): a plain monitor, not a System.Threading.Lock, whose first wait on a thread allocates (56 bytes).
+        public readonly object workLock = new object();
 
         IMachineGraph graph;
         public IMachineGraph Graph { get => graph; set => graph = value; }
@@ -316,6 +317,7 @@ namespace ReBuzz.Core
         long divergedAtTicks;
         int divergedPosition;
         Action onDiverged;
+        UiEventQueue.Notice divergedNotice;
 
         /// <summary>The guard tripped on this machine: it is silent, its Work isn't called, until it is reset.</summary>
         internal bool IsDiverged => diverged;
@@ -342,6 +344,12 @@ namespace ReBuzz.Core
             divergedAtTicks = DateTime.UtcNow.Ticks;
             divergedPosition = (graph?.Buzz as ReBuzzCore)?.SongCore?.PlayPosition ?? 0;
             diverged = true;
+            // Fork (AUD2 CR2, ENG-5): through the UI event queue, as the machine's other events are.
+            if (divergedNotice != null)
+            {
+                divergedNotice.Post();
+                return;
+            }
             onDiverged ??= OnDiverged;
             dispatcher?.BeginInvoke(onDiverged);
         }
@@ -883,6 +891,7 @@ namespace ReBuzz.Core
             {
                 uiEvents = UiEventQueue.For(dispatcher);
                 uiEvents.Reserve(2);                // its IsActive and Latency events
+                divergedNotice = new UiEventQueue.Notice(uiEvents, OnDiverged);     // fork (AUD2 CR2, ENG-5): the guard trips on the audio thread
             }
 
             baseOctave = Global.GeneralSettings.DefaultMachineBaseOctave;

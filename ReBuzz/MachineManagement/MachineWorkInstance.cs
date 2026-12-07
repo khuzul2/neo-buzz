@@ -118,7 +118,8 @@ namespace ReBuzz.MachineManagement
                     multiSamplesOutBuffers[i] = new Sample[256];
         }
 
-        readonly List<Sample[]> multiSamplesOut = new List<Sample[]>();
+        // Fork (AUD2 CR2, ENG-24): room for every output (MAX_MULTI_IO_CHANNELS), so the first block of a multi-output machine doesn't grow it on the audio thread.
+        readonly List<Sample[]> multiSamplesOut = new List<Sample[]>(64);
         readonly Sample[][] multiSamplesOutBuffers = new Sample[256][];
         readonly Sample[] silentBuffer = new Sample[256];
         private readonly EngineSettings engineSettings;

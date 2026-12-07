@@ -126,13 +126,44 @@ namespace ReBuzz.Agent.Audio
             return t;
         }
 
+        /// <summary>Written to a temp file beside it, then moved over <paramref name="file"/>: a crash leaves the old file or the new one.</summary>
         public void Save(string file)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file)) ?? ".");
-            File.WriteAllText(file, ToJson().ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            string temp = file + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, ToJson().ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+                File.Move(temp, file, true);
+            }
+            catch
+            {
+                try { File.Delete(temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                throw;
+            }
         }
 
         public static StyleTarget Load(string file) =>
             FromJson(JsonNode.Parse(File.ReadAllText(file)) as JsonObject ?? throw new FormatException("A style target is a JSON object."));
+    }
+
+    /// <summary>Where the agent may write a style target (target_build).</summary>
+    public static class TargetFiles
+    {
+        /// <summary>
+        /// The full path target_build may write: the name must end in .target.json (so no other JSON file, such as settings.json,
+        /// can be replaced), and an existing file is refused unless <paramref name="overwrite"/>.
+        /// </summary>
+        public static string CheckNew(string file, bool overwrite)
+        {
+            const string extension = ".target.json";
+            file = Path.GetFullPath(file);
+            if (!file.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+                throw new ReBuzz.Agent.Mcp.ToolError($"file: a style target's file name ends in {extension} (got {Path.GetFileName(file)}); other files are never written.");
+            if (Directory.Exists(file)) throw new ReBuzz.Agent.Mcp.ToolError($"{file} is a folder; name the {extension} file.");
+            if (!overwrite && File.Exists(file))
+                throw new ReBuzz.Agent.Mcp.ToolError($"A file exists at {file}: nothing written. Pick another file, or pass overwrite=true to replace it.");
+            return file;
+        }
     }
 }

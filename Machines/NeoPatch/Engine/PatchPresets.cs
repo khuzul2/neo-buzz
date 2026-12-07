@@ -29,7 +29,7 @@ namespace NeoBuzz.Patch
             "A saw into a ladder low-pass whose envelope snaps shut: a plucked bass-guitar or harp sound. Macro 1: cutoff. Macro 2: resonance.",
             "A triangle and a square a few cents apart, soft-clipped. Macro 1: drive. Macro 2: detune.",
             "Noise and a saw through a band-pass whose centre wanders on a random generator. Macro 1: wander rate. Macro 2: centre.",
-            "Per voice: a saw and a VCA. After the Voice sum: one echo and one low-pass for all notes, with a global LFO on the cutoff. Macro 1: feedback. Macro 2: cutoff.",
+            "Per voice: a saw and a VCA. After the Voice Sum: one echo and one low-pass for all notes, with a global LFO on the cutoff. Macro 1: feedback. Macro 2: cutoff.",
             // NP3 (PatchPresetsMore.cs): every macro is centred on the patch's own value, so the sound described is the one at the macros' 50 % default.
             "Two saws an octave down, 14 cents apart either way, through a ladder low-pass that a slow LFO moves: the beating bass of drum and bass. Macro 1: cutoff. Macro 2: detune.",
             "A square whose pulse width an LFO walks, through a low-pass with a short envelope: a hollow, moving bass. Macro 1: cutoff. Macro 2: walk rate.",

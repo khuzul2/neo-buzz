@@ -125,7 +125,7 @@ namespace ReBuzz.Agent.App
             double seconds = 0;
             double? appliedGain = null;
             var warnings = new JsonArray();
-            var written = new List<string>();
+            var written = new List<(string Temp, string Final)>();   // each file is written as <name>.tmp and moved over the final name once all are done
             c.Progress(1, 1, "writing the files");
             try
             {
@@ -147,23 +147,28 @@ namespace ReBuzz.Agent.App
                         }
                         if (normalise != null) audio = Resample.Scale(audio, gain);
                         if (bits != 32) audio = Requantize.To(audio, bits, dither);
-                        written.Add(t.File);
-                        Write(t.File, audio, bits);
+                        string temp = t.File + ".tmp";
+                        written.Add((temp, t.File));
+                        Write(temp, audio, bits);
                         if (t.Role == "master")
                         {
                             measure = AudioReport.Measure(audio, new[] { "loudness", "peaks" });
                             rate = audio.Rate;
                             seconds = Math.Round(audio.Seconds, 3);
                         }
-                        var o = new JsonObject { ["role"] = t.Role, ["path"] = t.File, ["bytes"] = new FileInfo(t.File).Length };
+                        var o = new JsonObject { ["role"] = t.Role, ["path"] = t.File, ["bytes"] = new FileInfo(temp).Length };
                         if (t.Machine != null) o["machine"] = t.Machine;
                         files.Add(o);
                     }
+                    // Only now, with every file written, do the new files replace the old ones (no cancel point from here).
+                    foreach (var (temp, final) in written) File.Move(temp, final, true);
+                    written.Clear();
                 }, c.Cancellation).ConfigureAwait(false);
             }
-            catch (OperationCanceledException)
+            catch
             {
-                foreach (var f in written) { try { File.Delete(f); } catch (IOException) { } }      // a cancelled export leaves nothing behind
+                // A cancel, a failed write or a crash leaves the earlier files as they were and no temp files behind.
+                foreach (var (temp, _) in written) { try { File.Delete(temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
                 throw;
             }
             if (r["warnings"] is JsonArray rw) foreach (var w in rw) warnings.Add(w!.DeepClone());
