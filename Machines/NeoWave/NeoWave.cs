@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.CompilerServices;
 using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
@@ -38,6 +39,9 @@ namespace NeoBuzz.Wave
         public NeoWaveMachine(IBuzzMachineHost host) : base(host, Params.Table, Params.Tracks)
         {
             Engine = new WaveEngine(Values);
+            // The bank's type initialiser starts its builder thread: run it here, off the audio thread, so the audio thread's first Get of a table
+            // allocates nothing and starts no thread (it only asks the builder).
+            RuntimeHelpers.RunClassConstructor(typeof(Tables).TypeHandle);
             // Build the built-in tables in the background now, not when the audio thread first asks.
             for (int i = 0; i < Tables.Names.Length; i++) Tables.Get(i);
         }
