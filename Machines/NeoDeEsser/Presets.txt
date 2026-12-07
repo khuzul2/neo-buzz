@@ -43,8 +43,8 @@ Width = 2
 Threshold = -28
 Ratio = 3
 Range = 4
-Attack = 2
-Release = 120
+Attack = 0.02
+Release = 0.5
 Action = Bell
 
 preset "Drums — Harsh Hats and Cymbals"
@@ -54,8 +54,8 @@ Width = 2
 Threshold = -24
 Ratio = 4
 Range = 8
-Attack = 0.5
-Release = 60
+Attack = 0.02
+Release = 0.5
 
 preset "Find the Sibilance (Listen)"
 Mode = Relative
