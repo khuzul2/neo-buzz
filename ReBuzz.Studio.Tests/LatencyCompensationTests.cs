@@ -76,7 +76,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>The engine's output, left channel, as the device's thread reads it (in 256-frame buffers).</summary>
         sealed class Engine : IDisposable
         {
-            readonly WorkManager work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            readonly WorkManager work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             readonly float[] buffer = new float[512];
 
             public float[] Read(double seconds)

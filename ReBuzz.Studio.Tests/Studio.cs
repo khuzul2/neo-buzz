@@ -4,6 +4,8 @@
 using System.IO;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using ReBuzz.Audio;
+using ReBuzz.Core;
 using ReBuzz.Studio.Shell;
 using NeoBuzz.TestSupport;
 
@@ -13,15 +15,20 @@ namespace ReBuzz.Studio.Tests
     {
         static StudioHost host;
 
+        /// <summary>How many work managers listened for topology changes when the engine had started: the count every test leaves behind.</summary>
+        static int baselineListeners;
+
         /// <summary>The started engine (call on the UI thread, inside an [AvaloniaTest]).</summary>
         public static StudioHost Host
         {
             get
             {
+                Next();
                 if (host != null) return host;
                 string settings = TestTemp.Path("rebuzz-studio-tests-" + System.Environment.ProcessId);
                 host = StudioHost.Create(settings, openAudio: false);
                 host.Start(_ => { });
+                baselineListeners = Listeners(host.Core);
                 return host;
             }
         }
@@ -39,6 +46,71 @@ namespace ReBuzz.Studio.Tests
             registry.Write("DetailAudio", false, "Studio");
             registry.Write("DeviceEditor", false, "Studio");
             registry.Write("BrowserOpen", false, "Studio");
+        }
+
+        // ------------------------------------------------------------------ work managers and the guard (AUD2 CR12, ENG-14, AGT-19)
+
+        static readonly List<WorkManager> owned = new();
+        static readonly List<string> leaks = new();
+        static string lastTest;
+
+        /// <summary>A new test asks for the engine: the test before it is checked (see <see cref="StudioGuard"/>).</summary>
+        static void Next()
+        {
+            string id = NUnit.Framework.TestContext.CurrentContext?.Test?.FullName;
+            if (id == null || id == lastTest) return;
+            string before = lastTest;
+            lastTest = id;
+            if (before == null || host?.Core == null) return;
+            var found = StudioGuard.Check(host.Core, before);
+            lock (leaks) leaks.AddRange(found);
+            foreach (var l in found) NUnit.Framework.TestContext.Progress.WriteLine("[studio-guard] " + l);
+        }
+
+        /// <summary>The end of the run: the last test checked, and everything the tests left.</summary>
+        internal static List<string> FinishRun()
+        {
+            lock (leaks)
+            {
+                if (host?.Core != null && lastTest != null) leaks.AddRange(StudioGuard.Check(host.Core, lastTest));
+                lastTest = null;
+                return new List<string>(leaks);
+            }
+        }
+
+        /// <summary>The guard on the test running now: what it has left so far (put back), for the guard's own test.</summary>
+        internal static List<string> CheckNow() => StudioGuard.Check(Host.Core, "this test");
+
+        /// <summary>
+        /// A work manager a test made: let go (stopped, so it no longer listens to the engine's PrebuildWorkOrder) when the test ends, by
+        /// <see cref="StudioGuard"/>. Every <c>new WorkManager</c> in these tests goes through here (or <see cref="Live"/>): one left subscribed
+        /// stays alive with its cached order and every machine in it, and each later topology change rebuilds it.
+        /// </summary>
+        public static WorkManager Own(WorkManager manager)
+        {
+            lock (owned) owned.Add(manager);
+            return manager;
+        }
+
+        /// <summary>A manager a fixture keeps between calls (a static): <paramref name="current"/> while it is running, else a new one that is owned.</summary>
+        public static WorkManager Live(WorkManager current, System.Func<WorkManager> make) => current is { IsStopped: false } ? current : Own(make());
+
+        /// <summary>How many work managers listen for topology changes.</summary>
+        internal static int Listeners(ReBuzzCore core) => core.PrebuildWorkOrder?.GetInvocationList().Length ?? 0;
+
+        /// <summary>The count of listeners at the engine's start (the guard's expectation after every test), or -1 before the engine has started.</summary>
+        internal static int BaselineListeners => host == null ? -1 : baselineListeners;
+
+        /// <summary>The engine, if a test has started it; null before (the guard has nothing to check then).</summary>
+        internal static ReBuzzCore StartedCore => host?.Core;
+
+        /// <summary>Stops the work managers the tests made, and says how many it let go.</summary>
+        internal static int ReleaseManagers()
+        {
+            WorkManager[] all;
+            lock (owned) { all = owned.ToArray(); owned.Clear(); }
+            foreach (var m in all) m.Dispose();
+            return all.Length;
         }
 
         /// <summary>Where screenshots go: SCREENSHOTS_DIR, else beside the tests.</summary>

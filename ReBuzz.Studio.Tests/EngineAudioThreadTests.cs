@@ -47,7 +47,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>The engine rendering on the test's own thread (as UxP3hTests does), with the work manager's return value in sight.</summary>
         sealed class Direct : IDisposable
         {
-            readonly WorkManager work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            readonly WorkManager work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             readonly float[] buffer = new float[512];
 
             public int Fill() => work.MainAudioFillBuffer(buffer, 0, buffer.Length);

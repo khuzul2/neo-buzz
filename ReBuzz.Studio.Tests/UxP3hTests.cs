@@ -64,7 +64,7 @@ namespace ReBuzz.Studio.Tests
                 layout.Ensure();
                 layout.LaunchScene(2);
                 Core.Playing = true;
-                var work = new WorkManager(Core, new WorkThreadEngine(1), 0, BuzzGUI.Common.Global.EngineSettings);
+                var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, BuzzGUI.Common.Global.EngineSettings));
                 Core.ClearMasterOver();
                 Core.SafeMaster.Reset();
                 var buffer = new float[512];
@@ -98,6 +98,8 @@ namespace ReBuzz.Studio.Tests
                 Core.ClearMasterOver();
                 Core.SafeMaster.Reset();
                 Core.Modified = false;
+                Core.ExecuteCommand(BuzzCommand.NewFile);   // the gallery song, its name and its master level do not stay loaded for the tests after (AUD2 CR12, AGT-19)
+                Settle();
                 Dialogs.Responder = null;
             }
         }
@@ -473,7 +475,7 @@ namespace ReBuzz.Studio.Tests
                 var onKey = key!.TranslatePoint(new Point(key.Bounds.Width / 2, key.Bounds.Height * 0.8), window)!.Value;
                 window.MouseDown(onKey, Avalonia.Input.MouseButton.Left);
                 steps++;
-                var work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+                var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
                 var buffer = new float[512];
                 double sum = 0;
                 int count = 0;

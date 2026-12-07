@@ -106,7 +106,7 @@ namespace ReBuzz.Studio.Tests
                 this.algorithm = algorithm;
                 engine = new WorkThreadEngine(4);
                 if (algorithm == 2) engine.Start();
-                work = new WorkManager(Core, engine, algorithm, Core.EngineSettings);
+                work = Studio.Own(new WorkManager(Core, engine, algorithm, Core.EngineSettings));
                 thread = new Thread(Loop) { Name = "test audio thread", IsBackground = true };
                 thread.Start();
             }

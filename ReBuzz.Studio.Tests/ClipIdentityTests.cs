@@ -111,7 +111,11 @@ namespace ReBuzz.Studio.Tests
                 finally { Dialogs.Responder = null; }
                 AssertIntact("Lead", "Hook", "Riff", "after a save and reopen");
             }
-            finally { File.Delete(path); }
+            finally
+            {
+                File.Delete(path);
+                AudioHygieneTests.NewSong();    // the reopened song's name does not stay for the tests after (AUD2 CR12, AGT-19)
+            }
         }
 
         [AvaloniaTest]

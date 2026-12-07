@@ -679,7 +679,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>Renders whole ticks, as the audio thread would (a WorkManager, as the Session View's tests do).</summary>
         internal sealed class Player : IDisposable
         {
-            readonly WorkManager work = new WorkManager(Core, new WorkThreadEngine(1), 0, BuzzGUI.Common.Global.EngineSettings);
+            readonly WorkManager work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, BuzzGUI.Common.Global.EngineSettings));
             readonly float[] buffer = new float[512];
 
             public void Ticks(int ticks)

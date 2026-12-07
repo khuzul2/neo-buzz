@@ -274,7 +274,7 @@ namespace ReBuzz.Studio.Tests
             var sw = Stopwatch.StartNew();
             lock (ReBuzzCore.AudioLock)
             {
-                var wm = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+                var wm = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
                 if (fromStart)
                 {
                     Core.Playing = false;
@@ -311,7 +311,7 @@ namespace ReBuzz.Studio.Tests
             lock (ReBuzzCore.AudioLock)
             {
                 Core.Playing = false;
-                var wm = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+                var wm = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
                 int blocks = ticks * ReBuzzCore.masterInfo.SamplesPerTick / 256 + 2;
                 for (int b = 0; b < blocks; b++) wm.MainAudioFillBuffer(buffer, 0, 512);
             }

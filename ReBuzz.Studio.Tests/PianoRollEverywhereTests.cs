@@ -204,7 +204,7 @@ namespace ReBuzz.Studio.Tests
             Core.SessionCore.Stop(lane, immediate: true);
             ResetMachines();
             int blocks = (int)Math.Ceiling(ticks * (double)ReBuzzCore.masterInfo.SamplesPerTick / 256) + 200;
-            var work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             var all = new float[blocks * 512];
             var buffer = new float[512];
             Core.Playing = true;

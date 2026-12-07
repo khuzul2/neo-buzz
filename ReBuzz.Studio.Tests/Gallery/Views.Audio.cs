@@ -440,7 +440,7 @@ namespace ReBuzz.Studio.Tests
             BeforeAll();
             var demo = LoadDemo();
             var window = Open();
-            var work = new WorkManager(Core, new WorkThreadEngine(1), 0, BuzzGUI.Common.Global.EngineSettings);
+            var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, BuzzGUI.Common.Global.EngineSettings));
             var buffer = new float[512];
             long fed = 0;
             // The input device is simulated: four inputs with a driver's names, a voice on the first.
@@ -657,7 +657,7 @@ namespace ReBuzz.Studio.Tests
             BeforeAll();
             var demo = LoadDemo();
             var window = Open();
-            var work = new WorkManager(Core, new WorkThreadEngine(1), 0, BuzzGUI.Common.Global.EngineSettings);
+            var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, BuzzGUI.Common.Global.EngineSettings));
             var buffer = new float[512];
             long fed = 0;
             string takes = Path.Combine(SongFolder, "takes");

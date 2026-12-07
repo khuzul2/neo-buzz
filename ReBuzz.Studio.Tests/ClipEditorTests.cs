@@ -344,7 +344,7 @@ namespace ReBuzz.Studio.Tests
             float peak = 0;
             lock (ReBuzzCore.AudioLock)
             {
-                var wm = new WorkManager(core, new WorkThreadEngine(1), 0, core.EngineSettings);
+                var wm = Studio.Own(new WorkManager(core, new WorkThreadEngine(1), 0, core.EngineSettings));
                 if (!continuing)
                 {
                     core.Playing = false;
