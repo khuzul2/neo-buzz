@@ -110,6 +110,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void SavingForTheFirstTimeAsksOnceAndLaterSavesDoNot()
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: what this test saved, opened or changed does not stay for the tests after
             using var restore = Studio.AfterTest(Reset);
             Fresh();
             string path = NewPath();
@@ -128,6 +129,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void AnEmptySongSavedIsOpenedAsItWas_OnceAndTwice()
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: what this test saved, opened or changed does not stay for the tests after
             using var restore = Studio.AfterTest(Reset);
             Fresh();
             string path = NewPath();
@@ -144,6 +146,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void SaveAsWritesEachFileAndTheRecentListIsNewestFirst()
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: what this test saved, opened or changed does not stay for the tests after
             using var restore = Studio.AfterTest(Reset);
             Fresh();
             string a = NewPath(), b = NewPath(), c = NewPath();
@@ -168,6 +171,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void CancellingSaveAsKeepsTheSongsFileAndTheList()
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: what this test saved, opened or changed does not stay for the tests after
             using var restore = Studio.AfterTest(Reset);
             Fresh();
             string a = NewPath();

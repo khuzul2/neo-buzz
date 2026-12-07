@@ -145,6 +145,7 @@ namespace ReBuzz.Studio.Tests
 
         static void Check(string id, Action<List<Step>> check)
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: what this test saved, opened or changed does not stay for the tests after
             var window = NewSong();
             using var restore = Studio.AfterTest(() =>
             {
