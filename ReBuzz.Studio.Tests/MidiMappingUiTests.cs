@@ -453,7 +453,7 @@ namespace ReBuzz.Studio.Tests
             transport.Refresh();
             Assert.That(transport.Tracks.IsVisible, Is.True);
             Assert.That(transport.Tracks.FollowersText, Is.EqualTo("2 devices"));
-            var panel = (Avalonia.Controls.WrapPanel)transport.Child;
+            var panel = (Avalonia.Controls.Panel)transport.Child;
             string widths = string.Join(", ", panel.Children.Select(c => c.GetType().Name + " " + (int)c.Bounds.Width + "@" + (int)c.Bounds.Y));
             Height();
             Assert.That(transport.Tracks.Chip.Bounds.Width, Is.GreaterThan(30), "the chip is on the screen, with its text");
@@ -492,7 +492,7 @@ namespace ReBuzz.Studio.Tests
             transport.Tracks.IsVisible = false;
             double without = Height();
             transport.Refresh();
-            var panel = (Avalonia.Controls.WrapPanel)transport.Child;
+            var panel = (Avalonia.Controls.Panel)transport.Child;
             string widths = string.Join(", ", panel.Children.Select(c => c.GetType().Name + " " + (int)c.Bounds.Width + "@" + (int)c.Bounds.Y));
             Assert.That(Height(), Is.EqualTo(without), "1280 wide: " + widths + " of " + (int)transport.Bounds.Width);
         }

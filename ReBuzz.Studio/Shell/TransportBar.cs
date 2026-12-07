@@ -31,7 +31,7 @@ namespace ReBuzz.Studio.Shell
         /// is left and collapses into its "⋯" menu (Keys, Lock, the machine) when that is little; when even that is not enough, the minutes and seconds
         /// go too. The master meter is never dropped. Nothing wraps.
         /// </summary>
-        internal sealed class OneRow : WrapPanel     // a WrapPanel in type only (code and tests that read the bar's row); it lays itself out and never wraps
+        internal sealed class OneRow : Panel     // it lays itself out and never wraps
         {
             internal Avalonia.Controls.Control Flex;
             /// <summary>What goes, in this order, when the MIDI group is down to its "⋯" and there is still not enough room.</summary>
@@ -260,6 +260,9 @@ namespace ReBuzz.Studio.Shell
         /// <summary>Whether anything records now: the arrangement's Record, or the Session View's session record.</summary>
         public bool Recording => Core is { } c && (c.Recording || c.SessionLayout?.IsSessionRecording == true);
 
+        bool clockKnown;
+        (int, int, double, long, long, long, int) lastClock;
+
         /// <summary>The transport's state now (the main window calls it ten times a second).</summary>
         public void Refresh()
         {
@@ -277,8 +280,16 @@ namespace ReBuzz.Studio.Shell
                 if (!bpm.Busy) bpm.Value = core.BPM;
                 int beatsPerBar = Math.Max(1, core.SessionCore?.BeatsPerBar ?? 4);
                 if (!signature.IsDropDownOpen && signature.SelectedIndex != Math.Min(beatsPerBar, 12) - 1) signature.SelectedIndex = Math.Min(beatsPerBar, 12) - 1;
-                position.Text = PositionOf(core);
-                minutes.Text = TimeText.Clock(core.SongCore.PlayPosition, core.TPB, core.BPM);
+                // UI-32: the clock's texts are made again only when a figure of them has moved (idle, none has).
+                var session = core.SessionCore;
+                var clockKey = (core.SongCore.PlayPosition, core.TPB, core.BPM, session?.Clock ?? -1L, session?.GridOrigin ?? 0L, session?.GridOriginBar ?? 0L, session?.BeatsPerBar ?? 4);
+                if (!clockKnown || clockKey != lastClock)
+                {
+                    position.Text = PositionOf(core);
+                    minutes.Text = TimeText.Clock(core.SongCore.PlayPosition, core.TPB, core.BPM);
+                    lastClock = clockKey;
+                    clockKnown = true;
+                }
                 meter.Refresh();
             }
             finally
