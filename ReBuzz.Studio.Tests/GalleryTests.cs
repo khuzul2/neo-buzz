@@ -386,7 +386,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>Renders whole ticks offline (no audio device here), as the audio thread would.</summary>
         static void RunTicks(int ticks)
         {
-            work ??= new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            work = Studio.Live(work, () => new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             for (int i = 0; i < ticks; i++)
             {
                 var mi = ReBuzzCore.masterInfo;
@@ -511,7 +511,11 @@ namespace ReBuzz.Studio.Tests
         static Point Centre(Control c, TopLevel top, double fx = 0.5, double fy = 0.5)
         {
             top.UpdateLayout();
-            return c.TranslatePoint(new Point(c.Bounds.Width * fx, c.Bounds.Height * fy), top)!.Value;
+            // Fork (AUD2 CR12, UI-21): a control that is not in the window's tree (a stale one, or its view not shown) has no point in it: say which, not "Nullable object must have a value".
+            var point = c.TranslatePoint(new Point(c.Bounds.Width * fx, c.Bounds.Height * fy), top);
+            if (point == null)
+                throw new System.InvalidOperationException($"{c.GetType().Name} '{c.Name}' is not in the window's visual tree (visible {c.IsVisible}, in a window {TopLevel.GetTopLevel(c) != null}, bounds {c.Bounds}): the view it is in was not shown, or the control is a stale one.");
+            return point.Value;
         }
 
         static void Key(TopLevel top, PhysicalKey key, RawInputModifiers mods = RawInputModifiers.None)
