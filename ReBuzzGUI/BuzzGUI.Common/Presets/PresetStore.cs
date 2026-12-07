@@ -16,6 +16,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using BuzzGUI.Interfaces;
 
 namespace BuzzGUI.Common.Presets
@@ -23,6 +24,13 @@ namespace BuzzGUI.Common.Presets
     public static class PresetStore
     {
         internal static readonly object Gate = new object();
+        static int version;
+
+        /// <summary>Counts every load and write of a preset file, so a caller can tell cheaply that some preset may have changed.</summary>
+        public static int Version => Volatile.Read(ref version);
+
+        internal static void Touched() => Interlocked.Increment(ref version);
+
         static readonly Dictionary<string, MachinePresets> cache = new Dictionary<string, MachinePresets>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>The settings folder the user presets live under (in its Presets folder). The studio sets it to its settings folder; null takes the OS default.</summary>
@@ -76,7 +84,7 @@ namespace BuzzGUI.Common.Presets
             string fallback = InterfaceExtensions.MachineExtensions.GetDirectory(machine);
             string name = machine.DLL.Name;
             foreach (var dir in new[] { dll, fallback })
-                if (!string.IsNullOrEmpty(dir) && (File.Exists(Path.Combine(dir, name + ".prs.xml")) || File.Exists(Path.Combine(dir, name + ".prs"))))
+                if (!string.IsNullOrEmpty(dir) && (File.Exists(Path.Combine(dir, name + ".prs.xml"))))
                     return dir;
             return dll ?? fallback;
         }
@@ -154,7 +162,7 @@ namespace BuzzGUI.Common.Presets
             DllName = dllName;
         }
 
-        string[] Files => new[] { FactoryFile, Path.Combine(GearDir, DllName + ".prs"), UserFile };
+        string[] Files => new[] { FactoryFile, UserFile };
 
         DateTime checkedAt = DateTime.MinValue;
         IReadOnlyList<string> names = Array.Empty<string>();
@@ -163,36 +171,22 @@ namespace BuzzGUI.Common.Presets
         {
             // A machine's editors ask often (every repaint of a preset bar): look at the files at most four times a second.
             // Callers without a machine (the browser, the manual, tests) always look.
-            if (machine != null && stamp != null && (DateTime.UtcNow - checkedAt).TotalMilliseconds < 250 && (binaryLoaded || !File.Exists(Path.Combine(GearDir, DllName + ".prs")))) return;
+            if (machine != null && stamp != null && (DateTime.UtcNow - checkedAt).TotalMilliseconds < 250) return;
             checkedAt = DateTime.UtcNow;
             string now = PresetStore.Stamp(Files);
-            if (now == stamp && (machine == null || binaryLoaded || !File.Exists(Path.Combine(GearDir, DllName + ".prs")))) return;
+            if (now == stamp) return;
             Load(machine);
         }
-
-        bool binaryLoaded;
 
         void Load(IMachine machine)
         {
             problems.Clear();
-            binaryLoaded = false;
             factory = new PresetDictionary();
             string source = FactoryFile;
             if (File.Exists(source))
             {
                 try { factory = PresetDictionary.LoadXml(DllName, source) ?? new PresetDictionary(); }
                 catch (Exception e) { problems.Add($"Couldn't read {Path.GetFileName(FactoryFile)} ({e.Message})."); factory = new PresetDictionary(); }
-            }
-            string prs = Path.Combine(GearDir, DllName + ".prs");
-            if (machine != null && File.Exists(prs))
-            {
-                try
-                {
-                    var old = PresetDictionary.Load(machine, prs);
-                    if (old != null) factory.Merge(old);
-                    binaryLoaded = true;
-                }
-                catch (Exception e) { problems.Add($"Couldn't read {Path.GetFileName(prs)} ({e.Message})."); }
             }
             factory.Filename = null;
             factory.ReadOnly = true;
@@ -208,6 +202,7 @@ namespace BuzzGUI.Common.Presets
             var all = new SortedSet<string>(factory.Keys);
             all.UnionWith(user.Keys);
             names = all.ToList();
+            PresetStore.Touched();
         }
 
         /// <summary>What went wrong reading the files (the sets are loaded as far as they could be).</summary>

@@ -198,15 +198,24 @@ namespace ReBuzz.Studio.Views.Browser
             foreach (var f in Library.Index.Search(query, MaxRows, root: root)) yield return FileItem(f, RelativeFolder(f));
         }
 
+        List<BrowserItem> gearSamples;
+
+        /// <summary>Forgets the listed Gear samples, so the next look reads the folder again (the panel does when it opens).</summary>
+        public void ForgetGearSamples() => gearSamples = null;
+
+        /// <summary>The Gear folder's audio files, read once (each file is opened for its length) until <see cref="ForgetGearSamples"/>.</summary>
         IEnumerable<BrowserItem> GearSamples()
         {
+            if (gearSamples != null) return gearSamples;
+            var list = new List<BrowserItem>();
             string dir = GearFolder;
-            if (!Directory.Exists(dir)) yield break;
-            foreach (var path in Directory.EnumerateFiles(dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }).Where(AudioFileInfo.IsAudio).Take(MaxRows))
-            {
-                var info = AudioFileInfo.TryRead(path, out var i) ? i : default;
-                yield return new BrowserItem(BrowserKind.Audio, path, Path.GetFileNameWithoutExtension(path), "Gear", info.SampleRate > 0 ? $"{info.Seconds:0.0#} s" : "", "audio:" + path);
-            }
+            if (Directory.Exists(dir))
+                foreach (var path in Directory.EnumerateFiles(dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }).Where(AudioFileInfo.IsAudio).Take(MaxRows))
+                {
+                    var info = AudioFileInfo.TryRead(path, out var i) ? i : default;
+                    list.Add(new BrowserItem(BrowserKind.Audio, path, Path.GetFileNameWithoutExtension(path), "Gear", info.SampleRate > 0 ? $"{info.Seconds:0.0#} s" : "", "audio:" + path));
+                }
+            return gearSamples = list;
         }
 
         IEnumerable<BrowserItem> RecentFileItems()
@@ -260,9 +269,35 @@ namespace ReBuzz.Studio.Views.Browser
             return list;
         }
 
+        /// <summary>How many times <see cref="ItemsOf"/> ran (the tests count them: an idle panel must not call it).</summary>
+        internal int ItemsOfCalls { get; private set; }
+
+        /// <summary>
+        /// What the song contributes to the items, read from memory only (no files): its machines, their clips and the waves.
+        /// The panel's timer compares it to decide whether the rows need building again.
+        /// </summary>
+        public string SongSignature()
+        {
+            var sb = new System.Text.StringBuilder();
+            try
+            {
+                foreach (var m in core.Song.Machines)
+                {
+                    sb.Append(m.Name).Append(':');
+                    foreach (var p in m.Clips) sb.Append(p.Name).Append('/').Append(p.Length).Append(',');
+                    sb.Append(';');
+                }
+                foreach (var w in core.Song.Wavetable.Waves)
+                    if (w != null) sb.Append(w.Index).Append('=').Append(w.Name).Append(':').Append(w.Layers.Count).Append(';');
+            }
+            catch (InvalidOperationException) { /* the song changed under us: the next look will see it */ }
+            return sb.ToString();
+        }
+
         /// <summary>The items of one source (not All), filtered by the words of the query where it has any.</summary>
         public List<BrowserItem> ItemsOf(string source, string query = "")
         {
+            ItemsOfCalls++;
             query = (query ?? "").Trim();
             IEnumerable<BrowserItem> items;
             switch (source)

@@ -15,6 +15,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using BuzzGUI.Common.Presets;
 using BuzzGUI.Interfaces;
 using ReBuzz.Agent.Browser;
 using ReBuzz.Core;
@@ -289,6 +290,7 @@ namespace ReBuzz.Studio.Views.Browser
         {
             if (open == value) return;
             open = value;
+            if (open) { model.ForgetGearSamples(); lastStamp = null; }
             Write(OpenKey, open);
             ApplyOpen();
             if (open) Refresh();
@@ -449,7 +451,8 @@ namespace ReBuzz.Studio.Views.Browser
         public void Refresh()
         {
             if (!open || disposed) return;
-            Rebuild(force: false);
+            // The timer comes ten times a second: look only at what is in memory, and build the rows (which read files) when it changed.
+            if (lastStamp == null || InputKey() != lastInputKey) Rebuild(force: false);
             strip.Poll();
         }
 
@@ -462,9 +465,22 @@ namespace ReBuzz.Studio.Views.Browser
             Refresh();
         }
 
+        string lastInputKey;
+
+        /// <summary>Everything the rows depend on that costs nothing to read; the favourites, tags and places raise the model's event as well.</summary>
+        string InputKey() =>
+            string.Join("\n", source, search.Text ?? "", treeMode, string.Join(",", folded), filter.Category ?? "", filter.FavouritesOnly,
+                selection.Machine?.Name ?? "", selection.Clip?.Name ?? "", model.SongSignature(), PresetStore.Version, string.Join("|", model.Library.RecentFiles), model.Library.Index.Count);
+
         void Rebuild(bool force)
         {
             if (!open || disposed) return;
+            BuildRows(force);
+            lastInputKey = InputKey();     // after: loading a preset file during the build counts as part of it
+        }
+
+        void BuildRows(bool force)
+        {
             string query = (search.Text ?? "").Trim();
             var machine = selection.Machine;
             var clip = selection.Clip;

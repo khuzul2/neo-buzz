@@ -421,6 +421,8 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(wave!.Name, Is.EqualTo("Kick Drum"));
                 Assert.That((window.SlotList.ItemsSource as IEnumerable<string>)!.First(), Is.EqualTo("1  Kick Drum"));
                 Assert.That(window.InfoText, Does.Contain("22050 Hz").And.Contain("stereo"));
+                window.Waveform.Computing.Wait(10000);
+                Settle();
                 Assert.That(window.Waveform.HasSignal, Is.True, "the waveform is drawn from the samples");
                 Assert.That(window.LoadButton.Content, Is.EqualTo("Replace…"));
 
