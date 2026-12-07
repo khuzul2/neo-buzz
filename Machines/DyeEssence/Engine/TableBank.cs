@@ -5,8 +5,8 @@
 // so the audio thread never builds one.
 
 using System.Threading;
-using System.Threading.Tasks;
 using Recipes = NeoBuzz.Wave.Tables;
+using Wave = NeoBuzz.Wave;
 
 namespace NeoBuzz.DyeEssence
 {
@@ -16,27 +16,24 @@ namespace NeoBuzz.DyeEssence
         public static string[] Names => Recipes.Names;
 
         static readonly TableArena[] built = new TableArena[Recipes.Names.Length];
-        static readonly int[] requested = new int[Recipes.Names.Length];
+        static readonly Wave.BackgroundBuilds builds = new Wave.BackgroundBuilds(Recipes.Names.Length, i => Volatile.Write(ref built[i], new TableArena(Recipes.GetNow(i))));
 
-        /// <summary>The table if built; otherwise null, and a build is started.</summary>
+        /// <summary>The table if built; otherwise null, and a build is requested from the builder thread (allocation-free).</summary>
         public static TableArena Get(int index)
         {
             if (index < 0 || index >= Count) return null;
             var t = Volatile.Read(ref built[index]);
             if (t != null) return t;
-            if (Interlocked.Exchange(ref requested[index], 1) == 0) Build(index);
+            builds.Request(index);
             return null;
         }
-
-        // Its own method: a lambda capturing the index in Get would allocate its closure on every call.
-        static void Build(int index) => Task.Run(() => Volatile.Write(ref built[index], new TableArena(Recipes.GetNow(index))));
 
         /// <summary>Whether every built-in table is built (starting the builds not yet asked for). Any thread.</summary>
         public static bool AllBuilt()
         {
             bool all = true;
             for (int i = 0; i < Count; i++)
-                if (Get(i) == null) all = false;
+                if (Get(i) == null && !builds.Settled(i)) all = false;
             return all;
         }
 
@@ -47,7 +44,7 @@ namespace NeoBuzz.DyeEssence
             if (t != null) return t;
             t = new TableArena(Recipes.GetNow(index));
             Volatile.Write(ref built[index], t);
-            Interlocked.Exchange(ref requested[index], 1);
+            builds.MarkDone(index);
             return t;
         }
     }
