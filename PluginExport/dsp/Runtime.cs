@@ -10,6 +10,14 @@ using NeoBuzz.Dsp;
 
 namespace NeoExport
 {
+    /// <summary>clap.render: the host tells the plug-in, while it is inactive, that it renders offline (not in real time).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe struct ClapPluginRender
+    {
+        public delegate* unmanaged[Cdecl]<ClapPlugin*, byte> HasHardRealtimeRequirement;
+        public delegate* unmanaged[Cdecl]<ClapPlugin*, int, byte> Set;
+    }
+
     internal sealed unsafe class Instance
     {
         public PluginInfo Info;
@@ -28,6 +36,8 @@ namespace NeoExport
         public bool Active;
         public int Quiet;
         public int Activations;
+        public volatile bool Offline;  // the host renders offline (clap.render): the first block must not be silent
+        public int[] PendingState;     // a state loaded while the plug-in is active: handed to the audio thread (taken with Interlocked.Exchange)
     }
 
     public static unsafe class ClapExports
@@ -43,10 +53,11 @@ namespace NeoExport
         static ClapPluginState* stateExt;
         static ClapPluginLatency* latencyExt;
         static ClapPluginTail* tailExt;
+        static ClapPluginRender* renderExt;
         static ClapPluginGui* guiExt;
         static ClapPluginTimerSupport* timerExt;
         static NeoSpikeExt* statsExt;
-        static byte* extAudio, extNotes, extParams, extState, extLatency, extTail, extGui, extTimer, extStats, apiX11, apiCocoa, apiWin32, portStereo, factoryId;
+        static byte* extAudio, extNotes, extParams, extState, extLatency, extTail, extRender, extGui, extTimer, extStats, apiX11, apiCocoa, apiWin32, portStereo, factoryId;
         static byte* hostParamsId, hostLatencyId, hostTimerId, hostGuiId;
 
         static byte* U8(string s) => (byte*)Marshal.StringToCoTaskMemUTF8(s);
@@ -60,7 +71,7 @@ namespace NeoExport
             if (initCount++ > 0) return 1;
             dir = Marshal.PtrToStringUTF8((IntPtr)pluginDir) ?? "";
             extAudio = U8("clap.audio-ports"); extNotes = U8("clap.note-ports"); extParams = U8("clap.params"); extState = U8("clap.state");
-            extLatency = U8("clap.latency"); extTail = U8("clap.tail"); extGui = U8("clap.gui"); extTimer = U8("clap.timer-support"); extStats = U8("neo.export.stats/1");
+            extLatency = U8("clap.latency"); extTail = U8("clap.tail"); extRender = U8("clap.render"); extGui = U8("clap.gui"); extTimer = U8("clap.timer-support"); extStats = U8("neo.export.stats/1");
             apiX11 = U8("x11"); apiCocoa = U8("cocoa"); apiWin32 = U8("win32"); portStereo = U8("stereo"); factoryId = U8("clap.plugin-factory");
             hostParamsId = U8("clap.params"); hostLatencyId = U8("clap.latency"); hostTimerId = U8("clap.timer-support"); hostGuiId = U8("clap.gui");
 
@@ -94,6 +105,8 @@ namespace NeoExport
             latencyExt->Get = &LatencyGet;
             tailExt = (ClapPluginTail*)NativeMemory.AllocZeroed((nuint)sizeof(ClapPluginTail));
             tailExt->Get = &TailGet;
+            renderExt = (ClapPluginRender*)NativeMemory.AllocZeroed((nuint)sizeof(ClapPluginRender));
+            renderExt->HasHardRealtimeRequirement = &RenderHardRealtime; renderExt->Set = &RenderSet;
             timerExt = (ClapPluginTimerSupport*)NativeMemory.AllocZeroed((nuint)sizeof(ClapPluginTimerSupport));
             timerExt->OnTimer = &OnTimer;
             guiExt = (ClapPluginGui*)NativeMemory.AllocZeroed((nuint)sizeof(ClapPluginGui));
@@ -162,7 +175,18 @@ namespace NeoExport
             NativeMemory.Free(p);
         }
 
-        const int PrepareWaitMs = 150;
+        // Real time: the host's main thread is waiting, so never long. Offline: nothing is playing, the render must start on built tables
+        // (the Neo Learn synths and Dye Essence are silent until then, about a second of work, more on a loaded machine).
+        const int PrepareWaitMs = 150, PrepareWaitOfflineMs = 15000;
+
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })] static byte RenderHardRealtime(ClapPlugin* p) => 0;
+
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+        static byte RenderSet(ClapPlugin* p, int mode)
+        {
+            Inst(p).Offline = mode == 1;   // CLAP_RENDER_OFFLINE
+            return 1;
+        }
 
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
         static byte PActivate(ClapPlugin* p, double sr, uint min, uint max)
@@ -178,7 +202,9 @@ namespace NeoExport
             // Dye Essence and the Neo Learn synths are silent until their tables are built (about a second of work, started at creation):
             // wait for it here, but never long, the host's main thread is waiting.
             inst.Eng.Prepare();
-            for (int waited = 0; inst.Eng.Preparing && waited < PrepareWaitMs; waited += 5) System.Threading.Thread.Sleep(5);
+            int limit = inst.Offline ? PrepareWaitOfflineMs : PrepareWaitMs;
+            for (int waited = 0; inst.Eng.Preparing && waited < limit; waited += 5) System.Threading.Thread.Sleep(5);
+            ApplyPendingState(inst);
             inst.Sh->Rate = sr;
             inst.ReportedLatency = inst.Eng.Latency;
             inst.LatencyDirty = 0;
@@ -209,6 +235,7 @@ namespace NeoExport
             if (Eq(id, extState)) return stateExt;
             if (Eq(id, extLatency)) return latencyExt;
             if (Eq(id, extTail)) return tailExt;
+            if (Eq(id, extRender)) return renderExt;
             if (Eq(id, extGui)) return guiExt;
             if (Eq(id, extTimer)) return timerExt;
             if (Eq(id, extStats)) return statsExt;
@@ -315,7 +342,7 @@ namespace NeoExport
         {
             var inst = Inst(p);
             if (id >= inst.Eng.Table.Length || id >= Shared.MaxParams) return 0;
-            *value = inst.Values[(int)id];
+            *value = CurrentValue(inst, (int)id);
             return 1;
         }
 
@@ -374,10 +401,26 @@ namespace NeoExport
         static void ParamFlush(ClapPlugin* p, ClapInputEvents* inEvents, ClapOutputEvents* outEvents)
         {
             var inst = Inst(p);
+            ApplyPendingState(inst);
             uint n = inEvents != null ? inEvents->Size(inEvents) : 0;
             for (uint i = 0; i < n; i++) Apply(inst, inEvents->Get(inEvents, i));
             DrainEdits(inst, outEvents, 0);
             CheckLatency(inst);
+        }
+
+        /// <summary>A parameter's value as the main thread should see it: a state load that the audio thread has not taken yet counts.</summary>
+        static int CurrentValue(Instance inst, int index)
+        {
+            var pending = Volatile.Read(ref inst.PendingState);
+            return pending != null && index < pending.Length ? pending[index] : inst.Values[index];
+        }
+
+        /// <summary>Audio thread (or the main thread while no block is processed): takes a state handed over by StateLoad and applies it whole.</summary>
+        static void ApplyPendingState(Instance inst)
+        {
+            var pending = Interlocked.Exchange(ref inst.PendingState, null);
+            if (pending == null) return;
+            for (int i = 0; i < pending.Length; i++) SetParam(inst, i, pending[i]);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -478,7 +521,7 @@ namespace NeoExport
             int n = inst.Eng.Table.Length;
             int* buf = (int*)NativeMemory.Alloc((nuint)((n + 4) * 4));
             buf[0] = (int)StateMagic; buf[1] = 1; buf[2] = inst.Eng.StateVersion; buf[3] = n;
-            for (int i = 0; i < n; i++) buf[4 + i] = inst.Values[i];
+            for (int i = 0; i < n; i++) buf[4 + i] = CurrentValue(inst, i);
             byte* b = (byte*)buf; long left = (n + 4) * 4;
             byte ok = 1;
             while (left > 0)
@@ -504,8 +547,16 @@ namespace NeoExport
             var tab = inst.Eng.Table;
             if (from < inst.Eng.StateVersion) inst.Eng.MigrateState(from, vals);
             // Parameters are append-only: a state with fewer values leaves the rest at their defaults, a newer one loads what is known.
-            for (int i = 0; i < tab.Length; i++) SetParam(inst, i, i < n ? vals[i] : tab[i].Default);
-            CheckLatency(inst);
+            var all = new int[tab.Length];
+            for (int i = 0; i < tab.Length; i++) all[i] = i < n ? vals[i] : tab[i].Default;
+            if (!inst.Active)
+            {
+                // No block is processed: this thread is the only one that touches the values.
+                Interlocked.Exchange(ref inst.PendingState, null);
+                for (int i = 0; i < all.Length; i++) SetParam(inst, i, all[i]);
+                CheckLatency(inst);
+            }
+            else Interlocked.Exchange(ref inst.PendingState, all);   // CLAP allows a load while processing: the audio thread applies it at its next block
             return 1;
         }
 
@@ -527,9 +578,10 @@ namespace NeoExport
         {
             var inst = Inst(p);
             uint n = pr->FramesCount;
-            if (pr->AudioOutputsCount < 1) return ProcessError;
+            if (pr->AudioOutputsCount < 1 || pr->AudioOutputs == null) return ProcessError;
             var outb = pr->AudioOutputs;
-            float* oL = outb->Data32[0], oR = outb->ChannelCount > 1 ? outb->Data32[1] : oL;
+            if (outb->Data32 == null || outb->ChannelCount < 1 || outb->Data32[0] == null) return ProcessError;
+            float* oL = outb->Data32[0], oR = outb->ChannelCount > 1 && outb->Data32[1] != null ? outb->Data32[1] : oL;
             float* iL = null, iR = null, kL = null, kR = null;
             if (!inst.Info.Instrument && pr->AudioInputsCount > 0 && pr->AudioInputs->Data32 != null)
             {
@@ -549,6 +601,7 @@ namespace NeoExport
                 inst.Sh->Tempo = tempo;
             }
             bool gate = inst.Info.GateIdle, quiet = inst.Info.GateQuiet;
+            ApplyPendingState(inst);
             DrainEdits(inst, pr->OutEvents, 0);
             uint ne = pr->InEvents != null ? pr->InEvents->Size(pr->InEvents) : 0, ei = 0, pos = 0;
             float inPeak = 0, outPeak = 0;

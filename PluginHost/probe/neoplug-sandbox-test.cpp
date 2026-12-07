@@ -25,7 +25,19 @@
 #include <signal.h>
 #endif
 
+// np_remote.cpp: the clamp on the event count a server writes (the test cannot make a real server lie)
+extern "C" int np_test_clamp_out_count(int outCount, int outCap);
+
 namespace {
+
+void setEnv(const char* name, const char* value)
+{
+#if defined(_WIN32)
+    _putenv_s(name, value ? value : "");
+#else
+    if (value) ::setenv(name, value, 1); else ::unsetenv(name);
+#endif
+}
 
 using Clock = std::chrono::steady_clock;
 int failures = 0;
@@ -429,6 +441,45 @@ int crash(const std::string& path)
         for (int i = 0; i < 200 && np_status(a) != 2; i++) std::this_thread::sleep_for(std::chrono::milliseconds(5));
         check(np_status(a) == 2, tag + "and the plug-in shows as crashed");
         np_close(a);
+    }
+    // a plug-in stuck in a parameter call: the UI thread gets its answer in seconds, not after the minute of a slow call
+    {
+        std::string tag = "stuck in a parameter call: ";
+        std::string why;
+        setEnv("NEOPLUG_TEST_HANG_GET_MS", "60000");   // the server inherits it; only a Crash value other than Off makes the plug-in sleep
+        np_plugin* a = open(path, id, 2, &why);
+        setEnv("NEOPLUG_TEST_HANG_GET_MS", nullptr);
+        check(a != nullptr, tag + "loads " + why);
+        if (!a) return 1;
+        fresh(a, 48000, 256, 0);
+        long pid = np_server_pid(a);
+        np_param_set(a, 2, 3.0);   // Crash: on save (it only matters when saving); the next block delivers it, and from then on reading a value sleeps
+        check(processOne(a) >= 0, tag + "the block that delivers it plays");
+        auto t0 = Clock::now();
+        np_param_set(a, 1, -3.0);  // the server reads every value back after a set, and the first read sleeps
+        double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+        const char* lim = std::getenv("NEOPLUG_CHEAP_TIMEOUT_MS");
+        double limit = lim ? std::atof(lim) : 5000;
+        check(ms >= limit * 0.8 && ms < limit + 3000, tag + "the call returns after the short timeout (" + std::to_string(ms) + " ms, limit " + std::to_string(limit) + ")");
+        char text[256] = {0};
+        np_status_text(a, text, sizeof text);
+        check(np_status(a) == 2 && std::strstr(text, "hung"), tag + std::string("status says it hung: ") + text);
+        waitGone(pid, 3000);
+        check(!alive(pid), tag + "the stuck server was ended");
+        t0 = Clock::now();
+        np_param_get(a, 1);
+        ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+        check(ms < 500, tag + "the next call does not wait (" + std::to_string(ms) + " ms)");
+        np_close(a);
+    }
+    // a server that writes a wild event count into the lane: the host takes no more than the lane holds
+    {
+        std::string tag = "wild event count: ";
+        check(np_test_clamp_out_count(100000, 256) == 256, tag + "100000 events with room for 256 gives 256");
+        check(np_test_clamp_out_count(100000, 8) == 8, tag + "100000 events with room for 8 gives 8");
+        check(np_test_clamp_out_count(100000, 100000) == 256, tag + "a cap beyond the lane gives the lane's 256");
+        check(np_test_clamp_out_count(-5, 256) == 0 && np_test_clamp_out_count(2147483647, 256) == 256, tag + "a negative count gives 0, the largest gives 256");
+        check(np_test_clamp_out_count(7, 256) == 7 && np_test_clamp_out_count(5, -3) == 0, tag + "an honest count passes, a negative room gives 0");
     }
     // a killed server (from outside)
     {

@@ -243,6 +243,74 @@ namespace NeoExport
             int seq = inst.Sh->ParamSeq; p->Process(p, &pr);
             Check(inst.Sh->Param[target] == table[target].Min && inst.Sh->ParamSeq != seq, "host automation reaches the editor through the shared struct");
 
+            // ---- a port that is not there is an error, not a crash (a host may pass a null buffer or none)
+            {
+                var badBuf = new ClapAudioBuffer { Data32 = null, ChannelCount = 2 };
+                var zeroCh = new ClapAudioBuffer { Data32 = outP, ChannelCount = 0 };
+                var nullCh = new ClapAudioBuffer { Data32 = (float**)NativeMemory.AllocZeroed(16), ChannelCount = 2 };
+                var bad = pr; bad.AudioOutputs = &badBuf; int r1 = p->Process(p, &bad);
+                bad.AudioOutputs = &zeroCh; int r2 = p->Process(p, &bad);
+                bad.AudioOutputs = &nullCh; int r3 = p->Process(p, &bad);
+                bad.AudioOutputs = null; int r4 = p->Process(p, &bad);
+                bad.AudioOutputs = &ob; bad.AudioOutputsCount = 0; int r5 = p->Process(p, &bad);
+                Check(r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0 && r5 == 0, "a null, empty or missing output port gives ProcessError");
+                NativeMemory.Free(nullCh.Data32);
+                var rnd2 = (ClapPluginRender*)Ext(p, "clap.render");
+                Check(rnd2 != null && rnd2->HasHardRealtimeRequirement(p) == 0 && rnd2->Set(p, 1) == 1 && rnd2->Set(p, 0) == 1, "clap.render is there and takes both modes");
+            }
+
+            // ---- a state loaded from another thread while blocks are processed (CLAP allows it): taken whole at a block, never a mix
+            {
+                var q = fac->Create(fac, null, d->Id); q->Init(q); q->Activate(q, 48000, 1, 256);
+                var qinst = System.Runtime.CompilerServices.Unsafe.As<Instance>(GCHandle.FromIntPtr((IntPtr)q->PluginData).Target);
+                var sw2 = System.Diagnostics.Stopwatch.StartNew(); while (qinst.Eng.Preparing && sw2.ElapsedMilliseconds < 30000) System.Threading.Thread.Sleep(10);
+                var qtab = qinst.Eng.Table; int qn = qtab.Length;
+                var stA = new byte[(qn + 4) * 4]; var stB = new byte[(qn + 4) * 4];
+                var vA = new int[qn]; var vB = new int[qn]; var vD = new int[qn];
+                foreach (var st in new[] { stA, stB })
+                {
+                    BitConverter.GetBytes(0x5350424E).CopyTo(st, 0); BitConverter.GetBytes(1).CopyTo(st, 4);
+                    BitConverter.GetBytes(qinst.Eng.StateVersion).CopyTo(st, 8); BitConverter.GetBytes(qn).CopyTo(st, 12);
+                }
+                for (int i = 0; i < qn; i++)
+                {
+                    vD[i] = qtab[i].Default; vA[i] = qtab[i].Min; vB[i] = qtab[i].Max;
+                    BitConverter.GetBytes(vA[i]).CopyTo(stA, 16 + i * 4); BitConverter.GetBytes(vB[i]).CopyTo(stB, 16 + i * 4);
+                }
+                var stExt = (ClapPluginState*)Ext(q, "clap.state");
+                var qIn = (ClapIStream*)NativeMemory.AllocZeroed((nuint)sizeof(ClapIStream)); qIn->Read = &StRead;
+                evCount = 0;
+                int loads = 0, loadFails = 0; var done = new int[1]; var lastK = new int[1];
+                IntPtr qp = (IntPtr)q, qs = (IntPtr)stExt, qi = (IntPtr)qIn;
+                var loader = new System.Threading.Thread(() =>
+                {
+                    var ext = (ClapPluginState*)qs;
+                    for (int k = 0; System.Threading.Volatile.Read(ref done[0]) == 0; k++)
+                    {
+                        saved = (k & 1) == 0 ? stA : stB; savedLen = saved.Length; readPos = 0;
+                        if (ext->Load((ClapPlugin*)qp, (ClapIStream*)qi) == 1) { loads++; lastK[0] = k; } else loadFails++;
+                    }
+                });
+                loader.Start();
+                int blocks2 = 0, mixed = 0;
+                while (blocks2 < 400)
+                {
+                    int rc = q->Process(q, &pr); blocks2++;
+                    bool isA = true, isB = true, isD = true;
+                    for (int i = 0; i < qn; i++) { int v = qinst.Values[i]; isA &= v == vA[i]; isB &= v == vB[i]; isD &= v == vD[i]; }
+                    if (rc == 0 || !(isA || isB || isD)) mixed++;
+                }
+                System.Threading.Volatile.Write(ref done[0], 1);
+                loader.Join();
+                // the last state loaded is what the plug-in holds once the next block has run
+                q->Process(q, &pr);
+                bool heldBefore = true; for (int i = 0; i < qn; i++) heldBefore &= qinst.Values[i] == ((lastK[0] & 1) == 0 ? vA[i] : vB[i]);
+                Check(loadFails == 0 && mixed == 0, $"a state loaded from a second thread during process: {loads} loads in {blocks2} blocks, {mixed} blocks with a mix of two states or an error");
+                Check(heldBefore, "and the plug-in ends holding the last state loaded");
+                q->Destroy(q);
+                saved = new byte[65536]; savedLen = 0; readPos = 0;
+            }
+
             p->Destroy(p); p2->Destroy(p2); p3->Destroy(p3);
         }
 
