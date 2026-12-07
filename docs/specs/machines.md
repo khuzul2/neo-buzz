@@ -95,17 +95,17 @@ This project adds a family of machines, **Neo**, built on one shared DSP library
 
 | Machine | Kind | One line |
 |---|---|---|
-| Neo Ensemble | effect | Chorus (1–4 voices), flanger and phaser (2–12 stages) on one LFO, in Hz or synced to the tempo; feedback to ±99 % through a saturating loop that can't run away, however fast it sweeps. Succeeds classic Flanger and Chorus, classic Chorus2, Pedal Chorus |
-| Neo EQ, graphic mode | effect | 31 constant-Q bands at the ISO third-octave centres, ±18 dB; the bands' overlap compensated, so the response passes through the sliders, and every slider at +X is exactly +X. Succeeds classic Hyperion |
-| Neo Delay | effect | Stereo, ping-pong and cross delay, its time in ms or a note value of the tempo (straight, dotted, triplet) that glides or crossfades when it changes; a low cut, a high cut and tape saturation in the loop, a little wow, ducking by the input, width; feedback to ±99 % that can't run away; up to 8 taps, one for each track ([`neo-delay.md`](neo-delay.md)). Succeeds classic Delay, classic Cross Delay, classic NiNjA dElaY and classic PanzerDelay (mcp-server.md §8.2, §12.5) |
-| Neo Filter | effect | Neo Poly's filters as an effect: the ladder (24 or 12 dB/oct) and the state-variable filter (low-pass, band-pass, high-pass, notch, peak; 12 or 24 dB/oct), four times oversampled, cutoff in Hz, resonance as Q up to a bounded self-oscillation, drive, an envelope follower and an LFO (free, or a note value locked to the song) moving the cutoff, mix and output; a Vowel type (EXT1) makes it a formant filter, three resonances at a spoken vowel's frequencies (A to U, Man, Woman, Child); the response it draws is the one it runs. Succeeds classic Filter and Filter 2, classic WahMan and Pedal Filter (mcp-server.md §12.5) |
+| Neo Ensemble | effect | Chorus (1–4 voices), flanger and phaser (2–12 stages) on one LFO, in Hz or synced to the tempo; feedback to ±99 % through a saturating loop that can't run away, however fast it sweeps. Succeeds the classic flanger and chorus machines |
+| Neo EQ, graphic mode | effect | 31 constant-Q bands at the ISO third-octave centres, ±18 dB; the bands' overlap compensated, so the response passes through the sliders, and every slider at +X is exactly +X. Succeeds the classic graphic equalizer |
+| Neo Delay | effect | Stereo, ping-pong and cross delay, its time in ms or a note value of the tempo (straight, dotted, triplet) that glides or crossfades when it changes; a low cut, a high cut and tape saturation in the loop, a little wow, ducking by the input, width; feedback to ±99 % that can't run away; up to 8 taps, one for each track ([`neo-delay.md`](neo-delay.md)). Succeeds the classic delay, cross-delay and tempo-synced delay machines (mcp-server.md §8.2, §12.5) |
+| Neo Filter | effect | Neo Poly's filters as an effect: the ladder (24 or 12 dB/oct) and the state-variable filter (low-pass, band-pass, high-pass, notch, peak; 12 or 24 dB/oct), four times oversampled, cutoff in Hz, resonance as Q up to a bounded self-oscillation, drive, an envelope follower and an LFO (free, or a note value locked to the song) moving the cutoff, mix and output; a Vowel type (EXT1) makes it a formant filter, three resonances at a spoken vowel's frequencies (A to U, Man, Woman, Child); the response it draws is the one it runs. Succeeds the classic filter, wah and pedal-filter machines (mcp-server.md §12.5) |
 
 **The rest of the agent's mix and master machines (mcp-server.md §8.2)**
 
 | Machine | Kind | One line |
 |---|---|---|
 | Neo Multiband | effect | 3 or 4 bands of compression or upward expansion, split by linear-phase crossovers that sum back to the input exactly (96 ms of latency, reported to ReBuzz) or zero-latency minimum-phase Linkwitz–Riley ones with the same band shapes; Neo Comp's detector and gain computer in each band, stereo or mid/side; its gain change per band in the editor and `machine_readings`. A new machine (no classic one to succeed) |
-| Neo Sampler | generator | Sampler and drum machine: the song's waves (saved with the song) and 26 built-in samples in 16 zones by key and velocity, with layers by root and round robin, loops with crossfades, one-shot or gate, reverse, choke groups, amp and filter envelopes; a Kit mode on the General MIDI drum keys; a 32-tap windowed sinc with octave-down copies, aliases under −90 dB at any pitch. Succeeds Pedal M1 (mcp-server.md §12.5) |
+| Neo Sampler | generator | Sampler and drum machine: the song's waves (saved with the song) and 26 built-in samples in 16 zones by key and velocity, with layers by root and round robin, loops with crossfades, one-shot or gate, reverse, choke groups, amp and filter envelopes; a Kit mode on the General MIDI drum keys; a 32-tap windowed sinc with octave-down copies, aliases under −90 dB at any pitch. Succeeds a classic sampler machine (mcp-server.md §12.5) |
 
 **The second analysis machine (mcp-server.md §8.1)**
 
@@ -117,7 +117,7 @@ This project adds a family of machines, **Neo**, built on one shared DSP library
 
 | Machine | Kind | One line |
 |---|---|---|
-| Neo Drums | generator | A synthesised kit in the classic analog manner: kick, snare, clap, rim, closed and open hats (choked), three toms, cowbell, crash and ride, each with its tune, decay, tone, level and pan in real units; the General MIDI drum keys from C2 and Buzz drum machines' hit columns with an Accent column; the metallic voices band-limited (aliases under −115 dB). Succeeds Rout drum machine and classic KickXP (mcp-server.md §12.5) |
+| Neo Drums | generator | A synthesised kit in the classic analog manner: kick, snare, clap, rim, closed and open hats (choked), three toms, cowbell, crash and ride, each with its tune, decay, tone, level and pan in real units; the General MIDI drum keys from C2 and Buzz drum machines' hit columns with an Accent column; the metallic voices band-limited (aliases under −115 dB). Succeeds the classic drum machines (mcp-server.md §12.5) |
 
 ## 2. Decisions
 
