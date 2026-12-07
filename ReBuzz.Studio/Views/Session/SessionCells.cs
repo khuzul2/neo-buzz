@@ -5,6 +5,8 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -687,57 +689,92 @@ namespace ReBuzz.Studio.Views.Session
         }
 
         /// <summary>
-        /// Flat dark button that fits the grid (the theme's buttons look out of place here).
+        /// Flat dark button that fits the grid (the theme's buttons look out of place here). A real <see cref="Button"/>: Tab reaches
+        /// it, Enter and Space press it, a screen reader finds a button. It acts on the press, as it always did (the nudges hold).
         /// <see cref="SetLit"/> gives it a colour, for buttons that show a state (Rec, Back to arrangement).
         /// </summary>
-        internal sealed class FlatButton : Border
+        internal sealed class FlatButton : Button
         {
             readonly Action onClick;
             readonly TextBlock text;
             IBrush baseBrush = SessionPalette.Scene;
             IBrush lit;
 
-            public HorizontalAlignment HorizontalContentAlignment
-            {
-                get => text.HorizontalAlignment;
-                set => text.HorizontalAlignment = value;
-            }
-
             public string Text
             {
                 get => text.Text;
-                set => text.Text = value;
+                set
+                {
+                    text.Text = value;
+                    if (!namedByHand) Avalonia.Automation.AutomationProperties.SetName(this, value);
+                }
             }
+            bool namedByHand;
 
             /// <summary>The colour it is lit with, or null.</summary>
             public IBrush Lit => lit;
 
-            public FlatButton(string label, Action onClick, string tooltip)
+            /// <param name="name">What a screen reader says, for a button whose label is a glyph (default: the label).</param>
+            public FlatButton(string label, Action onClick, string tooltip, string name = null)
             {
                 this.onClick = onClick;
+                Classes.Add("ghost");
+                ClickMode = ClickMode.Press;
+                Template = new Avalonia.Controls.Templates.FuncControlTemplate<FlatButton>((owner, scope) =>
+                {
+                    var presenter = new ContentPresenter { Name = "PART_ContentPresenter" };
+                    presenter[!ContentPresenter.ContentProperty] = owner[!ContentControl.ContentProperty];
+                    presenter[!ContentPresenter.BackgroundProperty] = owner[!TemplatedControl.BackgroundProperty];
+                    presenter[!ContentPresenter.BorderBrushProperty] = owner[!TemplatedControl.BorderBrushProperty];
+                    presenter[!ContentPresenter.BorderThicknessProperty] = owner[!TemplatedControl.BorderThicknessProperty];
+                    presenter[!ContentPresenter.PaddingProperty] = owner[!TemplatedControl.PaddingProperty];
+                    presenter[!ContentPresenter.HorizontalContentAlignmentProperty] = owner[!ContentControl.HorizontalContentAlignmentProperty];
+                    presenter[!ContentPresenter.VerticalContentAlignmentProperty] = owner[!ContentControl.VerticalContentAlignmentProperty];
+                    scope.Register(presenter.Name, presenter);
+                    return presenter;
+                });
                 Background = baseBrush;
                 BorderThickness = new Thickness(1);
                 BorderBrush = SessionPalette.Transparent;
+                CornerRadius = new CornerRadius(0);
+                MinHeight = 0;
                 Margin = new Thickness(0, 0, 3, 0);
                 Padding = new Thickness(7, 3, 7, 3);
+                HorizontalContentAlignment = HorizontalAlignment.Left;
+                VerticalContentAlignment = VerticalAlignment.Center;
                 Cursor = Hand;
                 if (!string.IsNullOrEmpty(tooltip)) ToolTip.SetTip(this, tooltip);
                 text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = SessionPalette.Text };
-                Child = text;
+                Content = text;
+                namedByHand = name != null;
+                Avalonia.Automation.AutomationProperties.SetName(this, name ?? label);
                 PointerEntered += (s, e) => UpdateBackground();
                 PointerExited += (s, e) => UpdateBackground();
-                PointerPressed += (s, e) =>
-                {
-                    if (!IsLeft(e, this)) return;
-                    Click();
-                    e.Handled = true;
-                };
             }
 
-            /// <summary>What a press does (tests call it as a press would).</summary>
-            public void Click()
+            protected override void OnClick()
             {
                 if (IsEnabled) onClick();
+            }
+
+            // A click acts on the press, and the focus it takes goes back to where it was (the view's keys, its selection and Space as the
+            // transport stay as they were: StudioButtons.KeepFocus does this for a click on the release). Tab or an arrow puts the focus
+            // here for good and draws a focus ring.
+            protected override void OnGotFocus(FocusChangedEventArgs e)
+            {
+                base.OnGotFocus(e);
+                if (e.NavigationMethod == NavigationMethod.Pointer)
+                {
+                    if (e.OldFocusedElement is Control back && back != this && back.IsEffectivelyVisible && back.Focusable) back.Focus();
+                    return;
+                }
+                if (e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional) BorderBrush = StudioTokens.AccentBrush;
+            }
+
+            protected override void OnLostFocus(FocusChangedEventArgs e)
+            {
+                base.OnLostFocus(e);
+                BorderBrush = SessionPalette.Transparent;
             }
 
             protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

@@ -85,6 +85,7 @@ namespace ReBuzz.Studio.Shell
                     case Design.StudioNumberField:
                     case AutoCompleteBox:
                     case MenuItem:
+                    case Views.Session.SessionView.FlatButton:     // the Session View's toolbar buttons: Tab to Stop all, Space presses it
                         return true;
                     case ComboBox combo when combo.IsEditable || combo.IsDropDownOpen:
                         return true;

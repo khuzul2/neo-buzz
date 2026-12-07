@@ -478,6 +478,8 @@ namespace ReBuzz.Studio.Views.Session
             if (e.Handled) return;
             bool repeat = !keysDown.Add(e.Key);
             if (e.Source is Visual v && (FindParent<TextBox>(v) != null || FindParent<ComboBox>(v) is ComboBox { IsDropDownOpen: true })) return;
+            // A focused button takes Enter (and Space) itself: Stop all is pressed from the keyboard, not the selected slot launched.
+            if (e.Source is Visual b && e.Key is Key.Enter or Key.Space && FindParent<Button>(b) != null) return;
             var mods = Normalize(e.KeyModifiers);
             // Held keys repeat: a held Enter or scene key launches once (Repeat clips repeat by themselves).
             if (repeat && mods == KeyModifiers.None &&
