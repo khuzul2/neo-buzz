@@ -37,46 +37,56 @@ namespace ReBuzz.Agent.App
             string? reason = null;
             try
             {
-                await Engine(() => { dropoutsBefore = a.Status().Dropouts; a.Apply(wanted); return true; }, ct);
-            }
-            catch (ToolError e)
-            {
-                reason = e.Message;
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                reason = $"The driver refused the new settings: {e.Message}";
-            }
-
-            if (reason == null)
-            {
-                var clock = System.Diagnostics.Stopwatch.StartNew();
-                long played0 = (await Engine(a.Status, ct)).PlayedFrames;
-                bool flowing = false;
-                while (clock.Elapsed < FlowTimeout)
+                try
                 {
-                    var s = await Engine(a.Status, ct);
-                    after = s;
-                    if (s.Open && s.SampleRate > 0 && s.PlayedFrames - played0 >= s.SampleRate / 4) { flowing = true; break; }
-                    await Task.Delay(Poll, ct);
+                    await Engine(() => { dropoutsBefore = a.Status().Dropouts; a.Apply(wanted); return true; }, ct);
                 }
-                if (!flowing)
-                    reason = $"No audio flowed within {FlowTimeout.TotalSeconds:0.#} s of the change" + (after is { Open: false } ? " (the output did not open)" : "") + ".";
-                else
+                catch (ToolError e)
                 {
-                    var settle = System.Diagnostics.Stopwatch.StartNew();
-                    while (settle.Elapsed < Settle)
+                    reason = e.Message;
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    reason = $"The driver refused the new settings: {e.Message}";
+                }
+
+                if (reason == null)
+                {
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    long played0 = (await Engine(a.Status, ct)).PlayedFrames;
+                    bool flowing = false;
+                    while (clock.Elapsed < FlowTimeout)
                     {
+                        var s = await Engine(a.Status, ct);
+                        after = s;
+                        if (s.Open && s.SampleRate > 0 && s.PlayedFrames - played0 >= s.SampleRate / 4) { flowing = true; break; }
                         await Task.Delay(Poll, ct);
-                        after = await Engine(a.Status, ct);
-                        long dropped = after.Dropouts - dropoutsBefore;
-                        if (dropped > SpikeDropouts)
+                    }
+                    if (!flowing)
+                        reason = $"No audio flowed within {FlowTimeout.TotalSeconds:0.#} s of the change" + (after is { Open: false } ? " (the output did not open)" : "") + ".";
+                    else
+                    {
+                        var settle = System.Diagnostics.Stopwatch.StartNew();
+                        while (settle.Elapsed < Settle)
                         {
-                            reason = $"{dropped} dropouts in the first {settle.Elapsed.TotalSeconds:0.#} s at {wanted.BufferFrames} frames: the output can't keep up with these settings.";
-                            break;
+                            await Task.Delay(Poll, ct);
+                            after = await Engine(a.Status, ct);
+                            long dropped = after.Dropouts - dropoutsBefore;
+                            if (dropped > SpikeDropouts)
+                            {
+                                reason = $"{dropped} dropouts in the first {settle.Elapsed.TotalSeconds:0.#} s at {wanted.BufferFrames} frames: the output can't keep up with these settings.";
+                                break;
+                            }
                         }
                     }
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                // Cancelled while the new settings were applied or watched: they are unverified, so the previous ones go back, then the cancel goes on.
+                try { await Engine(() => { a.Apply(previous); return true; }, CancellationToken.None); }
+                catch (Exception) { /* the cancel is what the caller hears */ }
+                throw;
             }
 
             if (reason == null) return new AudioSwitchResult(true, false, null, wanted, after, "");

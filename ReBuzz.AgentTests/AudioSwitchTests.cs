@@ -65,6 +65,20 @@ namespace ReBuzz.AgentTests
         }
 
         [Test]
+        public async Task CancellingWhileTheNewSettingsAreWatchedPutsThePreviousOnesBack()
+        {
+            AudioSwitch.Settle = TimeSpan.FromSeconds(30);      // the watch is still running when the cancel comes
+            var rig = new Rig();
+            var previous = rig.Config;
+            using var cts = new CancellationTokenSource();
+            cts.CancelAfter(TimeSpan.FromMilliseconds(80));
+            Assert.ThrowsAsync<TaskCanceledException>(async () =>
+                await AudioSwitch.Apply(rig, Inline, previous, new AudioConfig("WASAPI: Shared", 256, 0), cts.Token));
+            Assert.That(rig.Applied, Is.EqualTo(new[] { "WASAPI: Shared", "ASIO Good" }), "the new settings, then Apply(previous)");
+            Assert.That(rig.Open, Is.EqualTo("ASIO Good"));
+        }
+
+        [Test]
         public async Task ADeviceThatProducesNoAudioIsReplacedByThePreviousOneAndTheReasonIsTold()
         {
             var rig = new Rig { Silent = { "WASAPI: Exclusive (other apps go silent)" } };
