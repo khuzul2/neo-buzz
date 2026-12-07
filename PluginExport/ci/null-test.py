@@ -34,6 +34,13 @@ def check(ok, what):
     if not ok: failures.append(what)
 
 
+def built():
+    """Every opened song makes new instances, and the Neo Learn synths and Dye Essence build their tables in the background (about a second, several on a
+    loaded runner) and are silent until then. The exported plug-ins wait for them in an offline render (clap.render), the native machines gate offline
+    renders on their Busy; this wait is for the reads before the render (parameters, state). One wait for every open: the reopened song had none."""
+    time.sleep(float(os.environ.get("NULLTEST_BUILD_WAIT", "4")))
+
+
 env = dict(os.environ)
 env["NEOBUZZ_PLUGIN_DIR"] = os.path.join(work, "plugin-data")
 env["NEOBUZZ_PLUGIN_PATH"] = os.pathsep.join(os.path.abspath(d) for d in args.dir)
@@ -255,7 +262,7 @@ def param_check(tag):
 
 
 # 1. default parameters. Dye Essence and the Neo Learn synths build their tables in the background after creation (about a second).
-time.sleep(3)
+built()
 param_check("defaults")
 compare(render("defaults"), "defaults")
 
@@ -264,7 +271,7 @@ compare(render("defaults"), "defaults")
 defaults_song = os.path.join(work, "px2-defaults.nbl")
 check(call("song_save", path=defaults_song, overwrite=True)[0], "song_save (defaults)")
 check(call("song_open", path=defaults_song, discard_unsaved=True)[0], "song_open (defaults): fresh instances")
-time.sleep(3)
+built()
 if spec["test"]["changes"]:
     for nm in outs:
         slot = nm != NATIVE
@@ -276,6 +283,7 @@ if spec["test"]["changes"]:
 song = os.path.join(work, "px1.nbl")
 check(call("song_save", path=song, overwrite=True)[0], "song_save")
 check(call("song_open", path=song, discard_unsaved=True)[0], "song_open")
+built()
 param_check("after reopen")
 # A reloaded song: the plug-in restores its state before it is activated and starts settled at it, while the native machine glides from
 # its defaults to the loaded values, and the engines' smoothers rest ~1e-4 apart after the two histories (docs/specs/plugin-export.md §7).
@@ -342,7 +350,7 @@ if cont and len(outs) > 1:
         ap = os.path.join(work, f"px2-{label}.nbl")
         check(call("song_save", path=ap, overwrite=True)[0], f"{label}: song_save")
         check(call("song_open", path=ap, discard_unsaved=True)[0], f"{label}: song_open (fresh instances)")
-        time.sleep(3)
+        built()
         pf = render(label)
         for nm in outs:
             if ref.get(nm) and pf.get(nm):
@@ -364,13 +372,13 @@ if len(outs) > 1:
         base = os.path.join(work, "px2-before" + ext.replace(".", "-") + ".nbl")
         check(call("song_save", path=base, overwrite=True)[0], f"{ext}: song_save (the fresh instance before)")
         check(call("song_open", path=base, discard_unsaved=True)[0], f"{ext}: song_open (fresh instance before)")
-        time.sleep(3)
+        built()
         before = {nm: describe(nm) for nm in outs}
         pf_before = render("fresh-before-" + ext.strip("."))
         path = os.path.join(work, "px2-song" + ext)
         check(call("song_save", path=path, overwrite=True)[0], f"{ext}: song_save")
         check(call("song_open", path=path, discard_unsaved=True)[0], f"{ext}: song_open")
-        time.sleep(3)
+        built()
         for nm in outs:
             after = describe(nm)
             diffs = [(a[0], a[2], b[2]) for a, b in zip(before[nm], after) if a[0] != b[0] or a[2] != b[2]]
