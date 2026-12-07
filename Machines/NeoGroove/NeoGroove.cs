@@ -176,10 +176,15 @@ namespace NeoBuzz.Groove
             bool stop = stopRequested;
             stopRequested = false;
             if (edge || stop) engine.Panic();
-            lock (gate)
+            // AUD2 CR13: the audio thread never waits for the MIDI thread; a lock it can't have now leaves the events for the next block.
+            if (Monitor.TryEnter(gate))
             {
-                for (int i = 0; i < legacyCount; i++) engine.Input(legacy[i]);
-                legacyCount = 0;
+                try
+                {
+                    for (int i = 0; i < legacyCount; i++) engine.Input(legacy[i]);
+                    legacyCount = 0;
+                }
+                finally { Monitor.Exit(gate); }
             }
             var events = engine.Process(n);
             if (emitter != null)
