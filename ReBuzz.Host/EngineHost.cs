@@ -236,8 +236,9 @@ namespace ReBuzz.Host
             var devices = midi.Backend;
             static bool IsNone(string name) => string.Equals(name, "none", StringComparison.OrdinalIgnoreCase);
             static Dictionary<string, int> Turn(IEnumerable<string> names, int on) => names.Distinct().ToDictionary(n => n, n => on);
-            IEnumerable<string> Expand(IEnumerable<string> names, int count, Func<int, string> name) =>
-                names.Where(n => !IsNone(n)).SelectMany(n => string.Equals(n, "all", StringComparison.OrdinalIgnoreCase) ? Enumerable.Range(0, count).Select(name) : new[] { CoreMidiBackend.Current(n) });
+            // CR32 (ENG-21): the device count is asked for only when a setting says "all", so a launch with no MIDI settings never starts CoreMIDI.
+            IEnumerable<string> Expand(IEnumerable<string> names, Func<int> count, Func<int, string> name) =>
+                names.Where(n => !IsNone(n)).SelectMany(n => string.Equals(n, "all", StringComparison.OrdinalIgnoreCase) ? Enumerable.Range(0, count()).Select(name) : new[] { CoreMidiBackend.Current(n) });
 
             // Inputs: "none" turns every input in the settings off; names (or "all") turn them on.
             if (sync.MidiIn.Any(IsNone))
@@ -245,7 +246,7 @@ namespace ReBuzz.Host
                 midi.SetMidiInputDevices(Turn(registry.ReadDictionary("MIDI In List").Keys, 0));
                 midi.DisposeMidiIn();
             }
-            var inputs = Expand(sync.MidiIn, devices.InputCount, devices.InputName).ToList();
+            var inputs = Expand(sync.MidiIn, () => devices.InputCount, devices.InputName).ToList();
             if (inputs.Count > 0)
             {
                 midi.SetMidiInputDevices(Turn(inputs, 1));
@@ -258,7 +259,7 @@ namespace ReBuzz.Host
                 midi.SetMidiOutputDevices(Turn(registry.ReadDictionary("MIDI Out List").Keys, 0));
                 midi.DisposeMidiOuts();
             }
-            var outputs = Expand(sync.MidiOut.Concat(sync.ClockOut), devices.OutputCount, devices.OutputName).ToList();
+            var outputs = Expand(sync.MidiOut.Concat(sync.ClockOut), () => devices.OutputCount, devices.OutputName).ToList();
             if (outputs.Count > 0)
             {
                 midi.SetMidiOutputDevices(Turn(outputs, 1));
