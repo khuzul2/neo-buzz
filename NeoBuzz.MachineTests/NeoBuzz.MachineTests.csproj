@@ -72,6 +72,11 @@
     <!-- Neo Groove's "Grid from: Beats" (docs/specs/neo-groove.md section 5): auto-warp's beat model, linked as source as the machine links it. -->
     <Compile Include="..\ReBuzz\Core\Clips\BeatTracker.cs;..\ReBuzz\Core\Clips\Fft.cs;..\ReBuzz\Core\Clips\BeatFront.cs;..\ReBuzz\Core\Clips\BeatModelNet.cs;..\ReBuzz\Core\Clips\BeatModelTracker.cs;..\ReBuzz\Core\Clips\BeatModelData.cs" Link="GrooveBeats\%(Filename)%(Extension)" />
     <Compile Include="..\Machines\NeoGroove\Beats\*.cs" Link="GrooveBeats\%(Filename)%(Extension)" />
+    <!-- AUD2 CR21 (MAC-27): the song-wave source every wave-reading machine shares, and the five machines' wave classes, tested against fake waves (Waves/HostStubs.cs
+         stands for the host types these interfaces name). -->
+    <Compile Include="..\ReBuzzGUI\BuzzGUI.Interfaces\IWave.cs;..\ReBuzzGUI\BuzzGUI.Interfaces\IWaveLayer.cs;..\ReBuzzGUI\BuzzGUI.Interfaces\IWaveformBase.cs;..\ReBuzzGUI\BuzzGUI.Interfaces\IWavetable.cs" Link="Waves\Host\%(Filename)%(Extension)" />
+    <Compile Include="..\Machines\NeoBuzz.Machine\SongWaveSource.cs" Link="Waves\SongWaveSource.cs" />
+    <Compile Include="..\Machines\NeoSampler\WaveSource.cs;..\Machines\NeoGrain\GrainWaveSource.cs;..\Machines\NeoAmp\AmpWaves.cs;..\Machines\NeoSpace\SpaceWaves.cs;..\Machines\NeoGroove\GrooveWaves.cs" Link="Waves\Machines\%(Filename)%(Extension)" />
     <!-- Neo Tune's objective quality measures (neo-tune.md section 12), shared with the pitch-eval tool. -->
     <Compile Include="..\tools\PitchEval\TuneQuality.cs" Link="Quality\TuneQuality.cs" />
     <Compile Include="..\tools\PitchEval\TuneNotes.cs" Link="Quality\TuneNotes.cs" />
