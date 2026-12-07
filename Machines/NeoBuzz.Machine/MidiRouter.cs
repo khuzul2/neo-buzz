@@ -2,11 +2,13 @@
 // Where a MIDI-making Neo machine's events go (docs/specs/voice-to-midi.md §7, shared by Neo Voice to MIDI and Neo Audio to MIDI): note wires (docs/specs/note-wires.md:
 // to the machines that take notes, in the same block, at the events' offsets), an external MIDI device, and the host's machine MIDI bus (the MIDI From source
 // "Machine: <name>" of armed tracks). A song saved before note wires kept one target machine by name: it is handed to the host once, when the song opens
-// (INoteLegacyTarget), and becomes a wire. The device is found by name, again every second while it is missing.
+// (INoteLegacyTarget), and becomes a wire. The device is found by name, again every second while it is missing,
+// and the song's key is read every second: both on a timer of the router's own (never on the audio thread), handed over through volatile fields.
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
@@ -14,20 +16,35 @@ using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Machine
 {
-    internal sealed class MidiRouter
+    internal sealed class MidiRouter : IDisposable
     {
         readonly IBuzzMachineHost host;
         volatile int deviceIndex = -1;
         volatile string deviceName = "";
         volatile string legacyTarget = "";
-        long lastResolve;
+        volatile string songKey;
+        readonly Timer poll;
+        volatile bool disposed;
         IBuzz buzzCache;
         INoteEmitter emitter;
 
         /// <summary>Record at attack: the bus gets each note with how far back its sound began, and a recording track places the note there. The wires and the device always get the note when it is sent.</summary>
         public volatile bool RecordAtAttack = true;
 
-        public MidiRouter(IBuzzMachineHost host) { this.host = host; }
+        public MidiRouter(IBuzzMachineHost host)
+        {
+            this.host = host;
+            poll = new Timer(_ => Poll(), null, 1000, 1000);
+        }
+
+        /// <summary>The song's "Key" entry ("D minor", "F# major") as the timer last read it; null when the song has none. The audio thread reads this field only.</summary>
+        public string SongKey => songKey;
+
+        public void Dispose()
+        {
+            disposed = true;
+            try { poll.Dispose(); } catch (Exception) { }
+        }
 
         public string DeviceName => deviceName;
 
@@ -92,14 +109,17 @@ namespace NeoBuzz.Machine
             catch (Exception) { deviceIndex = -1; }
         }
 
-        /// <summary>Looks again for a missing device (at most once a second); true when the second has passed (the caller may read the song then too).</summary>
-        public bool ResolveWhenDue()
+        /// <summary>Once a second, off the audio thread: looks again for a missing device and reads the song's key.</summary>
+        void Poll()
         {
-            long now = Environment.TickCount64;
-            if (now - lastResolve < 1000) return false;
-            lastResolve = now;
-            if (!string.IsNullOrEmpty(deviceName) && deviceIndex < 0) ResolveDevice();
-            return true;
+            if (disposed) return;
+            try
+            {
+                if (!string.IsNullOrEmpty(deviceName) && deviceIndex < 0) ResolveDevice();
+                var assoc = Buzz?.Song?.Associations;
+                if (assoc != null && assoc.TryGetValue("Key", out var k)) songKey = k as string;
+            }
+            catch (Exception) { }
         }
 
         /// <summary>The machines the notes can go to (every machine that takes notes but this one) and the external MIDI outputs, for the pickers.</summary>

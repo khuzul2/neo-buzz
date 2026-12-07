@@ -29,7 +29,7 @@ namespace NeoBuzz.VoiceToMidi
     }
 
     [MachineDecl(Name = "Neo Voice to MIDI", ShortName = "Voice MIDI", Author = "neo-buzz", MaxTracks = 0, InputCount = 1, OutputCount = 1)]
-    public partial class NeoVoiceToMidiMachine : NeoMachineBase, IBuzzMachine, IMachineMidiSource, INoteCapable, INoteLegacyTarget
+    public partial class NeoVoiceToMidiMachine : NeoMachineBase, IBuzzMachine, IMachineMidiSource, INoteCapable, INoteLegacyTarget, IDisposable
     {
         public static readonly string[] DefaultNames = { "Kick", "Snare", "Closed hat", "Open hat", "Clap", "Rim", "Crash", "Ride" };
 
@@ -39,6 +39,8 @@ namespace NeoBuzz.VoiceToMidi
         NeoVoiceToMidiState state = new NeoVoiceToMidiState();
         readonly MidiRouter router;
         Timer pump;
+        bool disposed;
+        string appliedKey;
         readonly object pumpLock = new object();
         readonly float[] drain = new float[VoiceFeatures.Dimension];
         public event Action StateChanged;
@@ -126,7 +128,7 @@ namespace NeoBuzz.VoiceToMidi
             if (sound < 0 || sound >= VoiceEngine.Sounds) return;
             Engine.Classifier.Clear(sound);
             Engine.StartLearning(sound);
-            lock (pumpLock) pump ??= new Timer(_ => Pump(), null, 200, 200);
+            lock (pumpLock) { if (!disposed) pump ??= new Timer(_ => Pump(), null, 200, 200); }
         }
 
         /// <summary>Ends the pass and trains.</summary>
@@ -165,6 +167,18 @@ namespace NeoBuzz.VoiceToMidi
 
         // ---------------------------------------------------------------------------------------------------------- audio
 
+        /// <summary>The host calls this when the machine is deleted: the router's timer and a calibration pass's timer stop.</summary>
+        public void Dispose()
+        {
+            lock (pumpLock)
+            {
+                disposed = true;
+                pump?.Dispose();
+                pump = null;
+            }
+            router.Dispose();
+        }
+
         public bool Work(Sample[] output, Sample[] input, int n, WorkModes mode)
         {
             if (SampleRate != rate)
@@ -198,7 +212,7 @@ namespace NeoBuzz.VoiceToMidi
                 quietBlocks++;
                 Array.Clear(mono, 0, n);
             }
-            ResolveWhenDue();
+            ApplySongKey();
             int count = Engine.Process(mono, n);
             Send(count);
             if (!hasInput) return false;
@@ -211,16 +225,13 @@ namespace NeoBuzz.VoiceToMidi
             return true;
         }
 
-        void ResolveWhenDue()
+        /// <summary>The song's key, as the router's timer read it ("Key" in the song's associations); Lock = Song key follows it. No reads of the song on the audio thread.</summary>
+        void ApplySongKey()
         {
-            if (!router.ResolveWhenDue()) return;
-            try
-            {
-                // The song's key: the "Key" entry of the song's associations ("D minor", "F# major"); Lock = Song key follows it.
-                var buzz = router.Buzz;
-                if (buzz?.Song?.Associations != null && buzz.Song.Associations.TryGetValue("Key", out var k)) Engine.SetSongKey(k as string);
-            }
-            catch (Exception) { }
+            string k = router.SongKey;
+            if (ReferenceEquals(k, appliedKey)) return;
+            appliedKey = k;
+            Engine.SetSongKey(k);
         }
 
         void Send(int count) => router.Send(Engine.Events, count);
