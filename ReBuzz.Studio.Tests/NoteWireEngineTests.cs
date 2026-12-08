@@ -113,7 +113,7 @@ namespace ReBuzz.Studio.Tests
                 engine = new WorkThreadEngine(4);
                 if (algorithm == 2 && multithreaded) engine.Start();
                 bool2 = multithreaded && algorithm == 2;
-                work = new WorkManager(Core, engine, algorithm, Core.EngineSettings);
+                work = Studio.Own(new WorkManager(Core, engine, algorithm, Core.EngineSettings));
             }
 
             public void Blocks(int count, Action each = null, Action<float[]> after = null)

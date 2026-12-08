@@ -81,7 +81,7 @@ namespace ReBuzz.Studio.Tests
                 Click(Of(View.ArrangementModeButton));
                 Assert.That(View.IsArrangementMode, Is.True);
                 Settle();
-                work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+                work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             }
 
             public static MachineCore Machine(string name)
@@ -229,7 +229,7 @@ namespace ReBuzz.Studio.Tests
             Core.SongCore.PlayPosition = 0;
             ReBuzzCore.masterInfo.PosInTick = 0;
             int blocks = (int)Math.Ceiling(ticks * (double)ReBuzzCore.masterInfo.SamplesPerTick / 256) + 200;
-            var work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             var all = new float[blocks * 512];
             var buffer = new float[512];
             Core.Playing = true;

@@ -160,7 +160,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>Runs the engine for <paramref name="seconds"/> (no audio device here), then the UI's queue.</summary>
         static void Run(double seconds)
         {
-            work ??= new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            work = Studio.Live(work, () => new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             var buffer = new float[512];
             int blocks = (int)Math.Ceiling(seconds * ReBuzzCore.masterInfo.SamplesPerSec / 256.0);
             lock (ReBuzzCore.AudioLock)

@@ -54,7 +54,7 @@ namespace ReBuzz.Studio.Tests
                 sub.SubTickReminderCounter = 0;
             }
             Core.MasterVolume = 1;
-            var work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             var buffer = new float[512];
             var y = new float[blocks * 256];
             for (int b = 0; b < blocks; b++)

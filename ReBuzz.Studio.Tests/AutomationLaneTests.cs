@@ -218,7 +218,7 @@ namespace ReBuzz.Studio.Tests
             Core.SongCore.PlayPosition = 0;
             ReBuzzCore.masterInfo.PosInTick = 0;
             int blocks = (int)Math.Ceiling(ticks * (double)ReBuzzCore.masterInfo.SamplesPerTick / 256) + 200;
-            var work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             var all = new float[blocks * 512];
             var buffer = new float[512];
             Core.Playing = true;
@@ -240,7 +240,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>Starts the transport the way the audio thread does (buffers until <c>Playing</c> is true); <see cref="AdvanceTo"/> plays on.</summary>
         static WorkManager StartTransport()
         {
-            var work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             Core.SongCore.PlayPosition = 0;
             ReBuzzCore.masterInfo.PosInTick = 0;
             Core.Playing = true;

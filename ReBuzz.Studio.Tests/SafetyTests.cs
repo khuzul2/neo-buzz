@@ -106,7 +106,7 @@ namespace ReBuzz.Studio.Tests
         /// </summary>
         static float[] Render(int blocks)
         {
-            var wm = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            var wm = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             var buffer = new float[512];
             var all = new List<float>();
             lock (ReBuzzCore.AudioLock)

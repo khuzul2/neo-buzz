@@ -485,6 +485,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void SongsSavedBeforeLanesExistOpenWithEveryLaneClosed()
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: what this test saved, opened or changed does not stay for the tests after
             string template = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Other", "Templates", "Songs", "Bass House Template.nbl");
             if (!File.Exists(template)) template = new[] { "Other/Templates/Songs/Bass House Template.nbl" }.Select(p => Path.GetFullPath(Path.Combine(FindRoot(), p))).First();
             Assert.That(File.Exists(template), Is.True, template);

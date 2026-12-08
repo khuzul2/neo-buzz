@@ -113,6 +113,9 @@ namespace ReBuzz.Studio.Tests
             Try("043-session-clip-panel", () =>
             {
                 window.ShowView("Session");   // the groups before this one leave another view in front: the slots are not drawn there
+                Settle();
+                session = Tab<SessionView>(window, "Session");   // the one the window has now, not the one taken before four other groups ran (AUD2 CR12, UI-21)
+                session.RefreshState();
                 Click(window, Centre(session.SlotAt(2, 2), window, 0.6));
                 Shot(window, "043-session-clip-panel", "Session: Lead's Hook clip selected, its properties in the clip panel (launch mode, quantization, legato, loop region, follow action, scene tempo).", "Click a clip (not its ▶).");
             });

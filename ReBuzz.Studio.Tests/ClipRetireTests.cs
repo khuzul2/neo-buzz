@@ -83,6 +83,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void TheRepoSongsSaveOpenAndSaveToTheSameBytesAndKeepEveryLane()
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: the song this test opens or saves does not stay loaded for the tests after
             string root = RepoRoot();
             if (root == null) Assert.Inconclusive("the repository isn't beside the tests");
             var songs = Directory.GetFiles(Path.Combine(root, "Other", "Templates", "Songs"), "*.nbl").OrderBy(p => p, StringComparer.Ordinal).ToList();
