@@ -627,6 +627,26 @@ namespace ReBuzz.Studio.Tests
             finally { NewSong(); Dialogs.Responder = null; }
         }
 
+        // CR37: color is the documented argument; colour stays as an accepted alias.
+        [AvaloniaTest]
+        public void MachineSetTakesColorAndTheOlderColourSpelling()
+        {
+            NewSong();
+            try
+            {
+                var a = Gen("MX1 Agent");
+                Call("machine_set", new JsonObject { ["machine"] = "MX1 Agent", ["color"] = "Slate Blue" });
+                Assert.That(NameOf(Core.TrackColours.IndexOf(a)), Is.EqualTo("Slate Blue"), "color");
+                Call("machine_set", new JsonObject { ["machine"] = "MX1 Agent", ["color"] = "Red" });
+                Call("machine_set", new JsonObject { ["machine"] = "MX1 Agent", ["colour"] = "Slate Blue" });
+                Assert.That(NameOf(Core.TrackColours.IndexOf(a)), Is.EqualTo("Slate Blue"), "colour");
+                var listed = Call("machine_list", new JsonObject())["structuredContent"]!["machines"]!.AsArray().Single(m => m!["name"]!.GetValue<string>() == "MX1 Agent")!;
+                Assert.That(listed["color"]!.GetValue<string>(), Is.EqualTo(listed["colour"]!.GetValue<string>()), "machine_list carries both");
+                Assert.That(listed["color_index"]!.GetValue<int>(), Is.EqualTo(listed["colour_index"]!.GetValue<int>()));
+            }
+            finally { NewSong(); Dialogs.Responder = null; }
+        }
+
         static string NameOf(int index) => TrackColourStore.NameOf(index);
     }
 
