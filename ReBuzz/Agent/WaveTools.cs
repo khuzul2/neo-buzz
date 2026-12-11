@@ -91,18 +91,22 @@ namespace ReBuzz.Agent
         }
 
 
-        /// <summary>
-        /// Loads a file into a slot (index from 1 in <paramref name="slotArg"/>, else the first empty) as one undo step: the agent's wave_import and
-        /// the studio's Samples view share it. Throws ToolError with the reason where it can't.
-        /// </summary>
-        internal static (IWave Wave, int Index, string Replaced, bool Layered) Import(ReBuzzCore core, string path, int? slotArg, string nameArg, int? root, bool wantReplace, bool wantLayer,
-                                                                                       System.Collections.Generic.IReadOnlyList<string> messages)
+        /// <summary>What a load needs to know about its slot before and after the file is read.</summary>
+        sealed class ImportPlan
+        {
+            public int Index;
+            public IWave Old;
+            public string OldName, Name;
+            public bool Layer;
+        }
+
+        /// <summary>The slot and name a load goes to, and why it can't (a ToolError). Reads the slot only; run again after a read, as the slot may have changed.</summary>
+        static ImportPlan Plan(ReBuzzCore core, string path, int? slotArg, string nameArg, bool wantReplace, bool wantLayer)
         {
             var table = core.SongCore.Wavetable;
             int index = slotArg is int s ? s - 1 : FreeSlot(core);
             if (index < 0 || index >= table.Waves.Count) throw new ToolError($"slot: the wavetable has slots 1–{table.Waves.Count}.");
             var old = table.Waves[index];
-            string backup = null, oldName = old?.Name;
             bool layer = wantLayer && old != null && old.Layers.Count > 0;
             if (wantLayer && wantReplace) throw new ToolError("Pass layer or replace, not both.");
             if (old != null && !layer)
@@ -110,10 +114,92 @@ namespace ReBuzz.Agent
                 if (!wantReplace)
                     throw new ToolError($"Slot {index + 1} holds \"{old.Name}\". Pass replace=true, layer=true to add another layer, or leave slot out for the first empty one (slot {FreeSlot(core) + 1}).");
                 if (old.Layers.Count != 1) throw new ToolError($"Slot {index + 1} has {old.Layers.Count} layers; replacing it couldn't be undone. Use another slot.");
+            }
+            string name = layer ? old?.Name : nameArg?.Trim() is { Length: > 0 } n ? n : Path.GetFileNameWithoutExtension(path);
+            return new ImportPlan { Index = index, Old = old, OldName = old?.Name, Name = name, Layer = layer };
+        }
+
+        /// <summary>
+        /// Loads a file into a slot (index from 1 in <paramref name="slotArg"/>, else the first empty) as one undo step: the agent's wave_import and
+        /// the studio's Samples view share it. Throws ToolError with the reason where it can't. The file is read on this thread but outside the audio
+        /// lock, then put into the slot by reference (<see cref="Place"/>).
+        /// </summary>
+        internal static (IWave Wave, int Index, string Replaced, bool Layered) Import(ReBuzzCore core, string path, int? slotArg, string nameArg, int? root, bool wantReplace, bool wantLayer,
+                                                                                       System.Collections.Generic.IReadOnlyList<string> messages)
+        {
+            Plan(core, path, slotArg, nameArg, wantReplace, wantLayer);
+            var decoded = ReadFile(path, default);
+            return Place(core, path, slotArg, nameArg, root, wantReplace, wantLayer, messages, decoded);
+        }
+
+        /// <summary>
+        /// <see cref="Import"/> with the file read on a worker: the caller (the UI thread) is free while it is read, and only the placing runs
+        /// on it, a few assignments whatever the file's length.
+        /// </summary>
+        internal static async System.Threading.Tasks.Task<(IWave Wave, int Index, string Replaced, bool Layered)> ImportAsync(ReBuzzCore core, string path, int? slotArg, string nameArg, int? root,
+            bool wantReplace, bool wantLayer, System.Collections.Generic.IReadOnlyList<string> messages, System.Threading.CancellationToken cancel = default)
+        {
+            Plan(core, path, slotArg, nameArg, wantReplace, wantLayer);
+            var decoded = await System.Threading.Tasks.Task.Run(() => ReadFile(path, cancel), cancel);
+            return Place(core, path, slotArg, nameArg, root, wantReplace, wantLayer, messages, decoded);
+        }
+
+        static WavetableCore.DecodedWave ReadFile(string path, System.Threading.CancellationToken cancel)
+        {
+            try { return WavetableCore.Decode(path, cancel); }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e) { throw new ToolError($"Couldn't load {Path.GetFileName(path)}: {e.Message}"); }
+        }
+
+        /// <summary>
+        /// The undo step of a load, from a file already read: Do and redo publish the new wave, undo publishes what the slot held, both by
+        /// reference under the audio lock (<see cref="WavetableCore.Publish"/>), so a step costs the same for a 20-minute file as for a click, and
+        /// undo gives back the very layers (format, loop, root, samples) that were there. The audio thread, which holds the lock for a whole buffer,
+        /// can't see a wave half filled: the new layer is complete before it is reachable. A load that asks the slot's other layers to be converted
+        /// first (a float or stereo layer joining 16-bit or mono ones) still reads under the lock, as before.
+        /// </summary>
+        static (IWave Wave, int Index, string Replaced, bool Layered) Place(ReBuzzCore core, string path, int? slotArg, string nameArg, int? root, bool wantReplace, bool wantLayer,
+                                                                             System.Collections.Generic.IReadOnlyList<string> messages, WavetableCore.DecodedWave decoded)
+        {
+            WavetableCore.WaveContent content = null;
+            WavetableCore table = core.SongCore.WavetableCore;
+            ImportPlan plan;
+            try
+            {
+                plan = Plan(core, path, slotArg, nameArg, wantReplace, wantLayer);       // the slot may have changed while the file was read
+                content = table.Compose(plan.Index, decoded, plan.Name, plan.Layer);
+            }
+            catch { decoded.Layer.Release(); throw; }
+            if (content == null)
+            {
+                decoded.Layer.Release();
+                return ImportInLock(core, path, slotArg, nameArg, root, wantReplace, wantLayer, messages);
+            }
+            if (root is int midi) decoded.Layer.RootNote = Pitch.ToBuzz(midi);
+            int index = plan.Index;
+            long bytes = content.Bytes + (plan.Layer ? 0 : table.Capture(index)?.Bytes ?? 0);
+            WavetableCore.WaveContent before = null;
+            try { AgentActions.Do(core, new DelegateAction(() => before = table.Publish(index, content), () => table.Publish(index, before), bytes: bytes)); }
+            catch (Exception e) { throw new ToolError($"Couldn't load {Path.GetFileName(path)}: {e.Message}"); }
+            var wave = table.Waves[index] ?? throw new ToolError($"{Product.Name} didn't load {Path.GetFileName(path)}." + (messages.Count > 0 ? " " + string.Join(" | ", messages) : ""));
+            return (wave, index, plan.Layer ? null : plan.OldName, plan.Layer);
+        }
+
+        // The load that reads the file under the audio lock, with a copy of the old wave in a temp file for undo: only where Compose can't place the file.
+        static (IWave Wave, int Index, string Replaced, bool Layered) ImportInLock(ReBuzzCore core, string path, int? slotArg, string nameArg, int? root, bool wantReplace, bool wantLayer,
+                                                                                   System.Collections.Generic.IReadOnlyList<string> messages)
+        {
+            var table = core.SongCore.Wavetable;
+            var plan = Plan(core, path, slotArg, nameArg, wantReplace, wantLayer);
+            int index = plan.Index;
+            var old = plan.Old;
+            string backup = null, oldName = plan.OldName, name = plan.Name;
+            bool layer = plan.Layer;
+            if (old != null && !layer)
+            {
                 backup = Path.Combine(Path.GetTempPath(), "ReBuzzAgent", $"wave-{Guid.NewGuid():N}.wav");
                 Save(old.Layers[0], backup);
             }
-            string name = layer ? oldName : nameArg?.Trim() is { Length: > 0 } n ? n : Path.GetFileNameWithoutExtension(path);
             var layerBefore = old?.Layers[0];
             int oldRoot = layerBefore?.RootNote ?? 0, oldLoopStart = layerBefore?.LoopStart ?? 0, oldLoopEnd = layerBefore?.LoopEnd ?? 0;
             int layersBefore = old?.Layers.Count ?? 0;
@@ -123,6 +209,7 @@ namespace ReBuzz.Agent
                 var layers = table.Waves[index]?.Layers;
                 if (root is int midi && layers?.Count > 0) layers[layer ? layers.Count - 1 : 0].RootNote = Pitch.ToBuzz(midi);
             }
+
             void Restore()
             {
                 if (layer)

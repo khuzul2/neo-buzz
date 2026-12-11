@@ -147,11 +147,8 @@ namespace ReBuzz.Studio.Tests
             {
                 SongFiles.New().Wait();
                 Core.Modified = false;
-                // The wave preview resamples to the device's rate with r8brain, a native library (Windows: r8bsrc64.dll) that the Linux and
-                // Mac test hosts don't have: there the preview can't start, and the test says so rather than pass without testing.
-                try { new ReBuzz.Audio.RealTimeResampler().Reset(Core.SelectedAudioDriverSampleRate, 44100, 1); }
-                catch (Exception e) when (e is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
-                { Assert.Ignore("the r8brain native library is not on this host: " + e.GetType().Name); }
+                // A file previews through the browser's voice (decoded ahead, mixed linearly: AUD2 CR38), which needs no native resampler, so this
+                // runs on every host.
                 wavetable.PlayWave(Sine("wave", 1.0));
                 Assert.That(wavetable.IsPlayingWave(), Is.True, "a wave previews");
                 var device = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings) { MixesPreviews = true });
