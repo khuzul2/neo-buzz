@@ -50,11 +50,10 @@ jobs:
   portable-tests:
     if: ${{ inputs.gallery != true }}
     runs-on: macos-15
-    # Wave 72's run took 154 minutes and was stopped just before the Studio tests ended (wave 71: 120); the
-    # Studio step alone grew from 24 to 55 minutes on the arm64 runner. 210 leaves room; the hang dump below
-    # catches a test that stops. Wave 87: CR15's run took 204 of 210 minutes, so 330 until CR31 splits the job
-    # (GitHub's hosted-runner limit is 360).
-    timeout-minutes: 330
+    # The engine, the machines and the live-audio steps. The Studio tests and the app (bundle, disk image, smoke, live MCP) have their own jobs
+    # below since CR31 (#335): together they took about 200 minutes of one job (CR15's run: 204 of 210, the Studio step 77), and CR11's 200 reopens
+    # would not fit. Limit: about 1.5 times the job's measured time (see CR31's report on #335).
+    timeout-minutes: 150
     steps:
     - uses: actions/checkout@v5
 
@@ -66,7 +65,7 @@ jobs:
     # runner has no sound card, but CoreAudio offers "Apple Virtual Sound Device" and a "Null
     # Audio Device", so a stream opens and runs in real time.
     - name: PortAudio
-      run: brew install portaudio
+      run: brew install portaudio libsndfile
 
     # The Ableton Link helper (mac-engine.md M6), built with CMake as ReBuzzLink. The seam tests
     # run it; rebuzz-headless's build copies it beside the app, where LinkClient looks.
@@ -156,6 +155,38 @@ jobs:
       if: always()
       run: python3 tools/headless-midi.py ReBuzz.Headless/bin/Release/net10.0/rebuzz-headless "$RUNNER_TEMP/midi"
 
+    - name: Summary
+      if: always()
+      run: |
+        for f in test.log agent-test.log machine-test.log; do
+          [ -f "$f" ] || continue
+          total=$(grep -E "^\s*Total tests:" "$f" | tail -1 | sed 's/[^0-9]//g')
+          passed=$(grep -E "^\s*Passed:" "$f" | tail -1 | sed 's/[^0-9]//g')
+          failed=$(grep -E "^\s*Failed:" "$f" | tail -1 | sed 's/[^0-9]//g')
+          echo "::notice title=$f::total ${total:-?}, passed ${passed:-?}, failed ${failed:-0}"
+          grep -E "^\s+Failed " "$f" | head -20 | while read -r line; do echo "::error title=$f::$line"; done
+        done
+
+  # The studio's headless view tests on arm64 (docs/specs/studio-mvp.md), a job of their own since CR31 (#335): about 77 minutes, which CR11's
+  # 200 macOS reopens (PreferencesTests) lengthen.
+  studio-tests:
+    if: ${{ inputs.gallery != true }}
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+    - uses: actions/checkout@v5
+
+    - uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: '10.0.x'
+
+    # The reopen tests open the runner's CoreAudio devices through PortAudio.
+    - name: PortAudio
+      run: brew install portaudio libsndfile
+
+    - name: Serilog submodule
+      run: git submodule update --init --depth 1 3rdParty/serilog/serilog
+
     # The studio (docs/specs/studio-mvp.md): its headless view tests on arm64, then NeoBuzz Live.app
     # (self-contained, ad-hoc signed; tools/mac-bundle.sh checks its Info.plist names, executable and
     # signature) built, packed into the disk image people install from (tools/mac-dmg.sh: it mounts
@@ -164,7 +195,6 @@ jobs:
     # its window, starts the engine with the runner's audio device, and quits (--smoke). The disk
     # image is uploaded with the run; mac-release.yml publishes it when the change reaches main.
     - name: Studio (Avalonia, headless) on arm64
-      if: always()
       shell: bash
       env:
         SCREENSHOTS_DIR: ${{ github.workspace }}/studio-screenshots
@@ -181,8 +211,41 @@ jobs:
         if-no-files-found: ignore
         retention-days: 7
 
-    - name: NeoBuzz Live.app (osx-arm64)
+
+    - name: Summary
       if: always()
+      run: |
+        f=studio-test.log
+        [ -f "$f" ] || exit 0
+        total=$(grep -E "^\s*Total tests:" "$f" | tail -1 | sed 's/[^0-9]//g')
+        passed=$(grep -E "^\s*Passed:" "$f" | tail -1 | sed 's/[^0-9]//g')
+        failed=$(grep -E "^\s*Failed:" "$f" | tail -1 | sed 's/[^0-9]//g')
+        echo "::notice title=$f::total ${total:-?}, passed ${passed:-?}, failed ${failed:-0}"
+        grep -E "^\s+Failed " "$f" | head -20 | while read -r line; do echo "::error title=$f::$line"; done
+
+  # NeoBuzz Live.app (self-contained, ad-hoc signed; tools/mac-bundle.sh checks its Info.plist names, executable and signature) built, packed into
+  # the disk image people install from (tools/mac-dmg.sh: it mounts as "NeoBuzz Live", the app in it is named NeoBuzz Live and verifies, the
+  # read-me says how to install and open it), and installed out of it; the installed copy is started for real: it opens its window, starts the
+  # engine with the runner's audio device, and quits (--smoke). The disk image is uploaded with the run; mac-release.yml publishes it when the
+  # change reaches main. A job of its own since CR31 (#335).
+  studio-app:
+    if: ${{ inputs.gallery != true }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v5
+
+    - uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: PortAudio
+      run: brew install portaudio libsndfile
+
+    - name: Serilog submodule
+      run: git submodule update --init --depth 1 3rdParty/serilog/serilog
+
+    - name: NeoBuzz Live.app (osx-arm64)
       shell: bash
       run: |
         brew install dylibbundler libsndfile >/dev/null || true
@@ -211,18 +274,6 @@ jobs:
     - name: The studio's MCP server, live (NeoBuzz Live.app)
       if: always()
       run: python3 tools/headless-live.py --studio "$RUNNER_TEMP/installed/NeoBuzz Live.app/Contents/MacOS/NeoBuzz Live" "$RUNNER_TEMP/studio-live" --expect-workgroup
-
-    - name: Summary
-      if: always()
-      run: |
-        for f in test.log agent-test.log machine-test.log studio-test.log; do
-          [ -f "$f" ] || continue
-          total=$(grep -E "^\s*Total tests:" "$f" | tail -1 | sed 's/[^0-9]//g')
-          passed=$(grep -E "^\s*Passed:" "$f" | tail -1 | sed 's/[^0-9]//g')
-          failed=$(grep -E "^\s*Failed:" "$f" | tail -1 | sed 's/[^0-9]//g')
-          echo "::notice title=$f::total ${total:-?}, passed ${passed:-?}, failed ${failed:-0}"
-          grep -E "^\s+Failed " "$f" | head -20 | while read -r line; do echo "::error title=$f::$line"; done
-        done
 
   # Plug-in host (docs/specs/plugin-host.md, H1): neoplug built with CMake, Surge XT (CLAP and VST3), the SDK's AGain and Note
   # Expression Synth and our test plug-ins hosted by Neo Plug / Neo Plug FX in rebuzz-headless: load, play, save, reload.

@@ -221,8 +221,8 @@ namespace ReBuzz.Studio.Tests
 
         // ------------------------------------------------------------------ Reopening can't hang (AUD2 CR11, #315)
 
-        /// <summary>Reopens per work algorithm, on every OS. The Mac job has no time for 200 (CR31, #335 splits it and raises this).</summary>
-        const int ReopenCount = 30;
+        /// <summary>Reopens per work algorithm: 200 on the Mac, where the Studio tests have a job of their own (CR31, #335) and a device opens fast; 30 elsewhere (a Linux device takes about 2 s to open).</summary>
+        static readonly int ReopenCount = System.OperatingSystem.IsMacOS() ? 200 : 30;
 
         /// <summary>ENG-8: <see cref="ReopenCount"/> reopens of the playing device with each work algorithm (0, 1 and 2, one test each); none hangs.</summary>
         [AvaloniaTest]
