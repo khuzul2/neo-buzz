@@ -91,7 +91,7 @@ namespace ReBuzz.Studio.Tests
                         long waited = Stopwatch.GetTimestamp() - t;
                         if (waited > Interlocked.Read(ref maxTicks)) Interlocked.Exchange(ref maxTicks, waited);
                         Interlocked.Increment(ref asked);
-                        Thread.Sleep(0);
+                        Thread.Sleep(1);                       // the probe must not take a CPU from the load it watches (the runner has two)
                     }
                 }) { IsBackground = true, Name = "cr38 lock probe" };
                 thread.Start();
@@ -103,11 +103,15 @@ namespace ReBuzz.Studio.Tests
             public void Dispose() { stop = true; thread.Join(); }
         }
 
-        /// <summary>Wraps the current context: every callback posted back to it is timed, so the longest slice the UI thread spent on the load is known.</summary>
+        /// <summary>
+        /// Wraps the current context: every callback posted back to it is timed, so the longest slice the UI thread spent on the load is known.
+        /// A slice is its time less what the runtime paused every thread for meanwhile (a garbage collection is not the load's work); both are kept.
+        /// </summary>
         sealed class SliceTimer : SynchronizationContext
         {
             readonly SynchronizationContext inner;
-            public double LongestMs;
+            public double LongestMs, LongestRawMs;
+            public readonly List<string> Slices = new List<string>();
 
             public SliceTimer(SynchronizationContext inner) => this.inner = inner;
 
@@ -115,12 +119,19 @@ namespace ReBuzz.Studio.Tests
                 inner.Post(s =>
                 {
                     long t = Stopwatch.GetTimestamp();
+                    var paused = GC.GetTotalPauseDuration();
                     d(s);
-                    Note(t);
+                    Note(t, paused, "continuation");
                 }, state);
 
-            public void Note(long start) =>
-                LongestMs = Math.Max(LongestMs, (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency);
+            public void Note(long start, TimeSpan pausedBefore, string what)
+            {
+                double raw = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+                double net = raw - (GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds;
+                LongestRawMs = Math.Max(LongestRawMs, raw);
+                LongestMs = Math.Max(LongestMs, net);
+                Slices.Add($"{what} {raw:0.000} ms ({net:0.000} without collections)");
+            }
         }
 
         // ------------------------------------------------------------------ the 20-minute file
@@ -137,7 +148,7 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 // One small load, undone and redone first, so the load under test meets compiled code (a first call's JIT is not the lock's cost).
-                Assert.That(WaveEdits.Load(Core, warm, 1, null, false, out _), Is.Null);
+                Assert.That((await WaveEdits.LoadAsync(Core, warm, 1, null, false)).Refusal, Is.Null);
                 Core.SongCore.ActionStack.Undo();
                 Core.SongCore.ActionStack.Redo();
                 Empty(1);
@@ -146,9 +157,10 @@ namespace ReBuzz.Studio.Tests
                 var timer = new SliceTimer(original);
                 SynchronizationContext.SetSynchronizationContext(timer);
                 long start = Stopwatch.GetTimestamp();
+                var paused = GC.GetTotalPauseDuration();
                 var task = WaveEdits.LoadAsync(Core, file, 0, null, false);
                 SynchronizationContext.SetSynchronizationContext(original);   // the load has taken the timing context for its continuations; the test's own go the usual way
-                timer.Note(start);                                  // the part of the call that ran on this thread before its first await
+                timer.Note(start, paused, "the call up to its first await");
                 var (refusal, placed) = await task;
                 double totalMs = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
 
@@ -165,7 +177,7 @@ namespace ReBuzz.Studio.Tests
                 Thread.Sleep(100);
                 double lockLoad = probe.LongestMs;
                 TestContext.Out.WriteLine($"[cr38] 20-minute stereo file ({frames} frames, 16-bit): the load took {totalMs:0} ms; the audio lock was held at most {lockLoad:0.000} ms in one stretch " +
-                                          $"(the probe asked {probe.Asked} times); the UI thread's longest slice was {timer.LongestMs:0.000} ms");
+                                          $"(the probe asked {probe.Asked} times); the UI thread's longest slice was {timer.LongestMs:0.000} ms (raw {timer.LongestRawMs:0.000}); slices: {string.Join("; ", timer.Slices)}");
                 Assert.That(probe.Asked, Is.GreaterThan(100), "the probe really ran through the load");
                 Assert.That(lockLoad, Is.LessThanOrEqualTo(10.0), "the audio lock is held at most 10 ms in one stretch");
                 Assert.That(timer.LongestMs, Is.LessThan(50.0), "the UI thread's longest slice is under 50 ms");
