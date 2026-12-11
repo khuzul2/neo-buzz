@@ -46,10 +46,13 @@ namespace NeoBuzz.LearnSpectral
 
         LearnSampleState state = new LearnSampleState();
 
-        /// <summary>The user's own sample ("User", source 5) and the choice of source, kept with the song.</summary>
+        /// <summary>
+        /// The user's own sample ("User", source 5) and the choice of source, kept with the song. Reading it while the sample's analysis is
+        /// running waits for the analysis (at most <see cref="AnalysisWaitMs"/> ms), so a saved song or a plug-in's state holds the finished spectrum.
+        /// </summary>
         public LearnSampleState MachineState
         {
-            get => state;
+            get { WaitForAnalysis(); return state; }
             set
             {
                 state = value ?? new LearnSampleState();
@@ -133,6 +136,24 @@ namespace NeoBuzz.LearnSpectral
         int analyses;
         float progress = -1f;
 
+        System.Threading.Tasks.Task analysisTask;
+
+        /// <summary>The longest a state read waits for a running analysis (the sample is at most <see cref="SampleSources.MaxSeconds"/> s; an analysis is a fraction of its length).</summary>
+        internal const int AnalysisWaitMs = 20000;
+
+        /// <summary>Waits, up to <see cref="AnalysisWaitMs"/>, until no analysis is running (a newer one started meanwhile is waited for too).</summary>
+        void WaitForAnalysis()
+        {
+            var deadline = System.Diagnostics.Stopwatch.StartNew();
+            while (deadline.ElapsedMilliseconds < AnalysisWaitMs)
+            {
+                var t = System.Threading.Volatile.Read(ref analysisTask);
+                if (t == null || t.IsCompleted) return;
+                try { t.Wait((int)Math.Max(1, AnalysisWaitMs - deadline.ElapsedMilliseconds)); }
+                catch (AggregateException) { }
+            }
+        }
+
         void CancelAnalysis() => System.Threading.Interlocked.Exchange(ref analysing, null)?.Cancel();
 
         /// <summary>How far the user sample's analysis is, 0 … 1 (negative: none running).</summary>
@@ -147,7 +168,7 @@ namespace NeoBuzz.LearnSpectral
             for (int i = 0; i < mono.Length; i++) mono[i] = r == null ? l[i] : 0.5f * (l[i] + r[i]);
             System.Threading.Interlocked.Increment(ref analyses);
             System.Threading.Volatile.Write(ref progress, 0f);
-            System.Threading.Tasks.Task.Run(() =>
+            var task = System.Threading.Tasks.Task.Run(() =>
             {
                 try
                 {
@@ -172,6 +193,7 @@ namespace NeoBuzz.LearnSpectral
                     System.Threading.Interlocked.Decrement(ref analyses);
                 }
             });
+            System.Threading.Volatile.Write(ref analysisTask, task);
         }
 
         /// <summary>Agent server (mcp-server.md A3): true while the built-in samples and their analyses are still being built or the user's is being analysed. Offline renders wait for it.</summary>

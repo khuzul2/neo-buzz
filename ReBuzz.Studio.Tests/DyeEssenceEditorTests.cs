@@ -501,6 +501,39 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
+        public void NeoLearnSpectralsStateReadDuringItsAnalysisIsTheFinishedState()
+        {
+            Core.SongCore.CreateMachine("Neo Learn Spectral", null, "Learn State", null, null, null, -1, 0.2f, 0.4f);
+            var m = Core.SongCore.MachinesList.First(x => x.Name == "Learn State");
+            string dir = TestTemp.Path("learn-state-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var wav = Path.Combine(dir, "long.wav");
+                var voice = new short[44100 * 12];
+                for (int i = 0; i < voice.Length; i++) voice[i] = (short)(9000 * Math.Sin(i * 0.05) + 3000 * Math.Sin(i * 0.31));
+                WriteWav(wav, 44100, voice);
+                Call(m.ManagedMachine, "ImportData", "sample", wav, 0, new Action<int, int>((i, v) => { }));
+                bool running = (float)Get(m.ManagedMachine, "AnalysisProgress") >= 0f;
+                // Read at once: while the analysis runs, the read waits for it, and what it returns holds the spectrum.
+                var state = Get(m.ManagedMachine, "MachineState");
+                string spectrum = (string)Get(state, "Spectrum");
+                TestContext.WriteLine($"the analysis was {(running ? "running" : "already done")} at the read; the state's spectrum is {spectrum.Length} characters");
+                Assert.That(spectrum, Is.Not.Empty, "the state read during the analysis holds the finished analysis");
+                Assert.That((float)Get(m.ManagedMachine, "AnalysisProgress"), Is.LessThan(0f), "and none is running after the read");
+                // A song saved straight after a load keeps it, and loads without analysing again.
+                byte[] data = m.Data;
+                m.Data = data;
+                Assert.That((string)Get(Get(m.ManagedMachine, "MachineState"), "Spectrum"), Is.EqualTo(spectrum));
+            }
+            finally
+            {
+                Remove(m);
+                try { Directory.Delete(dir, true); } catch (IOException) { }
+            }
+        }
+
+        [AvaloniaTest]
         public void AnImpulseResponseAndAModulatorImportIntoTheStateAndSetTheirSlots()
         {
             var m = Add("Import Dye");
