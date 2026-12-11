@@ -44,6 +44,11 @@ EXCLUDED = {}
 # a machine that passes its audio through (Neo Scope) leaves the chain it is in as it was.
 SAME = [("scope-synced-after-delay", "delay-dotted-throw")]
 
+# Neo Grain reading a wave of the song (CR39): the render must sound (RMS over the whole render, dBFS, at least this) and follow the wave: the
+# pairs below read different waves, so they must not render the same bits.
+MIN_RMS_DBFS = {"grain-song-wave-tri": -40.0, "grain-song-wave-hit": -40.0}
+DIFFERENT = [("grain-song-wave-tri", "grain-song-wave-hit")]
+
 
 # ---- the cases ------------------------------------------------------------------------------------
 
@@ -529,6 +534,11 @@ CASES = [
          ("Amp release", "300 ms")],
         CHORDS + [n("C6", 3.5, 0.25, 90), n("C#6", 3.75, 0.25, 70)], tail=1.0,
         waves=[(1, "tri-a3", "A3", False), (2, "tri-e4", "E4", False), (2, "tri-a3", "A5", True), (3, "hit", "C4", False), (3, "hit", "C4", True)]),
+    # Neo Grain with Source = Song wave: the grains are cut from a wave of the song (CR39: this was silent in headless renders).
+    gen("grain-song-wave-tri", "Neo Grain", None, [("Source", "Song wave"), ("Wave", 1)], CHORDS, tail=1.0,
+        waves=[(1, "tri-a3", "A3", False)]),
+    gen("grain-song-wave-hit", "Neo Grain", None, [("Source", "Song wave"), ("Wave", 1)], CHORDS, tail=1.0,
+        waves=[(1, "hit", "C4", False)]),
     gen("sampler-epiano-velocity", "Neo Sampler", "Keys — Electric Piano (Two Velocity Layers)", [("Vel crossfade", 40), ("Bend range", 3)],
         [n(p["pitch"], p["start"], p["length"], v) for p, v in zip(KEYS, (30, 60, 90, 120, 85, 95, 100, 127))]),
     gen("sampler-strings-far", "Neo Sampler", "Pad — Strings (Looped, Slow Attack)", [("Filter", "BP"), ("Cutoff", "2 kHz"), ("Resonance", "50%")],
@@ -760,6 +770,24 @@ def render_all(exe, out_dir, work, only):
             same = fa.read() == fb.read()
         print(f"{'same' if same else 'FAIL'} {a} and {b}: {'the same bits' if same else 'they differ'}", flush=True)
         if not same:
+            failed.append(a)
+    for name, floor in MIN_RMS_DBFS.items():
+        path = os.path.join(out_dir, name + ".wav")
+        if name in failed or not os.path.exists(path):
+            continue
+        _, _, x = read_wav(path)
+        rms = 10.0 * math.log10(max(sum(v * v for v in x) / max(len(x), 1), 1e-30))
+        print(f"{'level' if rms >= floor else 'FAIL'} {name}: RMS {rms:.1f} dBFS (at least {floor})", flush=True)
+        if rms < floor:
+            failed.append(name)
+    for a, b in DIFFERENT:
+        pa, pb = os.path.join(out_dir, a + ".wav"), os.path.join(out_dir, b + ".wav")
+        if a in failed or b in failed or not (os.path.exists(pa) and os.path.exists(pb)):
+            continue
+        with open(pa, "rb") as fa, open(pb, "rb") as fb:
+            same = fa.read() == fb.read()
+        print(f"{'FAIL' if same else 'differ'} {a} and {b}: {'the same bits' if same else 'they differ, as they must'}", flush=True)
+        if same:
             failed.append(a)
     done = sum(1 for c in CASES if not only or c["name"] in only) - len(set(failed))
     print(f"{done} rendered in {time.time() - started:.0f} s on {platform_label()}", flush=True)

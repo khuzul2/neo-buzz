@@ -442,6 +442,46 @@ namespace NeoBuzz.MachineTests
             Assert.That(Measure.Peak(t.L, Rate / 2, Rate / 2), Is.GreaterThan(0.05), "the wave arrives and the cloud sounds");
         }
 
+        // AUD2 CR39: a render waits on the machine's Busy, which scans the slot the host's parameters name; the engine's own copy of Source and Wave only follows
+        // at the next tick, so reading it there left the slot "not wanted" and the render silent.
+        [Test]
+        public void TheSongWaveSlotIsSourceSongWaveAndTheWaveParameterPlusOne()
+        {
+            Assert.That(GrainWaveSource.SlotFor(SourceSong, 0), Is.EqualTo(1));
+            Assert.That(GrainWaveSource.SlotFor(SourceSong, 199), Is.EqualTo(200));
+            for (int source = 0; source < SourceSong; source++) Assert.That(GrainWaveSource.SlotFor(source, 4), Is.EqualTo(0), "a built-in source asks for no wave");
+        }
+
+        [Test]
+        public void ASongWaveInSlotOneSoundsAfterOneSynchroniseAndTheRenderFollowsTheWave()
+        {
+            double Level(float[] wave, out float[] heard)
+            {
+                var table = new FakeTable();
+                table.Put(1, "tone", new FakeLayer(wave));
+                var (e, v) = Make(vals => Plain(vals));
+                // The host holds Source = Song wave and Wave = 1 (raw 0) at once; the engine's values (e's v) still hold the defaults, as when a render starts.
+                int hostSource = SourceSong, hostWave = 0;
+                v.Set(P.Source, 0);
+                using var grain = new GrainWaveSource(() => table, () => GrainWaveSource.SlotFor(hostSource, hostWave), w => e.SetWave(w));
+                Assert.That(grain.Synchronise(), Is.False, "nothing is left waiting");
+                Assert.That(grain.Status, Is.EqualTo(GrainWaveSource.Ready));
+                v.Set(P.Source, SourceSong);     // the next tick: the engine's values catch up
+                var t = Render(e, Rate * 2, 256, new List<(int, Action)> { (0, () => e.NoteOn(1, 60, 1f)) });
+                heard = Mono(t);
+                return Measure.Db(Measure.Rms(heard, Rate / 2, Rate));
+            }
+            var a = Measure.Sine(220, 48000, 0.5);
+            var b = Measure.Sine(1320, 48000, 0.5);
+            double la = Level(a, out var ha), lb = Level(b, out var hb);
+            Assert.That(la, Is.GreaterThan(-40), "a wave of 220 Hz is heard (dBFS RMS)");
+            Assert.That(lb, Is.GreaterThan(-40), "a wave of 1320 Hz is heard (dBFS RMS)");
+            int differ = 0;
+            for (int i = Rate / 2; i < Rate * 2; i++) if (ha[i] != hb[i]) differ++;
+            Assert.That(differ, Is.GreaterThan(Rate), "a different wave gives a different render");
+            TestContext.WriteLine($"220 Hz wave {la:F1} dBFS RMS, 1320 Hz wave {lb:F1} dBFS RMS, {differ} samples differ");
+        }
+
         [Test]
         public void TheDroneSoundsOnlyWhileTheTransportRunsAndNeedsNoNotes()
         {
