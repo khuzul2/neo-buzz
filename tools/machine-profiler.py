@@ -2113,8 +2113,17 @@ def subfolder(e):
 def write_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(data, f, indent=1, ensure_ascii=False)
-        f.write("\n")
+        f.write(json_text(data))
+
+
+def json_text(data):
+    """The one canonical text of a profile or manifest: one-space indent, UTF-8, a closing newline."""
+    return json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+
+
+def sorted_machines(machines):
+    """The one order of a profile's machines (the full run and --merge both use it): by lower-case name, then by name."""
+    return dict(sorted(machines.items(), key=lambda kv: (kv[0].lower(), kv[0])))
 
 
 def fmt_s(t):
@@ -2349,7 +2358,7 @@ def merge_into_repo(root, summary, out_dir):
         with open(path, encoding="utf-8") as f:
             merged = json.load(f)
     merged["machines"].update(summary["machines"])
-    merged["machines"] = dict(sorted(merged["machines"].items(), key=lambda kv: kv[0].lower()))
+    merged["machines"] = sorted_machines(merged["machines"])
     write_json(path, merged)
     for e in summary["machines"].values():
         if e.get("generated"):
@@ -2486,6 +2495,7 @@ def main():
     ap.add_argument("--repo", default=None, help="merge the results into this repository checkout")
     ap.add_argument("--report", default=None, help="only rewrite ROOT/docs/machine-health.md from ROOT's summary")
     ap.add_argument("--merge", default=None, help="merge an earlier run's --out folder (a CI artifact) into --repo")
+    ap.add_argument("--check", action="store_true", help="fail if ROOT/Machines/Manifests/machine-profile.json (--repo, default this checkout) is not in canonical order and layout")
     ap.add_argument("--pack", default=None, help="print an --out folder into the log (base64 lines)")
     ap.add_argument("--unpack", default=None, help="a job log with packed lines: unpack them into --out")
     ap.add_argument("--timeout", type=float, default=90, help="seconds a call may take before the machine counts as hung")
@@ -2505,6 +2515,17 @@ def main():
         with open(os.path.join(args.report, "Machines", "Manifests", "machine-profile.json"), encoding="utf-8") as f:
             write_report(args.report, json.load(f))
         print("wrote docs/machine-health.md")
+        return 0
+    if args.check:
+        path = os.path.join(os.path.abspath(args.repo or root_default), "Machines", "Manifests", "machine-profile.json")
+        with open(path, "rb") as f:
+            raw = f.read()
+        data = json.loads(raw.decode("utf-8"))
+        data["machines"] = sorted_machines(data["machines"])
+        if raw != json_text(data).encode("utf-8"):
+            print(f"{path} is not canonical (order, indent or newline): rewrite it with a --merge of an unchanged run or json_text()")
+            return 1
+        print("machine-profile.json is canonical")
         return 0
     if args.pack:
         pack(args.pack)
@@ -2594,6 +2615,7 @@ def main():
             print("        calls: " + ", ".join(f"{k} {v[0]}x {v[1]:.0f} s" for k, v in top), flush=True)
         c.stats = {}
     c.close()
+    summary["machines"] = sorted_machines(summary["machines"])
     write_json(os.path.join(out, "machine-profile.json"), summary)
     with open(os.path.join(out, "machine-health.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(health_report(summary, curated_roles(args.repo or root_default), from_source(args.repo or root_default),

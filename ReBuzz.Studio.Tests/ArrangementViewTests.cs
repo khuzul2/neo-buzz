@@ -364,7 +364,7 @@ namespace ReBuzz.Studio.Tests
             Core.Looping = false;
             Core.SongCore.PlayPosition = 0;
             ReBuzzCore.masterInfo.PosInTick = 0;
-            var work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             var all = new float[blocks * 512];
             var buffer = new float[512];
             Core.Playing = true;

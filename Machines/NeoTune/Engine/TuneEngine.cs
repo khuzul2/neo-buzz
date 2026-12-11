@@ -19,6 +19,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using NeoBuzz.Dsp;
+using NeoBuzz.Machine;
 
 namespace NeoBuzz.Tune
 {
@@ -80,11 +81,14 @@ namespace NeoBuzz.Tune
         double mix;
 
         // ---- MIDI target
-        readonly object midiLock = new object();
-        readonly int[] midiQueue = new int[256];
-        int midiRead, midiWrite;
+        // The shared lock-free ring (any thread pushes, the audio thread pops). Note-offs and all-notes-off have the last 256 places to themselves, so a flood
+        // of note-ons can never leave a target note held (MAC-23): 128 notes' offs and an all-off always fit.
+        readonly NoteRing<int> midiQueue = new NoteRing<int>(1024, 256);
         readonly bool[] held = new bool[128];
         int heldCount;
+
+        /// <summary>The notes held on the MIDI target now (for tests).</summary>
+        internal int HeldNotes => heldCount;
 
         // ---- published
         double pubInHz, pubNote, pubCorrection, pubCentre, pubZone;
@@ -165,25 +169,10 @@ namespace NeoBuzz.Tune
         public void MidiNote(int note, int velocity)
         {
             if (note < 0 || note > 127) return;
-            lock (midiLock)
-            {
-                int next = (midiWrite + 1) & 255;
-                if (next == midiRead) return;
-                midiQueue[midiWrite] = velocity > 0 ? note + 1 : -(note + 1);
-                midiWrite = next;
-            }
+            midiQueue.TryPush(velocity > 0 ? note + 1 : -(note + 1), velocity <= 0);
         }
 
-        public void AllNotesOff()
-        {
-            lock (midiLock)
-            {
-                int next = (midiWrite + 1) & 255;
-                if (next == midiRead) return;
-                midiQueue[midiWrite] = 0;
-                midiWrite = next;
-            }
-        }
+        public void AllNotesOff() => midiQueue.TryPush(0, true);
 
         public void SetSampleRate(float rate)
         {
@@ -239,7 +228,7 @@ namespace NeoBuzz.Tune
             Array.Clear(dispIn, 0, DisplaySize);
             Array.Clear(dispOut, 0, DisplaySize);
             Array.Clear(dispCentre, 0, DisplaySize);
-            lock (midiLock) { midiRead = midiWrite = 0; }
+            midiQueue.Clear();
             Array.Clear(held, 0, 128);
             heldCount = 0;
         }
@@ -381,17 +370,11 @@ namespace NeoBuzz.Tune
 
         void DrainMidi()
         {
-            if (midiRead == midiWrite) return;
-            lock (midiLock)
+            while (midiQueue.TryPop(out int v))
             {
-                while (midiRead != midiWrite)
-                {
-                    int v = midiQueue[midiRead];
-                    midiRead = (midiRead + 1) & 255;
-                    if (v == 0) { Array.Clear(held, 0, 128); heldCount = 0; }
-                    else if (v > 0) { if (!held[v - 1]) { held[v - 1] = true; heldCount++; } }
-                    else if (held[-v - 1]) { held[-v - 1] = false; heldCount--; }
-                }
+                if (v == 0) { Array.Clear(held, 0, 128); heldCount = 0; }
+                else if (v > 0) { if (!held[v - 1]) { held[v - 1] = true; heldCount++; } }
+                else if (held[-v - 1]) { held[-v - 1] = false; heldCount--; }
             }
         }
 

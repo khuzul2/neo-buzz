@@ -18,7 +18,7 @@ namespace ReBuzz.Midi
         // outside the locks, so a send never waits for a driver.
         private readonly Dictionary<int, IMidiInput> midiIns = new Dictionary<int, IMidiInput>();
         private readonly Dictionary<int, IMidiOutput> midiOuts = new Dictionary<int, IMidiOutput>();
-        private readonly Lock midiInLock = new Lock();
+        private readonly object midiInLock = new object();
 
         // Fork (engine-split.md S8): the platform's MIDI devices (WinMM, Windows MIDI Services and
         // the WinRT device watcher on Windows); none without a backend.
@@ -244,7 +244,7 @@ namespace ReBuzz.Midi
             }
         }
 
-        readonly Lock midiOutLock = new Lock();
+        readonly object midiOutLock = new object();
 
         public void SendMidiOut(int device, int message)
         {

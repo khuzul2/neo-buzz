@@ -543,6 +543,9 @@ namespace ReBuzz.Studio.Views
 
         public BuzzGUI.Common.IClipNumberField CreateNumberField(int minimum, int maximum, string tip) => new NumberAdapter(minimum, maximum, tip);
 
+        public object ComposeDialog(string title, IEnumerable<object> content, params object[] buttons) =>
+            ReBuzz.Studio.Shell.Design.StudioDialog.Compose(title, content.Cast<Avalonia.Controls.Control>(), buttons.Cast<Avalonia.Controls.Button>().ToArray());
+
         sealed class NumberAdapter : BuzzGUI.Common.IClipNumberField
         {
             readonly StudioNumberField numberField;

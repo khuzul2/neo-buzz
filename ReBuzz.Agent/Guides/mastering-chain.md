@@ -23,7 +23,7 @@ One move per band of Neo EQ: `B1` (Low cut) is the high-pass (`B1 on` On), bands
 | High-pass | 20–30 Hz, 12–24 dB/oct | always: rumble and DC |
 | Low shelf | ±0.5–1.5 dB at 80–120 Hz | lows off against the reference or the style |
 | Broad bell | ±0.5–2 dB, Q 0.5–1, 200–500 Hz | mud or thinness |
-| Narrow cut | −1 to −3 dB, Q 3–6 | a ringing third octave 4 dB or more over its neighbours |
+| Narrow cut | −1 to −3 dB, Q 3–6 | a ringing third octave 4 dB or more over its neighbors |
 | High shelf | ±0.5–2 dB at 8–12 kHz | dull or harsh against the reference |
 
 All moves together within ±3 dB. More means the mix needs fixing.

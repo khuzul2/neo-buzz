@@ -49,7 +49,7 @@ Parts add up in power, so they can't all sit at the loud end of their range: if 
 - Tilt within ±0.5 dB/oct of the reference. Without one: −2 to −3.5 dB/oct is balanced (third-octave levels, pink noise 0); above −2 bright, below −4 dark.
 - Stereo: compare correlation and the per-band width.
 - A mastered reference is louder and denser: compare loudness and PLR only after mastering.
-- **The studio's mixer and track colours.** One mixer shows everywhere (Detail ▸ Mixer, the Master's double click, the Session View, the Arrangement headers): a strip per track, group, return and the Master. Its controls are the machines' own: `connection_set` is a fader, `machine_set(mute=…, solo=…)` is On and Solo, and groups, returns and the Master chain are found with `machine_tracks`. The Master's Volume reads in dB (`-inf dB` at the bottom); the mixer shows peaks only, so `analyze` reads LUFS. `machine_list` shows each track's `colour`; `machine_set(machine="Bass", colour="Slate Blue")` sets it as the person's own choice (it wins over the song's), `colour="auto"` gives it the first colour no other track uses.
+- **The studio's mixer and track colors.** One mixer shows everywhere (Detail ▸ Mixer, the Master's double click, the Session View, the Arrangement headers): a strip per track, group, return and the Master. Its controls are the machines' own: `connection_set` is a fader, `machine_set(mute=…, solo=…)` is On and Solo, and groups, returns and the Master chain are found with `machine_tracks`. The Master's Volume reads in dB (`-inf dB` at the bottom); the mixer shows peaks only, so `analyze` reads LUFS. `machine_list` shows each track's `color`; `machine_set(machine="Bass", colour="Slate Blue")` sets it as the person's own choice (it wins over the song's), `colour="auto"` gives it the first color no other track uses.
 
 ## Frequency slots
 
@@ -142,9 +142,9 @@ One or two send reverbs for the whole mix: a short one (Room or Plate, 0.6–1.8
 
 ## Stereo
 
-- Mono below about 120 Hz: kick, bass and sub centred (pan 0). Basses on Neo Poly or Neo Wave: `Unison` 1 or `Uni spread` 0%.
+- Mono below about 120 Hz: kick, bass and sub centered (pan 0). Basses on Neo Poly or Neo Wave: `Unison` 1 or `Uni spread` 0%.
 - Neo Utility: `Bass mono` On with `Bass mono freq` 120 Hz on basses or the mix bus, `Width` 100–130 % on pads, `Invert L`/`Invert R` for a flipped channel, `Swap`, `Gain` for trims in 0.1 dB steps. At its defaults it changes nothing.
-- Pans with `connection_set`: hats ±0.2–0.4, percussion ±0.3–0.6, doubled or answering parts ±0.5–0.8 on opposite sides; lead and snare centre; pads centre with width from unison.
+- Pans with `connection_set`: hats ±0.2–0.4, percussion ±0.3–0.6, doubled or answering parts ±0.5–0.8 on opposite sides; lead and snare center; pads center with width from unison.
 - Targets on the master (`analyze(source=…, metrics=["stereo"])`): correlation 0.2–0.9, never below 0; `sub` and `low` correlation above 0.9 and width under 0.1 (the analyzer warns above 0.25 or under 0.5); mono loss under 3 dB; balance within ±1.5 dB.
 
 ## Order of work

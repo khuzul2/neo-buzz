@@ -23,7 +23,9 @@ file ReBuzz loads presets from (next to the machine DLL). Presets.txt:
                                  with state lines carries its data (ReBuzz applies it with the parameters),
                                  the properties it doesn't name empty; one without keeps the machine's
 
-Parameters a preset doesn't name take their defaults when it loads.
+Parameters a preset doesn't name take their defaults when it loads. A value outside its parameter's range, a switch word that
+is not on/off (or one of its two names) and a number that is not finite are errors, never clamped; both minus signs (- and U+2212)
+and both infinity spellings (inf and U+221E) are accepted.
 """
 import base64
 import importlib.util
@@ -40,33 +42,53 @@ genparams = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(genparams)
 
 
+def norm(text):
+    """One spelling for what a person types: U+2212 is a minus sign, U+221E is "inf", case does not matter."""
+    return text.strip().replace('\u2212', '-').replace('\u221e', 'inf').lower()
+
+
+ON_WORDS = ('on', '1', 'true', 'yes')
+OFF_WORDS = ('off', '0', 'false', 'no')
+
+
 def to_raw(p, text):
     lo, hi = p['min'], p['max']
     kind, a = p['kind'], p['args']
+    text = text.strip()
     if text.startswith('raw:'):
-        v = int(text[4:])
+        v = int(norm(text[4:]))
         if not lo <= v <= hi:
             raise ValueError(f"{p['id']}: raw {v} outside {lo}..{hi}")
         return v
 
     def from_t(t):
+        # A value outside the parameter's range is an error, not a clamp (a typo like Mix = 150 must not become 100).
+        if not math.isfinite(t) or t < -1e-9 or t > 1 + 1e-9:
+            raise ValueError(f"{p['id']}: '{text}' is outside the range")
         t = min(1.0, max(0.0, t))
         return int(round(lo + t * (hi - lo)))
 
+    text = norm(text)
     if kind == 'enum':
         names = [n.replace('_', ' ') for n in a]
-        keys = [n.lower() for n in names]
-        if text.lower() not in keys:
+        keys = [norm(n) for n in names]
+        if text not in keys:
             raise ValueError(f"{p['id']}: '{text}' not one of {names}")
-        return lo + keys.index(text.lower())
+        return lo + keys.index(text)
     if kind == 'switch':
-        on = text.lower() in ('on', '1', 'true', 'yes') or (len(a) == 2 and text.lower() == a[1].lower())
-        return lo + (1 if on else 0)
-    if kind == 'ratio' and text.lower() in ('inf', '∞'):
+        names = [norm(n) for n in a] if len(a) == 2 else []
+        if text in ON_WORDS or (names and text == names[1]):
+            return lo + 1
+        if text in OFF_WORDS or (names and text == names[0]):
+            return lo
+        raise ValueError(f"{p['id']}: '{text}' is not on or off" + (f" or one of {list(a)}" if names else ''))
+    if kind == 'ratio' and text == 'inf':
         return hi
-    if kind == 'db' and text.lower() in ('-inf', '−∞'):
+    if kind == 'db' and text == '-inf':
         return lo
     v = float(text)
+    if not math.isfinite(v):
+        raise ValueError(f"{p['id']}: '{text}' is not a finite number")
     if kind in ('lin', 'db'):
         A, B = float(a[0]), float(a[1])
         return from_t((v - A) / (B - A))
@@ -75,7 +97,7 @@ def to_raw(p, text):
         return from_t(math.log(v / A) / math.log(B / A))
     if kind == 'pow':
         A, B, E = float(a[0]), float(a[1]), float(a[2])
-        return from_t(((v - A) / (B - A)) ** (1 / E) if v > A else 0)
+        return from_t(((v - A) / (B - A)) ** (1 / E) if v > A else (v - A) / (B - A))
     if kind == 'pct':
         return from_t(v / 100)
     if kind == 'bip':

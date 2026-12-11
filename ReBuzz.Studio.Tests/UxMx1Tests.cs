@@ -321,6 +321,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void EveryMixerControlIsOneUndoStepPerGesture()
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: what this test saved, opened or changed does not stay for the tests after
             var window = Open(out _);
             try
             {

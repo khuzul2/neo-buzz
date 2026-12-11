@@ -105,7 +105,7 @@ namespace ReBuzz.Platform
             }
         }
 
-        /// <summary>Detaches the workgroup: workers leave it at their next <see cref="Enter"/> or <see cref="Leave"/>.</summary>
+        /// <summary>Detaches the workgroup: workers leave it at their next <see cref="Enter"/> or <see cref="Leave"/>, parked render workers at once.</summary>
         public static void Detach()
         {
             lock (gate)
@@ -115,7 +115,13 @@ namespace ReBuzz.Platform
                 current = null;
                 version++;
             }
+            // Fork (AUD2 CR11, ENG-8): workers parked between jobs would stay in the closed device's workgroup until their next job;
+            // they are woken to leave it now.
+            Detached?.Invoke();
         }
+
+        /// <summary>Raised after <see cref="Detach"/> detached a workgroup: render workers that are parked wake and leave it.</summary>
+        internal static event Action Detached;
 
         /// <summary>
         /// On a render worker, before its work: follows the attached workgroup. Costs one read

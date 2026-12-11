@@ -40,9 +40,25 @@ namespace ReBuzz.Agent.Mcp
                 if (line == null) break;
                 if (line.Trim().Length == 0) continue;
                 running.RemoveAll(t => t.IsCompleted);
-                running.Add(HandleLine(line, cancellation));
+                running.Add(HandleLineQuietly(line, cancellation));
             }
             await Task.WhenAll(running).ConfigureAwait(false);
+        }
+
+        /// <summary>A line that fails unexpectedly is answered with an error; the faulted task never waits to be rethrown at shutdown.</summary>
+        async Task HandleLineQuietly(string line, CancellationToken cancellation)
+        {
+            try
+            {
+                await HandleLine(line, cancellation).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+            }
+            catch (Exception e)
+            {
+                try { await Write(JsonRpc.Error(null, JsonRpc.InternalError, "Internal error: " + e.Message)).ConfigureAwait(false); } catch (Exception) { }
+            }
         }
 
         async Task HandleLine(string line, CancellationToken cancellation)

@@ -344,7 +344,7 @@ namespace ReBuzz.Studio.Tests
             float peak = 0;
             lock (ReBuzzCore.AudioLock)
             {
-                var wm = new WorkManager(core, new WorkThreadEngine(1), 0, core.EngineSettings);
+                var wm = Studio.Own(new WorkManager(core, new WorkThreadEngine(1), 0, core.EngineSettings));
                 if (!continuing)
                 {
                     core.Playing = false;
@@ -900,8 +900,8 @@ namespace ReBuzz.Studio.Tests
             // ignores control characters, skipped every machine on macOS and Linux.
             var s = Open("PE Props List");
             Window dialog = null;
-            int boxes = 0, drawn = 0;
-            string notes = null;
+            int boxes = 0, drawn = 0, wholeRows = 0;
+            string notes = null, problems = null;
             using var handler = Window.WindowOpenedEvent.AddClassHandler<Window>((w, e) =>
             {
                 if (w is MainWindow) return;
@@ -915,6 +915,10 @@ namespace ReBuzz.Studio.Tests
                         boxes = checks.Count;
                         drawn = checks.Count(c => c.IsEffectivelyVisible && c.Bounds.Height > 0 && c.TranslatePoint(new Point(0, 0), w) is { } at && at.Y >= 0 && at.Y < w.Bounds.Height);
                         notes = string.Join(", ", checks.Take(6).Select(c => $"{c.Content} {c.Bounds}"));
+                        // UI-29: the list is a heading row and 8 parameter rows high: 8 boxes in view whole, none cut.
+                        var list = w.GetVisualDescendants().OfType<ScrollViewer>().First(v => v.Content is StackPanel);
+                        wholeRows = checks.Count(c => c.TranslatePoint(new Point(0, 0), list) is { } at && at.Y >= -0.5 && at.Y + c.Bounds.Height <= list.Bounds.Height + 0.5);
+                        problems = string.Join(", ", ReBuzz.Studio.Shell.Design.StudioDialog.Problems(w));
                         Studio.Screenshot(w, "clip-properties-dialog");
                     }
                     finally
@@ -931,6 +935,9 @@ namespace ReBuzz.Studio.Tests
                 TestContext.Out.WriteLine($"{boxes} boxes, {drawn} in view: {notes}");
                 Assert.That(boxes, Is.GreaterThan(10), "a box per column the clip can have");
                 Assert.That(drawn, Is.GreaterThan(3), "the first of them in view, laid out");
+                Assert.That(wholeRows, Is.EqualTo(8), "the list shows 8 parameter rows (the machine's heading is the 9th row, not one of them)");
+                Assert.That(problems, Is.Empty, "built by StudioDialog.Compose: a title in the body, one default, a cancel");
+                TestContext.Out.WriteLine($"UI-29 gate: {wholeRows} whole parameter rows in the list");
             }
             finally
             {

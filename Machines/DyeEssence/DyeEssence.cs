@@ -614,8 +614,7 @@ namespace NeoBuzz.DyeEssence
                 catch (Exception) { Engine.SetUserModel(slot, null); }
                 finally
                 {
-                    System.Threading.Interlocked.CompareExchange(ref analysing[slot], null, cts);
-                    System.Threading.Volatile.Write(ref analysisProgress[slot], -1f);
+                    SpectralSources.EndAnalysis(ref analysing[slot], cts, ref analysisProgress[slot]);
                     System.Threading.Interlocked.Decrement(ref analysesRunning);
                 }
             });
@@ -645,6 +644,8 @@ namespace NeoBuzz.DyeEssence
             return t;
         }
 
+        internal override bool Render(float[] left, float[] right, int n) => Engine.Process(left, right, n);
+
         public bool Work(Sample[] output, int n, WorkModes mode)
         {
             if (SampleRate != rate)
@@ -654,9 +655,9 @@ namespace NeoBuzz.DyeEssence
             }
             Engine.Tempo = BeatsPerMinute > 0 ? BeatsPerMinute : 120;
             Engine.Transport = Transport();
-            BeginBlock(Engine);
+            BeginBlock(Engine, true);
             n = Math.Min(n, DyeEngine.MaxBlock);
-            if (!Engine.Process(left, right, n)) return false;
+            if (!ProcessBlock(Engine, left, right, n)) return false;
             return Join(left, right, output, n);
         }
 

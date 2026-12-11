@@ -168,6 +168,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void EmptyParameterColumnsWaitBehindAutomationAndColumnsWithDataAlwaysShow()
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: what this test saved, opened or changed does not stay for the tests after
             var s = Open("Neo Poly", "P3c Auto");
             try
             {

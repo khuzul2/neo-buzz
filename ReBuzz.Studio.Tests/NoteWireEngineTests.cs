@@ -98,7 +98,7 @@ namespace ReBuzz.Studio.Tests
             readonly int frames;
             readonly float[] buffer;
 
-            public Renderer(int frames, int algorithm = 0, bool multithreaded = false, bool cached = false)
+            public Renderer(int frames, int algorithm = 0, bool multithreaded = false, bool cached = false, bool slowTempo = true)
             {
                 this.frames = frames;
                 this.algorithm = algorithm;
@@ -108,20 +108,21 @@ namespace ReBuzz.Studio.Tests
                 // A buffer is cut at a tick (and a sub-tick) edge, and an event's offset is in the piece it is delivered in: so that the pieces
                 // here are the buffers whatever the tests before left (the tick's position, a fast tempo), the tick is long and starts now.
                 Core.EngineSettings.Set("SubTickTiming", false);
-                Core.BPM = 20;
+                if (slowTempo) Core.BPM = 20;
                 ReBuzzCore.masterInfo.PosInTick = 0;
                 engine = new WorkThreadEngine(4);
                 if (algorithm == 2 && multithreaded) engine.Start();
                 bool2 = multithreaded && algorithm == 2;
-                work = new WorkManager(Core, engine, algorithm, Core.EngineSettings);
+                work = Studio.Own(new WorkManager(Core, engine, algorithm, Core.EngineSettings));
             }
 
-            public void Blocks(int count, Action each = null)
+            public void Blocks(int count, Action each = null, Action<float[]> after = null)
             {
                 for (int i = 0; i < count; i++)
                 {
                     each?.Invoke();
                     work.MainAudioFillBuffer(buffer, 0, frames * 2);
+                    after?.Invoke(buffer);
                 }
             }
 
@@ -278,6 +279,44 @@ namespace ReBuzz.Studio.Tests
             r.Blocks(1, () => Core.MachineManager.SendMidiInput(inst, NoteOn(60), false));
             r.Blocks(2);
             Assert.That(Received(inst).Select(g => g.Note), Is.EqualTo(new[] { 60 }), "no chain: straight to the instrument as before");
+        }
+
+        // ------------------------------------------------------------------ CR19: a wire note keeps its sample offset into a Neo synth
+
+        /// <summary>The first frame (counted from the first block) where the master's output passes 1e-5, with Neo Keys played by a note at <paramref name="offset"/> of a 256-frame block.</summary>
+        static int OnsetOfAWireNoteInto(string synth, int offset)
+        {
+            NewSong();
+            var src = Echo("Osrc", toMaster: false);
+            var keys = Add(synth, "Okeys");
+            Audio(keys, Master);
+            Assert.That(Core.NoteWires.Connect("Osrc", "Okeys"), Is.Null);
+            Pump();
+            const int frames = 256;
+            using var r = new Renderer(frames, slowTempo: false);    // the song's own tempo: seven blocks are well inside one tick
+            r.Blocks(3);
+            int block = 0, onset = -1;
+            void Look(float[] buffer)
+            {
+                for (int i = 0; i < buffer.Length && onset < 0; i += 2)
+                    if (Math.Abs(buffer[i]) > 1e-5f || Math.Abs(buffer[i + 1]) > 1e-5f) onset = block * frames + i / 2;
+                block++;
+            }
+            r.Blocks(1, () => Call(src, "EmitAt", offset, 60, true), Look);
+            r.Blocks(3, null, Look);
+            return onset;
+        }
+
+        [AvaloniaTest]
+        public void WireNoteOnsAtOffsetsZeroAndTwoHundredReachANeoSynthTwoHundredSamplesApart([Values("Neo Keys", "Neo Poly")] string synth)
+        {
+            using var restore = Studio.AfterTest(NewSong);
+            int at0 = OnsetOfAWireNoteInto(synth, 0);
+            int at200 = OnsetOfAWireNoteInto(synth, 200);
+            TestContext.Out.WriteLine($"{synth}: wire note-on at offset 0 sounds at frame {at0}, at offset 200 at frame {at200}: {at200 - at0} apart");
+            Assert.That(at0, Is.GreaterThanOrEqualTo(0), "it sounds");
+            Assert.That(at200, Is.GreaterThanOrEqualTo(0), "it sounds");
+            Assert.That(at200 - at0, Is.EqualTo(200).Within(1));
         }
 
         // ------------------------------------------------------------------ Neo Chord, the first machine that takes and sends notes (CHD1)

@@ -60,6 +60,7 @@ The server announces itself as `neobuzz-live`, titled "NeoBuzz Live" (`GuideLibr
 
 - **Studio (window open).** `Settings → Agent → Allow agents` starts Streamable HTTP on `127.0.0.1`.
   - The port and a bearer token are shown with a ready-to-paste `claude mcp add --transport http neobuzz-live …` line (`ClaudeCode.HttpCommand`).
+  - A start-up run (`--agent-port <port>`) takes its token from `--agent-token`, else from the `NEOBUZZ_AGENT_TOKEN` environment variable, else from the saved one. The variable keeps the token out of the process list.
   - The `Origin` header is validated and only localhost is served.
   - The user sees every change as it happens; an "Agent" badge shows when a call is running.
   - Every agent edit is one undo step labelled `Agent: <what>`.
@@ -116,6 +117,13 @@ The server announces itself as `neobuzz-live`, titled "NeoBuzz Live" (`GuideLibr
 - bearer token, `Host`/`Origin` checks, `Mcp-Session-Id`;
 - 202 for notifications, 405 for GET; DELETE ends a session;
 - server-sent events when the client sends a `progressToken` and accepts `text/event-stream`.
+- Host, Origin and the token are checked from the headers before any body is read, so an unauthenticated request of any size gets 401 and the connection closes with the body unread. A bad chunk size is a 400. Anything else that goes wrong in a request is answered 400, never a dropped connection;
+- at most 16 connections at once (more are closed at once) and 64 sessions: a new `initialize` over the cap evicts the least recently used, and a session idle for over 24 hours goes too;
+- progress notifications of a call are all written (or fail quietly if the client left) before its response is sent;
+- a message whose `jsonrpc` or `method` is not a string is an `InvalidRequest` (-32600) error; a log that cannot be written never fails a call;
+- a whole-number argument outside the 32-bit range (`track=1e18`) is a tool error that names the argument.
+
+**The token.** It is a loopback tool's secret, kept in plain text in `settings.json` (`agent.token`). The start-up option `--agent-token <token>` shows in the process list to other users on the same computer, so prefer the saved token (Preferences ▸ Agent) on a shared computer. Anyone who can read your settings folder or your process list can call the server while it runs.
 
 **Values in units** (`Model/Values.cs`). `param_set` changes take one of three forms:
 

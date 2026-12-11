@@ -85,7 +85,7 @@ namespace ReBuzz.Studio.Tests
         static float[] Render(double seconds, Action<int> atBuffer = null)
         {
             Start();
-            var work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             var buffer = new float[512];
             int frames = (int)Math.Round(seconds * ReBuzzCore.masterInfo.SamplesPerSec / 256) * 256;
             var y = new float[frames];

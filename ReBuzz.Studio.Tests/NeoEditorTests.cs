@@ -160,7 +160,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>Runs the engine for <paramref name="seconds"/> (no audio device here), then the UI's queue.</summary>
         static void Run(double seconds)
         {
-            work ??= new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            work = Studio.Live(work, () => new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             var buffer = new float[512];
             int blocks = (int)Math.Ceiling(seconds * ReBuzzCore.masterInfo.SamplesPerSec / 256.0);
             lock (ReBuzzCore.AudioLock)
@@ -230,6 +230,93 @@ namespace ReBuzz.Studio.Tests
         }
 
         // ------------------------------------------------------------------ tests
+
+        static object Static(Type type, string member) =>
+            type.GetProperty(member, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(null);
+
+        [AvaloniaTest]
+        public void AnimatedGraphsShareOneTimerAndAnUnchangedOneIsNotRedrawn()
+        {
+            // UI-24: every animated graph had a 33 ms timer of its own (77 of them across 45 editors); now one ticker serves them all, and a
+            // graph given a revision redraws only when it moves.
+            var m = Add("Neo Analyzer", "Ticker Analyzer");
+            Window window = null;
+            try
+            {
+                window = OpenEditor(m);
+                var graphs = Controls(window, "GraphView").Where(g => (bool)Get(g, "Animating")).ToList();
+                var ticker = graphs[0].GetType().Assembly.GetType("NeoBuzz.Editor.GraphTicker")!;
+                int served = (int)Static(ticker, "Count");
+                TestContext.Out.WriteLine($"UI-24 gate: {graphs.Count} animated graphs in Neo Analyzer, {served} on the ticker, {Static(ticker, "Timers")} timer");
+                Assert.That(graphs.Count, Is.GreaterThanOrEqualTo(3), "Neo Analyzer has several animated graphs");
+                Assert.That(served, Is.GreaterThanOrEqualTo(graphs.Count), "every one is on the shared ticker");
+                Assert.That(Static(ticker, "Timers"), Is.EqualTo(1), "one timer for all of them");
+
+                // A graph with a revision: drawn once, then only when the revision moves.
+                var type = graphs[0].GetType();
+                while (type.Name != "GraphView") type = type.BaseType!;
+                var canvas = type.Assembly.GetType("NeoBuzz.Editor.INeoCanvas")!;
+                var rect = type.Assembly.GetType("NeoBuzz.Editor.NeoRect")!;
+                var args = new[] { System.Linq.Expressions.Expression.Parameter(canvas), System.Linq.Expressions.Expression.Parameter(rect) };
+                var draw = System.Linq.Expressions.Expression.Lambda(typeof(Action<,>).MakeGenericType(canvas, rect), System.Linq.Expressions.Expression.Empty(), args).Compile();
+                long revision = 7;
+                Func<long> read = () => revision;
+                var graph = (Control)Activator.CreateInstance(type, 60.0, 30.0, draw, true, read)!;
+                var host = new Window { Content = graph, Width = 100, Height = 80 };
+                host.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.That(Static(ticker, "Count"), Is.EqualTo(served + 1), "the new graph joined the ticker");
+                var tick = ticker.GetMethod("Tick", BindingFlags.Static | BindingFlags.NonPublic)!;
+                for (int i = 0; i < 5; i++) tick.Invoke(null, null);
+                Assert.That(Get(graph, "Redraws"), Is.EqualTo(1), "five ticks, one revision: drawn once");
+                revision = 8;
+                tick.Invoke(null, null);
+                tick.Invoke(null, null);
+                Assert.That(Get(graph, "Redraws"), Is.EqualTo(2), "the revision moved: drawn again, once");
+                TestContext.Out.WriteLine("UI-24 gate: 5 ticks at one revision = 1 redraw, then 1 more after it moved");
+                host.Close();
+                Dispatcher.UIThread.RunJobs();
+                Assert.That(Static(ticker, "Count"), Is.EqualTo(served), "a graph that is closed leaves the ticker");
+            }
+            finally
+            {
+                window?.Close();
+                Remove(m);
+            }
+        }
+
+        [AvaloniaTest]
+        public void AnEditorThatIsNotShownDoesNotPoll()
+        {
+            // UI-31: an editor started its 33 ms poll when its machine was set, shown or not; one made and never attached kept the timer
+            // (and the machine) for ever.
+            var m = Add("Neo Comp", "Poll Comp");
+            try
+            {
+                var window = OpenEditor(m);
+                var editor = (Control)StudioMachineUiHost.ContentOf(window)!;
+                Assert.That((bool)Get(editor, "IsPolling"), Is.True, "a shown editor polls");
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+
+                var loose = (Control)Activator.CreateInstance(editor.GetType(), true)!;
+                loose.GetType().GetProperty("Machine")!.SetValue(loose, m);
+                Assert.That((bool)Get(loose, "IsPolling"), Is.False, "an editor with its machine set but never attached does not poll");
+
+                var host = new Window { Content = loose, Width = 400, Height = 300 };
+                host.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.That((bool)Get(loose, "IsPolling"), Is.True, "attached: it polls");
+                host.Close();
+                Dispatcher.UIThread.RunJobs();
+                Assert.That((bool)Get(loose, "IsPolling"), Is.False, "detached: it stops");
+                TestContext.Out.WriteLine("UI-31 gate: IsPolling false unattached, true attached, false detached");
+            }
+            finally
+            {
+                Remove(m);
+            }
+        }
 
         [AvaloniaTest]
         public void EveryNeoEditorOpensAndRendersWithItsWpfLayout()

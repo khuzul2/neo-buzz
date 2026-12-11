@@ -329,6 +329,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void ASongKeepsItsValuesWhateverHappensToThePresetItWasSetFrom()
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: what this test saved, opened or changed does not stay for the tests after
             var m = Add("Neo Filter", "PRS1 Song");
             string path = TestTemp.Path("prs1-song-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".nbl");
             try

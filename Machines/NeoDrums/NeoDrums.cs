@@ -99,6 +99,8 @@ namespace NeoBuzz.Drums
             if ((uint)voice < DrumsEngine.VoiceCount) MidiNote(0, DrumsEngine.Keys[voice], Math.Clamp(velocity, 1, 127));
         }
 
+        internal override bool Render(float[] left, float[] right, int n) => Engine.Process(left, right, n);
+
         public bool Work(Sample[] output, int n, WorkModes mode)
         {
             if (SampleRate != rate)
@@ -109,11 +111,11 @@ namespace NeoBuzz.Drums
             // This tick's accent first: the track notes drained next and the hit columns after take it.
             bool accent = pending.TakeAccent();
             Engine.TickAccent = accent;
-            BeginBlock(Engine);
+            BeginBlock(Engine, true);
             pending.Drain(Engine, accent);
             Engine.TickAccent = false;
             n = Math.Min(n, DrumsEngine.MaxBlock);
-            if (!Engine.Process(left, right, n)) return false;
+            if (!ProcessBlock(Engine, left, right, n)) return false;
             return Join(left, right, output, n);
         }
 

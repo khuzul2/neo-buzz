@@ -36,6 +36,13 @@ namespace BuzzGUI.Common
 
         /// <summary>A number field for a toolbar: whole numbers from <paramref name="minimum"/> to <paramref name="maximum"/>, with a tip.</summary>
         IClipNumberField CreateNumberField(int minimum, int maximum, string tip);
+
+        /// <summary>
+        /// A dialog's content as the studio's dialogs make it (StudioDialog.Compose): the title in the body, the controls, the row of buttons in
+        /// the platform's order. <paramref name="content"/> are Avalonia Controls and <paramref name="buttons"/> Avalonia Buttons given in the
+        /// elsewhere order, one of them the default (Return) and one the cancel (Escape). Returns the content, an Avalonia Control.
+        /// </summary>
+        object ComposeDialog(string title, System.Collections.Generic.IEnumerable<object> content, params object[] buttons);
     }
 
     public static class ClipEditorHost

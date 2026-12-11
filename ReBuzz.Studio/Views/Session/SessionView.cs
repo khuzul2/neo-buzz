@@ -253,8 +253,8 @@ namespace ReBuzz.Studio.Views.Session
 
             // Fork (ux-overhaul.md P4a): a wrap panel, so the group that dropped under the left one wraps too in a view narrower than it (640 pt window).
             var right = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 4, 6, 4), VerticalAlignment = VerticalAlignment.Top };
-            undoButton = new FlatButton("↶", () => layout.Undo(), $"Undo the last edit ({Shell.Commands.KeyText.Of("Cmd+Z")})") { Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 2, 0) };
-            redoButton = new FlatButton("↷", () => layout.Redo(), $"Redo the last edit ({Shell.Commands.KeyText.Of(OperatingSystem.IsMacOS() ? "Shift+Cmd+Z" : "Cmd+Y")})") { Padding = new Thickness(6, 3, 6, 3) };
+            undoButton = new FlatButton("↶", () => layout.Undo(), $"Undo the last edit ({Shell.Commands.KeyText.Of("Cmd+Z")})", "Undo") { Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 2, 0) };
+            redoButton = new FlatButton("↷", () => layout.Redo(), $"Redo the last edit ({Shell.Commands.KeyText.Of(OperatingSystem.IsMacOS() ? "Shift+Cmd+Z" : "Cmd+Y")})", "Redo") { Padding = new Thickness(6, 3, 6, 3) };
             // Fork (ux-overhaul.md §3.2): the ↶ ↷ glyphs at 16 pt (they drew about 6 pt tall, gallery mac-012).
             Avalonia.Controls.Documents.TextElement.SetFontSize(undoButton, 16);
             Avalonia.Controls.Documents.TextElement.SetFontSize(redoButton, 16);
@@ -275,7 +275,7 @@ namespace ReBuzz.Studio.Views.Session
             right.Children.Add(mixerButton);
             ioButton = new FlatButton("I/O", ToggleIO, "Show or hide each track's inputs under its mixer strip: Audio From, MIDI From, channel, Monitor and the input meter");
             right.Children.Add(ioButton);
-            settingsButton = new FlatButton("⚙", () => ShowSettingsMenu(settingsButton), "New clip length, recording, sync, controllers, mixer returns and cue output, MIDI mapping, keyboard shortcuts") { Margin = new Thickness(0) };
+            settingsButton = new FlatButton("⚙", () => ShowSettingsMenu(settingsButton), "New clip length, recording, sync, controllers, mixer returns and cue output, MIDI mapping, keyboard shortcuts", "Settings") { Margin = new Thickness(0) };
             right.Children.Add(settingsButton);
             Grid.SetColumn(right, 1);
             bar.Children.Add(right);
@@ -484,7 +484,7 @@ namespace ReBuzz.Studio.Views.Session
         FlatButton HoldButton(string label, int direction, SessionTarget target, string what)
         {
             FlatButton button = null;
-            button = new FlatButton(label, () => (session as SessionCore)?.Nudge(direction), "")
+            button = new FlatButton(label, () => (session as SessionCore)?.Nudge(direction), "", what)
             { Padding = new Thickness(5, 3, 5, 3), Margin = new Thickness(0, 0, 2, 0) };
             button.AddHandler(PointerPressedEvent, (s, e) =>
             {
@@ -644,7 +644,7 @@ namespace ReBuzz.Studio.Views.Session
                 Place(header, 0, c);
 
                 int track = t;
-                var stop = new FlatButton("■", () => StopTrack(track), Tip("Stop this track (Enter on its empty slot does too)", SessionTarget.TrackStop, t, 0))
+                var stop = new FlatButton("■", () => StopTrack(track), Tip("Stop this track (Enter on its empty slot does too)", SessionTarget.TrackStop, t, 0), "Stop track " + (t + 1))
                 {
                     Margin = new Thickness(0, 6, Gap, 0),
                     HorizontalContentAlignment = HorizontalAlignment.Center
@@ -944,7 +944,7 @@ namespace ReBuzz.Studio.Views.Session
             double error = buzz.SyncClock.ErrorMicros;
             string tip = following && !double.IsNaN(error)
                 ? $"Following: the session is {Math.Abs(error) / 1000:0.0} ms {(error >= 0 ? "ahead of" : "behind")} the clock."
-                : "Sync: Link, MIDI clock in and out.";
+                : "Sync: tempo sync over the network, MIDI clock in and out.";
             if (tip != shownSyncTip)
             {
                 shownSyncTip = tip;

@@ -93,7 +93,7 @@ namespace ReBuzz.Audio.Engine
 
             audioBurstProtection = new BurstProtectionEngine(buzz, true);
 
-            workManager = new WorkManager(buzzCore, workEngine, algorithm, engineSettings);
+            workManager = new WorkManager(buzzCore, workEngine, algorithm, engineSettings) { MixesPreviews = true };   // Fork (AUD2 CR12, ENG-12): the device's manager plays the previews
 
             threadType = (EAudioThreadType)registryEx.Read("AudioThreadType", 0, "Settings");
 
@@ -297,6 +297,8 @@ namespace ReBuzz.Audio.Engine
             return count - (countRemaining * stereoChannels);
         }
 
+        internal static TimeSpan WorkStopWait = TimeSpan.FromSeconds(5);
+
         public void Stop()
         {
             stopped = true;             // Stop audio thread
@@ -304,8 +306,11 @@ namespace ReBuzz.Audio.Engine
             workManager.Stop();
             if (workEngine != null)
             {
+                workEngine.Log = buzz.DCWriteLine;
                 workEngine.Stop();
-                workEngine.AllDoneEvent().WaitOne();
+                // Fork (AUD2 CR11, ENG-8): bounded; the workers are background threads, so a stuck one does not keep the process or the reopen.
+                if (!workEngine.AllDoneEvent().WaitOne(WorkStopWait))
+                    buzz.DCWriteLine($"Audio: the work threads did not finish in {WorkStopWait.TotalSeconds:0.#} s; going on without them.");
                 workEngine = null;
             }
 

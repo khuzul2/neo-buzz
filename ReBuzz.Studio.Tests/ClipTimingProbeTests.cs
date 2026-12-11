@@ -145,7 +145,7 @@ namespace ReBuzz.Studio.Tests
             var buffer = new float[block * 2];
             lock (ReBuzzCore.AudioLock)
             {
-                var wm = new WorkManager(core, new WorkThreadEngine(1), 0, core.EngineSettings);
+                var wm = Studio.Own(new WorkManager(core, new WorkThreadEngine(1), 0, core.EngineSettings));
                 try
                 {
                     core.Playing = false;

@@ -158,9 +158,10 @@ namespace ReBuzz.Studio.Views.Machines
                 // Fork (docs/specs/multi-output.md): the wire in front of the new machine keeps the output the old wire left from (all of them, if it read several).
                 var srcChannels = wire.SourceChannels.ToArray();
                 int dstChannel = wire.DestinationChannel, amp = wire.Amp;
+                int pan = wire.HasPan ? wire.Pan : 0x4000;      // the pan stays on the wire that reaches the destination, so a panned wire sounds the same
                 core.SongCore.DisconnectMachines(wire);
                 core.SongCore.ConnectMachines(src, machine, srcChannels, new[] { 0 }, amp, 0x4000);
-                core.SongCore.ConnectMachines(machine, dst, new[] { 0 }, new[] { dstChannel }, 0x4000, 0x4000);
+                core.SongCore.ConnectMachines(machine, dst, new[] { 0 }, new[] { dstChannel }, 0x4000, pan);
             }
         }
 

@@ -154,17 +154,21 @@ namespace NeoBuzz.LearnSpectral
                     var model = SpectralAnalysis.Analyse(mono, srate, p => System.Threading.Volatile.Write(ref progress, p), cts.Token, name);
                     if (cts.IsCancellationRequested) return;
                     // Only while the state still holds this sample.
-                    var cur = state;
-                    if (cur.Data.Length == 0 || cur.Rate != srate || cur.Name != name) return;
-                    state = new LearnSampleState { Name = cur.Name, Rate = cur.Rate, Stereo = cur.Stereo, Data = cur.Data, Spectrum = model.ToBase64() };
+                    string text = model.ToBase64();
+                    LearnSampleState cur, next;
+                    do
+                    {
+                        cur = state;
+                        if (cur.Data.Length == 0 || cur.Rate != srate || cur.Name != name) return;
+                        next = new LearnSampleState { Name = cur.Name, Rate = cur.Rate, Stereo = cur.Stereo, Data = cur.Data, Spectrum = text };
+                    } while (!ReferenceEquals(System.Threading.Interlocked.CompareExchange(ref state, next, cur), cur));
                     Host.Engine.SetUserModel(0, model);
                 }
                 catch (OperationCanceledException) { }
                 catch (Exception) { Host.Engine.SetUserModel(0, null); }
                 finally
                 {
-                    System.Threading.Interlocked.CompareExchange(ref analysing, null, cts);
-                    System.Threading.Volatile.Write(ref progress, -1f);
+                    SpectralSources.EndAnalysis(ref analysing, cts, ref progress);
                     System.Threading.Interlocked.Decrement(ref analyses);
                 }
             });
@@ -176,6 +180,8 @@ namespace NeoBuzz.LearnSpectral
         /// <summary>Agent server (machine_readings): what the output measures, and the notes sounding.</summary>
         public IReadOnlyDictionary<string, double> Readings => Host.Readings();
 
+        internal override bool Render(float[] left, float[] right, int n) => Host.Process(left, right, n);
+
         public bool Work(Sample[] output, int n, WorkModes mode)
         {
             if (SampleRate != rate)
@@ -184,9 +190,9 @@ namespace NeoBuzz.LearnSpectral
                 Host.SetSampleRate(rate);
             }
             Host.Engine.Tempo = BeatsPerMinute;
-            BeginBlock(Host.Engine);
+            BeginBlock(Host.Engine, true);
             n = Math.Min(n, DyeEngine.MaxBlock);
-            if (!Host.Process(left, right, n)) return false;
+            if (!ProcessBlock(Host.Engine, left, right, n)) return false;
             return Join(left, right, output, n);
         }
 

@@ -113,6 +113,8 @@ namespace NeoBuzz.Looper
 
         // ---- readings (the editor and the agent) ----
         public LooperState State => state;
+        /// <summary>Frames recorded so far in the take being recorded (0 when none is): the loop's length is not known until the take closes.</summary>
+        public int RecordedFrames => state == LooperState.Recording ? recCount : 0;
         public int LoopFrames => frames;
         public double LoopBeats => loopBeats;
         public int UndoDepth => undoN;
@@ -310,14 +312,28 @@ namespace NeoBuzz.Looper
         /// <summary>The loop's peaks in <paramref name="columns"/> columns (0 = the playing loop, 1 = the newest undo level, 2 = the one before): false when there is none.</summary>
         public bool Wave(int which, int columns, float[] min, float[] max)
         {
+            // Every field the audio thread may change is read once into a local, and each index is checked against the pool read with it:
+            // a Load that swaps the pool or a copy that ends between these reads cannot take the editor past a buffer.
             var p = pool;
+            if (p == null || columns <= 0) return false;
             int b, n;
-            if (which == 0) { b = live; n = frames; }
-            else if (which <= undoN) { b = undoBuf[undoN - which]; n = undoFrames[undoN - which]; }
-            else return false;
-            if (b < 0 || n <= 0 || p == null) return false;
+            if (which == 0)
+            {
+                b = live;
+                n = state == LooperState.Recording ? recCount : frames;   // a take being recorded has no length yet: what is recorded so far
+            }
+            else
+            {
+                int levels = undoN;
+                if (which < 0 || which > levels) return false;
+                b = undoBuf[levels - which];
+                n = undoFrames[levels - which];
+            }
+            if (b < 0 || b >= p.L.Length || n <= 0) return false;
+            if (n > p.Frames) n = p.Frames;
             bool pend = which == 0 && copyPending;
             int src = copySrc, srcN = copySrcFrames;
+            if (pend && (src < 0 || src >= p.L.Length || srcN <= 0 || srcN > p.Frames)) pend = false;
             for (int c = 0; c < columns; c++)
             {
                 int from = (int)((long)c * n / columns), to = (int)((long)(c + 1) * n / columns);

@@ -37,7 +37,7 @@ namespace ReBuzz.Studio.Tests.Ux
         static readonly string British =
             @"(?i)\b(?:(?:" + string.Join("|", IseStems) + @")(?:e|ed|es|er|ers|ing|ation|ations)" +
             @"|colour(?:s|ed|ing|ful)?|centr(?:e|es|ed|ing)|behaviour(?:s|al)?|favourite(?:s)?|neighbour(?:s|ing)?|licence(?:s|d)?" +
-            @"|cancelled|labelled|modelling|grey(?:s|ed|er)?|catalogue(?:s)?|metre(?:s)?|analys(?:e|ed|es|ing)|whilst)\b";
+            @"|cancelled|cancelling|labelled|modelling|grey(?:s|ed|er)?|catalogue(?:s)?|metre(?:s)?|analys(?:e|ed|es|ing)|whilst)\b";
 
         sealed class Rule
         {
@@ -47,6 +47,7 @@ namespace ReBuzz.Studio.Tests.Ux
         static readonly Rule[] Rules =
         {
             new Rule { Name = "british", Pattern = new Regex(British), Write = "the American spelling (terms.md section 3)" },
+            new Rule { Name = "midi-case", Pattern = new Regex(@"\bMidi (?=\w)"), Write = "MIDI (capitals)" },
             new Rule { Name = "ok-case", Pattern = new Regex(@"\bOk\b"), Write = "OK" },
             new Rule { Name = "ascii-minus", Pattern = new Regex(@"(?:^|[\s(\[/,;:±])-(?=\d)"), Write = "a minus sign (U+2212): −" },
             new Rule { Name = "unit-glued", Pattern = new Regex(@"(?<![\w#])\d+(?:[.,]\d+)?(?:" + Units + @")\b|\}(?:" + Units + @")\b"), Write = "a space (the formatter writes a no-break space) between the number and the unit" },
@@ -737,6 +738,126 @@ namespace ReBuzz.Studio.Tests.Ux
                 "Docs name a product, brand or maker (banned-names.txt, terms.md section 7). Describe it by what it is:\n" + string.Join("\n", report.Take(60)) + (report.Count > 60 ? $"\n... and {report.Count - 60} more" : ""));
         }
 
+        // ------------------------------------------------------------------ CR27: names in the studio and the agent's text
+
+        // Third-party names a person reads in the studio: the network tempo sync is "Tempo Sync over the Network", not the product's name, and the
+        // plug-in formats are named on the Plug-ins page only (owner's decision D3). The credits of the About window are the other place.
+        static readonly Regex UiProductNames = new Regex(@"\bLink\b|\bReBuzzLink\b|\bCLAP\b|\bVST3?\b|\.vst3\b|\.clap\b");
+
+        static readonly Dictionary<string, string> UiNameFiles = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ReBuzz.Studio/Shell/Preferences/PluginsPage.cs"] = "the Plug-ins page names the two formats it scans for",
+            ["ReBuzz.Studio/Shell/AboutWindow.cs"] = "the credits",
+            ["ReBuzz.Studio/Views/Notes/SongNotesView.cs"] = "Link is the hyperlink tool of the Song notes",
+        };
+
+        [Test]
+        public void TheStudioNamesNeitherTheSyncProductNorThePlugInFormatsOutsideThePlugInsPage()
+        {
+            var root = RepoRoot();
+            var report = new List<string>();
+            foreach (var f in CsFiles(root).OrderBy(f => f, StringComparer.Ordinal))
+            {
+                var rel = Path.GetRelativePath(root, f).Replace('\\', '/');
+                if (UiNameFiles.ContainsKey(rel)) continue;
+                foreach (var (line, text) in Literals(File.ReadAllText(f)))
+                {
+                    if (Regex.IsMatch(text, @"^[\w.]+$")) continue;   // a key or a tag, not text a person reads
+                    if (UiProductNames.IsMatch(text)) report.Add($"{rel}:{line}: {Shorten(text)}");
+                }
+            }
+            Assert.That(report, Is.Empty, "The studio's text names a product or a plug-in format. Write \"Tempo Sync over the Network\" (Preferences' wording), or name the format on the Plug-ins page only:\n" + string.Join("\n", report));
+        }
+
+        [Test]
+        public void ThePlugInsPageStillNamesItsTwoFormats()
+        {
+            var text = File.ReadAllText(Path.Combine(RepoRoot(), "ReBuzz.Studio", "Shell", "Preferences", "PluginsPage.cs"));
+            Assert.That(text, Does.Contain("CLAP and VST3"));
+        }
+
+        // The words an agent reads: the tool descriptions and argument texts (ReBuzz.Agent and ReBuzz/Agent) and every guide. A guide's code spans are
+        // names the tools and songs know (arguments, parameters), so they are left out, and so are the parameter names a table row starts with.
+        static readonly string[] AgentTextRoots = { "ReBuzz.Agent", "ReBuzz/Agent" };
+
+        // The older argument and field names that stay as aliases (the American names are the ones the tools describe), and a name of the protocol.
+        static readonly HashSet<string> AgentOldNames = new HashSet<string>(StringComparer.Ordinal) { "maximised", "colour", "notifications/cancelled" };
+
+        // CR27 sweeps the files of its brief; the files below hold the same findings outside those paths and wait for a task that may change them
+        // (reported on #331). Remove a file from this list when it is clean; the test also fails for a listed file that already is.
+        static readonly HashSet<string> AgentTextPending = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "ReBuzz.Agent/Browser/BrowserCollections.cs", "ReBuzz.Agent/Guides/MachineCatalog.cs", "ReBuzz.Agent/Guides/Prompts.cs",
+            "ReBuzz.Agent/Mcp/McpServer.cs", "ReBuzz.Agent/Product.cs", "ReBuzz/Agent/AudioClipTools.cs", "ReBuzz/Agent/LiveTools.cs",
+            "ReBuzz/Agent/MachineEditTools.cs", "ReBuzz/Agent/MachineTools.cs", "ReBuzz/Agent/NoteWireTools.cs", "ReBuzz/Agent/StateTools.cs",
+        };
+
+        static IEnumerable<(string File, int Line, string Text)> AgentTexts(string root)
+        {
+            foreach (var rel in AgentTextRoots)
+            {
+                var dir = Path.Combine(root, rel);
+                if (!Directory.Exists(dir)) continue;
+                foreach (var f in Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+                {
+                    var r = Path.GetRelativePath(root, f).Replace('\\', '/');
+                    if (r.Contains("/bin/") || r.Contains("/obj/")) continue;
+                    foreach (var (line, text) in Literals(File.ReadAllText(f))) yield return (r, line, text);
+                }
+            }
+            var guides = Path.Combine(root, "ReBuzz.Agent", "Guides");
+            if (Directory.Exists(guides))
+                foreach (var f in Directory.EnumerateFiles(guides, "*.md", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+                {
+                    var r = Path.GetRelativePath(root, f).Replace('\\', '/');
+                    int no = 0;
+                    foreach (var raw in File.ReadLines(f))
+                    {
+                        no++;
+                        if (Regex.IsMatch(raw, @"^\s*\|\s*(?:Quantise|Noise colour)\s*\|")) continue;   // parameter names kept so songs load
+                        yield return (r, no, Regex.Replace(raw, "`[^`]*`", ""));
+                    }
+                }
+        }
+
+        [Test]
+        public void AgentToolTextAndGuidesAreAmericanAndNameNoProducts()
+        {
+            var root = RepoRoot();
+            var banned = LoadBanned();
+            var british = new Regex(British);
+            var report = new List<string>();
+            var dirty = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (file, line, text) in AgentTexts(root))
+            {
+                if (AgentOldNames.Contains(text)) continue;
+                if (AgentTextPending.Contains(file))
+                {
+                    if (british.IsMatch(text) || banned.Pattern.IsMatch(text)) dirty.Add(file);
+                    continue;
+                }
+                if (british.IsMatch(text)) report.Add($"{file}:{line} [british] {Shorten(text)}");
+                foreach (Match m in banned.Pattern.Matches(text))
+                {
+                    if (banned.Allow.TryGetValue(file, out var ok) && ok.Contains(m.Value)) continue;
+                    report.Add($"{file}:{line} [banned-name {m.Value}] {Shorten(text)}");
+                    break;
+                }
+            }
+            Assert.That(AgentTextPending.Except(dirty), Is.Empty, "These files are clean now: take them off AgentTextPending");
+            Assert.That(report, Is.Empty, "An agent-facing text (tool description, argument text or guide) uses a British spelling or names a product (AGENTS.md section 3):\n" +
+                string.Join("\n", report.Take(60)) + (report.Count > 60 ? $"\n... and {report.Count - 60} more" : ""));
+        }
+
+        [TestCase("a Midi Controller", true)]
+        [TestCase("MIDI Controller", false)]
+        [TestCase("Cancelling…", true)]
+        [TestCase("Canceling…", false)]
+        public void TheRulesCatchTheCR27Forms(string text, bool caught)
+        {
+            Assert.That(Rules.Any(r => r.Pattern.IsMatch(text)), Is.EqualTo(caught));
+        }
+
         // The rules catch what they say, and not what they shouldn't: the scan is only as good as these.
         [TestCase("-7.2dB", "ascii-minus,unit-glued")]
         [TestCase("Gain -6.0 dB", "ascii-minus")]
@@ -754,6 +875,10 @@ namespace ReBuzz.Studio.Tests.Ux
         [TestCase("Normalise the level", "british")]
         [TestCase("Quantize and Normalize", "")]
         [TestCase("An organism, optimism and the 1st", "")]
+        [TestCase("Canceling…", "")]
+        [TestCase("Cancelling…", "british")]
+        [TestCase("Midi Controller", "midi-case")]
+        [TestCase("MIDI Controller", "")]
         [TestCase("Ok", "ok-case")]
         [TestCase("OK", "")]
         [TestCase("Save As...", "ascii-ellipsis")]

@@ -55,7 +55,7 @@ namespace ReBuzz.Studio.Tests
             float peak = 0;
             double sum = 0;
             int total = 0;
-            var work = new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            var work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             try
             {
                 Core.SongCore.PlayPosition = 0;

@@ -158,4 +158,13 @@ if [ "$RUNNER_OS" = Linux ]; then
   NEOBUZZ_PLUGIN_PATH="$F" NEOBUZZ_PLUGIN_DIR="$T/studio-plugin-data" NEOBUZZ_PLUGIN_STANDARD=0 \
     dotnet test ReBuzz.Studio.Tests -c Debug --filter "FullyQualifiedName~ANeoPlugHostingAPlugIn" 2>&1 | tee "$OUT/alloc-test.log"
   grep -Eq "Passed: +1,.*Skipped: +0" "$OUT/alloc-test.log" || { echo "::error::the Neo Plug allocation test did not run and pass"; exit 1; }
+  # No block zeroed while the plug-in's window flushes, and a state save repeats the last block once (CodeReview16Tests): it needs the test
+  # plug-ins, so it runs here and must not be skipped. The test prints its figures ("400 blocks ...: 0 zeroed").
+  if grep -q "NoBlockIsZeroedWhileThePlugInsWindowFlushes" ReBuzz.Studio.Tests/*.cs 2>/dev/null; then
+    NEOBUZZ_PLUGIN_PATH="$F" NEOBUZZ_PLUGIN_DIR="$T/studio-plugin-data" NEOBUZZ_PLUGIN_STANDARD=0 \
+      dotnet test ReBuzz.Studio.Tests -c Debug --filter "FullyQualifiedName~NoBlockIsZeroedWhileThePlugInsWindowFlushes" --logger "console;verbosity=detailed" 2>&1 | tee "$OUT/flush-test.log"
+    # (the detailed log writes either "Passed: 1, ... Skipped: 0" or a line each; a skipped test counts as not run)
+    { grep -Eq "Passed: +1([ ,]|$)" "$OUT/flush-test.log" && ! grep -Eq "Skipped: +[1-9]|^ *Skipped " "$OUT/flush-test.log" && ! grep -Eq "Failed: +[1-9]|^ *Failed " "$OUT/flush-test.log"; } || { echo "::error::the plug-in window flush test did not run and pass"; exit 1; }
+    grep -h "blocks while the flush path ran" "$OUT/flush-test.log" | head -1
+  fi
 fi

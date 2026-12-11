@@ -195,5 +195,22 @@ namespace ReBuzz.AgentTests
             Assert.That(R(level, "-6 dB"), Is.EqualTo(44));
             Assert.That(R(level, "+3 dB", 44, V.Mode.By), Is.EqualTo(47));
         }
+
+        [Test]
+        public void ARatioThatIsNotANumberIsAToolErrorNamingTheParameter()
+        {
+            // "1.2.3:1" and ".:1" match the ratio pattern; they used to reach double.Parse and fail as an internal error.
+            Assert.That(Quantity.TryParse("1.2.3:1", out _, out _), Is.False);
+            Assert.That(Quantity.TryParse(".:1", out _, out _), Is.False);
+            Assert.That(Quantity.TryParse("4:1", out double four, out string unit) && four == 4 && unit == ":1", Is.True, "a ratio still parses");
+            Assert.That(Quantity.TryParse("inf:1", out double inf, out _) && double.IsPositiveInfinity(inf), Is.True);
+            var ratio = new ParamInfo { Name = "Ratio", Min = 0, Max = 100, Describe = r => r + ":1" };
+            foreach (var bad in new[] { "1.2.3:1", ".:1" })
+            {
+                var e = Assert.Throws<ToolError>(() => R(ratio, bad));
+                Assert.That(e!.Message, Does.StartWith("Ratio: \"" + bad + "\" isn't a value it takes"));
+            }
+            Assert.That(R(ratio, "4:1"), Is.EqualTo(4), "a real ratio still resolves");
+        }
     }
 }

@@ -33,6 +33,9 @@ namespace ReBuzz.Agent.Mcp
         public JsonObject? ClientCapabilities { get; internal set; }
         public string LogLevel { get; internal set; } = "info";
         internal readonly ConcurrentDictionary<string, CancellationTokenSource> InFlight = new();
+        /// <summary>When the session was last used (Stopwatch ticks), for the idle sweep and the cap.</summary>
+        internal long LastUsed = System.Diagnostics.Stopwatch.GetTimestamp();
+        internal void Touch() => LastUsed = System.Diagnostics.Stopwatch.GetTimestamp();
     }
 
     /// <summary>One finished tool call, for the agent log.</summary>
@@ -76,7 +79,7 @@ namespace ReBuzz.Agent.Mcp
         public async Task<JsonObject?> HandleAsync(JsonObject message, McpSession session, Func<JsonObject, Task> notify, CancellationToken cancellation = default)
         {
             if (JsonRpc.IsResponse(message)) return null;   // we send no requests yet
-            if (message["jsonrpc"]?.GetValue<string>() != "2.0")
+            if (!(message["jsonrpc"] is JsonValue jv && jv.TryGetValue(out string? version) && version == "2.0"))
                 return JsonRpc.Error(message["id"], JsonRpc.InvalidRequest, "Invalid request: \"jsonrpc\" must be \"2.0\".");
             string? method = message["method"] is JsonValue mv && mv.TryGetValue(out string? m) ? m : null;
             if (method == null) return JsonRpc.Error(message["id"], JsonRpc.InvalidRequest, "Invalid request: no method.");
@@ -187,6 +190,7 @@ namespace ReBuzz.Agent.Mcp
             var problems = new List<string>();
             Schema.Validate(tool.Input, args, "", problems);
             var sw = Stopwatch.StartNew();
+            var pendingNotifications = new List<Task>();
             ToolResult result;
             if (problems.Count > 0)
             {
@@ -202,7 +206,7 @@ namespace ReBuzz.Agent.Mcp
                         var np = new JsonObject { ["progressToken"] = token.DeepClone(), ["progress"] = done };
                         if (total.HasValue) np["total"] = total.Value;
                         if (msg != null) np["message"] = msg;
-                        _ = notify(JsonRpc.Notification("notifications/progress", np));
+                        Track(notify(JsonRpc.Notification("notifications/progress", np)));
                     };
                 try
                 {
@@ -220,9 +224,36 @@ namespace ReBuzz.Agent.Mcp
                 {
                     result = ToolResult.Fail($"{tool.Name} failed inside {Product.Name}: {Describe(e)}. The song may be partly changed; studio_status shows what undo would revert.");
                 }
+                finally
+                {
+                    // Progress notifications still queued must reach the client (or fail quietly) before the response is written.
+                    await Task.WhenAll(pendingNotifications.ToArray()).ConfigureAwait(false);
+                }
             }
-            ToolCalled?.Invoke(new ToolCallRecord(tool.Name, args, result.IsError, result.Summary, sw.Elapsed));
+            try
+            {
+                ToolCalled?.Invoke(new ToolCallRecord(tool.Name, args, result.IsError, result.Summary, sw.Elapsed));
+            }
+            catch (Exception)
+            {
+                // A listener (the agent log) must never turn a finished call into an error.
+            }
             return result.ToJson();
+
+            void Track(Task notification)
+            {
+                lock (pendingNotifications)
+                {
+                    pendingNotifications.RemoveAll(t => t.IsCompleted);
+                    pendingNotifications.Add(Quiet(notification));
+                }
+            }
+        }
+
+        /// <summary>A notification that failed (the client went away) is not an error of the call.</summary>
+        static async Task Quiet(Task t)
+        {
+            try { await t.ConfigureAwait(false); } catch (Exception) { }
         }
 
         /// <summary>

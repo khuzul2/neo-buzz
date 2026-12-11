@@ -747,7 +747,8 @@ namespace ReBuzz.Core.Session
                     int track = -1;
                     for (int t = 0; t < doc.Tracks.Count && track < 0; t++)
                         if (ReferenceEquals(SequenceOf(t), seq)) track = t;
-                    if (track < 0 || seq.Machine?.GetNewClipName() is not string name) continue;
+                    if (track < 0 || seq.Machine?.GetNewClipName() == null) continue;
+                    string name = TakeClipName(seq.Machine);   // AUD2 CR13 (UI-15): "Lead take 1", as a recorded take, not "00"
                     int s = Math.Max(0, scene);
                     while (s < doc.Scenes.Count && ClipAt(track, s) != null) s++;
                     if (s >= doc.Scenes.Count) InsertScene(doc.Scenes.Count);
@@ -827,7 +828,8 @@ namespace ReBuzz.Core.Session
                     int track = -1;
                     for (int t = 0; t < doc.Tracks.Count && track < 0; t++)
                         if (ReferenceEquals(SequenceOf(t), seq)) track = t;
-                    if (track < 0 || seq.Machine?.GetNewClipName() is not string name) continue;
+                    if (track < 0 || seq.Machine?.GetNewClipName() == null) continue;
+                    string name = TakeClipName(seq.Machine);   // AUD2 CR13 (UI-15): "Lead take 1", as a recorded take, not "00"
                     int s = Math.Max(0, scene);
                     while (s < doc.Scenes.Count && ClipAt(track, s) != null) s++;
                     if (s >= doc.Scenes.Count) InsertScene(doc.Scenes.Count);

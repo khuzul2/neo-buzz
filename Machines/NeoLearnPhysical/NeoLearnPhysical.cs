@@ -33,6 +33,8 @@ namespace NeoBuzz.LearnPhys
         /// <summary>Agent server (machine_readings): what the output measures, and the notes sounding.</summary>
         public IReadOnlyDictionary<string, double> Readings => Host.Readings();
 
+        internal override bool Render(float[] left, float[] right, int n) => Host.Process(left, right, n);
+
         public bool Work(Sample[] output, int n, WorkModes mode)
         {
             if (SampleRate != rate)
@@ -41,9 +43,9 @@ namespace NeoBuzz.LearnPhys
                 Host.SetSampleRate(rate);
             }
             Host.Engine.Tempo = BeatsPerMinute;
-            BeginBlock(Host.Engine);
+            BeginBlock(Host.Engine, true);
             n = Math.Min(n, DyeEngine.MaxBlock);
-            if (!Host.Process(left, right, n)) return false;
+            if (!ProcessBlock(Host.Engine, left, right, n)) return false;
             return Join(left, right, output, n);
         }
 

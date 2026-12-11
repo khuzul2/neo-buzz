@@ -104,7 +104,7 @@ int main()
     else if (command == "tempo")
     {
       double bpm = 0;
-      if (in >> bpm && bpm >= 20 && bpm <= 999)
+      if (in >> bpm && bpm >= 16 && bpm <= 999)
       {
         auto state = link.captureAppSessionState();
         state.setTempo(bpm, link.clock().micros());

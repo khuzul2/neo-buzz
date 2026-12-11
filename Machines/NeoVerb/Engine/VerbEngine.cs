@@ -189,8 +189,29 @@ namespace NeoBuzz.Verb
             Array.Copy(lengths, curLengths, N);
         }
 
+        int quietSamples;
+
+        /// <summary>Tells the engine whether this block put sound out (or took sound in); the rest test counts the quiet samples since.</summary>
+        public void NoteActivity(bool active, int n) => quietSamples = active ? 0 : Math.Min(quietSamples + n, int.MaxValue / 2);
+
+        /// <summary>
+        /// Whether nothing more can come out until the input plays again: quiet for longer than the pre-delay (set or still
+        /// gliding), the longest early reflection, the longest feedback line and the diffusers, plus 100 ms. A hit shorter
+        /// than the pre-delay is still on its way through it when the output has been silent for a while.
+        /// </summary>
+        public bool Idle
+        {
+            get
+            {
+                double pre = Math.Max(preDelay.Value, preDelay.Target);
+                double reach = (0.09 + 0.097 + 0.011) * MaxSize * sampleRate;   // early reflections, then the line, then the diffusers
+                return quietSamples > pre + reach + 0.1 * sampleRate;
+            }
+        }
+
         public void Reset()
         {
+            quietSamples = 0;
             fx.Reset();
             foreach (var l in lines) l.Reset();
             preL.Reset();

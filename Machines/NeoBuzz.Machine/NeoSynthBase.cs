@@ -18,6 +18,7 @@ namespace NeoBuzz.Machine
         internal NeoSynthBase(IBuzzMachineHost host, ParamDef[] table, int tracks) : base(host, table)
         {
             Notes = new NoteInput(tracks);
+            piece = new Piece(this);
         }
 
         /// <summary>Pattern and MIDI notes waiting for the next block (generated track setters write here).</summary>
@@ -32,8 +33,8 @@ namespace NeoBuzz.Machine
         /// <summary>ReBuzz: a MIDI controller, pitch bend (0xE0/0xFF) or channel pressure (0xD0/0xFC).</summary>
         public void MidiControlChange(int ctrl, int channel, int value) => Notes.MidiControl(ctrl, channel, value);
 
-        // Note wires (docs/specs/note-wires.md): every Neo synth takes notes. What a wire carried this block is queued as MIDI is and applied with the
-        // rest at the start of the block (the offset inside the block is not used by the synths yet).
+        // Note wires (docs/specs/note-wires.md): every Neo synth takes notes. What a wire carried this block is queued with its sample offset; the synth
+        // renders the block in pieces and applies each event at its offset (ProcessBlock), so a wire note is as exact as a note in a song.
         bool INoteCapable.AcceptsNotes => true;
         bool INoteCapable.SendsNotes => false;
         void INoteReceiver.ReceiveNotes(ReadOnlySpan<NoteMessage> events) => Notes.Receive(events);
@@ -59,15 +60,39 @@ namespace NeoBuzz.Machine
         /// keep a random stream override it; the others start every render the same already).</summary>
         internal virtual void Restart() { }
 
-        /// <summary>At the start of each block: transport stop, then the queued notes and controllers.</summary>
-        internal void BeginBlock(INoteSink sink)
+        /// <summary>At the start of each block: transport stop, then the queued notes and controllers (the wire's too, all at the block's start).</summary>
+        internal void BeginBlock(INoteSink sink) => BeginBlock(sink, false);
+
+        /// <summary>At the start of each block: transport stop, then the queued notes and controllers. With <paramref name="atOffsets"/> the note-wire events
+        /// after the block's first sample wait for <see cref="ProcessBlock"/>, which applies them at their offsets.</summary>
+        internal void BeginBlock(INoteSink sink, bool atOffsets)
         {
             bool edge = TransportStopped();
             bool stop = stopRequested;
             stopRequested = false;
             if (edge) sink.AllNotesOff(false);
             else if (stop) sink.AllNotesOff(StoppedForAWhile);
-            Notes.Drain(sink);
+            Notes.Drain(sink, atOffsets);
         }
+
+        /// <summary>Renders <paramref name="n"/> samples of the engine into the buffers (in place: what they hold goes in, as it does into the engine).</summary>
+        internal virtual bool Render(float[] left, float[] right, int n) => throw new NotSupportedException();
+
+        sealed class Piece : IBlockRender
+        {
+            readonly NeoSynthBase owner;
+            public Piece(NeoSynthBase owner) { this.owner = owner; }
+            public bool Render(float[] left, float[] right, int n) => owner.Render(left, right, n);
+        }
+
+        readonly Piece piece;
+
+        /// <summary>
+        /// Renders the block, split where note-wire events fall: each piece is rendered, then the events due at its end are applied (needs
+        /// <c>BeginBlock(sink, true)</c> first). A block with no later wire events is one <see cref="Render"/> call, exactly as before.
+        /// Returns whether anything sounds.
+        /// </summary>
+        internal bool ProcessBlock(INoteSink sink, float[] left, float[] right, int n) =>
+            Notes.ProcessBlock(sink, piece, left, right, n);
     }
 }

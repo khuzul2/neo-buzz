@@ -392,7 +392,7 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig();
             var session = (SessionView)rig.Show("Session");
-            var button = session.GetVisualDescendants().OfType<Border>().First(b => b.GetType().Name == "FlatButton" && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Clip"));
+            var button = session.ClipButton;                    // a button now (UI-16), no longer a border
             rig.Song.Click(button);
             Assert.That(rig.Inspector.IsOpen, Is.False, "the Clip button hides the clip settings: the inspector");
             rig.Song.Click(button);

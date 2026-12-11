@@ -3,6 +3,7 @@ using System;
 using System.ComponentModel;
 using System.IO.MemoryMappedFiles;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Channels;
 
 namespace ReBuzz.Core
@@ -35,6 +36,8 @@ namespace ReBuzz.Core
 
             SampleCount16Bit = size16Bit;
 
+            Release();                                       // dead before the size changes, so no reader sees a new size with an old pointer
+
             bufferSize = SampleCount16Bit * 2 * ChannelCount;
 
             CreateBuffer();
@@ -46,8 +49,35 @@ namespace ReBuzz.Core
             }
         }
 
+        // Reads and a release of one layer never overlap, and the audio thread never waits (CR24b). A reader counts itself in
+        // (Interlocked), checks the layer is live, reads, and counts out. Release marks the layer dead first, so no new reader gets in, then
+        // spins until the readers in flight are out (at most one chunk of a read), and only then drops the pointer. Reads of a dead layer
+        // do nothing. CreateBuffer makes it live again once the new pointer and size are in place.
+        int readers;
+        int dead;
+
+        /// <summary>True from <see cref="Release"/> until the next buffer is in place: reads of the layer return without touching it.</summary>
+        internal bool IsReleased => Volatile.Read(ref dead) != 0;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        bool Enter()
+        {
+            Interlocked.Increment(ref readers);
+            if (Volatile.Read(ref dead) == 0 && accessor != null)
+                return true;
+            Interlocked.Decrement(ref readers);
+            return false;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        void Exit() => Interlocked.Decrement(ref readers);
+
         public void Release()
         {
+            Interlocked.Exchange(ref dead, 1);
+            var wait = new SpinWait();
+            while (Volatile.Read(ref readers) != 0)
+                wait.SpinOnce(-1);
             if (mappedFile != null)
             {
                 mappedFile.Dispose();
@@ -73,6 +103,8 @@ namespace ReBuzz.Core
                 accessor.SafeMemoryMappedViewHandle.AcquirePointer(ref basePointer);
                 RawSamples = (IntPtr)basePointer;
             }
+
+            Volatile.Write(ref dead, 0);
         }
 
         public WaveLayerCore()
@@ -133,8 +165,11 @@ namespace ReBuzz.Core
             internal set
             {
                 extended = value;
-                if (extended)
-                    WaveFormatData = basePointer[0];
+                if (extended && Enter())
+                {
+                    try { WaveFormatData = basePointer[0]; }
+                    finally { Exit(); }
+                }
             }
         }
 
@@ -144,8 +179,15 @@ namespace ReBuzz.Core
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         public void GetDataAsFloat(float[] output, int outoffset, int outstride, int channel, int offset, int count)
         {
-            if (accessor == null)
+            if (!Enter())
                 return;
+            try { GetDataAsFloatCore(output, outoffset, outstride, channel, offset, count); }
+            finally { Exit(); }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        void GetDataAsFloatCore(float[] output, int outoffset, int outstride, int channel, int offset, int count)
+        {
 
             if (channel >= ChannelCount)
                 channel = 0;
@@ -226,8 +268,14 @@ namespace ReBuzz.Core
 
         public void SetDataAsFloat(float[] input, int inoffset, int instride, int channel, int offset, int count)
         {
-            if (accessor == null)
+            if (!Enter())
                 return;
+            try { SetDataAsFloatCore(input, inoffset, instride, channel, offset, count); }
+            finally { Exit(); }
+        }
+
+        void SetDataAsFloatCore(float[] input, int inoffset, int instride, int channel, int offset, int count)
+        {
 
             if (channel >= ChannelCount)
                 channel = 0;
@@ -354,8 +402,14 @@ namespace ReBuzz.Core
 
         internal void SetRawByteData(byte[] inBuffer)
         {
-            if (accessor == null)
+            if (!Enter())
                 return;
+            try { SetRawByteDataCore(inBuffer); }
+            finally { Exit(); }
+        }
+
+        void SetRawByteDataCore(byte[] inBuffer)
+        {
 
             byte* buffer = (byte*)basePointer;
 
@@ -370,8 +424,14 @@ namespace ReBuzz.Core
 
         internal byte[] GetRawByteData()
         {
-            if (accessor == null)
+            if (!Enter())
                 return new byte[bufferSize];
+            try { return GetRawByteDataCore(); }
+            finally { Exit(); }
+        }
+
+        byte[] GetRawByteDataCore()
+        {
 
             byte* buffer = (byte*)basePointer;
             byte[] retBuffer = new byte[bufferSize];

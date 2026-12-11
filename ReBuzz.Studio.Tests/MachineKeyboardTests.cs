@@ -101,7 +101,7 @@ namespace ReBuzz.Studio.Tests
         /// <summary>Renders <paramref name="seconds"/> of the master's output (no audio device here), then runs the UI's queue.</summary>
         static float[] Render(double seconds)
         {
-            work ??= new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings);
+            work = Studio.Live(work, () => new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings));
             int frames = (int)Math.Ceiling(seconds * Rate);
             var mono = new float[frames];
             var buffer = new float[512];

@@ -104,7 +104,7 @@ namespace ReBuzz.Studio.Shell
             Export.Click += async (s, e) => await Run();
             CancelButton.Click += (s, e) =>
             {
-                if (Running) { cancel?.Cancel(); Status.Text = "Cancelling…"; }
+                if (Running) { cancel?.Cancel(); Status.Text = "Canceling…"; }
                 else Close();
             };
 
@@ -144,7 +144,7 @@ namespace ReBuzz.Studio.Shell
             {
                 e.Cancel = true;
                 cancel?.Cancel();
-                Status.Text = "Cancelling…";
+                Status.Text = "Canceling…";
             }
             base.OnClosing(e);
         }
@@ -224,7 +224,7 @@ namespace ReBuzz.Studio.Shell
         }
 
         /// <summary>True while a sheet renders: the song is in the render's hands (the autosave and the snapshot timer wait).</summary>
-        public static bool Rendering { get; private set; }
+        public static bool Rendering { get; internal set; }
 
         readonly List<Window> blocked = new();
 

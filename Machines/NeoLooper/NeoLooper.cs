@@ -14,7 +14,7 @@ using NeoBuzz.Machine;
 namespace NeoBuzz.Looper
 {
     [MachineDecl(Name = "Neo Looper", ShortName = "Looper", Author = "neo-buzz", MaxTracks = 0, InputCount = 1, OutputCount = 1)]
-    public partial class NeoLooperMachine : NeoMachineBase, IBuzzMachine
+    public partial class NeoLooperMachine : NeoMachineBase, IBuzzMachine, IDisposable
     {
         readonly float[] left = new float[LooperEngine.MaxBlock], right = new float[LooperEngine.MaxBlock];
         int rate;
@@ -33,6 +33,9 @@ namespace NeoBuzz.Looper
         }
 
         internal LooperEngine Engine { get; }
+
+        /// <summary>The host calls this when the machine is deleted: the pool's worker thread ends, so the engine and its pool (up to 320 MB) can be collected.</summary>
+        public void Dispose() => Engine.Dispose();
 
         /// <summary>The loop kept with the song: the engine's loop encoded (again only when it changed), and on load the loop put back.</summary>
         public LooperSaved MachineState

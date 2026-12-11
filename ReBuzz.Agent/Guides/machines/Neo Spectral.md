@@ -19,7 +19,7 @@ A resonance suppressor that works on a short-time spectrum: every frame (2048 sa
 | Mode | Suppress | narrow resonances; Balance and Stabilize act broadly |
 | Depth | 40 % | gentle; 100 % flattens a resonance completely and can sound hollow |
 | Knee | 4 dB | a low knee also touches ordinary variation |
-| Selectivity | 0.4 oct | the width of the neighbourhood: lower for needle-thin peaks |
+| Selectivity | 0.4 oct | the width of the neighborhood: lower for needle-thin peaks |
 | Smoothing | 2 | 0 is the narrowest notch, 6 the broadest |
 | Release | 150 ms | longer is smoother, shorter follows the signal |
 | Low limit | 150 Hz | keep the body of the sound out of it |

@@ -40,6 +40,7 @@ namespace ReBuzz.Studio.Views.Device
         static readonly Typeface Bold = new Typeface(StudioTokens.UiFont, FontStyle.Normal, FontWeight.SemiBold);
 
         readonly IMachine machine;
+        readonly DeviceRules rules;
         readonly TextBox editor;
         readonly Dictionary<DeviceParam, (int Raw, string Text)> texts = new();
         List<DeviceItem> items = new();
@@ -61,6 +62,7 @@ namespace ReBuzz.Studio.Views.Device
         public DeviceList(IMachine machine)
         {
             this.machine = machine;
+            rules = DeviceRules.Of(machine);
             Focusable = true;
             ClipToBounds = true;
             editor = new TextBox
@@ -507,6 +509,17 @@ namespace ReBuzz.Studio.Views.Device
             }
         }
 
+        readonly Dictionary<DeviceParam, double> drawn = new();
+
+        /// <summary>
+        /// How lit a parameter's row is drawn, as its card is: dimmed while Params.def's `when` says it does nothing now (it stays
+        /// editable), dimmer still when hidden.
+        /// </summary>
+        internal double RowOpacity(DeviceParam p) => p.Hidden ? 0.5 : rules.Applies(p) ? 1 : Tokens.DimmedOpacity;
+
+        /// <summary>The opacity a parameter's row was last drawn with (NaN: not drawn yet).</summary>
+        internal double DrawnOpacity(DeviceParam p) => drawn.TryGetValue(p, out var o) ? o : double.NaN;
+
         void DrawHeader(DrawingContext ctx, HeaderItem h, Rect r)
         {
             Draw(ctx, (h.Collapsed ? "▸ " : "▾ ") + h.Section.Name, r.X + Pad, r.Y + 4, r.Width - Pad * 2 - 40, DeviceItem.HeaderHeight - 4, StudioTokens.FontBody, StudioTokens.TextPrimaryBrush, bold: true);
@@ -519,6 +532,9 @@ namespace ReBuzz.Studio.Views.Device
             var c = ColumnsOf(row.Width);
             if (p == focus) ctx.FillRectangle(StudioTokens.SelectionFillBrush, row);
             else if (p == hover) ctx.FillRectangle(StudioTokens.SurfaceControlBrush, row);
+            double opacity = RowOpacity(p);
+            drawn[p] = opacity;
+            using var dim = ctx.PushOpacity(opacity);
             Draw(ctx, p.Label, row.X + Pad, row.Y, c.Name, DeviceItem.RowHeight, StudioTokens.FontBody, StudioTokens.TextPrimaryBrush);
             int raw = p.Value;
             var area = new Rect(row.X + c.ControlX, row.Y + 3, c.ControlW, DeviceItem.RowHeight - 6);
@@ -1059,6 +1075,14 @@ namespace ReBuzz.Studio.Views.Device
                 }
                 if (changed) break;
             }
+            // A rule can turn on a parameter another one set: a row in view whose dimming is out of date redraws too.
+            if (!changed && rules.Any)
+                foreach (int i in Visible())
+                    if (items[i] is ParamItem pi && drawn.TryGetValue(pi.Param, out var was) && was != RowOpacity(pi.Param))
+                    {
+                        changed = true;
+                        break;
+                    }
             if (changed) InvalidateVisual();
         }
 

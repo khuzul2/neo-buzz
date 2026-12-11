@@ -474,6 +474,7 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void SongsSavedBeforeMixAndAmountOpenWithTheirValuesAndBothAt100Percent()
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: the song this test opens or saves does not stay loaded for the tests after
             string root = RepoRoot();
             if (root == null) Assert.Inconclusive("the repository isn't beside the tests");
             var core = Studio.Host.Core;

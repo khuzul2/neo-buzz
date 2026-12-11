@@ -691,6 +691,7 @@ namespace ReBuzz.Studio.Tests
 
         void SaveAndReload(string which)
         {
+            using var newSongAfter = Studio.NewSongAfter();   // AUD2 CR12, AGT-19: the song this test saves and reloads does not stay loaded for the tests after
             using var s = Open(which);
             string wav = Sine("keep.wav", 1), mid = MidiFile("keep.mid", 60, 67);
             var lead = AddTrack("Neo Poly", "Lead");

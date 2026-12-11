@@ -52,8 +52,9 @@ jobs:
     runs-on: macos-15
     # Wave 72's run took 154 minutes and was stopped just before the Studio tests ended (wave 71: 120); the
     # Studio step alone grew from 24 to 55 minutes on the arm64 runner. 210 leaves room; the hang dump below
-    # catches a test that stops.
-    timeout-minutes: 210
+    # catches a test that stops. Wave 87: CR15's run took 204 of 210 minutes, so 330 until CR31 splits the job
+    # (GitHub's hosted-runner limit is 360).
+    timeout-minutes: 330
     steps:
     - uses: actions/checkout@v5
 

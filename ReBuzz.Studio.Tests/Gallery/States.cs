@@ -108,7 +108,7 @@ namespace ReBuzz.Studio.Tests
                         var m = Core.SongCore.MachinesList.Last(x => x.Name == "Runaway");
                         Core.SongCore.ConnectMachines(m, master, new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
                         m.ParameterGroups.First(g => g.Type == ParameterGroupType.Global).Parameters.First(p => p.Name == "Mode").SetValue(0, 1);
-                        for (int b = 0; b < 40; b++) lock (ReBuzzCore.AudioLock) { work ??= new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings); work.MainAudioFillBuffer(buffer, 0, 512); }
+                        for (int b = 0; b < 40; b++) lock (ReBuzzCore.AudioLock) { work = Studio.Live(work, () => new WorkManager(Core, new WorkThreadEngine(1), 0, Core.EngineSettings)); work.MainAudioFillBuffer(buffer, 0, 512); }
                         Settle();
                         window.RefreshNow();
                         var view = Tab<MachineView>(window, "Machines");

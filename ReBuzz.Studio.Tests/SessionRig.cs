@@ -49,7 +49,7 @@ namespace ReBuzz.Studio.Tests
             foreach (var name in tracks)
                 Add("Neo Poly", name);
             Core.Looping = true;
-            work = new WorkManager(Core, new WorkThreadEngine(1), 0, BuzzGUI.Common.Global.EngineSettings);
+            work = Studio.Own(new WorkManager(Core, new WorkThreadEngine(1), 0, BuzzGUI.Common.Global.EngineSettings));
         }
 
         void NewSong()
@@ -249,6 +249,7 @@ namespace ReBuzz.Studio.Tests
             ArrangementInsertDialog.Responder = null;
             foreach (var w in ReBuzz.Studio.Views.Detail.FloatingRoll.OpenWindows) w.Close();
             Layout.SetSessionRecord(false);
+            work.Dispose();                         // it no longer listens for topology changes (AUD2 CR12, ENG-14)
             Core.MasterVolume = masterVolume;
             Core.Looping = looping;                 // the tests after this one start as they would have
             NewSong();

@@ -14,6 +14,7 @@
 // Integers are little-endian. The bytes depend only on the content: no time stamps, no ordering that a hash table picks.
 
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -96,29 +97,47 @@ namespace ReBuzz.FileOps.Nbl
             catch (IOException) { return false; }
         }
 
-        /// <summary>The file's bytes.</summary>
+        /// <summary>The file's bytes (for tests and small files; a save streams through <see cref="Write"/>).</summary>
         public static byte[] Build(byte[] manifest, NblBlobSet blobs)
         {
             var ms = new MemoryStream();
-            using (var w = new BinaryWriter(ms, Encoding.UTF8, true))
-            {
-                w.Write(Magic);
-                w.Write((uint)Version);
-                w.Write((uint)0);
-                w.Write((ulong)manifest.Length);
-                w.Write((ulong)blobs.Count);
-                w.Write(manifest);
-                foreach (var b in blobs.All)
-                {
-                    w.Write(Convert.FromHexString(b.Key));
-                    w.Write(b.Value.Codec);
-                    w.Write((ulong)b.Value.Stored.Length);
-                }
-                foreach (var b in blobs.All)
-                    w.Write(b.Value.Stored);
-            }
-            ms.Write(SHA256.HashData(ms.GetBuffer().AsSpan(0, (int)ms.Length)));
+            Write(ms, manifest, blobs);
             return ms.ToArray();
+        }
+
+        /// <summary>
+        /// Writes the file to <paramref name="output"/> piece by piece: header, manifest, index, then each blob, with the
+        /// SHA-256 of what was written so far kept as it goes and put last. Nothing is copied into a second buffer, so a song of
+        /// any size saves in the memory of its blobs alone (and past 2 GB). The bytes are those the whole-file writer made.
+        /// </summary>
+        public static void Write(Stream output, byte[] manifest, NblBlobSet blobs)
+        {
+            using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            void Put(ReadOnlySpan<byte> bytes)
+            {
+                sha.AppendData(bytes);
+                output.Write(bytes);
+            }
+
+            var head = new byte[HeaderSize];
+            Magic.CopyTo(head, 0);
+            BinaryPrimitives.WriteUInt32LittleEndian(head.AsSpan(8), (uint)Version);
+            BinaryPrimitives.WriteUInt32LittleEndian(head.AsSpan(12), (uint)0);
+            BinaryPrimitives.WriteUInt64LittleEndian(head.AsSpan(16), (ulong)manifest.Length);
+            BinaryPrimitives.WriteUInt64LittleEndian(head.AsSpan(24), (ulong)blobs.Count);
+            Put(head);
+            Put(manifest);
+            var entry = new byte[41];
+            foreach (var b in blobs.All)
+            {
+                Convert.FromHexString(b.Key).CopyTo(entry, 0);
+                entry[32] = b.Value.Codec;
+                BinaryPrimitives.WriteUInt64LittleEndian(entry.AsSpan(33), (ulong)b.Value.Stored.Length);
+                Put(entry);
+            }
+            foreach (var b in blobs.All)
+                Put(b.Value.Stored);
+            output.Write(sha.GetHashAndReset());
         }
 
         /// <summary>
@@ -131,10 +150,9 @@ namespace ReBuzz.FileOps.Nbl
             string temp = Path.Combine(dir, "." + Path.GetFileName(path) + ".tmp-" + Guid.NewGuid().ToString("N"));
             try
             {
-                byte[] bytes = Build(manifest, blobs);
-                using (var f = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var f = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16))
                 {
-                    f.Write(bytes, 0, bytes.Length);
+                    Write(f, manifest, blobs);
                     f.Flush(true);
                 }
                 File.Move(temp, path, overwrite: true);

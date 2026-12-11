@@ -111,7 +111,7 @@ namespace ReBuzz.Studio.Tests
             var core = Core;
             var song = core.SongCore;
             var info = ReBuzzCore.masterInfo;
-            var wm = new WorkManager(core, new WorkThreadEngine(1), 0, core.EngineSettings);
+            var wm = Studio.Own(new WorkManager(core, new WorkThreadEngine(1), 0, core.EngineSettings));
             var buffer = new float[512];
             var output = new List<float>();
             void Fill(int frames, bool keep)

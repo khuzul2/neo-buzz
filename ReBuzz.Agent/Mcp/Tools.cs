@@ -62,7 +62,14 @@ namespace ReBuzz.Agent.Mcp
 
         public double? Number(string name) => Schema.TryNumber(Arguments[name], out double d) ? d : null;
 
-        public int? Int(string name) => Number(name) is double d ? (int)Math.Round(d) : null;
+        public int? Int(string name)
+        {
+            if (Number(name) is not double d) return null;
+            double r = Math.Round(d);
+            if (double.IsNaN(r) || r < int.MinValue || r > int.MaxValue)
+                throw new ToolError($"\"{name}\" must be a whole number between {int.MinValue} and {int.MaxValue}, got {d.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}.");
+            return (int)r;
+        }
 
         public bool? Bool(string name) => Arguments[name] is JsonValue v && v.TryGetValue(out bool b) ? b : null;
 

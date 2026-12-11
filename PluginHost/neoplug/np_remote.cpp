@@ -30,7 +30,9 @@ int envInt(const char* name, int def)
     return v && *v ? std::atoi(v) : def;
 }
 
-int ctrlTimeoutMs() { static int v = envInt("NEOPLUG_CTRL_TIMEOUT_MS", 60000); return v; }
+int ctrlTimeoutMs() { static int v = envInt("NEOPLUG_CTRL_TIMEOUT_MS", 60000); return v; }   // the slow calls: activate, state
+// The cheap calls (a parameter, a size, a latency) wait only a few seconds: a plug-in that sleeps in one holds the link and the UI thread behind it.
+int cheapTimeoutMs() { static int v = envInt("NEOPLUG_CHEAP_TIMEOUT_MS", 5000); return v; }
 int openTimeoutMs() { static int v = envInt("NEOPLUG_OPEN_TIMEOUT_MS", 180000); return v; }
 int processTimeoutMs() { static int v = envInt("NEOPLUG_PROCESS_TIMEOUT_MS", 500); return v; }
 int64_t spinNs()
@@ -51,7 +53,16 @@ std::string describeEnd(const ipc::Child& c)
     return c.code == 0 ? "ended" : "ended unexpectedly";
 }
 
+/// How many output events to take from a lane: what the server says, held to what the host asked for and to what the lane holds.
+int clampOutCount(int32_t outCount, int32_t outCap)
+{
+    return std::clamp((int)outCount, 0, std::max(0, std::min((int)outCap, MaxOutEvents)));
+}
+
 } // namespace
+
+// For the sandbox test (it cannot make a server write a bad count): the same clamp, through the C ABI.
+extern "C" NP_API int np_test_clamp_out_count(int outCount, int outCap) { return clampOutCount(outCount, outCap); }
 
 namespace np {
 
@@ -73,7 +84,30 @@ struct Link
     std::atomic<int> instances{0};
     std::mutex listMu;
     std::vector<RemotePlugin*> plugs;
-    std::string how;                     // how the server ended
+    // How the server ended. Each source writes its own text once, and a reader takes the most telling one: a hang the host ended (whose kill then
+    // ends the server with a signal), else how the server ended, else what the host saw first (a port gone, which a crash explains better).
+    // Lock-free, because the audio thread can mark a hung server dead.
+    struct Reason
+    {
+        char text[128] = {0};
+        std::atomic<int> state{0};       // 0 empty, 1 being written, 2 set
+        void set(const char* t)
+        {
+            int empty = 0;
+            if (!state.compare_exchange_strong(empty, 1)) return;
+            std::snprintf(text, sizeof text, "%s", t);
+            state.store(2, std::memory_order_release);
+        }
+        bool has() const { return state.load(std::memory_order_acquire) == 2; }
+    };
+    Reason hungWhy, endWhy, sawWhy;
+    std::string howText() const
+    {
+        if (hungWhy.has()) return hungWhy.text;
+        if (endWhy.has()) return endWhy.text;
+        if (sawWhy.has()) return sawWhy.text;
+        return std::string();
+    }
 #if defined(__APPLE__)
     ipc::MachHost mach;
 #endif
@@ -82,7 +116,7 @@ struct Link
     bool start(std::string& err);
     bool startImpl(std::string& err);
     void stop();
-    void markDead(const char* why, bool killIt);
+    void markDead(const char* why, bool killIt, bool hung = false);
     bool call(uint32_t op, int inst, const uint8_t* req, size_t reqLen, int timeoutMs, int32_t& rc, std::vector<uint8_t>* resp, const uint32_t* sems = nullptr);
     void wakeAll();
 };
@@ -141,7 +175,7 @@ public:
 
     bool rpc(uint32_t op, const Wr* w, int32_t& rc, std::vector<uint8_t>* resp = nullptr, int timeoutMs = 0)
     {
-        return link->call(op, inst, w ? w->p : nullptr, w ? w->n : 0, timeoutMs > 0 ? timeoutMs : ctrlTimeoutMs(), rc, resp);
+        return link->call(op, inst, w ? w->p : nullptr, w ? w->n : 0, timeoutMs > 0 ? timeoutMs : cheapTimeoutMs(), rc, resp);
     }
 
     // --- opening ------------------------------------------------------------------------------------------
@@ -169,7 +203,7 @@ public:
         bool ok = link->call(OpOpen, 0, w.p, w.n, openTimeoutMs(), rc, &resp, sems);
         if (!ok)
         {
-            err = link->dead.load() ? "the plug-in crashed while it was loading in its sandbox (" + link->how + ")" : "the sandbox did not answer while the plug-in loaded";
+            err = link->dead.load() ? "the plug-in crashed while it was loading in its sandbox (" + link->howText() + ")" : "the sandbox did not answer while the plug-in loaded";
             return false;
         }
         Rd r(resp.data(), resp.size());
@@ -215,7 +249,7 @@ public:
     int placement() override { return kind; }
     int status() override { return isDead() ? 2 : 1; }
     long serverPid() override { return link->child.id(); }
-    std::string statusText() override { return isDead() ? link->how : "running"; }
+    std::string statusText() override { return isDead() ? link->howText() : "running"; }
 
     bool activate(double rate, int maxFrames, bool offline, std::string& err) override
     {
@@ -224,11 +258,11 @@ public:
         w.f64(rate); w.i32(maxFrames); w.i32(offline ? 1 : 0);
         int32_t rc;
         std::vector<uint8_t> resp;
-        if (!rpc(OpActivate, &w, rc, &resp)) { err = "the sandbox is gone"; return false; }
+        if (!rpc(OpActivate, &w, rc, &resp, ctrlTimeoutMs())) { err = "the sandbox is gone"; return false; }
         if (rc != 0) { Rd r(resp.data(), resp.size()); err = r.str(); return false; }
         return true;
     }
-    void deactivate() override { int32_t rc; rpc(OpDeactivate, nullptr, rc); }
+    void deactivate() override { int32_t rc; rpc(OpDeactivate, nullptr, rc, nullptr, ctrlTimeoutMs()); }
     int channels(bool input) override
     {
         uint8_t b[8]; Wr w(b, sizeof b); w.i32(input ? 1 : 0);
@@ -302,7 +336,7 @@ public:
     bool saveState(std::vector<uint8_t>& out) override
     {
         int32_t size = 0;
-        if (!rpc(OpStateSave, nullptr, size) || size < 0) return false;
+        if (!rpc(OpStateSave, nullptr, size, nullptr, ctrlTimeoutMs()) || size < 0) return false;
         out.resize((size_t)size);
         const size_t chunk = CtrlData - 64;
         for (size_t off = 0; off < (size_t)size; off += chunk)
@@ -310,7 +344,7 @@ public:
             uint8_t b[16]; Wr w(b, sizeof b);
             w.u32((uint32_t)off); w.u32((uint32_t)std::min(chunk, (size_t)size - off));
             int32_t rc; std::vector<uint8_t> resp;
-            if (!rpc(OpStateGet, &w, rc, &resp) || resp.size() < std::min(chunk, (size_t)size - off)) return false;
+            if (!rpc(OpStateGet, &w, rc, &resp, ctrlTimeoutMs()) || resp.size() < std::min(chunk, (size_t)size - off)) return false;
             std::memcpy(out.data() + off, resp.data(), std::min(chunk, (size_t)size - off));
         }
         return true;
@@ -325,7 +359,7 @@ public:
             Wr w(b.data(), b.size());
             w.u32((uint32_t)off); w.bytes(data + off, n);
             int32_t rc;
-            if (!rpc(OpStatePut, &w, rc) || rc != 0) { err = "the sandbox is gone"; return false; }
+            if (!rpc(OpStatePut, &w, rc, nullptr, ctrlTimeoutMs()) || rc != 0) { err = "the sandbox is gone"; return false; }
         }
         uint8_t h[8]; Wr w(h, sizeof h); w.u32((uint32_t)size);
         int32_t rc; std::vector<uint8_t> resp;
@@ -478,14 +512,16 @@ public:
             int w = ipc::wait(x->resp, seq, respW, spinNs(), processTimeoutMs(), &link->dead);
             if (w != ipc::WaitOk)
             {
-                if (w == ipc::WaitTimeout) link->markDead("hung: it did not answer an audio block", true);
+                if (w == ipc::WaitTimeout) link->markDead("hung: it did not answer an audio block", true, true);
                 silence(io);
                 return -2;
             }
             for (int c = 0; c < io.out_ch; c++)
                 if (c < x->outCh) std::memcpy(io.out[c] + done, x->out[c], sizeof(float) * (size_t)n);
                 else std::memset(io.out[c] + done, 0, sizeof(float) * (size_t)n);
-            for (int k = 0; k < x->outCount && io.out_events && io.out_count < io.out_cap; k++)
+            // outCount is written by the sandboxed plug-in's process: never trust it past what the lane holds
+            const int nOut = clampOutCount(x->outCount, x->outCap);
+            for (int k = 0; k < nOut && io.out_events && io.out_count < io.out_cap; k++)
             {
                 io.out_events[io.out_count] = x->outEvents[k];
                 io.out_events[io.out_count].frame += (uint32_t)done;
@@ -522,12 +558,10 @@ void Link::wakeAll()
         if (p->a) ipc::wakeOnly(p->a->resp, p->respW);
 }
 
-void Link::markDead(const char* why, bool killIt)
+void Link::markDead(const char* why, bool killIt, bool hung)
 {
-    if (dead.exchange(1) == 0)
-    {
-        if (how.empty()) how = why;
-    }
+    (hung ? hungWhy : sawWhy).set(why);  // before the kill, so the reason is there when the server ends
+    dead.store(1);
     if (killIt) ipc::kill(child);
     wakeAll();
 }
@@ -548,7 +582,7 @@ bool Link::call(uint32_t op, int inst, const uint8_t* req, size_t reqLen, int ti
     ipc::post(c->req, n, reqW);
 #endif
     int w = ipc::wait(c->resp, n, respW, 0, timeoutMs, &dead);
-    if (w == ipc::WaitTimeout) { markDead("hung: it did not answer a request", true); return false; }
+    if (w == ipc::WaitTimeout) { markDead("hung: it did not answer a request", true, true); return false; }
     if (w != ipc::WaitOk) return false;
     rc = c->rc;
     if (resp) resp->assign(c->rdata, c->rdata + std::min<size_t>(c->rlen, CtrlData));
@@ -610,7 +644,7 @@ bool Link::startImpl(std::string& err)
 #endif
     monitor = std::thread([this] {
         ipc::waitExit(child);
-        if (!closing.load()) { how = describeEnd(child); }
+        if (!closing.load()) endWhy.set(describeEnd(child).c_str());
         dead.store(1);
         wakeAll();
     });
