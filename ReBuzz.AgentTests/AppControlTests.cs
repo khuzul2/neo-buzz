@@ -607,7 +607,8 @@ namespace ReBuzz.AgentTests
                 Assert.That(b.Frames, Is.EqualTo((int)Math.Round(a.Frames * 44100.0 / a.Rate)));
                 float peak = Math.Max(b.Left.Max(Math.Abs), b.Right.Max(Math.Abs));
                 Assert.That(20 * Math.Log10(peak), Is.EqualTo(-3).Within(0.2), "the highest sample is at -3 dBFS");
-                Assert.That(r.Data["normalised_db"], Is.Not.Null);
+                Assert.That(r.Data["normalized_db"], Is.Not.Null, "the American field");
+                Assert.That(r.Data["normalised_db"]!.GetValue<double>(), Is.EqualTo(r.Data["normalized_db"]!.GetValue<double>()), "the older field beside it, the same value");
                 // The same call twice gives the same bytes.
                 Call(s, "export_audio", Args(("path", Path.Combine(work, "c.wav")), ("bits", 16), ("sample_rate", 96000)));
                 Call(s, "export_audio", Args(("path", Path.Combine(work, "d.wav")), ("bits", 16), ("sample_rate", 96000)));
