@@ -393,21 +393,22 @@ namespace NeoBuzz.MachineTests
         [Test]
         public void CpuPerGrainIsReported()
         {
+            // Four settings, each a Throughput guard: the render timed against the reference workload in the same run, the fastest of its
+            // reps per chunk, up to three measurements (GuardPolicy). A busy runner or a Debug build slows the reference as well, so only a
+            // machine that really got slower fails; the line of each is reported either way.
             foreach (var (name, align, pitch) in new[] { ("no alignment, unshifted", 0.0, 0.0), ("aligned, unshifted", 100.0, 0.0), ("no alignment, +12 st", 0.0, 12.0), ("no alignment, +24 st", 0.0, 24.0) })
             {
-                var (e, _) = Make(vv => { Plain(vv, size: 500, density: 200, align: align); vv.Set(P.Source, 1); Set(vv, P.Spray, 200); Set(vv, P.Pitch, pitch); Set(vv, P.PanSpread, 80); Set(vv, P.Release, 2000); });
-                var l = new float[256]; var r = new float[256];
-                for (int n = 0; n < 16; n++) e.NoteOn(n, 48 + n, 0.7f);
-                for (int b = 0; b < 200; b++) e.Process(l, r, 256);
-                Assert.That(e.ActiveGrains, Is.GreaterThan(100), "the pool is nearly full");
-                var sw = Stopwatch.StartNew();
-                const int blocks = 750;                                       // 4 s of audio
-                for (int b = 0; b < blocks; b++) e.Process(l, r, 256);
-                sw.Stop();
-                double perGrainSample = sw.Elapsed.TotalMilliseconds * 1e6 / (blocks * 256.0 * 128);
-                double load = sw.Elapsed.TotalSeconds / (blocks * 256.0 / Rate);
-                TestContext.Out.WriteLine($"{name}: {perGrainSample:0.0} ns per grain-sample; 128 grains and 16 voices use {load * 100:0.0} % of one core at 48 kHz ({load * 100 / 128:0.00} % per grain)");
-                Assert.That(load, Is.LessThan(1.0), name);
+                var res = Throughput.Guard($"Neo Grain 128 grains and 16 voices, {name}", floor: 1.0, seconds: 4, rate: Rate, block: 256, start: () =>
+                {
+                    var (e, _) = Make(vv => { Plain(vv, size: 500, density: 200, align: align); vv.Set(P.Source, 1); Set(vv, P.Spray, 200); Set(vv, P.Pitch, pitch); Set(vv, P.PanSpread, 80); Set(vv, P.Release, 2000); });
+                    var l = new float[256]; var r = new float[256];
+                    for (int n = 0; n < 16; n++) e.NoteOn(n, 48 + n, 0.7f);
+                    for (int b = 0; b < 200; b++) e.Process(l, r, 256);
+                    Assert.That(e.ActiveGrains, Is.GreaterThan(100), "the pool is nearly full");
+                    return Throughput.InBlocks(256, (pos, count) => e.Process(l, r, count));
+                });
+                double load = 1.0 / res.TimedSpeed;
+                TestContext.Out.WriteLine($"{name}: 128 grains and 16 voices use {load * 100:0.0} % of one core at 48 kHz ({load * 100 / 128:0.00} % per grain), {res.BestSpeed:0.0}x real time at its best");
             }
         }
 
