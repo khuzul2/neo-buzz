@@ -231,7 +231,12 @@ namespace NeoBuzz.MachineTests
             Assert.That(bytes, Is.EqualTo(0), why);
         }
 
-        [TestCase(70, 45)]
+        // The x64 floor is set from the figure's spread over the runner CPUs, not from one: 90.7 to 91.3 on a 2.3 GHz Xeon quiet and with
+        // both cores busy (reference 375 ns a unit), and a steady 69.6 to 69.7 on the Fork CI runner whose reference takes 456 ns (the same
+        // render in every attempt: a different CPU's balance of the render and the reference, not noise; Fork CI 47672023077). A floor of 55
+        // passes all of those with a fifth to spare, and a machine twice as slow (45 or less on any of them) fails, as machines.md section 4
+        // asks (the fastest run's half fails).
+        [TestCase(55, 45)]
         public void RunsFasterThanRealTime(double x64, double arm64)
         {
             var (l, r) = Stereo(Rate * 3);
