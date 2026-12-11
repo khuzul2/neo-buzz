@@ -53,7 +53,7 @@ jobs:
     # The engine, the machines and the live-audio steps. The Studio tests and the app (bundle, disk image, smoke, live MCP) have their own jobs
     # below since CR31 (#335): together they took about 200 minutes of one job (CR15's run: 204 of 210, the Studio step 77), and CR11's 200 reopens
     # would not fit. Limit: about 1.5 times the job's measured time (see CR31's report on #335).
-    timeout-minutes: 150
+    timeout-minutes: 200
     steps:
     - uses: actions/checkout@v5
 
@@ -169,10 +169,13 @@ jobs:
 
   # The studio's headless view tests on arm64 (docs/specs/studio-mvp.md), a job of their own since CR31 (#335): about 77 minutes, which CR11's
   # 200 macOS reopens (PreferencesTests) lengthen.
+  # It runs after portable-tests (needs, whatever that job's result): the machine and session timing guards there measured 2 to 4 times slower on
+  # the Neo Learn machines while this job ran beside them on the same Mac hosts (CR31's first run), so the Mac jobs that time things run one at a time.
   studio-tests:
-    if: ${{ inputs.gallery != true }}
+    needs: portable-tests
+    if: ${{ always() && inputs.gallery != true }}
     runs-on: macos-15
-    timeout-minutes: 150
+    timeout-minutes: 120
     steps:
     - uses: actions/checkout@v5
 
@@ -229,9 +232,10 @@ jobs:
   # engine with the runner's audio device, and quits (--smoke). The disk image is uploaded with the run; mac-release.yml publishes it when the
   # change reaches main. A job of its own since CR31 (#335).
   studio-app:
-    if: ${{ inputs.gallery != true }}
+    needs: studio-tests
+    if: ${{ always() && inputs.gallery != true }}
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
     - uses: actions/checkout@v5
 
