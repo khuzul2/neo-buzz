@@ -84,7 +84,30 @@ struct Link
     std::atomic<int> instances{0};
     std::mutex listMu;
     std::vector<RemotePlugin*> plugs;
-    std::string how;                     // how the server ended
+    // How the server ended. Each source writes its own text once, and a reader takes the most telling one: a hang the host ended (whose kill then
+    // ends the server with a signal), else how the server ended, else what the host saw first (a port gone, which a crash explains better).
+    // Lock-free, because the audio thread can mark a hung server dead.
+    struct Reason
+    {
+        char text[128] = {0};
+        std::atomic<int> state{0};       // 0 empty, 1 being written, 2 set
+        void set(const char* t)
+        {
+            int empty = 0;
+            if (!state.compare_exchange_strong(empty, 1)) return;
+            std::snprintf(text, sizeof text, "%s", t);
+            state.store(2, std::memory_order_release);
+        }
+        bool has() const { return state.load(std::memory_order_acquire) == 2; }
+    };
+    Reason hungWhy, endWhy, sawWhy;
+    std::string howText() const
+    {
+        if (hungWhy.has()) return hungWhy.text;
+        if (endWhy.has()) return endWhy.text;
+        if (sawWhy.has()) return sawWhy.text;
+        return std::string();
+    }
 #if defined(__APPLE__)
     ipc::MachHost mach;
 #endif
@@ -93,7 +116,7 @@ struct Link
     bool start(std::string& err);
     bool startImpl(std::string& err);
     void stop();
-    void markDead(const char* why, bool killIt);
+    void markDead(const char* why, bool killIt, bool hung = false);
     bool call(uint32_t op, int inst, const uint8_t* req, size_t reqLen, int timeoutMs, int32_t& rc, std::vector<uint8_t>* resp, const uint32_t* sems = nullptr);
     void wakeAll();
 };
@@ -180,7 +203,7 @@ public:
         bool ok = link->call(OpOpen, 0, w.p, w.n, openTimeoutMs(), rc, &resp, sems);
         if (!ok)
         {
-            err = link->dead.load() ? "the plug-in crashed while it was loading in its sandbox (" + link->how + ")" : "the sandbox did not answer while the plug-in loaded";
+            err = link->dead.load() ? "the plug-in crashed while it was loading in its sandbox (" + link->howText() + ")" : "the sandbox did not answer while the plug-in loaded";
             return false;
         }
         Rd r(resp.data(), resp.size());
@@ -226,7 +249,7 @@ public:
     int placement() override { return kind; }
     int status() override { return isDead() ? 2 : 1; }
     long serverPid() override { return link->child.id(); }
-    std::string statusText() override { return isDead() ? link->how : "running"; }
+    std::string statusText() override { return isDead() ? link->howText() : "running"; }
 
     bool activate(double rate, int maxFrames, bool offline, std::string& err) override
     {
@@ -489,7 +512,7 @@ public:
             int w = ipc::wait(x->resp, seq, respW, spinNs(), processTimeoutMs(), &link->dead);
             if (w != ipc::WaitOk)
             {
-                if (w == ipc::WaitTimeout) link->markDead("hung: it did not answer an audio block", true);
+                if (w == ipc::WaitTimeout) link->markDead("hung: it did not answer an audio block", true, true);
                 silence(io);
                 return -2;
             }
@@ -535,12 +558,10 @@ void Link::wakeAll()
         if (p->a) ipc::wakeOnly(p->a->resp, p->respW);
 }
 
-void Link::markDead(const char* why, bool killIt)
+void Link::markDead(const char* why, bool killIt, bool hung)
 {
-    if (dead.exchange(1) == 0)
-    {
-        if (how.empty()) how = why;
-    }
+    (hung ? hungWhy : sawWhy).set(why);  // before the kill, so the reason is there when the server ends
+    dead.store(1);
     if (killIt) ipc::kill(child);
     wakeAll();
 }
@@ -561,7 +582,7 @@ bool Link::call(uint32_t op, int inst, const uint8_t* req, size_t reqLen, int ti
     ipc::post(c->req, n, reqW);
 #endif
     int w = ipc::wait(c->resp, n, respW, 0, timeoutMs, &dead);
-    if (w == ipc::WaitTimeout) { markDead("hung: it did not answer a request", true); return false; }
+    if (w == ipc::WaitTimeout) { markDead("hung: it did not answer a request", true, true); return false; }
     if (w != ipc::WaitOk) return false;
     rc = c->rc;
     if (resp) resp->assign(c->rdata, c->rdata + std::min<size_t>(c->rlen, CtrlData));
@@ -623,7 +644,7 @@ bool Link::startImpl(std::string& err)
 #endif
     monitor = std::thread([this] {
         ipc::waitExit(child);
-        if (!closing.load()) { how = describeEnd(child); }
+        if (!closing.load()) endWhy.set(describeEnd(child).c_str());
         dead.store(1);
         wakeAll();
     });
