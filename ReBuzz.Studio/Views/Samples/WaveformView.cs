@@ -90,9 +90,9 @@ namespace ReBuzz.Studio.Views.Samples
             InvalidateVisual();
         }
 
-        // A read is in chunks of at most this many samples, so a release of the layer (a clear, a replace, an undo) waits for one chunk at
+        // A read is in chunks of at most this many samples (about a millisecond of reading), so a release of the layer (a clear, a replace, an undo) waits for one chunk at
         // most, and the worker stops between chunks when the layer is gone (CR24b).
-        internal const int ChunkSamples = 8192;
+        internal const int ChunkSamples = 65536;
 
         internal static (float[] lo, float[] hi) ReadPeaks(IWaveLayer layer, int count, CancellationToken token)
         {
