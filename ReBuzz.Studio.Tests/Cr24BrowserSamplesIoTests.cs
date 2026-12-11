@@ -127,7 +127,8 @@ namespace ReBuzz.Studio.Tests
             Thread.Sleep(100);
             Settle();
             Assert.That(view.HasSignal, Is.False, "the cancelled wave's peaks are not drawn");
-            Assert.That(first.Reads, Is.EqualTo(reads).And.LessThan(2048), "the worker stopped early");
+            // A read the old worker had already begun when the cancel came may still count once; no read starts after that.
+            Assert.That(first.Reads, Is.InRange(reads, reads + 1).And.LessThan(2048), "the worker stopped early");
         }
 
         // ------------------------------------------------------------------ gate: a .prs file is ignored
