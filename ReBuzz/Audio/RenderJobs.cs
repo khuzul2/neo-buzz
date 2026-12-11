@@ -100,7 +100,7 @@ namespace ReBuzz.Audio
                 while (threads < count)
                 {
                     var t = new Thread(Work) { IsBackground = true, Name = "Render " + threads };
-                    try { t.Priority = ProcessAndThreadProfile.DedicatedThreadPoolThread; } catch (Exception) { }
+                    try { t.Priority = ProcessAndThreadProfile.RenderThread; } catch (Exception) { }
                     t.Start();
                     threads++;
                 }

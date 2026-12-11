@@ -203,13 +203,10 @@ namespace ReBuzz.Studio.Tests
         public void TheMidiEnginesAndTheWorkPoolsLocksAreMonitorsAndTheirFirstWaitAllocatesNothing()
         {
             var midi = Core.MidiInOutEngine;
-            using var pool = new Helios.Concurrency.DedicatedThreadPool(new Helios.Concurrency.DedicatedThreadPoolSettings(1, "CR13 pool"));
-            var scheduler = new Helios.Concurrency.DedicatedThreadPoolTaskScheduler(pool);
             var locks = new (string Name, object Lock)[]
             {
                 ("MidiEngine.midiInLock", FieldOf(midi, midi.GetType(), "midiInLock")),
                 ("MidiEngine.midiOutLock", FieldOf(midi, midi.GetType(), "midiOutLock")),
-                ("DedicatedThreadPoolTaskScheduler._tasksLock", FieldOf(scheduler, scheduler.GetType(), "_tasksLock")),
             };
             using var waiter = new Waiter();
             for (int i = 0; i < 3; i++) waiter.Contended(new object());       // what a thread's first wait costs, apart from a lock's

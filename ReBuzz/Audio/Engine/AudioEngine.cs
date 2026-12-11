@@ -1,5 +1,4 @@
 ﻿using BuzzGUI.Common.Settings;
-using Helios.Concurrency;
 using NAudio.Wave;
 using ReBuzz.Common;
 using ReBuzz.Core;
@@ -60,8 +59,6 @@ namespace ReBuzz.Audio.Engine
         private readonly AudioDeviceService deviceService;
         private readonly IAudioDriverFactory drivers;   // engine-split.md S8
 
-        internal static DedicatedThreadPoolTaskScheduler TaskSchedulerAudio { get; private set; }
-        internal static TaskFactory TaskFactoryAudio { get; private set; }
         public static int ThreadCount { get; private set; }
 
         private readonly object audioEngineLock = new();
@@ -90,12 +87,6 @@ namespace ReBuzz.Audio.Engine
         internal void CreateScheduler()
         {
             ThreadCount = registryEx.Read("AudioThreads", 4, "Settings");
-
-            var dedicatedPool = new DedicatedThreadPool(
-                new DedicatedThreadPoolSettings(ThreadCount));
-
-            TaskSchedulerAudio = new DedicatedThreadPoolTaskScheduler(dedicatedPool);
-            TaskFactoryAudio = new TaskFactory(TaskSchedulerAudio);
 
             // Fork (audio hygiene): the work algorithms dispatch to render threads of their own
             // (RenderJobs), with nothing allocated per dispatch.
