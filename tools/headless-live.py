@@ -209,35 +209,41 @@ check(ok and m.get("playing") is True and not master(m).get("silent", True),
 # 120 BPM: two beats a second, if the device takes audio in real time (a clocked device does;
 # ALSA's bare null device doesn't, so this check needs a real or virtual sound device).
 # studio_status tells the device's side from ReBuzz's: played_seconds is the device's clock (the
-# audio it took), worst_overrun_ms how late ReBuzz's slowest buffer was. Linux CI's device takes
+# audio it took), worst_overrun_ms how late ReBuzz's slowest buffer was. One studio_status call
+# gives the song position and the device's clock together, stamped with the monotonic clock at
+# the middle of the call, and the window is 3 s because the device takes audio in chunks of
+# 100 ms (PULSE_LATENCY_MSEC) and the song moves in whole buffers. Linux CI's device takes
 # nothing for about 2 s after it starts and after any underrun (docs/specs/mac-engine.md M5): a
-# second in which it took under 0.7 s of audio, while ReBuzz was never 100 ms late and the song
-# moved with the audio taken, is the device's stall, and is measured again, up to 5 times. ReBuzz
-# 100 ms late, or the song not moving with the audio the device took, fails at once.
-def audio_clock():
+# measurement that does not agree (the song's rate against twice the audio the device took) while
+# ReBuzz was never 100 ms late is the device's stall or a chunk's skew, and is measured again, up
+# to 5 times. ReBuzz 100 ms late, or the transport not playing, fails at once.
+def clock_sample():
+    t0 = time.monotonic()
     r = request("tools/call", {"name": "studio_status", "arguments": {}})
-    audio = ((r.get("result") or {}).get("structuredContent") or {}).get("audio") or {}
-    return audio.get("played_seconds"), audio.get("worst_overrun_ms") or 0
+    t1 = time.monotonic()
+    status = (r.get("result") or {}).get("structuredContent") or {}
+    transport, audio = status.get("transport") or {}, status.get("audio") or {}
+    return ((t0 + t1) / 2, transport.get("playing"), transport.get("position_beats"),
+            audio.get("played_seconds"), audio.get("worst_overrun_ms") or 0)
 
 
 for attempt in range(5):
-    ok1, _, t1 = call("transport", action="status")
-    s1, (d1, w1) = time.time(), audio_clock()
-    time.sleep(1.0)
-    ok2, _, t2 = call("transport", action="status")
-    s2, (d2, w2) = time.time(), audio_clock()
-    rate = ((t2.get("position_beats") or 0) - (t1.get("position_beats") or 0)) / (s2 - s1)
+    (s1, p1, b1, d1, w1) = clock_sample()
+    time.sleep(3.0)
+    (s2, p2, b2, d2, w2) = clock_sample()
+    ok1 = ok2 = b1 is not None and b2 is not None
+    rate = ((b2 or 0) - (b1 or 0)) / (s2 - s1)
     taken = (d2 - d1) / (s2 - s1) if d1 is not None and d2 is not None else None
     late = w2 >= 100 and w2 > w1
     with_audio = taken is not None and abs(rate - 2 * taken) < 0.5
     what = (f"{rate:.2f} beats/s at 120 BPM; the device took {taken:.2f} s of audio a second, ReBuzz's worst overrun {w2} ms"
             if taken is not None else f"{rate:.2f} beats/s at 120 BPM")
-    if ok1 and ok2 and t2.get("playing") is True and 1.4 < rate < 2.6 and (taken is None or with_audio):
+    if ok1 and ok2 and p2 is True and 1.4 < rate < 2.6 and (taken is None or with_audio):
         break
-    if not (ok1 and ok2 and t2.get("playing") is True) or taken is None or taken >= 0.7 or late or not with_audio or attempt == 4:
+    if not (ok1 and ok2 and p2 is True) or taken is None or late or attempt == 4:
         break
-    print(f"     the device stalled ({what}); measuring again", flush=True)
-check(ok1 and ok2 and t2.get("playing") is True and 1.4 < rate < 2.6 and (taken is None or with_audio),
+    print(f"     the device and the song do not agree ({what}); measuring again", flush=True)
+check(ok1 and ok2 and p2 is True and 1.4 < rate < 2.6 and (taken is None or with_audio),
       f"the song plays in real time ({what})")
 ok, _, t = call("transport", action="stop")
 check(ok and t.get("playing") is False, "transport stop")
