@@ -417,7 +417,7 @@ Plan.
 3. Read the controls: `machine_describe(machine=""Teacher"")`: the `how`, `sound`, `unit` and range of the controls the idea needs. Pick one to three.
 4. A sound to hear: `preset_load` a plain preset, a held note or a short phrase (`midi_play` in studio mode; otherwise a clip with `notes_write`, placed with `arrangement_place`).
 5. The lesson loop, for each control: say what will happen (from `how` and `sound`), change it in steps with `param_set` while the person listens (studio: `select` and `machine_open_editor` show the Explain strip), ask what they heard, then show a number (`render` two settings, `compare`, or `plot(kind=""spectrum"", …)`).
-6. Put it back (`undo` or `preset_load`), name the idea in one sentence, and offer the next step: a neighbouring control, a second machine (`guide(topic=""build-a-synth"")`), or the idea in a mix.
+6. Put it back (`undo` or `preset_load`), name the idea in one sentence, and offer the next step: a neighboring control, a second machine (`guide(topic=""build-a-synth"")`), or the idea in a mix.
 7. Clean up: remove the Teacher machine and any audition clip (`machine_remove`, `arrangement_clear`) unless the person wants to keep them.
 At beginner level use plain words and no numbers beyond the ones you play; at intermediate add units and ranges; at advanced add the curve and why the range is spread as it is. Report what you taught and what they heard.
 ");

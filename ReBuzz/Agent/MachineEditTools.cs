@@ -295,7 +295,7 @@ namespace ReBuzz.Agent
                 Description =
                     "A machine's own commands (the machine menu's list a classic or native machine adds: About, Import, Randomize…). Without command it lists them; " +
                     "command runs one by its text (a submenu as \"Menu > Item\"). A command is the machine's own action: it may open a window or change its data, " +
-                    "and undo does not take it back (snapshot_save first if it matters). Example: machine_command(machine=\"Matilde Tracker2\", command=\"About\").",
+                    "and undo does not take it back (snapshot_save first if it matters). Example: machine_command(machine=\"Neo Delay\", command=\"About\").",
                 Input = Object(null, Req("machine", String("The machine")), Opt("command", String("The command to run (its text from the list)"))),
                 Output = Object(null, Req("machine", String("Machine")),
                     Req("commands", Array(Object(null, Req("command", String("Text, with its submenu")), Req("enabled", Boolean("Can run now"))), "The machine's commands")),
@@ -325,7 +325,7 @@ namespace ReBuzz.Agent
                             if (hit.Item == null)
                                 throw new ToolError(all.Count == 0 ? $"{m.Name} has no commands." : $"{m.Name} has no command \"{want}\". Its commands: " + string.Join(", ", all.Select(x => $"\"{x.Path}\"")) + ".");
                             if (!hit.Item.IsEnabled || hit.Item.Command == null || !hit.Item.Command.CanExecute(hit.Item.CommandParameter))
-                                throw new ToolError($"\"{hit.Path}\" can't run now (the machine has it greyed out).");
+                                throw new ToolError($"\"{hit.Path}\" can't run now (the machine has it grayed out).");
                             hit.Item.Command.Execute(hit.Item.CommandParameter);
                             ran = hit.Path;
                         }

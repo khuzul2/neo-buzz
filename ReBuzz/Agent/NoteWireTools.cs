@@ -120,7 +120,7 @@ namespace ReBuzz.Agent
                 Title = "Note insert chain",
                 Description =
                     "Edits the note inserts of an instrument: the note machines before it. The track's clip notes, live MIDI and mapped keys enter the first insert, each insert feeds the next, " +
-                    "the last feeds the instrument. Give inserts (the whole chain in order; [] empties it), or add (one machine, at index or the end), or remove (one machine; its neighbours are joined). " +
+                    "the last feeds the instrument. Give inserts (the whole chain in order; [] empties it), or add (one machine, at index or the end), or remove (one machine; its neighbors are joined). " +
                     "One undo step; refused with the reason when an insert isn't a note-in and note-out machine, or would make a loop. Example: note_chain(instrument=\"Lead\", inserts=[\"Arp\",\"Chord\"]).",
                 Input = Object(null,
                     Req("instrument", String("The instrument machine")),

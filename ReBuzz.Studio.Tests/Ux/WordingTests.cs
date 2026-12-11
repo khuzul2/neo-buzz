@@ -780,17 +780,8 @@ namespace ReBuzz.Studio.Tests.Ux
         // names the tools and songs know (arguments, parameters), so they are left out, and so are the parameter names a table row starts with.
         static readonly string[] AgentTextRoots = { "ReBuzz.Agent", "ReBuzz/Agent" };
 
-        // The older argument and field names that stay as aliases (the American names are the ones the tools describe), and a name of the protocol.
-        static readonly HashSet<string> AgentOldNames = new HashSet<string>(StringComparer.Ordinal) { "maximised", "colour", "notifications/cancelled" };
-
-        // CR27 sweeps the files of its brief; the files below hold the same findings outside those paths and wait for a task that may change them
-        // (reported on #331). Remove a file from this list when it is clean; the test also fails for a listed file that already is.
-        static readonly HashSet<string> AgentTextPending = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "ReBuzz.Agent/Browser/BrowserCollections.cs", "ReBuzz.Agent/Guides/MachineCatalog.cs", "ReBuzz.Agent/Guides/Prompts.cs",
-            "ReBuzz.Agent/Mcp/McpServer.cs", "ReBuzz.Agent/Product.cs", "ReBuzz/Agent/AudioClipTools.cs", "ReBuzz/Agent/LiveTools.cs",
-            "ReBuzz/Agent/MachineEditTools.cs", "ReBuzz/Agent/MachineTools.cs", "ReBuzz/Agent/NoteWireTools.cs", "ReBuzz/Agent/StateTools.cs",
-        };
+        // The older argument and field names that stay as aliases (the American names are the ones the tools describe), a name of the protocol, and two search words the machine finder accepts as typed (equaliser, analyse).
+        static readonly HashSet<string> AgentOldNames = new HashSet<string>(StringComparer.Ordinal) { "maximised", "colour", "equaliser", "analyse", "notifications/cancelled" };
 
         static IEnumerable<(string File, int Line, string Text)> AgentTexts(string root)
         {
@@ -827,15 +818,9 @@ namespace ReBuzz.Studio.Tests.Ux
             var banned = LoadBanned();
             var british = new Regex(British);
             var report = new List<string>();
-            var dirty = new HashSet<string>(StringComparer.Ordinal);
             foreach (var (file, line, text) in AgentTexts(root))
             {
                 if (AgentOldNames.Contains(text)) continue;
-                if (AgentTextPending.Contains(file))
-                {
-                    if (british.IsMatch(text) || banned.Pattern.IsMatch(text)) dirty.Add(file);
-                    continue;
-                }
                 if (british.IsMatch(text)) report.Add($"{file}:{line} [british] {Shorten(text)}");
                 foreach (Match m in banned.Pattern.Matches(text))
                 {
@@ -844,7 +829,6 @@ namespace ReBuzz.Studio.Tests.Ux
                     break;
                 }
             }
-            Assert.That(AgentTextPending.Except(dirty), Is.Empty, "These files are clean now: take them off AgentTextPending");
             Assert.That(report, Is.Empty, "An agent-facing text (tool description, argument text or guide) uses a British spelling or names a product (AGENTS.md section 3):\n" +
                 string.Join("\n", report.Take(60)) + (report.Count > 60 ? $"\n... and {report.Count - 60} more" : ""));
         }

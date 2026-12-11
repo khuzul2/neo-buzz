@@ -106,7 +106,7 @@ namespace ReBuzz.Agent.Mcp
             }
             catch (OperationCanceledException) when (cts.IsCancellationRequested)
             {
-                return JsonRpc.Error(id, JsonRpc.RequestCancelled, "Request cancelled.");
+                return JsonRpc.Error(id, JsonRpc.RequestCancelled, "Request canceled.");
             }
             catch (Exception e)
             {
