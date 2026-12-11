@@ -85,9 +85,6 @@ namespace NeoBuzz.MachineTests
             ["NeoBuzz.Sampler.BuiltIns.started"] = "the built-in waves are made once, by one thread",
             ["NeoBuzz.Sampler.BuiltIns.ready"] = "the built-in waves are made once, by one thread",
             ["NeoBuzz.Eq.EqDesign.scratch"] = "[ThreadStatic]: a design's scratch, one per thread",
-            ["NeoBuzz.Amp.AmpBuilder.worker"] = "the one builder thread of every Amp",
-            ["NeoBuzz.Space.SpaceBuilder.worker"] = "the one builder thread of every Space",
-            ["NeoBuzz.DyeEssence.FxBuilder.worker"] = "the one builder thread of every Dye Essence",
             ["NeoBuzz.Patch.PatchEditModel.clipboard"] = "the editor's clipboard: one for the editor",
             // The evaluation tool (tools/PitchEval, Am1.cs) assigns these five from its own code. Making them fixed means changing that tool,
             // which CR17's paths do not cover: they stay until the paths are widened (reported on #321).
