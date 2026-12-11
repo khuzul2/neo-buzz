@@ -90,31 +90,42 @@ namespace ReBuzz.Studio.Views.Samples
             InvalidateVisual();
         }
 
-        static (float[] lo, float[] hi) ReadPeaks(IWaveLayer layer, int count, CancellationToken token)
+        // A read is in chunks of at most this many samples, so a release of the layer (a clear, a replace, an undo) waits for one chunk at
+        // most, and the worker stops between chunks when the layer is gone (CR24b).
+        internal const int ChunkSamples = 8192;
+
+        internal static (float[] lo, float[] hi) ReadPeaks(IWaveLayer layer, int count, CancellationToken token)
         {
             int bins = Math.Min(Bins, count);
             var lo = new float[bins];
             var hi = new float[bins];
-            var buffer = new float[Math.Max(1, (int)Math.Ceiling(count / (double)bins))];
+            var buffer = new float[Math.Max(1, Math.Min(ChunkSamples, (int)Math.Ceiling(count / (double)bins)))];
             int channels = Math.Max(1, layer.ChannelCount);
+            var core = layer as ReBuzz.Core.WaveLayerCore;
             for (int b = 0; b < bins; b++)
             {
-                if (token.IsCancellationRequested) return (null, null);
+                if (token.IsCancellationRequested || (core != null && core.IsReleased)) return (null, null);
                 int from = (int)((long)b * count / bins), to = (int)((long)(b + 1) * count / bins);
-                int n = Math.Max(1, Math.Min(buffer.Length, to - from));
+                int n = Math.Max(1, to - from);
                 float min = 0, max = 0;
                 try
                 {
                     for (int ch = 0; ch < channels; ch++)
                     {
-                        layer.GetDataAsFloat(buffer, 0, 1, ch, from, n);
-                        for (int i = 0; i < n; i++) { if (buffer[i] < min) min = buffer[i]; if (buffer[i] > max) max = buffer[i]; }
+                        for (int done = 0; done < n; done += buffer.Length)
+                        {
+                            if (token.IsCancellationRequested || (core != null && core.IsReleased)) return (null, null);
+                            int m = Math.Min(buffer.Length, n - done);
+                            layer.GetDataAsFloat(buffer, 0, 1, ch, from + done, m);
+                            for (int i = 0; i < m; i++) { if (buffer[i] < min) min = buffer[i]; if (buffer[i] > max) max = buffer[i]; }
+                        }
                     }
                 }
                 catch (Exception) { }
                 lo[b] = min;
                 hi[b] = max;
             }
+            if (core != null && core.IsReleased) return (null, null);
             return (lo, hi);
         }
 
