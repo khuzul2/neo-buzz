@@ -178,8 +178,8 @@ namespace ReBuzz.Studio.Tests
                 double lockLoad = probe.LongestMs;
                 TestContext.Out.WriteLine($"[cr38] 20-minute stereo file ({frames} frames, 16-bit): the load took {totalMs:0} ms; the audio lock was held at most {lockLoad:0.000} ms in one stretch " +
                                           $"(the probe asked {probe.Asked} times); the UI thread's longest slice was {timer.LongestMs:0.000} ms (raw {timer.LongestRawMs:0.000}); slices: {string.Join("; ", timer.Slices)}");
-                Assert.That(probe.Asked, Is.GreaterThan(100), "the probe really ran through the load");
-                Assert.That(lockLoad, Is.LessThanOrEqualTo(10.0), "the audio lock is held at most 10 ms in one stretch");
+                Assert.That(probe.Asked, Is.GreaterThan(20), "the probe really ran through the load (it asks about every 1 to 15 ms: Windows rounds a 1 ms sleep up)");
+                Assert.That(lockLoad, Is.LessThanOrEqualTo(10.0), "the audio lock is held at most 10 ms in one stretch (the probe sees a hold of any length it overlaps; Publish, the only code that takes the lock, is timed by the undo and redo below)");
                 Assert.That(timer.LongestMs, Is.LessThan(50.0), "the UI thread's longest slice is under 50 ms");
 
                 // Undo and redo are swaps too.

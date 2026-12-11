@@ -65,7 +65,7 @@ namespace ReBuzz.Agent
                 var done = await WaveTools.ImportAsync(core, path, index < 0 ? null : index + 1, name, null, replace, false, Array.Empty<string>(), cancel);
                 return (null, done.Index);
             }
-            catch (OperationCanceledException) { return ("Loading was cancelled.", -1); }
+            catch (OperationCanceledException) { return ("Loading was canceled.", -1); }
             catch (ToolError e) { return (e.Message, -1); }
             catch (Exception e) { return (e.Message, -1); }
         }
