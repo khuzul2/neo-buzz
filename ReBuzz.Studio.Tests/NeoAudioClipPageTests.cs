@@ -21,6 +21,7 @@ using NUnit.Framework;
 using ReBuzz.Agent;
 using ReBuzz.Agent.Mcp;
 using ReBuzz.Core;
+using ReBuzz.Core.AudioLibrary;
 using ReBuzz.Core.Clips;
 using ReBuzz.Core.Session;
 using ReBuzz.Studio.Shell;
