@@ -90,8 +90,6 @@ namespace ReBuzz.Audio
             workOneGroups = WorkOneGroups;
             workOneRecursive = WorkOneRecursive;
 
-            var master = buzzCore.SongCore.MachinesList.FirstOrDefault(m => m.DLL.Info.Type == MachineType.Master);
-            var masterGlobalParameters = master.ParameterGroupsList[1].ParametersList;
         }
 
         internal void CopyMasterInfo() => CopyEngineMasterInfo();
@@ -195,12 +193,6 @@ namespace ReBuzz.Audio
                 while (reminingBuffer > 0)
                 {   
                     int framesToProcess = Math.Min(reminingBuffer / 2, 256);
-
-                    // More accurate samples per tick?
-                    //if (engineSettings.AccurateBPM)
-                    //{
-                    //    UpdateMasterSamplesPerTick();
-                    //}
 
                     if (masterInfo.PosInTick == 0)
                     {
@@ -510,26 +502,6 @@ namespace ReBuzz.Audio
         /// <summary>Fork: the fraction of a sample the last tick left over (see the tick length).</summary>
         double tickRemainder;
 
-        private void UpdateMasterSamplesPerTick()
-        {
-            var masterInfo = ReBuzzCore.masterInfo;
-
-            if (masterInfo.PosInTick == 0)
-            {
-                var ticksPerMin = masterInfo.BeatsPerMin * masterInfo.TicksPerBeat;
-                var samplesPerTickRemainder = 60 * masterInfo.SamplesPerSec % ticksPerMin;
-
-                masterInfo.SamplesPerTick = (int)masterInfo.AverageSamplesPerTick;
-                masterInfo.SamplesPerTickReminderCounter += samplesPerTickRemainder;
-
-                if (masterInfo.SamplesPerTickReminderCounter >= ticksPerMin)
-                {
-                    masterInfo.SamplesPerTickReminderCounter -= ticksPerMin;
-                    masterInfo.SamplesPerTick++;
-                }
-            }
-        }
-
         void AddActiveClip(ClipCore clip)
         {
             if (activeClipSet.Add(clip))
@@ -672,7 +644,7 @@ namespace ReBuzz.Audio
                 // Tick should be inexpensive operation so no tasks?
                 // Some old machines don't support subtick
                 if (machine.IsControlMachine && (ReBuzzCore.masterInfo.PosInTick == 0 ||
-                    (engineSettings.SubTickTiming && ReBuzzCore.subTickInfo.PosInSubTick == 0 && machine.DLL.Info.Version > MachineManager.BUZZ_MACHINE_INTERFACE_VERSION_42 &&
+                    (engineSettings.SubTickTiming && ReBuzzCore.subTickInfo.PosInSubTick == 0 &&
                     !buzzCore.Gear.IsSubTickDisabled(machine))))
                 {
                     var workInstance = buzzCore.MachineManager.GetMachineWorkInstance(machine);
@@ -685,7 +657,7 @@ namespace ReBuzz.Audio
                 // Tick should be inexpensive operation so no tasks?
                 // Some old machines don't support subtick
                 if (!machine.IsControlMachine && (ReBuzzCore.masterInfo.PosInTick == 0 ||
-                    (engineSettings.SubTickTiming && ReBuzzCore.subTickInfo.PosInSubTick == 0 && machine.DLL.Info.Version > MachineManager.BUZZ_MACHINE_INTERFACE_VERSION_42 &&
+                    (engineSettings.SubTickTiming && ReBuzzCore.subTickInfo.PosInSubTick == 0 &&
                     !buzzCore.Gear.IsSubTickDisabled(machine))))
                 {
                     var workInstance = buzzCore.MachineManager.GetMachineWorkInstance(machine);
@@ -882,10 +854,10 @@ namespace ReBuzz.Audio
         {
             if ((data >> 23) != 0 && (data & 0xF0) == 0x90)
             {
-                buzzCore.MachineManager.SendMidiInput(machine, NoteBits.Strip(data), false, NoteBits.IsSlide(data));
+                buzzCore.MachineManager.SendMidiInput(machine, NoteBits.Strip(data), NoteBits.IsSlide(data));
                 return;
             }
-            buzzCore.MachineManager.SendMidiInput(machine, data, false);
+            buzzCore.MachineManager.SendMidiInput(machine, data);
         }
 
         /// <summary>
@@ -1732,15 +1704,6 @@ namespace ReBuzz.Audio
                 {
                     workSet.Add(machine);
                 }
-            }
-        }
-
-        private void CollectInputMachines(MachineCore machine)
-        {
-            foreach (var input in machine.AllInputs)
-            {
-                var sourceMachine = input.Source as MachineCore;
-                workSet.Add(machine);
             }
         }
 

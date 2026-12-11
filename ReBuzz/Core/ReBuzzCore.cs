@@ -2108,8 +2108,6 @@ namespace ReBuzz.Core
             {
                 var focusMachine = midiFocusMachine as MachineCore;
                 var editor = (midiFocusMachine as MachineCore).EditorMachine;
-                bool polacConversion = (midiFocusMachine.DLL.Name == "Polac VSTi 1.1") ||
-                    (midiFocusMachine.DLL.Name == "Polac VST 1.1");
 
                 int b = MIDI.DecodeStatus(data);
                 int channel = 0;
@@ -2131,7 +2129,7 @@ namespace ReBuzz.Core
                 {
                     if (channel == 0)
                     {
-                        SendMidiInput(focusMachine, editor, data, polacConversion);
+                        SendMidiInput(focusMachine, editor, data);
                         machineHandled = focusMachine;
                     }
 
@@ -2140,7 +2138,7 @@ namespace ReBuzz.Core
                         var mc = m as MachineCore;
                         if (mc.DLL.Info.Type != MachineType.Master && (mc.MIDIInputChannel == 0 || mc.MIDIInputChannel == channel + 1) && mc != machineHandled)
                         {
-                            SendMidiInput(mc, mc.EditorMachine, data, polacConversion);
+                            SendMidiInput(mc, mc.EditorMachine, data);
                         }
                     }
                 }
@@ -2154,7 +2152,7 @@ namespace ReBuzz.Core
                             var mc = m as MachineCore;
                             if (mc.DLL.Info.Type != MachineType.Master && (mc.MIDIInputChannel == 0 || mc.MIDIInputChannel == channel + 1) && mc != machineHandled)
                             {
-                                SendMidiInput(mc, mc.EditorMachine, data, polacConversion);
+                                SendMidiInput(mc, mc.EditorMachine, data);
                             }
                         }
                     }
@@ -2164,24 +2162,24 @@ namespace ReBuzz.Core
                         {
                             var mc = m as MachineCore;
                             if (mc.DLL.Info.Type != MachineType.Master && mc != machineHandled)
-                                SendMidiInput(mc, mc.EditorMachine, data, polacConversion);
+                                SendMidiInput(mc, mc.EditorMachine, data);
                         }
                     }
                 }
             }
         }
 
-        void SendMidiInput(MachineCore machine, MachineCore editor, int data, bool polacConversion)
+        void SendMidiInput(MachineCore machine, MachineCore editor, int data)
         {
             if (editor == null)
             {
                 // Send to machine
-                MachineManager.SendMidiInput(machine, data, polacConversion);
+                MachineManager.SendMidiInput(machine, data);
             }
             else
             {
                 // Send to editor. Editor will send midi message to machine.
-                MachineManager.SendMidiInput(editor, data, polacConversion);
+                MachineManager.SendMidiInput(editor, data);
             }
         }
 

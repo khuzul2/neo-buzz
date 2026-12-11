@@ -53,7 +53,7 @@ namespace ReBuzz.Core.Session
             int data = on
                 ? 0x90 | ((note & 0x7F) << 8) | ((Math.Clamp(velocity, 1, 127) & 0x7F) << 16)
                 : 0x80 | ((note & 0x7F) << 8);
-            buzz.MachineManager.SendMidiInput(machine, data, false);
+            buzz.MachineManager.SendMidiInput(machine, data);
         }
 
         static ClipEvent ToEvent(ClipNote n)

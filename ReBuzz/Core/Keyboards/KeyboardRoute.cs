@@ -33,9 +33,6 @@ namespace ReBuzz.Core.Keyboards
 
         public IParameter Velocity { get; init; }
 
-        /// <summary>Polac's VST hosts take pitch bend and pressure in their own controller numbers.</summary>
-        public bool Polac { get; init; }
-
         /// <summary>The written pitches (MIDI numbers, A4 = 69 = 440 Hz) that reach the machine.</summary>
         public int Lowest { get; init; }
 
@@ -51,8 +48,6 @@ namespace ReBuzz.Core.Keyboards
         /// <summary>A managed machine takes MIDI notes when it has MidiNote (as machine_describe's takes_midi).</summary>
         static bool HasMidiNote(MachineCore m) =>
             m.ManagedMachine?.GetType().GetMethod("MidiNote", new[] { typeof(int), typeof(int), typeof(int) }) != null;
-
-        static bool IsPolac(IMachineDLL dll) => dll.Name == "Polac VSTi 1.1" || dll.Name == "Polac VST 1.1";
 
         public static KeyboardRoute For(IMachine machine)
         {
@@ -77,9 +72,8 @@ namespace ReBuzz.Core.Keyboards
             if (manifest?.Type == "control") return None;
             var notes = manifest?.Notes;
             var noteParameter = m.ParameterGroups.Count > 2 ? m.ParameterGroups[2].Parameters.FirstOrDefault(p => p.Type == ParameterType.Note) : null;
-            bool polac = IsPolac(m.DLL);
             string mode;
-            if (HasMidiNote(m) || polac || notes?.Input == "midi") mode = "midi";
+            if (HasMidiNote(m) || notes?.Input == "midi") mode = "midi";
             // "tracks", "none" with a Note parameter (silent until it is given a wave), or not profiled.
             else if (noteParameter != null && Math.Max(info.MinTracks, info.MaxTracks) > 0) mode = "tracks";
             else return None;
@@ -95,7 +89,6 @@ namespace ReBuzz.Core.Keyboards
                 {
                     Input = KeyboardInput.Midi,
                     Offset = offset,
-                    Polac = polac,
                     Lowest = lowest,
                     Highest = highest,
                     Description = "Plays MIDI notes, as a MIDI keyboard does (an armed track records them)." + pitch,
