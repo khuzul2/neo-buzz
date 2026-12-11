@@ -58984,7 +58984,7 @@
         <Parameter Name="A loop end" Group="1" Index="206" Track="0" Value="1000" />
         <Parameter Name="A loop fade" Group="1" Index="207" Track="0" Value="0" />
         <Parameter Name="A reverse" Group="1" Index="208" Track="0" Value="0" />
-        <Parameter Name="A grain size" Group="1" Index="209" Track="0" Value="1000" />
+        <Parameter Name="A grain size" Group="1" Index="209" Track="0" Value="724" />
         <Parameter Name="A grain rate" Group="1" Index="210" Track="0" Value="739" />
         <Parameter Name="A spray" Group="1" Index="211" Track="0" Value="350" />
         <Parameter Name="A scan" Group="1" Index="212" Track="0" Value="525" />

@@ -31,8 +31,8 @@ Neo De-esser	Vocal — Gentle De-ess	ba30c041c8af4c86	e9de0b597b1d7c06
 Neo De-esser	Vocal — Female, Strong	1bd56bf243c92d9b	ceef9c2872b6581a
 Neo De-esser	Vocal — Male, Warm Shelf	c8d51b6d313e2d8f	1cb060916f740bf8
 Neo De-esser	Vocal — Transparent (Linear Phase Split)	b6c97b60f9679439	792a5a7072693bc5
-Neo De-esser	Mastering — Tame a Bright Master	71e4db5c07dc72a3	eaf01759adf665cf
-Neo De-esser	Drums — Harsh Hats and Cymbals	377adfc9ced1a57a	eaf01759adf665cf
+Neo De-esser	Mastering — Tame a Bright Master	fce520443abac064	eaf01759adf665cf
+Neo De-esser	Drums — Harsh Hats and Cymbals	6fb7f4b993ad2851	eaf01759adf665cf
 Neo De-esser	Find the Sibilance (Listen)	91abaed6f9acda6e	30dac0c681da7141
 Neo Delay	(defaults)	94e6f8f4b925787f	ed767c832ec3d813
 Neo Delay	Mix — Dotted Eighth Throw	0e4117c29c59379f	f3688deeb810e1ba
@@ -170,12 +170,12 @@ Neo Filter	Vowel — Choir Ah	aa812a01e6827f0b	f07c65384281993e
 Neo Filter	Vowel — Envelope Yeah	7122dc0b07fd6aa5	57d2544e023c5112
 Neo Filter	Vowel — Robot Vowels	33483c1c96ddcf33	d56e62a37c9b742e
 Neo Gate	(defaults)	b795c8ef5c74c6d8	01e01776521a4cf8
-Neo Gate	Drums — Snare, Tight	78ade679982132cf	8226b1781864cb3e
-Neo Gate	Drums — Kick, Clean the Spill	e25f5f04c9e3f41f	500115d71b5579e6
-Neo Gate	Drums — Toms, Gentle Expander	43ed4f8e22112717	faa35eb0c3ffd71f
-Neo Gate	Vocals — Soft Gate Between Phrases	7efaea5b6ca831e2	f8688b5a508e509d
-Neo Gate	Bass — Tighten the Tail	3da23e061efdfe26	16d37063751f98e1
-Neo Gate	Noise — Hiss Between Takes	7e954f1ad8d42d02	e688ccbdcbd614a1
+Neo Gate	Drums — Snare, Tight	26ee283d30be156b	e67c5708cc098f10
+Neo Gate	Drums — Kick, Clean the Spill	868f137d58240c5e	0304b11406b8c855
+Neo Gate	Drums — Toms, Gentle Expander	c95679f75fc1779d	62767fb708b3ac3c
+Neo Gate	Vocals — Soft Gate Between Phrases	40ddb36072279d36	49e96c64fa757306
+Neo Gate	Bass — Tighten the Tail	b298a04a3a5f1e3e	b05d106b348b1f30
+Neo Gate	Noise — Hiss Between Takes	a974a7a77b17b644	c5e6fba335aed0ba
 Neo Gate	Gate — Reference Settings	b795c8ef5c74c6d8	01e01776521a4cf8
 Neo Imager	(defaults)	f649f96ead527a25	bb58432187874b88
 Neo Imager	Mastering — Widen the Highs	3fd5045bc127cf65	146956581afc561d
@@ -239,15 +239,15 @@ Neo Multiband	Mastering — Quiet Detail Lift (Upward)	d48ca5cbc40ab306	ebdfc2d1
 Neo Multiband	Bus — Kick Duck on the Lows (Sidechain)	0baaf5cc1b96de2c	286ff496d469633a
 Neo Spectral	(defaults)	54621ad929885592	cd3521b05329eb91
 Neo Spectral	Vocal — Gentle Resonance Control	7667faae5300aaf7	8af8ee21a042ab4d
-Neo Spectral	Vocal — Tame Harshness (2 - 8 kHz)	e42e56c70388c21c	52ccd5be732bce78
+Neo Spectral	Vocal — Tame Harshness (2 - 8 kHz)	f458b9495765c4c6	89fb5fba76491ee8
 Neo Spectral	Vocal — Even Tone (Fills Dips)	57f323bb7ada150a	92a8ac7b2ad3b0a3
-Neo Spectral	Guitar — Tame Boxiness	a27fe86e6ee90b07	c7f3fe87603b985f
-Neo Spectral	Drums — Ringing Toms and Snare	27f0b0b7c6a4707a	d64534042f23f8e5
-Neo Spectral	Mix Bus — Subtle Smoothing	6d1f155ba7794832	c9055916461a8009
-Neo Spectral	Master — Gentle Balance	8d6a87268a946c58	fb73892011c7f006
-Neo Spectral	Master — Brighter Balance	6fe676e1392760f0	4f1e0bfd7d5a11a2
-Neo Spectral	Master — Warmer Balance	23dd23ad99a664ee	c73eb3f665c16002
-Neo Spectral	Mix Bus — Stabilize the Tone	34c569964ef9b0d9	19b14a4b44ea32a0
+Neo Spectral	Guitar — Tame Boxiness	c67fc70ff96a8ddf	17f426b63ddc7e3a
+Neo Spectral	Drums — Ringing Toms and Snare	8ccdcdc914a3e7b4	0984c0dcb620ad50
+Neo Spectral	Mix Bus — Subtle Smoothing	a839a374a7166354	8d35fffaea6a81c6
+Neo Spectral	Master — Gentle Balance	7c9e001223bea5aa	f2c094f134d3fc00
+Neo Spectral	Master — Brighter Balance	0646ed8e616245d3	ce571b505f623cc9
+Neo Spectral	Master — Warmer Balance	55716c3bf454da20	495cb3bf783b8002
+Neo Spectral	Mix Bus — Stabilize the Tone	1d52f3b47ce1f5b0	c9ad83801ec94def
 Neo Spectral	Hear What It Removes (Delta)	2a928c72ffa15e29	0fd25080d244e8c6
 Neo Strip	(defaults)	742b6464a518b671	62ca087b60883e22
 Neo Strip	Vocal — Up Front	f3226b03fd1ab086	40cabe026ffd7c2c

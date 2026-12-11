@@ -311,7 +311,7 @@ namespace NeoBuzz.MachineTests
         internal static int[] NotesOverride;
 
         /// <summary>One Dye Essence preset of a preset file, rendered as EveryPresetSoundsSensible does: the chord, one second.</summary>
-        internal static float[] RenderDyePreset(string file, string name, Dictionary<int, int> values, int[] notes = null)
+        internal static float[] RenderDyePreset(string file, string name, Dictionary<int, int> values, int[] notes = null, int length = Measure.Rate)
         {
             var (table, render) = Machines["Dye Essence"];
             dyeState = PresetState(file, name);
@@ -320,7 +320,7 @@ namespace NeoBuzz.MachineTests
             {
                 var v = new ParamValues(table);
                 foreach (var kv in values) if (kv.Key >= 0) v.Set(kv.Key, kv.Value);
-                return render(v, new float[Measure.Rate]);
+                return render(v, new float[length]);
             }
             finally { NotesOverride = null; dyeState = null; }
         }
