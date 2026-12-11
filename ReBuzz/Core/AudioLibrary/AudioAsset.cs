@@ -363,20 +363,35 @@ namespace ReBuzz.Core.AudioLibrary
 
         volatile PeakCache peaks;
         int peaksStarted;
+        readonly object peaksLock = new object();
+        List<Action> peaksWaiters;
 
         /// <summary>
         /// The peaks the views draw its waveform from (NA2), or null until the background build ends; asking starts the build once. Kept in
-        /// memory beside the asset, never saved. <paramref name="ready"/> runs on a pool thread when they are made.
+        /// memory beside the asset, never saved. Every <paramref name="ready"/> given while the build runs is called, on a pool thread, when
+        /// the peaks are made (a view that asked second still learns of them).
         /// </summary>
         public PeakCache PeaksOrBuild(Action ready = null)
         {
             var p = peaks;
             if (p != null) return p;
+            lock (peaksLock)
+            {
+                p = peaks;
+                if (p != null) return p;
+                if (ready != null) (peaksWaiters ??= new List<Action>()).Add(ready);
+            }
             if (System.Threading.Interlocked.Exchange(ref peaksStarted, 1) == 0)
                 PeakCache.BuildAsync(Source, c =>
                 {
-                    peaks = c;
-                    ready?.Invoke();
+                    Action[] waiters;
+                    lock (peaksLock)
+                    {
+                        peaks = c;
+                        waiters = peaksWaiters?.ToArray() ?? Array.Empty<Action>();
+                        peaksWaiters = null;
+                    }
+                    foreach (var w in waiters) w();
                 });
             return null;
         }
