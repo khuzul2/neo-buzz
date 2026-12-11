@@ -1,6 +1,6 @@
 name: CR31 repeat gates (temporary)
 
-# Temporary, for CR31 (#335): the repeat gates under CPU load. Removed before the branch's final head.
+# Temporary (second push), for CR31 (#335): the repeat gates under CPU load. Removed before the branch's final head.
 on:
   push:
     branches: [ cr/cr31-flaky-tests ]
