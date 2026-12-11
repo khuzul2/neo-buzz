@@ -2,7 +2,7 @@
 
 Neo Groove is a note effect: notes in, the same notes out, moved in time and velocity to match a groove. Put it before an instrument (a note insert) or on a free note wire (docs/specs/note-wires.md). It follows Neo Notes (docs/specs/neo-notes.md): no audio, so no Mix or Amount (Timing and Velocity are its amounts), clean room (our own code and published methods only), no trademarked names.
 
-Engine: `Machines/NeoGroove/Engine/GrooveEngine.cs` (one timeline, the placement), `BuiltInGrooves.cs` (twelve grooves of our own code). The template and its analysis are `Machines/NeoBuzz.Dsp/GrooveAnalysis.cs`; reading the wave is `GrooveWaves.cs` (Neo Space's rules); the beat model is `Beats/` (auto-warp's, linked as source).
+Engine: `Machines/NeoGroove/Engine/GrooveEngine.cs` (one timeline, the placement), `BuiltInGrooves.cs` (twelve grooves of our own code). The template and its analysis are `Machines/NeoBuzz.Dsp/GrooveAnalysis.cs`; reading the wave is `GrooveWaves.cs` (Neo Space's rules); the beats come from the host's beat model (`Beats/GrooveBeats.cs` asks `IBeatAnalysisHost`; there is one copy of the model and its weights, in the host).
 
 ## 1. The template
 
@@ -33,7 +33,7 @@ A groove pushes some notes early, which needs notes to be known before they soun
 
 * **Reading**: the wave of a slot (a reference, saved as the slot: `Wave` 1 to 200) is read by `GrooveWaves`, a copy of Neo Space's `SpaceWaves` rules: a timer makes room, `Work` copies up to 16 384 frames a block under the audio lock (no allocation), the first layer, at most 30 s, mixed to mono. It reads only when asked (the slot picked, `Analyse the wave` in the machine's menu or the editor's button), never when a song opens, and once: a wave that changes later changes nothing.
 * **Analysis** runs on a worker thread (`Task.Run`), never the audio thread. The onsets come from `OnsetDetector` (the real-time detector of Neo Voice to MIDI, refined to the sample), each hit's level is the RMS from 1 ms before to 16 ms after it (or half way to the next hit). Each hit is placed on the grid and folded onto the template: the median offset and the mean level of each step.
-* **Grid from Loop**: the wave is exactly `Bars` bars of a steady loop with its first beat at its start (the end of the loop is put in front so that a hit at sample 0 is heard). **Grid from Beats**: the auto-warp beat model (`BeatTracker.Of`, linked as source) finds the beats; the bar's first beat is the phase whose beats the model hears as downbeats most; a hit's grid position runs on the line between the two beats around it, so a player who drifts does not read as groove.
+* **Grid from Loop**: the wave is exactly `Bars` bars of a steady loop with its first beat at its start (the end of the loop is put in front so that a hit at sample 0 is heard). **Grid from Beats**: the auto-warp beat model (the host's `BeatTracker.Of`, reached through `IBeatAnalysisHost`; a host without it gives the reason "this host has no beat model") finds the beats; the bar's first beat is the phase whose beats the model hears as downbeats most; a hit's grid position runs on the line between the two beats around it, so a player who drifts does not read as groove.
 * While it runs the machine keeps the groove it had; the new template swaps in at a block edge, notes already queued keep their times. When it fails (silence, no hits, no beats) the old one stays and the editor says why.
 * The template is **state** (section 6), so the song plays the same when the wave changes or goes missing, and the editor says "Template from wave N 'name'" and, when the slot holds no wave or another one, that the saved template plays.
 
@@ -72,4 +72,4 @@ Eight, with built-in grooves, clearly different on a straight hat and kick line:
 * A groove is placed by nearest step: a note farther than half a step from a step is pulled to the one nearest it.
 * The beat model finds beats at its own level (55 to 215 BPM) and a bar of four beats; other metres are read as four.
 * The analysis assumes a loop's first beat at the start of the wave; a loop with a lead-in is a Beats analysis.
-* Adding the beat model's weights to the machine adds about 1.9 MB to each of the two DLLs (Portable and Studio).
+* The machine carries no copy of the beat model: its DLLs are about 0.4 MB (Portable) and 0.5 MB (Studio), where a linked copy made them 2.4 and 2.5 MB. `tools/package-check.py` keeps Neo Groove's DLL under 1 MB.

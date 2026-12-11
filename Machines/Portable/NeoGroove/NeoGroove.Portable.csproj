@@ -6,8 +6,5 @@
     <NeoKind>Generators</NeoKind>
   </PropertyGroup>
   <Import Project="../NeoPortable.targets" />
-  <ItemGroup>
-    <!-- The beat model of auto-warp, shared as source as tools/AutoWarpEval does (docs/specs/neo-groove.md section 5). -->
-    <Compile Include="$(M)..\ReBuzz\Core\Clips\BeatTracker.cs;$(M)..\ReBuzz\Core\Clips\Fft.cs;$(M)..\ReBuzz\Core\Clips\BeatFront.cs;$(M)..\ReBuzz\Core\Clips\BeatModelNet.cs;$(M)..\ReBuzz\Core\Clips\BeatModelTracker.cs;$(M)..\ReBuzz\Core\Clips\BeatModelData.cs" Link="Shared\Beats\%(Filename)%(Extension)" />
-  </ItemGroup>
+  <!-- The beat model of auto-warp is not in this DLL: the machine asks the host for the beats (IBeatAnalysisHost; docs/specs/neo-groove.md section 5). -->
 </Project>

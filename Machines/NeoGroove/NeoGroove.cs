@@ -33,7 +33,7 @@ namespace NeoBuzz.Groove
 
         public NeoGrooveMachine(IBuzzMachineHost host) : base(host, Params.Table)
         {
-            core = new GrooveCore(Values) { Beats = GrooveBeats.Analyse };
+            core = new GrooveCore(Values) { Beats = (float[] x, int n, int r, int g, int f, int b, out string why) => GrooveBeats.Analyse(host?.Machine?.Graph?.Buzz as BuzzGUI.Interfaces.IBeatAnalysisHost, x, n, r, g, f, b, out why) };
             engine = core.Engine;
             Waves = new GrooveWaves(() => Wavetable, clip => core.Analyse(clip));
         }
