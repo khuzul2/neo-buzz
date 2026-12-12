@@ -477,7 +477,7 @@ namespace ReBuzz.Agent
                             if (c.String("audio_from") is string af)
                             {
                                 if (!SessionLayout.HasAudioInput(m)) throw new ToolError($"{m.Name} takes no audio input; only Neo Audio does. Its MIDI From and channel can be set.");
-                                if (!AudioFrom.TryParse(af, out var from)) throw new ToolError("audio_from: none, in:N, in:N-N+1 (neighbours), track:Name or wired.");
+                                if (!AudioFrom.TryParse(af, out var from)) throw new ToolError("audio_from: none, in:N, in:N-N+1 (neighbors), track:Name or wired.");
                                 if (from.Kind == AudioFromKind.Track && SongModel.Machine(core, from.Machine) == null) throw new ToolError($"audio_from: there is no machine named {from.Machine}.");
                                 if (from.Kind == AudioFromKind.Track && string.Equals(from.Machine, m.Name, StringComparison.Ordinal)) throw new ToolError("audio_from: a track can't listen to itself.");
                                 if (from.IsDevice && from.ChannelsNeeded > core.EngineInput.Channels)

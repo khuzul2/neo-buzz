@@ -365,7 +365,7 @@ namespace ReBuzz.Agent
                     "from 1, default 1, and/or at_beats). The stems' audio goes into the song's audio store; one undo step. quality: Fast = the quick four-stem model, Balanced = a fine-tuned four-stem model " +
                     "(four times the work), Best = the six-stem model folded into four (the slowest). A model must be installed (Gear/Models/Stems, or the folder in Preferences; Install Models… takes the " +
                     "\"NeoBuzz Live Stem Models\" zip). stems: any of vocals, drums, bass, other, or all (default). Results are cached per audio and model, so a repeat is instant. " +
-                    "It takes a while: about a minute per minute of audio on a fast CPU for Fast, several for Best; progress is reported, and cancelling stops it. " +
+                    "It takes a while: about a minute per minute of audio on a fast CPU for Fast, several for Best; progress is reported, and canceling stops it. " +
                     "Example: audio_separate(machine=\"Drums audio\", clip=\"loop\", quality=\"Fast\", stems=[\"drums\", \"bass\"]).",
                 Input = Object(null,
                     Opt("machine", String("The Neo Audio machine of the clip to separate")),
@@ -459,7 +459,7 @@ namespace ReBuzz.Agent
                 Description =
                     "Finds the notes in an audio clip of the song (machine + clip) and puts them on a new MIDI track: a clip of the same length, in the source clip's Session scene " +
                     "and at its arrangement positions, with an instrument on the track (Neo Poly for melody and harmony, Neo Drums for drums); one undo step. It runs on this computer and " +
-                    "takes seconds (cancelling stops it). mode: melody = one note at a time (a voice, a lead, a bass line; tracked as pitch, with range any/voice/guitar/bass, min_note_ms, " +
+                    "takes seconds (canceling stops it). mode: melody = one note at a time (a voice, a lead, a bass line; tracked as pitch, with range any/voice/guitar/bass, min_note_ms, " +
                     "smooth_ms and pitch_bends: a slide or vibrato stays one note and its movement becomes pitch-bend events, the instrument's bend range being two semitones); " +
                     "harmony = several notes at once (chords, piano, guitar; the Basic Pitch model, with onset_threshold and frame_threshold, lower finds more); drums = kick, snare, closed " +
                     "and open hat, toms and cymbals as General MIDI notes (36 kick, 38 snare, 42 closed hat, 46 open hat, 43/47/50 toms, 49 crash; drum_threshold, lower finds more hits). " +

@@ -74,7 +74,7 @@ namespace ReBuzz.Studio.Tests
             PutBack();
             var sources = Model.Sources();
             Assert.That(sources[0].Id, Is.EqualTo(BrowserSource.All));
-            Assert.That(sources.Where(s => s.Section == "Collections").Select(s => s.Title), Is.EqualTo(new[] { "Favorites", "Red", "Orange", "Yellow", "Green", "Blue", "Violet", "Grey" }), "favourites and seven colour tags");
+            Assert.That(sources.Where(s => s.Section == "Collections").Select(s => s.Title), Is.EqualTo(new[] { "Favorites", "Red", "Orange", "Yellow", "Green", "Blue", "Violet", "Gray" }), "favourites and seven colour tags");
             Assert.That(sources.Where(s => s.Section == "Categories").Select(s => s.Title),
                 Is.EqualTo(new[] { "Instruments", "Drums", "Audio Effects", "MIDI and Control", "Plug-ins", "Presets", "Clips", "Samples", "Neo Audio" }));
             Assert.That(sources.Where(s => s.Section == "Places").Select(s => s.Title), Is.EqualTo(new[] { "Gear samples", "This song's audio", "Recent" }), "no added folder yet");

@@ -51,7 +51,8 @@ namespace ReBuzz.Agent.App
                         Req("bytes", Integer("Its size"))), "The files written, the master first")),
                     Req("bits", Integer("Bit depth written")),
                     Opt("dither", String("Dither used (16 and 24 bit)")),
-                    Opt("normalised_db", Number("The gain applied by normalize_db, in dB")),
+                    Opt("normalized_db", Number("The gain applied by normalize_db, in dB")),
+                    Opt("normalised_db", Number("The same as normalized_db (the older spelling, reported for one more release)")),
                     Req("sample_rate", Integer("Samples per second")),
                     Req("seconds", Number("Length, with the tail")),
                     Req("measure", new JsonObject { ["type"] = "object", ["description"] = "The master as written: loudness and peaks, as analyze reports them (silent, seconds, loudness, peaks, reads)" }),
@@ -75,8 +76,8 @@ namespace ReBuzz.Agent.App
             bool overwrite = c.Bool("overwrite") == true;
             int? sampleRate = c.Int("sample_rate");
             if (sampleRate is int sr && (sr < Resample.MinRate || sr > Resample.MaxRate)) throw new ToolError($"sample_rate: {Resample.MinRate} to {Resample.MaxRate} Hz.");
-            double? normalise = c.Number("normalize_db");
-            if (normalise is > 0 or < -60) throw new ToolError("normalize_db: a peak level from -60 to 0 dBFS.");
+            double? normalize = c.Number("normalize_db");
+            if (normalize is > 0 or < -60) throw new ToolError("normalize_db: a peak level from -60 to 0 dBFS.");
             string stems = c.String("stems") ?? "none";
             var explicitMachines = c.List("machines")?.Select(m => m?.GetValue<string>() ?? "").Where(m => m.Length > 0).ToList();
 
@@ -140,12 +141,12 @@ namespace ReBuzz.Agent.App
                             : probes.TryGetValue(t.Machine!, out var pf) ? pf : throw new ToolError($"The render has no output for {t.Machine}.");
                         var audio = Wav.Read(source);
                         if (sampleRate is int want) audio = Resample.To(audio, want);
-                        if (t.Role == "master" && normalise is double peakDb)
+                        if (t.Role == "master" && normalize is double peakDb)
                         {
                             gain = Resample.NormaliseGain(audio, peakDb);
                             appliedGain = Math.Round(20 * Math.Log10(gain), 3);
                         }
-                        if (normalise != null) audio = Resample.Scale(audio, gain);
+                        if (normalize != null) audio = Resample.Scale(audio, gain);
                         if (bits != 32) audio = Requantize.To(audio, bits, dither);
                         string temp = t.File + ".tmp";
                         written.Add((temp, t.File));
@@ -185,7 +186,7 @@ namespace ReBuzz.Agent.App
                 ["warnings"] = warnings,
             };
             if (bits != 32) result["dither"] = dither ?? "tpdf";
-            if (appliedGain != null) result["normalised_db"] = appliedGain;
+            if (appliedGain != null) { result["normalized_db"] = appliedGain; result["normalised_db"] = appliedGain; }
             string line = measure != null ? AudioReport.Line(measure) : "";
             return ToolResult.Ok($"Exported {seconds} s at {bits}{(bits == 32 ? "-bit float" : "-bit" + $", {dither ?? "tpdf"} dither")} to {path}" +
                                  (stemMachines.Count > 0 ? $" with {stemMachines.Count} stem{(stemMachines.Count == 1 ? "" : "s")} ({string.Join(", ", stemMachines.Take(6))}{(stemMachines.Count > 6 ? ", …" : "")})" : "") +

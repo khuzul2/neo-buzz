@@ -268,7 +268,7 @@ namespace ReBuzz.Agent
                     "Remembers the whole song under a name: every machine's parameters, state (samples, wavetables, banks), clips, arrangement, wires and Session layout, " +
                     "stored in a history folder beside the song (<song>.history) so it outlives this session. Save \"before\", change things, render both, and snapshot_restore the better one. " +
                     "kind=\"parameters\" keeps the old light snapshot instead (parameters, mutes and connection gains only, this session only). " +
-                    "Snapshots are also taken automatically on save, every few minutes of editing and before big operations, labelled auto. Example: snapshot_save(name=\"mix A\").",
+                    "Snapshots are also taken automatically on save, every few minutes of editing and before big operations, labeled auto. Example: snapshot_save(name=\"mix A\").",
                 Input = Object(null, Req("name", String("Snapshot name (replaces a manual one of the same name)")), Opt("kind", String("full: the whole song, kept on disk (default); parameters: parameters, mutes and gains for this session only", "full", "parameters"))),
                 Output = Object(null, Req("name", String("Name")), Req("kind", String("full or parameters")), Req("machines", Integer("Machines captured")), Opt("id", String("The snapshot's id (full)")), Opt("megabytes", Number("The song's size before deduplication (full)"))),
                 Annotations = ToolAnnotations.WriteIdempotent,

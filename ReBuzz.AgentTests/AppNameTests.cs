@@ -23,7 +23,7 @@ namespace ReBuzz.AgentTests
             Assert.That(Product.McpName, Is.EqualTo("neobuzz-live"));
             Assert.That(Product.WindowsExe, Is.EqualTo("NeoBuzzLive.exe"));
             Assert.That(Product.LogPrefix, Is.EqualTo("[NeoBuzz Live] "));
-            Assert.That(Product.BasedOn, Is.EqualTo("Based on ReBuzz by WDE and the ReBuzz contributors (MIT licence): https://github.com/wasteddesign/ReBuzz"));
+            Assert.That(Product.BasedOn, Is.EqualTo("Based on ReBuzz by WDE and the ReBuzz contributors (MIT license): https://github.com/wasteddesign/ReBuzz"));
         }
 
         [Test]
