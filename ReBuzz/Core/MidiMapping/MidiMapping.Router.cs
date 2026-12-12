@@ -560,7 +560,7 @@ namespace ReBuzz.Core
                 if (session != null && session.IsArmedMachine(m)) { sent = true; continue; }        // an armed track is SessionCore's (it records too)
                 var dll = m.DLL;
                 if (dll == null || dll.IsMissing || dll.IsCrashed || !m.Ready) continue;
-                buzz.MachineManager.SendMidiInput(m, data, dll.Name == "Polac VSTi 1.1" || dll.Name == "Polac VST 1.1");
+                buzz.MachineManager.SendMidiInput(m, data);
                 sent = true;
             }
             // Armed pinned tracks hear it from SessionCore, which leaves the device out of All inputs: nothing else plays it.

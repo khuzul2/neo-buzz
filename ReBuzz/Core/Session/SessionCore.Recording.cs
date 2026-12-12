@@ -368,8 +368,7 @@ namespace ReBuzz.Core.Session
                 var machine = machines[i];
                 var dll = machine.DLL;
                 if (dll == null || dll.IsMissing || dll.IsCrashed || !machine.Ready) continue;
-                bool polac = dll.Name == "Polac VSTi 1.1" || dll.Name == "Polac VST 1.1";
-                buzz.MachineManager.SendMidiInput(machine, data, polac);
+                buzz.MachineManager.SendMidiInput(machine, data);
             }
 
             bool kept = kind == 0x80 || kind == 0x90 || kind == 0xA0 || kind == 0xB0 || kind == 0xD0 || kind == 0xE0;
@@ -394,7 +393,7 @@ namespace ReBuzz.Core.Session
             int kind = data & 0xF0;
             var dll = machine.DLL;
             if (dll != null && !dll.IsMissing && !dll.IsCrashed && machine.Ready)
-                buzz.MachineManager.SendMidiInput(machine, data, dll.Name == "Polac VSTi 1.1" || dll.Name == "Polac VST 1.1");
+                buzz.MachineManager.SendMidiInput(machine, data);
             bool kept = kind == 0x80 || kind == 0x90 || kind == 0xA0 || kind == 0xB0 || kind == 0xD0 || kind == 0xE0;
             if (kept && !buzz.SongLoading)
                 Stamp(data & 0xFFFFFF, recordWindows, state, machine);

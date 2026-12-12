@@ -45,7 +45,6 @@ namespace ReBuzz.MachineManagement
         public static readonly int BUZZ_MACHINE_INTERFACE_VERSION_12 = 12;
         public static readonly int BUZZ_MACHINE_INTERFACE_VERSION_15 = 15; //buzz v1.2
         public static readonly int BUZZ_MACHINE_INTERFACE_VERSION_27 = 27;
-        public static readonly int BUZZ_MACHINE_INTERFACE_VERSION_42 = 42;
 
         // Fork (AUD2 CR13, ENG-15): live MIDI reads this map on the MIDI driver's thread, and the audio thread walks it every block, while the UI thread
         // adds and deletes machines. A map that is never changed once it is read: a change makes a new one (machines come and go rarely) and swaps it in,
@@ -478,7 +477,7 @@ namespace ReBuzz.MachineManagement
             }
         }
 
-        internal void SendMidiInput(IMachine machine, int data, bool polacConversion, bool slide = false)
+        internal void SendMidiInput(IMachine machine, int data, bool slide = false)
         {
             if (machine == null)
                 return;
@@ -529,17 +528,11 @@ namespace ReBuzz.MachineManagement
                     else if (commandCode == MIDI.PitchWheel)
                     {
                         int val = (data1 | (data2 << 7));
-                        if (polacConversion)
-                            mmh.MidiControlChange(0xff, channel, val);
-                        else
-                            mmh.MidiControlChange(commandCode, channel, val);
+                        mmh.MidiControlChange(commandCode, channel, val);
                     }
                     else if (commandCode == MIDI.ChannelAftertouch) // Aftertouch
                     {
-                        if (polacConversion)
-                            mmh.MidiControlChange(0xfc, channel, data1);
-                        else
-                            mmh.MidiControlChange(commandCode, channel, data1);
+                        mmh.MidiControlChange(commandCode, channel, data1);
                     }
                 }
             }
