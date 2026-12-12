@@ -550,7 +550,6 @@ namespace WDE.ModernPatternEditor
             MidiEventData midiData = new MidiEventData();
 
             // If there is a midi note, then try to find rest of the midi columns.
-            // Otherwise handle special cases (pVST...)
             var mpeClip = Editor.MPEClipsDB.GetMPEClip(clip);
             var midiNote = mpeClip.GetColumn(machine, (int)InternalParameter.MidiNote, track);
             if (midiNote != null)
@@ -561,18 +560,6 @@ namespace WDE.ModernPatternEditor
                 midiData.midiDelay.column = mpeClip.GetColumn(machine, (int)InternalParameter.MidiNoteDelay, track);
                 midiData.midiPitchWheel.column = mpeClip.GetColumn(machine, (int)InternalParameter.MidiPitchWheel, track);
                 midiData.midiCC.column = mpeClip.GetColumn(machine, (int)InternalParameter.MidiCC, track);
-            }
-            else
-            {
-                // Maybe xml file that includes MIDI mappings...
-                if (machine.DLL.Name == "Polac VSTi 1.1")
-                {
-                    midiData.midiNote.column = mpeClip.GetColumn(machine, 0, track);
-                    midiData.midiVelocity.column = mpeClip.GetColumn(machine, 1, track);
-                    midiData.midiDelay.column = mpeClip.GetColumn(machine, 2, track);
-                    midiData.midiCut.column = mpeClip.GetColumn(machine, 3, track);
-                    midiData.midiChannel.column = mpeClip.GetColumn(machine, 8, track);
-                }
             }
 
             return midiData;

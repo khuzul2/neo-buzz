@@ -198,9 +198,9 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
-        // AUD2 CR13 (#317, from CR2): the MIDI engine's two locks and the work pool's are plain monitors too.
+        // AUD2 CR13 (#317, from CR2): the MIDI engine's two locks are plain monitors too (the work pool went in CR33, #337).
         [AvaloniaTest]
-        public void TheMidiEnginesAndTheWorkPoolsLocksAreMonitorsAndTheirFirstWaitAllocatesNothing()
+        public void TheMidiEnginesLocksAreMonitorsAndTheirFirstWaitAllocatesNothing()
         {
             var midi = Core.MidiInOutEngine;
             var locks = new (string Name, object Lock)[]
