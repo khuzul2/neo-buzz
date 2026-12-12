@@ -31,7 +31,37 @@ namespace NeoBuzz.Grain
         internal GrainWaveSource Waves { get; }
 
         /// <summary>The wave slot the cloud reads (1 to 200) when Source is Song wave, else 0.</summary>
-        int WantedSlot() => Raw(P.Source) == 3 ? Raw(P.Wave) + 1 : 0;
+        int WantedSlot() => GrainWaveSource.SlotFor(HostValue(P.Source, out int source) ? source : Raw(P.Source), HostValue(P.Wave, out int wave) ? wave : Raw(P.Wave));
+
+        IParameter[] hostParams;
+
+        /// <summary>
+        /// A parameter as the host holds it: a value set (param_set, automation) reaches the engine's Values at the next tick, the host at once, so a render
+        /// waiting on Busy reads in the wave it has just been given (as Neo Sampler does for its zones). Off the audio thread (the scans); false where there is no host.
+        /// </summary>
+        bool HostValue(int index, out int value)
+        {
+            value = 0;
+            try
+            {
+                var ps = hostParams ??= HostParameters();
+                if (ps == null) return false;
+                value = ps[index].GetValue(0);
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        IParameter[] HostParameters()
+        {
+            var groups = host?.Machine?.ParameterGroups;
+            if (groups == null || groups.Count < 2) return null;
+            var globals = groups[1].Parameters;
+            if (globals.Count <= P.Wave || globals[P.Source].Name != "Source" || globals[P.Wave].Name != "Wave") return null;
+            var found = new IParameter[P.Wave + 1];
+            for (int i = 0; i < found.Length; i++) found[i] = globals[i];
+            return found;
+        }
 
         int Raw(int index) => Values[index];
 
