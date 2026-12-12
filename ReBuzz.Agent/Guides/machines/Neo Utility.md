@@ -1,6 +1,6 @@
 ## How it sounds
 
-A set of exact, colourless tools; at its defaults it passes the input bit for bit.
+A set of exact, colorless tools; at its defaults it passes the input bit for bit.
 
 - `Gain` in 0.1 dB steps (-60 to +24 dB); at its bottom, silence. `Pan` with a `Pan law`: Balance fades the far side linearly (stereo sources), Mono pan sums to mono, then pans (mono sources).
 - `Width`: the side signal times the width. 0 % is mono, 100 % unchanged, 200 % twice the side.
