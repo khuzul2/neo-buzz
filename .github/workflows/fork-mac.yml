@@ -175,7 +175,8 @@ jobs:
     needs: portable-tests
     if: ${{ always() && inputs.gallery != true }}
     runs-on: macos-15
-    timeout-minutes: 120
+    # 150: the job took 69 and 94 minutes on CR31's two runs, so 120 left too little room.
+    timeout-minutes: 150
     steps:
     - uses: actions/checkout@v5
 
