@@ -6,6 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using BuzzGUI.Interfaces;
 using ReBuzz.Agent.Audio;
 using ReBuzz.Agent.Mcp;
@@ -25,21 +27,47 @@ namespace ReBuzz.Agent
         /// <summary>Buzz's slot number, in hex from 01 (the wavetable view's, and the machines').</summary>
         public static string Hex(int index) => (index + 1).ToString("X2", System.Globalization.CultureInfo.InvariantCulture);
 
-        /// <summary>Loads a file into a slot: the first empty one (-1), or <paramref name="index"/> (replacing what is there when <paramref name="replace"/>). One undo step.</summary>
+        /// <summary>The full path of a file to load, or why it can't be (a WAV, AIFF, FLAC or OGG file that exists).</summary>
+        static string Check(ref string path)
+        {
+            path = Path.GetFullPath((path ?? "").Trim().Trim('"'));
+            if (!File.Exists(path)) return $"No file at {path}.";
+            if (!IsAudioFile(path)) return $"{Path.GetFileName(path)}: use a WAV, AIFF, FLAC or OGG file.";
+            return null;
+        }
+
+        /// <summary>Loads a file into a slot: the first empty one (-1), or <paramref name="index"/> (replacing what is there when <paramref name="replace"/>). One undo step. Reads the file on the calling thread, outside the audio lock.</summary>
         public static string Load(ReBuzzCore core, string path, int index, string name, bool replace, out int placed)
         {
             placed = -1;
             try
             {
-                path = Path.GetFullPath((path ?? "").Trim().Trim('"'));
-                if (!File.Exists(path)) return $"No file at {path}.";
-                if (!IsAudioFile(path)) return $"{Path.GetFileName(path)}: use a WAV, AIFF, FLAC or OGG file.";
+                string refusal = Check(ref path);
+                if (refusal != null) return refusal;
                 var done = WaveTools.Import(core, path, index < 0 ? null : index + 1, name, null, replace, false, Array.Empty<string>());
                 placed = done.Index;
                 return null;
             }
             catch (ToolError e) { return e.Message; }
             catch (Exception e) { return e.Message; }
+        }
+
+        /// <summary>
+        /// <see cref="Load"/> without holding up the caller: the file is read on a worker (outside the audio lock), and what is left for the caller's
+        /// thread, the UI's, is placing the wave in its slot, a few assignments however long the file is. Await it from the UI thread.
+        /// </summary>
+        public static async Task<(string Refusal, int Placed)> LoadAsync(ReBuzzCore core, string path, int index, string name, bool replace, CancellationToken cancel = default)
+        {
+            try
+            {
+                string refusal = Check(ref path);
+                if (refusal != null) return (refusal, -1);
+                var done = await WaveTools.ImportAsync(core, path, index < 0 ? null : index + 1, name, null, replace, false, Array.Empty<string>(), cancel);
+                return (null, done.Index);
+            }
+            catch (OperationCanceledException) { return ("Loading was canceled.", -1); }
+            catch (ToolError e) { return (e.Message, -1); }
+            catch (Exception e) { return (e.Message, -1); }
         }
 
         /// <summary>Renames a wave. One undo step.</summary>

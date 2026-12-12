@@ -45,7 +45,9 @@ namespace ReBuzz.Studio.Views.Samples
         readonly Button load = new Button { Content = "Load…" }, clear = new Button { Content = "Clear" }, play = new Button { Content = "Play" };
         readonly WaveformView waveform = new WaveformView();
         readonly DispatcherTimer poll = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        readonly ProgressBar busy = new ProgressBar { IsIndeterminate = true, Height = 6, IsVisible = false };
         bool filling;
+        bool loadingNow;
         int shown = -1;
         readonly Action<int> changed;
 
@@ -116,6 +118,7 @@ namespace ReBuzz.Studio.Views.Samples
                 else if (e.Key == Key.Escape) { ShowSlot(shown); e.Handled = true; }
             };
             name.LostFocus += (s, e) => RenameNow();
+            AutomationProperties.SetName(busy, "Loading");
             load.Click += async (s, e) => await LoadNow();
             clear.Click += (s, e) => ClearNow();
             play.Click += (s, e) => TogglePlay();
@@ -131,7 +134,7 @@ namespace ReBuzz.Studio.Views.Samples
             {
                 Spacing = 10,
                 Margin = new Thickness(16, 12, 16, 12),
-                Children = { Caption("Name"), name, info, waveform, loopRow, rootRow, buttons, message },
+                Children = { Caption("Name"), name, info, waveform, loopRow, rootRow, buttons, busy, message },
             };
             var root2 = new DockPanel();
             var left = new DockPanel();
@@ -211,8 +214,8 @@ namespace ReBuzz.Studio.Views.Samples
             bool has = layer != null;
             if (!name.IsKeyboardFocusWithin || wave == null) name.Text = wave?.Name ?? "";
             name.IsEnabled = has;
-            clear.IsEnabled = has;
-            play.IsEnabled = has;
+            clear.IsEnabled = has && !loadingNow;
+            play.IsEnabled = has && !loadingNow;
             loop.IsEnabled = has;
             loopStart.IsEnabled = has;
             loopEnd.IsEnabled = has;
@@ -263,14 +266,36 @@ namespace ReBuzz.Studio.Views.Samples
             return text;
         }
 
-        /// <summary>Loads a file into the chosen slot (Replace when filled): null when it worked, else why not.</summary>
+        /// <summary>Loads a file into the chosen slot (Replace when filled): null when it worked, else why not. Waits for the file (the studio's own paths use <see cref="LoadFileAsync"/>).</summary>
         internal string LoadFile(string path, bool toFirstEmpty = false)
         {
             if (Core == null) return Say("No song is open.");
             int index = toFirstEmpty ? FirstEmpty() : slots.SelectedIndex;
             if (index < 0) return Say(toFirstEmpty ? "The wavetable is full." : "Choose a slot first.");
             bool replace = WaveEdits.Wave(Core, index) != null && !toFirstEmpty;
-            string refusal = WaveEdits.Load(Core, path, index, null, replace, out int placed);
+            return Loaded(path, WaveEdits.Load(Core, path, index, null, replace, out int placed), placed);
+        }
+
+        /// <summary>
+        /// <see cref="LoadFile"/> that leaves the window free while the file is read: the read runs on a worker, outside the audio lock, the window
+        /// says it is loading (the Load, Clear and Play buttons and the slot list wait), and what runs here at the end is placing the wave.
+        /// </summary>
+        internal async Task<string> LoadFileAsync(string path, bool toFirstEmpty = false)
+        {
+            if (Core == null) return Say("No song is open.");
+            if (loadingNow) return Say("Still loading the last file.");
+            int index = toFirstEmpty ? FirstEmpty() : slots.SelectedIndex;
+            if (index < 0) return Say(toFirstEmpty ? "The wavetable is full." : "Choose a slot first.");
+            bool replace = WaveEdits.Wave(Core, index) != null && !toFirstEmpty;
+            SetLoading(true, Path.GetFileName(path));
+            (string Refusal, int Placed) result;
+            try { result = await WaveEdits.LoadAsync(Core, path, index, null, replace); }
+            finally { SetLoading(false, null); }
+            return Loaded(path, result.Refusal, result.Placed);
+        }
+
+        string Loaded(string path, string refusal, int placed)
+        {
             if (refusal == null)
             {
                 RefreshList();
@@ -279,6 +304,25 @@ namespace ReBuzz.Studio.Views.Samples
             }
             else Say(refusal);
             return refusal;
+        }
+
+        /// <summary>True while a file is being read.</summary>
+        internal bool IsLoading => loadingNow;
+
+        /// <summary>Shows or ends the loading state (the load itself does; the gallery shows it without a file).</summary>
+        internal void SetLoading(bool on, string file)
+        {
+            loadingNow = on;
+            busy.IsVisible = on;
+            slots.IsEnabled = !on;
+            load.IsEnabled = !on;
+            if (on)
+            {
+                clear.IsEnabled = false;
+                play.IsEnabled = false;
+                Say($"Loading {file}…");
+            }
+            else ShowSlot(slots.SelectedIndex);
         }
 
         async Task LoadNow()
@@ -295,7 +339,7 @@ namespace ReBuzz.Studio.Views.Samples
                 files = picked.Select(f => f.TryGetLocalPath()).Where(p => p != null).ToList();
             }
             if (files == null || files.Count == 0) return;
-            LoadFile(files[0]);
+            await LoadFileAsync(files[0]);
         }
 
         internal void ClearNow()
@@ -374,7 +418,7 @@ namespace ReBuzz.Studio.Views.Samples
 
         void OnDrop(object sender, DragEventArgs e)
         {
-            DropFiles(FilesOf(e).ToList());
+            _ = DropFilesAsync(FilesOf(e).ToList());
             e.Handled = true;
         }
 
@@ -386,6 +430,19 @@ namespace ReBuzz.Studio.Views.Samples
             {
                 bool filled = WaveEdits.Wave(Core, slots.SelectedIndex) != null;
                 string refusal = LoadFile(f, toFirstEmpty: !first || filled);
+                first = false;
+                if (refusal != null) break;
+            }
+        }
+
+        /// <summary><see cref="DropFiles"/> that waits for each file without holding the window.</summary>
+        internal async Task DropFilesAsync(IReadOnlyList<string> files)
+        {
+            bool first = true;
+            foreach (var f in files)
+            {
+                bool filled = WaveEdits.Wave(Core, slots.SelectedIndex) != null;
+                string refusal = await LoadFileAsync(f, toFirstEmpty: !first || filled);
                 first = false;
                 if (refusal != null) break;
             }
