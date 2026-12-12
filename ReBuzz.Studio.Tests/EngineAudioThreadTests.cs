@@ -198,18 +198,15 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
-        // AUD2 CR13 (#317, from CR2): the MIDI engine's two locks and the work pool's are plain monitors too.
+        // AUD2 CR13 (#317, from CR2): the MIDI engine's two locks are plain monitors too (the work pool went in CR33, #337).
         [AvaloniaTest]
-        public void TheMidiEnginesAndTheWorkPoolsLocksAreMonitorsAndTheirFirstWaitAllocatesNothing()
+        public void TheMidiEnginesLocksAreMonitorsAndTheirFirstWaitAllocatesNothing()
         {
             var midi = Core.MidiInOutEngine;
-            using var pool = new Helios.Concurrency.DedicatedThreadPool(new Helios.Concurrency.DedicatedThreadPoolSettings(1, "CR13 pool"));
-            var scheduler = new Helios.Concurrency.DedicatedThreadPoolTaskScheduler(pool);
             var locks = new (string Name, object Lock)[]
             {
                 ("MidiEngine.midiInLock", FieldOf(midi, midi.GetType(), "midiInLock")),
                 ("MidiEngine.midiOutLock", FieldOf(midi, midi.GetType(), "midiOutLock")),
-                ("DedicatedThreadPoolTaskScheduler._tasksLock", FieldOf(scheduler, scheduler.GetType(), "_tasksLock")),
             };
             using var waiter = new Waiter();
             for (int i = 0; i < 3; i++) waiter.Contended(new object());       // what a thread's first wait costs, apart from a lock's

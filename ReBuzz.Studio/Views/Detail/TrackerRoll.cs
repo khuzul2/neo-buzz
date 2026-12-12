@@ -764,11 +764,22 @@ namespace ReBuzz.Studio.Views.Detail
                 files = picked.Select(f => f.TryGetLocalPath()).Where(f => f != null).ToList();
             }
             if (files == null || files.Count == 0) return;
-            string refusal = ReBuzz.Agent.WaveEdits.Load(core, files[0], -1, null, false, out _);
+            // The file is read on a worker (outside the audio lock); the roll says it is loading, and a second Load waits for the first.
+            if (sampleLoading) { summary.Text = "Still loading the last sample."; return; }
+            sampleLoading = true;
+            summary.Text = $"Loading {System.IO.Path.GetFileName(files[0])}…";
+            string refusal;
+            try { (refusal, _) = await ReBuzz.Agent.WaveEdits.LoadAsync(core, files[0], -1, null, false); }
+            finally { sampleLoading = false; }
             summary.Text = refusal ?? $"Loaded {System.IO.Path.GetFileName(files[0])} as a new sample.";
             sampleContext?.Refresh();
             picker.Reload();
         }
+
+        bool sampleLoading;
+
+        /// <summary>True while the picker's Load sample… is reading a file.</summary>
+        internal bool IsLoadingSample => sampleLoading;
 
         /// <summary>Tests choose the file the picker's Load sample… loads (null: the system's file dialog).</summary>
         internal Func<System.Collections.Generic.IReadOnlyList<string>> LoadChooser { get; set; }

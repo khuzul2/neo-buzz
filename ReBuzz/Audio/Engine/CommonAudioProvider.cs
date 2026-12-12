@@ -82,10 +82,7 @@ namespace ReBuzz.Audio.Engine
             int algorithm = registryEx.Read("WorkAlgorithm", 1, "Settings");
             int threadCount = registryEx.Read("AudioThreads", 4, "Settings");
 
-            if (algorithm == 0 || algorithm == 1)
-            {
-            }
-            else
+            if (!(algorithm == 0 || algorithm == 1))
             {
                 workEngine = new WorkThreadEngine(threadCount);
                 workEngine.Start();

@@ -135,7 +135,7 @@ namespace ReBuzz.Core.Keyboards
                 // An armed track of this machine takes it as its keyboard's input: it plays and records.
                 if (core.SessionCore.IsArmedMachine(machine) && core.SessionCore.OnMidiInputFor(machine, data)) return;
                 if (!Alive) return;
-                core.MachineManager.SendMidiInput(machine, data, Route.Polac);
+                core.MachineManager.SendMidiInput(machine, data);
             }
             catch (Exception)
             {

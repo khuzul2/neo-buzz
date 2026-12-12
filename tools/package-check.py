@@ -122,6 +122,14 @@ check(os.path.isfile(os.path.join(gear, "NeoPlug", "neoplug.dll")), "Gear\\NeoPl
 old = [n for n in gens + effs if n.lower().endswith(".dll") and not (n.startswith("Neo ") or n.startswith("Dye ") or n.startswith("Modern Pattern Editor")
                                                                       or n.startswith("NeoBuzz.") or n.startswith("BuzzGUI."))]
 check(not old, "Gear holds only Neo machines, the pattern editor and their libraries" + (f" (also: {', '.join(sorted(old)[:12])})" if old else ""))
+# AUD2 CR35: one copy of the beat model. Neo Groove asks the host for beats (IBeatAnalysisHost); its DLL held its own copy of the weights (about 2.4 MB).
+groove = os.path.join(gear, "Generators", "Neo Groove.NET.dll")
+if os.path.isfile(groove):
+    groove_bytes = open(groove, "rb").read()
+    check(len(groove_bytes) < 1_000_000, f"Neo Groove's DLL is under 1 MB: {len(groove_bytes):,} bytes (it held a second copy of the beat model at 2.4 MB)")
+    check(b"BeatModelData" not in groove_bytes and b"BeatTracker" not in groove_bytes, "Neo Groove's DLL carries no beat model of its own (it asks the host)")
+else:
+    check(False, "Gear\\Generators has Neo Groove (Neo Groove.NET.dll)")
 total = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(app) for f in fs)
 print(f"     the package folder: {total:,} bytes")
 

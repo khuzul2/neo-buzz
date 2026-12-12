@@ -68,7 +68,7 @@ namespace ReBuzz.Core
     /// The class is large because it brings together many subsystems; comments
     /// are added to explain high-level responsibilities and key public methods.
     /// </summary>
-    public class ReBuzzCore : IBuzz, IMachineMidiBus, INoteWireHost, INotifyPropertyChanged, ISessionHost, UiEventQueue.ITarget
+    public class ReBuzzCore : IBuzz, IMachineMidiBus, INoteWireHost, IBeatAnalysisHost, INotifyPropertyChanged, ISessionHost, UiEventQueue.ITarget
     {
         // Build and runtime info
         public static int buildNumber = int.Parse(BuildInfo.Number);
@@ -137,6 +137,18 @@ namespace ReBuzz.Core
         internal EnvelopeLaneStore EnvelopeLanes { get; set; }    // fork (clips.md, FU2b): the envelope lanes each clip shows, saved with the song
         internal MixerFoldStore MixerFolds { get; set; }          // fork (ux-overhaul.md, MX1): the groups the mixer shows folded, saved with the song
         internal ReBuzz.Core.NoteWires.NoteWireStore NoteWires { get; set; }    // fork (note-wires.md): the note wires and insert chains
+
+        bool IBeatAnalysisHost.TrackBeats(float[] mono, int count, int sampleRate, out double[] beats, out double[] down)    // fork (neo-groove.md section 5): the one copy of the beat model
+        {
+            beats = Array.Empty<double>(); down = null;
+            if (mono == null || count <= 0) return false;
+            if (count < mono.Length) mono = mono.AsSpan(0, count).ToArray();
+            var track = ReBuzz.Core.Clips.BeatTracker.Of(new ReBuzz.Core.Clips.AudioSource(mono, null, sampleRate));
+            if (track == null || !track.Found) return false;
+            beats = track.Beats;
+            down = track.Down != null && track.Down.Length == track.Beats.Length ? track.Down : null;
+            return true;
+        }
 
         IReadOnlyList<string> INoteWireHost.NoteTargetsOf(IMachine source) => NoteWires?.NoteTargetsOf(source) ?? Array.Empty<string>();
         IReadOnlyList<string> INoteWireHost.NoteTargetCandidates(IMachine source) => NoteWires?.NoteTargetCandidates(source) ?? Array.Empty<string>();
@@ -2108,8 +2120,6 @@ namespace ReBuzz.Core
             {
                 var focusMachine = midiFocusMachine as MachineCore;
                 var editor = (midiFocusMachine as MachineCore).EditorMachine;
-                bool polacConversion = (midiFocusMachine.DLL.Name == "Polac VSTi 1.1") ||
-                    (midiFocusMachine.DLL.Name == "Polac VST 1.1");
 
                 int b = MIDI.DecodeStatus(data);
                 int channel = 0;
@@ -2131,7 +2141,7 @@ namespace ReBuzz.Core
                 {
                     if (channel == 0)
                     {
-                        SendMidiInput(focusMachine, editor, data, polacConversion);
+                        SendMidiInput(focusMachine, editor, data);
                         machineHandled = focusMachine;
                     }
 
@@ -2140,7 +2150,7 @@ namespace ReBuzz.Core
                         var mc = m as MachineCore;
                         if (mc.DLL.Info.Type != MachineType.Master && (mc.MIDIInputChannel == 0 || mc.MIDIInputChannel == channel + 1) && mc != machineHandled)
                         {
-                            SendMidiInput(mc, mc.EditorMachine, data, polacConversion);
+                            SendMidiInput(mc, mc.EditorMachine, data);
                         }
                     }
                 }
@@ -2154,7 +2164,7 @@ namespace ReBuzz.Core
                             var mc = m as MachineCore;
                             if (mc.DLL.Info.Type != MachineType.Master && (mc.MIDIInputChannel == 0 || mc.MIDIInputChannel == channel + 1) && mc != machineHandled)
                             {
-                                SendMidiInput(mc, mc.EditorMachine, data, polacConversion);
+                                SendMidiInput(mc, mc.EditorMachine, data);
                             }
                         }
                     }
@@ -2164,24 +2174,24 @@ namespace ReBuzz.Core
                         {
                             var mc = m as MachineCore;
                             if (mc.DLL.Info.Type != MachineType.Master && mc != machineHandled)
-                                SendMidiInput(mc, mc.EditorMachine, data, polacConversion);
+                                SendMidiInput(mc, mc.EditorMachine, data);
                         }
                     }
                 }
             }
         }
 
-        void SendMidiInput(MachineCore machine, MachineCore editor, int data, bool polacConversion)
+        void SendMidiInput(MachineCore machine, MachineCore editor, int data)
         {
             if (editor == null)
             {
                 // Send to machine
-                MachineManager.SendMidiInput(machine, data, polacConversion);
+                MachineManager.SendMidiInput(machine, data);
             }
             else
             {
                 // Send to editor. Editor will send midi message to machine.
-                MachineManager.SendMidiInput(editor, data, polacConversion);
+                MachineManager.SendMidiInput(editor, data);
             }
         }
 

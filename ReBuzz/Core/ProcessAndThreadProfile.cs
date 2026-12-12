@@ -12,8 +12,8 @@ namespace ReBuzz.Core
         // Native plugin process
         internal static ProcessPriorityClass ProcessPriorityClassNativeHostProcess;
 
-        // DedicatedThreadPool thread
-        internal static ThreadPriority DedicatedThreadPoolThread;
+        // Render thread (RenderJobs)
+        internal static ThreadPriority RenderThread;
 
         // AudioProvide thread
         internal static ThreadPriority AudioProviderThread;
@@ -26,7 +26,7 @@ namespace ReBuzz.Core
         {
             ProcessPriorityClassMainProcess = ProcessPriorityClass.Normal;
             ProcessPriorityClassNativeHostProcess = ProcessPriorityClass.High;
-            DedicatedThreadPoolThread = ThreadPriority.Highest;
+            RenderThread = ThreadPriority.Highest;
             AudioProviderThread = ThreadPriority.Highest;
             WorkThreadEngineThread = ThreadPriority.Highest;
         }
@@ -36,7 +36,7 @@ namespace ReBuzz.Core
         {
             ProcessPriorityClassMainProcess = ProcessPriorityClass.High;
             ProcessPriorityClassNativeHostProcess = ProcessPriorityClass.AboveNormal;
-            DedicatedThreadPoolThread = ThreadPriority.AboveNormal;
+            RenderThread = ThreadPriority.AboveNormal;
             AudioProviderThread = ThreadPriority.Highest;
             WorkThreadEngineThread = ThreadPriority.AboveNormal;
         }
@@ -46,7 +46,7 @@ namespace ReBuzz.Core
         {
             ProcessPriorityClassMainProcess = ProcessPriorityClass.Normal;
             ProcessPriorityClassNativeHostProcess = ProcessPriorityClass.Normal;
-            DedicatedThreadPoolThread = ThreadPriority.Normal;
+            RenderThread = ThreadPriority.Normal;
             AudioProviderThread = ThreadPriority.Normal;
             WorkThreadEngineThread = ThreadPriority.Normal;
         }

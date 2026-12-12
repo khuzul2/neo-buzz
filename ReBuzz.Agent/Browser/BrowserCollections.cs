@@ -15,7 +15,7 @@ namespace ReBuzz.Agent.Browser
         public const int Colours = 7;
 
         /// <summary>The seven tags' names, in the order of the colours the panel draws.</summary>
-        public static readonly string[] ColourNames = { "Red", "Orange", "Yellow", "Green", "Blue", "Violet", "Grey" };
+        public static readonly string[] ColourNames = { "Red", "Orange", "Yellow", "Green", "Blue", "Violet", "Gray" };
 
         readonly Func<string> read;
         readonly Action<string> write;

@@ -29,7 +29,7 @@ namespace ReBuzz
         public const string UpstreamUrl = "https://github.com/wasteddesign/ReBuzz";
 
         /// <summary>One line for the About boxes and READMEs: "Based on ReBuzz by WDE and the ReBuzz contributors (MIT): …".</summary>
-        public const string BasedOn = "Based on " + Upstream + " by " + UpstreamAuthors + " (MIT licence): " + UpstreamUrl;
+        public const string BasedOn = "Based on " + Upstream + " by " + UpstreamAuthors + " (MIT license): " + UpstreamUrl;
 
         /// <summary>The start of each line the apps write to the console (stderr): rebuzz-headless, --agent, the studio's log.</summary>
         public const string LogPrefix = "[" + Name + "] ";

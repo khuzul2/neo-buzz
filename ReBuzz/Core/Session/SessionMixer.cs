@@ -19,7 +19,7 @@ namespace ReBuzz.Core.Session
     /// (<see cref="SessionDocument.Returns"/>); raising a send from nothing creates it
     /// (undoable in the Machine View).</item>
     /// <item>Cue connects the machine to <see cref="SessionDocument.CueMachine"/> at unity, a
-    /// machine that plays to a second output (ReBuzzAudioOut, Polac Out); off disconnects it.</item>
+    /// machine that plays to a second output (ReBuzzAudioOut); off disconnects it.</item>
     /// <item>Meters show the main outputs' post-fader peak (<see cref="MachineConnectionCore.TakePeak"/>).</item>
     /// </list>
     /// Fader positions use the Machine View's amp knob scale (and ConnectionMixer's): linear in

@@ -1222,7 +1222,7 @@ namespace ReBuzz.Core.Session
                     }
                 }
 
-                // MIDI-driven machines (VSTs via Polac, piano roll...).
+                // MIDI-driven machines (piano roll...).
                 buzz.MachineManager.SendMIDIControlChange(machine, MidiAllNotesOff, machine.MIDIInputChannel, 0);
             }
             catch (Exception ex)

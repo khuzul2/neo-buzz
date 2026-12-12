@@ -128,7 +128,7 @@ namespace ReBuzz.Agent
             {
                 // An armed track plays and records what comes in as from its keyboard.
                 if (core.SessionCore.IsArmedMachine(p.Machine) && core.SessionCore.OnMidiInput(data)) return;
-                core.MachineManager.SendMidiInput(p.Machine, data, false);
+                core.MachineManager.SendMidiInput(p.Machine, data);
             }
             catch (Exception)
             {

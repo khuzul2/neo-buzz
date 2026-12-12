@@ -42,7 +42,6 @@ namespace ReBuzz.Core
             public int start;
             public int end;
             public LoopType looptype;
-            internal SoundFile sf;
             internal int layer;
         }
 
@@ -80,20 +79,7 @@ namespace ReBuzz.Core
             w.FileName = path;
             w.Volume = volume;
 
-            int size16Bit = size;
-
-            switch (format)
-            {
-                case WaveFormat.Int24:
-                    size16Bit = (int)Math.Ceiling(size * 3 / 2.0) + 4;
-                    break;
-                case WaveFormat.Int32:
-                case WaveFormat.Float32:
-                    size16Bit = size16Bit * 2 + 4;
-                    break;
-                case WaveFormat.Int16:
-                    break;
-            }
+            int size16Bit = Size16Bit(size, format);
 
             if (add)
             {
@@ -139,7 +125,214 @@ namespace ReBuzz.Core
             PropertyChanged.Raise(this, "Waves");
         }
 
+        /// <summary>A layer's size in the buffer's 16-bit units (what <see cref="WaveLayerCore"/> takes): 24-bit is 1.5 units a sample, 32-bit and float 2, plus a 4-unit header.</summary>
+        internal static int Size16Bit(int size, WaveFormat format)
+        {
+            switch (format)
+            {
+                case WaveFormat.Int24:
+                    return (int)Math.Ceiling(size * 3 / 2.0) + 4;
+                case WaveFormat.Int32:
+                case WaveFormat.Float32:
+                    return size * 2 + 4;
+                default:
+                    return size;
+            }
+        }
+
+        // ------------------------------------------------------------------ loading without the audio lock (AUD2 CR38)
+        // A file is decoded into a layer of its own, off the audio lock and off the UI thread (Decode: nothing else can reach that layer yet).
+        // Only when it is complete is it published: under the audio lock, the slot's fields take the new layer list by reference (Publish),
+        // a few assignments whatever the file's length. The audio thread, which holds the same lock for a whole buffer, sees the slot as it was
+        // or as it is now, never a wave still being filled; the layers a replaced wave had stay untouched (an undo step keeps them).
+
+        /// <summary>A wave read from a file into a layer nothing else holds yet.</summary>
+        internal sealed class DecodedWave
+        {
+            internal WaveLayerCore Layer;
+            internal WaveFormat Format;
+            internal bool Stereo, Loops;
+            internal string Path;
+        }
+
+        /// <summary>What a slot holds: its fields and its layers (the layer list is the content's own copy). Null stands for an empty slot.</summary>
+        internal sealed class WaveContent
+        {
+            internal string Name, FileName;
+            internal WaveFlags Flags;
+            internal float Volume;
+            internal List<WaveLayerCore> Layers;
+
+            /// <summary>The memory its layers hold, for the history's cap.</summary>
+            internal long Bytes => Layers.Sum(l => (long)l.SampleCount16Bit * 2 * Math.Max(1, l.ChannelCount));
+        }
+
+        /// <summary>Reads a file into a new layer: any thread, no lock. Throws what the file's reader throws; a cancelled read frees its buffer.</summary>
+        internal static DecodedWave Decode(string path, CancellationToken cancel = default)
+        {
+            using var sf = SoundFile.OpenRead(path);
+            if (sf.ChannelCount != 1 && sf.ChannelCount != 2) throw new Exception("Unsupported channel count.");
+            var subformat = sf.Format & Format.SF_FORMAT_SUBMASK;
+            WaveFormat wf;
+            if (subformat == Format.SF_FORMAT_FLOAT || subformat == Format.SF_FORMAT_DOUBLE) wf = WaveFormat.Float32;
+            else if (subformat == Format.SF_FORMAT_PCM_32) wf = WaveFormat.Int32;
+            else if (subformat == Format.SF_FORMAT_PCM_24) wf = WaveFormat.Int24;
+            else wf = WaveFormat.Int16;
+
+            var inst = sf.Instrument;
+            var rootnote = BuzzNote.FromMIDINote(Math.Max(0, inst.basenote - 12));  // -12 for backwards compatibility
+            bool stereo = sf.ChannelCount == 2;
+            var layer = new WaveLayerCore(new WaveCore(null), path, wf, rootnote, stereo, Size16Bit((int)sf.FrameCount, wf));
+            try
+            {
+                layer.SampleRate = sf.SampleRate;
+                bool loops = inst.loop_count > 0;
+                if (loops)
+                {
+                    layer.LoopStart = (int)inst.loops[0].start;
+                    layer.LoopEnd = (int)inst.loops[0].end + 1;                        // buzz loop is right-open, sndfile loop is right-closed
+                }
+                else
+                {
+                    layer.LoopStart = 0;
+                    layer.LoopEnd = layer.SampleCount;
+                }
+
+                const int ReadBufferSize = 4096;
+                var buffer = new float[ReadBufferSize * sf.ChannelCount];
+                long framesread = 0;
+                while (framesread < sf.FrameCount)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    var n = sf.ReadFloat(buffer, ReadBufferSize);
+                    if (n <= 0) break;
+                    for (int ch = 0; ch < sf.ChannelCount; ch++)
+                        layer.SetDataAsFloat(buffer, ch, sf.ChannelCount, ch, (int)framesread, (int)n);
+                    framesread += n;
+                }
+                return new DecodedWave { Layer = layer, Format = wf, Stereo = stereo, Loops = loops, Path = path };
+            }
+            catch
+            {
+                layer.Release();
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// What slot <paramref name="index"/> holds once <paramref name="d"/> is loaded into it: a new wave (replacing what is there), or, with
+        /// <paramref name="add"/>, the slot's layers and the new one. Null where the old way has to do it (a layer added to an empty slot, or one that
+        /// asks the slot's layers to be converted to float or stereo first). Changes nothing.
+        /// </summary>
+        internal WaveContent Compose(int index, DecodedWave d, string name, bool add)
+        {
+            if (index < 0 || index >= waves.Count) return null;
+            var old = WavesList[index];
+            var content = new WaveContent { Name = name, FileName = d.Path, Volume = volume, Layers = new List<WaveLayerCore>() };
+            var flags = d.Loops ? WaveFlags.Loop : 0;
+            if (add)
+            {
+                if (old == null || old.LayersList.Count == 0) return null;
+                int channels = d.Stereo ? 2 : 1;
+                bool allFloat = true, allStereo = true;
+                foreach (var l in old.LayersList)
+                {
+                    if (l.Format != WaveFormat.Float32) allFloat = false;
+                    if (l.Format != d.Format && l.Format != WaveFormat.Float32) return null;       // the slot would be converted to float
+                    if (l.ChannelCount == 1) allStereo = false;
+                    if (l.ChannelCount != channels && l.ChannelCount != 2) return null;           // the slot would be converted to stereo
+                }
+                if (allFloat && d.Format != WaveFormat.Float32 || allStereo && !d.Stereo) return null;
+                if (old.Flags.HasFlag(WaveFlags.Stereo) != d.Stereo || old.Flags.HasFlag(WaveFlags.Not16Bit) != (d.Format != WaveFormat.Int16)) return null;   // it would not join
+                content.Layers.AddRange(old.LayersList);
+                flags |= old.Flags;
+            }
+            else
+            {
+                if (d.Stereo) flags |= WaveFlags.Stereo;
+                if (d.Format != WaveFormat.Int16) flags |= WaveFlags.Not16Bit;
+            }
+            content.Layers.Add(d.Layer);
+            content.Flags = flags;
+            return content;
+        }
+
+        /// <summary>The slot's content as it is now (null: empty). Nothing is copied but the list of layers.</summary>
+        internal WaveContent Capture(int index)
+        {
+            var w = index >= 0 && index < waves.Count ? WavesList[index] : null;
+            return w == null ? null : new WaveContent { Name = w.Name, FileName = w.FileName, Flags = w.Flags, Volume = w.Volume, Layers = new List<WaveLayerCore>(w.LayersList) };
+        }
+
+        /// <summary>
+        /// Puts <paramref name="content"/> into the slot (null: empties it) and returns what was there, with the audio lock held for a handful
+        /// of assignments: no sample is read or written. The replaced layers are not released, so the returned content can be put back.
+        /// </summary>
+        internal WaveContent Publish(int index, WaveContent content)
+        {
+            if (index < 0 || index >= waves.Count) return null;
+            WaveContent previous;
+            lock (ReBuzzCore.AudioLock)
+            {
+                previous = Capture(index);
+                var w = WavesList[index];
+                if (content == null)
+                {
+                    if (w != null)
+                    {
+                        w.WaveChanged -= W_WaveChanged;
+                        WavesList[index] = null;
+                    }
+                }
+                else
+                {
+                    if (w == null)
+                    {
+                        w = new WaveCore(buzz);
+                        w.WaveChanged += W_WaveChanged;
+                        WavesList[index] = w;
+                    }
+                    w.Index = index;
+                    w.Name = content.Name;
+                    w.FileName = content.FileName;
+                    w.Volume = content.Volume;
+                    w.Flags = content.Flags;
+                    for (int i = 0; i < content.Layers.Count; i++)
+                    {
+                        content.Layers[i].Wave = w;
+                        content.Layers[i].LayerIndex = i;
+                    }
+                    w.LayersList = new List<WaveLayerCore>(content.Layers);
+                }
+            }
+            if (content == null) WaveChanged?.Invoke(index);
+            PropertyChanged.Raise(this, "Waves");
+            return previous;
+        }
+
+        /// <summary>Loads a file into a slot, or (null path) empties it. The file is decoded before the audio lock is taken (see above).</summary>
         public void LoadWave(int index, string path, string name, bool add)
+        {
+            if (path != null && index >= 0 && index < waves.Count)
+            {
+                var decoded = Decode(path);
+                var content = Compose(index, decoded, name, add);
+                if (content != null)
+                {
+                    var previous = Publish(index, content);
+                    // Nothing keeps the layers the load replaced: free them (outside the lock; a reader in flight finishes first).
+                    if (previous != null)
+                        foreach (var l in previous.Layers)
+                            if (!content.Layers.Contains(l)) l.Release();
+                    return;
+                }
+                decoded.Layer.Release();
+            }
+            LoadWaveInLock(index, path, name, add);
+        }
+
+        // The old way: decodes with the audio lock held. Empties a slot, and loads what Compose can't (a slot converted to float or stereo).
+        void LoadWaveInLock(int index, string path, string name, bool add)
         {
             lock (ReBuzzCore.AudioLock)
             {
@@ -244,7 +437,7 @@ namespace ReBuzz.Core
 
         internal bool IsPlayingWave()
         {
-            return PlayWaveData != null;
+            return PlayWaveData != null || filePreview?.IsPlaying == true;
         }
 
         internal void PlayWave(WaveCore wave, int start, int end, LoopType looptype, int layer)
@@ -277,28 +470,23 @@ namespace ReBuzz.Core
             }
         }
 
+        // Fork (AUD2 CR38, ENG-25): a file previews through BrowserPreview's voice: decoded ahead here, off the audio thread (up to two
+        // minutes), and mixed by BrowserPreview.MixInto, which only reads the decoded samples. The audio thread opens and reads no file.
+        // The browser strip's preview is the same voice: one file at a time.
+        BrowserPreview filePreview;
+
         public void PlayWave(string file)
         {
-            lock (PlayWaveLock)
+            StopPlayingWave();
+            try
             {
-                StopPlayingWave();
-                try
-                {
-                    var sf = SoundFile.OpenRead(file);
-                    PlayWaveData = new PlayWaveInfo()
-                    {
-                        wave = null,
-                        postion = 0,
-                        start = 0,
-                        end = 0,
-                        looptype = LoopType.None,
-                        sf = sf
-                    };
-                    realTimeResampler.Reset(Global.Buzz.SelectedAudioDriverSampleRate, sf.SampleRate, sf.ChannelCount);
-                }
-                catch (Exception e)
-                {
-                }
+                var preview = new BrowserPreview();
+                if (!preview.Load(file, 0)) return;
+                filePreview = preview;
+                preview.Play(buzz, false, false);
+            }
+            catch (Exception)
+            {
             }
         }
 
@@ -306,18 +494,16 @@ namespace ReBuzz.Core
         {
             lock (PlayWaveLock)
             {
-                if (PlayWaveData != null && PlayWaveData.sf != null)
-                {
-                    PlayWaveData.sf.Dispose();
-                }
                 PlayWaveData = null;
             }
+            var preview = filePreview;
+            filePreview = null;
+            preview?.Stop();
         }
 
         RealTimeResampler realTimeResampler = new();
 
         static int ReadBufferSize = 2 * 256;
-        float[] wavetableAudiobufferFile = new float[ReadBufferSize];
         float[] wavetableAudiobuffer = new float[ReadBufferSize];
 
         // Read sampleCount stereo samples to buffer
@@ -328,25 +514,7 @@ namespace ReBuzz.Core
                 if (PlayWaveData != null)
                 {
                     var vol = (float)Decibel.ToAmplitude(Volume);
-                    if (PlayWaveData.sf != null)
-                    {
-                        int samplesRead = 0;
-                        while (realTimeResampler.AvailableFrames() < sampleCount)
-                        {
-                            if (!ReadSamplesFromFile(offset, sampleCount))
-                                return false;
-
-                            realTimeResampler.FillBuffer(wavetableAudiobuffer, sampleCount);
-                        }
-
-                        realTimeResampler.GetSamples(buffer, offset, sampleCount);
-
-                        for (int i = 0; i < sampleCount * 2; i++)
-                        {
-                            buffer[offset + i] *= vol;
-                        }
-                    }
-                    else if (PlayWaveData.wave.Layers.Count > 0)
+                    if (PlayWaveData.wave != null && PlayWaveData.wave.Layers.Count > 0)
                     {
                         var layer = PlayWaveData.wave.Layers[PlayWaveData.layer];
                         while (realTimeResampler.AvailableFrames() < sampleCount)
@@ -371,50 +539,6 @@ namespace ReBuzz.Core
                 }
                 return false;
             }
-        }
-
-        bool ReadSamplesFromFile(int offset, int sampleCount)
-        {
-            var sf = PlayWaveData.sf;
-            int outOffset = 0;
-
-            while (sampleCount > 0)
-            {
-                int maxReadFrameCount = ReadBufferSize / sf.ChannelCount;
-                int readFrameCount = Math.Min(maxReadFrameCount, sampleCount);
-                var n = sf.ReadFloat(wavetableAudiobufferFile, readFrameCount);
-                if (n <= 0) return false;
-
-                int inOffset = 0;
-                for (int j = 0; j < readFrameCount; j++)
-                {
-                    for (int ch = 0; ch < sf.ChannelCount; ch++)
-                    {
-                        if (ch == 0)
-                        {
-                            wavetableAudiobuffer[outOffset] = wavetableAudiobufferFile[inOffset];
-
-                            // Conver mono to stereo
-                            if (sf.ChannelCount == 1)
-                            {
-                                wavetableAudiobuffer[outOffset + 1] = wavetableAudiobufferFile[inOffset];
-                            }
-                        }
-                        else if (ch == 1)
-                        {
-                            wavetableAudiobuffer[outOffset + 1] = wavetableAudiobufferFile[inOffset + 1];
-                        }
-                        else
-                        {
-                            break;
-                        }
-                    }
-                    outOffset += 2;
-                    inOffset += sf.ChannelCount;
-                }
-                sampleCount -= readFrameCount;
-            }
-            return true;
         }
     }
 }

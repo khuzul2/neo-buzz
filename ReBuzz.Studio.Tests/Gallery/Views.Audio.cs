@@ -782,6 +782,11 @@ namespace ReBuzz.Studio.Tests
                     w.Selected = 9;
                     Settle();
                     Shot(w, "495-samples-view", "The Samples view (P5b): the song's wavetable with slots numbered in decimal (1 … 200; a Hex box switches to 01 … C8) and their names; the chosen wave's name, length, rate, root note, loop points, waveform with the loop shaded, and Replace, Clear, Play.", "View ▸ Samples; drag an audio file into the window to load it.");
+                    // While a file is being read (CR38): the window says so, shows a bar, and the Load, Clear and Play buttons and the slot list wait.
+                    w.SetLoading(true, "Long Pad.wav");
+                    Settle();
+                    Shot(w, "496-samples-loading", "The Samples view while a long file is being read (off the audio lock and off the UI thread): the message says what is loading, an animated bar runs, and the slot list, Load, Clear and Play wait until the wave is placed.", "View ▸ Samples ▸ Load…; the window stays alive while the file is read.");
+                    w.SetLoading(false, null);
                     w.Close();
                     for (int n = 0; n < 10; n++) if (Core.SongCore.Wavetable.Waves[n] != null) Core.SongCore.Wavetable.LoadWave(n, null, null, false);
                 }

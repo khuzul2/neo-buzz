@@ -40,7 +40,7 @@ namespace ReBuzz.Audio
         static readonly string[] Namespaces =
         {
             "ReBuzz.Audio", "ReBuzz.Core", "ReBuzz.MachineManagement", "ReBuzz.ManagedMachine", "ReBuzz.NativeMachine",
-            "ReBuzz.Midi", "ReBuzz.Platform", "ReBuzz.Common", "Helios.Concurrency",
+            "ReBuzz.Midi", "ReBuzz.Platform", "ReBuzz.Common",
         };
 
         /// <summary>Parts of those that never run on the audio path (edits).</summary>

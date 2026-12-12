@@ -213,8 +213,13 @@ namespace ReBuzz.Core
 
         const int MaxSeconds = 120;
 
+        /// <summary>How many files have been opened to decode (tests: a preview that is playing opens none).</summary>
+        internal static long FilesDecoded => System.Threading.Interlocked.Read(ref filesDecoded);
+        static long filesDecoded;
+
         static bool Decode(string path, out float[] left, out float[] right, out int rate, out int channels)
         {
+            System.Threading.Interlocked.Increment(ref filesDecoded);
             left = right = Array.Empty<float>();
             rate = 0;
             channels = 0;

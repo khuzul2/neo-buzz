@@ -19,6 +19,9 @@ namespace NeoBuzz.Grain
         /// <summary>What the slot is: not asked for (a built-in source), ready, empty, or being copied.</summary>
         public const int NotUsed = SongWaveSource.NotWanted, Ready = SongWaveSource.Ready, Empty = SongWaveSource.Missing, Loading = SongWaveSource.Loading;
 
+        /// <summary>The slot the cloud reads: the Wave parameter's raw value plus one when Source is Song wave (3), else 0 (not asked for).</summary>
+        public static int SlotFor(int source, int waveRaw) => source == 3 ? waveRaw + 1 : 0;
+
         readonly SongWaveSource source;
 
         /// <param name="wavetable">The song's wavetable (null while there is none).</param>

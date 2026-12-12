@@ -369,7 +369,7 @@ namespace ReBuzz.MachineManagement
         {
             if (Machine.Ready &&
                 (forceTick || ReBuzzCore.masterInfo.PosInTick == 0 ||
-                    (engineSettings.SubTickTiming && ReBuzzCore.subTickInfo.PosInSubTick == 0 && Machine.DLL.Info.Version >= MachineManager.BUZZ_MACHINE_INTERFACE_VERSION_42)))
+                    (engineSettings.SubTickTiming && ReBuzzCore.subTickInfo.PosInSubTick == 0)))
             {                
                 Machine.oversampleFactorOnTick = Machine.OversampleFactor;
 
