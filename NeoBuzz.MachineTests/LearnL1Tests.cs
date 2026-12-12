@@ -770,10 +770,12 @@ namespace NeoBuzz.MachineTests
 
         // ------------------------------------------------------------------ CPU
 
+        // Throughput.Guard measures up to three times and passes on the first attempt over the floor (GuardPolicy.Retry), i.e. the best of three. The
+        // arm64 floor is 1.5 (CR31): the default patch measured 2.1 to 1.0 on Mac runners; the heaviest-settings guard below stays the real-time gate.
         [TestCaseSource(nameof(All))]
         public void SixteenNotesOnTheDefaultPatchRunAtLeastFourTimesRealTime(M m)
         {
-            Throughput.Guard(m.Gear + ", 16 notes, default patch", Throughput.Floor(x64: 4, arm64: 2), 2, Rate, Block, () =>
+            Throughput.Guard(m.Gear + ", 16 notes, default patch", Throughput.Floor(x64: 4, arm64: 1.5), 2, Rate, Block, () =>
             {
                 var (h, _) = Make(m);
                 for (int k = 0; k < 16; k++) h.Engine.NoteOn(k, 36 + 3 * k, 1f);

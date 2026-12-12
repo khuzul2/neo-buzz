@@ -698,8 +698,56 @@ namespace ReBuzz.SessionTests
             return (worst, mostSeeks, mix, $"worst at block {worstAt}; block times: median {sorted[sorted.Length / 2]:F2}, 90% {sorted[sorted.Length * 9 / 10]:F2}, 3 largest {string.Join(" ", sorted.TakeLast(3).Select(t => t.ToString("F2")))} ms");
         }
 
-        /// <summary>A budget of half a 256-sample block at 48 kHz (5.3 ms): the rest is the engine's, the other machines' and the driver's.</summary>
+        /// <summary>
+        /// A budget of half a 256-sample block at 48 kHz (2.67 ms): the rest is the engine's, the other machines' and the driver's. It is the
+        /// budget on a machine as fast as the reference's nominal speed; a slower or busier one gets it scaled (<see cref="Budget"/>).
+        /// </summary>
         const double BlockBudgetMs = 0.5 * 256 * 1000.0 / BurstRate;
+
+        /// <summary>The reference workload's thread time (ms) on a machine the budget is written for (see <see cref="ReferenceMs"/>).</summary>
+        const double ReferenceNominalMs = 8.0;
+
+        /// <summary>A machine is never scaled beyond this: one that many times slower than nominal is a real regression, not noise.</summary>
+        const double MostScale = 3.0;
+
+        static double referenceMs = -1;
+
+        /// <summary>
+        /// A fixed piece of arithmetic (a biquad over a noise source, 1.5 million samples) timed on this thread with the clock the budget
+        /// uses, the fastest of five: what the same CPU does for the test's own managed work right now, so a slow or busy runner scales the
+        /// budget and a regression of the mixer or the library does not.
+        /// </summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining | System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+        static double ReferenceMs()
+        {
+            double best = double.MaxValue, sink = 0;
+            for (int rep = 0; rep < 5; rep++)
+            {
+                uint s = 22222;
+                double y1 = 0, y2 = 0;
+                double t0 = ThreadCpuClock.NowMs();
+                for (int i = 0; i < 1_500_000; i++)
+                {
+                    s = s * 1664525u + 1013904223u;
+                    double x = (int)s * (1.0 / 2147483648.0);
+                    double y = 0.003916 * x + y1;
+                    y1 = 0.007832 * x + 1.8153396 * y + y2;
+                    y2 = 0.003916 * x - 0.8310036 * y;
+                    sink += y;
+                }
+                best = Math.Min(best, ThreadCpuClock.NowMs() - t0);
+            }
+            if (double.IsNaN(sink)) throw new InvalidOperationException();
+            return best;
+        }
+
+        /// <summary>The block budget on this machine now: <see cref="BlockBudgetMs"/> times how much slower than nominal the reference runs (1 to <see cref="MostScale"/>).</summary>
+        static double Budget(out double scale)
+        {
+            referenceMs = ReferenceMs();
+            scale = Math.Clamp(referenceMs / ReferenceNominalMs, 1.0, MostScale);
+            return BlockBudgetMs * scale;
+        }
 
         /// <summary>The median of a few runs (RB1; the best of three was the rule before, which one run stalled three times over could still fail).</summary>
         const int BudgetRuns = 5;
@@ -721,14 +769,20 @@ namespace ReBuzz.SessionTests
                 Burst(WarpMode.Pro, 8, false);          // the library and the JIT, warm
                 long inline0 = ProVoice.InlineStarts, later0 = ProVoice.LaterStarts, spare0 = ProVoice.SpareStarts;
                 var runs = new List<(double WorstMs, int MostSeeksInABlock, float[] Mix, string Detail)>();
-                var run = MedianRun(BudgetRuns, () => { var r = Burst(WarpMode.Pro, 60, false); runs.Add(r); return r; }, r => r.WorstMs);
-                double worst = run.WorstMs;
+                // The time gate: the median of BudgetRuns runs against the reference-scaled budget, measured up to GuardPolicy.Attempts times
+                // (a shared runner's noise only adds time). The structural gates below hold for every run of every attempt, hard.
+                var run = GuardPolicy.Retry(() =>
+                {
+                    double budget = Budget(out double scale);
+                    var r = MedianRun(BudgetRuns, () => { var one = Burst(WarpMode.Pro, 60, false); runs.Add(one); return one; }, o => o.WorstMs);
+                    TestContext.WriteLine($"worst block of 16 unanticipated Pro starts: {r.WorstMs:F2} ms, median of {BudgetRuns} runs, {(ThreadCpuClock.IsThreadTime ? "thread CPU time" : "wall clock")} (budget {budget:F2} ms = {BlockBudgetMs:F2} x {scale:F2}, the reference {referenceMs:F2} ms against {ReferenceNominalMs:F2})");
+                    return (Run: r, Budget: budget);
+                }, r => r.Run.WorstMs < r.Budget, out var attempts);
                 TestContext.WriteLine("runs: " + string.Join(" | ", runs.Select(r => r.Detail)));
-                TestContext.WriteLine($"worst block of 16 unanticipated Pro starts: {worst:F2} ms, median of {BudgetRuns} runs, {(ThreadCpuClock.IsThreadTime ? "thread CPU time" : "wall clock")} (budget {BlockBudgetMs:F2} ms)");
-                Assert.That(worst, Is.LessThan(BlockBudgetMs), "one seek a block, the others wait their turn");
-                Assert.That(run.MostSeeksInABlock, Is.LessThanOrEqualTo(1), "the mixer's seek budget: one start's seek in a block, whatever the clock says");
+                Assert.That(runs.Max(r => r.MostSeeksInABlock), Is.LessThanOrEqualTo(1), "the mixer's seek budget: one start's seek in a block, in every run, whatever the clock says");
+                Assert.That(run.Run.WorstMs, Is.LessThan(run.Budget), $"one seek a block, the others wait their turn, in all {attempts.Count} attempts ({string.Join("; ", attempts.Select(x => $"{x.Run.WorstMs:F2} ms against {x.Budget:F2}"))})");
                 Assert.That(ProVoice.SpareStarts - spare0, Is.EqualTo(0));
-                Assert.That(ProVoice.InlineStarts - inline0, Is.EqualTo(BudgetRuns * 16), "all sixteen got their start, in turn");
+                Assert.That(ProVoice.InlineStarts - inline0, Is.EqualTo(runs.Count * 16), "all sixteen got their start, in turn");
                 Assert.That(ProVoice.LaterStarts - later0, Is.GreaterThan(0), "and the later ones waited");
 
                 // Settled (a quarter of a second on), every onset is where Repitch puts it, within a millisecond.
@@ -750,11 +804,19 @@ namespace ReBuzz.SessionTests
             Assert.That(NeoStretch.Available, Is.True);
             Burst(WarpMode.Pro, 8, true);
             long inline0 = ProVoice.InlineStarts, later0 = ProVoice.LaterStarts, spare0 = ProVoice.SpareStarts;
-            var best = MedianRun(BudgetRuns, () => Burst(WarpMode.Pro, 200, true), r => r.WorstMs);
-            TestContext.WriteLine($"worst block of 16 anticipated Pro starts: {best.WorstMs:F2} ms, median of {BudgetRuns} runs, {(ThreadCpuClock.IsThreadTime ? "thread CPU time" : "wall clock")} (budget {BlockBudgetMs:F2} ms)");
-            Assert.That(best.WorstMs, Is.LessThan(BlockBudgetMs));
-            Assert.That(best.MostSeeksInABlock, Is.EqualTo(0), "no seek on the audio thread at all");
-            Assert.That(ProVoice.SpareStarts - spare0, Is.EqualTo(BudgetRuns * 16), "every start was a spare's");
+            int measured = 0;
+            var all = new List<(double WorstMs, int MostSeeksInABlock, float[] Mix, string Detail)>();
+            var got = GuardPolicy.Retry(() =>
+            {
+                double budget = Budget(out double scale);
+                var r = MedianRun(BudgetRuns, () => { measured++; var one = Burst(WarpMode.Pro, 200, true); all.Add(one); return one; }, o => o.WorstMs);
+                TestContext.WriteLine($"worst block of 16 anticipated Pro starts: {r.WorstMs:F2} ms, median of {BudgetRuns} runs, {(ThreadCpuClock.IsThreadTime ? "thread CPU time" : "wall clock")} (budget {budget:F2} ms = {BlockBudgetMs:F2} x {scale:F2})");
+                return (Run: r, Budget: budget);
+            }, r => r.Run.WorstMs < r.Budget, out var attempts);
+            var best = got.Run;
+            Assert.That(best.WorstMs, Is.LessThan(got.Budget), $"in all {attempts.Count} attempts ({string.Join("; ", attempts.Select(x => $"{x.Run.WorstMs:F2} ms against {x.Budget:F2}"))})");
+            Assert.That(all.Max(r => r.MostSeeksInABlock), Is.EqualTo(0), "no seek on the audio thread at all, in any run");
+            Assert.That(ProVoice.SpareStarts - spare0, Is.EqualTo(measured * 16), "every start was a spare's");
             Assert.That(ProVoice.InlineStarts - inline0, Is.EqualTo(0));
             Assert.That(ProVoice.LaterStarts - later0, Is.EqualTo(0));
             var rep = Burst(WarpMode.Repitch, 200, false).Mix;
