@@ -3,8 +3,8 @@
 // is auto-warp's beat model linked as source, over the small in-memory AudioSource below (the host's own AudioSource streams and caches audio).
 
 using System;
-using System.Runtime.CompilerServices;
 using BuzzGUI.Interfaces;
+using NeoBuzz.Dsp;
 using NeoBuzz.Groove;
 
 namespace ReBuzz.Core.Clips
@@ -36,13 +36,20 @@ namespace ReBuzz.Core.Clips
     }
 }
 
+namespace NeoBuzz.Groove
+{
+    /// <summary>The tests' way in: the machine passes its host's beat model, the tests pass this one.</summary>
+    internal static partial class GrooveBeats
+    {
+        public static GrooveTemplate Analyse(float[] x, int count, int rate, int grid, int feel, int barsChoice, out string reason)
+            => Analyse(new NeoBuzz.MachineTests.TestBeatHost(), x, count, rate, grid, feel, barsChoice, out reason);
+    }
+}
+
 namespace NeoBuzz.MachineTests
 {
     internal sealed class TestBeatHost : IBeatAnalysisHost
     {
-        [ModuleInitializer]
-        internal static void Register() => GrooveBeats.Provider = new TestBeatHost();
-
         public bool TrackBeats(float[] mono, int count, int sampleRate, out double[] beats, out double[] down)
         {
             beats = Array.Empty<double>(); down = null;

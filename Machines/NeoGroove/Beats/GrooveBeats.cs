@@ -8,14 +8,8 @@ using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Groove
 {
-    internal static class GrooveBeats
+    internal static partial class GrooveBeats
     {
-        /// <summary>The beat model to use when none is passed (the machine passes its host's; the tests set one).</summary>
-        public static IBeatAnalysisHost Provider { get; set; }
-
-        public static GrooveTemplate Analyse(float[] x, int count, int rate, int grid, int feel, int barsChoice, out string reason)
-            => Analyse(Provider, x, count, rate, grid, feel, barsChoice, out reason);
-
         public static GrooveTemplate Analyse(IBeatAnalysisHost model, float[] x, int count, int rate, int grid, int feel, int barsChoice, out string reason)
         {
             reason = null;
