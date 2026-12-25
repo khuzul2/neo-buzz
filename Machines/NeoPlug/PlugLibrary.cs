@@ -206,6 +206,7 @@ namespace NeoBuzz.Plug
     {
         static readonly object gate = new();
         static LibraryFile file;
+        static string filePath;
         static long fileStamp;
         static int scanning;
 
@@ -226,17 +227,19 @@ namespace NeoBuzz.Plug
             lock (gate)
             {
                 // Another copy of this class (the studio's Preferences page links this file) may have rescanned or unblocked:
-                // the file's time says so.
+                // the file's path and time say so.
+                string path = PlugPaths.LibraryFilePath;
                 long stamp = 0;
-                try { if (File.Exists(PlugPaths.LibraryFilePath)) stamp = File.GetLastWriteTimeUtc(PlugPaths.LibraryFilePath).Ticks; } catch (Exception) { }
-                if (file != null && stamp == fileStamp) return file;
+                try { if (File.Exists(path)) stamp = File.GetLastWriteTimeUtc(path).Ticks; } catch (Exception) { }
+                if (file != null && stamp == fileStamp && string.Equals(path, filePath, StringComparison.Ordinal)) return file;
                 file = null;
                 try
                 {
-                    if (File.Exists(PlugPaths.LibraryFilePath))
-                        file = JsonSerializer.Deserialize<LibraryFile>(File.ReadAllText(PlugPaths.LibraryFilePath), json);
+                    if (File.Exists(path))
+                        file = JsonSerializer.Deserialize<LibraryFile>(File.ReadAllText(path), json);
                 }
                 catch (Exception) { }
+                filePath = path;
                 fileStamp = stamp;
                 return file ??= new LibraryFile();
             }

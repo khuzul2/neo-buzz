@@ -1,12 +1,14 @@
-// Fork (docs/specs/ux-overhaul.md P3e, decisions 62-70): what the device view shows of a machine, as plain data with no controls:
+// Fork (docs/specs/ux-overhaul.md P3e, decisions 62-70; AUD3-05): what the device view shows of a machine, as plain data with no controls:
 // its parameters in groups (the manifest's, else the name prefixes, Buzz's "- " indents, or the Global/Track/Inputs sections),
-// the kind of control each gets (slider, segmented control of up to four choices, toggle), the macro strip's picks, the track
-// parameters as a table, and the flat list of items (headers, rows, the table) the virtualised list draws for a search.
+// the kind of control each gets (slider, segmented control, toggle, momentary 0→1 trigger button, or 12-note C..B bitmask strip),
+// the macro strip's picks, the track parameters as a table (including a 0-track + Add affordance when MaxTracks > 0), and the flat list
+// of items (headers, rows, the table) the virtualised list draws for a search.
 
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using BuzzGUI.Interfaces;
 using NeoBuzz.Editor;
 using ReBuzz.Agent;
@@ -15,11 +17,16 @@ using ReBuzz.Studio.Parameters;
 
 namespace ReBuzz.Studio.Views.Device
 {
-    internal enum DeviceKind { Slider, Segmented, Toggle }
+    internal enum DeviceKind { Slider, Segmented, Toggle, Trigger, NoteMask }
 
     /// <summary>One parameter (on one track) as the device view shows it.</summary>
     internal sealed class DeviceParam
     {
+        static readonly HashSet<string> ModuleGroupWords = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Filter", "Amp", "Osc", "Oscillator", "Operator", "Op", "LFO", "Band", "Mod", "Pitch", "Sub", "Tap",
+        };
+
         public IParameter Parameter { get; init; }
         public int Track { get; init; }
         /// <summary>The name shown in its group (a prefix the group's header says is cut).</summary>
@@ -33,7 +40,7 @@ namespace ReBuzz.Studio.Views.Device
         public int Max { get; init; }
         public int Default { get; init; }
         public DeviceKind Kind { get; init; }
-        /// <summary>The choices of a segmented control or a drop-down, their texts from the machine.</summary>
+        /// <summary>The choices of a segmented control, drop-down, or 12-note mask.</summary>
         public IReadOnlyList<string> Choices { get; init; } = Array.Empty<string>();
         /// <summary>The unit the manifest names ("Hz", "dB", "%"); empty when it doesn't or the machine's text says it.</summary>
         public string Unit { get; init; } = "";
@@ -45,8 +52,39 @@ namespace ReBuzz.Studio.Views.Device
         public string Role { get; init; } = "";
         /// <summary>The manifest's plain English name ("Filter cutoff"); empty without one.</summary>
         public string PlainName { get; init; } = "";
-        /// <summary>The macro strip's label: the plain name, else the name, in Title Case ("L depth" is "L Depth").</summary>
-        public string MacroLabel => TitleCase(PlainName.Length > 0 ? PlainName : Name);
+        /// <summary>The macro/pinned strip's disambiguated label in Title Case ("Filter Cutoff", "Amp Attack", "Macro 1").</summary>
+        public string MacroLabel => FormatMacroLabel();
+
+        string FormatMacroLabel()
+        {
+            if (PlainName.Length > 0) return TitleCase(PlainName);
+            if (IsTrack) return $"T{Track + 1} {TitleCase(Name)}";
+            if (IsInput) return TitleCase(Name);
+            if (!string.IsNullOrEmpty(FullName) && Regex.IsMatch(FullName.Trim(), @"^Macro\s*\d+$", RegexOptions.IgnoreCase))
+                return TitleCase(FullName.Trim());
+            string baseLabel = TitleCase(Name);
+            string shortGroup = ShortGroupContext(Group);
+            if (shortGroup.Length > 0
+                && ModuleGroupWords.Contains(shortGroup)
+                && !baseLabel.Contains(shortGroup, StringComparison.OrdinalIgnoreCase)
+                && !baseLabel.Equals("Resonance", StringComparison.OrdinalIgnoreCase))
+            {
+                return TitleCase(shortGroup + " " + baseLabel);
+            }
+            return baseLabel;
+        }
+
+        internal static string ShortGroupContext(string group)
+        {
+            if (string.IsNullOrWhiteSpace(group)) return "";
+            string g = group.Trim();
+            g = Regex.Replace(g, @"\s+(?:1|A|Env|Envelope)$", "", RegexOptions.IgnoreCase).Trim();
+            if (g.Equals("F1", StringComparison.OrdinalIgnoreCase)) return "Filter";
+            if (g.Equals("O1", StringComparison.OrdinalIgnoreCase)) return "Osc";
+            if (g.Equals("Op1", StringComparison.OrdinalIgnoreCase)) return "Operator";
+            if (g.Equals("LFO1", StringComparison.OrdinalIgnoreCase)) return "LFO";
+            return g;
+        }
 
         /// <summary>A parameter's name as the machine shows it: inputs "a-"/"p-", tracks "1-Name".</summary>
         public static string DisplayName(IParameter parameter, int track)
@@ -68,7 +106,7 @@ namespace ReBuzz.Studio.Views.Device
         }
 
         /// <summary>A unit written against its number ("0.0dB") gets the no-break space ("0.0 dB").</summary>
-        static string SpaceUnit(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\d)(dB|Hz|kHz|ms)$", "\u00A0$1");
+        static string SpaceUnit(string text) => Regex.Replace(text, @"(?<=\d)(dB|Hz|kHz|ms)$", "\u00A0$1");
 
         /// <summary>The name shown on a control, in Title Case by the one label formatter (UX58, <see cref="LabelCase"/>): "Filter env" is "Filter Env", "Hf damp" is "High Damping". Display only: the parameter keeps its name.</summary>
         public string Label => LabelCase.Format(Name);
@@ -76,8 +114,17 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>The machine this parameter belongs to.</summary>
         public IMachine Machine => Parameter?.Group?.Machine;
 
-        /// <summary>What a lock and a pin call it in the song: a global's name; "T:" and the name for a track parameter.</summary>
-        public string LockKey => IsTrack ? "T:" + Parameter.Name : Parameter.Name;
+        /// <summary>What a lock calls it in the song: a global's name; "T:" and the name for a track parameter; "I:" and FullName for an input.</summary>
+        public string LockKey => IsTrack ? "T:" + Parameter.Name : IsInput ? "I:" + FullName : Parameter.Name;
+
+        /// <summary>What a pin calls it in the song: LockKey (with track index disambiguation "T:track:Name" for tracks > 0).</summary>
+        public string PinKey => IsTrack && Track > 0 ? $"T:{Track}:{Parameter.Name}" : LockKey;
+
+        public bool MatchesPinKey(string key) =>
+            !string.IsNullOrEmpty(key)
+            && (string.Equals(PinKey, key, StringComparison.Ordinal)
+                || (Track == 0 && string.Equals(LockKey, key, StringComparison.Ordinal))
+                || (IsInput && Track == 0 && string.Equals("I:" + Parameter?.Name, key, StringComparison.Ordinal)));
 
         /// <summary>Input parameters (the amps and pans of connections) are never randomized or morphed, as in the old window; the rest can be locked.</summary>
         public bool CanLock => !IsInput;
@@ -86,9 +133,9 @@ namespace ReBuzz.Studio.Views.Device
         public bool Locked => IsInput || ((Machine?.Graph?.Buzz as ReBuzz.Core.ReBuzzCore)?.PinStore?.IsLocked(Machine.Name, LockKey) ?? false);
 
         /// <summary>Hidden by the person (the old window's list of unused parameters, per machine type): out of view unless "Show hidden" is on.</summary>
-        public bool Hidden => !IsInput && Parameter != null && !ReBuzz.Studio.Parameters.ParameterVisibility.IsVisible(Parameter);
+        public bool Hidden => !IsInput && Parameter != null && !ParameterVisibility.IsVisible(Parameter);
 
-        /// <summary>A choice (a strip, a toggle or a drop-down) rather than a knob.</summary>
+        /// <summary>A choice (a strip, a toggle, a trigger, a 12-note mask or a drop-down) rather than a knob.</summary>
         public bool IsChoice => Kind != DeviceKind.Slider;
 
         public static string TitleCase(string s) => LabelCase.Format(s);
@@ -103,10 +150,10 @@ namespace ReBuzz.Studio.Views.Device
         public int Value => Math.Clamp(Parameter.GetValue(Track), Min, Max);
 
         /// <summary>The value is not the parameter's default ("Changed only" shows these).</summary>
-        public bool IsChanged => Value != Default;
+        public bool IsChanged => Kind != DeviceKind.Trigger && Value != Default;
 
-        /// <summary>A global parameter can be pinned to the machine's card in the Inspector.</summary>
-        public bool CanPin => !IsTrack && !IsInput;
+        /// <summary>Global, track, and input parameters can all be pinned via LockKey / PinKey.</summary>
+        public bool CanPin => Parameter != null;
 
         /// <summary>Where the value is in its range, 0 to 1.</summary>
         public double Fraction(int raw) => Max == Min ? 0 : Math.Clamp((raw - Min) / (double)(Max - Min), 0, 1);
@@ -117,6 +164,7 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>The machine's text for a value, with the manifest's unit when the text is a bare number.</summary>
         public string Describe(int raw)
         {
+            if (Kind == DeviceKind.NoteMask) return DescribeNoteMask(raw);
             string text;
             try { text = Parameter.DescribeValue(raw); }
             catch (Exception) { text = null; }
@@ -125,6 +173,16 @@ namespace ReBuzz.Studio.Views.Device
             if (IsInput) text = SpaceUnit(text);
             if (Unit.Length > 0 && Kind == DeviceKind.Slider && !HasLetterOrPercent(text) && !SaysUnit(text, Unit)) text += " " + Unit;
             return text;
+        }
+
+        static string DescribeNoteMask(int mask)
+        {
+            if (mask == 0) return "None";
+            if ((mask & 0xFFF) == 0xFFF) return "All 12 notes";
+            var on = new List<string>(12);
+            for (int i = 0; i < 12; i++)
+                if ((mask & (1 << i)) != 0) on.Add(DeviceLayout.NoteMaskNames[i]);
+            return string.Join(" ", on);
         }
 
         static bool HasLetterOrPercent(string s) => s.Any(c => char.IsLetter(c) || c == '%');
@@ -153,7 +211,7 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>"manifest", "prefix", "indent" or "section": where the group came from.</summary>
         public string Source { get; init; }
         public List<DeviceParam> Params { get; } = new List<DeviceParam>();
-        /// <summary>The track parameters: one table, a row per track and a column per parameter (Params holds track 0's).</summary>
+        /// <summary>The track parameters: one table, a row per track and a column per parameter (Params holds column definitions).</summary>
         public bool IsTable { get; init; }
         public int Tracks { get; set; }
         public List<DeviceParam> TableCells { get; } = new List<DeviceParam>();
@@ -200,12 +258,12 @@ namespace ReBuzz.Studio.Views.Device
         public DeviceSection Section { get; }
         /// <summary>Which of the section's parameters are the table's columns (a search narrows them).</summary>
         public List<int> Columns { get; }
-        public override double Height => RowHeight * (Section.Tracks + 1);
+        public override double Height => Section.Tracks == 0 ? RowHeight + 8 : RowHeight * (Section.Tracks + 1);
     }
 
     /// <summary>
     /// A card of knobs (Knobs mode): up to <see cref="Capacity"/> of one section's parameters, three rows of four. A section with more
-    /// splits into several, the later ones titled "Osc A (continued)".
+    /// splits into numbered continuation cards ("FX", "FX (2/11)", ..., "FX (11/11)").
     /// </summary>
     internal sealed class DeviceCard
     {
@@ -213,10 +271,10 @@ namespace ReBuzz.Studio.Views.Device
         public const int Columns = 4, Rows = 3, Capacity = Columns * Rows;
 
         /// <summary>
-        /// A card's title: the section's name on its first card, and "(continued)" after it on the cards that follow. Never a counter: "LFO 1/2"
-        /// reads as the first of two LFOs, and the count changes with the layout (UX39).
+        /// A card's title: the section's name on its first card, and "(2/N)" .. "(N/N)" on multi-card section splits.
         /// </summary>
-        public static string TitleOf(string section, int index) => index == 0 ? section : section + " (continued)";
+        public static string TitleOf(string section, int index, int count = 2) =>
+            index <= 0 ? section : $"{section} ({index + 1}/{Math.Max(index + 1, count)})";
 
         /// <summary>The most choices (strips, toggles, drop-downs) a card holds.</summary>
         public const int ControlCapacity = 10;
@@ -236,6 +294,8 @@ namespace ReBuzz.Studio.Views.Device
     /// <summary>The machine's parameters grouped and classified, built once per view.</summary>
     internal sealed class DeviceLayout
     {
+        public static readonly string[] NoteMaskNames = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+
         public IMachine Machine { get; init; }
         public IReadOnlyList<DeviceSection> Sections { get; init; }
         public IReadOnlyList<DeviceParam> All { get; init; }
@@ -251,7 +311,7 @@ namespace ReBuzz.Studio.Views.Device
 
         // ------------------------------------------------------------------ building
 
-        /// <summary>Roles the macro strip prefers, in order; without them the machine's first sliders.</summary>
+        /// <summary>Roles the macro strip prefers, in order; without them the machine's primary sliders.</summary>
         static readonly string[] MacroRoles =
         {
             "filter.cutoff", "filter.resonance", "level", "mix.wet", "pitch.coarse", "env.attack", "env.release", "drive", "mix.dry", "width",
@@ -264,6 +324,14 @@ namespace ReBuzz.Studio.Views.Device
 
         /// <summary>A name prefix makes a group only when this many parameters share it.</summary>
         public const int PrefixGroupMin = 3;
+
+        public static string AddTrackLabel(IMachine machine)
+        {
+            bool isEffect = machine?.DLL?.Info?.Type == MachineType.Effect;
+            string dll = machine?.DLL?.Name ?? machine?.Name ?? "";
+            bool tap = isEffect && dll.Contains("Delay", StringComparison.OrdinalIgnoreCase);
+            return tap ? "+ Add Tap" : "+ Add Track";
+        }
 
         public static DeviceLayout Build(IMachine machine)
         {
@@ -289,7 +357,7 @@ namespace ReBuzz.Studio.Views.Device
                     Max = p.MaxValue,
                     Default = Math.Clamp(p.DefValue, p.MinValue, p.MaxValue),
                     Kind = kind,
-                    Choices = LabelCase.FormatAll(choices as string[] ?? choices?.ToArray()) ?? Array.Empty<string>(),
+                    Choices = kind == DeviceKind.NoteMask ? choices : LabelCase.FormatAll(choices as string[] ?? choices?.ToArray()) ?? Array.Empty<string>(),
                     Unit = entry != null ? DeviceExplain.Unit(entry) : "",
                     Description = entry?.Description is { Length: > 0 } d ? d : p.Description ?? "",
                     How = DeviceExplain.How(entry),
@@ -336,7 +404,7 @@ namespace ReBuzz.Studio.Views.Device
             string source = "section";
             if (global != null)
             {
-                var ps = global.Parameters.Where(p => IsShown(p)).ToList();
+                var ps = global.Parameters.Where(p => IsShown(p, manifest?.FindAt(false, p.IndexInGroup, p.Name))).ToList();
                 var entries = ps.Select(p => manifest?.FindAt(false, p.IndexInGroup, p.Name)).ToList();
                 var names = ps.Select(p => p.Name ?? "").ToList();
                 var plan = GroupFromManifest(ps, entries) ?? GroupFromIndents(names) ?? GroupFromPrefixes(names);
@@ -346,8 +414,6 @@ namespace ReBuzz.Studio.Views.Device
                 {
                     if (members.Count == 0) continue;
                     var s = new DeviceSection { Name = title, Source = plan.Source };
-                    // The card says what the section is: the machine's own editor label where it has one (UX13), else the name without the
-                    // section's title and then without the word most of the section shares.
                     var stripped = StripPrefix(StripTitle(title, members.Select(m => m.Shown).ToList()));
                     int at = 0;
                     foreach (var (i, shown) in members)
@@ -362,11 +428,12 @@ namespace ReBuzz.Studio.Views.Device
                 }
             }
 
-            // Track parameters: one table, a column for each and a row for each track.
+            // Track parameters: one table, a column for each and a row for each track (or a Tracks (0) + Add card when MaxTracks > 0 && TrackCount == 0).
             var track = machine.ParameterGroups.FirstOrDefault(g => g.Type == ParameterGroupType.Track);
-            if (track != null && track.TrackCount > 0)
+            int maxTracks = machine.DLL?.Info?.MaxTracks ?? 0;
+            if (track != null && (track.TrackCount > 0 || maxTracks > 0))
             {
-                var ps = track.Parameters.Where(p => IsShown(p)).ToList();
+                var ps = track.Parameters.Where(p => IsShown(p, manifest?.FindAt(true, p.IndexInGroup, p.Name))).ToList();
                 if (ps.Count > 0)
                 {
                     var s = new DeviceSection { Name = "Tracks", Source = "section", IsTable = true, Tracks = track.TrackCount };
@@ -384,7 +451,7 @@ namespace ReBuzz.Studio.Views.Device
                 }
             }
 
-            return new DeviceLayout { Machine = machine, Sections = sections, All = all, Macros = PickMacros(sections), GroupSource = source };
+            return new DeviceLayout { Machine = machine, Sections = sections, All = all, Macros = PickMacros(machine, sections), GroupSource = source };
         }
 
         /// <summary>Where a manifest's mapping passes through zero, as a fraction of the raw range; null where it doesn't (or there is no manifest).</summary>
@@ -446,8 +513,6 @@ namespace ReBuzz.Studio.Views.Device
                     }
                 }
                 string label = method?.Invoke(null, new object[] { p.IndexInGroup }) as string;
-                // Only a label that is the name or part of it: a machine whose indexes don't line up with the table (several tables in one
-                // assembly, hidden parameters) must not hand a knob another parameter's label.
                 if (string.IsNullOrWhiteSpace(label)) return null;
                 var own = (p.Name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 return label.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(w => own.Any(o => o.Equals(w, StringComparison.OrdinalIgnoreCase))) ? label : null;
@@ -478,9 +543,16 @@ namespace ReBuzz.Studio.Views.Device
             return result;
         }
 
-        /// <summary>A state parameter a view shows (notes, triggers and internals are played, not set).</summary>
-        static bool IsShown(IParameter p) => p.Flags.HasFlag(ParameterFlags.State) && p.Type != ParameterType.Note && p.Type != ParameterType.Internal
-            && !IsHidden(p);
+        /// <summary>A state parameter a view shows (notes, triggers, internals, and deprecated "Not shown." compat entries are left out).</summary>
+        static bool IsShown(IParameter p, ManifestParameter entry = null) =>
+            p.Flags.HasFlag(ParameterFlags.State) && p.Type != ParameterType.Note && p.Type != ParameterType.Internal
+            && !IsHidden(p) && !IsDeprecatedNotShown(p, entry);
+
+        static bool IsDeprecatedNotShown(IParameter p, ManifestParameter entry) =>
+            StartsNotShown(p?.Description) || StartsNotShown(entry?.Description) || StartsNotShown(entry?.How);
+
+        static bool StartsNotShown(string s) =>
+            !string.IsNullOrEmpty(s) && s.TrimStart().StartsWith("Not shown.", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// A parameter its machine hides at run time (Neo Plug's slots with no plug-in parameter bound): hidden by its metadata, or, before the
@@ -499,48 +571,147 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>Words of a parameter's name that make it a macro without a manifest role, most wanted first.</summary>
         static readonly string[] MacroWords =
         {
-            "cutoff", "reso", "threshold", "ratio", "drive", "volume", "level", "gain", "output", "makeup", "mix", "wet", "attack", "decay", "release", "size", "time", "feedback", "rate", "depth",
+            "cutoff", "reso", "resonance", "threshold", "ratio", "drive", "volume", "level", "gain", "output", "makeup", "mix", "wet", "attack", "decay", "release", "size", "time", "feedback", "rate", "speed", "depth", "tone",
         };
 
-        static IReadOnlyList<DeviceParam> PickMacros(List<DeviceSection> sections)
+        static readonly Regex MacroIndexRegex = new(@"^Macro\s*(\d+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        static readonly Regex DigitRunsRegex = new(@"\d+", RegexOptions.Compiled);
+        static readonly Regex SecondaryLetterGroupRegex = new(@"\s+[B-Z]$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// Allows unnumbered sections and primary numbered/lettered module #1 ("Filter 1", "Osc 1", "Osc A", "Band 1", "Operator 1", "LFO 1"),
+        /// while excluding secondary modules ("Filter 2", "Osc 2", "Osc B", "Operator 2..6").
+        /// </summary>
+        static bool IsPrimaryMacroGroup(string group)
+        {
+            if (string.IsNullOrWhiteSpace(group)) return true;
+            string g = group.Trim();
+            if (SecondaryLetterGroupRegex.IsMatch(g)) return false;
+            var matches = DigitRunsRegex.Matches(g);
+            if (matches.Count == 0) return true;
+            return matches.Count == 1 && matches[0].Value == "1";
+        }
+
+        static IReadOnlyList<DeviceParam> PickMacros(IMachine machine, List<DeviceSection> sections)
         {
             var globals = sections.Where(s => !s.IsTable && s.Name != "Inputs").SelectMany(s => s.Params).Where(p => p.Kind == DeviceKind.Slider && p.Max > p.Min).ToList();
             var picks = new List<DeviceParam>();
             void Add(DeviceParam p) { if (picks.Count < MacroCount && !picks.Contains(p)) picks.Add(p); }
-            // The manifest's roles first; names only fill what they leave (and never an envelope stage, an operator or an LFO's numbered part).
+
+            // 1. Explicit Macro 1..N parameters always take top priority (Neo Patch, Dye Essence, Neo Macro).
+            var explicitMacros = globals
+                .Select(p => (Param: p, Match: MacroIndexRegex.Match((p.FullName ?? p.Name ?? "").Trim())))
+                .Where(x => x.Match.Success)
+                .OrderBy(x => int.TryParse(x.Match.Groups[1].Value, out int idx) ? idx : int.MaxValue)
+                .Select(x => x.Param)
+                .ToList();
+            foreach (var p in explicitMacros) Add(p);
+            foreach (var p in globals.Where(p => p.Group.Equals("Macro", StringComparison.OrdinalIgnoreCase) && p.Name.Equals("Value", StringComparison.OrdinalIgnoreCase)))
+                Add(p);
+
+            // 2. Manifest roles next.
             foreach (var role in MacroRoles)
                 foreach (var p in globals.Where(p => p.Role == role)) Add(p);
-            if (picks.Count < 4)
+
+            // 3. Fill remaining slots from active primary groups (unnumbered + primary #1 / A groups, excluding envelope stages like "rate 1" / "level 1").
+            if (picks.Count < MacroCount)
             {
-                var plain = globals.Where(p => !p.FullName.Any(char.IsDigit) && !p.Group.Any(char.IsDigit)).ToList();
-                foreach (var word in MacroWords)       // a name that is the word, then one that holds it
-                    foreach (var p in plain.Where(p => p.Name.Equals(word, StringComparison.OrdinalIgnoreCase)))
+                var rules = DeviceRules.Of(machine);
+                var candidates = globals
+                    .Where(p => IsPrimaryMacroGroup(p.Group) && !(p.Name ?? "").Any(char.IsDigit))
+                    .ToList();
+                var active = candidates.Where(p => rules.Applies(p)).ToList();
+                var pool = active.Count >= 4 ? active : candidates;
+                var corePool = pool.Where(p => !IsSecondarySpecialtyMacro(p)).ToList();
+                if (corePool.Count < 4) corePool = pool;
+
+                int WordPriority(DeviceParam p, string word)
+                {
+                    if (word is "attack" or "decay" or "release" && p.Group.StartsWith("Amp", StringComparison.OrdinalIgnoreCase)) return 0;
+                    if (word is "cutoff" or "reso" or "resonance" or "drive" && p.Group.StartsWith("Filter", StringComparison.OrdinalIgnoreCase)) return 0;
+                    if (word is "volume" or "output" or "gain" or "mix" && (p.Group.Equals("Output", StringComparison.OrdinalIgnoreCase) || p.Group.Equals("Voice", StringComparison.OrdinalIgnoreCase))) return 0;
+                    return 1;
+                }
+
+                foreach (var word in MacroWords)
+                    foreach (var p in corePool
+                        .Where(p => p.Name.Equals(word, StringComparison.OrdinalIgnoreCase) || p.Label.Equals(word, StringComparison.OrdinalIgnoreCase))
+                        .OrderBy(p => WordPriority(p, word)))
                     {
                         Add(p);
                         break;
                     }
                 foreach (var word in MacroWords)
-                    foreach (var p in plain.Where(p => p.FullName.Contains(word, StringComparison.OrdinalIgnoreCase)))
+                    foreach (var p in corePool
+                        .Where(p => p.Name.Contains(word, StringComparison.OrdinalIgnoreCase) || p.FullName.Contains(word, StringComparison.OrdinalIgnoreCase))
+                        .OrderBy(p => WordPriority(p, word)))
                     {
                         Add(p);
-                        break;                      // one of each kind: the first filter's cutoff, not every cutoff
+                        break;
                     }
-                foreach (var p in plain) if (picks.Count < 4) Add(p);
+                foreach (var p in corePool)
+                    if (picks.Count < 4) Add(p);
             }
             return picks;
         }
 
+        static bool IsSecondarySpecialtyMacro(DeviceParam p)
+        {
+            string full = (p.FullName ?? "").Trim();
+            return full.StartsWith("Accent ", StringComparison.OrdinalIgnoreCase)
+                || full.StartsWith("Slide ", StringComparison.OrdinalIgnoreCase);
+        }
+
         // ------------------------------------------------------------------ the kind of control
 
-        /// <summary>
-        /// A switch is a toggle; two to <see cref="ChoiceMax"/> values that the machine names (not numbers) are a choice (up to three a
-        /// strip, more a drop-down); the rest are sliders. A manifest enum with names says its choices even where the machine's texts are numbers.
-        /// </summary>
-        /// <summary>The most values a choice has: a parameter with more is a knob.</summary>
+        /// <summary>The most values a choice has: a parameter with more is a knob (except 0..4095 12-note masks).</summary>
         public const int ChoiceMax = 64;
+
+        static bool IsNoteMask(IParameter p, ManifestParameter entry)
+        {
+            if (p.MinValue != 0 || p.MaxValue != 4095) return false;
+            string name = p.Name ?? "";
+            if (name.Equals("Custom notes", StringComparison.OrdinalIgnoreCase) || name.Equals("Muted notes", StringComparison.OrdinalIgnoreCase))
+                return true;
+            string text = name + " " + (p.Description ?? "") + " " + (entry?.Description ?? "") + " " + (entry?.How ?? "");
+            return text.Contains("note", StringComparison.OrdinalIgnoreCase)
+                && (text.Contains("12-note", StringComparison.OrdinalIgnoreCase)
+                    || text.Contains("twelve notes", StringComparison.OrdinalIgnoreCase)
+                    || text.Contains("one bit per note", StringComparison.OrdinalIgnoreCase)
+                    || text.Contains("note mask", StringComparison.OrdinalIgnoreCase));
+        }
+
+        static bool IsMomentaryTrigger(IParameter p, ManifestParameter entry)
+        {
+            if (p.MinValue != 0 || p.MaxValue != 1) return false;
+            string name = (p.Name ?? "").Trim();
+            string dll = p.Group?.Machine?.DLL?.Name ?? "";
+            if (dll == "Neo Analyzer" && name.Equals("Reset", StringComparison.OrdinalIgnoreCase)) return true;
+            if (dll == "Neo Looper" && (name.Equals("Record", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("Play", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("Stop", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("Undo", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("Redo", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("Multiply", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("Clear", StringComparison.OrdinalIgnoreCase))) return true;
+            if (dll == "Neo Mutate" && (name.Equals("Mutate", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("Reset", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("Write 1", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("Write 0", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("Keep", StringComparison.OrdinalIgnoreCase))) return true;
+
+            string desc = (entry?.Description is { Length: > 0 } ed ? ed : p.Description ?? "").Trim();
+            string how = (entry?.How ?? "").Trim();
+            if (desc.StartsWith("Trigger:", StringComparison.OrdinalIgnoreCase)) return true;
+            if (how.Contains("from off to on", StringComparison.OrdinalIgnoreCase)) return true;
+            if (desc.Contains("Turn it Off, then On", StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
 
         static (DeviceKind, IReadOnlyList<string>) Classify(IParameter p, ManifestParameter entry)
         {
+            if (IsNoteMask(p, entry)) return (DeviceKind.NoteMask, NoteMaskNames);
+            if (IsMomentaryTrigger(p, entry)) return (DeviceKind.Trigger, new[] { "Off", "Trigger" });
             int n = p.MaxValue - p.MinValue + 1;
             if (n < 2 || n > ChoiceMax) return (DeviceKind.Slider, Array.Empty<string>());
             bool wide = n > 4;
@@ -562,7 +733,6 @@ namespace ReBuzz.Studio.Views.Device
             }
             if (p.Type == ParameterType.Switch || entry?.Mapping.Kind == MappingKind.Switch) return (DeviceKind.Toggle, texts);
             if (n == 2 && !named) return (DeviceKind.Toggle, texts);
-            // Many values are a choice only where the machine names them: not "440 Hz", "-6 dB" or "37".
             if (wide && named && texts.Count(t => char.IsDigit(t[0]) || t[0] is '-' or '+' && t.Length > 1 && char.IsDigit(t[1])) * 4 > texts.Count) named = false;
             if (named) return (DeviceKind.Segmented, texts);
             return (DeviceKind.Slider, Array.Empty<string>());
@@ -628,7 +798,6 @@ namespace ReBuzz.Studio.Views.Device
                 }
                 else groups.Add((names[i].Trim(), new List<(int, string)> { (i, names[i].Trim()) }));
             }
-            // A parent with no children is no group: those run together under "General".
             var result = new List<(string, List<(int, string)>)>();
             List<(int, string)> loose = null;
             foreach (var g in groups)
@@ -640,7 +809,6 @@ namespace ReBuzz.Studio.Views.Device
                     loose.AddRange(g.Item2);
                 }
             }
-            // Same-named "General" groups merge.
             var merged = result.GroupBy(g => g.Item1, StringComparer.OrdinalIgnoreCase).Select(g => (g.Key, g.SelectMany(x => x.Item2).ToList())).ToList();
             return new GroupPlan("indent", merged);
         }
@@ -685,7 +853,6 @@ namespace ReBuzz.Studio.Views.Device
                 }
                 list.Add((i, shown));
             }
-            // "General" first, as the loose parameters are usually the master ones.
             order.Sort((a, b) => (a == "General" ? 0 : 1) - (b == "General" ? 0 : 1));
             return new GroupPlan("prefix", order.Select(g => (g, map[g])));
         }
@@ -702,7 +869,7 @@ namespace ReBuzz.Studio.Views.Device
         List<int> TableColumns(DeviceSection s, string[] words, bool changedOnly) =>
             Enumerable.Range(0, s.Params.Count)
                 .Where(c => ShowHidden || !s.Params[c].Hidden)
-                .Where(c => words.Length == 0 || s.Params[c].Matches(words) || words.All(w => "tracks".Contains(w, StringComparison.OrdinalIgnoreCase)))
+                .Where(c => words.Length == 0 || s.Params[c].Matches(words) || words.All(w => "tracks".Contains(w, StringComparison.OrdinalIgnoreCase) || "taps".Contains(w, StringComparison.OrdinalIgnoreCase)))
                 .Where(c => !changedOnly || Enumerable.Range(0, s.Tracks).Any(t => s.Cell(t, c).IsChanged))
                 .ToList();
 
@@ -718,7 +885,7 @@ namespace ReBuzz.Studio.Views.Device
                 {
                     var columns = TableColumns(s, words, changedOnly);
                     if (columns.Count == 0) continue;
-                    items.Add(new HeaderItem(s, columns.Count, closed));
+                    items.Add(new HeaderItem(s, s.Tracks == 0 ? 0 : columns.Count, closed));
                     if (!closed) items.Add(new TableItem(s, columns));
                     continue;
                 }
@@ -732,7 +899,7 @@ namespace ReBuzz.Studio.Views.Device
 
         /// <summary>
         /// The cards of knobs a search leaves (Knobs mode), in section order: each section's matching parameters in cards of at most
-        /// <see cref="DeviceCard.Capacity"/>, split evenly (the first keeps the section's name, the rest say "(continued)"). The track table is not a card (see <see cref="TableSection"/>).
+        /// <see cref="DeviceCard.Capacity"/>, split evenly (numbered "(2/N)" .. "(N/N)" when split). The track table is not a card (see <see cref="TableSection"/>).
         /// </summary>
         public List<DeviceCard> Cards(string query, bool changedOnly = false)
         {
@@ -747,17 +914,22 @@ namespace ReBuzz.Studio.Views.Device
                 var knobs = shown.Where(p => !p.IsChoice).ToList();
                 int count = Math.Max(1, Math.Max((knobs.Count + DeviceCard.Capacity - 1) / DeviceCard.Capacity, (choices.Count + DeviceCard.ControlCapacity - 1) / DeviceCard.ControlCapacity));
                 int eachKnobs = (knobs.Count + count - 1) / count, eachChoices = (choices.Count + count - 1) / count;
+                var made = new List<List<DeviceParam>>();
                 for (int k = 0; k < count; k++)
                 {
                     var params_ = choices.Skip(k * eachChoices).Take(eachChoices).Concat(knobs.Skip(k * eachKnobs).Take(eachKnobs)).ToList();
-                    if (params_.Count == 0) continue;
+                    if (params_.Count > 0) made.Add(params_);
+                }
+                int actual = made.Count;
+                for (int k = 0; k < actual; k++)
+                {
                     cards.Add(new DeviceCard
                     {
                         Section = s,
                         Index = k,
-                        Count = count,
-                        Title = DeviceCard.TitleOf(s.Name, k),
-                        Params = params_,
+                        Count = actual,
+                        Title = DeviceCard.TitleOf(s.Name, k, actual),
+                        Params = made[k],
                     });
                 }
             }

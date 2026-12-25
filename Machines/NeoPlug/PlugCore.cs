@@ -69,7 +69,9 @@ namespace NeoBuzz.Plug
         IParameter[] slotParams;
         int applyQueued;
         readonly int[] applyValue = new int[Slots];
+        int nativeParamCount;
         public int Revision;
+        public int NativeParamCount => IsOpen && !Missing ? Volatile.Read(ref nativeParamCount) : 0;
 
         // Output buses (H1b): the plug-in's output buses or ports; one of them feeds the machine's output
         int outCount = 1;
@@ -236,7 +238,7 @@ namespace NeoBuzz.Plug
         /// <summary>Opens the plug-in an entry names. Returns false (the machine shows as missing) when it can't.</summary>
         public bool Open(PlugEntry entry, string display, bool fromSong)
         {
-            if (!PlugNative.Available(out string why))
+            if (!PlugMock.IsMockPath(entry?.Path) && !PlugNative.Available(out string why))
             {
                 Missing = true;
                 Problem = why;
@@ -260,11 +262,21 @@ namespace NeoBuzz.Plug
                     State.Vendor = entry.Vendor;
                     State.Display = display ?? entry.Display;
                     var err = new byte[1024];
-                    string place = PlugPlacement.Resolve(State.Placement, entry.Format, entry.Id, entry.Name, entry.Path, out string why);
-                    if (PlugPlacement.IsSandbox(place) && PlugNative.np_server_available() == 0)
+                    string why;
+                    string place;
+                    if (PlugMock.IsMockPath(entry.Path))
                     {
-                        why = "the sandbox server (neoplug-server) is not installed beside the plug-in library, so it runs in process";
                         place = PlugPlacement.InProcess;
+                        why = "in-process mock plug-in";
+                    }
+                    else
+                    {
+                        place = PlugPlacement.Resolve(State.Placement, entry.Format, entry.Id, entry.Name, entry.Path, out why);
+                        if (PlugPlacement.IsSandbox(place) && PlugNative.np_server_available() == 0)
+                        {
+                            why = "the sandbox server (neoplug-server) is not installed beside the plug-in library, so it runs in process";
+                            place = PlugPlacement.InProcess;
+                        }
                     }
                     placement = place;
                     PlacementWhy = why;
@@ -295,8 +307,9 @@ namespace NeoBuzz.Plug
                     ReadOutputs();
                     Bind();
                     ReadNoteNames();
+                    Volatile.Write(ref nativeParamCount, PlugNative.np_param_count(plugin));
                     Interlocked.Increment(ref Revision);
-                    Log($"loaded {entry.Format} \"{entry.Name}\" at {rate} Hz ({PlugNative.np_param_count(plugin)} parameters, {CountBound()} bound, latency {latency}), {PlugPlacement.Label(place).ToLowerInvariant()}" +
+                    Log($"loaded {entry.Format} \"{entry.Name}\" at {rate} Hz ({nativeParamCount} parameters, {CountBound()} bound, latency {latency}), {PlugPlacement.Label(place).ToLowerInvariant()}" +
                         (ServerPid > 0 ? $" (server {ServerPid})" : "") + $"; {why}");
                     PlacementChanged?.Invoke();
                     return true;
@@ -324,7 +337,7 @@ namespace NeoBuzz.Plug
         public int EditorSupport(string api)
         {
             if (Missing || plugin == IntPtr.Zero || Busy || Crashed) return 0;
-            if (!(OperatingSystem.IsWindows() && api == "hwnd") && !(OperatingSystem.IsMacOS() && api == "nsview")) return 0;
+            if (!PlugMock.IsMockHandle(plugin) && !(OperatingSystem.IsWindows() && api == "hwnd") && !(OperatingSystem.IsMacOS() && api == "nsview")) return 0;
             try
             {
                 lock (EditorLock) return plugin == IntPtr.Zero ? 0 : PlugNative.np_gui_support(plugin, api);
@@ -420,6 +433,7 @@ namespace NeoBuzz.Plug
             try { PlugNative.np_deactivate(plugin); } catch (Exception) { }
             try { PlugNative.np_close(plugin); } catch (Exception) { }
             plugin = IntPtr.Zero;
+            Volatile.Write(ref nativeParamCount, 0);
             ReadNoteNames();     // (none: the plug-in is gone)
         }
 
@@ -427,6 +441,52 @@ namespace NeoBuzz.Plug
         public void CloseNow()
         {
             lock (Gate) CloseLocked();
+        }
+
+        /// <summary>Closes any open plug-in and resets all 64 slots back to unbound empty state (Undo of ChoosePlugin).</summary>
+        public void CloseAndResetEmpty()
+        {
+            PlugMain.Invoke(() =>
+            {
+                lock (Gate)
+                {
+                    CloseLocked();
+                    State = new PlugState();
+                    Missing = false;
+                    Problem = "";
+                    Crashed = false;
+                    CrashReason = "";
+                    outCount = 1;
+                    outNames = Array.Empty<string>();
+                    outBus = 0;
+                    for (int i = 0; i < Slots; i++) ClearSlotLocked(i);
+                    Interlocked.Increment(ref Revision);
+                    PlacementChanged?.Invoke();
+                }
+            });
+            PushToEngine();
+        }
+
+        void ClearSlotLocked(int i)
+        {
+            bound[i] = false;
+            slotId[i] = 0;
+            sname[i] = sunits[i] = smodule[i] = "";
+            ssteps[i] = 0;
+            smin[i] = 0;
+            smax[i] = 1;
+            sdef[i] = 0;
+            mirror[i] = 0;
+            defRaw[i] = 0;
+            Volatile.Write(ref pending[i], -1);
+            Volatile.Write(ref toController[i], 0);
+        }
+
+        void SyncSlotIdsStringLocked()
+        {
+            var ids = new string[Slots];
+            for (int i = 0; i < Slots; i++) ids[i] = bound[i] ? slotId[i].ToString() : "";
+            State.SlotIds = string.Join(",", ids);
         }
 
         // --- Slots -------------------------------------------------------------------------------------
@@ -442,6 +502,7 @@ namespace NeoBuzz.Plug
                 Volatile.Write(ref pending[i], -1);
             }
             int count = PlugNative.np_param_count(plugin);
+            Volatile.Write(ref nativeParamCount, count);
             var infos = new List<PlugNative.ParamInfo>();
             for (int k = 0; k < count; k++)
                 if (PlugNative.np_param_info_at(plugin, k, out var pi) == 0) infos.Add(pi);
@@ -469,13 +530,11 @@ namespace NeoBuzz.Plug
                 }
             }
             // an id of 0 is a valid parameter id, so unbound slots are the empty entries
-            var ids = new string[Slots];
-            for (int i = 0; i < Slots; i++) ids[i] = bound[i] ? slotId[i].ToString() : "";
-            State.SlotIds = string.Join(",", ids);
+            SyncSlotIdsStringLocked();
             for (int i = 0; i < Slots; i++)
             {
                 mirror[i] = bound[i] ? ToRaw(i, PlugNative.np_param_get(plugin, slotId[i])) : 0;
-                defRaw[i] = mirror[i];
+                defRaw[i] = bound[i] ? ToRaw(i, sdef[i]) : 0;
                 toController[i] = 0;
             }
         }
@@ -514,6 +573,220 @@ namespace NeoBuzz.Plug
 
         public bool IsBound(int i) => i >= 0 && i < Slots && bound[i];
         public int SlotValue(int i) => i >= 0 && i < Slots ? Volatile.Read(ref mirror[i]) : 0;
+
+        public int FindBoundSlot(uint id)
+        {
+            for (int i = 0; i < Slots; i++)
+                if (bound[i] && slotId[i] == id) return i;
+            return -1;
+        }
+
+        static double NormalizedToNative(in PlugNative.ParamInfo pi, double norm)
+        {
+            norm = Math.Clamp(norm, 0.0, 1.0);
+            double span = pi.max - pi.min;
+            if (!(span > 0)) return pi.min;
+            int steps = (pi.flags & PlugNative.ParamStepped) != 0 && pi.steps > 0 ? pi.steps : 0;
+            if (steps > 0) return pi.min + span * Math.Round(norm * steps) / steps;
+            return (double)(float)(pi.min + span * norm);
+        }
+
+        static string FormatParamValue(IntPtr handle, in PlugNative.ParamInfo pi, double nativeVal, byte[] buf)
+        {
+            if (handle != IntPtr.Zero && PlugNative.np_param_text(handle, pi.id, nativeVal, buf, buf.Length) >= 0)
+            {
+                string t = PlugNative.Str(buf);
+                if (!string.IsNullOrWhiteSpace(t)) return t.Trim();
+            }
+            string units = PlugNative.Str(pi.units);
+            string num = nativeVal.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            if (units.Length == 0) return num;
+            return units == "%" || units == "°" ? num + units : num + "\u00A0" + units;
+        }
+
+        /// <summary>Enumerates all native plug-in parameters (even >64) with current values and slot bindings.</summary>
+        public IReadOnlyList<PluginParameterEntry> GetAllParameters()
+        {
+            if (Missing || plugin == IntPtr.Zero || Crashed) return Array.Empty<PluginParameterEntry>();
+            try
+            {
+                return PlugMain.Invoke(() =>
+                {
+                    if (Missing || plugin == IntPtr.Zero || Crashed) return (IReadOnlyList<PluginParameterEntry>)Array.Empty<PluginParameterEntry>();
+                    int count = PlugNative.np_param_count(plugin);
+                    Volatile.Write(ref nativeParamCount, count);
+                    var list = new List<PluginParameterEntry>(Math.Max(0, count));
+                    var buf = new byte[160];
+                    var slotById = new Dictionary<uint, int>();
+                    for (int s = 0; s < Slots; s++)
+                        if (bound[s]) slotById[slotId[s]] = s;
+                    for (int k = 0; k < count; k++)
+                    {
+                        if (PlugNative.np_param_info_at(plugin, k, out var pi) != 0) continue;
+                        double span = pi.max - pi.min;
+                        int slot = slotById.TryGetValue(pi.id, out int bs) ? bs : -1;
+                        double cur = slot >= 0 && Volatile.Read(ref pending[slot]) is int pend && pend >= 0
+                            ? ToValue(slot, pend)
+                            : PlugNative.np_param_get(plugin, pi.id);
+                        double norm = span > 0 ? Math.Clamp((cur - pi.min) / span, 0.0, 1.0) : 0.0;
+                        double defNorm = span > 0 ? Math.Clamp((pi.def - pi.min) / span, 0.0, 1.0) : 0.0;
+                        string rawMod = PlugNative.Str(pi.module);
+                        string group = rawMod.Length > 0 && rawMod.All(char.IsDigit) ? "" : rawMod;
+                        string units = PlugNative.Str(pi.units);
+                        string valText = FormatParamValue(plugin, in pi, cur, buf);
+                        int steps = (pi.flags & PlugNative.ParamStepped) != 0 && pi.steps > 0 ? pi.steps : 0;
+                        bool isReadOnly = (pi.flags & PlugNative.ParamReadOnly) != 0;
+                        bool isAuto = (pi.flags & PlugNative.ParamAutomatable) != 0 && !isReadOnly;
+                        list.Add(new PluginParameterEntry(
+                            pi.id, k, PlugNative.Str(pi.name), group, units, valText,
+                            norm, defNorm, steps, isAuto, isReadOnly, slot));
+                    }
+                    return (IReadOnlyList<PluginParameterEntry>)list;
+                }, 15000);
+            }
+            catch (Exception) { return Array.Empty<PluginParameterEntry>(); }
+        }
+
+        public double GetParameterNormalized(uint id)
+        {
+            if (Missing || plugin == IntPtr.Zero || Crashed) return 0.0;
+            int slot = FindBoundSlot(id);
+            if (slot >= 0)
+            {
+                int max = SlotMax(slot);
+                return max > 0 ? Math.Clamp(SlotValue(slot) / (double)max, 0.0, 1.0) : 0.0;
+            }
+            try
+            {
+                return PlugMain.Invoke(() =>
+                {
+                    if (plugin == IntPtr.Zero || !TryFindParamInfo(id, out var pi)) return 0.0;
+                    double span = pi.max - pi.min;
+                    return span > 0 ? Math.Clamp((PlugNative.np_param_get(plugin, id) - pi.min) / span, 0.0, 1.0) : 0.0;
+                }, 5000);
+            }
+            catch (Exception) { return 0.0; }
+        }
+
+        public string DescribeParameter(uint id, double norm)
+        {
+            if (Missing || plugin == IntPtr.Zero || Crashed) return "";
+            try
+            {
+                return PlugMain.Invoke(() =>
+                {
+                    if (plugin == IntPtr.Zero || !TryFindParamInfo(id, out var pi)) return "";
+                    double val = NormalizedToNative(in pi, norm);
+                    return FormatParamValue(plugin, in pi, val, new byte[160]);
+                }, 5000);
+            }
+            catch (Exception) { return ""; }
+        }
+
+        public void SetParameterNormalized(uint id, double norm)
+        {
+            if (Missing || plugin == IntPtr.Zero || Crashed) return;
+            norm = Math.Clamp(norm, 0.0, 1.0);
+            int slot = FindBoundSlot(id);
+            if (slot >= 0)
+            {
+                int max = SlotMax(slot);
+                int raw = (int)Math.Round(norm * max);
+                SlotSet(slot, raw);
+                try { slotParams?[slot]?.SetValue(1 << 16, raw); } catch (Exception) { }
+                try
+                {
+                    PlugMain.Invoke(() =>
+                    {
+                        if (plugin != IntPtr.Zero && FlushDue(Environment.TickCount64))
+                            lock (Gate) PlugNative.np_param_set(plugin, id, ToValue(slot, raw));
+                        return 0;
+                    }, 5000);
+                }
+                catch (Exception) { }
+                return;
+            }
+            try
+            {
+                PlugMain.Invoke(() =>
+                {
+                    if (plugin == IntPtr.Zero || !TryFindParamInfo(id, out var pi)) return 0;
+                    if ((pi.flags & PlugNative.ParamReadOnly) != 0) return 0;
+                    double val = NormalizedToNative(in pi, norm);
+                    midiQueue.Push(new PlugNative.Event { type = PlugNative.EvParam, param_id = id, value = val }, isNoteOn: false);
+                    lock (Gate)
+                    {
+                        if (plugin != IntPtr.Zero) PlugNative.np_param_set(plugin, id, val);
+                    }
+                    Interlocked.Increment(ref changes);
+                    return 0;
+                }, 5000);
+            }
+            catch (Exception) { }
+        }
+
+        public bool BindParameterToSlot(uint id, int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= Slots || Missing || plugin == IntPtr.Zero || Crashed) return false;
+            bool ok;
+            try
+            {
+                ok = PlugMain.Invoke(() =>
+                {
+                    lock (Gate)
+                    {
+                        if (plugin == IntPtr.Zero || !TryFindParamInfo(id, out var pi)) return false;
+                        for (int i = 0; i < Slots; i++)
+                            if (i != slotIndex && bound[i] && slotId[i] == id) ClearSlotLocked(i);
+                        Assign(slotIndex, pi);
+                        mirror[slotIndex] = ToRaw(slotIndex, PlugNative.np_param_get(plugin, id));
+                        defRaw[slotIndex] = ToRaw(slotIndex, pi.def);
+                        Volatile.Write(ref pending[slotIndex], -1);
+                        Volatile.Write(ref toController[slotIndex], 0);
+                        SyncSlotIdsStringLocked();
+                        Interlocked.Increment(ref changes);
+                        Interlocked.Increment(ref Revision);
+                        return true;
+                    }
+                }, 10000);
+            }
+            catch (Exception) { return false; }
+            if (ok) PushToEngine();
+            return ok;
+        }
+
+        public bool UnbindSlot(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= Slots || Missing || plugin == IntPtr.Zero || Crashed) return false;
+            bool ok;
+            try
+            {
+                ok = PlugMain.Invoke(() =>
+                {
+                    lock (Gate)
+                    {
+                        if (!bound[slotIndex]) return false;
+                        ClearSlotLocked(slotIndex);
+                        SyncSlotIdsStringLocked();
+                        Interlocked.Increment(ref changes);
+                        Interlocked.Increment(ref Revision);
+                        return true;
+                    }
+                }, 10000);
+            }
+            catch (Exception) { return false; }
+            if (ok) PushToEngine();
+            return ok;
+        }
+
+        bool TryFindParamInfo(uint id, out PlugNative.ParamInfo found)
+        {
+            int count = PlugNative.np_param_count(plugin);
+            for (int k = 0; k < count; k++)
+                if (PlugNative.np_param_info_at(plugin, k, out var pi) == 0 && pi.id == id) { found = pi; return true; }
+            found = default;
+            return false;
+        }
 
         public List<SlotBinding> Bindings()
         {
@@ -860,11 +1133,12 @@ namespace NeoBuzz.Plug
                 State = keep;
                 return;
             }
+            bool mapChanged = !string.Equals(State.SlotIds ?? "", s.SlotIds ?? "", StringComparison.Ordinal);
             State.MidiChannel = s.MidiChannel;
             State.MidiOut = s.MidiOut;
             State.NotesOut = notesOut;
             var blob = PlugState.Unpack(s.Blob);
-            if (blob == null || blob.Length == 0) return;
+            if ((blob == null || blob.Length == 0) && !mapChanged) return;
             try
             {
                 PlugMain.Invoke(() =>
@@ -874,18 +1148,27 @@ namespace NeoBuzz.Plug
                     {
                         lock (Gate)
                         {
-                            var err = new byte[512];
-                            PlugNative.np_deactivate(plugin);
-                            int rc = PlugNative.np_state_load(plugin, blob, blob.Length, err, err.Length);
-                            PlugNative.np_activate(plugin, rate, Chunk, offlineMode ? 1 : 0, err, err.Length);
-                            PlugNative.np_idle(plugin);
-                            Refresh();
-                            ReadNoteNames();      // (a program or a kit loaded with the state names the keys its own way)
+                            if (blob != null && blob.Length > 0)
+                            {
+                                var err = new byte[512];
+                                PlugNative.np_deactivate(plugin);
+                                int rc = PlugNative.np_state_load(plugin, blob, blob.Length, err, err.Length);
+                                PlugNative.np_activate(plugin, rate, Chunk, offlineMode ? 1 : 0, err, err.Length);
+                                PlugNative.np_idle(plugin);
+                                Refresh();
+                                ReadNoteNames();      // (a program or a kit loaded with the state names the keys its own way)
+                                if (rc != 0) Log($"state load failed: {PlugNative.Str(err)}");
+                            }
+                            if (mapChanged)
+                            {
+                                State.SlotIds = s.SlotIds;
+                                Bind();
+                                Interlocked.Increment(ref Revision);
+                            }
                             for (int i = 0; i < Slots; i++)
                                 if (bound[i]) Volatile.Write(ref mirror[i], ToRaw(i, PlugNative.np_param_get(plugin, slotId[i])));
                             Array.Fill(pending, -1);
                             Array.Fill(toController, 0);
-                            if (rc != 0) Log($"state load failed: {PlugNative.Str(err)}");
                             if (DebugMidi) Log("load: values after the blob " + string.Join(", ", Enumerable.Range(0, Slots).Where(k => bound[k]).Take(4).Select(k => $"{sname[k]}={mirror[k]}")));
                         }
                     }
@@ -893,8 +1176,12 @@ namespace NeoBuzz.Plug
                 }, 60000);
                 lastGood = s.Copy();   // (what a reload after a crash starts from, until a later save or snapshot replaces it)
                 Volatile.Write(ref snapped, Volatile.Read(ref changes));
-                var p = slotParams;
-                if (p != null) for (int i = 0; i < Slots; i++) p[i]?.SetValue(1 << 16, Volatile.Read(ref mirror[i]));
+                if (mapChanged) PushToEngine();
+                else
+                {
+                    var p = slotParams;
+                    if (p != null) for (int i = 0; i < Slots; i++) p[i]?.SetValue(1 << 16, Volatile.Read(ref mirror[i]));
+                }
             }
             catch (Exception e) { Log("could not load the plug-in's state: " + e.Message); }
         }
@@ -1120,20 +1407,40 @@ namespace NeoBuzz.Plug
         {
             if (!Monitor.TryEnter(Gate))
             {
-                // The plug-in's state is being saved: the last block again once (a gap would be heard), then silence.
+                // The plug-in's state is being saved: keep advancing the dry delay ring so Mix < 100% never discontinuities dry history.
                 if (heldCount == n)
                 {
+                    if (effect)
+                    {
+                        if (input != null) mix.Skip(input, n);
+                        else mix.Advance(n);
+                    }
                     Array.Copy(held, output, n);
                     heldCount = 0;
                     return heldSound;
                 }
                 Array.Clear(output, 0, n);
+                if (effect)
+                {
+                    if (input != null)
+                    {
+                        mix.Keep(input, n);
+                        mix.Apply(output, n, Volatile.Read(ref latency), mixRaw, Math.Max(1, Volatile.Read(ref rate)));
+                        return mixRaw < 1000;
+                    }
+                    mix.Advance(n);
+                }
                 return false;
             }
             try
             {
                 if (Crashed)
                 {
+                    if (effect)
+                    {
+                        if (input != null) mix.Skip(input, n);
+                        else mix.Advance(n);
+                    }
                     Array.Clear(output, 0, n);   // a sandbox that ended: the slot is silent, the song plays on
                     return false;
                 }
@@ -1149,11 +1456,16 @@ namespace NeoBuzz.Plug
                 var master = host.MasterInfo;
                 int ne = 0;
                 bool playing = false;
-                try { playing = host.Machine.Graph.Buzz.Playing; } catch (Exception) { }
+                IBuzz buzz = null;
+                try { buzz = host.Machine?.Graph?.Buzz; playing = buzz?.Playing == true; } catch (Exception) { }
                 double bpm = master.BeatsPerMin > 0 ? master.BeatsPerMin : 120;
                 int samplesPerTick = master.SamplesPerTick > 0 ? master.SamplesPerTick : 5000;
+                int ticksPerBeat = master.TicksPerBeat > 0 ? master.TicksPerBeat : 4;
                 int hostRate = master.SamplesPerSec;
                 RequestReactivate(hostRate);
+                double samplesPerBeat = master.SamplesPerTick > 0 && master.TicksPerBeat > 0
+                    ? (double)samplesPerTick * ticksPerBeat
+                    : 60.0 * Math.Max(1, rate) / bpm;
 
                 if (stopAll)
                 {
@@ -1164,6 +1476,8 @@ namespace NeoBuzz.Plug
                 }
                 if (wasPlaying && !playing) events[ne++] = new PlugNative.Event { type = PlugNative.EvAllNotesOff };
                 if (!playing) beatPos = 0;
+                else if (buzz?.Song != null && master.SamplesPerTick > 0 && master.TicksPerBeat > 0)
+                    beatPos = (buzz.Song.PlayPosition + (double)master.PosInTick / samplesPerTick) / ticksPerBeat;
                 wasPlaying = playing;
 
                 int ch = MidiChannel;
@@ -1226,7 +1540,7 @@ namespace NeoBuzz.Plug
                 {
                     Array.Clear(output, 0, n);
                     mix?.Advance(n);
-                    if (playing) beatPos += n * bpm / (60.0 * rate);
+                    if (playing) beatPos += n / samplesPerBeat;
                     return false;
                 }
 
@@ -1276,7 +1590,7 @@ namespace NeoBuzz.Plug
                         if (outCount > 0 && DebugMidi) Console.Error.WriteLine($"[neoplug] {outCount} events out");
                         if (outCount > 0) EmitOut(off, outCount);
                     }
-                    if (playing) beatPos += c * bpm / (60.0 * rate);
+                    if (playing) beatPos += c / samplesPerBeat;
                 }
                 if (effect && input != null) mix.Apply(output, n, latency, mixRaw, rate);
                 if (any) quiet = 0; else quiet += n;

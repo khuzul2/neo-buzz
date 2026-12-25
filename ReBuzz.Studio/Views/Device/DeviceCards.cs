@@ -86,11 +86,17 @@ namespace ReBuzz.Studio.Views.Device
 
         public bool Sideways => sideways;
 
+        /// <summary>The + Add Tap / + Add Track button shown when Tracks == 0 and MaxTracks > 0, or null.</summary>
+        public Button AddTrackButton { get; private set; }
+
         /// <summary>A control was touched: the explain strip speaks of its parameter.</summary>
         public event Action<DeviceParam> FocusChanged;
 
         /// <summary>The menu changed something the view shows (a pin, a reset).</summary>
         public event Action Changed;
+
+        /// <summary>The + Add button added the first track/tap: the view rebuilds its layout.</summary>
+        public event Action TrackAdded;
 
         /// <summary>Docked: one row of cards, scrolling sideways. Else they wrap.</summary>
         public void SetSideways(bool on)
@@ -126,11 +132,11 @@ namespace ReBuzz.Studio.Views.Device
             foreach (var cell in cells.Values) if (cell.Parent is Panel p) p.Children.Remove(cell);
             Host.Children.Clear();
             shown.Clear();
-            // A section whose choices are all toggles has no strip to line them up with: they lose the label row over them (UX47).
+            // A section whose choices are all toggles/triggers has no strip to line them up with: they lose the label row over them (UX47).
             foreach (var group in cards.GroupBy(c => c.Section))
             {
                 var choices = group.SelectMany(c => c.Choices).ToList();
-                bool onlyToggles = choices.Count > 0 && choices.All(c => c.Kind == DeviceKind.Toggle);
+                bool onlyToggles = choices.Count > 0 && choices.All(c => c.Kind is DeviceKind.Toggle or DeviceKind.Trigger);
                 foreach (var c in choices) CellOf(c).TrimToggle(onlyToggles);
             }
             double room = RoomHeight;
@@ -148,26 +154,76 @@ namespace ReBuzz.Studio.Views.Device
             }
             this.tableSection = tableSection;
             tableCard = null;
+            AddTrackButton = null;
             if (tableSection != null && tableColumns.Count > 0)
             {
-                table.SetItems(new DeviceItem[] { new TableItem(tableSection, tableColumns) });
-                if (tableScroller == null)
+                if (tableSection.Tracks == 0)
                 {
-                    tableScroller = new ScrollViewer
+                    string cols = string.Join(", ", tableColumns.Take(4).Select(c => tableSection.Params[c].Label)) + (tableColumns.Count > 4 ? "…" : "");
+                    string label = DeviceLayout.AddTrackLabel(machine);
+                    var addBtn = new Button
                     {
-                        Content = table,
-                        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                        AllowAutoHide = false,
-                        Focusable = false,
+                        Content = label,
+                        MinHeight = 0,
+                        Height = 26,
+                        Padding = new Thickness(12, 0),
+                        FontSize = 11,
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        VerticalContentAlignment = VerticalAlignment.Center,
                     };
-                    tableCardControl = new Section(tableSection.Name, accent, tableScroller);
+                    Avalonia.Automation.AutomationProperties.SetName(addBtn, label);
+                    addBtn.Click += (s, e) =>
+                    {
+                        DeviceMenus.SetTrackCount(machine, 1);
+                        TrackAdded?.Invoke();
+                    };
+                    AddTrackButton = addBtn;
+                    var emptyPanel = new StackPanel
+                    {
+                        Spacing = 8,
+                        MinWidth = DeviceCell.CellWidth * 2,
+                        Margin = new Thickness(2, 4, 2, 4),
+                        Children =
+                        {
+                            new TextBlock
+                            {
+                                Text = cols.Length > 0 ? $"Each track adds: {cols}." : "No tracks active yet.",
+                                FontSize = 11,
+                                Foreground = ReBuzz.Studio.Shell.Design.StudioTokens.TextSecondaryBrush,
+                                TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                                MaxWidth = DeviceCell.CellWidth * 3.5,
+                            },
+                            addBtn,
+                        },
+                    };
+                    var zeroCard = new Section("Tracks (0)", accent, emptyPanel)
+                    {
+                        VerticalAlignment = sideways ? VerticalAlignment.Stretch : VerticalAlignment.Top,
+                    };
+                    tableCard = zeroCard;
+                    Host.Children.Add(tableCard);
                 }
-                tableCardControl.VerticalAlignment = sideways ? VerticalAlignment.Stretch : VerticalAlignment.Top;
-                // Docked, the table card is cut to the panel like the others: what doesn't fit scrolls inside the card.
-                tableScroller.MaxHeight = double.IsInfinity(room) ? double.PositiveInfinity : Math.Max(DeviceItem.RowHeight * 2, room - CardChrome - chromeFix);
-                tableCard = tableCardControl;
-                Host.Children.Add(tableCard);
+                else
+                {
+                    table.SetItems(new DeviceItem[] { new TableItem(tableSection, tableColumns) });
+                    if (tableScroller == null)
+                    {
+                        tableScroller = new ScrollViewer
+                        {
+                            Content = table,
+                            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                            AllowAutoHide = false,
+                            Focusable = false,
+                        };
+                        tableCardControl = new Section(tableSection.Name, accent, tableScroller);
+                    }
+                    tableCardControl.VerticalAlignment = sideways ? VerticalAlignment.Stretch : VerticalAlignment.Top;
+                    // Docked, the table card is cut to the panel like the others: what doesn't fit scrolls inside the card.
+                    tableScroller.MaxHeight = double.IsInfinity(room) ? double.PositiveInfinity : Math.Max(DeviceItem.RowHeight * 2, room - CardChrome - chromeFix);
+                    tableCard = tableCardControl;
+                    Host.Children.Add(tableCard);
+                }
             }
             scroller.Offset = default;
             if (sideways && !verifying) { LayoutUpdated -= Verify; LayoutUpdated += Verify; }
@@ -267,7 +323,7 @@ namespace ReBuzz.Studio.Views.Device
                         Section = group.Key,
                         Index = i,
                         Count = n,
-                        Title = DeviceCard.TitleOf(group.Key.Name, i),
+                        Title = DeviceCard.TitleOf(group.Key.Name, i, n),
                         Params = chunks[i].Choices.Concat(chunks[i].Knobs).ToList(),
                     });
             }

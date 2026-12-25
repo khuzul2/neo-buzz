@@ -126,7 +126,7 @@ namespace ReBuzz.Studio.Tests
                     var w = new Window { Width = gear == "Dye Essence" ? 1440 : 900, Height = gear == "Dye Essence" ? 820 : 620, Content = page };
                     w.Show();
                     Settle();
-                    Shot(w, "455-device-floating-" + slug, $"The Device panel floating for {gear}: cards in columns filled one after the other in the sections' order (a section's parts together, a later part titled \"(continued)\", never a counter), choices on top of each card, one grid of knob cells, two-line label boxes with the values on one baseline, labels without the card's own name, one colour, a \"+N\" menu for the chips that don't fit.", "Right-click a machine ▸ Parameters…, or Float in the Device panel.");
+                    Shot(w, "455-device-floating-" + slug, $"The Device panel floating for {gear}: collapsible Macros & Pinned strip above cards in columns filled one after the other in the sections' order (a section's parts together, multi-card splits numbered \"(2/N)\"), choices on top of each card, one grid of knob cells, two-line label boxes with the values on one baseline, labels without the card's own name, one colour, a \"+N\" menu for the chips that don't fit.", "Right-click a machine ▸ Parameters…, or Float in the Device panel.");
                     w.Close();
                 });
             }

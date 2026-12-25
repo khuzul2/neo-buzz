@@ -54,6 +54,52 @@ namespace ReBuzz.Studio.Parameters
             core.SongCore.ActionStack.Do(new PresetChange(core, machine, () => preset));
         }
 
+        /// <summary>Sets a machine attribute as one undo step on the song history.</summary>
+        public static void SetAttribute(ReBuzzCore core, IMachine machine, IAttribute attribute, int value)
+        {
+            if (machine == null || attribute == null) return;
+            value = Math.Clamp(value, attribute.MinValue, attribute.MaxValue);
+            int before = attribute.Value;
+            if (before == value) return;
+            if (core?.SongCore?.ActionStack is { } stack)
+                stack.Do(new AttributeChange(core, machine.Name, attribute.Name, before, value));
+            else
+                attribute.Value = value;
+        }
+
+        internal sealed class AttributeChange : IAction, BuzzGUI.Common.IHistoryAction
+        {
+            readonly ReBuzzCore core;
+            readonly string machineName, attributeName;
+            readonly int from, to;
+
+            public AttributeChange(ReBuzzCore core, string machineName, string attributeName, int from, int to)
+            {
+                this.core = core;
+                this.machineName = machineName;
+                this.attributeName = attributeName;
+                this.from = from;
+                this.to = to;
+            }
+
+            string BuzzGUI.Common.IHistoryAction.HistoryName => "Set " + machineName + " " + attributeName;
+            long BuzzGUI.Common.IHistoryAction.HistoryBytes => 0;
+            System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<object, long>> BuzzGUI.Common.IHistoryAction.HistoryBlobs => null;
+
+            public void Do() => Set(to);
+            public void Undo() => Set(from);
+
+            void Set(int v)
+            {
+                var m = Find(core, machineName);
+                var attr = m?.Attributes.FirstOrDefault(a => a.Name == attributeName);
+                if (attr == null) return;
+                attr.Value = Math.Clamp(v, attr.MinValue, attr.MaxValue);
+                (m as MachineCore)?.AttributesChanged();
+                core.SetModifiedFlag();
+            }
+        }
+
         internal sealed class ParameterChange : IAction, BuzzGUI.Common.IHistoryAction
         {
             readonly ReBuzzCore core;

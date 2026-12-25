@@ -1,12 +1,15 @@
-// Fork (docs/specs/ux-overhaul.md P3e, decisions 62-70): Detail ▸ Device. It shows the selected machine's device page, with the piano
-// keyboard under it for a machine that plays notes, and follows the selection; Float moves the page to a window of its own (one per
-// machine) and the dock says so until the window closes or Dock is pressed.
+// Fork (docs/specs/ux-overhaul.md P3e, decisions 62-70; AUD3-05): Detail ▸ Device. It shows the selected machine's device page,
+// with the piano keyboard under it for a machine that plays notes, and follows the selection; Float moves the page to a window
+// of its own (one per machine) and the dock says so until the window closes or Dock is pressed.
+// Defers DevicePage construction while !IsEffectivelyVisible so hidden selection changes allocate zero controls or timers.
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Studio.Platform;
@@ -23,6 +26,7 @@ namespace ReBuzz.Studio.Views.Device
         readonly StudioSelection selection;
         readonly Shell.EmptyState hint;
         readonly Action<IMachine> followFloat;
+        readonly List<Visual> watchedAncestors = new();
         IMachine shown;
         DevicePage page;
         bool attached;
@@ -55,6 +59,7 @@ namespace ReBuzz.Studio.Views.Device
             attached = true;
             selection.Changed += SelectionChanged;
             FloatChanged += followFloat;
+            WatchAncestors();
             Follow();
         }
 
@@ -63,16 +68,53 @@ namespace ReBuzz.Studio.Views.Device
             base.OnDetachedFromVisualTree(e);
             if (!attached) return;
             attached = false;
+            UnwatchAncestors();
             selection.Changed -= SelectionChanged;
             FloatChanged -= followFloat;
             Clear();
         }
 
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == IsVisibleProperty && attached && IsEffectivelyVisible)
+                Follow();
+        }
+
+        void WatchAncestors()
+        {
+            UnwatchAncestors();
+            foreach (var v in this.GetVisualAncestors().OfType<Visual>())
+            {
+                v.PropertyChanged += OnAncestorPropertyChanged;
+                watchedAncestors.Add(v);
+            }
+        }
+
+        void UnwatchAncestors()
+        {
+            foreach (var v in watchedAncestors)
+                v.PropertyChanged -= OnAncestorPropertyChanged;
+            watchedAncestors.Clear();
+        }
+
+        void OnAncestorPropertyChanged(object sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == IsVisibleProperty && attached && IsEffectivelyVisible)
+                Follow();
+        }
+
         void SelectionChanged(object source) => Follow();
 
-        /// <summary>Shows the selected machine (called again when something that changes what shows has happened).</summary>
+        /// <summary>Shows the selected machine (deferred while !IsEffectivelyVisible, built immediately once visible).</summary>
         public void Follow()
         {
+            if (attached && !IsEffectivelyVisible)
+            {
+                if (page != null && !ReferenceEquals(shown, selection.Machine))
+                    Clear();
+                return;
+            }
             var m = selection.Machine;
             if (m == shown && Child != null) return;
             Clear();
@@ -112,6 +154,7 @@ namespace ReBuzz.Studio.Views.Device
 
         void Clear()
         {
+            page?.Release();
             shown = null;
             page = null;
             Child = null;
@@ -154,6 +197,7 @@ namespace ReBuzz.Studio.Views.Device
                 MachineWindowFit.Clamp(w);
                 w.Closed += (s, e) =>
                 {
+                    content.Release();
                     floating.Remove(m);
                     FloatChanged?.Invoke(m);
                 };

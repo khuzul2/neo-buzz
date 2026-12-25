@@ -1,6 +1,6 @@
-// Fork (docs/specs/ux-overhaul.md, the parameter panel, layout D): the controls of Knobs mode. A knob (the Neo editors' Knob: vertical drag,
-// Shift for fine, double click types a value, right click opens the menu), a segmented strip, a toggle or a drop-down for a choice, each in a
-// DeviceCell that also holds the inline value editor. They drive the machine through DeviceEdits (a drag is one undo step).
+// Fork (docs/specs/ux-overhaul.md, the parameter panel, layout D; AUD3-05): the controls of Knobs mode. A knob (the Neo editors' Knob:
+// vertical drag, Shift for fine, double click types a value, right click opens the menu), a segmented strip, a toggle, a momentary 0→1
+// trigger button, a 12-note C..B bitmask strip, or a drop-down, each in a DeviceCell that also holds the inline value editor.
 
 using System;
 using Avalonia;
@@ -51,16 +51,14 @@ namespace ReBuzz.Studio.Views.Device
         readonly AvaloniaCanvas valueCanvas;
         bool hover;
 
-        public DeviceKnob(IMachine machine, DeviceParam param, ReBuzzCore core, NeoColor accent) : base(accent, Diameter)
+        public DeviceKnob(IMachine machine, DeviceParam param, ReBuzzCore core, NeoColor accent, string labelOverride = null) : base(accent, Diameter)
         {
             p = param;
             this.core = core;
             valueCanvas = new AvaloniaCanvas(this);
-            // UX55: the knob draws a label cut at two points less than its width, so the label wraps at that width: a label that needed 63 of the 64
-            // points ("Accent level") was kept on one line by the wrap rule and then cut by the draw rule ("Accent le…"). Wrapped, it is two whole lines.
             MaxLabelWidth = DeviceCell.CellWidth - 4 - 2;
-            Label = p.Label;
-            Width = DeviceCell.CellWidth - 4;      // one knob-cell width everywhere, whatever the label's length
+            Label = labelOverride ?? p.Label;
+            Width = DeviceCell.CellWidth - 4;
             Height = FaceHeight;
             Origin = p.ZeroFraction;
             Steps = p.Max - p.Min;
@@ -140,12 +138,15 @@ namespace ReBuzz.Studio.Views.Device
         }
     }
 
-    /// <summary>A choice: a strip of buttons (two or three choices), a toggle (an Off/On switch) or a compact drop-down with the value shown (more).</summary>
+    /// <summary>A choice: a strip of buttons (2–3 choices), a toggle, a momentary 0→1 trigger button, a 12-note C..B toggle strip, or a compact drop-down.</summary>
     internal sealed class DeviceChoice : NeoElement, IDeviceFace
     {
-        public enum Face { Strip, Toggle, Dropdown }
+        public enum Face { Strip, Toggle, Dropdown, Trigger, NoteMask }
 
         public const int StripMax = 3;
+        const double NoteGap = 2;
+        const double NoteBtnHeight = 22;
+        static readonly bool[] BlackKey = { false, true, false, true, false, false, true, false, true, false, true, false };
 
         readonly DeviceParam p;
         readonly ReBuzzCore core;
@@ -154,39 +155,60 @@ namespace ReBuzz.Studio.Views.Device
         readonly ChoiceStrip strip;
         readonly ToggleFace toggle;
         readonly string[] names;
+        readonly string displayLabel;
         int selected = -1, hover = -1;
+        bool triggerActive;
 
-        public DeviceChoice(DeviceParam param, ReBuzzCore core, NeoColor accent)
+        public DeviceChoice(DeviceParam param, ReBuzzCore core, NeoColor accent, string labelOverride = null)
         {
             p = param;
             this.core = core;
             this.accent = accent;
+            displayLabel = labelOverride ?? p.Label;
             canvas = new AvaloniaCanvas(this);
-            names = new string[p.Max - p.Min + 1];
-            for (int i = 0; i < names.Length; i++) names[i] = i < p.Choices.Count ? p.Choices[i] : (p.Min + i).ToString();
-            if (p.Kind == DeviceKind.Toggle)
+            if (p.Kind == DeviceKind.NoteMask)
             {
-                Mode = Face.Toggle;
-                toggle = new ToggleFace(p.Label, DeviceCell.CellWidth - 6, canvas);
+                Mode = Face.NoteMask;
+                names = DeviceLayout.NoteMaskNames;
+                Width = DeviceCell.CellWidth * 4 - 4;
+                Height = ChoiceStrip.LabelHeight + NoteBtnHeight;
+            }
+            else if (p.Kind == DeviceKind.Trigger)
+            {
+                Mode = Face.Trigger;
+                names = new[] { "Off", "Trigger" };
+                toggle = new ToggleFace(displayLabel, DeviceCell.CellWidth - 6, canvas);
                 Width = toggle.Width;
                 Height = toggle.Height;
             }
-            else if (names.Length <= StripMax)
-            {
-                Mode = Face.Strip;
-                strip = new ChoiceStrip(p.Label, names, 0, false, canvas);
-                Width = strip.Width;
-                Height = strip.Height;
-            }
             else
             {
-                Mode = Face.Dropdown;
-                Width = DeviceCell.CellWidth * 2 - 4;
-                Height = DropdownFace.Height;
+                names = new string[p.Max - p.Min + 1];
+                for (int i = 0; i < names.Length; i++) names[i] = i < p.Choices.Count ? p.Choices[i] : (p.Min + i).ToString();
+                if (p.Kind == DeviceKind.Toggle)
+                {
+                    Mode = Face.Toggle;
+                    toggle = new ToggleFace(displayLabel, DeviceCell.CellWidth - 6, canvas);
+                    Width = toggle.Width;
+                    Height = toggle.Height;
+                }
+                else if (names.Length <= StripMax)
+                {
+                    Mode = Face.Strip;
+                    strip = new ChoiceStrip(displayLabel, names, 0, false, canvas);
+                    Width = strip.Width;
+                    Height = strip.Height;
+                }
+                else
+                {
+                    Mode = Face.Dropdown;
+                    Width = DeviceCell.CellWidth * 2 - 4;
+                    Height = DropdownFace.Height;
+                }
             }
             Cursor = Cursors.Hand;
             Focusable = false;
-            Avalonia.Automation.AutomationProperties.SetName(this, p.Label);
+            Avalonia.Automation.AutomationProperties.SetName(this, displayLabel);
             Sync();
         }
 
@@ -194,20 +216,21 @@ namespace ReBuzz.Studio.Views.Device
 
         public DeviceParam Param => p;
 
-        public bool Busy => false;
+        public bool Busy => triggerActive;
+
+        public int NoteToggleCount => Mode == Face.NoteMask ? 12 : 0;
 
         bool trimmed;
 
         /// <summary>
-        /// A toggle alone in its card (no strip or drop-down beside it) drops the label row the kit gives it, which only keeps a toggle on the line the
-        /// strips' buttons stand on (UX47, B-072): the card has no empty row over it.
+        /// A toggle or trigger alone in its card (no strip or drop-down beside it) drops the label row the kit gives it, so the card has no empty row over it.
         /// </summary>
         public bool Trimmed
         {
-            get => trimmed && Mode == Face.Toggle;
+            get => trimmed && Mode is Face.Toggle or Face.Trigger;
             set
             {
-                if (trimmed == value || Mode != Face.Toggle) return;
+                if (trimmed == value || Mode is not (Face.Toggle or Face.Trigger)) return;
                 trimmed = value;
                 Height = toggle.Height - Lift;
                 InvalidateVisual();
@@ -216,7 +239,7 @@ namespace ReBuzz.Studio.Views.Device
 
         double Lift => Trimmed ? ChoiceStrip.LabelHeight : 0;
 
-        public bool IsOn => selected > 0;
+        public bool IsOn => Mode == Face.Trigger ? triggerActive || selected > 0 : selected > 0;
 
         public int Selected => selected;
 
@@ -231,11 +254,26 @@ namespace ReBuzz.Studio.Views.Device
             InvalidateVisual();
         }
 
-        /// <summary>Where choice <paramref name="i"/>'s button is, for tests; a toggle's one button for either.</summary>
+        /// <summary>Where choice <paramref name="i"/>'s button (or note 0..11 for a NoteMask) is, for hit-testing and tests.</summary>
         public Rect CellBounds(int i)
         {
+            if (Mode == Face.NoteMask) return NoteRect(i);
             var r = toggle?.Button ?? strip?.Cell(i) ?? new NeoRect(0, 0, Width, Height);
             return new Rect(r.X, r.Y - Lift, r.Width, r.Height);
+        }
+
+        Rect NoteRect(int note)
+        {
+            double w = Bounds.Width > 0 ? Bounds.Width : Width;
+            double cellW = (w - NoteGap * 11) / 12.0;
+            return new Rect(note * (cellW + NoteGap), ChoiceStrip.LabelHeight, Math.Max(8, cellW), NoteBtnHeight);
+        }
+
+        int NoteAt(Point pt)
+        {
+            for (int i = 0; i < 12; i++)
+                if (NoteRect(i).Contains(pt)) return i;
+            return -1;
         }
 
         void Set(int index)
@@ -244,13 +282,52 @@ namespace ReBuzz.Studio.Views.Device
             Sync();
         }
 
+        public void PressTrigger()
+        {
+            if (Mode != Face.Trigger) return;
+            triggerActive = true;
+            InvalidateVisual();
+            DeviceEdits.FireTrigger(p, () =>
+            {
+                triggerActive = false;
+                Sync();
+                InvalidateVisual();
+            });
+            Sync();
+        }
+
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             Touched?.Invoke();
+            if (Mode == Face.NoteMask)
+            {
+                int note = NoteAt(e.GetPosition(this));
+                if (note >= 0)
+                {
+                    DeviceEdits.Set(core, p, p.Value ^ (1 << note));
+                    Sync();
+                }
+                e.Handled = true;
+                return;
+            }
             var pt = e.GetPosition(this) + new Point(0, Lift);
-            if (Mode == Face.Toggle) { if (toggle.Hit(pt.X, pt.Y)) Set(selected > 0 ? 0 : names.Length - 1); }
-            else if (Mode == Face.Strip) { int i = strip.CellAt(pt.X, pt.Y); if (i >= 0) Set(i); }
-            else PickerPopup.Show(this, 0, Height, names, Set, names.Length > 12);
+            if (Mode == Face.Trigger)
+            {
+                if (toggle.Hit(pt.X, pt.Y)) PressTrigger();
+            }
+            else if (Mode == Face.Toggle)
+            {
+                if (toggle.Hit(pt.X, pt.Y)) Set(selected > 0 ? 0 : names.Length - 1);
+            }
+            else if (Mode == Face.Strip)
+            {
+                int i = strip.CellAt(pt.X, pt.Y);
+                if (i >= 0) Set(i);
+            }
+            else
+            {
+                PickerPopup.Show(this, 0, Height, names, Set, names.Length > 12);
+            }
             e.Handled = true;
         }
 
@@ -262,8 +339,16 @@ namespace ReBuzz.Studio.Views.Device
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            var pt = e.GetPosition(this) + new Point(0, Lift);
-            int i = Mode == Face.Strip ? strip.CellAt(pt.X, pt.Y) : Mode == Face.Toggle ? (toggle.Hit(pt.X, pt.Y) ? 0 : -1) : 0;
+            int i;
+            if (Mode == Face.NoteMask)
+            {
+                i = NoteAt(e.GetPosition(this));
+            }
+            else
+            {
+                var pt = e.GetPosition(this) + new Point(0, Lift);
+                i = Mode == Face.Strip ? strip.CellAt(pt.X, pt.Y) : Mode is Face.Toggle or Face.Trigger ? (toggle.Hit(pt.X, pt.Y) ? 0 : -1) : 0;
+            }
             if (i == hover) return;
             hover = i;
             InvalidateVisual();
@@ -277,11 +362,48 @@ namespace ReBuzz.Studio.Views.Device
 
         protected override void OnRender(DrawingContext dc)
         {
+            if (Mode == Face.NoteMask)
+            {
+                DrawNoteMask(dc);
+                return;
+            }
             using var shift = dc.PushTransform(Matrix.CreateTranslation(0, -Lift));
             var c = canvas.On(dc);
-            if (Mode == Face.Toggle) toggle.Draw(c, selected > 0, hover >= 0, accent);
+            if (Mode == Face.Trigger) DrawTrigger(c);
+            else if (Mode == Face.Toggle) toggle.Draw(c, selected > 0, hover >= 0, accent);
             else if (Mode == Face.Strip) strip.Draw(c, selected, hover, accent);
-            else DropdownFace.Draw(c, Bounds.Width > 0 ? Bounds.Width : Width, p.Label, DropdownFace.TextOf(names, selected), accent);
+            else DropdownFace.Draw(c, Bounds.Width > 0 ? Bounds.Width : Width, displayLabel, DropdownFace.TextOf(names, selected), accent);
+        }
+
+        void DrawTrigger(INeoCanvas c)
+        {
+            var r = toggle.Button;
+            bool lit = triggerActive || selected > 0;
+            byte alpha = lit ? (byte)0x70 : hover >= 0 ? (byte)0x30 : (byte)0x16;
+            var stroke = new NeoStroke(lit || hover >= 0 ? accent : Palette.PanelEdge, lit ? 2 : 1.2);
+            c.Rect(r, accent.WithAlpha(alpha), stroke, 5);
+            var textCol = lit && !Tokens.IsLight ? Palette.Text : (lit || hover >= 0 ? accent : Palette.Text);
+            c.Text(displayLabel, r.X + r.Width / 2, r.Y + (r.Height - 13) / 2, 11, textCol, bold: true, align: NeoAlign.Center, maxWidth: r.Width - 8);
+        }
+
+        void DrawNoteMask(DrawingContext dc)
+        {
+            var c = canvas.On(dc);
+            c.Text(displayLabel, 0, 0, 10, Palette.DimText);
+            int mask = p.Value;
+            for (int i = 0; i < 12; i++)
+            {
+                var r = NoteRect(i);
+                var nr = new NeoRect(r.X, r.Y, r.Width, r.Height);
+                bool on = (mask & (1 << i)) != 0;
+                bool hov = hover == i;
+                NeoColor fill = on ? accent : BlackKey[i] ? Palette.Background : Palette.Panel;
+                if (!on && hov) fill = accent.WithAlpha(0x28);
+                var edge = new NeoStroke(on || hov ? accent : Palette.PanelEdge, 1);
+                c.Rect(nr, fill, edge, 3);
+                var fg = on ? (Contrast.Luminance(accent) > 0.45 ? NeoColor.FromRgb(0x14, 0x16, 0x1A) : NeoColor.FromRgb(0xFA, 0xFB, 0xFC)) : Palette.DimText;
+                c.Text(names[i], nr.X + nr.Width / 2, nr.Y + (nr.Height - 11) / 2, 9.5, fg, bold: on, align: NeoAlign.Center);
+            }
         }
     }
 
@@ -297,21 +419,20 @@ namespace ReBuzz.Studio.Views.Device
         readonly TextBox editor;
         readonly LockMark lockMark;
 
-        public DeviceCell(IMachine machine, DeviceParam param, ReBuzzCore core, NeoColor accent, Action<DeviceCell> context, Action<DeviceParam> touched)
+        public DeviceCell(IMachine machine, DeviceParam param, ReBuzzCore core, NeoColor accent, Action<DeviceCell> context, Action<DeviceParam> touched, string labelOverride = null)
         {
             p = param;
             this.core = core;
             rules = DeviceRules.Of(machine);
-            face = p.Kind == DeviceKind.Slider ? new DeviceKnob(machine, p, core, accent) : new DeviceChoice(p, core, accent);
+            face = p.Kind == DeviceKind.Slider
+                ? new DeviceKnob(machine, p, core, accent, labelOverride)
+                : new DeviceChoice(p, core, accent, labelOverride);
             var f = (IDeviceFace)face;
             f.ContextRequested += () => context?.Invoke(this);
             f.Touched += () => touched?.Invoke(p);
             if (face is DeviceKnob k) k.TypeRequested += BeginType;
-            // One grid: every cell is a whole number of knob cells wide (a knob one, a strip or drop-down as many as it needs), so what is in a card
-            // starts at the same x as the knobs of any other card (UX39).
             Width = p.Kind == DeviceKind.Slider ? CellWidth : Math.Ceiling((face.Width + 4) / CellWidth - 0.001) * CellWidth;
             Height = p.Kind == DeviceKind.Slider ? DeviceKnob.FaceHeight : face.Height + 4;
-            // Fork (MM1): a parameter a controller can drive: map mode outlines the cell, the MIDI button and the badge sit on it, and Alt+drag carries it to an Inspector MIDI page slot.
             if (p.Parameter != null && p.Parameter.Type != ParameterType.Note)
             {
                 ReBuzz.Studio.Views.Midi.MidiMap.SetTarget(this, () => ReBuzz.Core.MidiMapping.TargetOf(p.Parameter, p.Track));
@@ -332,7 +453,7 @@ namespace ReBuzz.Studio.Views.Device
                 Width = CellWidth - 4,
                 Padding = new Thickness(3, 0),
                 VerticalContentAlignment = VerticalAlignment.Center,
-                FontSize = Shell.Design.StudioTokens.FontBody,
+                FontSize = StudioTokens.FontBody,
                 HorizontalContentAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, DeviceKnob.Diameter / 2 - 6, 0, 0),
@@ -349,22 +470,21 @@ namespace ReBuzz.Studio.Views.Device
 
         public DeviceParam Param => p;
 
-        /// <summary>Alt+press on the cell starts a drag of its parameter (the Inspector's MIDI page takes it); the knob's own drag is for the plain press.</summary>
         async void OnAltPressed(object sender, PointerPressedEventArgs e)
         {
             if (!e.KeyModifiers.HasFlag(KeyModifiers.Alt) || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
             e.Handled = true;
             var target = ReBuzz.Core.MidiMapping.TargetOf(p.Parameter, p.Track);
             try { await DragDrop.DoDragDropAsync(e, ReBuzz.Studio.Views.Inspector.MidiTargetDrag.Package(target), DragDropEffects.Copy); }
-            catch (Exception) { /* a drag the platform refused is not worth a failed click */ }
+            catch (Exception) { }
         }
 
         public Control Face => face;
 
-        /// <summary>Drops (or restores) the label row of a toggle (see <see cref="DeviceChoice.Trimmed"/>); the cell follows its height.</summary>
+        /// <summary>Drops (or restores) the label row of a toggle or trigger (see <see cref="DeviceChoice.Trimmed"/>); the cell follows its height.</summary>
         public void TrimToggle(bool on)
         {
-            if (face is not DeviceChoice c || c.Mode != DeviceChoice.Face.Toggle || c.Trimmed == on) return;
+            if (face is not DeviceChoice c || c.Mode is not (DeviceChoice.Face.Toggle or DeviceChoice.Face.Trigger) || c.Trimmed == on) return;
             c.Trimmed = on;
             Height = c.Height + 4;
         }
@@ -392,7 +512,6 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>The parameter applies (Params.def's `when`) with the others as they are now.</summary>
         public bool Applies => applied ?? true;
 
-        /// <summary>Draws the cell lit or dimmed by whether its parameter applies (a hidden one is dimmer still); it stays editable.</summary>
         void Dim()
         {
             bool applies = rules.Applies(p);
@@ -404,7 +523,6 @@ namespace ReBuzz.Studio.Views.Device
                 if (rules.When(p) is { } when) ToolTip.SetTip(this, when);
         }
 
-        /// <summary>The lock mark, and the dimming of a hidden parameter (shown while "Show hidden" is on).</summary>
         public void RefreshMarks()
         {
             lockMark.IsVisible = p.CanLock && p.Locked;
@@ -415,7 +533,6 @@ namespace ReBuzz.Studio.Views.Device
 
         public bool LockShown => lockMark.IsVisible;
 
-        /// <summary>Opens the value editor over the knob, with its text selected.</summary>
         public void BeginType()
         {
             if (face is not DeviceKnob) return;
@@ -462,7 +579,7 @@ namespace ReBuzz.Studio.Views.Device
 
         public override void Render(DrawingContext ctx)
         {
-            var brush = ReBuzz.Studio.Shell.Design.StudioTokens.TextSecondaryBrush;
+            var brush = StudioTokens.TextSecondaryBrush;
             var pen = new Pen(brush, 1.4);
             ctx.DrawRectangle(brush, null, new Rect(1, 5, 8, 6), 1.5, 1.5);
             ctx.DrawGeometry(null, pen, StreamGeometry.Parse("M 2.8,5 L 2.8,3.6 A 2.2,2.2 0 0 1 7.2,3.6 L 7.2,5"));

@@ -1,12 +1,16 @@
-// Fork (docs/specs/mcp-server.md §12.3, §12.11, U4): the per-machine setting for the manifest editor.
+// Fork (docs/specs/mcp-server.md §12.3, §12.11, U4; AUD3-05): the per-machine setting for the manifest editor.
 // When it is on, opening a machine that has no GUI of its own (a double click) shows its manifest
 // editor instead of the plain parameter list; the list stays on the machine's menu (Parameters...).
-// On by default for gear with a curated manifest and no GUI of its own, off for drafts and for machines with a GUI; kept per gear in the settings
-// (RegistryEx: the Windows registry, or the studio's and rebuzz-headless's JSON settings), never in
-// songs. Engine side, so MachineCore's double click (ReBuzz.exe) and the studio read the same.
+// Retired for all machines that ship their own GUI (HasOwnGui == true): Available returns false for them.
 
+using System;
+using System.Collections.Concurrent;
+using System.IO;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
+using ReBuzz.Core;
 
 namespace ReBuzz.Agent
 {
@@ -15,21 +19,58 @@ namespace ReBuzz.Agent
         /// <summary>The settings key (under the app's registry root) holding one value per gear: 1 on, 0 off.</summary>
         public const string Key = "ManifestEditor";
 
-        /// <summary>Whether the gear has a manifest to make an editor from (not the Master).</summary>
-        public static bool Available(IMachineDLL dll) =>
-            dll?.Info != null && dll.Info.Type != MachineType.Master && SongModel.Manifest(dll) != null;
+        static readonly ConcurrentDictionary<string, bool> fileGuiCache = new(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Whether the machine brings a GUI of its own (a GUI factory: the Neo editors).</summary>
+        /// <summary>Whether the gear has a manifest to make an editor from (not the Master, and never a machine that ships its own GUI).</summary>
+        public static bool Available(IMachineDLL dll) =>
+            dll?.Info != null && dll.Info.Type != MachineType.Master && !HasOwnGui(dll) && SongModel.Manifest(dll) != null;
+
+        /// <summary>
+        /// Whether the machine brings a GUI of its own (a GUI factory: the Neo editors).
+        /// Inspects managed DLL metadata without calling <see cref="IMachineDLL.GUIFactory"/> before <see cref="MachineDLL.ManagedDLL"/>
+        /// is loaded, avoiding permanently caching a null factory on unloaded DLLs.
+        /// </summary>
         public static bool HasOwnGui(IMachineDLL dll)
         {
+            if (dll == null) return false;
             try
             {
-                return dll?.GUIFactory != null;
+                if (dll is MachineDLL md && md.ManagedDLL == null)
+                    return HasGuiFactoryOnDisk(md.Path, md.Name);
+                return dll.GUIFactory != null;
             }
-            catch (System.Exception)
+            catch (Exception)
             {
                 return false;
             }
+        }
+
+        static bool HasGuiFactoryOnDisk(string path, string name)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            return fileGuiCache.GetOrAdd(path, p =>
+            {
+                try
+                {
+                    string dir = Path.GetDirectoryName(p);
+                    if (!string.IsNullOrEmpty(dir) && !string.IsNullOrEmpty(name) && File.Exists(Path.Combine(dir, name + ".GUI.dll")))
+                        return true;
+                    if (!File.Exists(p)) return false;
+                    using var fs = File.OpenRead(p);
+                    using var pe = new PEReader(fs);
+                    if (!pe.HasMetadata) return false;
+                    var reader = pe.GetMetadataReader();
+                    foreach (var trHandle in reader.TypeReferences)
+                    {
+                        var tr = reader.GetTypeReference(trHandle);
+                        string typeName = reader.GetString(tr.Name);
+                        if (typeName == "IMachineGUIFactory" || typeName == "MachineGUIFactoryDecl")
+                            return true;
+                    }
+                }
+                catch (Exception) { }
+                return false;
+            });
         }
 
         /// <summary>The default as a rule: the curated manifest editor wins a double click only for a machine with no GUI of

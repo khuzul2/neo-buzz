@@ -178,8 +178,8 @@ namespace ReBuzz.Studio.Tests
                         Assert.That(control.Bounds.Height, Is.LessThanOrEqualTo(room + 1), $"{height}: {card.Title} fits the panel ({control.Bounds.Height} of {room})");
                     Assert.That(scroller.Extent.Height, Is.LessThanOrEqualTo(scroller.Viewport.Height + 1), $"{height}: nothing scrolls down");
                     Assert.That(view.Cards.ScrollsDown, Is.False);
-                    if (height <= 374)
-                        Assert.That(view.Cards.Shown.Any(s => System.Text.RegularExpressions.Regex.IsMatch(s.Card.Title, @"^Voice \(continued\)$")), Is.True, $"{height}: the Voice section splits ({string.Join(", ", view.Cards.Shown.Take(4).Select(s => s.Card.Title))})");
+                    if (height <= 324)
+                        Assert.That(view.Cards.Shown.Any(s => System.Text.RegularExpressions.Regex.IsMatch(s.Card.Title, @"^Voice \(2/\d+\)$")), Is.True, $"{height}: the Voice section splits ({string.Join(", ", view.Cards.Shown.Take(4).Select(s => s.Card.Title))})");
                     Assert.That(view.Cards.Shown.SelectMany(s => s.Card.Params).Count(), Is.EqualTo(view.Layout.Cards("").SelectMany(c => c.Params).Count()), "no parameter lost in the split");
                 }
                 finally { window.Close(); }

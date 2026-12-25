@@ -839,17 +839,14 @@ namespace ReBuzz.Studio.Tests
             rig.Window.Detail.ShowDevice();
             rig.Select(rig.Bass);
             var page = rig.Dock.Page!;
-            Assert.That(page.EditorButton.IsVisible, Is.True, "a machine with an editor has the switch");
-            Assert.That(page.EditorShown, Is.False, "parameters first");
+            Assert.That(page.EditorButton.IsVisible, Is.True, "a machine with an editor has the 1-click Editor button");
+            Assert.That(page.EditorShown, Is.False, "Detail > Device always shows Parameters without embedding a second editor instance");
             page.EditorButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
             Settle();
-            Assert.That(page.EditorShown, Is.True);
-            Assert.That(page.EditorContent, Is.Not.Null, "its own editor, docked");
-            page.ParametersButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
-            Settle();
-            Assert.That(page.EditorShown, Is.False);
+            Assert.That(StudioMachineUiHost.GuiWindowOf(rig.Bass), Is.Not.Null, "opens its standalone NeoEditor window");
+            rig.Song.Core.UiHost.CloseWindows(rig.Bass);
             rig.Select(rig.Song.Add("Keys Test", "Plain", track: false));
-            Assert.That(rig.Dock.Page!.EditorButton.IsVisible, Is.False, "a machine with no editor has no switch");
+            Assert.That(rig.Dock.Page!.EditorButton.IsVisible, Is.False, "a machine with no editor has no Editor button");
             rig.Window.Detail.Close();
         }
     }

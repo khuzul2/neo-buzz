@@ -84,7 +84,7 @@ namespace ReBuzz.Studio.Tests
             var (window, page) = Stage(m, floating: false, width: 1100, height: 330);
             try
             {
-                var buttons = new[] { page.ParametersButton, page.PresetsButton, page.FloatButton, page.Parameters.KnobsButton, page.Parameters.ListButton, page.Parameters.ChangedButton };
+                var buttons = new[] { page.EditorButton, page.CommandsButton, page.PresetsButton, page.FloatButton, page.Parameters.KnobsButton, page.Parameters.ListButton, page.Parameters.ChangedButton };
                 foreach (var b in buttons)
                     Assert.That(b.BorderBrush, Is.Not.EqualTo(ReBuzz.Studio.Shell.Design.StudioTokens.AccentBrush), "no button wears the app's blue");
                 Assert.That(page.PresetsButton.BorderBrush, Is.EqualTo(page.Parameters.ChangedButton.BorderBrush), "Presets has the outline of the others");
