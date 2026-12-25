@@ -152,6 +152,7 @@ public:
     std::vector<ParamID> programParams;             // set when the plugin is opened, read from any thread after
     bool isProgramParam(ParamID id) const { return std::find(programParams.begin(), programParams.end(), id) != programParams.end(); }
     bool active = false, processing = false;
+    int maxFrames = 0;
     int latencySamples = 0;
 
     ~Vst3Plugin() override
@@ -229,6 +230,7 @@ public:
     bool activate(double rate, int maxFrames, bool offline, std::string& err) override
     {
         deactivate();
+        if (maxFrames <= 0) { err = "maxFrames must be positive"; return false; }
         // Reports the plug-in made during the activation before (a render's last blocks) are history: drained later they would set the
         // controller, and through it the processor, back over the values the host sends on this activation (the engine's, the song's).
         { ParamRing::Item stale; while (toController.pop(stale)) {} }
@@ -293,6 +295,7 @@ public:
         notes.clear();
         processor->setProcessing(true);   // some plugins answer kNotImplemented
         processing = true;
+        this->maxFrames = maxFrames;
         active = true;
         latencySamples = (int)processor->getLatencySamples();
         return true;
@@ -305,6 +308,7 @@ public:
         processing = false;
         component->setActive(false);
         data.unprepare();
+        maxFrames = 0;
         active = false;
     }
 
@@ -462,12 +466,17 @@ public:
     int process(np_process_io& io) override
     {
         const int frames = io.frames;
+        io.out_count = 0;
+        if (frames <= 0) return 0;
         float* const* out = io.out;
         const int outCh = io.out_ch;
-        if (!active)
+        if (!active || frames > maxFrames)
         {
-            for (int c = 0; c < outCh; c++) std::memset(out[c], 0, sizeof(float) * frames);
-            return 0;
+            const size_t n = (size_t)std::max(0, frames);
+            if (out && n > 0)
+                for (int c = 0; c < outCh; c++)
+                    if (out[c]) std::memset(out[c], 0, sizeof(float) * n);
+            return active ? -1 : 0;
         }
         for (int b = 0; b < data.numInputs; b++)
         {
@@ -475,7 +484,7 @@ public:
             if (b == mainIn) foldIn(bus.channelBuffers32, bus.numChannels, io.in, io.in_ch, frames);
             else if (b == auxIn) foldIn(bus.channelBuffers32, bus.numChannels, io.aux, io.aux_ch, frames);
             else
-                for (int c = 0; c < bus.numChannels; c++) std::memset(bus.channelBuffers32[c], 0, sizeof(float) * frames);
+                for (int c = 0; c < bus.numChannels; c++) std::memset(bus.channelBuffers32[c], 0, sizeof(float) * (size_t)frames);
             bus.silenceFlags = 0;
         }
         events.clear();
@@ -606,8 +615,9 @@ public:
             uint64 all = bus.numChannels >= 64 ? ~0ull : ((1ull << bus.numChannels) - 1);
             silent = bus.numChannels == 0 || (bus.silenceFlags & all) == all;
         }
-        else
-            for (int c = 0; c < outCh; c++) std::memset(out[c], 0, sizeof(float) * frames);
+        else if (out)
+            for (int c = 0; c < outCh; c++)
+                if (out[c]) std::memset(out[c], 0, sizeof(float) * (size_t)frames);
         return silent ? 0 : 1;
     }
 

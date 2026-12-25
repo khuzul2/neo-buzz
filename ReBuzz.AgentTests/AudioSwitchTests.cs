@@ -100,5 +100,94 @@ namespace ReBuzz.AgentTests
             Assert.That(done.Reason, Does.Contain("ASIO Broken did not open"));
             Assert.That(rig.Open, Is.EqualTo("ASIO Good"));
         }
+
+        [Test]
+        public async Task ConcurrentAppliesCancelSupersededAttemptsWithoutInterleavingOrWaitingFullTimeout()
+        {
+            // Simulate a 10 s silent timeout on the first plug event so any non-cancelling queue would stall for 10 s.
+            AudioSwitch.FlowTimeout = TimeSpan.FromSeconds(10);
+            AudioSwitch.Settle = TimeSpan.FromMilliseconds(60);
+            AudioSwitch.Poll = TimeSpan.FromMilliseconds(10);
+
+            int activeCalls = 0, maxConcurrentEngineCalls = 0;
+            var firstWatching = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var rig = new Rig { Silent = { "WASAPI: Silent 1", "WASAPI: Silent 2" } };
+            var initial = rig.Config;
+
+            Task<object?> TrackedRun(Func<object?> work, CancellationToken ct)
+            {
+                int now = Interlocked.Increment(ref activeCalls);
+                int prevMax;
+                while ((prevMax = maxConcurrentEngineCalls) < now && Interlocked.CompareExchange(ref maxConcurrentEngineCalls, now, prevMax) != prevMax) { }
+                try
+                {
+                    var res = work();
+                    if (rig.Open == "WASAPI: Silent 1")
+                        firstWatching.TrySetResult();
+                    return Task.FromResult(res);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref activeCalls);
+                }
+            }
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var t1 = AudioSwitch.Apply(rig, TrackedRun, initial, new AudioConfig("WASAPI: Silent 1", 256, 0), default);
+            await firstWatching.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            await Task.Delay(25); // let t1 enter its Poll wait
+
+            // Rapid burst: t2 (also silent, passing unverified Current()) immediately followed by t3 (working device).
+            var t2 = AudioSwitch.Apply(rig, TrackedRun, rig.Current(), new AudioConfig("WASAPI: Silent 2", 256, 0), default);
+            var t3 = AudioSwitch.Apply(rig, TrackedRun, rig.Current(), new AudioConfig("WASAPI: Headphones", 256, 0), default);
+
+            var results = await Task.WhenAll(t1, t2, t3).WaitAsync(TimeSpan.FromSeconds(5));
+            sw.Stop();
+
+            Assert.That(sw.Elapsed, Is.LessThan(TimeSpan.FromSeconds(3)), "superseded 10 s silent switch was canceled promptly");
+            Assert.That(maxConcurrentEngineCalls, Is.EqualTo(1), "engine calls never overlapped");
+            Assert.That(results[0].Applied, Is.False);
+            Assert.That(results[2].Applied, Is.True);
+            Assert.That(results[2].Reverted, Is.False);
+            Assert.That(rig.Open, Is.EqualTo("WASAPI: Headphones"));
+        }
+
+        [Test]
+        public async Task SupersededChainThatEndsInFailureRevertsToLastVerifiedDevice()
+        {
+            AudioSwitch.FlowTimeout = TimeSpan.FromSeconds(10);
+            AudioSwitch.Settle = TimeSpan.FromMilliseconds(50);
+            AudioSwitch.Poll = TimeSpan.FromMilliseconds(10);
+
+            var firstWatching = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var rig = new Rig
+            {
+                Silent = { "WASAPI: Unverified" },
+                Refuses = { "ASIO Broken" },
+            };
+            var verifiedGood = rig.Config; // "ASIO Good"
+
+            Task<object?> Run(Func<object?> work, CancellationToken ct)
+            {
+                var res = work();
+                if (rig.Open == "WASAPI: Unverified")
+                    firstWatching.TrySetResult();
+                return Task.FromResult(res);
+            }
+
+            var t1 = Task.Run(() => AudioSwitch.Apply(rig, Run, verifiedGood, new AudioConfig("WASAPI: Unverified", 256, 0), default));
+            await firstWatching.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            await Task.Delay(25);
+
+            // Second caller reads rig.Current() while "WASAPI: Unverified" is open, then tries "ASIO Broken".
+            var unverifiedCurrent = rig.Current();
+            Assert.That(unverifiedCurrent.Device, Is.EqualTo("WASAPI: Unverified"));
+            var t2 = Task.Run(() => AudioSwitch.Apply(rig, Run, unverifiedCurrent, new AudioConfig("ASIO Broken", 256, 0), default));
+
+            var results = await Task.WhenAll(t1, t2).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(results[1].Applied, Is.False);
+            Assert.That(results[1].Reverted, Is.True);
+            Assert.That(rig.Open, Is.EqualTo("ASIO Good"), "reverted all the way back to the verified working device, not the unverified intermediate one");
+        }
     }
 }

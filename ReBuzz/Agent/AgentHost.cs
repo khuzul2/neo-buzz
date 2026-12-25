@@ -210,44 +210,90 @@ namespace ReBuzz.Agent
         internal ConcurrentDictionary<string, ReBuzz.Agent.Audio.TargetHandle> Targets { get; } = new(StringComparer.OrdinalIgnoreCase);
         internal int ActionsAfterLastAgentCall { get; private set; } = -1;
 
+        /// <summary>Optional UI hook (AGENT-01): true while an in-flight pointer drag or modal UI gesture owns an open undo group.</summary>
+        public Func<bool> IsUiGestureActive { get; set; }
+        /// <summary>Optional UI hook (AGENT-01): flushes any pending wheel-coalescing or deferred field edit before an agent mutation opens its undo group.</summary>
+        public Action FlushPendingUiEdits { get; set; }
+        /// <summary>Optional process-wide UI hooks used when the per-host hooks are not set.</summary>
+        public static Func<bool> DefaultIsUiGestureActive { get; set; }
+        public static Action DefaultFlushPendingUiEdits { get; set; }
+        /// <summary>Maximum time a changing agent call defers for an active user pointer drag before failing cleanly instead of nesting undo groups.</summary>
+        public TimeSpan UiGestureDeferTimeout { get; set; } = TimeSpan.FromSeconds(5);
+        public TimeSpan UiGesturePollInterval { get; set; } = TimeSpan.FromMilliseconds(15);
+
         /// <summary>
         /// Runs a call on the engine thread with dialogs captured: <paramref name="work"/> gets the
         /// messages ReBuzz raised so far (and can turn them into its error). Changing calls
         /// (<paramref name="changes"/>) are one undo group; a ToolError it throws carries the messages.
         /// </summary>
         public Task<T> Engine<T>(string what, bool changes, Func<IReadOnlyList<string>, T> work, CancellationToken ct, bool background = false) =>
-            Queue.Run(what, () =>
+            changes ? RunMutation(what, work, ct, background) : Queue.Run(what, () => RunReadOnly(work), ct, background);
+
+        static T RunReadOnly<T>(Func<IReadOnlyList<string>, T> work)
+        {
+            using var messages = NonModal.Capture();
+            try
             {
-                using var messages = NonModal.Capture();
-                var stack = Core.SongCore.ActionStack;
-                int steps = 0;
-                void Count(IEnumerable<BuzzGUI.Interfaces.IAction> actions, bool done) { if (done) steps++; }
-                bool failed = false;
-                IDisposable source = null;
-                if (changes)
+                return work(messages.Messages);
+            }
+            catch (ToolError e) when (messages.Messages.Count > 0 && !e.Message.Contains(Product.Name + " said:"))
+            {
+                throw new ToolError(e.Message + " " + Product.Name + " said: " + string.Join(" | ", messages.Messages));
+            }
+        }
+
+        async Task<T> RunMutation<T>(string what, Func<IReadOnlyList<string>, T> work, CancellationToken ct, bool background)
+        {
+            var deferClock = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                var attempt = await Queue.Run(what, () =>
                 {
+                    var isGesture = IsUiGestureActive ?? DefaultIsUiGestureActive;
+                    if (isGesture != null)
+                    {
+                        bool active = false;
+                        try { active = isGesture(); } catch (Exception) { }
+                        if (active) return (Deferred: true, Value: default(T));
+                    }
+
+                    var flush = FlushPendingUiEdits ?? DefaultFlushPendingUiEdits;
+                    if (flush != null)
+                    {
+                        try { flush(); } catch (Exception) { }
+                    }
+
+                    if (isGesture != null)
+                    {
+                        bool activeAfterFlush = false;
+                        try { activeAfterFlush = isGesture(); } catch (Exception) { }
+                        if (activeAfterFlush) return (Deferred: true, Value: default(T));
+                    }
+
+                    using var messages = NonModal.Capture();
+                    var stack = Core.SongCore.ActionStack;
+                    int steps = 0;
+                    void Count(IEnumerable<BuzzGUI.Interfaces.IAction> actions, bool done) { if (done) steps++; }
+                    bool failed = false;
                     // history-snapshots.md HS1: the step is the agent's, named for the call.
-                    source = stack.BeginSource(BuzzGUI.Common.HistorySource.Agent, "Agent: " + what);
+                    var source = stack.BeginSource(BuzzGUI.Common.HistorySource.Agent, "Agent: " + what);
                     stack.BeginActionGroup();
                     stack.PostDoOrUndoGroup += Count;
-                }
-                try
-                {
-                    return work(messages.Messages);
-                }
-                catch (ToolError e) when (messages.Messages.Count > 0 && !e.Message.Contains(Product.Name + " said:"))
-                {
-                    failed = true;
-                    throw new ToolError(e.Message + " " + Product.Name + " said: " + string.Join(" | ", messages.Messages));
-                }
-                catch (Exception)
-                {
-                    failed = true;
-                    throw;
-                }
-                finally
-                {
-                    if (changes)
+                    try
+                    {
+                        return (Deferred: false, Value: work(messages.Messages));
+                    }
+                    catch (ToolError e) when (messages.Messages.Count > 0 && !e.Message.Contains(Product.Name + " said:"))
+                    {
+                        failed = true;
+                        throw new ToolError(e.Message + " " + Product.Name + " said: " + string.Join(" | ", messages.Messages));
+                    }
+                    catch (Exception)
+                    {
+                        failed = true;
+                        throw;
+                    }
+                    finally
                     {
                         stack.PostDoOrUndoGroup -= Count;
                         stack.EndActionGroup();
@@ -268,8 +314,19 @@ namespace ReBuzz.Agent
                             Core.SetModifiedFlag();
                         }
                     }
-                }
-            }, ct, background);
+                }, ct, background).ConfigureAwait(false);
+
+                if (!attempt.Deferred) return attempt.Value;
+
+                if (deferClock.Elapsed >= UiGestureDeferTimeout)
+                    throw new ToolError($"{Product.Name} has a pointer drag or UI gesture in progress; try {what} again once the gesture finishes.");
+
+                var remaining = UiGestureDeferTimeout - deferClock.Elapsed;
+                var delay = UiGesturePollInterval < remaining ? UiGesturePollInterval : remaining;
+                if (delay > TimeSpan.Zero)
+                    await Task.Delay(delay, ct).ConfigureAwait(false);
+            }
+        }
 
         /// <summary>Serves stdio until it closes.</summary>
         public Task RunStdio(Stream input, Stream output, CancellationToken ct = default) =>

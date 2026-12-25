@@ -22,28 +22,52 @@ namespace ReBuzz.Host
     {
         readonly Action<int> toCore;
         readonly Action<string> log;
+        readonly Func<int> getInputCount;
+        readonly Func<int, string> getInputName;
+        readonly Func<int> getOutputCount;
+        readonly Func<int, string> getOutputName;
+        readonly int pollMs;
+        readonly object watchLock = new object();
         Timer poll;
         Action<MidiDeviceChange> changed;
-        HashSet<string> known;
+        string[] knownInputs = Array.Empty<string>();
+        string[] knownOutputs = Array.Empty<string>();
+        int scanning;
 
         /// <param name="toCore">Where inputs' short messages go (the core's MIDI input).</param>
         public WinMmMidiBackend(Action<int> toCore, Action<string> log)
+            : this(toCore, log,
+                  () => MidiIn.NumberOfDevices, i => MidiIn.DeviceInfo(i).ProductName,
+                  () => MidiOut.NumberOfDevices, i => MidiOut.DeviceInfo(i).ProductName,
+                  2000)
+        {
+        }
+
+        internal WinMmMidiBackend(Action<int> toCore, Action<string> log,
+            Func<int> inputCount, Func<int, string> inputName,
+            Func<int> outputCount, Func<int, string> outputName,
+            int pollMs = 2000)
         {
             this.toCore = toCore;
             this.log = log ?? (_ => { });
+            getInputCount = inputCount ?? (() => 0);
+            getInputName = inputName ?? (_ => null);
+            getOutputCount = outputCount ?? (() => 0);
+            getOutputName = outputName ?? (_ => null);
+            this.pollMs = pollMs;
         }
 
         /// <summary>Whether WinMM answers (it does on every Windows; false elsewhere).</summary>
         public static bool Available => OperatingSystem.IsWindows();
 
-        public int InputCount => Safe(() => MidiIn.NumberOfDevices);
-        public string InputName(int index) => MidiIn.DeviceInfo(index).ProductName;
-        public int OutputCount => Safe(() => MidiOut.NumberOfDevices);
-        public string OutputName(int index) => MidiOut.DeviceInfo(index).ProductName;
+        public int InputCount => Safe(getInputCount);
+        public string InputName(int index) => getInputName(index);
+        public int OutputCount => Safe(getOutputCount);
+        public string OutputName(int index) => getOutputName(index);
 
         static int Safe(Func<int> count)
         {
-            try { return count(); }
+            try { return Math.Max(0, count()); }
             catch (Exception) { return 0; }
         }
 
@@ -61,13 +85,58 @@ namespace ReBuzz.Host
 
         // ------------------------------------------------------------------ hot-plug
 
-        IEnumerable<string> Names()
+        static string[] ReadSlotNames(int count, Func<int, string> readName)
         {
-            int ins = InputCount, outs = OutputCount;
-            var names = new List<string>();
-            for (int i = 0; i < ins; i++) names.Add(Try(() => InputName(i)));
-            for (int i = 0; i < outs; i++) names.Add(Try(() => OutputName(i)));
-            return names.Where(n => n != null);
+            if (count <= 0) return Array.Empty<string>();
+            var names = new string[count];
+            for (int i = 0; i < count; i++) names[i] = Try(() => readName(i));
+            return names;
+        }
+
+        static Dictionary<string, int> CountByName(string[] names)
+        {
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var n in names)
+            {
+                if (string.IsNullOrEmpty(n)) continue;
+                counts.TryGetValue(n, out int c);
+                counts[n] = c + 1;
+            }
+            return counts;
+        }
+
+        internal static List<MidiDeviceChange> Diff(string[] prevInputs, string[] prevOutputs, string[] nowInputs, string[] nowOutputs)
+        {
+            var prevInCounts = CountByName(prevInputs);
+            var prevOutCounts = CountByName(prevOutputs);
+            var nowInCounts = CountByName(nowInputs);
+            var nowOutCounts = CountByName(nowOutputs);
+
+            var allNames = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var n in prevInputs.Concat(prevOutputs).Concat(nowInputs).Concat(nowOutputs))
+                if (!string.IsNullOrEmpty(n) && seen.Add(n)) allNames.Add(n);
+
+            int ins = nowInputs.Length, outs = nowOutputs.Length;
+            var disconnects = new List<MidiDeviceChange>();
+            var connects = new List<MidiDeviceChange>();
+            foreach (var name in allNames)
+            {
+                prevInCounts.TryGetValue(name, out int oldIn);
+                nowInCounts.TryGetValue(name, out int newIn);
+                prevOutCounts.TryGetValue(name, out int oldOut);
+                nowOutCounts.TryGetValue(name, out int newOut);
+
+                int removed = Math.Max(Math.Max(0, oldIn - newIn), Math.Max(0, oldOut - newOut));
+                int added = Math.Max(Math.Max(0, newIn - oldIn), Math.Max(0, newOut - oldOut));
+
+                for (int i = 0; i < removed; i++)
+                    disconnects.Add(new MidiDeviceChange(name, false, ins, outs));
+                for (int i = 0; i < added; i++)
+                    connects.Add(new MidiDeviceChange(name, true, ins, outs));
+            }
+            disconnects.AddRange(connects);
+            return disconnects;
         }
 
         static string Try(Func<string> f)
@@ -78,36 +147,63 @@ namespace ReBuzz.Host
 
         public void StartWatching(Action<MidiDeviceChange> changed)
         {
-            this.changed = changed;
-            known = new HashSet<string>(Names());
-            poll?.Dispose();
-            poll = new Timer(_ => Rescan(), null, 2000, 2000);
+            Timer old;
+            lock (watchLock)
+            {
+                old = poll;
+                this.changed = changed;
+                knownInputs = ReadSlotNames(InputCount, InputName);
+                knownOutputs = ReadSlotNames(OutputCount, OutputName);
+                poll = pollMs > 0 ? new Timer(_ => Rescan(), null, pollMs, pollMs) : null;
+            }
+            old?.Dispose();
         }
 
         public void StopWatching()
         {
-            poll?.Dispose();
-            poll = null;
-            changed = null;
+            Timer old;
+            lock (watchLock)
+            {
+                old = poll;
+                poll = null;
+                changed = null;
+            }
+            old?.Dispose();
         }
 
-        void Rescan()
+        internal void Rescan()
         {
+            if (Interlocked.CompareExchange(ref scanning, 1, 0) != 0) return;
             try
             {
-                var report = changed;
-                if (report == null) return;
-                var now = new HashSet<string>(Names());
-                int ins = InputCount, outs = OutputCount;
-                foreach (var name in now.Where(n => !known.Contains(n)).ToList())
-                    Report(report, new MidiDeviceChange(name, true, ins, outs));
-                foreach (var name in known.Where(n => !now.Contains(n)).ToList())
-                    Report(report, new MidiDeviceChange(name, false, ins, outs));
-                known = now;
+                Action<MidiDeviceChange> report;
+                string[] prevIn, prevOut;
+                lock (watchLock)
+                {
+                    report = changed;
+                    if (report == null) return;
+                    prevIn = knownInputs;
+                    prevOut = knownOutputs;
+                }
+                var nowIn = ReadSlotNames(InputCount, InputName);
+                var nowOut = ReadSlotNames(OutputCount, OutputName);
+                var events = Diff(prevIn, prevOut, nowIn, nowOut);
+                lock (watchLock)
+                {
+                    if (changed == null) return;
+                    knownInputs = nowIn;
+                    knownOutputs = nowOut;
+                }
+                foreach (var change in events)
+                    Report(report, change);
             }
             catch (Exception e)
             {
                 log("MIDI devices: " + e.Message);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref scanning, 0);
             }
         }
 
@@ -167,9 +263,14 @@ namespace ReBuzz.Host
             }
         }
 
-        sealed class Output : IMidiOutput
+        internal sealed class Output : IMidiOutput
         {
+            readonly object sendLock = new object();
+            readonly Action<int> sendShort;
+            readonly Action<byte[]> sendBuffer;
+            readonly Action resetAndDispose;
             MidiOut midiOut;
+            bool closed;
 
             public string ProductName { get; }
 
@@ -177,19 +278,53 @@ namespace ReBuzz.Host
             {
                 ProductName = MidiOut.DeviceInfo(index).ProductName;
                 midiOut = new MidiOut(index);
+                sendShort = m => midiOut.Send(m);
+                sendBuffer = b => midiOut.SendBuffer(b);
+                resetAndDispose = () =>
+                {
+                    var output = midiOut;
+                    midiOut = null;
+                    if (output == null) return;
+                    try { output.Reset(); } catch (Exception) { }
+                    output.Dispose();
+                };
             }
 
-            public void Send(int message) => midiOut?.Send(message);
+            internal Output(string productName, Action<int> sendShort, Action<byte[]> sendBuffer, Action dispose)
+            {
+                ProductName = productName;
+                this.sendShort = sendShort ?? (_ => { });
+                this.sendBuffer = sendBuffer ?? (_ => { });
+                resetAndDispose = dispose ?? (() => { });
+            }
 
-            public void Send(byte[] message) => midiOut?.SendBuffer(message);
+            public void Send(int message)
+            {
+                lock (sendLock)
+                {
+                    if (closed) return;
+                    sendShort(message);
+                }
+            }
+
+            public void Send(byte[] message)
+            {
+                if (message == null) return;
+                lock (sendLock)
+                {
+                    if (closed) return;
+                    sendBuffer(message);
+                }
+            }
 
             public void Dispose()
             {
-                var output = midiOut;
-                midiOut = null;
-                if (output == null) return;
-                try { output.Reset(); } catch (Exception) { }
-                output.Dispose();
+                lock (sendLock)
+                {
+                    if (closed) return;
+                    closed = true;
+                    resetAndDispose();
+                }
             }
         }
 
@@ -199,6 +334,7 @@ namespace ReBuzz.Host
             readonly MidiIn input;
             readonly MidiOut output;
             readonly object sendLock = new object();
+            bool closed;
 
             public event Action<int> Received;
 
@@ -221,19 +357,34 @@ namespace ReBuzz.Host
 
             public void Send(int message)
             {
-                lock (sendLock) output.Send(message);
+                lock (sendLock)
+                {
+                    if (!closed) output.Send(message);
+                }
             }
 
             public void Send(byte[] message)
             {
-                lock (sendLock) output.SendBuffer(message);
+                if (message == null) return;
+                lock (sendLock)
+                {
+                    if (!closed) output.SendBuffer(message);
+                }
             }
 
             public void Dispose()
             {
+                lock (sendLock)
+                {
+                    if (closed) return;
+                    closed = true;
+                }
                 try { input.Stop(); } catch (Exception) { }
                 try { input.Dispose(); } catch (Exception) { }
-                try { output.Dispose(); } catch (Exception) { }
+                lock (sendLock)
+                {
+                    try { output.Dispose(); } catch (Exception) { }
+                }
             }
         }
     }

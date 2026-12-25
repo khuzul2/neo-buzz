@@ -377,15 +377,21 @@ namespace ReBuzz.Agent
             // whatever the UI thread has got to, so renders are the same each time.
             if (core.LatencyPlanStale) core.UpdateMachineDelayCompensation();
 
+            // MEDIUM-02: Wait for background machine builds (wavetables, samples, convolution IRs) BEFORE acquiring AudioLock
+            // so real-time live audio callbacks never block behind multi-second background preparation.
+            WaitForBuilds(machines, cancellation, warnings);
+
             WorkManager wm = null;
-            lock (ReBuzzCore.AudioLock)
+            try
             {
-                try
+                bool needPostResetWait = false;
+                lock (ReBuzzCore.AudioLock)
                 {
                     core.Playing = false;
                     core.SessionCore.MetronomeOn = false;
                     foreach (var m in soloedBefore) m.IsSoloed = false;
-                    foreach (var m in machines.Where(m => Silenced(m, solo, mute) && !m.IsMuted)) m.IsMuted = true;
+                    foreach (var m in machines)
+                        if (!m.IsMuted) m.IsMuted = true;
                     core.Looping = false;
                     song.LoopStart = 0;
                     song.LoopEnd = Math.Max(to, 1);
@@ -394,6 +400,21 @@ namespace ReBuzz.Agent
 
                     // Fork (ux-overhaul.md P4a): every machine that can goes back to a new machine's state, so a render repeats within one process.
                     foreach (var m in machines) ResetForRender(m);
+                    needPostResetWait = machines.Any(Busy);
+                }
+
+                // If ResetForRender recreated a machine engine whose tables/IRs build asynchronously (e.g. Dye Essence Fx),
+                // wait outside AudioLock while machines are temporarily muted so live driver callbacks stay unblocked and quiet.
+                if (needPostResetWait)
+                    WaitForBuilds(machines, cancellation, warnings, reportStillPreparing: true);
+
+                lock (ReBuzzCore.AudioLock)
+                {
+                    foreach (var m in machines)
+                    {
+                        bool wantMuted = mutedBefore[m] || Silenced(m, solo, mute);
+                        if (m.IsMuted != wantMuted && !m.IsDiverged) m.IsMuted = wantMuted;
+                    }
                     wm = new WorkManager(core, new WorkThreadEngine(1), 0, core.EngineSettings);
                     var buffer = new float[512];
                     // A6: every render starts on a tick boundary, wherever the engine's tick phase was
@@ -405,16 +426,6 @@ namespace ReBuzz.Agent
                     sub.PosInSubTick = 0;
                     sub.CurrentSubTick = 0;
                     sub.SubTickReminderCounter = 0;
-                    // Machines still preparing (Neo Wave building a table in the background) get up to
-                    // 30 s. The wait runs no audio: had it run the machines, how long it took would move
-                    // their free-running state (control grids, free LFOs) and so the render, from run to
-                    // run (mac-engine.md §6, the null test).
-                    var clock = System.Diagnostics.Stopwatch.StartNew();
-                    while (clock.ElapsedMilliseconds < 30000 && machines.Any(Busy))
-                        System.Threading.Thread.Sleep(5);
-                    var preparing = machines.Where(Busy).Select(m => m.Name).ToList();
-                    if (preparing.Count > 0)
-                        warnings.Add($"{string.Join(", ", preparing)} still preparing after 30 s: the render may differ from run to run.");
                     // Tails of what played before (reverbs, delays) die away first, so renders compare.
                     for (long quiet = 0, run = 0; run < 5L * rate && quiet < rate / 10; run += 256)
                     {
@@ -484,7 +495,10 @@ namespace ReBuzz.Agent
                     if (Math.Abs(left.Count - tailFrames - expected) > rate / 20)
                         warnings.Add($"The range played {Math.Round((left.Count - tailFrames) / (double)rate, 2)} s (tempo changes in the song).");
                 }
-                finally
+            }
+            finally
+            {
+                lock (ReBuzzCore.AudioLock)
                 {
                     wm?.Stop();   // unsubscribes it from PrebuildWorkOrder: a leaked manager slowed every later topology change
                     foreach (var t in taps) t.Stop();
@@ -514,6 +528,29 @@ namespace ReBuzz.Agent
             }
             var master = new StereoAudio { Left = left.ToArray(), Right = right.ToArray(), Rate = rate };
             return (master, taps.Select(t => (t.Machine, t.Audio(rate))).ToList());
+        }
+
+        /// <summary>
+        /// Machines still preparing (Neo Wave building a table in the background) get up to 30 s, strictly outside
+        /// <see cref="ReBuzzCore.AudioLock"/> so live real-time audio callbacks are never held up. The wait runs no audio:
+        /// had it run the machines, how long it took would move their free-running state and so the render from run to run.
+        /// </summary>
+        internal static void WaitForBuilds(IReadOnlyList<MachineCore> machines, System.Threading.CancellationToken cancellation, List<string> warnings,
+            int timeoutMs = 30000, bool reportStillPreparing = true)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < timeoutMs && machines.Any(Busy))
+            {
+                cancellation.ThrowIfCancellationRequested();
+                System.Threading.Thread.Sleep(5);
+            }
+            if (!reportStillPreparing || warnings == null) return;
+            var preparing = machines.Where(Busy).Select(m => m.Name).ToList();
+            if (preparing.Count > 0)
+            {
+                string note = $"{string.Join(", ", preparing)} still preparing after {timeoutMs / 1000} s: the render may differ from run to run.";
+                if (!warnings.Contains(note)) warnings.Add(note);
+            }
         }
 
         /// <summary>A machine's output captured from its connection's tap, scaled by the connection's gain, aligned to the render.</summary>

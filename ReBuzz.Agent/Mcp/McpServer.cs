@@ -28,7 +28,7 @@ namespace ReBuzz.Agent.Mcp
     {
         public string Id { get; } = Guid.NewGuid().ToString("N");
         public string? ProtocolVersion { get; internal set; }
-        public bool Initialized { get; internal set; }
+        public bool Initialized { get; set; } = true;
         public JsonObject? ClientInfo { get; internal set; }
         public JsonObject? ClientCapabilities { get; internal set; }
         public string LogLevel { get; internal set; } = "info";
@@ -36,6 +36,9 @@ namespace ReBuzz.Agent.Mcp
         /// <summary>When the session was last used (Stopwatch ticks), for the idle sweep and the cap.</summary>
         internal long LastUsed = System.Diagnostics.Stopwatch.GetTimestamp();
         internal void Touch() => LastUsed = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        /// <summary>A wire transport session (stdio or HTTP): starts uninitialized until the client sends initialize.</summary>
+        public static McpSession ForTransport() => new() { Initialized = false };
     }
 
     /// <summary>One finished tool call, for the agent log.</summary>
@@ -132,6 +135,12 @@ namespace ReBuzz.Agent.Mcp
             }
         }
 
+        static void RequireInitialized(McpSession session, string method)
+        {
+            if (!session.Initialized)
+                throw new RpcException(JsonRpc.InvalidRequest, $"Session is not initialized: send \"initialize\" before \"{method}\".");
+        }
+
         async Task<JsonNode> Dispatch(string method, JsonObject p, McpSession session, Func<JsonObject, Task> notify, CancellationToken ct)
         {
             switch (method)
@@ -139,12 +148,18 @@ namespace ReBuzz.Agent.Mcp
                 case "initialize": return Initialize(p, session);
                 case "ping": return new JsonObject();
                 case "tools/list": return new JsonObject { ["tools"] = new JsonArray(tools.All.Select(t => (JsonNode)t.ToJson()).ToArray()) };
-                case "tools/call": return await CallTool(p, notify, ct).ConfigureAwait(false);
+                case "tools/call":
+                    RequireInitialized(session, method);
+                    return await CallTool(p, notify, ct).ConfigureAwait(false);
                 case "prompts/list": return ListPrompts();
-                case "prompts/get": return GetPrompt(p);
+                case "prompts/get":
+                    RequireInitialized(session, method);
+                    return GetPrompt(p);
                 case "resources/list": return ListResources();
                 case "resources/templates/list": return new JsonObject { ["resourceTemplates"] = new JsonArray() };
-                case "resources/read": return ReadResource(p);
+                case "resources/read":
+                    RequireInitialized(session, method);
+                    return ReadResource(p);
                 case "logging/setLevel":
                     session.LogLevel = p["level"]?.GetValue<string>() ?? session.LogLevel;
                     return new JsonObject();
@@ -160,6 +175,7 @@ namespace ReBuzz.Agent.Mcp
             session.ProtocolVersion = SupportedVersions.Contains(requested) ? requested : SupportedVersions[0];
             session.ClientInfo = p["clientInfo"]?.DeepClone() as JsonObject;
             session.ClientCapabilities = p["capabilities"]?.DeepClone() as JsonObject;
+            session.Initialized = true;
             var result = new JsonObject
             {
                 ["protocolVersion"] = session.ProtocolVersion,
