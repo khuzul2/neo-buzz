@@ -207,24 +207,35 @@ namespace ReBuzz.Core
 
         public bool HasPan { get; set; }
 
+        readonly float[] tapBuffer256 = new float[512];
+        float[] tapSubBuffer;
+
         public void DoTap(Sample[] sampleBuffer, int nSamples, bool stereo, SongTime songTime)
         {
-            if (Tap != null)
+            var tap = Tap;
+            if (tap != null)
             {
-                float[] samples = new float[nSamples * 2];
+                int count = nSamples * 2;
+                float[] samples;
+                if (count == tapBuffer256.Length)
+                {
+                    samples = tapBuffer256;
+                }
+                else
+                {
+                    if (tapSubBuffer == null || tapSubBuffer.Length != count)
+                        tapSubBuffer = new float[count];
+                    samples = tapSubBuffer;
+                }
+
                 int j = 0;
                 for (int i = 0; i < nSamples; i++)
                 {
-                    samples[j] = sampleBuffer[i].L;
-                    j++;
-                    samples[j] = sampleBuffer[i].R;
-                    j++;
+                    samples[j++] = sampleBuffer[i].L;
+                    samples[j++] = sampleBuffer[i].R;
                 }
 
-                //dispatcher.BeginInvoke(() =>
-                //{
-                    Tap?.Invoke(samples, stereo, songTime);
-                //});
+                tap.Invoke(samples, stereo, songTime);
             }
         }
 
@@ -432,9 +443,8 @@ namespace ReBuzz.Core
         }
 
         public MachineConnectionCore(MachineCore source, IEnumerable<int> sourceChannels, MachineCore destination, IEnumerable<int> destinationChannels, int amp, int pan, IUiDispatcher dispatcher, EngineSettings engineSettings)
+            : this(dispatcher, engineSettings)
         {
-            this.engineSettings = engineSettings;
-            this.dispatcher = dispatcher;
             Source = source;
             Destination = destination;
 
@@ -456,7 +466,7 @@ namespace ReBuzz.Core
         {
             Tap = null;
             PropertyChanged = null;
-            burstProtection.Release();
+            burstProtection?.Release();
         }
 
         /// <summary>

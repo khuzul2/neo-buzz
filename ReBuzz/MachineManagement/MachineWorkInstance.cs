@@ -140,7 +140,7 @@ namespace ReBuzz.MachineManagement
 
             if ((flags & MachineInfoFlags.MULTI_IO) == MachineInfoFlags.MULTI_IO)
             {
-                if (Machine.OutputChannelCount >= MAX_MULTI_IO_CHANNELS || Machine.InputChannelCount >= MAX_MULTI_IO_CHANNELS)
+                if (Machine.OutputChannelCount > MAX_MULTI_IO_CHANNELS || Machine.InputChannelCount > MAX_MULTI_IO_CHANNELS)
                     return false;
 
                 List<Sample[]> multiSamplesIn = Machine.GetMultiIOSamples(nSamples);

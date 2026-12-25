@@ -12,7 +12,7 @@ using static ReBuzz.Core.ParameterCore;
 
 namespace ReBuzz.Core
 {
-    internal class ClipCore : IClip
+    internal class ClipCore : IClip, UiEventQueue.ITarget
     {
         private static int clipHandleCounter = 100;
         public IMachine Machine { get; set; }
@@ -104,6 +104,12 @@ namespace ReBuzz.Core
         /// </summary>
         internal int ArrangementSinceClipStart = int.MinValue, ArrangementUntilClipEnd = int.MinValue;
 
+        const int PlayStartKind = 0;
+        const int PlayPosKind = 1;
+        const int PlayEndKind = 2;
+        readonly UiEventQueue uiEvents;
+        int playStartPending, playPosPending, playEndPending;
+
         public event Action<IClip> OnClipPlayStart;
         public event Action<IClip> OnClipPlayPositionChange;
         public event Action<IClip> OnClipPlayEnd;
@@ -121,43 +127,69 @@ namespace ReBuzz.Core
 
                 if (posChange)
                 {
-                    if(playStart)
+                    bool onAudioLock = uiEvents != null && Monitor.IsEntered(ReBuzzCore.AudioLock);
+                    if (playStart)
                     {
-                        if(OnClipPlayStart != null)
+                        if (OnClipPlayStart != null)
                         {
-                            try
+                            if (onAudioLock)
                             {
-                                OnClipPlayStart(this);
+                                if (Interlocked.Exchange(ref playStartPending, 1) == 0)
+                                    uiEvents.Enqueue(this, 0, PlayStartKind);
                             }
-                            catch
-                            { }
+                            else
+                            {
+                                try { OnClipPlayStart(this); } catch { }
+                            }
                         }
                     }
-                    else if(playEnd)
+                    else if (playEnd)
                     {
                         if (OnClipPlayEnd != null)
                         {
-                            try
+                            if (onAudioLock)
                             {
-                                OnClipPlayEnd(this);
+                                if (Interlocked.Exchange(ref playEndPending, 1) == 0)
+                                    uiEvents.Enqueue(this, 0, PlayEndKind);
                             }
-                            catch
-                            { }
+                            else
+                            {
+                                try { OnClipPlayEnd(this); } catch { }
+                            }
                         }
                     }
-                    else if(OnClipPlayPositionChange != null)
+                    else if (OnClipPlayPositionChange != null)
                     {
-                        if (OnClipPlayPositionChange != null)
+                        if (onAudioLock)
                         {
-                            try
-                            {
-                                OnClipPlayPositionChange(this);
-                            }
-                            catch
-                            { }
+                            if (Interlocked.Exchange(ref playPosPending, 1) == 0)
+                                uiEvents.Enqueue(this, 0, PlayPosKind);
+                        }
+                        else
+                        {
+                            try { OnClipPlayPositionChange(this); } catch { }
                         }
                     }
                 }
+            }
+        }
+
+        void UiEventQueue.ITarget.Deliver(int arg, int kind)
+        {
+            switch (kind)
+            {
+                case PlayStartKind:
+                    Volatile.Write(ref playStartPending, 0);
+                    try { OnClipPlayStart?.Invoke(this); } catch { }
+                    break;
+                case PlayPosKind:
+                    Volatile.Write(ref playPosPending, 0);
+                    try { OnClipPlayPositionChange?.Invoke(this); } catch { }
+                    break;
+                case PlayEndKind:
+                    Volatile.Write(ref playEndPending, 0);
+                    try { OnClipPlayEnd?.Invoke(this); } catch { }
+                    break;
             }
         }
 
@@ -215,6 +247,12 @@ namespace ReBuzz.Core
 
         public ClipCore(MachineCore machineCore, string name, int length, IUiDispatcher dispatcher)
         {
+            this.dispatcher = dispatcher;
+            if (dispatcher != null)
+            {
+                uiEvents = UiEventQueue.For(dispatcher);
+                uiEvents.Reserve(3);
+            }
             Machine = machineCore;
             Name = name;
             Length = length;
@@ -222,51 +260,35 @@ namespace ReBuzz.Core
             CClip = new IntPtr(clipHandleCounter++);
             columns = new List<IClipColumn>();
 
-            //Get list of sequences that use this clip
-            lock (_owningSequences)
+            subscribedSong = Global.Buzz?.Song;
+            if (subscribedSong != null)
             {
-                foreach (var seq in Global.Buzz.Song.Sequences)
+                //Get list of sequences that use this clip
+                lock (_owningSequences)
                 {
-                    var mach = seq.Machine;
-                    if (mach != null)
+                    foreach (var seq in subscribedSong.Sequences)
                     {
-                        foreach (var pat in mach.Clips.Where(p => p == this))
+                        var mach = seq.Machine;
+                        if (mach != null)
                         {
-                            _owningSequences.Add(seq);
-                            break;
+                            foreach (var pat in mach.Clips.Where(p => p == this))
+                            {
+                                _owningSequences.Add(seq);
+                                break;
+                            }
                         }
                     }
                 }
-            }
 
-            subscribedSong = Global.Buzz.Song;
-            subscribedSong.SequenceAdded += Song_SequenceAdded;
-            subscribedSong.SequenceRemoved += Song_SequenceRemoved;
-            subscribedSong.SequenceChanged += Song_SequenceAdded;
-
-            /*
-            foreach (var parTrackTuple in Machine.AllParametersAndTracks())
-            {
-                ClipColumnCore pc = new ClipColumnCore(ClipColumnType.Parameter, this, Machine, parTrackTuple.Item1, parTrackTuple.Item2, null, null);
-                columns.Add(pc);
+                subscribedSong.SequenceAdded += Song_SequenceAdded;
+                subscribedSong.SequenceRemoved += Song_SequenceRemoved;
+                subscribedSong.SequenceChanged += Song_SequenceChanged;
             }
-            */
-            this.dispatcher = dispatcher;
         }
 
         HashSet<ISequence> _owningSequences = new HashSet<ISequence>();
         ISong subscribedSong;
 
-
-
-        ~ClipCore()
-        {
-            Global.Buzz.Song.SequenceAdded -= Song_SequenceAdded;
-            Global.Buzz.Song.SequenceRemoved -= Song_SequenceRemoved;
-            Global.Buzz.Song.SequenceChanged -= Song_SequenceChanged;
-        }
-
-        
         private void Song_SequenceAdded(int obj, ISequence seq)
         {
             lock (_owningSequences)
@@ -281,10 +303,12 @@ namespace ReBuzz.Core
         {
             lock (_owningSequences)
             {
-                //If the added sequence refers to the same machine as the
-                //one associated with the clip, then associate the sequence with this clip.
+                //If the changed sequence refers to the same machine as the
+                //one associated with the clip, associate it; otherwise remove it.
                 if (seq.Machine == Machine)
                     _owningSequences.Add((ISequence)seq);
+                else
+                    _owningSequences.Remove((ISequence)seq);
             }
         }
 
@@ -429,11 +453,22 @@ namespace ReBuzz.Core
             {
                 song.SequenceAdded -= Song_SequenceAdded;
                 song.SequenceRemoved -= Song_SequenceRemoved;
-                song.SequenceChanged -= Song_SequenceAdded;
+                song.SequenceChanged -= Song_SequenceChanged;
             }
+            lock (_owningSequences)
+            {
+                _owningSequences.Clear();
+            }
+            var audio = SessionAudio;
+            SessionAudio = null;
+            audio?.Dispose();
+
             ClipChanged = null;
             ColumnAdded = null;
             ColumnRemoved = null;
+            OnClipPlayStart = null;
+            OnClipPlayPositionChange = null;
+            OnClipPlayEnd = null;
             PropertyChanged = null;
         }
     }

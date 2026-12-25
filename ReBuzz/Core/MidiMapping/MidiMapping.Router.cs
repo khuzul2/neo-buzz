@@ -66,6 +66,8 @@ namespace ReBuzz.Core
             public int Slot = -1;
             public TakeoverState State;
             public bool Down;
+            readonly object routeGate = new object();
+            // 0 = idle, 1 = MIDI/UI thread updating batch fields, 2 = queued for UI Drain.
             int pending, before, last;
 
             // MM2: a mixer control. Volume, pan and sends are on connections, Mute and Solo on a machine, the Master's fader on its Volume
@@ -118,14 +120,14 @@ namespace ReBuzz.Core
                         {
                             int amp = SessionMixer.AmpOf(next / (double)Fader);
                             if (SendConn != null) SendConn.Amp = amp;
-                            else if (amp > 0) { Volatile.Write(ref wanted, amp); Notify(0, 0, 2); }       // the send's wire is made by the UI thread
+                            else if (amp > 0) Notify(0, amp, 2);       // the send's wire is made by the UI thread
                             break;
                         }
                     case MixerControl.Pan:
                         for (int i = 0; i < Outs.Length; i++) Outs[i].Pan = next;
                         break;
-                    case MixerControl.Mute: Volatile.Write(ref wanted, next); Notify(0, 0, 3); break;
-                    default: Volatile.Write(ref wanted, next); Notify(0, 0, 4); break;
+                    case MixerControl.Mute: Notify(0, next, 3); break;
+                    default: Notify(0, next, 4); break;
                 }
             }
 
@@ -141,65 +143,107 @@ namespace ReBuzz.Core
             /// <summary>MIDI thread: the control moved (<paramref name="value"/> of <paramref name="max"/>).</summary>
             public void Handle(int value, int max)
             {
-                if (Command != null)
+                lock (routeGate)
                 {
-                    bool pressed = Continuous ? value * 2 > max : value > 0;
-                    if (pressed && !Down) { Down = true; Notify(0, 0, 1); }
-                    else if (!pressed) Down = false;
-                    return;
+                    if (Command != null)
+                    {
+                        bool pressed = Continuous ? value * 2 > max : value > 0;
+                        if (pressed && !Down) { Down = true; Notify(0, 0, 1); }
+                        else if (!pressed) Down = false;
+                        return;
+                    }
+                    if (Free || (Param == null && Mix == null)) return;
+                    int cur = Read();
+                    int next;
+                    if (!Continuous)
+                    {
+                        // A pad or a key on a parameter: a press toggles it between the two ends of the range (a release is nothing).
+                        bool pressed = value > 0;
+                        if (!pressed) { Down = false; return; }
+                        if (Down) return;
+                        Down = true;
+                        int lo = MapMath.ToValue(0, PMin, PMax, RMin, RMax, Invert), hi = MapMath.ToValue(1, PMin, PMax, RMin, RMax, Invert);
+                        next = cur == hi ? lo : hi;
+                    }
+                    else if (Encoding != KnobEncoding.Absolute)
+                    {
+                        int whole = MapMath.Relative(ref State, Encoding, value, PMin, PMax, RMin, RMax, Invert);
+                        if (whole == 0) return;
+                        next = Math.Clamp(cur + whole, PMin, PMax);
+                    }
+                    else
+                    {
+                        double position = value / (double)max;
+                        double current = MapMath.ToPosition(cur, PMin, PMax, RMin, RMax, Invert);
+                        if (!MapMath.Absolute(ref State, Takeover, position, current, Discrete, out double target)) return;
+                        next = MapMath.ToValue(target, PMin, PMax, RMin, RMax, Invert);
+                    }
+                    if (next == cur) return;
+                    Write(next);
+                    if (Mix == null || Mix == MixerControl.Master) Notify(cur, next, 0);
                 }
-                if (Free || (Param == null && Mix == null)) return;
-                int cur = Read();
-                int next;
-                if (!Continuous)
-                {
-                    // A pad or a key on a parameter: a press toggles it between the two ends of the range (a release is nothing).
-                    bool pressed = value > 0;
-                    if (!pressed) { Down = false; return; }
-                    if (Down) return;
-                    Down = true;
-                    int lo = MapMath.ToValue(0, PMin, PMax, RMin, RMax, Invert), hi = MapMath.ToValue(1, PMin, PMax, RMin, RMax, Invert);
-                    next = cur == hi ? lo : hi;
-                }
-                else if (Encoding != KnobEncoding.Absolute)
-                {
-                    int whole = MapMath.Relative(ref State, Encoding, value, PMin, PMax, RMin, RMax, Invert);
-                    if (whole == 0) return;
-                    next = Math.Clamp(cur + whole, PMin, PMax);
-                }
-                else
-                {
-                    double position = value / (double)max;
-                    double current = MapMath.ToPosition(cur, PMin, PMax, RMin, RMax, Invert);
-                    if (!MapMath.Absolute(ref State, Takeover, position, current, Discrete, out double target)) return;
-                    next = MapMath.ToValue(target, PMin, PMax, RMin, RMax, Invert);
-                }
-                if (next == cur) return;
-                Write(next);
-                if (Mix == null || Mix == MixerControl.Master) Notify(cur, next, 0);
             }
 
             void Notify(int was, int now, int kind)
             {
-                if (kind == 0) Volatile.Write(ref last, now);
-                if (Interlocked.CompareExchange(ref pending, 1, 0) != 0) return;
-                before = was;
-                Owner.events.Enqueue(this, 0, kind);
+                var sw = new SpinWait();
+                while (true)
+                {
+                    int s = Volatile.Read(ref pending);
+                    if (s == 0)
+                    {
+                        if (Interlocked.CompareExchange(ref pending, 1, 0) == 0)
+                        {
+                            before = was;
+                            if (kind == 0) last = now;
+                            else if (kind >= 2) wanted = now;
+                            Volatile.Write(ref pending, 2);
+                            Owner.events.Enqueue(this, 0, kind);
+                            return;
+                        }
+                    }
+                    else if (s == 2)
+                    {
+                        if (Interlocked.CompareExchange(ref pending, 1, 2) == 2)
+                        {
+                            // Coalesce onto the queued delivery while preserving the batch's initial `before`.
+                            if (kind == 0) last = now;
+                            else if (kind >= 2) wanted = now;
+                            Volatile.Write(ref pending, 2);
+                            return;
+                        }
+                    }
+                    sw.SpinOnce();
+                }
             }
 
             /// <summary>UI thread (the event queue): what a move leaves for it (automation, history) or a command's press.</summary>
             public void Deliver(int arg, int kind)
             {
-                Volatile.Write(ref pending, 0);
+                int b, now, want;
+                var sw = new SpinWait();
+                while (true)
+                {
+                    int s = Volatile.Read(ref pending);
+                    if (s == 0) return;
+                    if (s == 2 && Interlocked.CompareExchange(ref pending, 1, 2) == 2)
+                    {
+                        b = before;
+                        now = last;
+                        want = wanted;
+                        Volatile.Write(ref pending, 0);
+                        break;
+                    }
+                    sw.SpinOnce();
+                }
                 if (kind == 1) { Owner.Execute(this); return; }
-                if (kind == 2) { Owner.ApplySend(this, Volatile.Read(ref wanted)); return; }
-                if (kind >= 3) { Owner.ApplyFlag(this, kind == 3, Volatile.Read(ref wanted) != 0); return; }
+                if (kind == 2) { Owner.ApplySend(this, want); return; }
+                if (kind >= 3) { Owner.ApplyFlag(this, kind == 3, want != 0); return; }
                 var p = Param;
                 if (p == null) return;
                 if (Mix == MixerControl.Master) { Owner.buzz.RecordControlChange(p, 0, p.GetValue(0)); return; }
-                int now = Volatile.Read(ref last);
                 Owner.buzz.RecordControlChange(p, Track, now);
-                Owner.buzz.MidiControllerAssignments?.RecordMove(p, Track, before, now);
+                Owner.buzz.MidiControllerAssignments?.RecordMove(p, Track, b, now);
             }
         }
 

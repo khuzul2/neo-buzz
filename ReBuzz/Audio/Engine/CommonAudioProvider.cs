@@ -37,8 +37,10 @@ namespace ReBuzz.Audio.Engine
         const double DeadlineWarmupMs = 1000.0;   // ignore startup priming misses
 
         BurstProtectionEngine audioBurstProtection;
+        readonly BurstProtectionEngine[] audioBurstProtectionChannel;
         readonly int maxStereoChannelCount = 32;
         public int MaxStereoChannelCount => maxStereoChannelCount;
+        internal int BufferSizeSamples => fillBuffer.Length;
 
         public CommonAudioProvider(
           ReBuzzCore buzzCore,
@@ -89,6 +91,10 @@ namespace ReBuzz.Audio.Engine
             }
 
             audioBurstProtection = new BurstProtectionEngine(buzz, true);
+            audioBurstProtectionChannel = new BurstProtectionEngine[maxStereoChannelCount];
+            audioBurstProtectionChannel[0] = audioBurstProtection;
+            for (int i = 1; i < maxStereoChannelCount; i++)
+                audioBurstProtectionChannel[i] = new BurstProtectionEngine(buzz, true);
 
             workManager = new WorkManager(buzzCore, workEngine, algorithm, engineSettings) { MixesPreviews = true };   // Fork (AUD2 CR12, ENG-12): the device's manager plays the previews
 
@@ -119,6 +125,8 @@ namespace ReBuzz.Audio.Engine
         public void ClearBuffer()
         {
             Array.Clear(threadBuffer, 0, threadBuffer.Length);
+            for (int i = 1; i < maxStereoChannelCount; i++)
+                Array.Clear(threadBufferChannel[i], 0, threadBufferChannel[i].Length);
             fillBufferNeed = 0;
             threadBufferReadOffset = 0;
             threadBufferFillLevel = 0;
@@ -127,7 +135,8 @@ namespace ReBuzz.Audio.Engine
 
         internal void ClearChannels()
         {
-            for (int i = 1; i < outputChannels / 2; i++)
+            int activePairs = Math.Min(maxStereoChannelCount, (Math.Max(outputChannels, buzz.MasterTapChannelCount) + 1) / 2);
+            for (int i = 1; i < activePairs; i++)
             {
                 Array.Clear(fillBufferChannel[i], 0, fillBufferChannel[i].Length);
             }
@@ -149,6 +158,7 @@ namespace ReBuzz.Audio.Engine
                     return readSize;
                 }
 
+                const float audioOutMul = 1.0f / 32768.0f;
                 int totalWritten = 0;
                 int numRead = workManager.MainAudioFillBuffer(fillBuffer, 0, readSize);
 
@@ -162,18 +172,22 @@ namespace ReBuzz.Audio.Engine
                     if (count > spaceLeft)
                         count = spaceLeft;
 
-                    // Copy main stereo buffer
+                    // Copy main stereo buffer (already scaled by 1/32768f inside MainAudioFillBuffer)
                     Buffer.BlockCopy(fillBuffer, offset << 2, threadBuffer, threadBufferWriteOffset << 2, count << 2);
 
-                    // Copy other output channels
-                    int stereoOutChannels = OutputChannels / 2;
+                    // Scale secondary output channels from Buzz scale (±32768) to unity (±1) here,
+                    // after MasterTapSamplesMultiChannel inside MainAudioFillBuffer has already read Buzz-scale samples.
+                    int stereoOutChannels = Math.Min(maxStereoChannelCount, (OutputChannels + 1) / 2);
                     for (int j = 1; j < stereoOutChannels; j++)
                     {
                         var fromBuffer = fillBufferChannel[j];
                         var toBuffer = threadBufferChannel[j];
 
-                        Buffer.BlockCopy(fromBuffer, offset << 2, toBuffer, threadBufferWriteOffset << 2, count << 2);
-                        Array.Clear(fromBuffer, offset, count);
+                        for (int k = 0; k < count; k++)
+                        {
+                            toBuffer[threadBufferWriteOffset + k] = fromBuffer[offset + k] * audioOutMul;
+                            fromBuffer[offset + k] = 0f;
+                        }
                     }
 
                     offset += count;
@@ -193,38 +207,46 @@ namespace ReBuzz.Audio.Engine
         public unsafe int Read(Span<float> buffer)
         {
             int count = buffer.Length;
-            int offset = 0;
+            if (OutputChannels <= 0 || count <= 0)
+                return 0;
+
+            int framesRequested = count / OutputChannels; // frames per all channels
+            if (framesRequested <= 0)
+                return 0;
 
             // Fork: the device's clock (studio_status: played_seconds), whatever it gets.
-            if (OutputChannels > 0)
-                Interlocked.Add(ref ReBuzzCore.PlayedFrames, count / OutputChannels);
+            Interlocked.Add(ref ReBuzzCore.PlayedFrames, framesRequested);
 
+            int samplesOut = framesRequested * OutputChannels;
             // Override audio driver and call workManager.ThreadRead outside of Read
             if (buzz.OverrideAudioDriver || stopped)
             {
-                buffer.Clear();
+                buffer.Slice(0, samplesOut).Clear();
                 ClearBuffer();
-                return count;
+                return samplesOut;
             }
 
+            int offset = 0;
             // count is in floats; convert to stereo frames (L,R) per output channel pair
-            int stereoChannels = OutputChannels / 2;
-            int framesRequested = count / OutputChannels; // frames per all channels
+            int stereoChannels = Math.Min(OutputChannels / 2, maxStereoChannelCount);
+            bool monoOut = OutputChannels == 1;
+            bool trailingMono = OutputChannels > 1 && (OutputChannels & 1) != 0;
             int samplesRequested = framesRequested * 2; // L,R per frame in threadBuffer
 
             int countRemaining = samplesRequested;
 
             long deadlineStartTicks = deadlineSw.ElapsedTicks;
 
-            while (countRemaining > 0 && !stopped)
+            while (countRemaining >= 2 && !stopped)
             {
                 lock (bufferLock)
                 {
                     int readCount = Math.Min(countRemaining, threadBufferFillLevel);
-                    float audioOutMul = 1 / 32768.0f;
 
                     if (threadBufferReadOffset + readCount > threadBuffer.Length)
                         readCount = threadBuffer.Length - threadBufferReadOffset;
+
+                    readCount &= ~1;
 
                     if (readCount > 0)
                     {
@@ -232,28 +254,58 @@ namespace ReBuzz.Audio.Engine
 
                         for (int j = 1; j < stereoChannels; j++)
                         {
-                            audioBurstProtection.Process(threadBufferChannel[j], threadBufferReadOffset, readCount, true, false);
+                            audioBurstProtectionChannel[j].Process(threadBufferChannel[j], threadBufferReadOffset, readCount, true, false);
+                        }
+                        if (trailingMono && stereoChannels < maxStereoChannelCount)
+                        {
+                            audioBurstProtectionChannel[stereoChannels].Process(threadBufferChannel[stereoChannels], threadBufferReadOffset, readCount, true, false);
                         }
 
                         int framesToCopy = readCount / 2;
 
-                        for (int f = 0; f < framesToCopy; f++)
+                        if (monoOut)
                         {
-                            // main stereo pair
-                            buffer[offset++] = threadBuffer[threadBufferReadOffset];
-                            buffer[offset++] = threadBuffer[threadBufferReadOffset + 1];
-
-                            // other output channels
-                            for (int j = 1; j < stereoChannels; j++)
+                            for (int f = 0; f < framesToCopy; f++)
                             {
-                                var chBuf = threadBufferChannel[j];
-                                buffer[offset++] = chBuf[threadBufferReadOffset] * audioOutMul;         // Scale other channels to match required output
-                                buffer[offset++] = chBuf[threadBufferReadOffset + 1] * audioOutMul;
+                                buffer[offset++] = 0.5f * (threadBuffer[threadBufferReadOffset] + threadBuffer[threadBufferReadOffset + 1]);
+                                threadBufferReadOffset += 2;
+                                if (threadBufferReadOffset == threadBuffer.Length)
+                                    threadBufferReadOffset = 0;
                             }
+                        }
+                        else
+                        {
+                            for (int f = 0; f < framesToCopy; f++)
+                            {
+                                // main stereo pair
+                                buffer[offset++] = threadBuffer[threadBufferReadOffset];
+                                buffer[offset++] = threadBuffer[threadBufferReadOffset + 1];
 
-                            threadBufferReadOffset += 2;
-                            if (threadBufferReadOffset == threadBuffer.Length)
-                                threadBufferReadOffset = 0;
+                                // other output channels (already scaled to unity in FillTheBuffer)
+                                for (int j = 1; j < stereoChannels; j++)
+                                {
+                                    var chBuf = threadBufferChannel[j];
+                                    buffer[offset++] = chBuf[threadBufferReadOffset];
+                                    buffer[offset++] = chBuf[threadBufferReadOffset + 1];
+                                }
+
+                                if (trailingMono)
+                                {
+                                    if (stereoChannels < maxStereoChannelCount)
+                                    {
+                                        var chBuf = threadBufferChannel[stereoChannels];
+                                        buffer[offset++] = 0.5f * (chBuf[threadBufferReadOffset] + chBuf[threadBufferReadOffset + 1]);
+                                    }
+                                    else
+                                    {
+                                        buffer[offset++] = 0f;
+                                    }
+                                }
+
+                                threadBufferReadOffset += 2;
+                                if (threadBufferReadOffset == threadBuffer.Length)
+                                    threadBufferReadOffset = 0;
+                            }
                         }
 
                         threadBufferFillLevel -= readCount;
@@ -261,7 +313,9 @@ namespace ReBuzz.Audio.Engine
                     }
                     else
                     {
-                        int readSize = Math.Min(countRemaining, threadBuffer.Length);
+                        int readSize = Math.Min(countRemaining, threadBuffer.Length) & ~1;
+                        if (readSize <= 0)
+                            break;
                         int filled = FillTheBuffer(readSize);
 
                         // If nothing was filled, avoid tight spin
@@ -286,12 +340,12 @@ namespace ReBuzz.Audio.Engine
             {
                 long nowTicks = deadlineSw.ElapsedTicks;
                 double elapsedMs = (nowTicks - deadlineStartTicks) * deadlineTicksToMs;
-                double deadlineMs = (count / OutputChannels) / (double)deadlineSampleRate * 1000.0;
+                double deadlineMs = framesRequested / (double)deadlineSampleRate * 1000.0;
                 if (nowTicks * deadlineTicksToMs > DeadlineWarmupMs && elapsedMs > deadlineMs)
                     ReBuzzCore.RecordDeadlineMiss((long)((elapsedMs - deadlineMs) * 1000.0));
             }
 
-            return count - (countRemaining * stereoChannels);
+            return offset;
         }
 
         internal static TimeSpan WorkStopWait = TimeSpan.FromSeconds(5);
@@ -321,7 +375,8 @@ namespace ReBuzz.Audio.Engine
                 multimediaTimer = null;
             }
 
-            audioBurstProtection.Release();
+            for (int i = 0; i < maxStereoChannelCount; i++)
+                audioBurstProtectionChannel[i]?.Release();
         }
 
         public int FillBufferForMultiChannelMasterTap(
@@ -330,7 +385,7 @@ namespace ReBuzz.Audio.Engine
             int offset,
             int count)
         {
-            int stereoChannels = buzz.MasterTapChannelCount / 2;    // number of stereo pairs
+            int stereoChannels = Math.Min(maxStereoChannelCount, buzz.MasterTapChannelCount / 2);    // number of stereo pairs
             int frames = count / 2;                                 // number of frames to write
 
             int writeOffset = 0;
@@ -348,8 +403,16 @@ namespace ReBuzz.Audio.Engine
                 for (int j = 1; j < stereoChannels; j++)
                 {
                     var chBuf = fillBufferChannel[j];
-                    buffer[writeOffset++] = chBuf[sampleIndex];
-                    buffer[writeOffset++] = chBuf[sampleIndex + 1];
+                    if ((uint)(sampleIndex + 1) < (uint)chBuf.Length)
+                    {
+                        buffer[writeOffset++] = chBuf[sampleIndex];
+                        buffer[writeOffset++] = chBuf[sampleIndex + 1];
+                    }
+                    else
+                    {
+                        buffer[writeOffset++] = 0f;
+                        buffer[writeOffset++] = 0f;
+                    }
                 }
             }
 
@@ -358,39 +421,105 @@ namespace ReBuzz.Audio.Engine
 
         internal int ReadOverride(float[] buffer, int offset, int count, bool multiChannel = false)
         {
-            int readCount;
+            if (buffer == null || count <= 0 || offset < 0 || offset >= buffer.Length)
+                return 0;
+            count = Math.Min(count, buffer.Length - offset);
+
+            const float audioOutMul = 1.0f / 32768.0f;
+            int maxStereoSamples = fillBuffer.Length & ~1;
+            if (maxStereoSamples <= 0)
+                return 0;
 
             if (multiChannel)
             {
-                readCount = count;
-                // count is in floats; convert to stereo frames (L,R) per output channel pair
-                int framesRequested = count / buzz.MasterTapChannelCount; // frames per all channels
-                int mainStereoSamplesRequested = framesRequested * 2; // L,R per frame in 
+                int tapChannels = Math.Max(2, buzz.MasterTapChannelCount);
+                int stereoPairs = Math.Min(tapChannels / 2, maxStereoChannelCount);
+                bool trailingMono = (tapChannels & 1) != 0;
+                int framesRemaining = count / tapChannels;
+                int maxFramesPerChunk = maxStereoSamples / 2;
+                int outPos = offset;
 
-                workManager.MainAudioFillBuffer(buffer, offset, mainStereoSamplesRequested);
+                while (framesRemaining > 0)
+                {
+                    int framesChunk = Math.Min(framesRemaining, maxFramesPerChunk);
+                    int stereoSamples = framesChunk * 2;
+                    int got = workManager.MainAudioFillBuffer(fillBuffer, 0, stereoSamples);
+                    if (got <= 0)
+                        break;
+                    int gotFrames = got / 2;
+                    for (int f = 0; f < gotFrames; f++)
+                    {
+                        int sIdx = f * 2;
+                        buffer[outPos++] = fillBuffer[sIdx];
+                        buffer[outPos++] = fillBuffer[sIdx + 1];
+                        for (int k = 1; k < stereoPairs; k++)
+                        {
+                            var ch = fillBufferChannel[k];
+                            buffer[outPos++] = ch[sIdx] * audioOutMul;
+                            buffer[outPos++] = ch[sIdx + 1] * audioOutMul;
+                            ch[sIdx] = 0f;
+                            ch[sIdx + 1] = 0f;
+                        }
+                        if (trailingMono)
+                        {
+                            if (stereoPairs < maxStereoChannelCount)
+                            {
+                                var ch = fillBufferChannel[stereoPairs];
+                                buffer[outPos++] = 0.5f * (ch[sIdx] + ch[sIdx + 1]) * audioOutMul;
+                                ch[sIdx] = 0f;
+                                ch[sIdx + 1] = 0f;
+                            }
+                            else
+                            {
+                                buffer[outPos++] = 0f;
+                            }
+                        }
+                    }
+                    framesRemaining -= gotFrames;
+                    if (gotFrames < framesChunk)
+                        break;
+                }
+
+                return outPos - offset;
             }
             else
             {
-                readCount = workManager.MainAudioFillBuffer(buffer, offset, count);
+                int remaining = count & ~1;
+                int totalRead = 0;
+                while (remaining >= 2)
+                {
+                    int chunk = Math.Min(remaining, maxStereoSamples);
+                    int got = workManager.MainAudioFillBuffer(fillBuffer, 0, chunk);
+                    if (got <= 0)
+                        break;
+                    Array.Copy(fillBuffer, 0, buffer, offset + totalRead, got);
+                    totalRead += got;
+                    remaining -= got;
+                    if (got < chunk)
+                        break;
+                }
+                return totalRead;
             }
-
-            return readCount;
         }
 
         internal void FillChannel(int channel, Sample[] samples, int n)
         {
             // First channel (0) is the main stereo out
-            if (channel < 1 || channel >= maxStereoChannelCount)
+            if (channel < 1 || channel >= maxStereoChannelCount || samples == null || n <= 0)
                 return;
 
+            n = Math.Min(n, samples.Length);
             var fillChannel = fillBufferChannel[channel];
             var workBufferOffset = workManager.workBufferOffset;    // Ugly, but we need to know where to write
             int j = 0;
 
             for (int i = 0; i < n; i++)
             {
-                fillChannel[workBufferOffset + j] += samples[i].L;
-                fillChannel[workBufferOffset + j + 1] += samples[i].R;
+                int idx = workBufferOffset + j;
+                if ((uint)(idx + 1) >= (uint)fillChannel.Length)
+                    break;
+                fillChannel[idx] += samples[i].L;
+                fillChannel[idx + 1] += samples[i].R;
 
                 j += 2;
             }

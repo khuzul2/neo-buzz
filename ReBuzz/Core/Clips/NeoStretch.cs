@@ -12,7 +12,7 @@ using ReBuzz.Platform;
 namespace ReBuzz.Core.Clips
 {
     /// <summary>One native stretcher (one or two channels). Made off the audio thread; its calls are for the audio thread alone.</summary>
-    internal sealed unsafe class NeoStretch
+    internal sealed unsafe class NeoStretch : IDisposable
     {
         const int AbiVersion = 1;
 
@@ -25,6 +25,32 @@ namespace ReBuzz.Core.Clips
         static delegate* unmanaged[Cdecl]<IntPtr, double, double, int> setTranspose;
         static delegate* unmanaged[Cdecl]<IntPtr, float*, float*, int, int> outputSeek;
         static delegate* unmanaged[Cdecl]<IntPtr, float*, float*, int, float*, float*, int, int> process;
+
+        sealed class NeoStretchHandle : SafeHandle
+        {
+            readonly long pressure;
+
+            public NeoStretchHandle(IntPtr ptr, long pressure) : base(IntPtr.Zero, ownsHandle: true)
+            {
+                SetHandle(ptr);
+                this.pressure = pressure;
+                if (pressure > 0) GC.AddMemoryPressure(pressure);
+            }
+
+            public override bool IsInvalid => handle == IntPtr.Zero;
+
+            protected override bool ReleaseHandle()
+            {
+                var h = handle;
+                handle = IntPtr.Zero;
+                if (h != IntPtr.Zero && destroy != null)
+                {
+                    destroy(h);
+                    if (pressure > 0) GC.RemoveMemoryPressure(pressure);
+                }
+                return true;
+            }
+        }
 
         /// <summary>Where a message for the user goes (the app sets it to its log). Called on the thread that loads, never on the audio thread.</summary>
         public static Action<string> Log = message => System.Diagnostics.Debug.WriteLine(message);
@@ -95,32 +121,75 @@ namespace ReBuzz.Core.Clips
             }
         }
 
-        IntPtr handle;
+        readonly NeoStretchHandle handle;
+        // Bit 0: disposed requested; bits 1..31: active native calls (+2 per call). Zero-alloc, non-blocking, no exceptions on audio thread.
+        int callState;
 
-        NeoStretch(IntPtr handle, int channels)
+        NeoStretch(IntPtr ptr, int channels, int sampleRate)
         {
-            this.handle = handle;
             Channels = channels;
-            InputLatency = inputLatency(handle);
-            OutputLatency = outputLatency(handle);
-            pressure = 256L * 1024 * channels + 8L * (InputLatency + OutputLatency) * channels;     // the library's buffers and spectra, roughly
-            GC.AddMemoryPressure(pressure);
+            SampleRate = sampleRate;
+            int inLat = inputLatency(ptr);
+            int outLat = outputLatency(ptr);
+            InputLatency = inLat;
+            OutputLatency = outLat;
+            long pressure = 256L * 1024 * channels + 8L * (inLat + outLat) * channels;     // the library's buffers and spectra, roughly
+            handle = new NeoStretchHandle(ptr, pressure);
         }
 
-        readonly long pressure;
+        internal bool IsDisposed => (Volatile.Read(ref callState) & 1) != 0 || handle.IsClosed;
 
-        ~NeoStretch()
+        bool TryAcquire(out IntPtr ptr)
         {
-            var h = handle;
-            handle = IntPtr.Zero;
-            if (h != IntPtr.Zero)
+            int s = Volatile.Read(ref callState);
+            while ((s & 1) == 0)
             {
-                destroy(h);
-                GC.RemoveMemoryPressure(pressure);
+                int prev = Interlocked.CompareExchange(ref callState, s + 2, s);
+                if (prev == s)
+                {
+                    bool added = false;
+                    handle.DangerousAddRef(ref added);
+                    if (!added)
+                    {
+                        if (Interlocked.Add(ref callState, -2) == 1)
+                            handle.Dispose();
+                        ptr = IntPtr.Zero;
+                        return false;
+                    }
+                    ptr = handle.DangerousGetHandle();
+                    return ptr != IntPtr.Zero;
+                }
+                s = prev;
+            }
+            ptr = IntPtr.Zero;
+            return false;
+        }
+
+        void ReleaseCall()
+        {
+            handle.DangerousRelease();
+            if (Interlocked.Add(ref callState, -2) == 1)
+                handle.Dispose();
+        }
+
+        public void Dispose()
+        {
+            int s = Volatile.Read(ref callState);
+            while ((s & 1) == 0)
+            {
+                int prev = Interlocked.CompareExchange(ref callState, s | 1, s);
+                if (prev == s)
+                {
+                    if (s == 0)
+                        handle.Dispose();
+                    return;
+                }
+                s = prev;
             }
         }
 
         public int Channels { get; }
+        public int SampleRate { get; }
         /// <summary>Samples of input the stretcher wants ahead of the output's position (input domain).</summary>
         public int InputLatency { get; }
         /// <summary>Samples the output trails its processing time by (output domain).</summary>
@@ -141,16 +210,23 @@ namespace ReBuzz.Core.Clips
                 Say($"Pro warp: the neostretch library could not make a stretcher ({channels} channels, block {block}, hop {interval}). Clips set to Pro play in Complex.");
                 return null;
             }
-            return new NeoStretch(h, channels);
+            return new NeoStretch(h, channels, rate);
         }
 
         /// <summary>The frequency multiplier of the next samples, and the tonality limit (a multiple of the sample rate, 0 for none).</summary>
         public void SetTranspose(double factor, double tonalityLimit)
         {
-            if (handle == IntPtr.Zero || (factor == lastFactor && tonalityLimit == lastLimit)) return;
-            lastFactor = factor;
-            lastLimit = tonalityLimit;
-            setTranspose(handle, factor, tonalityLimit);
+            if ((factor == lastFactor && tonalityLimit == lastLimit) || !TryAcquire(out var h)) return;
+            try
+            {
+                lastFactor = factor;
+                lastLimit = tonalityLimit;
+                setTranspose(h, factor, tonalityLimit);
+            }
+            finally
+            {
+                ReleaseCall();
+            }
         }
 
         double lastFactor = double.NaN, lastLimit = double.NaN;
@@ -158,22 +234,39 @@ namespace ReBuzz.Core.Clips
         /// <summary>A start at the first of <paramref name="length"/> samples (see ns_output_seek): the next <see cref="Process"/> goes on from there.</summary>
         public bool Seek(float[] left, float[] right, int length)
         {
-            if (handle == IntPtr.Zero || length < InputLatency || length > left.Length || length > right.Length) return false;
-            fixed (float* l = left)
-            fixed (float* r = right)
-                return outputSeek(handle, l, r, length) == 0;
+            if (left == null || right == null || length < InputLatency || length > left.Length || length > right.Length) return false;
+            if (!TryAcquire(out var h)) return false;
+            try
+            {
+                fixed (float* l = left)
+                fixed (float* r = right)
+                    return outputSeek(h, l, r, length) == 0;
+            }
+            finally
+            {
+                ReleaseCall();
+            }
         }
 
         /// <summary><paramref name="inputSamples"/> in, <paramref name="outputSamples"/> out (both arrays from index 0); their ratio is the stretch.</summary>
         public bool Process(float[] inLeft, float[] inRight, int inputSamples, float[] outLeft, float[] outRight, int outputSamples)
         {
-            if (handle == IntPtr.Zero || inputSamples < 0 || inputSamples > inLeft.Length || inputSamples > inRight.Length ||
+            if (inLeft == null || inRight == null || outLeft == null || outRight == null ||
+                inputSamples < 0 || inputSamples > inLeft.Length || inputSamples > inRight.Length ||
                 outputSamples < 0 || outputSamples > outLeft.Length || outputSamples > outRight.Length) return false;
-            fixed (float* il = inLeft)
-            fixed (float* ir = inRight)
-            fixed (float* ol = outLeft)
-            fixed (float* orr = outRight)
-                return process(handle, il, ir, inputSamples, ol, orr, outputSamples) == 0;
+            if (!TryAcquire(out var h)) return false;
+            try
+            {
+                fixed (float* il = inLeft)
+                fixed (float* ir = inRight)
+                fixed (float* ol = outLeft)
+                fixed (float* orr = outRight)
+                    return process(h, il, ir, inputSamples, ol, orr, outputSamples) == 0;
+            }
+            finally
+            {
+                ReleaseCall();
+            }
         }
     }
 
@@ -191,7 +284,7 @@ namespace ReBuzz.Core.Clips
     /// <para>Every chunk is a whole number of input samples against a whole number of output samples; the input position is rounded from
     /// the map each time (not accumulated), so the ratio averages out to the map's and there is no drift.</para>
     /// </remarks>
-    internal sealed class ProVoice
+    internal sealed class ProVoice : IDisposable
     {
         /// <summary>Output samples per call to the stretcher: always whole chunks, on a grid counted from the start, so the output does not depend on the engine's block size.</summary>
         public const int Chunk = 256;
@@ -219,22 +312,30 @@ namespace ReBuzz.Core.Clips
             public double Factor;
         }
 
+        readonly NeoStretch stretchA, stretchB, stretchC;
         Stream current, fading, spare;
         // The time-domain path for a bass line (PeriodicStretch.cs): chosen per start (Restart), by what the audio is and what is asked of it.
         PeriodicVoice per;
         bool onPeriodic;
         readonly float[] inL = new float[MaxIn], inR = new float[MaxIn];
         readonly bool mono;
+        readonly int engineRate, sourceRate;
+        int disposed;
         bool active;
         int fadeIn;                 // samples of the fade in that are left
         int fadeLeft;
 
-        ProVoice(NeoStretch a, NeoStretch b, NeoStretch c, bool mono)
+        ProVoice(NeoStretch a, NeoStretch b, NeoStretch c, bool mono, int engineRate, int sourceRate)
         {
+            stretchA = a;
+            stretchB = b;
+            stretchC = c;
             current = new Stream { S = a };
             fading = new Stream { S = b };
             spare = new Stream { S = c };              // null stretcher: no spare (no memory for a third), starts are all inline
             this.mono = mono;
+            this.engineRate = engineRate;
+            this.sourceRate = sourceRate;
         }
 
         // ---- The spare: a start's seek made ahead, off the audio thread -------------------------------
@@ -252,6 +353,8 @@ namespace ReBuzz.Core.Clips
         // Tests: how starts went (the spare's, done in the block, put off to a later block).
         internal static long SpareStarts, InlineStarts, LaterStarts;
 
+        internal static int CurrentEngineRate => (int)Volatile.Read(ref tempoRate);
+
         /// <summary>The tempo and output rate the engine last ran at: the guess a clip's first spare is made for.</summary>
         public static void NoteTempo(double beatsPerSample, int outputRate)
         {
@@ -262,7 +365,7 @@ namespace ReBuzz.Core.Clips
         /// <summary>Asks for the spare to be sought at <paramref name="beat"/> of <paramref name="p"/> (<paramref name="rate"/>: source rate over output rate), unless it is busy or ready already.</summary>
         void RequestSpare(AudioClipParams p, double beat, double bps, double rate)
         {
-            if (!Prefetch || spare.S == null || p == null || !(bps > 0) || !(rate > 0) || !double.IsFinite(beat)) return;
+            if (IsDisposed || !Prefetch || spare.S == null || p == null || !(bps > 0) || !(rate > 0) || !double.IsFinite(beat)) return;
             if (Interlocked.CompareExchange(ref spareState, 5, 0) != 0) return;
             var sp = spare;                              // read once the state is ours: nobody swaps it now
             sp.ReqParams = p;
@@ -280,6 +383,7 @@ namespace ReBuzz.Core.Clips
         /// <summary>UI thread, with new params: the first spare, for a start at the clip's beginning at the tempo the engine last ran at.</summary>
         public void Anticipate(AudioClipParams p)
         {
+            if (IsDisposed) return;
             if (per != null && p != null && PeriodicVoice.Qualifies(p, p.Source.SampleRate / Math.Max(1.0, Volatile.Read(ref tempoRate)), per.Rate, 0, Volatile.Read(ref tempoBps))) return;       // no seek to make ahead
             double bps = Volatile.Read(ref tempoBps), rate = Volatile.Read(ref tempoRate);
             if (bps > 0 && rate > 0 && p != null) RequestSpare(p, 0, bps, p.Source.SampleRate / rate);
@@ -288,7 +392,13 @@ namespace ReBuzz.Core.Clips
         /// <summary>Worker thread: does the requested seek, if there is one. Whether it did.</summary>
         internal bool Work(float[] scratchL, float[] scratchR)
         {
+            if (IsDisposed) return false;
             if (Interlocked.CompareExchange(ref spareState, 2, 1) != 1) return false;
+            if (IsDisposed)
+            {
+                Volatile.Write(ref spareState, 0);
+                return false;
+            }
             var st = spare;
             bool ok = false;
             try
@@ -312,7 +422,7 @@ namespace ReBuzz.Core.Clips
             catch
             {
             }
-            Volatile.Write(ref spareState, ok ? 3 : 0);
+            Volatile.Write(ref spareState, ok && !IsDisposed ? 3 : 0);
             return true;
         }
 
@@ -330,7 +440,7 @@ namespace ReBuzz.Core.Clips
             var clock = System.Diagnostics.Stopwatch.StartNew();
             while (Volatile.Read(ref spareState) != 3)
             {
-                if (clock.ElapsedMilliseconds > milliseconds) return false;
+                if (IsDisposed || clock.ElapsedMilliseconds > milliseconds) return false;
                 Thread.Sleep(1);
             }
             return true;
@@ -338,20 +448,37 @@ namespace ReBuzz.Core.Clips
 
         /// <summary>Whether this voice makes mono stretchers (one channel; half the work).</summary>
         public bool Mono => mono;
+        public int EngineRate => engineRate;
+        public int SourceRate => sourceRate;
+        internal bool IsDisposed => Volatile.Read(ref disposed) != 0;
 
         /// <summary>A voice, or null when the native library is missing. Allocates (stretchers, scratch): not for the audio thread.</summary>
-        public static ProVoice Create(bool mono, int sampleRate)
+        public static ProVoice Create(bool mono, int sampleRate, int sourceSampleRate = 0)
         {
+            int srcRate = sourceSampleRate > 0 ? sourceSampleRate : sampleRate;
             var a = NeoStretch.Create(mono ? 1 : 2, sampleRate);
             var b = a == null ? null : NeoStretch.Create(mono ? 1 : 2, sampleRate);
-            if (b == null) return null;
-            var voice = new ProVoice(a, b, NeoStretch.Create(mono ? 1 : 2, sampleRate), mono);
+            if (b == null)
+            {
+                a?.Dispose();
+                return null;
+            }
+            var voice = new ProVoice(a, b, NeoStretch.Create(mono ? 1 : 2, sampleRate), mono, sampleRate, srcRate);
             // Handed to the worker here, off the audio thread: the first request for a spare can come from the audio thread (nothing has asked
             // from the UI before the engine's first block), and adding a voice allocates and may start the worker's thread.
             voice.queued = true;
             ProWorker.Add(voice);
-            voice.per = new PeriodicVoice(mono, sampleRate);
+            voice.per = new PeriodicVoice(mono, srcRate);
             return voice;
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref disposed, 1) != 0) return;
+            Silence();
+            stretchA?.Dispose();
+            stretchB?.Dispose();
+            stretchC?.Dispose();
         }
 
         /// <summary>Playing, or fading out.</summary>
@@ -603,8 +730,9 @@ namespace ReBuzz.Core.Clips
             {
                 var live = new System.Collections.Generic.List<WeakReference<ProVoice>>();
                 foreach (var w in voices)
-                    if (w.TryGetTarget(out _)) live.Add(w);
-                live.Add(new WeakReference<ProVoice>(v));
+                    if (w.TryGetTarget(out var existing) && !existing.IsDisposed) live.Add(w);
+                if (!v.IsDisposed)
+                    live.Add(new WeakReference<ProVoice>(v));
                 voices = live.ToArray();
                 if (thread == null)
                 {
@@ -623,7 +751,7 @@ namespace ReBuzz.Core.Clips
                 bool did = false;
                 var list = voices;
                 foreach (var w in list)
-                    if (w.TryGetTarget(out var v)) did |= v.Work(l, r);
+                    if (w.TryGetTarget(out var v) && !v.IsDisposed) did |= v.Work(l, r);
                 if (!did) Thread.Sleep(2);
             }
         }
