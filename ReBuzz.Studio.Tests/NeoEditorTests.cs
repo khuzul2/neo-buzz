@@ -1411,7 +1411,7 @@ namespace ReBuzz.Studio.Tests
 
                 // Zone 2's tab, then its picker's right arrow: Off → the song's wave (slot 1).
                 var tabs = Controls(window, "ZoneTabs").Single();
-                MachineViewTests.Click(window, At(tabs, window, 30 * 1 + 15, 18 + 11));
+                MachineViewTests.Click(window, At(tabs, window, 28 * 1 + 14, 10));
                 Run(0.05);
                 var picker = Controls(window, "WavePicker").Single(c => c.IsEffectivelyVisible);
                 var z2 = Global(m, "Z2 wave");
@@ -2143,7 +2143,11 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(StudioMachineUiHost.ContentOf(window)?.GetType().Name, Is.EqualTo(editor));
                 Studio.Screenshot(window, shot);
                 Assert.That(Controls(window, "TextBlock").Select(t => ((TextBlock)t).Text ?? ""), Has.None.StartsWith("Editor error"));
-                Assert.That(Controls(window, "ParamKnob").Count(), Is.EqualTo(12), "the deck: six core and six global controls");
+                var deckControls = Controls(window, "ParamKnob")
+                    .Concat(Controls(window, "ParamDropdown"))
+                    .Concat(Controls(window, "ParamChoice"))
+                    .ToList();
+                Assert.That(deckControls.Count, Is.EqualTo(12), "the deck: six core and six global controls");
                 Assert.That(Controls(window, "InteractiveGraph").Count(), Is.EqualTo(1), "the picture");
                 Assert.That(Controls(window, "ExplainStrip").Count(), Is.EqualTo(1), "the Explain strip");
                 Assert.That(Controls(window, "PresetBar").Count(), Is.EqualTo(1), "the header's presets");
@@ -2152,7 +2156,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(size.Width, Is.LessThanOrEqualTo(1280), "fits 1280 wide");
                 Assert.That(size.Height + extra, Is.LessThanOrEqualTo(720), $"fits 720 high with the keyboard ({size.Height:0} + {extra:0})");
 
-                var knob = Find(window, "ParamKnob", knobName);
+                var knob = deckControls.Single(c => AutomationProperties.GetName(c) == knobName);
                 window.MouseMove(Centre(knob, window));
                 Assert.That(Strip(window).Name, Is.EqualTo(knobName));
                 Assert.That(Strip(window).How, Is.Not.Empty, "the How line");
