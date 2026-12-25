@@ -394,23 +394,22 @@ namespace ReBuzz.Studio.Tests
                 Core.ClearMasterOver();
                 Core.SafeMaster.Reset();
 
-                // Feed a brief pulse, then let the meter decay completely back to FloorDb (-60 dB).
+                // Feed a brief pulse at t = 1000.000 s (ahead of wall-clock elapsed seconds so background timer ticks cannot interfere).
                 var loud = new float[256];
                 Array.Fill(loud, 0.25f);
                 Core.SafeMaster.Process(loud, 2, 48000);
-                meter.Refresh();
+                meter.RefreshAt(1000.000);
                 Assert.That(meter.Levels.Left, Is.GreaterThan(-20));
 
-                // Double-poll <16 ms later with 0 new samples: must not decay prematurely.
+                // Double-poll 5 ms (< 16 ms) later with 0 new samples: must not decay prematurely regardless of CI runner load.
                 double heldLeft = meter.Levels.Left;
-                meter.Refresh();
+                meter.RefreshAt(1000.005);
                 Assert.That(meter.Levels.Left, Is.EqualTo(heldLeft).Within(1e-6), "sub-frame double poll does not cause jittery decay");
 
-                // Let levels decay all the way to FloorDb (-60 dB).
-                for (int i = 0; i < 8; i++)
+                // Let levels decay deterministically all the way to FloorDb (-60 dB).
+                for (int i = 1; i <= 8; i++)
                 {
-                    Thread.Sleep(220);
-                    meter.Refresh();
+                    meter.RefreshAt(1000.000 + i * 0.250);
                 }
                 Assert.That(meter.Levels, Is.EqualTo((MasterMeter.FloorDb, MasterMeter.FloorDb)), "settled at floor");
                 Settle();
@@ -422,8 +421,7 @@ namespace ReBuzz.Studio.Tests
 
                 for (int i = 0; i < 20; i++)
                 {
-                    Thread.Sleep(20);
-                    meter.Refresh();
+                    meter.RefreshAt(1003.000 + i * 0.033);
                     Settle();
                     window.CaptureRenderedFrame();
                 }

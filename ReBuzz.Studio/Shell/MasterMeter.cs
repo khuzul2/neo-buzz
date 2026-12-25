@@ -130,8 +130,9 @@ namespace ReBuzz.Studio.Shell
         void RefreshFromTimer()
         {
             if (!IsEffectivelyVisible) { timer.Stop(); return; }
-            if (hasPolled && clock.Elapsed.TotalSeconds - lastSeconds < 0.016) return;
-            Refresh();
+            double now = clock.Elapsed.TotalSeconds;
+            if (hasPolled && now - lastSeconds < 0.016) return;
+            RefreshAt(now);
         }
 
         /// <summary>The bars' levels now, in dB (tests): left, right.</summary>
@@ -166,13 +167,14 @@ namespace ReBuzz.Studio.Shell
             Refresh();
         }
 
-        public void Refresh()
+        public void Refresh() => RefreshAt(clock.Elapsed.TotalSeconds);
+
+        internal void RefreshAt(double now)
         {
             var c = core();
             if (c == null) return;
             c.RefreshMasterLamps();
             var (l, r) = c.SafeMaster.TakePeaks();
-            double now = clock.Elapsed.TotalSeconds;
             if (!hasPolled)
             {
                 hasPolled = true;
