@@ -18,6 +18,8 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 
 namespace NeoBuzz.Dsp
 {
@@ -240,12 +242,30 @@ namespace NeoBuzz.Dsp
                 st.Zi[q] = st.ArRe[m] - st.AlIm[m];
             }
             st.Fft.Transform(st.Zr, st.Zi, true);
-            for (int i = 0; i < b; i++)
+            int oi = 0;
+            if (Vector128.IsHardwareAccelerated)
             {
-                st.OutL[i] = st.Zr[i] + st.TailL[i];
-                st.OutR[i] = st.Zi[i] + st.TailR[i];
-                st.TailL[i] = st.Zr[b + i];
-                st.TailR[i] = st.Zi[b + i];
+                ref float zr = ref MemoryMarshal.GetArrayDataReference(st.Zr);
+                ref float zi = ref MemoryMarshal.GetArrayDataReference(st.Zi);
+                ref float outL = ref MemoryMarshal.GetArrayDataReference(st.OutL);
+                ref float outR = ref MemoryMarshal.GetArrayDataReference(st.OutR);
+                ref float tailL = ref MemoryMarshal.GetArrayDataReference(st.TailL);
+                ref float tailR = ref MemoryMarshal.GetArrayDataReference(st.TailR);
+                for (; oi + 4 <= b; oi += 4)
+                {
+                    nuint at = (nuint)oi, hi = (nuint)(b + oi);
+                    (Vector128.LoadUnsafe(ref zr, at) + Vector128.LoadUnsafe(ref tailL, at)).StoreUnsafe(ref outL, at);
+                    (Vector128.LoadUnsafe(ref zi, at) + Vector128.LoadUnsafe(ref tailR, at)).StoreUnsafe(ref outR, at);
+                    Vector128.LoadUnsafe(ref zr, hi).StoreUnsafe(ref tailL, at);
+                    Vector128.LoadUnsafe(ref zi, hi).StoreUnsafe(ref tailR, at);
+                }
+            }
+            for (; oi < b; oi++)
+            {
+                st.OutL[oi] = st.Zr[oi] + st.TailL[oi];
+                st.OutR[oi] = st.Zi[oi] + st.TailR[oi];
+                st.TailL[oi] = st.Zr[b + oi];
+                st.TailR[oi] = st.Zi[b + oi];
             }
             st.Slot = slot + 1 == k ? 0 : slot + 1;
         }

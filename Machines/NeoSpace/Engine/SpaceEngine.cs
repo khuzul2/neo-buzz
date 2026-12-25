@@ -235,7 +235,8 @@ namespace NeoBuzz.Space
             {
                 var c = currentPublished;
                 int n = c?.Left?.Length ?? 0;
-                return n + (old != null ? old.Left.Length : 0) + 2 * MaxBlock;
+                var prev = this.old;
+                return n + (prev?.Left?.Length ?? 0) + 2 * MaxBlock;
             }
         }
 
