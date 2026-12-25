@@ -144,14 +144,20 @@ namespace ReBuzz.Studio.Views.Session
         }
 
         /// <summary>
-        /// A slot (or, with track -1, a scene) was launched (0.6, Live's Select on Launch): the
+        /// A slot (or, with track -1, a scene) was launched (0.6, Select on Launch): the
         /// selection follows, a scene keeping the selected track.
         /// </summary>
         internal void SelectLaunched(int track, int scene)
         {
             if (scene < 0 || scene >= sceneCount) return;
             if (track < 0) track = selected?.Track ?? 0;
-            if (track < 0 || track >= Math.Max(1, trackCount)) return;
+            if (trackCount == 0)
+            {
+                selected = (-1, scene);
+                FollowClip();
+                return;
+            }
+            if (track < 0 || track >= trackCount) return;
             selected = (track, scene);
             FollowClip();
             PublishSelection();
@@ -187,6 +193,7 @@ namespace ReBuzz.Studio.Views.Session
             if (clip == null) return;
             if (TopLevel.GetTopLevel(this) is Shell.MainWindow main && main.Detail != null)
             {
+                main.Detail.SetSessionClipContext(true);
                 main.ShowPianoRoll();
                 Views.ClipView.Edit(clip);
                 return;
@@ -261,16 +268,24 @@ namespace ReBuzz.Studio.Views.Session
 
         internal void SlotDoubleClicked(SlotCell cell, KeyModifiers mods)
         {
-            // NA3: an audio clip has no notes: a double click shows its Audio page (the detail panel).
-            if (cell.Clip != null && layout.IsAudioClip(cell.Clip) && Audio.AudioClipPage.Opener?.Invoke(cell.Clip) == true)
+            Select(cell.Track, cell.Scene);
+            if (cell.Clip == null)
+            {
+                CreateClip(cell.Track, cell.Scene);
                 return;
-            // Until the clip editor is in the studio (S6), a clip's notes open in the piano roll.
-            if (cell.Clip != null && (mods.HasFlag(KeyModifiers.Control) || !StudioViews.Has("Clip")))
-                EditNotes(cell.Sequence, cell.Clip);
-            else if (cell.Clip != null)
+            }
+            // NA3: an audio clip opens on Detail ▸ Audio with Session Launch/Follow Action beside it.
+            if (layout.IsAudioClip(cell.Clip))
+            {
+                if (TopLevel.GetTopLevel(this) is Shell.MainWindow main && main.Detail != null)
+                    main.Detail.SetSessionClipContext(true);
+                if (Audio.AudioClipPage.Opener?.Invoke(cell.Clip) == true) return;
+            }
+            // Session note clips open directly in Detail ▸ Piano Roll with SessionClipPanel beside them (Shift opens Tracker).
+            if (mods.HasFlag(KeyModifiers.Shift) && StudioViews.Has("Clip"))
                 EditClip(cell.Clip);
             else
-                CreateClip(cell.Track, cell.Scene);
+                EditNotes(cell.Sequence, cell.Clip);
         }
 
         // ------------------------------------------------------------------ clip edits

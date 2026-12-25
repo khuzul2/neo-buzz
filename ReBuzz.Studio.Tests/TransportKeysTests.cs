@@ -146,23 +146,28 @@ namespace ReBuzz.Studio.Tests
             {
                 window.ShowView(SongNotesTab.TabTitle);
                 Settle();
-                var notes = window.Inspector.SongNotes;
+                var notesWin = SongNotesWindow.Current!;
+                var notes = notesWin.NotesView;
                 Focus(Segment(window));
                 Space(window);
                 Assert.That(Core.PlayRequested, Is.True, "Space with Song Notes open plays");
 
                 // In the notes' editor Space types (the platform's text input follows the unhandled key).
                 Focus(notes.Editor);
-                window.KeyTextInput("a");
-                window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
-                window.KeyTextInput(" ");
-                window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
-                window.KeyTextInput("b");
+                notesWin.KeyTextInput("a");
+                notesWin.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
+                notesWin.KeyTextInput(" ");
+                notesWin.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
+                notesWin.KeyTextInput("b");
                 Settle();
                 Assert.That(notes.Editor.Text, Is.EqualTo("a b"), "a space in the notes");
                 Assert.That(Core.PlayRequested, Is.True, "and the song still plays");
-                Space(window, RawInputModifiers.Shift);
+                notesWin.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.Shift);
+                notesWin.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.Shift);
+                Settle();
                 Assert.That(Core.PlayRequested, Is.True, "Shift+Space in a box: not the transport's either");
+                notesWin.Close();
+                Settle();
 
                 // The transport's BPM box (a text box).
                 var bpmBox = window.Transport.Tempo.Box;

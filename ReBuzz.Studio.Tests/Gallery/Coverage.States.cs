@@ -125,20 +125,22 @@ namespace ReBuzz.Studio.Tests
             {
                 WithSnapshots(window, 2, ids =>
                 {
-                    var section = window.Inspector.History.Snapshots;
+                    var hw = ReBuzz.Studio.Views.Inspector.HistoryWindow.Current!;
+                    var section = hw.History.Snapshots;
                     section.Select(ids[0]);
                     Settle();
                     var more = Named<Button>(section.Rows[0], "\u22EF");
                     more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     Settle();
-                    var roots = new List<Visual> { window };
+                    var roots = new List<Visual> { hw, window };
+                    if (Avalonia.Controls.Primitives.OverlayLayer.GetOverlayLayer(hw) is { } hwLayer) roots.Add(hwLayer);
                     if (Avalonia.Controls.Primitives.OverlayLayer.GetOverlayLayer(window) is { } layer) roots.Add(layer);
                     roots.AddRange(opened.Where(w => w.IsVisible));
                     var rename = roots.SelectMany(r => r.GetVisualDescendants().OfType<MenuItem>()).FirstOrDefault(i => i.Header as string == "Rename\u2026")
                         ?? throw new AssertionException("the \u22EF menu did not open (found: " + string.Join(", ", roots.SelectMany(r => r.GetVisualDescendants().OfType<MenuItem>()).Select(i => i.Header)) + ")");
                     rename.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                     Settle();
-                    CoverShot(window, "637-inline-rename-snapshot", "Inline rename: a snapshot's row in the inspector's History turned into a text field holding its name.", "Inspector > History, a snapshot's \u22EF menu \u25B8 Rename\u2026.");
+                    CoverShot(hw, "637-inline-rename-snapshot", "Inline rename: a snapshot's row in History & Snapshots turned into a text field holding its name.", "History & Snapshots, a snapshot's \u22EF menu \u25B8 Rename\u2026.");
                 });
             });
         }

@@ -41,9 +41,12 @@ namespace ReBuzz.Studio.Views.Detail
         readonly Avalonia.Controls.Control device;
         readonly Avalonia.Controls.Control audio;
         readonly Mixer.MixerView mixer;
-        readonly Button trackerButton, rollButton, deviceButton, audioButton, mixerButton, maximiseButton, collapseButton, floatButton;
+        readonly Button trackerButton, rollButton, deviceButton, audioButton, mixerButton, clipPropsButton, maximiseButton, collapseButton, floatButton;
+        readonly Border clipPropsBorder;
+        readonly DockPanel bodyDock;
         readonly Panel content;
-        bool open, maximised, rollPage, devicePage, audioPage, mixerPage;
+        Session.SessionView.ClipPanel clipPanel;
+        bool open, maximised, rollPage, devicePage, audioPage, mixerPage, sessionClipContext, clipPropsCollapsed;
         double height;
 
         public DetailPanel(IRegistryEx registry, Avalonia.Controls.Control tracker, Avalonia.Controls.Control deviceView = null, Avalonia.Controls.Control audioView = null, Mixer.MixerView mixerView = null)
@@ -95,6 +98,11 @@ namespace ReBuzz.Studio.Views.Detail
             ToolTip.SetTip(mixerButton, Shell.Commands.StudioKeymap.Tip("view.detailmixer"));
             mixerButton.Click += (s, e) => ChooseMixer();
 
+            clipPropsButton = StudioButtons.KeepFocus(new Button { Content = "Launch", BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, IsVisible = false });
+            AutomationProperties.SetName(clipPropsButton, "Toggle Session Clip Properties");
+            ToolTip.SetTip(clipPropsButton, "Show or hide the Session clip Launch, Region, Follow Action, and Scene properties pane");
+            clipPropsButton.Click += (s, e) => { IsClipPropertiesCollapsed = !IsClipPropertiesCollapsed; };
+
             maximiseButton = Glyph("⤢", Shell.Commands.StudioKeymap.Tip(Shell.Commands.StudioKeymap.MaximizeId), "Maximize Tracker", ToggleMaximised);
             collapseButton = Glyph("⌄", "Hide the detail (" + Shell.Commands.StudioKeymap.Get("view.detail").KeyLabel() + ")", "Hide detail", Close);
             // UX45: the piano roll can float in a window of its own (the one roll, not a second one); its button shows on that page only.
@@ -102,7 +110,7 @@ namespace ReBuzz.Studio.Views.Detail
             AutomationProperties.SetName(floatButton, "Float Piano Roll");
             ToolTip.SetTip(floatButton, "Open this piano roll in a window of its own");
             floatButton.Click += (s, e) => FloatRoll();
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { floatButton, maximiseButton, collapseButton } };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { clipPropsButton, floatButton, maximiseButton, collapseButton } };
             var bar = new DockPanel { Height = BarHeight, Margin = new Thickness(8, 0, 6, 0), LastChildFill = true };
             DockPanel.SetDock(buttons, Dock.Right);
             bar.Children.Add(buttons);
@@ -112,13 +120,26 @@ namespace ReBuzz.Studio.Views.Detail
             Avalonia.Input.KeyboardNavigation.SetTabIndex(buttons, 1);
             DockPanel.SetDock(bar, Dock.Top);
 
+            // Session Clip Properties pane (~230 px, collapsible), docked left beside Piano Roll / Tracker / Audio when editing a Session clip or scene.
+            clipPropsBorder = new Border
+            {
+                Width = Session.SessionView.ClipPanel.DetailWidth,
+                Background = StudioTokens.SurfacePanelBrush,
+                BorderBrush = StudioTokens.SurfaceBorderBrush,
+                BorderThickness = new Thickness(0, 0, 1, 0),
+                IsVisible = false,
+            };
+            AutomationProperties.SetName(clipPropsBorder, "Session Clip Properties");
+            DockPanel.SetDock(clipPropsBorder, Dock.Left);
+
             content = new Panel { Children = { page } };
-            if (device != null) content.Children.Add(device);
-            if (audio != null) content.Children.Add(audio);
-            if (mixer != null) content.Children.Add(mixer);
+            bodyDock = new DockPanel { LastChildFill = true };
+            bodyDock.Children.Add(clipPropsBorder);
+            bodyDock.Children.Add(content);
+
             var frame = new DockPanel { LastChildFill = true };
             frame.Children.Add(bar);
-            frame.Children.Add(content);
+            frame.Children.Add(bodyDock);
 
             grip = new Border { Height = 5, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.SizeNorthSouth), VerticalAlignment = VerticalAlignment.Top };
             AutomationProperties.SetName(grip, "Resize detail");
@@ -129,6 +150,46 @@ namespace ReBuzz.Studio.Views.Detail
             if (page is ClipPage pp) pp.SetRollMode(rollPage);
             Apply();
         }
+
+        /// <summary>Mounts the Session Clip Properties pane beside the clip editor in the Detail panel.</summary>
+        internal void SetClipProperties(Session.SessionView.ClipPanel panel)
+        {
+            if (ReferenceEquals(clipPanel, panel)) return;
+            clipPanel = panel;
+            if (panel != null) panel.UseInDetail();
+            clipPropsBorder.Child = panel;
+            Apply();
+        }
+
+        /// <summary>True when a Session clip or scene is active (shows Launch/Region/Follow Action/Scene pane); false hides it so Arrangement clips get 100% width.</summary>
+        internal void SetSessionClipContext(bool active)
+        {
+            if (sessionClipContext == active) return;
+            sessionClipContext = active;
+            Apply();
+        }
+
+        internal bool IsSessionClipContext => sessionClipContext;
+        internal Session.SessionView.ClipPanel ClipProperties => clipPanel;
+        internal Button ClipPropertiesButton => clipPropsButton;
+        internal bool IsClipPropertiesVisible => clipPropsBorder.IsVisible;
+
+        internal bool IsClipPropertiesCollapsed
+        {
+            get => clipPropsCollapsed;
+            set
+            {
+                if (clipPropsCollapsed == value) return;
+                clipPropsCollapsed = value;
+                Apply();
+            }
+        }
+
+        /// <summary>Number of secondary pages (Device, Audio, Mixer) currently mounted in the visual tree (0 when closed or on Tracker/Roll, 1 otherwise).</summary>
+        internal int MountedSecondaryPages =>
+            (device != null && content.Children.Contains(device) ? 1 : 0)
+            + (audio != null && content.Children.Contains(audio) ? 1 : 0)
+            + (mixer != null && content.Children.Contains(mixer) ? 1 : 0);
 
         /// <summary>A page's button: shows that page; clicking the page that is shown hides the panel.</summary>
         void Choose(bool roll)
@@ -323,19 +384,47 @@ namespace ReBuzz.Studio.Views.Detail
             Apply();
         }
 
+        void Mount(Avalonia.Controls.Control child, bool show)
+        {
+            if (child == null) return;
+            bool mounted = content.Children.Contains(child);
+            if (show)
+            {
+                child.IsVisible = true;
+                if (!mounted) content.Children.Add(child);
+            }
+            else
+            {
+                child.IsVisible = false;
+                if (mounted) content.Children.Remove(child);
+            }
+        }
+
         void Apply()
         {
+            bool showClipEditor = open && !devicePage && !audioPage && !mixerPage;
+            bool showDevice = open && devicePage && device != null;
+            bool showAudio = open && audioPage && audio != null;
+            bool showMixer = open && mixerPage && mixer != null;
+            bool allowSessionClipProps = open && clipPanel != null && sessionClipContext && (showClipEditor || showAudio);
+
+            bodyDock.IsVisible = open;
             content.IsVisible = open;
-            page.IsVisible = !devicePage && !audioPage && !mixerPage;
+            page.IsVisible = showClipEditor;
+            if (page is ClipPage cp) cp.SetPanelActive(showClipEditor);
+            Mount(device, showDevice);
+            Mount(audio, showAudio);
             if (mixer != null)
             {
-                mixer.IsVisible = mixerPage;
-                mixer.IsShown = mixerPage && open;
+                mixer.IsShown = showMixer;
                 // The one mixer, Full where there is room for it (the panel maximised), else Compact.
                 mixer.Density = maximised ? Mixer.MixerDensity.Full : Mixer.MixerDensity.Compact;
+                Mount(mixer, showMixer);
             }
-            if (device != null) device.IsVisible = devicePage;
-            if (audio != null) audio.IsVisible = audioPage;
+            clipPropsBorder.IsVisible = allowSessionClipProps && !clipPropsCollapsed;
+            clipPropsButton.IsVisible = allowSessionClipProps;
+            Mark(clipPropsButton, allowSessionClipProps && !clipPropsCollapsed);
+
             grip.IsVisible = open && !maximised;
             Height = !open ? BarHeight : maximised ? double.NaN : height;
             maximiseButton.Content = maximised ? "⤡" : "⤢";
@@ -343,13 +432,13 @@ namespace ReBuzz.Studio.Views.Detail
             string what = mixerPage ? "Mixer" : audioPage ? "Audio" : devicePage ? "Device" : rollPage ? RollTab : "Tracker";
             AutomationProperties.SetName(maximiseButton, maximised ? "Restore " + what : "Maximize " + what);
             collapseButton.Content = "⌄";
-            floatButton.IsVisible = open && rollPage && !devicePage && !audioPage && !mixerPage;
+            floatButton.IsVisible = showClipEditor && rollPage;
             Mark(floatButton, false);
-            Mark(trackerButton, open && !rollPage && !devicePage && !audioPage && !mixerPage);
-            Mark(rollButton, open && rollPage && !devicePage && !audioPage && !mixerPage);
-            Mark(deviceButton, open && devicePage);
-            Mark(audioButton, open && audioPage);
-            Mark(mixerButton, open && mixerPage);
+            Mark(trackerButton, showClipEditor && !rollPage);
+            Mark(rollButton, showClipEditor && rollPage);
+            Mark(deviceButton, showDevice);
+            Mark(audioButton, showAudio);
+            Mark(mixerButton, showMixer);
             Changed?.Invoke();
         }
 

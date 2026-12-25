@@ -106,6 +106,8 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 var view = (SequenceView)window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Arrangement").Content!;
+                view.SetArrangementMode(false);
+                Settle();
                 var frame = Capture(window);
                 var area = ContentArea(window, view);
                 // Dark: the track area is the view surface, the ruler and the clip list the panel's (measured, not seen).
@@ -161,6 +163,8 @@ namespace ReBuzz.Studio.Tests
 
                 window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Arrangement").IsSelected = true;
                 var sequence = (SequenceView)window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Arrangement").Content!;
+                sequence.SetArrangementMode(false);
+                Settle();
                 frame = Capture(window);
                 var ruler = sequence.Canvas.TranslatePoint(new Point(SequenceGeometry.HeaderWidth + 600, 2), window)!.Value;
                 Assert.That(frame.At((int)ruler.X, (int)ruler.Y), Is.EqualTo(Color.Parse("#BBAA99")), "Buzz's ruler");

@@ -17,6 +17,37 @@ namespace ReBuzz.Studio.Views.Midi
     internal static class MidiMap
     {
         public static readonly AttachedProperty<Func<MapTarget>> TargetProperty = AvaloniaProperty.RegisterAttached<AvControl, AvControl, Func<MapTarget>>("MidiTarget");
+        static readonly AttachedProperty<bool> HookedProperty = AvaloniaProperty.RegisterAttached<AvControl, AvControl, bool>("MidiHooked");
+        static readonly System.Collections.Generic.HashSet<AvControl> attachedControls = new();
+
+        static MidiMap()
+        {
+            TargetProperty.Changed.AddClassHandler<AvControl>((control, change) =>
+            {
+                if (!control.GetValue(HookedProperty))
+                {
+                    control.SetValue(HookedProperty, true);
+                    control.AttachedToVisualTree += OnAttached;
+                    control.DetachedFromVisualTree += OnDetached;
+                }
+                if (change.NewValue != null && TopLevel.GetTopLevel(control) != null)
+                    attachedControls.Add(control);
+                else
+                    attachedControls.Remove(control);
+            });
+        }
+
+        static void OnAttached(object sender, VisualTreeAttachmentEventArgs e)
+        {
+            if (sender is AvControl c && c.GetValue(TargetProperty) != null)
+                attachedControls.Add(c);
+        }
+
+        static void OnDetached(object sender, VisualTreeAttachmentEventArgs e)
+        {
+            if (sender is AvControl c)
+                attachedControls.Remove(c);
+        }
 
         public static void SetTarget(AvControl control, Func<MapTarget> target) => control.SetValue(TargetProperty, target);
 
@@ -28,6 +59,20 @@ namespace ReBuzz.Studio.Views.Midi
             try { return f(); }
             catch (Exception) { return null; }
         }
+
+        /// <summary>All registered mappable controls currently attached under <paramref name="root"/> (no full visual-tree walk).</summary>
+        internal static System.Collections.Generic.IEnumerable<AvControl> TargetsUnder(Visual root)
+        {
+            if (root == null || attachedControls.Count == 0) yield break;
+            foreach (var c in System.Linq.Enumerable.ToArray(attachedControls))
+            {
+                if (Avalonia.VisualTree.VisualExtensions.IsVisualAncestorOf(root, c))
+                    yield return c;
+            }
+        }
+
+        /// <summary>Count of attached registered mappable controls (for tests).</summary>
+        internal static int RegisteredCount => attachedControls.Count;
     }
 
     /// <summary>Map mode: on or off, the scope a mapped control goes to, and which control is armed. One per song window.</summary>

@@ -522,13 +522,12 @@ namespace ReBuzz.Studio.Tests
                 Try("564-inspector-input", () =>
                 {
                     window.ShowView("Machines");
-                    window.Inspector.Open();
-                    window.Inspector.ShowTab(ReBuzz.Studio.Views.Inspector.InspectorPanel.SelectionTab);
                     StudioSelection.For(Core).Set(voice, null, window);
+                    window.Detail.ShowDevice();
                     Settle();
                     window.RefreshNow();
                     Feed(4096);
-                    Shot(window, "564-inspector-input", "The Inspector's Input section for the selected machine (Voice): the arm dot, Audio From, MIDI From and channel, Monitor and the input meter.", "Select a track's machine; the Inspector's Selection tab.");
+                    Shot(window, "564-inspector-input", "The Device view for the selected audio machine (Voice) in Detail ▸ Device.", "Select a track's machine; Detail ▸ Device.");
                 });
                 Try("570-voice-to-midi-editor", () =>
                 {

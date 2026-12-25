@@ -50,6 +50,7 @@ namespace ReBuzz.Studio.Tests
             {
                 Dialogs.Responder = (m, c, b) => UserAnswer.No;     // never keep unsaved changes here
                 NewSong();
+                Studio.ResetPanels();
                 Window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
                 ToolTip.SetServiceEnabled(Window, false);
                 Window.Show();
@@ -57,6 +58,7 @@ namespace ReBuzz.Studio.Tests
                 tab.IsSelected = true;
                 Settle();
                 View = (SequenceView)tab.Content!;
+                View.SetArrangementMode(false);
                 Canvas.AutoSelectClip = true;
                 Settle();
             }
@@ -402,6 +404,9 @@ namespace ReBuzz.Studio.Tests
                 rig.DoubleClick(rig.At(16, 0, dx: 12));
                 Assert.That(chosen?.Name, Is.EqualTo("Riff"), "the double-clicked block's clip");
                 Assert.That(Core.ClipEditorClip, Is.SameAs(chosen), "the engine's clip editor has it");
+                Assert.That(rig.Window.Detail.IsOpen, Is.True, "P0-03: double-click opens DetailPanel");
+                rig.Canvas.Focus();
+                Settle();
                 rig.Key(PhysicalKey.ArrowLeft);
                 Assert.That(Core.ClipEditorClip.Name, Is.EqualTo("Hook"), "the cursor's clip goes to the editor (AutoSelectClip)");
                 chosen = null;

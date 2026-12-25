@@ -37,7 +37,7 @@ namespace ReBuzz.Studio.Views.Machines
         int oldAmp, oldPan, newAmp, newPan;
         double ampValue, panValue;          // the knobs: 0..1, and -16384..16384
 
-        enum Part { None, AmpKnob, PanKnob, Insert, Disconnect }
+        enum Part { None, AmpKnob, PanKnob, Output, Insert, Disconnect }
         Part dragging, hovering;
         double dragStartY, dragStartValue;
 
@@ -52,18 +52,24 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>The insert button's menu (an effect into the wire); set by MachineView.</summary>
         public Func<IMachineConnection, ContextMenu> InsertMenu { get; set; }
 
+        /// <summary>The last From Output menu opened from the wire popup (tests).</summary>
+        public ContextMenu OpenOutputMenu { get; private set; }
+
         public IMachineConnection Connection => IsVisible ? connection : null;
 
         bool HasPan => connection?.HasPan == true;
+        bool HasMultipleOutputs => (connection?.Source?.OutputChannelCount ?? 0) > 1;
 
         // The layout: 1 px border, 5 px padding; knobs 24 px with their caption and value to the right; buttons 26 px high.
         Rect AmpKnob => new Rect(5, 5, 24, 24);
         Rect AmpLabel => new Rect(36, 3, PanelWidth - 36 - 5, 28);
         Rect PanKnob => new Rect(5, 41, 24, 24);
         Rect PanLabel => new Rect(36, 39, PanelWidth - 36 - 5, 28);
-        double ButtonsTop => HasPan ? 73 : 37;
+        double OutputTop => HasPan ? 73 : 37;
+        double ButtonsTop => OutputTop + (HasMultipleOutputs ? ButtonHeight + 4 : 0);
         const double ButtonHeight = 26;
         double PanelHeight => ButtonsTop + ButtonHeight + 6;
+        Rect OutputButton => new Rect(6, OutputTop, PanelWidth - 12, ButtonHeight);
         Rect InsertButton => new Rect(6, ButtonsTop, 52, ButtonHeight);
         Rect DisconnectButton => new Rect(60, ButtonsTop, PanelWidth - 60 - 6, ButtonHeight);
 
@@ -159,10 +165,13 @@ namespace ReBuzz.Studio.Views.Machines
         {
             if (AmpKnob.Contains(p)) return Part.AmpKnob;
             if (HasPan && PanKnob.Contains(p)) return Part.PanKnob;
+            if (HasMultipleOutputs && OutputButton.Contains(p)) return Part.Output;
             if (InsertButton.Contains(p)) return Part.Insert;
             if (DisconnectButton.Contains(p)) return Part.Disconnect;
             return Part.None;
         }
+
+        public Rect OutputButtonRect => OutputButton;
 
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
@@ -190,6 +199,13 @@ namespace ReBuzz.Studio.Views.Machines
                 case Part.PanKnob:
                     BeginDrag(part, e.GetPosition(Parent as Visual ?? this).Y);
                     e.Pointer.Capture(this);
+                    break;
+                case Part.Output:
+                    var outWire = connection;
+                    var outMenu = MachineMenus.ForWireOutput(core, outWire);
+                    OpenOutputMenu = outMenu;
+                    Hide();
+                    if (Parent is Control outParent) outMenu.Open(outParent);
                     break;
                 case Part.Insert:
                     var wire = connection;
@@ -300,6 +316,8 @@ namespace ReBuzz.Studio.Views.Machines
                 DrawKnob(ctx, PanKnob, (panValue + PanCenter) / (2.0 * PanCenter), 0.5, hovering == Part.PanKnob || dragging == Part.PanKnob);
                 DrawValue(ctx, PanLabel, "Pan", PanText);
             }
+            if (HasMultipleOutputs)
+                DrawButton(ctx, OutputButton, "From: " + MachineMenus.OutputLabel(connection.Source, Math.Clamp(connection.SourceChannel, 0, connection.Source.OutputChannelCount - 1)) + " ▾", hovering == Part.Output);
             DrawButton(ctx, InsertButton, "Insert", hovering == Part.Insert);
             DrawButton(ctx, DisconnectButton, "Disconnect", hovering == Part.Disconnect);
         }

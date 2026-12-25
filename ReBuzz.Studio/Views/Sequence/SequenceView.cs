@@ -68,24 +68,25 @@ namespace ReBuzz.Studio.Views.Sequence
         {
             FontSize = 12, BorderThickness = new Thickness(1),
         };
-        /// <summary>The right panel's width: the mode switch's two buttons share it.</summary>
+        /// <summary>The right panel's width in Grid mode (where the clip-key list sits); retired in Arrange mode.</summary>
         internal const double RightPanelWidth = 160;
-        // Fork (daw-modes.md AR1): the mode switch (tracker: one row a sequence, edges set the clip's length; arrangement: tracks with lanes and clips).
-        readonly ToggleButton trackerMode = new ToggleButton { Content = "Tracker", IsChecked = true, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
-        readonly ToggleButton arrangementMode = new ToggleButton { Content = "Arrange", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
-        // Fork (daw-modes.md AR6): the tracker's vertical orientation (Buzz's default sequence view: time down, tracks as columns), remembered per user.
-        readonly ToggleButton verticalMode = new ToggleButton { Content = "Vertical", Width = 80 };
+        /// <summary>The top toolbar's height (matching SessionView's top toolbar).</summary>
+        internal const double TopBarHeight = 32;
+        // Fork (daw-modes.md AR1): the mode switch (Arrange: tracks with lanes and clips; Grid: one row a sequence, edges set the clip's length).
+        readonly ToggleButton arrangementMode = new ToggleButton { Content = "Arrange", IsChecked = true, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        readonly ToggleButton trackerMode = new ToggleButton { Content = "Grid", HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        // Fork (daw-modes.md AR6): the grid's vertical orientation (Buzz's default sequence view: time down, tracks as columns), remembered per user.
+        readonly ToggleButton verticalMode = new ToggleButton { Content = "Vertical", VerticalAlignment = VerticalAlignment.Center };
         StackPanel cornerRow, orientationRow;
         StackPanel corner;
         // Fork (daw-modes.md AR5): recording and the way back from the Session View. Shown in the arrangement mode.
-        readonly ToggleButton record = new ToggleButton { Content = "● Record" };
-        readonly ToggleButton loopRecord = new ToggleButton { Content = "Loop record" };
-        readonly ToggleButton envelopes = new ToggleButton { Content = "Envelopes" };
-        readonly ToggleButton overdub = new ToggleButton { Content = "Overdub" };
-        readonly Button backToArrangement = new Button { Content = "Back to arrangement" };
+        readonly ToggleButton record = new ToggleButton { Content = "● Record", VerticalAlignment = VerticalAlignment.Center };
+        readonly ToggleButton loopRecord = new ToggleButton { Content = "Loop record", VerticalAlignment = VerticalAlignment.Center };
+        readonly ToggleButton envelopes = new ToggleButton { Content = "Envelopes", VerticalAlignment = VerticalAlignment.Center };
+        readonly ToggleButton overdub = new ToggleButton { Content = "Overdub", VerticalAlignment = VerticalAlignment.Center };
+        readonly Button backToArrangement = new Button { Content = "Back to arrangement", VerticalAlignment = VerticalAlignment.Center };
         StackPanel recordRows;
-        // UX17 (A-031): headings for the right column's groups (D7 keeps the mode names "Tracker" and "Arrange").
-        readonly TextBlock viewCaption = Caption("View"), recordCaption = Caption("Recording"), clipsCaption = Caption("Clips");
+        readonly TextBlock clipsCaption = Caption("Clips");
         readonly Button zoomOut = new Button { Content = "\u2212", Width = 24, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         readonly Button zoomIn = new Button { Content = "+", Width = 24, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
@@ -104,23 +105,26 @@ namespace ReBuzz.Studio.Views.Sequence
         readonly List<(char Char, IClip Clip)> clips = new List<(char, IClip)>();
         bool syncing;
         bool attached;
+        Border topBar;
         DockPanel right, root;
         readonly List<Style> listStates = new List<Style>();
 
         /// <summary>
-        /// Fork (ux-overhaul.md §3.3): the theme's colours for the view's own controls (the canvas draws itself): the clip
+        /// Fork (ux-overhaul.md §3.3): the theme's colours for the view's own controls (the canvas draws itself): the top bar, the clip
         /// list and the corner's buttons. The dark theme's are the tokens'; Classic Buzz's are the editor's light ones.
         /// </summary>
         void ApplyLook()
         {
             var look = StudioTheme.Sequence;
             root.Background = right.Background = look.Background;
+            topBar.Background = look.Header;
+            topBar.BorderBrush = look.ListBorder;
             clipList.Background = Shell.Design.StudioTheme.Solid(look.ClipList);
             clipList.Foreground = look.ListText;
             clipList.BorderBrush = look.ListBorder;
             status.Foreground = look.HeaderText;
             corner.Background = look.Header;      // tracks scrolled up under the toolbar don't show through it (gallery 592)
-            foreach (var t in new[] { viewCaption, recordCaption, clipsCaption }) t.Foreground = look.HeaderText;
+            clipsCaption.Foreground = look.HeaderText;
             foreach (var c in new TemplatedControl[] { zoomOut, zoomIn, addTrack, steps, follow, trackerMode, arrangementMode, verticalMode, record, loopRecord, overdub, backToArrangement, envelopes })
             {
                 c.Background = look.ControlBack;
@@ -128,10 +132,34 @@ namespace ReBuzz.Studio.Views.Sequence
                 c.BorderBrush = look.ControlBorder;
                 c.BorderThickness = new Thickness(1);
             }
+            SyncBackToArrangement();
             foreach (var style in listStates) clipList.Styles.Remove(style);
             listStates.Clear();
             ListStates(clipList, look, listStates);
         }
+
+        void SyncBackToArrangement()
+        {
+            bool launched = core.Arrangement?.Links.AnyLaunched == true;
+            backToArrangement.Classes.Set("accent", launched);
+            if (launched)
+            {
+                backToArrangement.Background = StudioTokens.AccentBrush;
+                backToArrangement.Foreground = StudioTokens.White;
+                backToArrangement.BorderBrush = StudioTokens.AccentBrush;
+            }
+            else
+            {
+                var look = StudioTheme.Sequence;
+                backToArrangement.Background = look.ControlBack;
+                backToArrangement.Foreground = look.ControlText;
+                backToArrangement.BorderBrush = look.ControlBorder;
+            }
+        }
+
+        void OnSessionLinkChanged() => Dispatcher.UIThread.Post(SyncBackToArrangement);
+        void OnSessionTrackState(ISequence s) => OnSessionLinkChanged();
+        void OnSessionProperty(object sender, System.ComponentModel.PropertyChangedEventArgs e) => OnSessionLinkChanged();
 
         /// <summary>Fork (ux-overhaul.md P2c): the cursor's track (and clip) is the studio's selection; a track another view selected is the cursor's.</summary>
         void OnCursorChanged()
@@ -177,7 +205,7 @@ namespace ReBuzz.Studio.Views.Sequence
             if (Canvas.Vertical != on) SetVertical(on, false);
         }
 
-        /// <summary>Where the corner's controls, the scroll bars and the empty-state card sit: by the tracker's orientation (the arrangement is always horizontal).</summary>
+        /// <summary>Where the corner's controls, the scroll bars and the empty-state card sit: by the grid's orientation (the arrangement is always horizontal).</summary>
         void ApplyOrientation()
         {
             bool on = Canvas.Vertical && !isArrangement;
@@ -186,7 +214,7 @@ namespace ReBuzz.Studio.Views.Sequence
             horizontal.Margin = new Thickness(leadX, 0, 0, 0);
             vertical.Margin = new Thickness(0, leadY, 0, 0);
             emptyState.Margin = new Thickness(leadX, leadY, 0, 0);
-            // The corner's three controls: above the headers, or (in the vertical) in a row of the right panel.
+            // The corner's three controls: above the headers, or (in the vertical grid) in a row of the clip-list panel.
             var holder = on ? cornerRow : corner;
             if (!holder.Children.Contains(addTrack))
             {
@@ -198,6 +226,7 @@ namespace ReBuzz.Studio.Views.Sequence
             corner.IsVisible = !on;
             cornerRow.IsVisible = on;
             orientationRow.IsVisible = !isArrangement;
+            right.IsVisible = !isArrangement;
             right.Width = on ? 168 : RightPanelWidth;
             Sync();
         }
@@ -206,11 +235,14 @@ namespace ReBuzz.Studio.Views.Sequence
         public ToggleButton VerticalButton => verticalMode;
         public ScrollBar PageScrollBar => vertical;
 
-        /// <summary>Tracker or arrangement mode (daw-modes.md AR1): the same song, drawn as rows of blocks or as tracks of clips.</summary>
-        public void SetArrangementMode(bool on)
+        /// <summary>Arrange or Grid mode (daw-modes.md AR1): the same song, drawn as tracks of clips or as rows of blocks.</summary>
+        public void SetArrangementMode(bool on) => SetArrangementMode(on, remember: false);
+
+        public void SetArrangementMode(bool on, bool remember)
         {
             trackerMode.IsChecked = !on;
             arrangementMode.IsChecked = on;
+            if (remember) SequenceMode.Remember(on);
             if (isArrangement == on) return;
             isArrangement = on;
             vertical.AllowAutoHide = !on;      // A-014: the arrangement's tracks scroll, and the bar says so
@@ -222,16 +254,17 @@ namespace ReBuzz.Studio.Views.Sequence
             {
                 Arrangement.Changed();
                 headers.Rebuild();
-                Arrangement.Focus();
+                if (attached) Arrangement.Focus();
             }
             else
             {
                 Arrangement.Changed();      // hidden: lets go of the song's clips
                 Canvas.Changed();
-                Canvas.Focus();
+                if (attached) Canvas.Focus();
             }
             ApplyOrientation();
             RefreshClipList();
+            SyncBackToArrangement();
             UpdateEmpty();
         }
 
@@ -250,6 +283,7 @@ namespace ReBuzz.Studio.Views.Sequence
             var takes = core.Arrangement?.Takes;
             record.IsChecked = takes?.IsRecording == true;
             if (takes != null) overdub.IsChecked = takes.Overdub;
+            SyncBackToArrangement();
         }
 
         void OnRecordingChanged() => Dispatcher.UIThread.Post(() =>
@@ -304,15 +338,12 @@ namespace ReBuzz.Studio.Views.Sequence
                 Children = { addTrack, steps, follow },
             };
             emptyState = new Shell.EmptyState(core) { Margin = new Thickness(SequenceGeometry.HeaderWidth, SequenceGeometry.RulerHeight, 0, 0) };
-            // The vertical orientation has no room for them above its headers: they sit in the right panel, in a row of their own.
+            // The vertical orientation has no room for them above its headers: they sit in the clip-list panel, in a row of their own.
             cornerRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 2), HorizontalAlignment = HorizontalAlignment.Center, IsVisible = false };
             var timeline = new Panel { Children = { Canvas, Canvas.Overlay, Arrangement, Arrangement.Overlay, headers, emptyState, horizontal, vertical, corner } };
             headers.Margin = new Thickness(0, 0, 0, 0);
 
-            right = new DockPanel { Width = RightPanelWidth };
-            var zoomGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(2, 0), Children = { zoomOut, zoom, zoomIn } };
-            Grid.SetColumn(zoom, 1);
-            Grid.SetColumn(zoomIn, 2);
+            zoom.Width = 96;
             zoom.Margin = new Thickness(4, 0);
             Avalonia.Automation.AutomationProperties.SetName(zoomOut, "Zoom out");
             Avalonia.Automation.AutomationProperties.SetName(zoomIn, "Zoom in");
@@ -323,21 +354,7 @@ namespace ReBuzz.Studio.Views.Sequence
             zoomIn.Classes.Add("icon");
             zoomOut.Click += (s, e) => ZoomBy(-1);
             zoomIn.Click += (s, e) => ZoomBy(1);
-            var zoomRow = new Border { Height = SequenceGeometry.RulerHeight, Child = zoomGrid };
-            DockPanel.SetDock(zoomRow, Dock.Top);
-            right.Children.Add(zoomRow);
-            // Two equal columns across the panel: fixed 64 px buttons plus their gap were wider than the 120 px panel and clipped both labels in the old 120 px panel (the kit's button padding and font ask for ~70 px each).
-            DockPanel.SetDock(viewCaption, Dock.Top);
-            right.Children.Add(viewCaption);
-            var modeRow = new Grid { Margin = new Thickness(2), ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 2, Children = { trackerMode, arrangementMode } };
-            Grid.SetColumn(arrangementMode, 1);
-            DockPanel.SetDock(modeRow, Dock.Top);
-            right.Children.Add(modeRow);
-            orientationRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 2), HorizontalAlignment = HorizontalAlignment.Center, Spacing = 2, Children = { verticalMode } };
-            DockPanel.SetDock(orientationRow, Dock.Top);
-            right.Children.Add(orientationRow);
-            DockPanel.SetDock(cornerRow, Dock.Top);
-            right.Children.Add(cornerRow);
+
             foreach (var (b, name, tip) in new (Control, string, string)[]
             {
                 (record, "Record arrangement", "Record: the armed tracks (R in a track's header) write what you play at the play position into a new clip; stop to finish"),
@@ -350,28 +367,53 @@ namespace ReBuzz.Studio.Views.Sequence
                 Avalonia.Automation.AutomationProperties.SetName(b, name);
                 ToolTip.SetTip(b, tip);
             }
-            // UX17 (A-004): one full-width button a row with its full label.
-            foreach (var b in new ToggleButton[] { record, loopRecord, overdub, envelopes }) { b.HorizontalAlignment = HorizontalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Center; }
-            backToArrangement.HorizontalAlignment = HorizontalAlignment.Stretch;
-            backToArrangement.HorizontalContentAlignment = HorizontalAlignment.Center;
-            recordRows = new StackPanel
-            {
-                Margin = new Thickness(2, 0, 2, 2), Spacing = 2, IsVisible = false,
-                Children = { recordCaption, record, loopRecord, overdub, backToArrangement, envelopes },
-            };
-            DockPanel.SetDock(recordRows, Dock.Top);
-            right.Children.Add(recordRows);
-            Avalonia.Automation.AutomationProperties.SetName(trackerMode, "Tracker mode");
+            Avalonia.Automation.AutomationProperties.SetName(trackerMode, "Grid mode");
             Avalonia.Automation.AutomationProperties.SetName(arrangementMode, "Arrangement mode");
             Avalonia.Automation.AutomationProperties.SetName(verticalMode, "Vertical tracks");
             ToolTip.SetTip(verticalMode, "Vertical: time runs down the page and the tracks are columns, as in Buzz. Remembered");
-            ToolTip.SetTip(trackerMode, "Tracker: a row for each sequence; a block's edges set its clip's length");
-            ToolTip.SetTip(arrangementMode, "Arrangement: a track for each machine with lanes; clips you draw, move, copy, trim, loop, split and join");
+            ToolTip.SetTip(trackerMode, "Grid: a row for each sequence; a block's edges set its clip's length");
+            ToolTip.SetTip(arrangementMode, "Arrange: a track for each machine with lanes; clips you draw, move, copy, trim, loop, split and join");
+
+            // Top 32 px toolbar: Arrange | Grid mode switch, mode controls (Record/Loop/Overdub/Envelopes/Back to arrangement or Vertical), and Zoom on the right.
+            orientationRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center, IsVisible = false, Children = { verticalMode } };
+            recordRows = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center, IsVisible = false,
+                Children = { record, loopRecord, overdub, envelopes, backToArrangement },
+            };
+            var leftControls = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center,
+                Children = { arrangementMode, trackerMode, new Border { Width = 6 }, orientationRow, recordRows },
+            };
+            var zoomGroup = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center,
+                Children = { zoomOut, zoom, zoomIn },
+            };
+            var barDock = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(zoomGroup, Dock.Right);
+            barDock.Children.Add(zoomGroup);
+            barDock.Children.Add(leftControls);
+            topBar = new Border
+            {
+                MinHeight = TopBarHeight,
+                Padding = new Thickness(6, 4),
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Child = barDock,
+            };
+
+            // Grid-only clip-key list on the right (retired/hidden in Arrange mode so the timeline gets 100% width).
+            right = new DockPanel { Width = RightPanelWidth, IsVisible = false };
+            DockPanel.SetDock(cornerRow, Dock.Top);
+            right.Children.Add(cornerRow);
             DockPanel.SetDock(clipsCaption, Dock.Top);
             right.Children.Add(clipsCaption);
             right.Children.Add(clipList);
 
             root = new DockPanel();
+            DockPanel.SetDock(topBar, Dock.Top);
+            root.Children.Add(topBar);
             DockPanel.SetDock(right, Dock.Right);
             DockPanel.SetDock(status, Dock.Bottom);
             root.Children.Add(status);
@@ -395,8 +437,8 @@ namespace ReBuzz.Studio.Views.Sequence
             vertical.ValueChanged += (s, e) => { if (syncing) return; if (isArrangement) Arrangement.ScrollTo(Arrangement.Geometry.ScrollX, e.NewValue); else Canvas.ScrollTo(Canvas.Geometry.ScrollX, e.NewValue); };
             zoom.ValueChanged += (s, e) => { if (syncing) return; if (isArrangement) Arrangement.SetZoom(e.NewValue, null); else Canvas.SetZoom(e.NewValue, null); };
             verticalMode.Click += (s, e) => SetVertical(verticalMode.IsChecked == true, true);
-            trackerMode.Click += (s, e) => SetArrangementMode(false);
-            arrangementMode.Click += (s, e) => SetArrangementMode(true);
+            trackerMode.Click += (s, e) => SetArrangementMode(false, remember: true);
+            arrangementMode.Click += (s, e) => SetArrangementMode(true, remember: true);
             record.Click += (s, e) => ToggleRecording();
             envelopes.Click += (s, e) => Arrangement.Envelopes = envelopes.IsChecked == true;
             Arrangement.EnvelopesChanged += () => { envelopes.IsChecked = Arrangement.Envelopes; SequenceEnvelopes.Remember(Arrangement.Envelopes); };
@@ -427,7 +469,7 @@ namespace ReBuzz.Studio.Views.Sequence
             {
                 if (syncing || steps.SelectedItem is not int step || step == state.TimeSignatures.GetBarLengthAt(0)) return;
                 Canvas.Edits.SetTimeSignature(0, step);
-                Canvas.Focus();
+                if (isArrangement) Arrangement.Focus(); else Canvas.Focus();
             };
             follow.IsCheckedChanged += (s, e) => Canvas.Follow = Arrangement.Follow = follow.IsChecked == true;
             addTrack.Click += (s, e) => OpenAddTrackMenu();
@@ -435,6 +477,11 @@ namespace ReBuzz.Studio.Views.Sequence
 
             AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
             AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Tunnel);
+
+            // Default to Arrange timeline mode (persisted in RegistryEx).
+            bool startArrange = SequenceMode.Arrangement;
+            isArrangement = !startArrange;
+            SetArrangementMode(startArrange, remember: false);
         }
 
         public SequenceCanvas Canvas { get; }
@@ -442,6 +489,8 @@ namespace ReBuzz.Studio.Views.Sequence
         public ArrangementCanvas Arrangement { get; }
         public ToggleButton TrackerModeButton => trackerMode;
         public ToggleButton ArrangementModeButton => arrangementMode;
+        internal Border TopBar => topBar;
+        internal DockPanel RightPanel => right;
         public ArrangementHeaders Headers => headers;
         /// <summary>The piano roll under the arrangement (daw-modes.md AR2): a clip opened shows its notes here.</summary>
         public ArrangementRollPanel RollPanel => rollPanel;
@@ -469,16 +518,22 @@ namespace ReBuzz.Studio.Views.Sequence
             StudioTheme.Changed += OnThemeChanged;
             SequenceOrientation.Changed += OnOrientationSetting;
             if (core.Arrangement?.Takes is { } takes) takes.Changed += OnRecordingChanged;
+            if (core.SessionCore is { } session)
+            {
+                session.TrackStateChanged += OnSessionTrackState;
+                session.PropertyChanged += OnSessionProperty;
+            }
             StudioSelection.For(core).Changed += FollowSelection;
             FollowSelection(null);                  // shown again: on the selection the other views made meanwhile
             ApplyLook();
             state.Changed += OnStateChanged;
             OnStateChanged();
             RefreshClipList();
+            SyncRecordButtons();
             UpdateEmpty();
             emptyTimer.Start();
-            // Shown (its tab selected): the timeline takes the keys, unless something in the view has them.
-            Dispatcher.UIThread.Post(() => { if (attached && !IsKeyboardFocusWithin) Canvas.Focus(); });
+            // Shown (its tab selected): the active timeline takes the keys, unless something in the view has them.
+            Dispatcher.UIThread.Post(() => { if (attached && !IsKeyboardFocusWithin) { if (isArrangement) Arrangement.Focus(); else Canvas.Focus(); } });
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -487,6 +542,11 @@ namespace ReBuzz.Studio.Views.Sequence
             StudioTheme.Changed -= OnThemeChanged;
             SequenceOrientation.Changed -= OnOrientationSetting;
             if (core.Arrangement?.Takes is { } takes) takes.Changed -= OnRecordingChanged;
+            if (core.SessionCore is { } session)
+            {
+                session.TrackStateChanged -= OnSessionTrackState;
+                session.PropertyChanged -= OnSessionProperty;
+            }
             StudioSelection.For(core).Changed -= FollowSelection;
             state.Changed -= OnStateChanged;
             emptyTimer.Stop();
@@ -514,7 +574,7 @@ namespace ReBuzz.Studio.Views.Sequence
             if (isArrangement)
             {
                 emptyState.Update(!arranged, "arrange", "Nothing is arranged yet",
-                    "Double-click a lane to draw a clip, or double-click a clip in the list on the right to place it. Or launch clips in the Session View.",
+                    "Double-click a lane to draw a clip, or launch clips in the Session View.",
                     new (string, Action)[] { ("New clip here", () => { if (Arrangement.CursorLane != null) Arrangement.DrawAt(Arrangement.CursorLane, 0); Arrangement.Focus(); }) }, false);
                 return;
             }
@@ -546,7 +606,8 @@ namespace ReBuzz.Studio.Views.Sequence
                 var geo = isArrangement ? Arrangement.Geometry : Canvas.Geometry;
                 var extent = isArrangement ? Arrangement.Extent : Canvas.Extent;
                 bool vert = Canvas.Vertical && !isArrangement;
-                double vw = Math.Max(1, Canvas.Bounds.Width - (vert ? Canvas.Geometry.LeadX : SequenceGeometry.HeaderWidth)), vh = Math.Max(1, Canvas.Bounds.Height - (vert ? Canvas.Geometry.LeadY : SequenceGeometry.RulerHeight));
+                var active = isArrangement ? (Control)Arrangement : Canvas;
+                double vw = Math.Max(1, active.Bounds.Width - (vert ? Canvas.Geometry.LeadX : SequenceGeometry.HeaderWidth)), vh = Math.Max(1, active.Bounds.Height - (vert ? Canvas.Geometry.LeadY : SequenceGeometry.RulerHeight));
                 horizontal.Maximum = Math.Max(0, extent.Width - vw);
                 horizontal.ViewportSize = vw;
                 horizontal.Value = geo.ScrollX;
@@ -941,6 +1002,10 @@ namespace ReBuzz.Studio.Views.Sequence
                         c.Selection.Kill();
                         c.Changed();
                         return true;
+                    case Key.M when clips.All(x => x.Char != 'm') && c.CursorSequence.Machine != null:
+                        Views.Machines.MachineEdits.Mute(core, new[] { c.CursorSequence.Machine }, !c.CursorSequence.Machine.IsMuted);
+                        c.Changed();
+                        return true;
                 }
             }
             else if (mods == (KeyModifiers.Control | KeyModifiers.Shift) && key is Key.Delete or Key.Back)
@@ -958,8 +1023,11 @@ namespace ReBuzz.Studio.Views.Sequence
             {
                 switch (key)
                 {
-                    case Key.M: if (c.CursorSequence.Machine != null) c.CursorSequence.Machine.IsMuted ^= true; c.Changed(); return true;
-                    case Key.L: if (c.CursorSequence.Machine != null) c.CursorSequence.Machine.IsSoloed ^= true; c.Changed(); return true;
+                    case Key.L:
+                        if (c.CursorSequence.Machine != null)
+                            Views.Machines.MachineEdits.Solo(core, new[] { c.CursorSequence.Machine }, !c.CursorSequence.Machine.IsSoloed);
+                        c.Changed();
+                        return true;
                     case Key.Return: return OpenContextMenu(c);
                     case Key.Up when !c.Vertical: MoveTrack(-1); return true;
                     case Key.Down when !c.Vertical: MoveTrack(1); return true;
@@ -985,17 +1053,23 @@ namespace ReBuzz.Studio.Views.Sequence
 
         ISong Song => core.Song;
 
-        /// <summary>The arrangement's keys: the clip commands, then the song-wide ones the tracker mode has too.</summary>
+        /// <summary>The arrangement's keys: the clip commands, then the song-wide ones the grid mode has too.</summary>
         bool HandleArrangementKey(Key key, KeyModifiers mods)
         {
             if (Arrangement.HandleKey(key, mods)) return true;
+            var machine = Arrangement.CursorLane?.Machine;
+            if (mods == KeyModifiers.None && key == Key.M && machine != null)
+            {
+                Views.Machines.MachineEdits.Mute(core, new[] { machine }, !machine.IsMuted);
+                return true;
+            }
             bool ctrl = mods == KeyModifiers.Control;
             if (!ctrl) return false;
-            var machine = Arrangement.CursorLane?.Machine;
             switch (key)
             {
-                case Key.M: if (machine != null) machine.IsMuted ^= true; return machine != null;
-                case Key.L: if (machine != null) machine.IsSoloed ^= true; return machine != null;
+                case Key.L:
+                    if (machine != null) Views.Machines.MachineEdits.Solo(core, new[] { machine }, !machine.IsSoloed);
+                    return machine != null;
                 case Key.Return: return OpenArrangementMenu(Arrangement);
                 case Key.B: SetLoopStart(); return true;
                 case Key.E: SetEnd(); return true;

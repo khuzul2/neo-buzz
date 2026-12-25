@@ -124,15 +124,14 @@ namespace ReBuzz.Studio.Tests
             MachineViewTests.Click(w.Window, w.Session.Headers[track].Arm.TranslatePoint(new Point(10, 10), w.Window)!.Value);
             Assert.That(Layout.IsMachineArmed(w.Voice), Is.False);
 
-            // The Inspector's Input section arms.
-            StudioSelection.For(Core).Set(w.Voice, null, this);
+            // The MachineView's Input submenu arms.
+            var menus = new MachineMenus(Core, w.Machines.Canvas);
+            var machineMenu = menus.ForMachine(w.Voice, new[] { w.Voice });
+            var inputSub = machineMenu.Items.OfType<MenuItem>().Single(i => i.Header?.ToString() == "Input");
+            var armItem = inputSub.Items.OfType<MenuItem>().First(i => i.Header?.ToString() == "Arm");
+            armItem.Command!.Execute(null);
             Settle();
-            w.Window.Inspector.Open();
-            Settle();
-            var inspector = InputViews(w.Window.Inspector).Single();
-            MachineViewTests.Click(w.Window, inspector.ArmButton.TranslatePoint(new Point(8, 8), w.Window)!.Value);
-            Assert.That(Layout.IsMachineArmed(w.Voice), Is.True, "the Inspector's dot");
-            inspector.Refresh();
+            Assert.That(Layout.IsMachineArmed(w.Voice), Is.True, "the Input submenu arms the track");
 
             // The Arrangement's R.
             w.Show("Arrangement");

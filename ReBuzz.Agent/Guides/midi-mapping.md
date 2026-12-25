@@ -1,6 +1,6 @@
 # MIDI mapping
 
-Any MIDI controller can drive the studio: keys play the selected track, knobs move the parameters of that track's page, and a map ties any other control to a parameter or a command. Everything here is the same as what a person does in the app (map mode, the MIDI button, the Inspector's MIDI page), with the same validation and undo.
+Any MIDI controller can drive the studio: keys play the selected track, knobs move the parameters of that track's page, and a map ties any other control to a parameter or a command. Everything here is the same as what a person does in the app (map mode, the MIDI popover, and the MIDI Controller Page window), with the same validation and undo.
 
 | Tools | What they do |
 |---|---|

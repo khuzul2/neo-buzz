@@ -150,7 +150,11 @@ namespace ReBuzz.Studio.Tests
             {
                 window.Detail.Restore();
                 window.ShowView("Song Notes");
-                Shot(window, "060-song-notes", "Song Notes: the demo song's notes (Markdown: headings, a list, bold), with the formatting toolbar.", "F10, or the Song Notes tab.");
+                Settle();
+                var nw = ReBuzz.Studio.Views.Notes.SongNotesWindow.Current!;
+                Shot(nw, "060-song-notes", "Song Notes: the demo song's notes (Markdown: headings, a list, bold), with the formatting toolbar.", "F10, or Notes in the top view strip.");
+                nw.Close();
+                Settle();
             });
         }
 

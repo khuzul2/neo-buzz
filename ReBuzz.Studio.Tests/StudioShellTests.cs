@@ -474,13 +474,14 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(view.Take(5).Where(e => e.IsChecked()).Select(e => e.Text), Is.EquivalentTo(new[] { "Arrangement", "Tracker" }), "the view shown, and the Tracker open");
 
                 window.KeyPressQwerty(PhysicalKey.Digit5, Cmd);
-                Assert.That(window.Inspector.CurrentTab, Is.EqualTo("Song"), "⌘5: Song Notes, the inspector's Song tab (P3a)");
+                Assert.That(ReBuzz.Studio.Views.Notes.SongNotesWindow.IsOpenNow, Is.True, "⌘5: Song Notes window");
                 Assert.That(Selected(), Is.EqualTo("Arrangement"), "no tab of its own: the view stays");
                 view = AppMenu.Find(window.MenuModel(mac: false), "View").Items().ToList();
                 Assert.That(view.Take(5).Where(e => e.IsChecked()).Select(e => e.Text), Is.EquivalentTo(new[] { "Arrangement", "Tracker", "Song Notes" }));
             }
             finally
             {
+                ReBuzz.Studio.Views.Notes.SongNotesWindow.Current?.Close();
                 window.Close();
             }
         }

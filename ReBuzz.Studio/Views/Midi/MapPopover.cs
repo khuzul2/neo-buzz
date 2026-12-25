@@ -33,7 +33,8 @@ namespace ReBuzz.Studio.Views.Midi
         readonly TextBlock rangeText = new TextBlock { Foreground = StudioTokens.TextSecondaryBrush };
         readonly CheckBox invert = new CheckBox { Content = "Invert" };
         readonly ComboBox takeover = new ComboBox { ItemsSource = new[] { "Pickup", "Jump", "Scale" }, SelectedIndex = 0, MinWidth = 90 };
-        readonly TextBlock takeoverHelp = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, MaxWidth = 250 };
+        readonly TextBlock takeoverHelp = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, MaxWidth = 270 };
+        readonly Inspector.MidiPageSection trackPage;
         readonly Button done = new Button { Content = "Done", HorizontalAlignment = HorizontalAlignment.Right };
         readonly StackPanel body;
         bool updating;
@@ -45,6 +46,7 @@ namespace ReBuzz.Studio.Views.Midi
         {
             this.mode = mode;
             this.target = target;
+            trackPage = new Inspector.MidiPageSection(mode.Core);
             AutomationProperties.SetName(trackScope, "Scope: This track");
             AutomationProperties.SetName(globalScope, "Scope: Global");
             AutomationProperties.SetName(state, "Listening state");
@@ -63,7 +65,7 @@ namespace ReBuzz.Studio.Views.Midi
             var stateRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             stateRow.Children.Add(listen);
             stateRow.Children.Add(unmap);
-            body = new StackPanel { Spacing = 8, Width = 270 };
+            body = new StackPanel { Spacing = 8, Width = 286 };
             body.Children.Add(title);
             if (!target.IsCommand) body.Children.Add(scopeRow);
             body.Children.Add(state);
@@ -85,6 +87,7 @@ namespace ReBuzz.Studio.Views.Midi
                 body.Children.Add(shape);
                 body.Children.Add(takeoverHelp);
             }
+            body.Children.Add(trackPage);
             body.Children.Add(done);
             var frame = new Border
             {
@@ -105,7 +108,7 @@ namespace ReBuzz.Studio.Views.Midi
                 IsLightDismissEnabled = true,
             };
             Host = popup;
-            popup.Closed += (s, e) => { mode.Changed -= OnChanged; Closed?.Invoke(); };
+            popup.Closed += (s, e) => { mode.Changed -= OnChanged; trackPage.Detach(); Closed?.Invoke(); };
 
             trackScope.IsCheckedChanged += (s, e) => { if (!updating && trackScope.IsChecked == true) { mode.Scope = MapScope.Track; Relisten(); } };
             globalScope.IsCheckedChanged += (s, e) => { if (!updating && globalScope.IsChecked == true) { mode.Scope = MapScope.Global; Relisten(); } };
@@ -146,6 +149,7 @@ namespace ReBuzz.Studio.Views.Midi
         internal StudioNumberField High => high;
         internal CheckBox InvertBox => invert;
         internal ComboBox TakeoverBox => takeover;
+        internal Inspector.MidiPageSection TrackPage => trackPage;
         internal Button DoneButton => done;
 
         /// <summary>"Listening…" while it waits for a controller, the control it is mapped to, or "Not mapped".</summary>
@@ -224,6 +228,7 @@ namespace ReBuzz.Studio.Views.Midi
                 if (listening) state.Text = "Listening… move a knob or press a key on any controller.";
                 else if (info != null) state.Text = "Mapped to " + (mm.BadgeFullOf(target) ?? info.Control) + (info.Legacy ? " (an old Buzz binding)" : "") + ".";
                 else state.Text = "Not mapped. Listen, then move a knob or press a key.";
+                trackPage.Refresh();
             }
             finally
             {

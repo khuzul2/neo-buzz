@@ -16,7 +16,7 @@ namespace ReBuzz.Agent.App
     internal static class ViewTools
     {
         public static readonly string[] Views = { "Arrangement", "Session", "Machines" };
-        public static readonly string[] Panels = { "browser", "inspector", "detail" };
+        public static readonly string[] Panels = { "browser", "detail", "notes", "history", "inspector" };
 
         static IViewControl View(IAppServices app)
         {
@@ -126,14 +126,15 @@ namespace ReBuzz.Agent.App
                 Name = "panel_set",
                 Title = "Open or size a panel",
                 Description =
-                    "The studio's side panels: browser (left: machines and clips), inspector (right: the selection and Song notes) and detail (under the view: the Tracker and piano roll). " +
-                    "open shows or hides it; size is the width in pixels (the detail's height); tab picks the inspector's tab (Selection or Song); maximized stretches the detail over the window. " +
-                    "Studio mode only. Example: panel_set(panel=\"inspector\", open=true, tab=\"Song\").",
+                    "Controls the studio's panels and windows: browser (left: machines and clips), detail (under the view: Tracker, Piano Roll, Device, Audio, Mixer, and Session Clip Properties), " +
+                    "notes (Song Notes window), history (History & Snapshots window), or inspector (compatibility alias routing Song/History/Selection to Notes, History, or Detail Clip/Device). " +
+                    "open shows or hides it; size is the browser width or detail height in pixels; maximized stretches the detail over the window. " +
+                    "Studio mode only. Example: panel_set(panel=\"notes\", open=true).",
                 Input = Object(null,
                     Req("panel", String("Which panel", Panels)),
                     Opt("open", Boolean("Show (true) or hide (false)")),
                     Opt("size", Number("Width in pixels (the detail panel's height); it keeps to the panel's limits", 28, 1200)),
-                    Opt("tab", String("Inspector only: Selection or Song", "Selection", "Song")),
+                    Opt("tab", String("Inspector compatibility alias: Selection, Song, or History", "Selection", "Song", "History")),
                     Opt("maximized", Boolean("Detail only: over the whole window, or docked")),
                     Opt("maximised", Boolean("The same as maximized (the older spelling)"))),
                 Output = StateSchema(),
@@ -190,8 +191,8 @@ namespace ReBuzz.Agent.App
         static JsonObject StateSchema() => Object("Where the studio window is",
             Req("view", String("The view shown: Arrangement, Session, Machines (or Song notes)")),
             Req("browser", Object(null, Req("open", Boolean("Shown")), Req("width", Number("Pixels")))),
-            Req("inspector", Object(null, Req("open", Boolean("Shown")), Req("width", Number("Pixels")), Req("tab", String("Selection or Song")))),
-            Req("detail", Object(null, Req("open", Boolean("Shown")), Req("height", Number("Pixels")), Req("maximized", Boolean("Over the whole window")), Opt("maximised", Boolean("The same as maximized (the older name)")), Req("page", String("tracker or piano_roll")))),
+            Req("inspector", Object(null, Req("open", Boolean("Shown")), Req("width", Number("Pixels")), Req("tab", String("Selection, Song, or History")))),
+            Req("detail", Object(null, Req("open", Boolean("Shown")), Req("height", Number("Pixels")), Req("maximized", Boolean("Over the whole window")), Opt("maximised", Boolean("The same as maximized (the older name)")), Req("page", String("tracker, piano_roll, device, audio, or mixer")))),
             Req("selection", Object(null, Opt("machine", String("The selected machine")), Opt("clip", String("Its selected clip")), Opt("scene", Integer("The Session scene")))),
             Req("window", Object(null, Req("width", Number("Pixels")), Req("height", Number("Pixels")), Req("maximized", Boolean("Maximized")), Opt("maximised", Boolean("The same as maximized (the older name)")))),
             Req("recording", Boolean("The transport records: no windows open and no keyboard is taken")));

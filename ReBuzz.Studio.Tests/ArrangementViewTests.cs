@@ -486,17 +486,16 @@ namespace ReBuzz.Studio.Tests
         public void NoButtonOfTheRightColumnIsTrimmedAndEachSitsOnARowOfItsOwn()
         {
             using var rig = new Rig("Lead");
+            // AUD3: the 160 px right sidebar is retired in Arrange mode; its controls live in the 32 px top toolbar.
+            Assert.That(rig.View.RightPanel.IsVisible, Is.False, "no right sidebar in Arrange mode");
+            Assert.That(rig.View.TopBar.IsVisible, Is.True, "32 px top toolbar is visible");
             var names = new[] { "Record arrangement", "Loop recording", "Overdub", "Envelopes on clips", "Back to arrangement" };
-            var tops = new List<double>();
             foreach (var name in names)
             {
                 var b = Named<Avalonia.Controls.Control>(rig.View, name).Single();
                 AssertNotTrimmed(b, name);
-                tops.Add(b.TranslatePoint(new Point(0, 0), rig.View)!.Value.Y);
-                Assert.That(b.Bounds.Width, Is.GreaterThan(SequenceView.RightPanelWidth - 16), name + " is a full-width button");
             }
-            Assert.That(tops.Distinct().Count(), Is.EqualTo(names.Length), "one button a row");
-            AssertNotTrimmed(rig.View.TrackerModeButton, "Tracker");
+            AssertNotTrimmed(rig.View.TrackerModeButton, "Grid");
             AssertNotTrimmed(rig.View.ArrangementModeButton, "Arrange");
         }
 
@@ -521,7 +520,7 @@ namespace ReBuzz.Studio.Tests
             rig.Click(rig.Of(rig.View.TrackerModeButton));
             Settle();
             var geo = rig.View.Canvas.Geometry;
-            Assert.That(geo.ScrollX, Is.EqualTo(0), "the tracker opens at the start");
+            Assert.That(geo.ScrollX, Is.EqualTo(0), "the grid opens at the start");
             Assert.That(geo.XOf(0), Is.EqualTo(SequenceGeometry.HeaderWidth));
         }
 
@@ -562,9 +561,7 @@ namespace ReBuzz.Studio.Tests
         public void TheRightColumnsGroupsHaveHeadingsAndTheZoomHasItsEnds()
         {
             using var rig = new Rig("Lead");
-            var texts = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(rig.View).OfType<TextBlock>().Where(t => t.IsVisible && t.Text != null).Select(t => t.Text).ToList();
-            foreach (var heading in new[] { "View", "Recording", "Clips" }) Assert.That(texts, Does.Contain(heading));
-            Assert.That(rig.View.TrackerModeButton.Content, Is.EqualTo("Tracker"), "D7: the mode names stay");
+            Assert.That(rig.View.TrackerModeButton.Content, Is.EqualTo("Grid"), "AUD3: renamed from Tracker to Grid to avoid collision with Detail > Tracker");
             Assert.That(rig.View.ArrangementModeButton.Content, Is.EqualTo("Arrange"));
             var zoom = rig.View.ZoomSlider;
             double before = zoom.Value;

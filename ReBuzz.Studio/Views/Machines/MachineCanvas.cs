@@ -326,10 +326,11 @@ namespace ReBuzz.Studio.Views.Machines
             base.OnDetachedFromVisualTree(e);
         }
 
-        /// <summary>Fork (machine-safety.md §3.3): the Master shows the clip indicator too.</summary>
+        /// <summary>Fork (machine-safety.md §3.3): the Master shows the clip indicator too; playback wakes idle meters.</summary>
         void OnCoreChanged(object sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == "MasterOverText") Redraw();
+            else if (e.PropertyName is "Playing" or "PlayRequested") WakeMeters();
         }
 
         void Watch(SongCore s)
@@ -373,6 +374,7 @@ namespace ReBuzz.Studio.Views.Machines
         void OnMachineAdded(IMachine m)
         {
             WatchMachine(m);
+            WakeMeters();
             RefitAfterChange();
             Redraw();
             MachinesChanged?.Invoke();
@@ -397,6 +399,7 @@ namespace ReBuzz.Studio.Views.Machines
         {
             // A wire going away takes its amp control with it, without an undo step of its own.
             if (Amp != null && Amp.Connection == c) Amp.Hide(commit: false);
+            WakeMeters();
             Redraw();
         }
 
@@ -404,9 +407,11 @@ namespace ReBuzz.Studio.Views.Machines
         {
             switch (e.PropertyName)
             {
+                case "IsActive":
+                    WakeMeters();
+                    goto case "Position";
                 case "Position":
                 case "Name":
-                case "IsActive":
                 case "IsMuted":
                 case "IsSoloed":
                 case "IsBypassed":
@@ -434,8 +439,14 @@ namespace ReBuzz.Studio.Views.Machines
         // else on it), taken here thirty times a second on the UI thread. A box shows the loudest of the wires it sends out (the Master:
         // of those that come in); a silent song looks as it always did.
 
+        Func<IMachineConnection, (float Left, float Right)> peakSource = SessionMixer.PeakOf;
+
         /// <summary>Where a connection's peak comes from (sample units, 32768 is 0 dBFS); the engine's, unless a test or a measurement gives its own.</summary>
-        internal Func<IMachineConnection, (float Left, float Right)> PeakSource { get; set; } = SessionMixer.PeakOf;
+        internal Func<IMachineConnection, (float Left, float Right)> PeakSource
+        {
+            get => peakSource;
+            set { peakSource = value ?? SessionMixer.PeakOf; WakeMeters(); }
+        }
 
         /// <summary>Meters on the boxes and wires (on unless a measurement turns them off).</summary>
         internal bool MetersShown { get; set; } = true;
@@ -450,6 +461,10 @@ namespace ReBuzz.Studio.Views.Machines
         readonly Dictionary<IMachineConnection, double> wireLevels = new Dictionary<IMachineConnection, double>();
         readonly Dictionary<IMachine, double> boxLevels = new Dictionary<IMachine, double>();
         bool metersRunning;
+        int idleMeterTicks;
+
+        /// <summary>Whether the 30 Hz meter timer is currently ticking (sleeps when silent and stopped).</summary>
+        internal bool IsMeterTimerActive => meterTimer.IsEnabled;
 
         // Fork (docs/specs/neo-audio.md "Inputs and arm"): the arm dots follow the state the other views change.
         readonly Avalonia.Threading.DispatcherTimer armTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
@@ -467,10 +482,18 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>Whether the machine's box wears an arm dot.</summary>
         static bool Armable(IMachine m) => SessionLayout.CanArm(m);
 
+        void WakeMeters()
+        {
+            idleMeterTicks = 0;
+            if (metersRunning && MetersShown && !meterTimer.IsEnabled)
+                meterTimer.Start();
+        }
+
         void StartMeters()
         {
             if (metersRunning) return;
             metersRunning = true;
+            idleMeterTicks = 0;
             SessionMixer.UseMeters(true);
             meterTimer.Tick -= OnMeterTick;
             meterTimer.Tick += OnMeterTick;
@@ -481,6 +504,7 @@ namespace ReBuzz.Studio.Views.Machines
         {
             if (!metersRunning) return;
             metersRunning = false;
+            idleMeterTicks = 0;
             meterTimer.Stop();
             meterTimer.Tick -= OnMeterTick;
             SessionMixer.UseMeters(false);
@@ -493,32 +517,58 @@ namespace ReBuzz.Studio.Views.Machines
         /// <summary>The level of a peak on the meter's scale, 0 (-60 dB and below) to 1 (0 dB).</summary>
         public static double LevelOf(float peak) => peak <= 0 ? 0 : Math.Clamp((20 * Math.Log10(peak / 32768.0) + 60) / 60, 0, 1);
 
+        readonly List<IMachineConnection> tickWires = new List<IMachineConnection>();
+        readonly HashSet<IMachineConnection> liveWires = new HashSet<IMachineConnection>();
+        readonly List<IMachineConnection> deadWires = new List<IMachineConnection>();
+
+        void CollectWires(List<IMachineConnection> into)
+        {
+            into.Clear();
+            if (song == null) return;
+            foreach (var m in song.Machines)
+            {
+                foreach (var c in m.Inputs)
+                    if (!InOneFoldedGroup(c)) into.Add(c);
+            }
+        }
+
         /// <summary>Takes the peaks and lets the levels fall by <paramref name="seconds"/>; draws again when a level moved visibly (tests drive it).</summary>
         internal void TickMeters(double seconds)
         {
             if (!MetersShown) return;
             bool changed = false;
+            bool anySound = false;
             boxLevels.Clear();
-            var wires = Wires.ToList();
-            foreach (var c in wires)
+            CollectWires(tickWires);
+            for (int i = 0; i < tickWires.Count; i++)
             {
+                var c = tickWires[i];
                 var (l, r) = PeakSource(c);
                 double now = LevelOf(Math.Max(l, r));
                 wireLevels.TryGetValue(c, out double before);
                 double level = Math.Max(now, before - MeterFall * seconds);
                 if (level < 0.003) level = 0;
+                if (level > 0) anySound = true;
                 if (Math.Abs(level - before) > 0.004 || (level == 0) != (before == 0)) changed = true;
                 wireLevels[c] = level;
                 Raise(c.Source, level);
                 if (c.Destination?.DLL?.Info?.Type == MachineType.Master) Raise(c.Destination, level);
             }
-            if (wireLevels.Count > wires.Count)
+            if (wireLevels.Count > tickWires.Count)
             {
-                var live = new HashSet<IMachineConnection>(wires);
-                foreach (var gone in wireLevels.Keys.Where(k => !live.Contains(k)).ToList()) wireLevels.Remove(gone);
+                liveWires.Clear();
+                for (int i = 0; i < tickWires.Count; i++) liveWires.Add(tickWires[i]);
+                deadWires.Clear();
+                foreach (var k in wireLevels.Keys) if (!liveWires.Contains(k)) deadWires.Add(k);
+                for (int i = 0; i < deadWires.Count; i++) wireLevels.Remove(deadWires[i]);
             }
             if (changed) InvalidateVisual();
             LevelsTicked?.Invoke();
+
+            if (anySound || core.Playing || core.PlayRequested || Machines.Any(m => m.IsActive))
+                idleMeterTicks = 0;
+            else if (++idleMeterTicks >= 8 && meterTimer.IsEnabled)
+                meterTimer.Stop();
 
             void Raise(IMachine m, double level)
             {
@@ -587,11 +637,29 @@ namespace ReBuzz.Studio.Views.Machines
         }
 
         static readonly Dictionary<Color, IBrush> bands = new Dictionary<Color, IBrush>();
+        static readonly Dictionary<(uint, int), IPen> cachedPens = new Dictionary<(uint, int), IPen>();
 
-        static IBrush IdentityBand(Color c)
+        static IBrush IdentityBand(Color c) => CachedBrush(c);
+
+        static IBrush CachedBrush(Color c)
         {
-            if (!bands.TryGetValue(c, out var brush)) bands[c] = brush = new SolidColorBrush(c).ToImmutable();
+            if (!bands.TryGetValue(c, out var brush))
+            {
+                if (bands.Count > 256) bands.Clear();
+                bands[c] = brush = new SolidColorBrush(c).ToImmutable();
+            }
             return brush;
+        }
+
+        static IPen CachedPen(Color c, double thickness = 1)
+        {
+            var key = (c.ToUInt32(), (int)Math.Round(thickness * 10));
+            if (!cachedPens.TryGetValue(key, out var pen))
+            {
+                if (cachedPens.Count > 256) cachedPens.Clear();
+                cachedPens[key] = pen = new Pen(CachedBrush(c), thickness).ToImmutable();
+            }
+            return pen;
         }
 
         /// <summary>The white veil over a box at a full level, as an alpha out of 255 (the machine's name stays 4.5:1 on it: UxP3jTests).</summary>
@@ -995,6 +1063,16 @@ namespace ReBuzz.Studio.Views.Machines
 
         #endregion
 
+        /// <summary>Number of machines and wires drawn in the last Render call (for viewport culling tests).</summary>
+        internal int LastRenderedMachines { get; private set; }
+        internal int LastRenderedWires { get; private set; }
+
+        static Rect WireBounds(WireShape w) => new Rect(
+            Math.Min(w.Start.X, w.End.X),
+            Math.Min(w.Start.Y, w.End.Y),
+            Math.Abs(w.End.X - w.Start.X),
+            Math.Abs(w.End.Y - w.Start.Y)).Inflate(16);
+
         public override void Render(DrawingContext ctx)
         {
             var colours = new Palette(core);
@@ -1003,30 +1081,41 @@ namespace ReBuzz.Studio.Views.Machines
             bool solo = machines.Any(m => m.IsSoloed);
             bool tracks = tracksOn;
             if (tracks) Prepare();
+            bool cull = Bounds.Width > 0 && Bounds.Height > 0;
+            Rect viewRect = cull
+                ? new Rect(ToLogical(default), ToLogical(new Point(Bounds.Width, Bounds.Height))).Inflate(24)
+                : default;
+            int renderedWires = 0, renderedMachines = 0;
             using (ctx.PushTransform(Matrix.CreateScale(Zoom, Zoom) * Matrix.CreateTranslation(-offset.X, -offset.Y)))
             {
-                var line = new Pen(colours["MV Line"], 1);
+                var lineColour = colours.Colour("MV Line");
+                var line = CachedPen(lineColour, 1);
                 DrawGroups(ctx);
-                foreach (var c in Wires)
+                CollectWires(tickWires);
+                for (int i = 0; i < tickWires.Count; i++)
                 {
+                    var c = tickWires[i];
+                    var wireShape = WireOf(c);
+                    if (cull && !WireBounds(wireShape).Intersects(viewRect)) continue;
+                    renderedWires++;
                     if (tracks && WireLook(c) is { } look)
                     {
                         // MT1: the wire in its track's colour (dashed when it is a send), dimmed when another track is lit.
                         var pen = WirePen(look.Colour, look.Send);
-                        var brush = new SolidColorBrush(look.Colour).ToImmutable();
+                        var brush = CachedBrush(look.Colour);
                         if (WireDimmed(c))
                             using (ctx.PushOpacity(DimOpacity))
-                                DrawWire(ctx, WireOf(c), colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: look.Send, arrowFill: brush);
+                                DrawWire(ctx, wireShape, colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: look.Send, arrowFill: brush);
                         else
-                            DrawWire(ctx, WireOf(c), colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: look.Send, arrowFill: brush);
+                            DrawWire(ctx, wireShape, colours, pen, level: MetersShown ? WireLevel(c) : 0, track: look.Colour, tinted: true, dashed: look.Send, arrowFill: brush);
                     }
                     else if (tracks && litSet != null)
                     {
                         using (ctx.PushOpacity(DimOpacity))
-                            DrawWire(ctx, WireOf(c), colours, line, level: MetersShown ? WireLevel(c) : 0, track: colours.Colour("MV Line"));
+                            DrawWire(ctx, wireShape, colours, line, level: MetersShown ? WireLevel(c) : 0, track: lineColour);
                     }
                     else
-                        DrawWire(ctx, WireOf(c), colours, line, level: MetersShown ? WireLevel(c) : 0, track: colours.Colour("MV Line"));
+                        DrawWire(ctx, wireShape, colours, line, level: MetersShown ? WireLevel(c) : 0, track: lineColour);
                 }
 
                 DrawModulation(ctx);
@@ -1043,8 +1132,12 @@ namespace ReBuzz.Studio.Views.Machines
                         DrawWire(ctx, MachineGeometry.Wire(src, dst, port), colours, line, arrow: false);
                 }
 
+                var visibleMachines = cull ? new List<IMachine>(machines.Count) : machines;
                 foreach (var m in machines)
                 {
+                    if (cull && !BoxOf(m).Inflate(16).Intersects(viewRect)) continue;
+                    if (cull) visibleMachines.Add(m);
+                    renderedMachines++;
                     if (tracks && litSet != null && !litSet.Contains(m))
                         using (ctx.PushOpacity(DimOpacity))
                             DrawMachine(ctx, m, colours, solo, paints != null && paints.TryGetValue(m, out var tp) ? tp : null);
@@ -1053,12 +1146,14 @@ namespace ReBuzz.Studio.Views.Machines
                 }
 
                 DrawFoldedGroups(ctx, colours);
-                DrawPorts(ctx, machines);
-                DrawNotePorts(ctx, machines);
+                DrawPorts(ctx, visibleMachines);
+                DrawNotePorts(ctx, visibleMachines);
 
                 if (drag == Drag.Select)
                     ctx.DrawRectangle(BandFill, BandPen, band, 2, 2);
             }
+            LastRenderedWires = renderedWires;
+            LastRenderedMachines = renderedMachines;
         }
 
         // ---- machine groups (P6b: the frame; P6c: fold to one box, move, rename) --------------------------------------------------------
@@ -1383,8 +1478,8 @@ namespace ReBuzz.Studio.Views.Machines
             var look = Shell.Design.StudioTheme.Machines;
 
             // Shadow and body (MachineBackgroundColor = IMachine.GetThemeColor), border (MV Machine Border).
-            ctx.DrawRectangle(new SolidColorBrush(BackgroundOf(m, colours, track)), null, box, 0, 0, Shadow);
-            ctx.DrawRectangle(null, new Pen(colours["MV Machine Border"], 1), box.Deflate(0.5));
+            ctx.DrawRectangle(CachedBrush(BackgroundOf(m, colours, track)), null, box, 0, 0, Shadow);
+            ctx.DrawRectangle(null, CachedPen(colours.Colour("MV Machine Border"), 1), box.Deflate(0.5));
             // MT1: in the Tracks mode the border is the track's colour (dashed for a return and for what is unrouted).
             if (track != null) ctx.DrawRectangle(null, track.Border, box.Deflate(1));
 
@@ -1414,10 +1509,10 @@ namespace ReBuzz.Studio.Views.Machines
                 bool armed = armLayout.IsMachineArmed(m);
                 var dot = MachineGeometry.ArmDot(box);
                 ctx.DrawEllipse(armed ? Shell.Design.StudioTokens.RecordBrush : colours["MV Machine Text"], null, dot.Deflate(armed ? 1 : 3));
-                if (!armed) ctx.DrawEllipse(null, new Pen(colours["MV Machine Text"], 1), dot.Deflate(1.5));
+                if (!armed) ctx.DrawEllipse(null, CachedPen(colours.Colour("MV Machine Text"), 1), dot.Deflate(1.5));
             }
 
-            // Mode: .NET / 32, the MIDI channel, oversampling (ModeText), Arial 8 at 13,2.
+            // Mode: the MIDI channel, oversampling (ModeText), Arial 11 at 13,2.
             string mode = ModeText(m);
             if (mode != null)
                 ctx.DrawText(new FormattedText(mode, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, PlainFace, 11, text), new Point(box.X + 13, box.Y + 2));
@@ -1460,7 +1555,7 @@ namespace ReBuzz.Studio.Views.Machines
             if (!m.IsControlMachine)
             {
                 var led = MachineGeometry.Led(box);
-                ctx.DrawRectangle(new SolidColorBrush(LedOf(m, colours, m.IsActive)), new Pen(Brushes.Black, 1), led.Deflate(0.5));
+                ctx.DrawRectangle(CachedBrush(LedOf(m, colours, m.IsActive)), CachedPen(Colors.Black, 1), led.Deflate(0.5));
             }
 
             // The delete button while the pointer is over the machine (HideDeleteButton), not on Master.
@@ -1571,11 +1666,10 @@ namespace ReBuzz.Studio.Views.Machines
         }
 
         /// <summary>MachineControl.ModeText.</summary>
-        static string ModeText(IMachine m)
+        internal static string ModeText(IMachine m)
         {
             string s = "";
-            if (m.DLL.IsOutOfProcess) s += "32 ";
-            // Fork (ux-overhaul.md P1): no ".NET" tag on managed machines, an implementation detail (gallery mac-010).
+            // Fork (ux-overhaul.md P1, CB1): no ".NET" or "32" legacy host badges on machine boxes.
             int midi = m.MIDIInputChannel;
             if (midi >= 0) s += midi == 0 ? "MIDI A" : "MIDI " + midi;
             if (m.OversampleFactor > 1) s += (s.Length > 0 ? ", " : "") + "2x";

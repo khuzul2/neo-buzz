@@ -43,10 +43,14 @@ namespace ReBuzz.Studio.Shell
         readonly Shell.ViewSwitcher switcher = new Shell.ViewSwitcher();
         readonly DockPanel viewHost = new DockPanel();
         readonly DockPanel body = new DockPanel();
-        Views.Inspector.InspectorPanel inspector;
         Views.Browser.BrowserPanel browser;
         Views.Detail.DetailPanel detail;
         Views.Audio.AudioClipPage audioPage;
+        Views.Session.SessionView sessionView;
+        Views.Sequence.SequenceView sequenceView;
+        Avalonia.Controls.Primitives.ToggleButton historyButton;
+        Avalonia.Controls.Primitives.ToggleButton notesButton;
+        Button midiPageButton;
         readonly Grid centre = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
         readonly DispatcherTimer refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         readonly Command undo, redo;
@@ -85,7 +89,7 @@ namespace ReBuzz.Studio.Shell
                                () => FocusedOwnUndo != null || Target != null || Stack?.CanUndo == true);
             redo = new Command(() => { if (FocusedOwnUndo is { } t) t.Redo(); else if (Target?.Redo() != true) Stack?.Redo(); },
                                () => FocusedOwnUndo != null || Target != null || Stack?.CanRedo == true);
-            transport = new TransportBar(host);
+            transport = new TransportBar(host) { ActiveViewName = () => SelectedTitle };
             health = new AudioHealthBadge(() => host.Core, () => PreferencesWindow.Open(host, PreferencesWindow.AudioPageName));
             singleKeys = new (string, Action)[]
             {
@@ -157,10 +161,6 @@ namespace ReBuzz.Studio.Shell
             get
             {
                 if (ActiveWindow != this) return null;
-                // Song Notes in the inspector, when the keyboard is in it; else the selected view.
-                if (inspector?.SongNotes is { } notes && inspector.IsOpen && FocusManager?.GetFocusedElement() is Visual focused && notes.IsVisualAncestorOf(focused))
-                    return notes;
-                // The Tracker in the detail panel, when the keyboard is in it.
                 // The Audio page's waveform, when the keyboard is in it (WM1): Select All, Delete and Deselect are its markers', not the view behind it.
                 if (detail?.IsOpen == true && detail.IsAudio && detail.AudioPage is Views.Audio.AudioClipPage audioPage && (audioPage.WaveFocused(FocusManager?.GetFocusedElement()) || audioPage.EnvelopeFocused)) return audioPage;
                 if (detail?.IsOpen == true && InDetail(FocusManager?.GetFocusedElement())) return detail.Page as IStudioEditTarget;
@@ -187,14 +187,19 @@ namespace ReBuzz.Studio.Shell
         /// <summary>The views' tabs, once the engine runs.</summary>
         public TabControl Tabs => tabs;
 
-        /// <summary>The inspector on the right (P3a), once the engine runs.</summary>
-        internal Views.Inspector.InspectorPanel Inspector => inspector;
+        /// <summary>Retired permanent right-side InspectorPanel (always null; History, Song Notes, MIDI Page, and Session Clip Properties live in dedicated locations).</summary>
+        internal Views.Inspector.InspectorPanel Inspector => null;
         internal Shell.ViewSwitcher Switcher => switcher;
+        internal Avalonia.Controls.Primitives.ToggleButton HistoryButton => historyButton;
+        internal Avalonia.Controls.Primitives.ToggleButton NotesButton => notesButton;
+        internal Button MidiPageButton => midiPageButton;
+        internal Views.Session.SessionView SessionView => sessionView;
+        internal Views.Sequence.SequenceView SequenceView => sequenceView;
 
         /// <summary>The browser on the left (P3a), once the engine runs.</summary>
         internal Views.Browser.BrowserPanel Browser => browser;
 
-        /// <summary>The detail panel under the view (P3a): the Tracker.</summary>
+        /// <summary>The detail panel under the view (P3a): the Tracker, Piano Roll, Device, Audio, Mixer, and Session Clip Properties.</summary>
         internal Views.Detail.DetailPanel Detail => detail;
 
         public TransportBar Transport => transport;
@@ -216,10 +221,74 @@ namespace ReBuzz.Studio.Shell
         /// <summary>A start-up step, shown until the views replace it.</summary>
         public void ShowStep(string step) => startup.Text = step;
 
+        sealed class SessionClipLink : Views.Session.SessionView.IInspectorLink
+        {
+            readonly MainWindow window;
+            public SessionClipLink(MainWindow window) => this.window = window;
+
+            public bool IsOpen => window.detail is { IsOpen: true, IsSessionClipContext: true } d && !d.IsDevice && !d.IsMixer;
+
+            public void Open() => window.OpenSessionClipView();
+
+            public void Toggle()
+            {
+                if (IsOpen) window.detail?.Close();
+                else Open();
+            }
+        }
+
+        internal void OpenSessionClipView()
+        {
+            if (detail == null) return;
+            detail.SetSessionClipContext(true);
+            detail.IsClipPropertiesCollapsed = false;
+            var sel = host.Core != null ? StudioSelection.For(host.Core) : null;
+            var clip = sel?.Clip;
+            if (clip != null && host.Core?.SessionLayout?.IsAudioClip(clip) == true)
+            {
+                OpenAudio(clip);
+                return;
+            }
+            detail.ShowPage(true, detail.IsMaximised);
+            if (clip != null) ClipView.Edit(clip);
+            else ClipView.Show();
+        }
+
+        void OnSequenceClipChosen(IClip clip)
+        {
+            if (clip == null || detail == null || host.Core == null) return;
+            sequenceView?.RollPanel.Close();
+            StudioSelection.For(host.Core).Set(clip.Machine, clip, sequenceView ?? (object)this);
+            detail.SetSessionClipContext(false);
+            if (host.Core.SessionLayout?.IsAudioClip(clip) == true)
+            {
+                OpenAudio(clip);
+                return;
+            }
+            detail.ShowPage(detail.IsPianoRoll, detail.IsMaximised);
+            ClipView.Edit(clip);
+        }
+
+        void FollowSessionClipSelection(object source)
+        {
+            if (detail == null || host.Core == null) return;
+            var sel = StudioSelection.For(host.Core);
+            detail.SetSessionClipContext(sel.FromSession);
+            if (sel.FromSession) detail.ClipProperties?.UpdateStatus();
+        }
+
+        void SyncToolButtons()
+        {
+            if (historyButton != null) historyButton.IsChecked = Views.Inspector.HistoryWindow.IsOpenNow;
+            if (notesButton != null) notesButton.IsChecked = Views.Notes.SongNotesWindow.IsOpenNow;
+        }
+
+        void OnHistoryWindowChanged() => Dispatcher.UIThread.Post(SyncToolButtons);
+        void OnNotesWindowChanged() => Dispatcher.UIThread.Post(SyncToolButtons);
+
         void OnStarted()
         {
             root.Children.Remove(startup);
-            Views.Session.SessionView sessionView = null;
             Avalonia.Controls.Control tracker = null;
             foreach (var view in StudioViews.All)
             {
@@ -242,29 +311,28 @@ namespace ReBuzz.Studio.Shell
                 tabs.Items.Add(new TabItem { Header = view.Title, Content = content });
                 switcher.Add(view.Title, ToolTipFor(view.Title), () => ShowView(view.Title));
                 sessionView ??= content as Views.Session.SessionView;
+                sequenceView ??= content as Views.Sequence.SequenceView;
             }
             ShowView(StudioViews.FirstShown);
 
-            // Fork (ux-overhaul.md P3a): the inspector on the right in every view; Song Notes are its Song tab.
-            Views.Notes.SongNotesView notes = null;
-            try
-            {
-                notes = new Views.Notes.SongNotesView(host.Core);
-            }
-            catch (Exception e)
-            {
-                host.Log($"The Song Notes view failed: {e}");
-            }
-            inspector = new Views.Inspector.InspectorPanel(host.Core, host.Registry, ShowView, sessionView, notes);
-            inspector.SessionShown = () => (tabs.SelectedItem as TabItem)?.Header as string == "Session";
             EmptyStates.AddMachine = AddMachine;          // the empty states' "Add machine…" (P3i)
-            tabs.SelectionChanged += (s, e) => { if (e.Source == tabs) inspector?.Refresh(); };
             browser = new Views.Browser.BrowserPanel(host.Core, host.Registry, p => ClipView.Edit(p));
             // Fork (neo-audio.md NA3): the Audio page of the detail panel, for the audio clip selected in the Session or the Arrangement.
             audioPage = host.Core != null ? new Views.Audio.AudioClipPage(host.Core) { ViewShown = () => SelectedTitle } : null;
             detail = new Views.Detail.DetailPanel(host.Registry, tracker ?? new TextBlock { Text = "The Tracker failed to start.", Foreground = StudioTokens.ErrorTextBrush, Margin = new Thickness(12) },
                 host.Core != null ? new Views.Device.DeviceDock(host.Core) : null, audioPage,
                 host.Core != null ? new Views.Mixer.MixerView(host.Core, Views.Mixer.MixerDensity.Compact) : null);
+
+            if (sessionView != null)
+            {
+                // Move SessionView's ClipPanel into DetailPanel's collapsible left Session Clip Properties pane.
+                detail.SetClipProperties(sessionView.MoveClipPanelToDetail(new SessionClipLink(this)));
+                sessionView.InlineMixerOpened += OnSessionInlineMixerOpened;
+            }
+            Views.Sequence.SequenceTab.ClipChosen += OnSequenceClipChosen;
+            Views.Inspector.HistoryWindow.StateChanged += OnHistoryWindowChanged;
+            Views.Notes.SongNotesWindow.StateChanged += OnNotesWindowChanged;
+
             if (host.Core != null)
             {
                 // Fork (ux-overhaul.md §11, MX1): the one mixer: a strip's insert opens in Detail ▸ Device; the Master: a click shows the Mixer, a double click the Full one.
@@ -272,6 +340,7 @@ namespace ReBuzz.Studio.Shell
                 Platform.StudioMachineUiHost.MasterOpener = OpenMasterMixer;
                 Views.Mixer.TrackColour.Install();
                 StudioSelection.For(host.Core).Changed += FollowMasterSelection;
+                StudioSelection.For(host.Core).Changed += FollowSessionClipSelection;
             }
             if (audioPage != null)
             {
@@ -279,7 +348,6 @@ namespace ReBuzz.Studio.Shell
                 audioPage.ShowSession = () => ShowView("Session");        // UX21: the empty Audio page's next steps
                 audioPage.ShowArrangement = () => ShowView("Arrangement");
                 StudioSelection.For(host.Core).Changed += FollowAudioSelection;
-                inspector.ShowAudio = () => { if (StudioSelection.For(host.Core).Clip is { } p) OpenAudio(p); };
             }
             Views.Detail.EnvelopeOpener.Open = OpenEnvelope;
             // Fork (ux-overhaul.md P3e): a double click on a machine with no editor of its own opens its device view here.
@@ -287,7 +355,11 @@ namespace ReBuzz.Studio.Shell
             { var weak = new WeakReference<MainWindow>(this); Views.Device.DeviceMenus.ShowArrangement = () => { if (weak.TryGetTarget(out var w)) w.ShowView("Arrangement"); }; }     // fork: the Device menu's Automate shows the lane
             if (tracker is ClipPage page)
             {
-                page.Reveal = () => detail.Show(detail.IsMaximised);
+                page.Reveal = () =>
+                {
+                    if (detail.IsDevice || detail.IsAudio || detail.IsMixer) detail.ShowPage(detail.IsPianoRoll, detail.IsMaximised);
+                    else detail.Show(detail.IsMaximised);
+                };
                 page.ShowSequence = () => ShowView("Arrangement");
             }
             // Fork (ux-overhaul.md decision 37): the segmented switcher is the view strip; the TabControl only hosts the
@@ -298,13 +370,35 @@ namespace ReBuzz.Studio.Shell
             };
             tabs.SelectionChanged += (s, e) => switcher.Select(SelectedTitle);
             switcher.Select(SelectedTitle);
-            // Fork (MM1b): the track selector "◀ Lead ▶" sits at the right end of the view strip's row, where there is room: in the transport bar it
-            // pushed Lock, Keys and the device picker onto a second row of their own.
+
+            // Top view-strip tools (History, Notes, MIDI Controller Page) on the right of ViewSwitcher; no duplicate TrackSelector row.
+            historyButton = StudioButtons.KeepFocus(new Avalonia.Controls.Primitives.ToggleButton { Content = "🕘 History", VerticalAlignment = VerticalAlignment.Center });
+            Avalonia.Automation.AutomationProperties.SetName(historyButton, "History & Snapshots");
+            ToolTip.SetTip(historyButton, StudioKeymap.Tip("view.history"));
+            historyButton.Click += (s, e) => ToggleHistory();
+
+            notesButton = StudioButtons.KeepFocus(new Avalonia.Controls.Primitives.ToggleButton { Content = "Notes", VerticalAlignment = VerticalAlignment.Center });
+            Avalonia.Automation.AutomationProperties.SetName(notesButton, "Song Notes");
+            ToolTip.SetTip(notesButton, StudioKeymap.Tip("view.notes"));
+            notesButton.Click += (s, e) => ToggleSongNotes();
+
+            midiPageButton = StudioButtons.KeepFocus(new Button { Content = "MIDI Page", VerticalAlignment = VerticalAlignment.Center });
+            Avalonia.Automation.AutomationProperties.SetName(midiPageButton, "MIDI Controller Page");
+            ToolTip.SetTip(midiPageButton, StudioKeymap.Tip("view.midipage"));
+            midiPageButton.Click += (s, e) => Views.Inspector.MidiControllerPageWindow.Open(host, this);
+
+            var topTools = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 4,
+                Margin = new Thickness(0, 0, 8, 0),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children = { historyButton, notesButton, midiPageButton },
+            };
             var strip = new Grid();
             strip.Children.Add(switcher);
-            transport.Tracks.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
-            transport.Tracks.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
-            strip.Children.Add(transport.Tracks);
+            strip.Children.Add(topTools);
             DockPanel.SetDock(strip, Dock.Top);
             viewHost.Children.Add(strip);
             viewHost.Children.Add(tabs);
@@ -313,7 +407,6 @@ namespace ReBuzz.Studio.Shell
             centre.Children.Add(viewHost);
             centre.Children.Add(detail);
             body.Children.Add(browser);
-            body.Children.Add(inspector);
             body.Children.Add(centre);
             root.Children.Add(body);
             // Fork (MM1): MIDI mapping drawn over the controls (map mode, badges, the MIDI button) and the studio's selection one with the mapping's track.
@@ -339,26 +432,31 @@ namespace ReBuzz.Studio.Shell
             Avalonia.Input.KeyboardNavigation.SetTabIndex(body, 3);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(browser, 0);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(centre, 1);
-            Avalonia.Input.KeyboardNavigation.SetTabIndex(inspector, 2);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(switcher, 0);
+            Avalonia.Input.KeyboardNavigation.SetTabIndex(topTools, 1);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(tabs, 1);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(viewHost, 0);
             Avalonia.Input.KeyboardNavigation.SetTabIndex(detail, 1);
             if (menu != null) Avalonia.Input.KeyboardNavigation.SetTabIndex(menu, 0);
             detail.Changed += ApplyDetailLayout;
             browser.Changed += FitPanels;
-            inspector.Changed += FitPanels;
             body.SizeChanged += (s, e) => FitPanels();
             ApplyDetailLayout();
+            SyncToolButtons();
             transport.IsEnabled = true;
             if (host.Agent != null) host.Agent.Changed += Refresh;
             refresh.Start();
             Refresh();
         }
 
+        void OnSessionInlineMixerOpened()
+        {
+            if (detail?.IsOpen == true && detail.IsMixer) detail.Close();
+        }
+
         // ------------------------------------------------------------------ the panels
 
-        /// <summary>The least width the main view keeps; the side panels give way to it in a narrow window.</summary>
+        /// <summary>The least width the main view keeps; the side panel gives way to it in a narrow window.</summary>
         internal const double MinMainWidth = 360;
 
         /// <summary>The least height the main view keeps above the detail panel.</summary>
@@ -373,22 +471,22 @@ namespace ReBuzz.Studio.Shell
             centre.RowDefinitions[1].Height = max ? GridLength.Star : GridLength.Auto;
             viewHost.IsVisible = !max;
             if (!detail.IsOpen && host.Core != null) host.Core.EditContext = null;     // the tracker no longer has the keyboard
+            sessionView?.InspectorChanged();
+            sessionView?.SetInlineMixerFoldedByDetail(detail.IsOpen && detail.IsMixer);
             FitPanels();
         }
 
         /// <summary>
-        /// Keeps the main view usable: in a narrow window the inspector is narrower than it was set (not under its least width,
-        /// then it is a rail), and the browser gets what is left (else a rail); the settings are kept. In a low window the
-        /// detail panel is lower.
+        /// Keeps the main view usable: in a narrow window the browser gives way to MinMainWidth (down to its rail);
+        /// in a low window the detail panel is capped to leave MinMainHeight above it.
         /// </summary>
         void FitPanels()
         {
-            if (browser == null || inspector == null) return;
+            if (browser == null) return;
             if (body.Bounds.Width > 0)
             {
                 double room = body.Bounds.Width - MinMainWidth;
-                inspector.Fit(inspector.IsOpen ? Math.Max(0, room - Views.Browser.BrowserPanel.RailWidth) : double.PositiveInfinity);
-                browser.Fit(browser.IsOpen ? Math.Max(0, room - inspector.EffectiveWidth) : double.PositiveInfinity);
+                browser.Fit(browser.IsOpen ? Math.Max(0, room) : double.PositiveInfinity);
             }
             if (detail != null && body.Bounds.Height > 0)
                 detail.MaxHeight = detail.IsMaximised ? double.PositiveInfinity : Math.Max(Views.Detail.DetailPanel.BarHeight, body.Bounds.Height - MinMainHeight);
@@ -565,12 +663,13 @@ namespace ReBuzz.Studio.Shell
                     () => tracker ? detail?.IsOpen == true : SelectedTitle == title);
                 yield return entry;
             }
-            yield return Command("view.notes", mac, () => UnlessEditorKeeps("view.notes", ShowSongNotes), () => inspector != null,
-                () => inspector is { IsOpen: true, CurrentTab: Views.Inspector.InspectorPanel.SongTab });
+            yield return Command("view.notes", mac, () => UnlessEditorKeeps("view.notes", ShowSongNotes), () => host.Core != null,
+                () => Views.Notes.SongNotesWindow.IsOpenNow);
+            yield return Command("view.history", mac, ToggleHistory, () => host.Core != null,
+                () => Views.Inspector.HistoryWindow.IsOpenNow);
             yield return MenuEntry.Separator;
             yield return Command("view.browser", mac, () => browser?.Toggle(), () => browser != null, () => browser?.IsOpen == true);
             yield return Command("view.addmachine", mac, AddMachine, () => host.Core != null);
-            yield return Command("view.inspector", mac, () => inspector?.Toggle(), () => inspector != null, () => inspector?.IsOpen == true);
             // UX44 (A-070): the Detail panel's five pages as one group, in tab order on ⌥⌘1 to ⌥⌘5; the one Mixer item is the page's (the Session View's mixer keeps ⌥⌘M, listed under Session).
             yield return Sub("_Detail", () => DetailItems(mac));
             yield return Command(Shell.Commands.StudioKeymap.MaximizeId, mac, () => ToggleTrackerMaximised(), () => detail != null, () => detail?.IsMaximised == true);
@@ -583,6 +682,7 @@ namespace ReBuzz.Studio.Shell
             yield return Command("view.recorder", mac, () => Tools.HardDiskRecorderWindow.Open(host, this), () => host.Core?.SongCore != null, () => Tools.HardDiskRecorderWindow.Current != null);
             yield return Command("view.console", mac, () => Tools.DebugConsoleWindow.Open(host, this), null, () => Tools.DebugConsoleWindow.Current != null);
             yield return Command("view.midibindings", mac, () => Tools.MidiBindingsWindow.Open(host, this), () => host.Core?.SongCore != null, () => Tools.MidiBindingsWindow.Current != null);
+            yield return Command("view.midipage", mac, () => Views.Inspector.MidiControllerPageWindow.Open(host, this), () => host.Core?.MidiMapping != null, () => Views.Inspector.MidiControllerPageWindow.Current != null);
             yield return Command("view.pianokeyboard", mac, () => Tools.PianoKeyboardWindow.Open(host, this), () => host.Core?.SongCore != null, () => Tools.PianoKeyboardWindow.Current != null);
         }
 
@@ -845,13 +945,14 @@ namespace ReBuzz.Studio.Shell
                 Bind(ViewCommand(title), () => ShowView(title), k => k.KeyModifiers == CommandModifiers && k.Key >= Key.D1 && k.Key <= Key.D9);
             }
             Bind("view.notes", () => UnlessEditorKeeps("view.notes", ShowSongNotes), k => k.KeyModifiers == CommandModifiers && k.Key == Key.D5);
+            Bind("view.history", ToggleHistory);
             Bind("view.pattern", () => ShowView("Clip"), k => k.KeyModifiers.HasFlag(KeyModifiers.Alt));      // ⌥⌘1: the Tracker's page key (⌘4 is its view key, above)
             Bind("view.pianoroll", ShowPianoRoll);
             Bind("view.detailaudio", ShowAudioPage);
             Bind(Shell.Commands.StudioKeymap.MaximizeId, () => ToggleTrackerMaximised(), k => k.Key == Key.F);
             Bind("view.browser", () => browser?.Toggle());
             Bind("view.addmachine", AddMachine);
-            Bind("view.inspector", () => inspector?.Toggle());
+            Bind("view.inspector", () => detail?.Toggle());
             Bind("view.detail", () => detail?.Toggle());
             Bind("view.device", ShowDevice);
             Bind("view.detailmixer", ShowMixer);
@@ -904,7 +1005,7 @@ namespace ReBuzz.Studio.Shell
             e.Handled = true;
         }
 
-        /// <summary>Ctrl+Tab: the Session View, and back to the arrangement, as Live's Session/Arrangement switch.</summary>
+        /// <summary>Ctrl+Tab: the Session View, and back to the arrangement.</summary>
         void OnSessionKey(object sender, KeyEventArgs e)
         {
             if (tabs.ItemCount == 0 || e.KeyModifiers != KeyModifiers.Control || e.Key != Key.Tab) return;
@@ -923,8 +1024,36 @@ namespace ReBuzz.Studio.Shell
             e.Handled = true;
         }
 
-        /// <summary>Song Notes: the inspector's Song tab, open, with the editor focused.</summary>
-        void ShowSongNotes() => inspector?.ShowTab(Views.Inspector.InspectorPanel.SongTab, focus: true);
+        /// <summary>Song Notes: opens the Song Notes window and focuses its editor.</summary>
+        internal void ShowSongNotes()
+        {
+            if (host.Core == null) return;
+            var w = Views.Notes.SongNotesWindow.Open(host, this);
+            w.NotesView.Editor.Focus();
+            SyncToolButtons();
+        }
+
+        internal void ToggleSongNotes()
+        {
+            if (host.Core == null) return;
+            Views.Notes.SongNotesWindow.Toggle(host, this);
+            if (Views.Notes.SongNotesWindow.Current is { } w) w.NotesView.Editor.Focus();
+            SyncToolButtons();
+        }
+
+        internal void ShowHistory()
+        {
+            if (host.Core == null) return;
+            Views.Inspector.HistoryWindow.Open(host, this);
+            SyncToolButtons();
+        }
+
+        internal void ToggleHistory()
+        {
+            if (host.Core == null) return;
+            Views.Inspector.HistoryWindow.Toggle(host, this);
+            SyncToolButtons();
+        }
 
         /// <summary>A view segment's tooltip: its name and its key.</summary>
         static string ToolTipFor(string title) => ViewCommand(title) is { } id ? $"{title} ({Commands.StudioKeymap.Get(id).KeyLabel()})" : title;
@@ -989,7 +1118,7 @@ namespace ReBuzz.Studio.Shell
         {
             if (detail?.MixerPage == null || host.Core == null || source is Views.Mixer.MixerStripView or Views.Mixer.MixerView) return;
             var selected = StudioSelection.For(host.Core).Machine;
-            if (selected?.DLL?.Info?.Type != MachineType.Master) return;
+            if (selected?.DLL?.Info?.Type != MachineType.Master) { masterClick?.Stop(); return; }
             if (source is not Views.Machines.MachineCanvas) return;
             if (detail.IsMixer && detail.IsOpen) { detail.MixerPage.RevealMaster(); return; }
             // The panel opens once the click is known not to be the first half of a double click: it takes room from the machine view,
@@ -1123,7 +1252,7 @@ namespace ReBuzz.Studio.Shell
             var core = host.Core;
             if (core == null) return;
             transport.Refresh();
-            inspector?.Refresh();
+            if (detail?.IsClipPropertiesVisible == true) detail.ClipProperties?.UpdateStatus();
             mapLayer?.Refresh();
             if (detail?.IsAudio == true && detail.IsOpen) audioPage?.Refresh();
             browser?.Refresh();
@@ -1320,33 +1449,52 @@ namespace ReBuzz.Studio.Shell
                 WindowBounds.Save(this, host.Registry, PlacementName);
                 return;
             }
-            // Unsaved changes: ask first, then close for real.
+            // Unsaved changes: ask first, then close for real; guard against stacked re-entrant close prompts.
             e.Cancel = true;
+            if (closingPromptOpen) return;
+            closingPromptOpen = true;
             Dispatcher.UIThread.Post(() => _ = App.Safely(async () =>
             {
-                if (await SongFiles.ConfirmDiscard())
+                try
                 {
-                    quitting = true;
-                    Close();
+                    if (await SongFiles.ConfirmDiscard())
+                    {
+                        quitting = true;
+                        Close();
+                    }
+                }
+                finally
+                {
+                    closingPromptOpen = false;
                 }
             }, "Close Song"));
         }
 
         bool quitting;
+        bool closingPromptOpen;
+
+        internal bool IsClosingPromptOpen => closingPromptOpen;
 
         protected override void OnClosed(EventArgs e)
         {
             refresh.Stop();
             mapLayer?.Detach();
-            inspector?.Dispose();
             browser?.Dispose();
+            Views.Sequence.SequenceTab.ClipChosen -= OnSequenceClipChosen;
+            Views.Inspector.HistoryWindow.StateChanged -= OnHistoryWindowChanged;
+            Views.Notes.SongNotesWindow.StateChanged -= OnNotesWindowChanged;
+            if (sessionView != null) sessionView.InlineMixerOpened -= OnSessionInlineMixerOpened;
             if (Platform.StudioMachineUiHost.DeviceOpener == (Func<IMachine, bool>)OpenDevice) Platform.StudioMachineUiHost.DeviceOpener = null;
             if (Views.Detail.EnvelopeOpener.Open == (Func<IClip, ReBuzz.Core.Session.ColumnKey, bool>)OpenEnvelope) Views.Detail.EnvelopeOpener.Open = null;
             if (Platform.StudioMachineUiHost.MasterOpener == (Func<IMachine, bool>)OpenMasterMixer) Platform.StudioMachineUiHost.MasterOpener = null;
             masterClick?.Stop();
             masterSource = null;
             if (Views.Mixer.MixerView.DeviceOpener != null) Views.Mixer.MixerView.DeviceOpener = null;
-            if (host.Core != null) StudioSelection.For(host.Core).Changed -= FollowMasterSelection;
+            if (host.Core != null)
+            {
+                StudioSelection.For(host.Core).Changed -= FollowMasterSelection;
+                StudioSelection.For(host.Core).Changed -= FollowSessionClipSelection;
+            }
             if (audioPage != null)
             {
                 if (Views.Audio.AudioClipPage.Opener == (Func<IClip, bool>)OpenAudio) Views.Audio.AudioClipPage.Opener = null;

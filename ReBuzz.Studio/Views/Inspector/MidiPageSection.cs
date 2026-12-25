@@ -131,10 +131,12 @@ namespace ReBuzz.Studio.Views.Inspector
         readonly List<SlotView> views = new List<SlotView>();
         string signature;
         bool updating;
+        readonly bool alwaysOpen;
 
-        public MidiPageSection(ReBuzzCore core, SectionState state = null)
+        public MidiPageSection(ReBuzzCore core, SectionState state = null, bool alwaysOpen = false)
         {
             this.core = core;
+            this.alwaysOpen = alwaysOpen;
             foreach (var b in new[] { previous, next, add, remove }) b.Classes.Add("icon");
             Margin = new Thickness(0, 4, 0, 0);
             IsVisible = false;
@@ -164,7 +166,7 @@ namespace ReBuzz.Studio.Views.Inspector
             body.Children.Add(tools);
             body.Children.Add(controllers);
             body.Children.Add(autoArm);
-            section = new InspectorSection("Midi", "MIDI PAGE", body, state, defaultOpen: false);
+            section = new InspectorSection("Midi", "MIDI PAGE", body, state, defaultOpen: alwaysOpen);
             Children.Add(section);
             previous.Click += (s, e) => Page(-1);
             next.Click += (s, e) => Page(1);
@@ -185,16 +187,22 @@ namespace ReBuzz.Studio.Views.Inspector
             {
                 m.Changed += OnMappingChanged;
                 m.TeachProgress += OnTeachProgress;
+                m.SelectionChanged += OnSelectionChanged;
             }
         }
 
-        void OnMappingChanged() => signature = null;
-        void OnTeachProgress(string d, int n) => signature = null;
+        void OnSelectionChanged(object source) => OnMappingChanged();
+        void OnMappingChanged()
+        {
+            signature = null;
+            if (alwaysOpen) Avalonia.Threading.Dispatcher.UIThread.Post(Refresh);
+        }
+        void OnTeachProgress(string d, int n) => OnMappingChanged();
 
         /// <summary>The window closed: the engine's mapping no longer reaches this section.</summary>
         public void Detach()
         {
-            if (Mapping is { } m) { m.Changed -= OnMappingChanged; m.TeachProgress -= OnTeachProgress; }
+            if (Mapping is { } m) { m.Changed -= OnMappingChanged; m.TeachProgress -= OnTeachProgress; m.SelectionChanged -= OnSelectionChanged; }
         }
 
         MidiMapping Mapping => core.MidiMapping;
@@ -247,7 +255,7 @@ namespace ReBuzz.Studio.Views.Inspector
             int count = mm.KnobCount;
             var infos = mm.PageSlots(count);
             var controllerList = mm.Controllers();
-            section.DefaultOpen = controllerList.Any(c => c.Connected);
+            section.DefaultOpen = alwaysOpen || controllerList.Any(c => c.Connected);
             var pages = mm.PagesOf(entry.Id);
             string sig = entry.Id + "|" + (pages?.Current ?? 0) + "/" + (pages?.Pages.Count ?? 1) + "|" + string.Join(",", infos.Select(i => i.Target?.Text + (i.Fallback ? "*" : "") + i.Range + i.Takeover + i.Invert)) + "|" + mm.IsListening + "|" + string.Join(",", mm.Controllers().Select(c => c.Id + c.Knobs + c.Keys + c.Connected)) + "|" + mm.AutoArm;
             bool structure = sig != signature;
@@ -315,6 +323,71 @@ namespace ReBuzz.Studio.Views.Inspector
                 row.Children.Add(keysBox);
                 controllers.Children.Add(row);
             }
+        }
+    }
+
+    /// <summary>
+    /// On-demand MIDI Controller Page tool window (View ▸ MIDI Controller Page, and from Map Mode):
+    /// holds the selected track's controller knob slots (K1..KN), Teach knobs, page switching, and Alt+drag slot drops.
+    /// </summary>
+    internal sealed class MidiControllerPageWindow : ReBuzz.Studio.Shell.Tools.ToolWindow
+    {
+        public const string PlacementName = "MidiControllerPage";
+        static MidiControllerPageWindow current;
+
+        readonly MidiPageSection page;
+        readonly TextBlock empty = new TextBlock
+        {
+            Text = "Select a track or machine to assign its controller knob page.",
+            Foreground = StudioTokens.TextSecondaryBrush,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 4),
+        };
+
+        MidiControllerPageWindow(ReBuzz.Studio.Shell.StudioHost host)
+            : base(host, "MIDI Controller Page", PlacementName, 360, 440, refreshMs: 250)
+        {
+            AutomationProperties.SetName(this, "MIDI Controller Page");
+            page = new MidiPageSection(host.Core, alwaysOpen: true);
+            var body = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = new StackPanel
+                {
+                    Margin = new Thickness(14, 10, 14, 14),
+                    Spacing = 8,
+                    Children = { empty, page },
+                },
+            };
+            Content = ToolWindowHeader.Wrap(this, "MIDI Controller Page", body);
+            Closed += (s, e) => { if (current == this) current = null; };
+        }
+
+        public static MidiControllerPageWindow Open(ReBuzz.Studio.Shell.StudioHost host, Window owner = null)
+        {
+            if (current != null)
+            {
+                current.Activate();
+                return current;
+            }
+            current = new MidiControllerPageWindow(host);
+            ShowOver(current, owner);
+            return current;
+        }
+
+        internal static MidiControllerPageWindow Current => current;
+
+        internal MidiPageSection Page => page;
+
+        protected override void Attach() => Tick();
+
+        protected override void Detach() => page.Detach();
+
+        internal override void Tick()
+        {
+            page.Refresh();
+            empty.IsVisible = !page.IsVisible;
         }
     }
 }

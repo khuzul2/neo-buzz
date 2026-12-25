@@ -97,12 +97,49 @@ namespace ReBuzz.Studio.Views.Session
         readonly InputMeterBar meter = new();
         readonly List<Button> monitor = new();
         readonly Button arm;
-        readonly DispatcherTimer poll = new() { Interval = TimeSpan.FromMilliseconds(50) };
         readonly List<AudioFrom> audioChoices = new();
         readonly List<(MidiFromKind Kind, string Device)> midiChoices = new();
         bool building;
         SessionLayout subscribed;
         string lastKey;
+
+        static readonly HashSet<TrackInputView> attachedViews = new();
+        static DispatcherTimer sharedTimer;
+        static int sharedDeviceTick;
+
+        internal static int AttachedCount => attachedViews.Count;
+        internal static bool SharedTimerRunning => sharedTimer?.IsEnabled == true;
+
+        static void SyncSharedTimer()
+        {
+            if (attachedViews.Count == 0)
+            {
+                sharedTimer?.Stop();
+                return;
+            }
+            bool anyAudio = attachedViews.Any(v => v.audio);
+            var interval = TimeSpan.FromMilliseconds(anyAudio ? 50 : 1000);
+            if (sharedTimer == null)
+            {
+                sharedTimer = new DispatcherTimer { Interval = interval };
+                sharedTimer.Tick += OnSharedTick;
+            }
+            else if (sharedTimer.Interval != interval)
+            {
+                sharedTimer.Interval = interval;
+            }
+            if (!sharedTimer.IsEnabled) sharedTimer.Start();
+        }
+
+        static void OnSharedTick(object sender, EventArgs e)
+        {
+            if (PausePolling || attachedViews.Count == 0) return;
+            bool anyAudio = attachedViews.Any(v => v.audio);
+            bool checkDevices = !anyAudio || (++sharedDeviceTick >= 20);
+            if (checkDevices) sharedDeviceTick = 0;
+            foreach (var v in attachedViews.ToArray())
+                v.SharedTick(checkDevices);
+        }
 
         public TrackInputView(ReBuzzCore core, IMachine machine, InputLayoutKind kind = InputLayoutKind.Full)
         {
@@ -169,7 +206,6 @@ namespace ReBuzz.Studio.Views.Session
             meter.ClearClip = () => core.SessionLayout?.InputMeterOf(machine)?.ClearClip();
 
             Child = kind == InputLayoutKind.Compact ? BuildCompact() : kind == InputLayoutKind.Strip ? BuildStrip() : BuildFull();
-            poll.Tick += (s, e) => { if (!PausePolling) Tick(); };
         }
 
         internal Button ArmButton => arm;
@@ -288,14 +324,16 @@ namespace ReBuzz.Studio.Views.Session
                 subscribed.Changed += Refresh;
                 subscribed.InputsChanged += Refresh;
             }
-            poll.Start();
+            attachedViews.Add(this);
+            SyncSharedTimer();
             Refresh();
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnDetachedFromVisualTree(e);
-            poll.Stop();
+            attachedViews.Remove(this);
+            SyncSharedTimer();
             if (subscribed != null)
             {
                 subscribed.Changed -= Refresh;
@@ -304,18 +342,18 @@ namespace ReBuzz.Studio.Views.Session
             }
         }
 
-        /// <summary>One poll: the meter, and the choosers if what they show changed (a timer does this; tests call it).</summary>
+        /// <summary>One poll: the meter, and the choosers if what they show changed (tests call Poll; shared timer calls SharedTick).</summary>
         /// <summary>Tests that capture a picture hold the timers so a still frame keeps the level it was fed.</summary>
         internal static bool PausePolling;
 
-        internal void Poll() => Tick();
+        internal void Poll() => SharedTick(checkDevices: true);
 
-        void Tick()
+        void SharedTick(bool checkDevices)
         {
             var layout = core.SessionLayout;
             if (layout == null) return;
             if (audio) meter.Set(layout.InputMeterOf(machine));
-            if (lastKey != Key(layout)) Refresh();
+            if (checkDevices && lastKey != Key(layout)) Refresh();
         }
 
         /// <summary>A string that changes whenever what the choosers show does (devices coming and going, arm).</summary>
@@ -471,6 +509,18 @@ namespace ReBuzz.Studio.Views.Session
                 menu.Items.Add(monitor);
             }
             return menu;
+        }
+
+        public static MenuItem BuildSubmenu(ReBuzzCore core, IMachine machine)
+        {
+            var sub = new MenuItem { Header = "Input" };
+            var built = Build(core, machine);
+            foreach (var item in built.Items.ToList())
+            {
+                built.Items.Remove(item);
+                sub.Items.Add(item);
+            }
+            return sub;
         }
 
         static MenuItem Radio(string header, bool on, Action run, string group = null) => new MenuItem

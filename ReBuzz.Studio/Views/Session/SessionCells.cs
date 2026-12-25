@@ -375,91 +375,139 @@ namespace ReBuzz.Studio.Views.Session
                     view.EndDrag(this, drop, copy);
             }
 
+            bool lastInit;
+            bool lastHover;
+            bool lastArmed;
+            int lastColorIndex = int.MinValue;
+            ClipState lastState = (ClipState)(-1);
+            bool lastRecording;
+            bool lastBlink;
+            IBrush lastBorder;
+            string lastLabel;
+            int lastPos = int.MinValue;
+            int lastLen = -1;
+            double lastWidth = -1;
+
             public void Refresh(ISession session, bool blinkOn, IBrush border)
             {
                 bool hover = IsPointerOver;
                 if (Clip == null || Sequence == null)
                 {
+                    bool armed = Sequence != null && view.layout.IsArmedTrack(Sequence);
+                    if (lastInit && lastHover == hover && lastArmed == armed && ReferenceEquals(lastBorder, border))
+                        return;
+                    lastInit = true;
+                    lastHover = hover;
+                    lastArmed = armed;
+                    lastBorder = border;
                     Background = hover ? SessionPalette.EmptyHover : SessionPalette.Empty;
                     BorderBrush = border ?? SessionPalette.Transparent;
                     if (stopButton != null && recordButton != null)
                     {
-                        bool armed = Sequence != null && view.layout.IsArmedTrack(Sequence);
                         stopButton.IsVisible = !armed;
                         recordButton.IsVisible = armed;
                     }
                     return;
                 }
 
-                var color = SessionPalette.ColorBrush(ClipColors.Get(Clip));
+                int colorIndex = ClipColors.Get(Clip);
                 var state = view.layout.SlotState(Sequence, Clip, Track, Scene);   // only the slot it plays from
-                // Fork (ux-overhaul.md §3.1): a clip keeps its own fill in every state (an uncoloured one turned green while it
-                // played, the same green a user can pick); its state is the chip under ▶ or ●, a 2 pt outline and the progress
-                // bar, in the reserved state colours. Waiting for the launch point (queued, stopping, a take about to record) blinks.
-                // P3h (decision 86): a clip with no colour of its own wears its machine's identity colour (not written into the song).
-                var background = color ?? SessionPalette.DefaultFill(Sequence.Machine);
-                if (hover) background = SessionPalette.Lighten(background, 0.1);
-                var text = SessionPalette.TextOn(background);
-
-                Background = background;
-                label.Foreground = text;
-                if (flags != null) flags.Foreground = text;
-                if (wave != null) wave.Foreground = WaveShade(background);
-                if (curve != null) curve.Foreground = text;
-                IBrush stateBrush = null;
-                bool waiting = false;
-                switch (state)
-                {
-                    case ClipState.Playing:
-                        stateBrush = SessionPalette.Playing;
-                        break;
-                    case ClipState.Queued:
-                    case ClipState.Stopping:
-                        stateBrush = SessionPalette.Playing;
-                        waiting = true;
-                        break;
-                }
-                // 0.7: a take waiting or recording, or the clip an armed track overdubs: red.
                 bool recording = view.layout.IsRecordingInto(Sequence, Clip);
-                if (recording)
-                {
-                    stateBrush = SessionPalette.Record;
-                    waiting = state != ClipState.Playing;
-                    if (glyph.Text != "●") glyph.Text = "●";
-                }
-                else if (glyph.Text != "▶")
-                {
-                    glyph.Text = "▶";
-                }
-                // PL1: while a take records the slot shows its real name ("Voice take 1"; the record dot is the chip before it), not "∿ 00".
+                bool waitingState = state == ClipState.Queued || state == ClipState.Stopping || (recording && state != ClipState.Playing);
+                bool effectiveBlink = waitingState && blinkOn;
                 string shown = (isAudioClip ? "∿ " : "") + Clip.Name;
                 if (recording && view.layout.TakeNameOf(Sequence, Clip) is { } takeName) shown = takeName;
-                if (label.Text != shown) label.Text = shown;
+
+                bool visualChanged = !lastInit || lastHover != hover || lastColorIndex != colorIndex || lastState != state
+                    || lastRecording != recording || lastBlink != effectiveBlink || !ReferenceEquals(lastBorder, border)
+                    || !string.Equals(lastLabel, shown, StringComparison.Ordinal);
+
+                if (visualChanged)
+                {
+                    lastInit = true;
+                    lastHover = hover;
+                    lastColorIndex = colorIndex;
+                    lastState = state;
+                    lastRecording = recording;
+                    lastBlink = effectiveBlink;
+                    lastBorder = border;
+                    lastLabel = shown;
+
+                    var color = SessionPalette.ColorBrush(colorIndex);
+                    // Fork (ux-overhaul.md §3.1): a clip keeps its own fill in every state; its state is the chip under ▶ or ●,
+                    // a 2 pt outline and the progress bar, in the reserved state colours. Waiting for the launch point blinks.
+                    // P3h (decision 86): a clip with no colour of its own wears its machine's identity colour (not written into the song).
+                    var background = color ?? SessionPalette.DefaultFill(Sequence.Machine);
+                    if (hover) background = SessionPalette.Lighten(background, 0.1);
+                    var text = SessionPalette.TextOn(background);
+
+                    Background = background;
+                    label.Foreground = text;
+                    if (flags != null) flags.Foreground = text;
+                    if (wave != null) wave.Foreground = WaveShade(background);
+                    if (curve != null) curve.Foreground = text;
+                    IBrush stateBrush = null;
+                    bool waiting = false;
+                    switch (state)
+                    {
+                        case ClipState.Playing:
+                            stateBrush = SessionPalette.Playing;
+                            break;
+                        case ClipState.Queued:
+                        case ClipState.Stopping:
+                            stateBrush = SessionPalette.Playing;
+                            waiting = true;
+                            break;
+                    }
+                    // 0.7: a take waiting or recording, or the clip an armed track overdubs: red.
+                    if (recording)
+                    {
+                        stateBrush = SessionPalette.Record;
+                        waiting = state != ClipState.Playing;
+                        if (glyph.Text != "●") glyph.Text = "●";
+                    }
+                    else if (glyph.Text != "▶")
+                    {
+                        glyph.Text = "▶";
+                    }
+                    // PL1: while a take records the slot shows its real name ("Voice take 1"; the record dot is the chip before it), not "∿ 00".
+                    if (label.Text != shown) label.Text = shown;
+                    bool lit = stateBrush != null && (!waiting || blinkOn);
+                    chip.Background = stateBrush != null ? SessionPalette.StateChip : SessionPalette.Transparent;
+                    glyph.Foreground = lit ? stateBrush : stateBrush != null ? SessionPalette.LabelText : text;
+                    bool sounding = state == ClipState.Playing || state == ClipState.Stopping;
+                    var finalBorder = border ?? (stateBrush != null && (sounding || lit) ? stateBrush : null);
+                    BorderBrush = finalBorder ?? SessionPalette.Transparent;
+                    progress.Background = recording ? SessionPalette.Record : SessionPalette.Progress;
+                    ShownState = stateBrush == null ? "" : (recording ? "recording" : state.ToString().ToLowerInvariant()) + (waiting ? (lit ? " (on)" : " (off)") : "");
+                }
+
                 if (liveWave != null)
                 {
                     var cap = recording ? view.layout.LiveCaptureOf(Sequence, Clip) : null;
-                    liveWave.IsVisible = cap != null;
-                    liveWave.Source = cap;
+                    if (liveWave.IsVisible != (cap != null)) liveWave.IsVisible = cap != null;
+                    if (!ReferenceEquals(liveWave.Source, cap)) liveWave.Source = cap;
                     if (cap != null) liveWave.InvalidateVisual();
                 }
-                bool lit = stateBrush != null && (!waiting || blinkOn);
-                chip.Background = stateBrush != null ? SessionPalette.StateChip : SessionPalette.Transparent;
-                glyph.Foreground = lit ? stateBrush : stateBrush != null ? SessionPalette.LabelText : text;
-                bool sounding = state == ClipState.Playing || state == ClipState.Stopping;
-                border ??= stateBrush != null && (sounding || lit) ? stateBrush : null;
-                BorderBrush = border ?? SessionPalette.Transparent;
-                progress.Background = recording ? SessionPalette.Record : SessionPalette.Progress;
-                ShownState = stateBrush == null ? "" : (recording ? "recording" : state.ToString().ToLowerInvariant()) + (waiting ? (lit ? " (on)" : " (off)") : "");
 
                 if (state == ClipState.Playing || state == ClipState.Stopping)
                 {
                     int pos = session.GetClipPosition(Sequence);
                     int len = Math.Max(1, Clip.Length);
-                    progress.Width = pos < 0 ? 0 : Math.Max(0, Bounds.Width - 4) * (pos + 1) / len;
-                    wave?.SetPosition(pos < 0 ? -1 : (double)pos / len);
+                    double bw = Bounds.Width;
+                    if (pos != lastPos || len != lastLen || Math.Abs(bw - lastWidth) > 0.5)
+                    {
+                        lastPos = pos;
+                        lastLen = len;
+                        lastWidth = bw;
+                        progress.Width = pos < 0 ? 0 : Math.Max(0, bw - 4) * (pos + 1) / len;
+                        wave?.SetPosition(pos < 0 ? -1 : (double)pos / len);
+                    }
                 }
-                else
+                else if (lastPos != -1)
                 {
+                    lastPos = -1;
+                    lastLen = -1;
                     progress.Width = 0;
                     wave?.SetPosition(-1);
                 }
