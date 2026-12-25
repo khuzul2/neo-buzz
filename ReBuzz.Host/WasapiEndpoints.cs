@@ -118,7 +118,9 @@ namespace ReBuzz.Host
         readonly Func<string> saved, playing;
         readonly Action<string, string> retarget;
         readonly TimeSpan debounce;
+        readonly object timerLock = new object();
         Timer timer;
+        bool disposed;
         string openedDefaultId;
 
         /// <param name="saved">The device name the settings hold.</param>
@@ -141,8 +143,12 @@ namespace ReBuzz.Host
         void OnChanged()
         {
             // A plug event comes in bursts (state, default, properties): one check once it settles.
-            var t = timer ??= new Timer(_ => Check());
-            t.Change(debounce, Timeout.InfiniteTimeSpan);
+            lock (timerLock)
+            {
+                if (disposed) return;
+                timer ??= new Timer(_ => Check());
+                timer.Change(debounce, Timeout.InfiniteTimeSpan);
+            }
         }
 
         /// <summary>The device to open now, with the reason, or (null, null) when what plays is right.</summary>
@@ -166,9 +172,17 @@ namespace ReBuzz.Host
 
         void Check()
         {
+            lock (timerLock)
+            {
+                if (disposed) return;
+            }
             try
             {
                 var (device, reason) = Evaluate();
+                lock (timerLock)
+                {
+                    if (disposed) return;
+                }
                 if (device != null) retarget(device, reason);
             }
             catch (Exception) { }
@@ -180,13 +194,22 @@ namespace ReBuzz.Host
         public void Dispose()
         {
             source.Changed -= OnChanged;
-            timer?.Dispose();
+            Timer t;
+            lock (timerLock)
+            {
+                if (disposed) return;
+                disposed = true;
+                t = timer;
+                timer = null;
+            }
+            t?.Dispose();
         }
     }
 
     /// <summary>MMDeviceEnumerator (Windows): the active render endpoints, the default, and the notifications.</summary>
     internal sealed class MmWasapiEndpointSource : IWasapiEndpointSource, IDisposable
     {
+        readonly object gate = new object();
         MMDeviceEnumerator watcher;
         MMDeviceNotificationClient client;
         Action changed;
@@ -194,11 +217,15 @@ namespace ReBuzz.Host
         public IReadOnlyList<WasapiEndpoint> Active()
         {
             using var enumerator = new MMDeviceEnumerator();
+            using var endpoints = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
             var list = new List<WasapiEndpoint>();
-            foreach (var d in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+            foreach (var d in endpoints)
             {
-                try { list.Add(new WasapiEndpoint(d.ID, d.FriendlyName)); }
-                catch (Exception) { }
+                using (d)
+                {
+                    try { list.Add(new WasapiEndpoint(d.ID, d.FriendlyName)); }
+                    catch (Exception) { }
+                }
             }
             return list;
         }
@@ -208,7 +235,12 @@ namespace ReBuzz.Host
             try
             {
                 using var enumerator = new MMDeviceEnumerator();
-                return enumerator.TryGetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia, out var d) ? d.ID : "";
+                if (!enumerator.TryGetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia, out var d) || d == null)
+                    return "";
+                using (d)
+                {
+                    return d.ID ?? "";
+                }
             }
             catch (Exception) { return ""; }      // no active output
         }
@@ -217,7 +249,7 @@ namespace ReBuzz.Host
         {
             add
             {
-                lock (this)
+                lock (gate)
                 {
                     changed += value;
                     if (client == null)
@@ -231,14 +263,14 @@ namespace ReBuzz.Host
                     }
                 }
             }
-            remove { lock (this) changed -= value; }
+            remove { lock (gate) changed -= value; }
         }
 
         void Raise() => changed?.Invoke();
 
         public void Dispose()
         {
-            lock (this)
+            lock (gate)
             {
                 client?.Dispose();
                 client = null;

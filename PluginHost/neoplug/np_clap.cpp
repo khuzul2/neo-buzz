@@ -262,6 +262,7 @@ public:
     bool activate(double rate, int frames, bool offline, std::string& err) override
     {
         deactivate();
+        if (frames <= 0) { err = "maxFrames must be positive"; return false; }
         maxFrames = frames;
         sampleRate = rate;
         scanPorts(true, inPorts);
@@ -271,7 +272,7 @@ public:
         for (size_t i = 0; i < inPorts.size(); i++) { inBufs[i].data32 = inPorts[i].ptrs.data(); inBufs[i].channel_count = inPorts[i].channels; }
         for (size_t i = 0; i < outPorts.size(); i++) { outBufs[i].data32 = outPorts[i].ptrs.data(); outBufs[i].channel_count = outPorts[i].channels; }
         if (render) render->set(plugin, offline ? CLAP_RENDER_OFFLINE : CLAP_RENDER_REALTIME);
-        if (!plugin->activate(plugin, rate, 1, (uint32_t)frames)) { err = "activate failed"; return false; }
+        if (!plugin->activate(plugin, rate, 1, (uint32_t)frames)) { maxFrames = 0; err = "activate failed"; return false; }
         active = true;
         processing = false;
         return true;
@@ -290,6 +291,7 @@ public:
         }
         processing = false;
         plugin->deactivate(plugin);
+        maxFrames = 0;
         active = false;
     }
 
@@ -467,18 +469,25 @@ public:
     {
         struct AudioScope { AudioScope() { onAudioThread = true; } ~AudioScope() { onAudioThread = false; } } scope;
         const int frames = io.frames;
+        io.out_count = 0;
+        if (frames <= 0) return 0;
         float* const* out = io.out;
         const int outCh = io.out_ch;
         if (!active || frames > maxFrames)
         {
-            for (int c = 0; c < outCh; c++) std::memset(out[c], 0, sizeof(float) * frames);
+            const size_t n = (size_t)std::max(0, frames);
+            if (out && n > 0)
+                for (int c = 0; c < outCh; c++)
+                    if (out[c]) std::memset(out[c], 0, sizeof(float) * n);
             return active ? -1 : 0;
         }
         if (!processing)
         {
             if (!plugin->start_processing(plugin))
             {
-                for (int c = 0; c < outCh; c++) std::memset(out[c], 0, sizeof(float) * frames);
+                if (out)
+                    for (int c = 0; c < outCh; c++)
+                        if (out[c]) std::memset(out[c], 0, sizeof(float) * (size_t)frames);
                 return -1;
             }
             processing = true;
@@ -501,7 +510,7 @@ public:
         for (int i = 0; i < io.nevents && evCount < evStore.size(); i++)
         {
             const np_event& e = io.events[i];
-            uint32_t t = std::min<uint32_t>(e.frame, (uint32_t)frames - 1);
+            uint32_t t = std::min<uint32_t>(e.frame, (uint32_t)(frames - 1));
             switch (e.type)
             {
             case NP_EV_PARAM: pushParam(t, e.param_id, e.value); break;
@@ -587,7 +596,9 @@ public:
         if (!mainOut && !outPorts.empty()) mainOut = &outPorts[0];
         if (st == CLAP_PROCESS_ERROR || !mainOut)
         {
-            for (int c = 0; c < outCh; c++) std::memset(out[c], 0, sizeof(float) * frames);
+            if (out)
+                for (int c = 0; c < outCh; c++)
+                    if (out[c]) std::memset(out[c], 0, sizeof(float) * (size_t)frames);
             return st == CLAP_PROCESS_ERROR ? -1 : 0;
         }
         foldOut(out, outCh, mainOut->ptrs.data(), (int)mainOut->channels, frames);

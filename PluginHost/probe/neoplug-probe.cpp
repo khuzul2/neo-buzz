@@ -450,13 +450,71 @@ int cmdNames(const Args& a, int argc, char** argv)
     return 0;
 }
 
+int cmdBounds(const Args& a)
+{
+    std::string err;
+    double ms = 0;
+    np_plugin* p = openPlugin(a, err, ms);
+    if (!p)
+    {
+        printf("{\"path\":%s,\"ok\":false,\"error\":%s}\n", q(a.path).c_str(), q(err).c_str());
+        return 1;
+    }
+    std::vector<std::string> failures;
+    const int maxF = 64, overF = 256;
+    std::vector<float> inL(overF, 0.5f), inR(overF, -0.5f), outL(overF, 0.75f), outR(overF, 0.75f);
+    const float* ins[2] = {inL.data(), inR.data()};
+    float* outs[2] = {outL.data(), outR.data()};
+    np_event ev{};
+    ev.frame = 10; ev.type = NP_EV_NOTE_ON; ev.channel = 0; ev.key = 60; ev.note_id = 1; ev.value = 0.8;
+
+    // Inactive: frames == 0 and frames < 0 return 0 without touching out; frames > 0 zeroes out safely.
+    if (np_process(p, ins, 2, outs, 2, 0, &ev, 1, 120, 1) != 0) failures.push_back("inactive frames=0");
+    if (np_process(p, ins, 2, outs, 2, -4, &ev, 1, 120, 1) != 0) failures.push_back("inactive frames=-4");
+    if (outL[0] != 0.75f || outR[0] != 0.75f) failures.push_back("inactive frames<=0 touched out");
+    if (np_process(p, ins, 2, outs, 2, 16, nullptr, 0, 120, 1) != 0) failures.push_back("inactive frames=16");
+    for (int i = 0; i < 16; i++)
+        if (outL[i] != 0.f || outR[i] != 0.f) { failures.push_back("inactive frames=16 not zeroed"); break; }
+
+    char ae[512] = {};
+    if (np_activate(p, a.rate, maxF, 0, ae, sizeof ae) != 0)
+    {
+        printf("{\"path\":%s,\"ok\":false,\"error\":%s}\n", q(a.path).c_str(), q(ae).c_str());
+        np_close(p);
+        return 1;
+    }
+
+    // Active: frames == 0 and frames < 0 return 0 immediately (no (uint32_t)(frames-1) underflow).
+    std::fill(outL.begin(), outL.end(), 0.75f);
+    std::fill(outR.begin(), outR.end(), 0.75f);
+    if (np_process(p, ins, 2, outs, 2, 0, &ev, 1, 120, 1) != 0) failures.push_back("active frames=0");
+    if (np_process(p, ins, 2, outs, 2, -8, &ev, 1, 120, 1) != 0) failures.push_back("active frames=-8");
+    if (outL[0] != 0.75f || outR[0] != 0.75f) failures.push_back("active frames<=0 touched out");
+
+    // Active: frames > maxFrames zeroes caller's out buffer without writing past maxFrames in internal bus buffers, and returns -1.
+    int overRc = np_process(p, ins, 2, outs, 2, overF, &ev, 1, 120, 1);
+    if (overRc >= 0) failures.push_back("active frames>maxFrames did not report error");
+    for (int i = 0; i < overF; i++)
+        if (outL[i] != 0.f || outR[i] != 0.f) { failures.push_back("active frames>maxFrames did not zero out"); break; }
+
+    // Normal block <= maxFrames still succeeds afterwards.
+    if (np_process(p, ins, 2, outs, 2, maxF, &ev, 1, 120, 1) < 0) failures.push_back("valid block after bounds checks failed");
+
+    np_deactivate(p);
+    np_close(p);
+    printf("{\"path\":%s,\"ok\":%s,\"failures\":[", q(a.path).c_str(), failures.empty() ? "true" : "false");
+    for (size_t i = 0; i < failures.size(); i++) printf("%s%s", i ? "," : "", q(failures[i]).c_str());
+    printf("]}\n");
+    return failures.empty() ? 0 : 1;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
 {
     if (argc < 3)
     {
-        fprintf(stderr, "usage: neoplug-probe list|test|gui <plugin> [--id ID] [--out DIR] [--rate HZ] [--block N] [--seconds S] [--gui] [--hold S]\n");
+        fprintf(stderr, "usage: neoplug-probe list|test|gui|names|bounds <plugin> [--id ID] [--out DIR] [--rate HZ] [--block N] [--seconds S] [--gui] [--hold S]\n");
         return 2;
     }
     Args a;
@@ -473,6 +531,7 @@ int main(int argc, char** argv)
     if (a.cmd == "test") return cmdTest(a);
     if (a.cmd == "gui") return cmdGui(a);
     if (a.cmd == "names") return cmdNames(a, argc, argv);
+    if (a.cmd == "bounds") return cmdBounds(a);
     fprintf(stderr, "unknown command %s\n", a.cmd.c_str());
     return 2;
 }

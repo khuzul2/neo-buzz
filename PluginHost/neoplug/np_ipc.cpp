@@ -33,6 +33,7 @@ extern char** environ;
 #include <mach/semaphore.h>
 #include <mach/thread_policy.h>
 #include <servers/bootstrap.h>
+#include <os/object.h>
 #include <os/workgroup.h>
 #endif
 
@@ -471,6 +472,7 @@ bool MachHost::handshake(Child& c, uint32_t ctrlRespSemaphore, std::string& err)
     task_get_special_port(mach_task_self(), TASK_BOOTSTRAP_PORT, &realBoot);
     uint32_t setup[2] = {ctrlRespSemaphore, (uint32_t)realBoot};
     kr = sendPorts((mach_port_t)serverPort, 2, setup, 2, 5000);
+    if (realBoot != MACH_PORT_NULL) mach_port_deallocate(mach_task_self(), realBoot);
     if (kr != KERN_SUCCESS) { err = "could not send the setup to the server (Mach error " + std::to_string((int)kr) + ")"; return false; }
     ctrlRespSem = ctrlRespSemaphore;
     return true;
@@ -513,17 +515,43 @@ int MachServer::waitDoorbell(int timeoutMs, uint32_t& id, uint32_t* ports, int& 
 bool joinWorkgroup(uint32_t port, double periodSec)
 {
     if (!port) return false;
-    static thread_local os_workgroup_t wg = nullptr;
-    static thread_local uint32_t forPort = 0;
-    static thread_local os_workgroup_join_token_s token;
-    static thread_local bool joined = false;
-    if (joined && forPort == port) return true;
-    if (!wg || forPort != port) wg = os_workgroup_create_with_port("neoplug", (mach_port_t)port);
-    if (!wg) return false;
-    forPort = port;
+    struct ThreadWorkgroup
+    {
+        os_workgroup_t wg = nullptr;
+        uint32_t forPort = 0;
+        os_workgroup_join_token_s token{};
+        bool joined = false;
+        void reset()
+        {
+            if (joined && wg) os_workgroup_leave(wg, &token);
+            joined = false;
+            if (wg)
+            {
+#if !defined(__OBJC__) || !__has_feature(objc_arc)
+                os_release(wg);
+#endif
+                wg = nullptr;
+            }
+            forPort = 0;
+        }
+        ~ThreadWorkgroup() { reset(); }
+    };
+    static thread_local ThreadWorkgroup st;
+    if (st.joined && st.forPort == port) return true;
+    if (st.wg && st.forPort != port) st.reset();
+    if (!st.wg)
+    {
+        st.wg = os_workgroup_create_with_port("neoplug", (mach_port_t)port);
+        if (!st.wg) return false;
+        st.forPort = port;
+    }
     audioThread(periodSec);   // joining needs a real-time thread
-    if (os_workgroup_join(wg, &token) != 0) return false;
-    joined = true;
+    if (os_workgroup_join(st.wg, &st.token) != 0)
+    {
+        st.reset();
+        return false;
+    }
+    st.joined = true;
     return true;
 }
 #endif

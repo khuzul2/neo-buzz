@@ -179,5 +179,60 @@ namespace ReBuzz.Studio.Tests
             var service = new AudioDeviceService(new ConsoleUserMessages(), factory);
             Assert.That(service.GetOutputDevices().Select(d => d.Name), Is.EqualTo(Names(factory)));
         }
+
+        [Test]
+        public void ConcurrentOnChangedAndDisposeNeverThrowsObjectDisposedException()
+        {
+            var (factory, source, _) = Make(Speakers, Dac);
+            var errors = new System.Collections.Concurrent.ConcurrentBag<Exception>();
+            int postDisposeRetargets = 0;
+
+            for (int iter = 0; iter < 150; iter++)
+            {
+                int disposedFlag = 0;
+                source.Default = iter % 2 == 0 ? Dac.Id : Speakers.Id;
+                var follower = new WasapiFollower(
+                    source,
+                    factory,
+                    () => WasapiModes.Shared,
+                    () => WasapiModes.Shared,
+                    (d, r) =>
+                    {
+                        if (Volatile.Read(ref disposedFlag) != 0)
+                            Interlocked.Increment(ref postDisposeRetargets);
+                    },
+                    TimeSpan.FromMilliseconds(2));
+
+                using var barrier = new Barrier(4);
+                var raisers = Enumerable.Range(0, 3).Select(_ => Task.Run(() =>
+                {
+                    barrier.SignalAndWait();
+                    for (int j = 0; j < 25; j++)
+                    {
+                        try { source.Raise(); }
+                        catch (Exception ex) { errors.Add(ex); }
+                    }
+                })).ToArray();
+
+                var disposer = Task.Run(() =>
+                {
+                    barrier.SignalAndWait();
+                    Thread.SpinWait(64);
+                    try
+                    {
+                        follower.Dispose();
+                        Volatile.Write(ref disposedFlag, 1);
+                        follower.Dispose(); // idempotent second Dispose
+                    }
+                    catch (Exception ex) { errors.Add(ex); }
+                });
+
+                Task.WaitAll(raisers.Append(disposer).ToArray());
+            }
+
+            Thread.Sleep(30);
+            Assert.That(errors, Is.Empty, string.Join("; ", errors.Select(e => e.ToString())));
+            Assert.That(postDisposeRetargets, Is.EqualTo(0));
+        }
     }
 }

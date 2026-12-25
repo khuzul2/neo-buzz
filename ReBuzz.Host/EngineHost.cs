@@ -142,29 +142,41 @@ namespace ReBuzz.Host
             if (registry?.FilePath != null) BuzzGUI.Common.Presets.PresetStore.RootFolder = Path.GetDirectoryName(Path.GetFullPath(registry.FilePath));
         }
 
+        static int preInitSubscribed;
+        static volatile string preInitBuzzPath;
+        static volatile Action<string> preInitLog;
+
         /// <summary>
         /// What BuzzGUIStartup.PreInit does for ReBuzz.exe, minus its settings window: unobserved
         /// task exceptions are logged, and machines' dependencies resolve from the gear folders
-        /// (with this OS's path separators).
+        /// (with this OS's path separators). Idempotent across repeated calls.
         /// </summary>
         public static void PreInit(string buzzPath, Action<string> log)
         {
-            TaskScheduler.UnobservedTaskException += (sender, e) =>
+            preInitBuzzPath = buzzPath;
+            preInitLog = log;
+            if (System.Threading.Interlocked.Exchange(ref preInitSubscribed, 1) != 0) return;
+            TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+            AppDomain.CurrentDomain.AssemblyResolve += OnAssemblyResolve;
+        }
+
+        static void OnUnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs e)
+        {
+            preInitLog?.Invoke("unobserved task exception: " + e.Exception.Message);
+            e.SetObserved();
+        }
+
+        static System.Reflection.Assembly OnAssemblyResolve(object sender, ResolveEventArgs e)
+        {
+            string buzzPath = preInitBuzzPath;
+            if (string.IsNullOrEmpty(buzzPath) || e.Name.Contains(".XmlSerializers")) return null;
+            string name = new System.Reflection.AssemblyName(e.Name).Name;
+            foreach (var folder in new[] { Path.Combine("Gear", "Generators"), Path.Combine("Gear", "Effects") })
             {
-                log("unobserved task exception: " + e.Exception.Message);
-                e.SetObserved();
-            };
-            AppDomain.CurrentDomain.AssemblyResolve += (sender, e) =>
-            {
-                if (e.Name.Contains(".XmlSerializers")) return null;
-                string name = new System.Reflection.AssemblyName(e.Name).Name;
-                foreach (var folder in new[] { Path.Combine("Gear", "Generators"), Path.Combine("Gear", "Effects") })
-                {
-                    string path = Path.Combine(buzzPath, folder, name + ".dll");
-                    if (File.Exists(path)) return System.Reflection.Assembly.LoadFile(path);
-                }
-                return null;
-            };
+                string path = Path.Combine(buzzPath, folder, name + ".dll");
+                if (File.Exists(path)) return System.Reflection.Assembly.LoadFile(path);
+            }
+            return null;
         }
 
         /// <summary>
