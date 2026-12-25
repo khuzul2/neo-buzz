@@ -809,14 +809,14 @@ namespace ReBuzz.Studio.Shell
         }
 
         /// <summary>
-        /// Whether the tracker, focused, has this key itself (its ⌘R randomizes, ⌘W rotates, ⌘1–⌘9 set the beat's
-        /// subdivision, ⌘I interpolates, ⌘T writes the machine's state; ClipEditorView.KeyRows): there the window leaves
-        /// it to the editor, and the views are on their F-keys.
+        /// Whether the tracker, focused, has this key itself (its ⌘R randomizes, ⌘T writes the machine's state;
+        /// ClipEditorView.KeyRows): there the window leaves it to the editor. Rotate, interpolate and beat subdivision
+        /// use Alt+W, Alt+I and Alt+1–9 so ⌘1–⌘5 and ⌘W stay available to the window.
         /// </summary>
         internal bool EditorKeepsKey(KeyGesture key)
         {
             if (key == null || !key.KeyModifiers.HasFlag(CommandModifiers) || key.KeyModifiers.HasFlag(KeyModifiers.Alt) || detail?.IsOpen != true) return false;
-            if (!(key.Key is Key.R or Key.W or Key.I or Key.T || (key.Key >= Key.D0 && key.Key <= Key.D9))) return false;
+            if (!(key.Key is Key.R or Key.T)) return false;
             return InDetail(FocusManager?.GetFocusedElement());
         }
 

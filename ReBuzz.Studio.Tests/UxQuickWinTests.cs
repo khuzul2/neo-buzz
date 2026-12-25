@@ -212,8 +212,9 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void TheTrackerKeepsItsOwnCommandKeys()
         {
-            // The tracker's ⌘R randomizes, ⌘W rotates, ⌘1–⌘9 set the beat's subdivision (ClipEditorView.KeyRows): while it
-            // has the focus, the window's Rename, Close and view keys leave them to it.
+            // The tracker's ⌘R randomizes and ⌘T writes the machine's state (ClipEditorView.KeyRows): while it has
+            // focus, the window leaves those to it, while ⌘W and ⌘1–⌘5 stay with the window (rotate / subdivision
+            // moved to Alt+W / Alt+1–9).
             var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
             window.Show();
             Settle();
@@ -226,14 +227,22 @@ namespace ReBuzz.Studio.Tests
                 var inside = page.GetVisualDescendants().OfType<InputElement>().First(c => c.Focusable && c.IsEffectivelyVisible);
                 inside.Focus();
                 Settle();
-                foreach (var key in new[] { Key.R, Key.W, Key.D1, Key.D5 })
+                var renameGesture = new KeyGesture(Key.R, cmd);
+                Assert.That(window.EditorKeepsKey(renameGesture), Is.True, "R");
+                var renameBinding = window.KeyBindings.FirstOrDefault(b => b.Gesture.Equals(renameGesture));
+                Assert.That(renameBinding, Is.Not.Null, "the window binds R");
+                Assert.That(renameBinding!.Command!.CanExecute(null), Is.False, "and leaves R to the tracker");
+                Assert.That(window.EditorKeepsKey(new KeyGesture(Key.T, cmd)), Is.True, "T");
+
+                foreach (var key in new[] { Key.W, Key.D1, Key.D2, Key.D3, Key.D5 })
                 {
                     var gesture = new KeyGesture(key, cmd);
-                    Assert.That(window.EditorKeepsKey(gesture), Is.True, $"{key}");
+                    Assert.That(window.EditorKeepsKey(gesture), Is.False, $"{key} stays with the window");
                     var binding = window.KeyBindings.FirstOrDefault(b => b.Gesture.Equals(gesture));
                     Assert.That(binding, Is.Not.Null, $"the window binds {key}");
-                    Assert.That(binding!.Command!.CanExecute(null), Is.False, $"and leaves {key} to the tracker");
+                    Assert.That(binding!.Command!.CanExecute(null), Is.True, $"and keeps {key} executable");
                 }
+                Assert.That(window.EditorKeepsKey(new KeyGesture(Key.I, cmd)), Is.False, "⌘I isn't the tracker's");
                 Assert.That(window.EditorKeepsKey(new KeyGesture(Key.D, cmd)), Is.False, "⌘D isn't the tracker's");
                 window.ShowView("Machines");
                 Settle();
