@@ -80,12 +80,12 @@ namespace NeoBuzz.Sampler
             var map = new ZoneMap(view);
             var wave = new WaveView(view, () => map.Selected);
 
-            var mapView = new InteractiveGraph(520, 96, (g, r) => map.Draw(g, r, AccentColor), map, animate: true)
+            var mapView = new InteractiveGraph(520, 84, (g, r) => map.Draw(g, r, AccentColor), map, animate: true)
             {
                 ToolTip = "The zones over the keys (across) and velocities (up); in Kit mode zone n sits on key Kit base + n − 1. " +
                           "Click a zone to select it; drag the selected zone's edges to move its keys or velocities.",
             };
-            var waveView = new InteractiveGraph(480, 96, (g, r) => wave.Draw(g, r, AccentColor), wave, animate: true)
+            var waveView = new InteractiveGraph(480, 84, (g, r) => wave.Draw(g, r, AccentColor), wave, animate: true)
             {
                 ToolTip = "The selected zone's wave: drag S and E (start, end) and, with a Forward or Ping-pong loop, L and L (loop start, end); " +
                           "the crossfade is shaded. Lines show where its voices are.",
@@ -94,12 +94,12 @@ namespace NeoBuzz.Sampler
             ctx.Changed += mapView.InvalidateVisual;
             ctx.Changed += waveView.InvalidateVisual;
 
-            UIElement Knob(int index) => new ParamKnob(ctx, index, diameter: 30);
-            UniformGrid SmallKnobs(int cols, params int[] indices)
+            UIElement Knob(int index) => new ParamKnob(ctx, index, diameter: 28);
+            UIElement KnobRow(params int[] indices)
             {
-                var g = new UniformGrid { Columns = cols };
-                foreach (int i in indices) g.Children.Add(Knob(i));
-                return g;
+                var items = new UIElement[indices.Length];
+                for (int i = 0; i < indices.Length; i++) items[i] = Knob(indices[i]);
+                return Layout.Row(items);
             }
             // One panel of controls per zone; only the selected zone's is shown.
             var panels = new Grid();
@@ -145,25 +145,25 @@ namespace NeoBuzz.Sampler
             };
 
             var play = Layout.Column(
-                new ParamChoice(ctx, P.Mode, cellWidth: 72),
+                Layout.Row(Layout.Column(Layout.Gap(1, 8), new ParamChoice(ctx, P.Mode, cellWidth: 66)), Layout.Gap(6), Knob(P.KitBase)),
                 Layout.Gap(1, 2),
-                SmallKnobs(5, P.KitBase, P.Polyphony, P.BendRange, P.VelAmp, P.VelXfade));
+                KnobRow(P.Polyphony, P.BendRange, P.VelAmp, P.VelXfade));
 
             UIElement Envelope(int a, int d, int s, int r)
             {
-                var picture = Build.Envelope(ctx, a, d, s, r, 150, 34);
+                var picture = Build.Envelope(ctx, a, d, s, r, 150, 56);
                 picture.Stretch = true;
-                return Layout.Column(picture, Layout.Gap(1, 2), SmallKnobs(4, a, d, s, r));
+                return Layout.Column(picture, Layout.Gap(1, 6), KnobRow(a, d, s, r));
             }
 
             var filter = Layout.Column(
-                new ParamDropdown(ctx, P.FType, width: 112),
+                Layout.Row(Layout.Column(Layout.Gap(1, 8), new ParamDropdown(ctx, P.FType, width: 108)), Layout.Gap(6), Knob(P.FCutoff), Knob(P.FReso)),
                 Layout.Gap(1, 2),
-                SmallKnobs(5, P.FCutoff, P.FReso, P.FEnv, P.FKey, P.FVel));
+                KnobRow(P.FEnv, P.FKey, P.FVel));
 
             // The Output section the kit builds for every machine: Volume, then the level meter at the section's right edge.
             var output = OutputSection.Create(ctx, new UIElement[] { new ParamKnob(ctx, P.Volume, diameter: OutputSection.KnobSize) },
-                new UIElement[] { new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 76) });
+                new UIElement[] { new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 102) });
 
             Section Box(string title, UIElement content, bool stretch = false, UIElement header = null) => new Section(title, AccentColor, content, header) { Stretch = stretch };
 

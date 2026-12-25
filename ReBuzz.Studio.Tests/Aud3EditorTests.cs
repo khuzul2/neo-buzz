@@ -251,6 +251,15 @@ namespace ReBuzz.Studio.Tests
                 Core.SongCore.ActionStack.Undo();
                 Pump();
                 Assert.That((string)Prop(m.ManagedMachine!, "UserSampleName")!, Is.Empty, "Undo reverted user sample load");
+                var kb = MachineKeyboardFrame.Of(w.Content);
+                if (kb != null)
+                {
+                    kb.SetShown(true);
+                    Pump();
+                    double patchWithKb = editor.Bounds.Height + kb.ExtraHeight;
+                    TestContext.Out.WriteLine($"Neo Patch editor={editor.Bounds.Width:F0}x{editor.Bounds.Height:F0}, withExpandedKeyboard={patchWithKb:F0}");
+                    Assert.That(patchWithKb, Is.LessThanOrEqualTo(815), "Neo Patch + Voice and Output + expanded keyboard fits <= 815 pt without clipping");
+                }
             }
             finally
             {
@@ -411,6 +420,7 @@ namespace ReBuzz.Studio.Tests
 
                 double totalHeight = editor.Bounds.Height + kb.ExtraHeight + MachineWindowFit.FrameHeight;
                 TestContext.Out.WriteLine($"Neo Sampler editor={editor.Bounds.Width:F0}x{editor.Bounds.Height:F0}, totalWithKeyboardAndFrame={totalHeight:F0}");
+                Assert.That(editor.Bounds.Width, Is.LessThanOrEqualTo(1380), "Neo Sampler width fits inside 1424 pt laptop work area with all 16 ZoneTabs and Output unclipped");
                 Assert.That(totalHeight, Is.LessThanOrEqualTo(680), "Neo Sampler + expanded keyboard + frame fits 1280x720 work area (680 px tall) without vertical clipping");
             }
             finally { Remove(m); }

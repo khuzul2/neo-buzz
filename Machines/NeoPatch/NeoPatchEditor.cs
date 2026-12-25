@@ -143,7 +143,7 @@ namespace NeoBuzz.Patch
             surface.ViewText = machine.View;
             if (!restored) surface.Fit();
             string saved = surface.ViewText;
-            var view = new InteractiveGraph(PatchSurface.Width, PatchSurface.Height, (g, r) =>
+            var view = new InteractiveGraph(PatchSurface.Width, 564, (g, r) =>
             {
                 surface.Draw(g, r);
                 string now = surface.ViewText;
@@ -160,14 +160,14 @@ namespace NeoBuzz.Patch
             });
 
             var voiceBar = new Section("Voice and Output", AccentColor, Layout.Row(
-                new ParamKnob(ctx, P.Volume, "Volume", 34),
-                new ParamKnob(ctx, P.Voices, "Voices", 34),
-                new ParamKnob(ctx, P.Glide, "Glide", 34),
-                new ParamKnob(ctx, P.VelLevel, "Velocity", 34),
+                new ParamKnob(ctx, P.Volume, "Volume", 30),
+                new ParamKnob(ctx, P.Voices, "Voices", 30),
+                new ParamKnob(ctx, P.Glide, "Glide", 30),
+                new ParamKnob(ctx, P.VelLevel, "Velocity", 30),
                 Layout.Gap(12),
-                Layout.Column(Layout.Gap(1, 6), new ParamChoice(ctx, P.AudioMod, "Audio-Rate Mod", 44)),
+                Layout.Column(Layout.Gap(1, 2), new ParamChoice(ctx, P.AudioMod, "Audio-Rate Mod", 44)),
                 Layout.Gap(18),
-                Layout.Column(Layout.Gap(1, 18), loadSample),
+                Layout.Column(Layout.Gap(1, 14), loadSample),
                 Layout.Gap(8),
                 sampleLabel,
                 Layout.Gap(12),
