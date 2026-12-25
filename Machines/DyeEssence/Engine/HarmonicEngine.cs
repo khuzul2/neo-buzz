@@ -173,13 +173,37 @@ namespace NeoBuzz.DyeEssence
         /// </summary>
         public const int HarmBudget = 256, HarmFloor = 8;
 
-        // Per voice (note · MaxLanes + slot · MaxUnison + voice) and partial: the phasor, the level and its step, the rotation.
-        readonly float[] hC = new float[Notes * MaxLanes * MaxPartials], hS = new float[Notes * MaxLanes * MaxPartials],
-            hA = new float[Notes * MaxLanes * MaxPartials], hDA = new float[Notes * MaxLanes * MaxPartials],
-            hRC = new float[Notes * MaxLanes * MaxPartials], hRS = new float[Notes * MaxLanes * MaxPartials];
-        readonly int[] hBlocks = new int[Notes * MaxLanes], hActive = new int[Notes * MaxLanes];
-        readonly double[] hInc = new double[Notes * MaxLanes];
-        readonly int[] hRotBlocks = new int[Notes * MaxLanes];
+        sealed class HarmonicSlab
+        {
+            public readonly float[] C, S, A, DA, RC, RS, ShimL, ShimP, Decay, Gain;
+            public readonly int[] Blocks, Active, RotBlocks, ImpSeen, ShimN;
+            public readonly double[] Inc;
+            public readonly bool[] ShimOn, Damp;
+            public readonly Vector128<float>[] Acc;
+
+            public HarmonicSlab(int slots, int voices)
+            {
+                int vp = voices * MaxPartials;
+                C = new float[vp]; S = new float[vp]; A = new float[vp]; DA = new float[vp]; RC = new float[vp]; RS = new float[vp];
+                ShimL = new float[vp]; ShimP = new float[vp];
+                Blocks = new int[voices]; Active = new int[voices]; RotBlocks = new int[voices]; ImpSeen = new int[voices]; ShimN = new int[voices];
+                Inc = new double[voices];
+                ShimOn = new bool[voices];
+                Decay = new float[slots * MaxPartials];
+                Damp = new bool[slots];
+                Gain = new float[MaxPartials];
+                Acc = new Vector128<float>[MaxTick];
+            }
+        }
+
+        HarmonicSlab harmonicSlab;
+        int wantHarmonic;
+        // Per voice ((note · slabOscillators + slot) · slabUnison + voice) and partial: bound lazily when Harmonic or Spectral is active.
+        float[] hC, hS, hA, hDA, hRC, hRS, hShimL, hShimP, hDecay, hGain;
+        int[] hBlocks, hActive, hRotBlocks, hImpSeen, hShimN;
+        double[] hInc;
+        bool[] hShimOn, hDamp;
+        Vector128<float>[] hAcc;
         // Per slot: the shape its settings give the partials (levels, spacing, decay per tick), and the key it was made for.
         readonly float[] hBase = new float[Oscillators * MaxPartials], hRatio = new float[Oscillators * MaxPartials], hStep = new float[Oscillators * MaxPartials];
         readonly float[] hKey = new float[Oscillators * 10];
@@ -187,8 +211,34 @@ namespace NeoBuzz.DyeEssence
         readonly ImportedPartials[] hImp = MakeImports();
         readonly SpectralModel[] hImpModel = new SpectralModel[Oscillators];
         readonly float[] hImpFrom = new float[Oscillators], hImpSpan = new float[Oscillators];
-        readonly int[] hImpVer = new int[Oscillators], hImpShape = new int[Oscillators], hImpSeen = new int[Notes * MaxLanes];
+        readonly int[] hImpVer = new int[Oscillators], hImpShape = new int[Oscillators];
         readonly bool[] hImpOn = new bool[Oscillators];
+        readonly double[] hKeyDt = new double[Oscillators];
+        readonly int[] hPer = new int[Notes * Oscillators];
+
+        HarmonicSlab BuildHarmonicSlab()
+        {
+            var existing = System.Threading.Volatile.Read(ref harmonicSlab);
+            if (existing != null) return existing;
+            var created = new HarmonicSlab(slabNotes * Oscillators, slabNotes * slabOscillators * slabUnison);
+            return System.Threading.Interlocked.CompareExchange(ref harmonicSlab, created, null) ?? created;
+        }
+
+        bool EnsureHarmonic()
+        {
+            if (hC != null) return true;
+            var s = System.Threading.Volatile.Read(ref harmonicSlab);
+            if (s == null)
+            {
+                if (asyncSlabs) { RequestSlab(ref wantHarmonic); return false; }
+                s = BuildHarmonicSlab();
+            }
+            hC = s.C; hS = s.S; hA = s.A; hDA = s.DA; hRC = s.RC; hRS = s.RS;
+            hShimL = s.ShimL; hShimP = s.ShimP;
+            hBlocks = s.Blocks; hActive = s.Active; hRotBlocks = s.RotBlocks; hImpSeen = s.ImpSeen; hShimN = s.ShimN;
+            hInc = s.Inc; hShimOn = s.ShimOn; hDecay = s.Decay; hDamp = s.Damp; hGain = s.Gain; hAcc = s.Acc;
+            return true;
+        }
 
         static ImportedPartials[] MakeImports()
         {
@@ -214,17 +264,6 @@ namespace NeoBuzz.DyeEssence
             }
             return true;
         }
-        readonly bool[] hShimOn = new bool[Notes * MaxLanes];
-        // Shimmer moves at 2 Hz at most, so each voice works its partials' sines out every fourth tick (staggered by voice) and holds them between.
-        readonly int[] hShimN = new int[Notes * MaxLanes];
-        readonly float[] hShimL = new float[Notes * MaxLanes * MaxPartials], hShimP = new float[Notes * MaxLanes * MaxPartials];
-        readonly double[] hKeyDt = new double[Oscillators];
-        // Per note and slot: how far each partial has decayed, and this tick's levels before the voices' own limits.
-        readonly float[] hDecay = new float[Notes * Oscillators * MaxPartials];
-        readonly float[] hGain = new float[MaxPartials];
-        readonly bool[] hDamp = new bool[Notes * Oscillators];
-        readonly int[] hPer = new int[Notes * Oscillators];
-        readonly Vector128<float>[] hAcc = new Vector128<float>[MaxTick];
 
         /// <summary>Sine and cosine of a phase in turns (any value), from polynomials of the angle within its quadrant: the same bits everywhere.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -309,6 +348,7 @@ namespace NeoBuzz.DyeEssence
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         void HarmControl(int note, int o, int no, OscSettings os, int u, double inc0, float invCount)
         {
+            u = Math.Min(u, slabUnison);
             bool imp = ImpPrepare(o, os);
             HarmShape(o, os);
             int sb = o * MaxPartials;
@@ -335,45 +375,45 @@ namespace NeoBuzz.DyeEssence
             for (int j = per; j < MaxPartials; j++) hGain[j] = 0f;
             float norm = e > 1e-12f ? 0.7f / MathF.Sqrt(e) : 0f;
             float vnorm = 1f / MathF.Sqrt(u);
-            int vb = note * MaxLanes + o * MaxUnison;
-            int count = Math.Max(u, extPrevU[no]);
+            int vb = note * MaxLanes + o * MaxUnison, eb = ExtVoiceBase(note, o);
+            int count = Math.Min(slabUnison, Math.Max(u, extPrevU[no]));
             for (int l = 0; l < count; l++)
             {
-                int k = vb + l;
+                int k = vb + l, vi = eb + l;
                 bool live = l < u;
-                int pb = k * MaxPartials;
+                int pb = vi * MaxPartials;
                 if (live)
                 {
                     bool fresh = l >= extPrevU[no];
-                    if (fresh) HarmStart(note, o, l, k, os);
+                    if (fresh) HarmStart(note, o, l, vi, k, os);
                     double inc = inc0 * ratio[o * MaxUnison + l];
                     // Partials below the output's band (0.46 of the sample rate, the top 0.06 fading out): none is made that the
                     // decimator would have to remove, so the engine's output has nothing to fold back.
                     float hi = 0.46f / oversample, fadeWidth = 0.06f / oversample;
                     int active = 0;
                     while (active < per && inc * hRatio[sb + active] < hi) active++;
-                    int blocks = (Math.Max(active, hActive[k]) + 3) >> 2;
-                    hActive[k] = active;
-                    hBlocks[k] = blocks;
+                    int blocks = (Math.Max(active, hActive[vi]) + 3) >> 2;
+                    hActive[vi] = active;
+                    hBlocks[vi] = blocks;
                     int lim = blocks * 4;
                     // Shimmer (Neo Learn): each upper partial drifts slowly in level and in pitch, on its own rates and phase; its rotation follows every tick.
                     bool shim = os.Shimmer > 0f;
                     double age = noteAge[note];
                     float voiceSeed = ((seeds[note] * 2654435761u + (uint)(o * MaxUnison + l + 1) * 0x85EBCA6Bu) >> 8) * (1f / 16777216f);
-                    bool due = shim && (!hShimOn[k] || (hShimN[k] & 3) == 0 || blocks > hRotBlocks[k]);
-                    if (shim) hShimN[k]++;
+                    bool due = shim && (!hShimOn[vi] || (hShimN[vi] & 3) == 0 || blocks > hRotBlocks[vi]);
+                    if (shim) hShimN[vi]++;
                     if (due)
                         for (int j = 0; j < lim; j++)
                         {
                             hShimP[pb + j] = ShimmerSine(j, age, voiceSeed, true);
                             hShimL[pb + j] = ShimmerSine(j, age, voiceSeed, false);
                         }
-                    if (due || shim != hShimOn[k] || inc != hInc[k] || hRotBlocks[k] < blocks || hImpSeen[k] != hImpShape[o])
+                    if (due || shim != hShimOn[vi] || inc != hInc[vi] || hRotBlocks[vi] < blocks || hImpSeen[vi] != hImpShape[o])
                     {
-                        hImpSeen[k] = hImpShape[o];
-                        hShimOn[k] = shim;
-                        hInc[k] = inc;
-                        hRotBlocks[k] = blocks;
+                        hImpSeen[vi] = hImpShape[o];
+                        hShimOn[vi] = shim;
+                        hInc[vi] = inc;
+                        hRotBlocks[vi] = blocks;
                         for (int j = 0; j < lim; j++)
                         {
                             double turns = inc * hRatio[sb + j];
@@ -410,11 +450,11 @@ namespace NeoBuzz.DyeEssence
 
         /// <summary>A voice starts: every partial from its place in the cycle (the slot's start phase plus the voice's random share).</summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        void HarmStart(int note, int o, int l, int k, OscSettings os)
+        void HarmStart(int note, int o, int l, int vi, int k, OscSettings os)
         {
             var rng = new Rng(unchecked(seeds[note] * 2654435761u + (uint)(o * MaxUnison + l + 1) * 0x85EBCA6Bu) | 1u);
             double p0 = os.Phase + os.Random * rng.NextUnipolar();
-            int pb = k * MaxPartials;
+            int pb = vi * MaxPartials;
             for (int j = 0; j < MaxPartials; j++)
             {
                 double ph = (j + 1) * p0;
@@ -424,12 +464,12 @@ namespace NeoBuzz.DyeEssence
                 hC[pb + j] = c;
                 hA[pb + j] = hDA[pb + j] = 0f;
             }
-            hInc[k] = double.NaN;
-            hShimN[k] = k;
-            hShimOn[k] = false;
-            hRotBlocks[k] = 0;
-            hActive[k] = 0;
-            hBlocks[k] = 0;
+            hInc[vi] = double.NaN;
+            hShimN[vi] = k;
+            hShimOn[vi] = false;
+            hRotBlocks[vi] = 0;
+            hActive[vi] = 0;
+            hBlocks[vi] = 0;
             svGL[k] = svGR[k] = svDL[k] = svDR[k] = 0f;
         }
 
@@ -437,13 +477,13 @@ namespace NeoBuzz.DyeEssence
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         void HarmVoices(int note, int o, int no, int count)
         {
-            int vb = note * MaxLanes + o * MaxUnison;
+            int vb = note * MaxLanes + o * MaxUnison, eb = ExtVoiceBase(note, o);
             var acc = hAcc;
             for (int v = 0; v < extVoices[no]; v++)
             {
-                int k = vb + v;
+                int k = vb + v, vi = eb + v;
                 if (!svOn[k]) continue;
-                int blocks = hBlocks[k], pb = k * MaxPartials;
+                int blocks = hBlocks[vi], pb = vi * MaxPartials;
                 // Blocks go through in groups of four with the running sum held in a register, adding in the same order as one block
                 // at a time (the same bits), so the sum is read and written once a group and the four rotations overlap.
                 int b = 0;

@@ -80,12 +80,12 @@ namespace NeoBuzz.Sampler
             var map = new ZoneMap(view);
             var wave = new WaveView(view, () => map.Selected);
 
-            var mapView = new InteractiveGraph(560, 190, (g, r) => map.Draw(g, r, AccentColor), map, animate: true)
+            var mapView = new InteractiveGraph(520, 96, (g, r) => map.Draw(g, r, AccentColor), map, animate: true)
             {
                 ToolTip = "The zones over the keys (across) and velocities (up); in Kit mode zone n sits on key Kit base + n − 1. " +
                           "Click a zone to select it; drag the selected zone's edges to move its keys or velocities.",
             };
-            var waveView = new InteractiveGraph(514, 190, (g, r) => wave.Draw(g, r, AccentColor), wave, animate: true)
+            var waveView = new InteractiveGraph(480, 96, (g, r) => wave.Draw(g, r, AccentColor), wave, animate: true)
             {
                 ToolTip = "The selected zone's wave: drag S and E (start, end) and, with a Forward or Ping-pong loop, L and L (loop start, end); " +
                           "the crossfade is shaded. Lines show where its voices are.",
@@ -94,7 +94,13 @@ namespace NeoBuzz.Sampler
             ctx.Changed += mapView.InvalidateVisual;
             ctx.Changed += waveView.InvalidateVisual;
 
-            UIElement Knob(int index) => new ParamKnob(ctx, index, diameter: 40);
+            UIElement Knob(int index) => new ParamKnob(ctx, index, diameter: 30);
+            UniformGrid SmallKnobs(int cols, params int[] indices)
+            {
+                var g = new UniformGrid { Columns = cols };
+                foreach (int i in indices) g.Children.Add(Knob(i));
+                return g;
+            }
             // One panel of controls per zone; only the selected zone's is shown.
             var panels = new Grid();
             var panelOf = new UIElement[SamplerEngine.ZoneCount];
@@ -107,13 +113,13 @@ namespace NeoBuzz.Sampler
                 load.Click += () => EditorFiles.Open(load, "Load a sample", "Audio (*.wav;*.aif;*.aiff;*.flac;*.ogg)|*.wav;*.aif;*.aiff;*.flac;*.ogg|All files (*.*)|*.*",
                     path => LoadInto(ctx, machine, zone, path));
                 var panel = Layout.Column(
-                    Layout.Row(picker, Layout.Gap(6), Layout.Column(Layout.Gap(1, 16), load), Layout.Gap(14),
+                    Layout.Row(picker, Layout.Gap(6), Layout.Column(Layout.Gap(1, 16), load), Layout.Gap(10),
                         Knob(Q(SamplerEngine.FKeyLo)), Knob(Q(SamplerEngine.FKeyHi)),
                         Knob(Q(SamplerEngine.FVelLo)), Knob(Q(SamplerEngine.FVelHi)),
                         Knob(Q(SamplerEngine.FRoot)), Knob(Q(SamplerEngine.FTune)),
                         Knob(Q(SamplerEngine.FFine)), Knob(Q(SamplerEngine.FLevel)),
                         Knob(Q(SamplerEngine.FPan)), Knob(Q(SamplerEngine.FChoke))),
-                    Layout.Gap(1, 4),
+                    Layout.Gap(1, 2),
                     Layout.Row(
                         Knob(Q(SamplerEngine.FStart)), Knob(Q(SamplerEngine.FEnd)),
                         Layout.Gap(8),
@@ -139,32 +145,32 @@ namespace NeoBuzz.Sampler
             };
 
             var play = Layout.Column(
-                new ParamChoice(ctx, P.Mode, cellWidth: 76),
-                Layout.Gap(1, 4),
-                Build.Knobs(ctx, 3, 40, P.KitBase, P.Polyphony, P.BendRange, P.VelAmp, P.VelXfade));
+                new ParamChoice(ctx, P.Mode, cellWidth: 72),
+                Layout.Gap(1, 2),
+                SmallKnobs(5, P.KitBase, P.Polyphony, P.BendRange, P.VelAmp, P.VelXfade));
 
             UIElement Envelope(int a, int d, int s, int r)
             {
-                var picture = Build.Envelope(ctx, a, d, s, r, 170, 54);
+                var picture = Build.Envelope(ctx, a, d, s, r, 150, 34);
                 picture.Stretch = true;
-                return Layout.Column(picture, Layout.Gap(1, 4), Build.Knobs(ctx, 4, 38, a, d, s, r));
+                return Layout.Column(picture, Layout.Gap(1, 2), SmallKnobs(4, a, d, s, r));
             }
 
             var filter = Layout.Column(
-                new ParamDropdown(ctx, P.FType, width: 120),
-                Layout.Gap(1, 4),
-                Build.Knobs(ctx, 5, 40, P.FCutoff, P.FReso, P.FEnv, P.FKey, P.FVel));
+                new ParamDropdown(ctx, P.FType, width: 112),
+                Layout.Gap(1, 2),
+                SmallKnobs(5, P.FCutoff, P.FReso, P.FEnv, P.FKey, P.FVel));
 
             // The Output section the kit builds for every machine: Volume, then the level meter at the section's right edge.
             var output = OutputSection.Create(ctx, new UIElement[] { new ParamKnob(ctx, P.Volume, diameter: OutputSection.KnobSize) },
-                new UIElement[] { new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 96) });
+                new UIElement[] { new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 76) });
 
-            Section Box(string title, UIElement content, bool stretch = false) => new Section(title, AccentColor, content) { Stretch = stretch };
+            Section Box(string title, UIElement content, bool stretch = false, UIElement header = null) => new Section(title, AccentColor, content, header) { Stretch = stretch };
 
             // Layout.Rows (UX62): every row is as wide as the widest, the stretching sections take the slack, so no row ends raggedly.
             return Layout.Rows(
                 Layout.Row(Box("Zones", mapView), Box("Wave", waveView, stretch: true)),
-                Box("Zone", Layout.Column(Layout.Row(tabs), Layout.Gap(1, 4), panels)),
+                Box("Zone", panels, header: tabs),
                 Layout.Row(
                     Box("Play", play),
                     Box("Amp Envelope", Envelope(P.AmpA, P.AmpD, P.AmpS, P.AmpR), stretch: true),
@@ -196,7 +202,9 @@ namespace NeoBuzz.Sampler
                     }
                 }
                 table.LoadWave(slot - 1, path, Path.GetFileNameWithoutExtension(path), false);
+                ctx.Edits?.Begin();
                 ctx.Set(param, slot);
+                ctx.Edits?.End();
                 ctx.RaiseChanged();
             }
             catch (Exception e)
@@ -216,12 +224,14 @@ namespace NeoBuzz.Sampler
             readonly NeoColor accent;
             readonly WpfCanvas canvas;
             readonly ParamBinding binding;
+            readonly EditGesture gesture;
 
             public WavePicker(EditorContext ctx, int index, NeoSamplerMachine machine, NeoColor accent)
             {
                 this.machine = machine;
                 this.accent = accent;
                 canvas = new WpfCanvas(this);
+                gesture = new EditGesture(this);
                 Width = W;
                 Height = DropdownFace.Height;
                 binding = ctx.Bind(index, _ => InvalidateVisual());
@@ -245,7 +255,7 @@ namespace NeoBuzz.Sampler
                 return list.ToArray();
             }
 
-            void Step(int dir)
+            void Step(int dir, bool fromWheel = false)
             {
                 var choices = Choices();
                 int now = binding.Value;
@@ -257,7 +267,10 @@ namespace NeoBuzz.Sampler
                     if (i < -1) i = choices.Length - 1;
                 }
                 i = Math.Clamp(i + dir, 0, choices.Length - 1);
+                if (choices[i] == now) return;
+                if (fromWheel) gesture.Wheel(); else gesture.Begin();
                 binding.Set(choices[i]);
+                if (!fromWheel) gesture.End();
                 InvalidateVisual();
             }
 
@@ -270,7 +283,7 @@ namespace NeoBuzz.Sampler
 
             protected override void OnMouseWheel(MouseWheelEventArgs e)
             {
-                Step(e.Delta > 0 ? -1 : 1);
+                Step(e.Delta > 0 ? -1 : 1, fromWheel: true);
                 e.Handled = true;
             }
 
@@ -288,14 +301,14 @@ namespace NeoBuzz.Sampler
             }
         }
 
-        /// <summary>The zone shown below: 16 tabs, each with its colour and whether it plays a wave.</summary>
+        /// <summary>The zone shown below: 16 compact tabs in the Zone header, each with its colour and whether it plays a wave.</summary>
         sealed class ZoneTabs : FrameworkElement
         {
+            const double CellW = 28, CellH = 20;
             static readonly string[] Names = Enumerable.Range(1, SamplerEngine.ZoneCount).Select(i => i.ToString()).ToArray();
             readonly EditorContext ctx;
             readonly ZoneMap map;
             readonly WpfCanvas canvas;
-            readonly ChoiceStrip strip;
             int hover = -1;
 
             public ZoneTabs(EditorContext ctx, ZoneMap map)
@@ -303,18 +316,23 @@ namespace NeoBuzz.Sampler
                 this.ctx = ctx;
                 this.map = map;
                 canvas = new WpfCanvas(this);
-                strip = new ChoiceStrip("Zone", Names, 30, false, canvas);
-                Width = strip.Width;
-                Height = strip.Height + 10;
+                Width = CellW * Names.Length;
+                Height = CellH + 8;
                 Cursor = Cursors.Hand;
                 ToolTip = "The zone shown below (also: click it in the zone map)";
                 ctx.Changed += InvalidateVisual;
             }
 
+            int CellAt(double x, double y)
+            {
+                if (y < 0 || y > Height || x < 0 || x >= Width) return -1;
+                return Math.Clamp((int)(x / CellW), 0, Names.Length - 1);
+            }
+
             protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
             {
                 var p = e.GetPosition(this);
-                int i = strip.CellAt(p.X, p.Y);
+                int i = CellAt(p.X, p.Y);
                 if (i >= 0) map.Select(i);
                 e.Handled = true;
             }
@@ -322,7 +340,7 @@ namespace NeoBuzz.Sampler
             protected override void OnMouseMove(MouseEventArgs e)
             {
                 var p = e.GetPosition(this);
-                int i = strip.CellAt(p.X, p.Y);
+                int i = CellAt(p.X, p.Y);
                 if (i == hover) return;
                 hover = i;
                 InvalidateVisual();
@@ -337,14 +355,20 @@ namespace NeoBuzz.Sampler
             protected override void OnRender(DrawingContext dc)
             {
                 var c = canvas.On(dc);
-                strip.Draw(c, map.Selected, hover, AccentColor);
                 for (int i = 0; i < Names.Length; i++)
                 {
-                    var cell = strip.Cell(i);
+                    var cell = new NeoRect(i * CellW + 1, 0, CellW - 2, CellH);
+                    bool sel = i == map.Selected;
+                    bool hot = i == hover;
+                    var fill = sel ? AccentColor.WithAlpha(0x38) : hot ? Palette.Track : Palette.Panel;
+                    var edge = sel ? AccentColor : Palette.PanelEdge;
+                    var fg = sel ? Palette.Text : Palette.DimText;
+                    c.Rect(cell, fill, new NeoStroke(edge, 1), 3);
+                    c.Text(Names[i], cell.X + cell.Width / 2, cell.Y + 3, 10.5, fg, sel, NeoAlign.Center);
                     var colour = ZoneColors.Of(i);
-                    var centre = new NeoPoint(cell.X + cell.Width / 2, cell.Bottom + 5);
+                    var centre = new NeoPoint(cell.X + cell.Width / 2, cell.Bottom + 4);
                     bool on = ctx.Raw(SamplerEngine.ZoneParam(i, SamplerEngine.FWave)) > 0;
-                    c.Ellipse(centre, 3, 3, on ? (NeoFill)colour : NeoFill.None, new NeoStroke(colour, 1.2));
+                    c.Ellipse(centre, 2.5, 2.5, on ? (NeoFill)colour : NeoFill.None, new NeoStroke(colour, 1.2));
                 }
             }
         }

@@ -31,6 +31,86 @@ namespace NeoBuzz.LearnGrain
 
         protected override LearnHost HostOf(EditorContext ctx) => (ctx.Machine?.ManagedMachine as NeoLearnGranularMachine)?.Host;
 
+        protected override UIElement BuildHeaderExtra(EditorContext ctx)
+        {
+            var machine = ctx.Machine?.ManagedMachine as NeoLearnGranularMachine;
+            string SourceLabel()
+            {
+                if (machine == null) return "Source: Choir ▾";
+                int src = machine.Source;
+                if (src >= SampleSources.Count)
+                    return "Source: " + (string.IsNullOrEmpty(machine.UserSampleName) ? "User" : machine.UserSampleName) + " ▾";
+                return "Source: " + SampleSources.Names[Math.Clamp(src, 0, SampleSources.Count - 1)] + " ▾";
+            }
+
+            var sourceBtn = new ActionButton(SourceLabel(), AccentColor, 132)
+            {
+                ToolTip = "Choose the source sample the grains are cut from (built-in or loaded User WAV)",
+            };
+            sourceBtn.Click += () =>
+            {
+                if (machine == null) return;
+                var menu = new ContextMenu();
+                for (int i = 0; i <= SampleSources.Count; i++)
+                {
+                    int idx = i;
+                    bool isUser = i == SampleSources.Count;
+                    string label = isUser
+                        ? (string.IsNullOrEmpty(machine.UserSampleName) ? "User (load WAV first)" : "User (" + machine.UserSampleName + ")")
+                        : SampleSources.Names[i];
+                    var item = new MenuItem
+                    {
+                        Header = label,
+                        IsEnabled = !isUser || !string.IsNullOrEmpty(machine.UserSampleName),
+                        ToggleType = Avalonia.Controls.MenuItemToggleType.Radio,
+                        IsChecked = machine.Source == idx,
+                    };
+                    item.Click += (s, e) =>
+                    {
+                        StateEdit.Run(ctx, "Change source", machine, m => m.MachineState, (m, st) => m.MachineState = st, () => machine.SetSource(idx));
+                        sourceBtn.Text = SourceLabel();
+                        sourceBtn.InvalidateVisual();
+                        ctx.RaiseChanged();
+                    };
+                    menu.Items.Add(item);
+                }
+                menu.PlacementTarget = sourceBtn;
+                menu.Placement = PlacementMode.Bottom;
+                menu.Open(sourceBtn);
+            };
+
+            var load = new ActionButton("Load WAV…", AccentColor, 88)
+            {
+                ToolTip = "Load a WAV file as the User sample source",
+            };
+            load.Click += () =>
+            {
+                if (machine == null) return;
+                EditorFiles.Open(load, "Load a sample", "Samples (*.wav)|*.wav|All files (*.*)|*.*", file =>
+                {
+                    try
+                    {
+                        StateEdit.Run(ctx, "Load sample", machine, m => m.MachineState, (m, st) => m.MachineState = st, () => machine.LoadUserSample(file));
+                        sourceBtn.Text = SourceLabel();
+                        sourceBtn.InvalidateVisual();
+                        ctx.RaiseChanged();
+                    }
+                    catch (Exception e)
+                    {
+                        MessageBox.Show($"Couldn't load {System.IO.Path.GetFileName(file)}: {e.Message}", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                });
+            };
+
+            Poll.Every(sourceBtn, 0.4, () =>
+            {
+                string next = SourceLabel();
+                if (next != sourceBtn.Text) { sourceBtn.Text = next; sourceBtn.InvalidateVisual(); }
+            });
+
+            return Layout.Row(sourceBtn, Layout.Gap(6), load);
+        }
+
         protected override void DrawPicture(INeoCanvas g, NeoRect r, EditorContext ctx, float[] scope, int scopeCount, NeoPoint? handle, bool dragging, NeoColor accent)
         {
             var machine = ctx.Machine?.ManagedMachine as NeoLearnGranularMachine;

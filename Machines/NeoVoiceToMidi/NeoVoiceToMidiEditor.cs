@@ -58,13 +58,23 @@ namespace NeoBuzz.VoiceToMidi
             // ---- input and pitch
             var input = new Section("Input", AccentColor, Layout.Column(
                 Layout.Row(Fit(ctx, P.Monitor), Fit(ctx, P.Level)),
-                Layout.Gap(1, 8),
+                Layout.Gap(1, 6),
                 new ParamChoice(ctx, P.Range, "Range", 66),
                 new ParamChoice(ctx, P.Response, "Response", 66)));
+            var fixedKnob = Fit(ctx, P.Fixed, null, 38);
+            var anchorKnob = Fit(ctx, P.Anchor, null, 38);
+            var velMinKnob = Fit(ctx, P.VelMin, null, 38);
+            var softKnob = Fit(ctx, P.Soft, null, 38);
+            var loudKnob = Fit(ctx, P.Loud, null, 38);
+            AppliesDim.Follow(fixedKnob, ctx, () => ctx.Raw(P.VelMode) != 0);
+            AppliesDim.Follow(velMinKnob, ctx, () => ctx.Raw(P.VelMode) == 0);
+            AppliesDim.Follow(softKnob, ctx, () => ctx.Raw(P.VelMode) == 0);
+            AppliesDim.Follow(loudKnob, ctx, () => ctx.Raw(P.VelMode) == 0);
+            AppliesDim.Follow(anchorKnob, ctx, () => ctx.Raw(P.Bend) > 0 && ctx.Raw(P.BendMode) == 1);
             var pitch = new Section("Pitch", AccentColor, Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Pitch, "Pitch", 40), new ParamChoice(ctx, P.Legato, "Legato", 40), new ParamChoice(ctx, P.VelMode, "Velocity", 56)),
-                Layout.Row(Fit(ctx, P.Octave), Fit(ctx, P.Stick), Fit(ctx, P.Settle), Fit(ctx, P.MinNote)),
-                Layout.Row(Fit(ctx, P.Bend), Fit(ctx, P.Anchor), Fit(ctx, P.Fixed), Fit(ctx, P.PitchCh))));
+                Layout.Row(new ParamChoice(ctx, P.Pitch, "Pitch", 38), new ParamChoice(ctx, P.Legato, "Legato", 38), new ParamChoice(ctx, P.VelMode, "Velocity", 52), new ParamChoice(ctx, P.BendMode, "Bend Mode", 60)),
+                Layout.Row(Fit(ctx, P.Octave, null, 38), Fit(ctx, P.Stick, null, 38), Fit(ctx, P.Settle, null, 38), Fit(ctx, P.MinNote, null, 38), Fit(ctx, P.PitchCh, null, 38)),
+                Layout.Row(Fit(ctx, P.Bend, null, 38), anchorKnob, fixedKnob, velMinKnob, softKnob, loudKnob)));
 
             // ---- triggers
             var pads = new InteractiveGraph(8 * PadW, 52, (g, r) => DrawPads(g, r, machine), new ClickInput((x, y, fine) => ClickPad(x)), animate: true);
@@ -75,31 +85,41 @@ namespace NeoBuzz.VoiceToMidi
             train.Click += () => machine?.StartTraining(selected);
             stop.Click += () => machine?.StopTraining();
             forget.Click += () => machine?.ClearSound(selected);
-            // UX33: the pad is the column header (as the Audio to MIDI drum matrix has it): one cell as wide as a pad per sound, its Note knob and then its Sensitivity knob, no numbered labels.
-            var perSound = new UIElement[16];
+            // UX33: the pad is the column header (as the Audio to MIDI drum matrix has it): one cell as wide as a pad per sound, its Note, Velocity and Sensitivity knobs, no numbered labels.
+            var perSound = new UIElement[24];
             for (int i = 0; i < 8; i++)
             {
-                perSound[i] = Fit(ctx, P.T1Note + 3 * i, "Note", 38);
-                perSound[8 + i] = Fit(ctx, P.T1Sens + 3 * i, "Sensitivity", 38);
+                perSound[i] = Fit(ctx, P.T1Note + 3 * i, "Note", 32);
+                perSound[8 + i] = Fit(ctx, P.T1Vel + 3 * i, "Velocity", 32);
+                perSound[16 + i] = Fit(ctx, P.T1Sens + 3 * i, "Sensitivity", 32);
             }
             var perSoundRow = Layout.Grid(8, perSound);
             perSoundRow.Width = 8 * PadW;
             var triggers = new Section("Triggers", AccentColor, Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Triggers, "Triggers", 40), new ParamChoice(ctx, P.Window, "Window", 60)),
+                Layout.Row(new ParamChoice(ctx, P.Triggers, "Triggers", 40), Layout.Gap(6), new ParamChoice(ctx, P.Window, "Window", 56), Layout.Gap(6), new ParamChoice(ctx, P.Overlap, "Overlap", 62)),
                 Layout.Row(Fit(ctx, P.Sensitivity, null, 36), Fit(ctx, P.Gap, null, 36), Fit(ctx, P.Length, null, 36), Fit(ctx, P.TrigCh, null, 36)),
                 pads, status, Layout.Row(train, stop, forget), perSoundRow));
 
             // ---- chords
+            var chordFollow = new ParamChoice(ctx, P.ChordFollow, "Follows", 56);
+            var chordType = new ParamChoice(ctx, P.ChordType, "Type", 56);
+            var chordInv = new ParamDropdown(ctx, P.Inversion, "Inversion", 80);
+            var chordKnobs = Layout.Row(Fit(ctx, P.Spread, null, 38), Fit(ctx, P.ChordOct, null, 38), Fit(ctx, P.ChordCh, null, 38), Fit(ctx, P.ChordVel, null, 38));
+            AppliesDim.Follow(chordFollow, ctx, () => ctx.Raw(P.Chords) > 0);
+            AppliesDim.Follow(chordType, ctx, () => ctx.Raw(P.Chords) > 0);
+            AppliesDim.Follow(chordInv, ctx, () => ctx.Raw(P.Chords) > 0);
+            AppliesDim.Follow(chordKnobs, ctx, () => ctx.Raw(P.Chords) > 0);
             var chords = new Section("Chords", ChordColor, Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Chords, "Chords", 40), new ParamChoice(ctx, P.ChordFollow, "Follows", 56)),
-                Layout.Row(new ParamChoice(ctx, P.ChordType, "Type", 56), new ParamDropdown(ctx, P.Inversion, "Inversion", 80)),
-                Layout.Row(Fit(ctx, P.Spread), Fit(ctx, P.ChordOct), Fit(ctx, P.ChordCh), Fit(ctx, P.ChordVel))));
+                Layout.Row(new ParamChoice(ctx, P.Chords, "Chords", 40), chordFollow),
+                Layout.Row(chordType, chordInv),
+                chordKnobs));
 
             // ---- expression
-            var lanes = Layout.Row(Lane(ctx, "Level", P.LvlOn, P.LvlCC, P.LvlMin, P.LvlMax, P.LvlCh, () => LevelMeter(engine)),
-                Lane(ctx, "Aa", P.AaOn, P.AaCC, P.AaMin, P.AaMax, P.AaCh, () => engine?.VowelAa ?? 0),
-                Lane(ctx, "Oo", P.OoOn, P.OoCC, P.OoMin, P.OoMax, P.OoCh, () => engine?.VowelOo ?? 0),
-                Lane(ctx, "Ee", P.EeOn, P.EeCC, P.EeMin, P.EeMax, P.EeCh, () => engine?.VowelEe ?? 0));
+            var lanes = Layout.Row(
+                Lane(ctx, "Level", P.LvlOn, P.LvlCC, P.LvlMin, P.LvlMax, P.LvlLo, P.LvlHi, P.LvlCh, () => LevelMeter(engine)),
+                Lane(ctx, "Aa", P.AaOn, P.AaCC, P.AaMin, P.AaMax, P.AaLo, P.AaHi, P.AaCh, () => engine?.VowelAa ?? 0),
+                Lane(ctx, "Oo", P.OoOn, P.OoCC, P.OoMin, P.OoMax, P.OoLo, P.OoHi, P.OoCh, () => engine?.VowelOo ?? 0),
+                Lane(ctx, "Ee", P.EeOn, P.EeCC, P.EeMin, P.EeMax, P.EeLo, P.EeHi, P.EeCh, () => engine?.VowelEe ?? 0));
             var expression = new Section("Expression", AccentColor, lanes);
 
             // ---- where the MIDI goes
@@ -113,7 +133,7 @@ namespace NeoBuzz.VoiceToMidi
                 if (a != to.Text) { to.Text = a; to.InvalidateVisual(); }
                 if (b != dev.Text) { dev.Text = b; dev.InvalidateVisual(); }
             });
-            var output = new Section("MIDI to", AccentColor, Layout.Column(to, dev));
+            var output = new Section("MIDI to", AccentColor, Layout.Column(to, dev, Layout.Gap(1, 4), new ParamChoice(ctx, P.Attack, "Record at Attack", 40)));
 
             // UX33: both rows end together (Layout.Rows: the last panel of a row takes what is left).
             return Layout.Rows(
@@ -135,16 +155,16 @@ namespace NeoBuzz.VoiceToMidi
 
         static float LevelMeter(VoiceEngine e) => e == null ? 0 : (float)Math.Clamp((e.LevelDb + 60) / 60.0, 0, 1);
 
-        static UIElement Lane(EditorContext ctx, string name, int on, int cc, int min, int max, int ch, Func<float> level)
+        static UIElement Lane(EditorContext ctx, string name, int on, int cc, int min, int max, int lo, int hi, int ch, Func<float> level)
         {
-            // The toggle names the lane, so the knobs read Controller, Channel, Min and Max, in two rows with the meter beside them.
+            // The toggle names the lane, so the knobs read Controller, Channel, Min, Max and Low/High input range, in two rows with the meter beside them.
+            var knobs = Layout.Column(
+                Layout.Row(Fit(ctx, cc, null, 30), Fit(ctx, ch, null, 30), Fit(ctx, lo, "Input Low", 30)),
+                Layout.Row(Fit(ctx, min, null, 30), Fit(ctx, max, null, 30), Fit(ctx, hi, "Input High", 30)));
+            AppliesDim.Follow(knobs, ctx, () => ctx.Raw(on) > 0);
             return Layout.Column(
                 new ParamChoice(ctx, on, name, 40),
-                Layout.Row(
-                    Layout.Column(
-                        Layout.Row(Fit(ctx, cc, null, 34), Fit(ctx, ch, null, 34)),
-                        Layout.Row(Fit(ctx, min, null, 34), Fit(ctx, max, null, 34))),
-                    new Meter("", level, AccentColor, 120)));
+                Layout.Row(knobs, new Meter("", level, AccentColor, 112)));
         }
 
         // ------------------------------------------------------------------------------------------------------------ drawing

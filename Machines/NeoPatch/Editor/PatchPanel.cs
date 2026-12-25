@@ -350,6 +350,9 @@ namespace NeoBuzz.Patch
                 case "renamemacro": OpenMacroRename(model.SelectedMacro); break;
                 case "starter": AddStarter(); break;
                 case "templates": OpenTemplates(PanelRect.X + 12, PanelRect.Y + 120); break;
+                case "loadsample": host.PickUserSample(); break;
+                case "importpatch": host.ImportPatch(); break;
+                case "exportpatch": host.ExportPatch(); break;
             }
         }
 
@@ -467,7 +470,12 @@ namespace NeoBuzz.Patch
                 finally { measuringPanel = false; }
                 panelItems.Clear();
                 foreach (var it in panelLaidOut)
-                    if (it.Rect.Y < clipBottom - 1 && it.Rect.Bottom > clipBottom + 0.5 && it.Rect.Y > P.Y + 40) clipBottom = Math.Min(clipBottom, it.Rect.Y - 4);
+                {
+                    bool hasLabelAbove = it.Kind is PK.Slider or PK.Chip or PK.Dropdown or PK.WireAmount or PK.MapRange or PK.TimeMode or PK.TimeDivision;
+                    double rowTop = hasLabelAbove ? it.Rect.Y - 18 : it.Rect.Y;
+                    if (rowTop < clipBottom - 1 && it.Rect.Bottom > clipBottom + 0.5 && rowTop > P.Y + 40)
+                        clipBottom = Math.Min(clipBottom, rowTop - 4);
+                }
             }
             if (cv != null) panelCutY = clipBottom;
             cv?.PushClip(new NeoRect(P.X, P.Y, P.Width, clipBottom - P.Y));
@@ -553,7 +561,7 @@ namespace NeoBuzz.Patch
             y += 28;
             Text(cv, string.IsNullOrEmpty(g.Name) ? "Untitled patch" : g.Name, x0, y, Tokens.FontBody, accent, true, max: wi);
             y += 22;
-            Text(cv, g.Nodes.Count + (g.Nodes.Count == 1 ? " node · " : " nodes · ") + g.Wires.Count + (g.Wires.Count == 1 ? " wire · " : " wires · ") + host.Voices + " voices", x0, y, 11, Palette.DimText, max: wi);
+            Text(cv, g.Nodes.Count + (g.Nodes.Count == 1 ? " node · " : " nodes · ") + g.Wires.Count + (g.Wires.Count == 1 ? " wire · " : " wires · ") + host.ActiveVoices + "/" + host.Voices + " voices", x0, y, 11, Palette.DimText, max: wi);
             y += 24;
             string hint = g.Nodes.Count == 0
                 ? "An empty patch makes no sound. Right-click the canvas to add a node, or add a basic voice: Keys, Osc, Envelope, VCA and Out."
@@ -565,6 +573,10 @@ namespace NeoBuzz.Patch
             }
             y += 8;
             Btn("rename", "Name the patch…", x0, wi);
+            y += 30;
+            double hw = (wi - 6) / 2;
+            Btn("importpatch", "Import Patch…", x0, hw);
+            Btn("exportpatch", "Export Patch…", x0 + hw + 6, hw);
             y += 30;
             // UX37 (B-056): "Add a basic voice" is the canvas's button (once); the panel offers the templates.
             if (g.Nodes.Count == 0)
@@ -616,6 +628,12 @@ namespace NeoBuzz.Patch
             {
                 Text(cv, "Not heard: nothing wired from it leads to an Out.", x0, y, 11, Tokens.Warning, max: wi);
                 y += 20;
+            }
+            if (n.Kind == NodeKind.Sample)
+            {
+                string sname = host.UserSampleName;
+                Btn("loadsample", string.IsNullOrEmpty(sname) ? "Load Sample…" : "Sample: " + sname + "…", x0, wi);
+                y += 30;
             }
 
             for (int c = 0; c < info.Controls.Length; c++)
