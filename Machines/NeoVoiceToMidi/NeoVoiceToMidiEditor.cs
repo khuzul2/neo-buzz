@@ -96,7 +96,7 @@ namespace NeoBuzz.VoiceToMidi
             var perSoundRow = Layout.Grid(8, perSound);
             perSoundRow.Width = 8 * PadW;
             var triggers = new Section("Triggers", AccentColor, Layout.Column(
-                Layout.Row(new ParamChoice(ctx, P.Triggers, "Triggers", 40), Layout.Gap(6), new ParamChoice(ctx, P.Window, "Window", 56), Layout.Gap(6), new ParamChoice(ctx, P.Overlap, "Overlap", 62)),
+                Layout.Row(new ParamChoice(ctx, P.Triggers, "Triggers", 40), Layout.Gap(6), new ParamChoice(ctx, P.Window, "Window", 56), Layout.Gap(6), new ParamChoice(ctx, P.Overlap, "Overlap", 86)),
                 Layout.Row(Fit(ctx, P.Sensitivity, null, 36), Fit(ctx, P.Gap, null, 36), Fit(ctx, P.Length, null, 36), Fit(ctx, P.TrigCh, null, 36)),
                 pads, status, Layout.Row(train, stop, forget), perSoundRow));
 
