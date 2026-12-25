@@ -39,6 +39,7 @@ namespace ReBuzz.Studio.Views.Mixer
         double current;
         string valueText = "";
         Point? last;
+        IPointer capturedPointer;
         const double ThumbHeight = 10;
 
         public double DefaultValue { get; set; }
@@ -58,6 +59,9 @@ namespace ReBuzz.Studio.Views.Mixer
             return text.Replace('-', '\u2212') + "\u00A0" + unit;
         }
         public bool IsDragging => last != null;
+
+        /// <summary>Raised when a pointer drag starts on this bar.</summary>
+        public event Action DragStarted;
 
         /// <summary>Raised when the user changes the value (not when it's set from code).</summary>
         public event Action<double> Changed;
@@ -128,7 +132,9 @@ namespace ReBuzz.Studio.Views.Mixer
             else
             {
                 last = e.GetPosition(this);
+                capturedPointer = e.Pointer;
                 e.Pointer.Capture(this);
+                DragStarted?.Invoke();
             }
             e.Handled = true;
         }
@@ -159,10 +165,24 @@ namespace ReBuzz.Studio.Views.Mixer
             EndDrag();
         }
 
+        /// <summary>Cancels an active drag and releases pointer capture.</summary>
+        public void CancelDrag()
+        {
+            bool wasDragging = last != null;
+            last = null;
+            var ptr = capturedPointer;
+            capturedPointer = null;
+            if (ReferenceEquals(ptr?.Captured, this)) ptr.Capture(null);
+            if (wasDragging) DragEnded?.Invoke();
+        }
+
         void EndDrag()
         {
-            if (last == null) return;
+            if (last == null) { capturedPointer = null; return; }
             last = null;
+            var ptr = capturedPointer;
+            capturedPointer = null;
+            if (ReferenceEquals(ptr?.Captured, this)) ptr.Capture(null);
             DragEnded?.Invoke();
         }
 

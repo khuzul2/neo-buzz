@@ -690,15 +690,71 @@ namespace ReBuzz.Studio.Views.Mixer
         {
             MixerEdits.WireSnapshot before = null;
             bool grouped = false;
+            bool watching = false;
+            SongCore watchedSong = null;
+
+            void UnwatchRemove()
+            {
+                if (!watching) return;
+                watching = false;
+                if (watchedSong != null) watchedSong.MachineRemoved -= OnMachineRemoved;
+                watchedSong = null;
+            }
+
+            void WatchRemove()
+            {
+                if (watching || Core?.SongCore == null) return;
+                watching = true;
+                watchedSong = Core.SongCore;
+                watchedSong.MachineRemoved += OnMachineRemoved;
+            }
+
+            void AbortDrag()
+            {
+                UnwatchRemove();
+                before = null;
+                if (grouped) { Core?.SongCore?.EndActionGroup(); grouped = false; }
+                if (send.IsDragging) send.CancelDrag();
+            }
+
+            void OnMachineRemoved(IMachine removed)
+            {
+                // Deleting the source, the return target, or any machine while an ActionGroup is open aborts the send drag cleanly.
+                if (ReferenceEquals(removed, Spec.Machine) || ReferenceEquals(removed, target))
+                {
+                    AbortDrag();
+                }
+                else
+                {
+                    End();
+                    if (send.IsDragging) send.CancelDrag();
+                }
+            }
+
             void End()
             {
-                before?.Commit(Core, "Mixer send", new[] { Spec.Machine });
+                UnwatchRemove();
+                bool endpointsAlive = Spec.Machine != null && target != null
+                    && Core?.SongCore?.MachinesList != null
+                    && Core.SongCore.MachinesList.Contains(Spec.Machine)
+                    && Core.SongCore.MachinesList.Contains(target);
+                if (endpointsAlive) before?.Commit(Core, "Mixer send", new[] { Spec.Machine });
                 before = null;
-                if (grouped) { Core.SongCore.EndActionGroup(); grouped = false; }
+                if (grouped) { Core?.SongCore?.EndActionGroup(); grouped = false; }
             }
+
+            send.DragStarted += WatchRemove;
+            send.DetachedFromVisualTree += (s, e) => AbortDrag();
             send.Changed += v =>
             {
+                if (Spec.Machine == null || target == null || Core?.SongCore?.MachinesList == null
+                    || !Core.SongCore.MachinesList.Contains(Spec.Machine) || !Core.SongCore.MachinesList.Contains(target))
+                {
+                    AbortDrag();
+                    return;
+                }
                 bool wheel = !send.IsDragging;
+                if (!wheel) WatchRemove();
                 if (before == null)
                 {
                     before = MixerEdits.WireSnapshot.Of(new[] { Spec.Machine });

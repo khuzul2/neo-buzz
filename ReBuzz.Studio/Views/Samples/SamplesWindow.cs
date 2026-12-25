@@ -23,6 +23,7 @@ using BuzzGUI.Interfaces;
 using ReBuzz.Agent;
 using ReBuzz.Agent.Model;
 using ReBuzz.Core;
+using ReBuzz.FileOps;
 using ReBuzz.Studio.Shell;
 using ReBuzz.Studio.Shell.Design;
 
@@ -32,6 +33,7 @@ namespace ReBuzz.Studio.Views.Samples
 
     internal sealed class SamplesWindow : Window
     {
+        public const string PlacementName = "Samples";
         static SamplesWindow current;
 
         readonly ListBox slots = new ListBox { MinWidth = 240, Width = 260 };
@@ -50,6 +52,12 @@ namespace ReBuzz.Studio.Views.Samples
         bool loadingNow;
         int shown = -1;
         readonly Action<int> changed;
+        readonly Action onReset;
+        readonly Action<string> onOpenFile;
+        readonly Action<FileEventType, string, object> onFileEvent;
+        ReBuzzCore subscribedCore;
+        IWavetable subscribedWavetable;
+        ReBuzz.Core.Session.SessionLayout subscribedLayout;
 
         /// <summary>The file chooser (tests replace it: the picked paths, or null for none).</summary>
         internal Func<IReadOnlyList<string>> Chooser { get; set; }
@@ -84,6 +92,8 @@ namespace ReBuzz.Studio.Views.Samples
             MinHeight = 420;
             Background = StudioTokens.SurfaceViewBrush;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            if (StudioHost.Current?.Registry is { } registry) WindowBounds.Restore(this, registry, PlacementName);
+            WindowBounds.KeepOnScreen(this);
             AutomationProperties.SetName(this, "Samples");
             DragDrop.SetAllowDrop(this, true);
             AddHandler(DragDrop.DragOverEvent, OnDragOver);
@@ -148,9 +158,20 @@ namespace ReBuzz.Studio.Views.Samples
             KeyDown += (s, e) => { if (e.Key == Key.Escape && !name.IsKeyboardFocusWithin) { Close(); e.Handled = true; } };
 
             changed = _ => Dispatcher.UIThread.Post(RefreshList);
+            onReset = () =>
+            {
+                if (subscribedCore != null) WaveEdits.StopPreview(subscribedCore);
+                Dispatcher.UIThread.Post(OnSongChanged, DispatcherPriority.Background);
+            };
+            onOpenFile = _ => Dispatcher.UIThread.Post(OnSongChanged, DispatcherPriority.Background);
+            onFileEvent = (type, _, _) =>
+            {
+                if (type is FileEventType.Open or FileEventType.Close)
+                    Dispatcher.UIThread.Post(OnSongChanged, DispatcherPriority.Background);
+            };
             Opened += (s, e) =>
             {
-                if (Core?.SongCore?.Wavetable != null) Core.SongCore.Wavetable.WaveChanged += changed;
+                BindEngine();
                 poll.Start();
                 RefreshList();
                 slots.SelectedIndex = Math.Max(0, FirstFilled());
@@ -158,10 +179,57 @@ namespace ReBuzz.Studio.Views.Samples
             Closed += (s, e) =>
             {
                 poll.Stop();
-                if (Core?.SongCore?.Wavetable != null) Core.SongCore.Wavetable.WaveChanged -= changed;
-                if (Core != null) WaveEdits.StopPreview(Core);
+                var c = subscribedCore ?? Core;
+                UnbindEngine();
+                waveform.Show(null, false);
+                if (c != null) WaveEdits.StopPreview(c);
             };
             poll.Tick += (s, e) => UpdatePlay();
+        }
+
+        void BindEngine()
+        {
+            UnbindEngine();
+            subscribedCore = Core;
+            if (subscribedCore == null) return;
+            subscribedCore.OpenFile += onOpenFile;
+            subscribedCore.FileEvent += onFileEvent;
+            subscribedLayout = subscribedCore.SessionLayout;
+            if (subscribedLayout != null) subscribedLayout.Resetting += onReset;
+            subscribedWavetable = subscribedCore.SongCore?.Wavetable;
+            if (subscribedWavetable != null) subscribedWavetable.WaveChanged += changed;
+        }
+
+        void UnbindEngine()
+        {
+            if (subscribedWavetable != null) { subscribedWavetable.WaveChanged -= changed; subscribedWavetable = null; }
+            if (subscribedLayout != null) { subscribedLayout.Resetting -= onReset; subscribedLayout = null; }
+            if (subscribedCore != null)
+            {
+                subscribedCore.OpenFile -= onOpenFile;
+                subscribedCore.FileEvent -= onFileEvent;
+                subscribedCore = null;
+            }
+        }
+
+        void OnSongChanged()
+        {
+            if (!IsVisible) return;
+            if (subscribedWavetable != Core?.SongCore?.Wavetable) BindEngine();
+            Say("");
+            RefreshList();
+            int first = FirstFilled();
+            if (first >= 0 && WaveEdits.Wave(Core, slots.SelectedIndex) == null)
+                slots.SelectedIndex = first;
+            else
+                ShowSlot(slots.SelectedIndex);
+            UpdatePlay();
+        }
+
+        protected override void OnClosing(WindowClosingEventArgs e)
+        {
+            base.OnClosing(e);
+            if (!e.Cancel && StudioHost.Current?.Registry is { } registry) WindowBounds.Save(this, registry, PlacementName);
         }
 
         static TextBlock Caption(string text) => new TextBlock { Text = text, FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center };

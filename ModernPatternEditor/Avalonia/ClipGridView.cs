@@ -13,6 +13,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using WDE.ModernPatternEditor.ColumnRenderer;
 using Control = Avalonia.Controls.Control;
@@ -42,6 +43,15 @@ namespace WDE.ModernPatternEditor.AvaloniaView
         readonly Panel content;
         readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(20) };
         readonly HashSet<ParameterColumnSet> watched = new();
+        readonly List<Visual> watchedAncestors = new();
+        bool attached;
+        bool released;
+
+        /// <summary>Whether the 50 Hz playhead timer is currently enabled (for tests).</summary>
+        public bool IsPlayTimerEnabled => timer.IsEnabled;
+
+        /// <summary>How many timer ticks ran while attached (for tests).</summary>
+        public int TimerTicks { get; private set; }
 
         /// <summary>The clip position the play cursor shows (clip time; int.MinValue: none).</summary>
         internal int PlayPosition { get; private set; } = int.MinValue;
@@ -121,11 +131,70 @@ namespace WDE.ModernPatternEditor.AvaloniaView
             BuzzGUI.Common.NoteNames.Changed += OnNoteNames;
             BuzzGUI.Common.ValueDisplay.Changed += OnValueDisplay;
 
-            timer.Tick += (s, e) => TimerUpdate();
-            AttachedToVisualTree += (s, e) => timer.Start();
-            DetachedFromVisualTree += (s, e) => timer.Stop();
+            timer.Tick += (s, e) =>
+            {
+                if (!IsEffectivelyVisible) { timer.Stop(); return; }
+                TimerTicks++;
+                TimerUpdate();
+            };
+            AttachedToVisualTree += (s, e) =>
+            {
+                attached = true;
+                WatchAncestors();
+                UpdateTimer();
+            };
+            DetachedFromVisualTree += (s, e) =>
+            {
+                attached = false;
+                UnwatchAncestors();
+                timer.Stop();
+            };
 
             Relayout();
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == IsVisibleProperty) UpdateTimer();
+        }
+
+        void OnAncestorPropertyChanged(object sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == IsVisibleProperty) UpdateTimer();
+        }
+
+        void WatchAncestors()
+        {
+            UnwatchAncestors();
+            for (var v = this.GetVisualParent(); v != null; v = v.GetVisualParent())
+            {
+                v.PropertyChanged += OnAncestorPropertyChanged;
+                watchedAncestors.Add(v);
+            }
+        }
+
+        void UnwatchAncestors()
+        {
+            foreach (var v in watchedAncestors) v.PropertyChanged -= OnAncestorPropertyChanged;
+            watchedAncestors.Clear();
+        }
+
+        void UpdateTimer()
+        {
+            bool want = attached && !released && IsEffectivelyVisible;
+            if (want)
+            {
+                if (!timer.IsEnabled)
+                {
+                    TimerUpdate();
+                    timer.Start();
+                }
+            }
+            else if (timer.IsEnabled)
+            {
+                timer.Stop();
+            }
         }
 
         static Border Element(Control child, Thickness margin) => new Border
@@ -156,6 +225,8 @@ namespace WDE.ModernPatternEditor.AvaloniaView
 
         internal void Release()
         {
+            released = true;
+            UnwatchAncestors();
             timer.Stop();
             Controller.ClipShown -= Relayout;
             Controller.CursorMoved -= OnCursorMoved;

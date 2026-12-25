@@ -254,7 +254,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(Events(s.Clip, "Note").Select(e => (e.Time, BuzzNote.TryToString(e.Value))),
                     Is.EqualTo(new[] { (0, "C#5"), (Row, "F-5"), (2 * Row, "G#5"), (3 * Row, "off"), (8 * Row, "C#5"), (9 * Row, "F-5"), (10 * Row, "G#5") }), "pasted at row 8");
 
-                // Interpolate: Uni detune 0000 at row 0 and 0300 at row 8, select them, Ctrl+I.
+                // Interpolate: Uni detune 0000 at row 0 and 0300 at row 8, select them, Alt+I.
                 GoTo(s, "Uni detune");
                 Key(s, PhysicalKey.Digit0);
                 for (int i = 0; i < 7; i++) Key(s, PhysicalKey.ArrowDown);
@@ -263,7 +263,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(Events(s.Clip, "Uni detune"), Is.EqualTo(new[] { (0, 0), (8 * Row, 0x300) }));
                 Key(s, PhysicalKey.PageUp);
                 for (int i = 0; i < 8; i++) Key(s, PhysicalKey.ArrowDown, RawInputModifiers.Shift);
-                Key(s, PhysicalKey.I, RawInputModifiers.Control);
+                Key(s, PhysicalKey.I, RawInputModifiers.Alt);
                 var ramp = Events(s.Clip, "Uni detune");
                 Assert.That(ramp.Select(e => e.Time), Is.EqualTo(Enumerable.Range(0, 9).Select(i => i * Row)), "a value on every row between");
                 Assert.That(ramp.Select(e => e.Value), Is.Ordered.Ascending);
@@ -785,7 +785,7 @@ namespace ReBuzz.Studio.Tests
                 if (mac)
                 {
                     Assert.That(rows.Any(r => r[0].Contains("numpad")), Is.False, "no numpad-only row on a Mac");
-                    Assert.That(rows.Single(r => r[1] == "Undo/Redo")[0], Is.EqualTo("⌘Z or ⌘Y"));
+                    Assert.That(rows.Single(r => r[1] == "Undo/Redo")[0], Is.EqualTo("⌘Z or ⇧⌘Z or ⌘Y"));
                     Assert.That(rows.Single(r => r[1] == "Select keyboard base octave")[0], Is.EqualTo("⌥B"));
                 }
                 else
@@ -801,7 +801,8 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(onMac.Any(r => r[0].Contains("numpad")), Is.False, "no numpad-only row on a Mac");
                 Assert.That(onMac.Single(r => r[1] == "Select keyboard base octave")[0], Is.EqualTo(host.KeyText("Alt+B")));
                 Assert.That(onMac.Single(r => r[1] == "Create clip")[0], Is.EqualTo(host.KeyText("Cmd+Return")));
-                Assert.That(onMac.Single(r => r[1] == "Beat subdivision")[0], Does.StartWith("⌘"), "keys without a table entry are written with the Mac's glyphs");
+                Assert.That(onMac.Single(r => r[1] == "Undo/Redo")[0], Is.EqualTo(host.KeyText("Cmd+Z|Shift+Cmd+Z|Cmd+Y")));
+                Assert.That(onMac.Single(r => r[1] == "Beat subdivision")[0], Does.StartWith("⌥"), "keys without a table entry are written with the Mac's glyphs");
 
                 view.Editor.IsHelpVisible = true;
                 Pump(); Pump();
