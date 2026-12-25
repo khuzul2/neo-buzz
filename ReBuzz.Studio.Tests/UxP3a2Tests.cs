@@ -208,8 +208,7 @@ namespace ReBuzz.Studio.Tests
             rig.Window.MouseUp(p, MouseButton.Left);
             Settle();
             Assert.That(rig.Selection.Machine, Is.SameAs(rig.Drums));
-            Assert.That(rig.Selection.Clip, Is.SameAs(rig.Beat), "the studio's selection: the inspector and the other views follow");
-            Assert.That(rig.Window.Inspector.Facts.Single(f => f.Label == "Clip").Value, Is.EqualTo("Beat"));
+            Assert.That(rig.Selection.Clip, Is.SameAs(rig.Beat), "the studio's selection: the other views follow");
             Assert.That(rig.Detail.IsOpen, Is.False, "one click only selects");
 
             DoubleClick(rig.Window, rig.CentreOf(rig.Row("clip:Beat")));
@@ -389,34 +388,25 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig(640, 400);
             rig.Browser.Open();
-            rig.Window.Inspector.Open();
             rig.Detail.Open();
             Settle();
             Assert.That(rig.Window.Tabs.Bounds.Width, Is.GreaterThanOrEqualTo(MainWindow.MinMainWidth - 2), "the panels give way to the view");
             Assert.That(rig.Window.Tabs.Bounds.Height + rig.Window.Switcher.Bounds.Height, Is.GreaterThanOrEqualTo(MainWindow.MinMainHeight - 2), "the switcher is part of the view's room");
-            var inspector = rig.Window.Inspector;
-            Assert.That(inspector.IsSqueezed, Is.False, "the inspector keeps what it needs to show its header and buttons");
-            Assert.That(inspector.Bounds.Width, Is.InRange(Views.Inspector.InspectorPanel.MinPanelWidth - 1, Views.Inspector.InspectorPanel.DefaultWidth + 1));
             Assert.That(rig.Browser.IsOpen, Is.True, "the setting is as it was");
-            Assert.That(rig.Browser.IsSqueezed, Is.True, "but with no room it is a rail");
-            Assert.That(rig.Browser.Bounds.Width, Is.EqualTo(BrowserPanel.RailWidth).Within(1));
-            Assert.That(rig.Browser.RailButton.IsEffectivelyVisible, Is.True, "with its button");
+            Assert.That(rig.Browser.Bounds.Width, Is.LessThanOrEqualTo(640 - MainWindow.MinMainWidth + 2), "browser gives way to MinMainWidth");
             Assert.That(rig.Browser.PanelWidth, Is.EqualTo(BrowserPanel.DefaultWidth), "the fit doesn't change the width setting");
 
             rig.Window.Width = 900;
             Settle();
-            Assert.That(rig.Browser.IsSqueezed, Is.False, "900 wide has room for both");
-            // BR1: the browser is 400 wide by default (two columns); with the room three panels leave it, it takes what is left and shows one column.
+            Assert.That(rig.Browser.IsSqueezed, Is.False, "900 wide has room for browser and main view");
             Assert.That(rig.Browser.Bounds.Width, Is.InRange(BrowserPanel.MinPanelWidth - 1, BrowserPanel.DefaultWidth + 1));
             Assert.That(rig.Browser.IsOneColumn, Is.EqualTo(rig.Browser.Bounds.Width < BrowserPanel.NarrowWidth));
-            Assert.That(inspector.Bounds.Width, Is.EqualTo(Views.Inspector.InspectorPanel.DefaultWidth).Within(1));
             Assert.That(rig.Window.Tabs.Bounds.Width, Is.GreaterThanOrEqualTo(MainWindow.MinMainWidth - 2));
 
             rig.Window.Width = 1280;
             rig.Window.Height = 800;
             Settle();
             Assert.That(rig.Browser.Bounds.Width, Is.EqualTo(BrowserPanel.DefaultWidth).Within(1), "wide again: as set");
-            Assert.That(inspector.Bounds.Width, Is.EqualTo(Views.Inspector.InspectorPanel.DefaultWidth).Within(1));
         }
 
         [AvaloniaTest]

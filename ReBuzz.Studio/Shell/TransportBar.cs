@@ -232,9 +232,48 @@ namespace ReBuzz.Studio.Shell
 
         public void Stop() => Core?.ExecuteCommand(BuzzCommand.Stop);
 
+        /// <summary>Returns the currently active main view title ("Arrangement", "Session", "Machines"), set by MainWindow.</summary>
+        internal Func<string> ActiveViewName { get; set; }
+
         public void ToggleRecord()
         {
-            if (Core != null) Core.Recording = !Core.Recording;
+            var core = Core;
+            if (core == null) return;
+            var takes = core.Arrangement?.Takes;
+            if (takes?.IsRecording == true)
+            {
+                takes.Stop();
+                Refresh();
+                return;
+            }
+            if (core.SessionLayout?.IsSessionRecording == true)
+            {
+                core.SessionLayout.SetSessionRecord(false);
+                Refresh();
+                return;
+            }
+            if (core.Recording)
+            {
+                core.Recording = false;
+                Refresh();
+                return;
+            }
+
+            string active = ActiveViewName?.Invoke();
+            if ((active == "Arrangement" || active == "Sequence") && takes != null && core.SongCore?.Machines.Any(m => takes.IsArmed(m)) == true)
+            {
+                takes.Start(core.Looping);
+                Refresh();
+                return;
+            }
+            if (active == "Session" && core.SessionLayout is { } layout && core.SongCore?.Machines.Any(m => layout.IsMachineArmed(m)) == true)
+            {
+                layout.SetSessionRecord(true, Views.StudioSelection.For(core).Scene ?? 0);
+                Refresh();
+                return;
+            }
+            core.Recording = true;
+            Refresh();
         }
 
         public void ToggleLoop()
@@ -257,8 +296,8 @@ namespace ReBuzz.Studio.Shell
             core.SongCore.PlayPosition = core.Looping ? core.SongCore.LoopStart : 0;
         }
 
-        /// <summary>Whether anything records now: the arrangement's Record, or the Session View's session record.</summary>
-        public bool Recording => Core is { } c && (c.Recording || c.SessionLayout?.IsSessionRecording == true);
+        /// <summary>Whether anything records now: pattern Record, Session record, or Arrangement take recording.</summary>
+        public bool Recording => Core is { } c && (c.Recording || c.SessionLayout?.IsSessionRecording == true || c.Arrangement?.Takes.IsRecording == true);
 
         bool clockKnown;
         (int, int, double, long, long, long, int) lastClock;

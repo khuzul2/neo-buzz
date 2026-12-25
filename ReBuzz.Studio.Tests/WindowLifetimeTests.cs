@@ -149,10 +149,9 @@ namespace ReBuzz.Studio.Tests
             window.Tabs.SelectedIndex = 0;
             Settle();
             var views = tabs.ToDictionary(t => (string)t.Header, t => new System.WeakReference<object>(t.Content));
-            views["Inspector"] = new System.WeakReference<object>(window.Inspector);       // P3a: with Song Notes and the clip panel in it
             views["Tracker"] = new System.WeakReference<object>(window.Detail.Page);
             views["Browser"] = new System.WeakReference<object>(window.Browser);
-            views["Song Notes"] = new System.WeakReference<object>(window.Inspector.SongNotes);
+            if (window.Detail.ClipProperties != null) views["Clip Properties"] = new System.WeakReference<object>(window.Detail.ClipProperties);
             window.Close();
             Settle();
             Assert.That(window.IsVisible, Is.False, "the window closed");

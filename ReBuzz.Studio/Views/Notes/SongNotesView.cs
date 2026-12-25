@@ -592,4 +592,55 @@ namespace ReBuzz.Studio.Views.Notes
         }
     }
 
+    /// <summary>
+    /// On-demand Song Notes window (opened from the top-bar Notes button, View ▸ Song Notes, or F10).
+    /// Routes Undo/Redo directly onto the song's history via <see cref="SongNotesView"/>.
+    /// </summary>
+    internal sealed class SongNotesWindow : ReBuzz.Studio.Shell.Tools.ToolWindow
+    {
+        public const string PlacementName = "SongNotes";
+        static SongNotesWindow current;
+
+        /// <summary>Raised when the Song Notes window opens or closes (top-bar toggle button sync).</summary>
+        public static event Action StateChanged;
+
+        readonly SongNotesView view;
+
+        SongNotesWindow(StudioHost host) : base(host, "Song Notes", PlacementName, 700, 480)
+        {
+            Avalonia.Automation.AutomationProperties.SetName(this, "Song Notes");
+            view = new SongNotesView(host.Core);
+            Content = ToolWindowHeader.Wrap(this, "Song Notes", view);
+            Closed += (s, e) =>
+            {
+                if (current == this) current = null;
+                StateChanged?.Invoke();
+            };
+        }
+
+        protected override IStudioEditTarget EditTarget => view;
+
+        public static SongNotesWindow Open(StudioHost host, Window owner = null)
+        {
+            if (current != null)
+            {
+                current.Activate();
+                return current;
+            }
+            current = new SongNotesWindow(host);
+            ShowOver(current, owner);
+            StateChanged?.Invoke();
+            return current;
+        }
+
+        public static void Toggle(StudioHost host, Window owner = null)
+        {
+            if (current != null) current.Close();
+            else Open(host, owner);
+        }
+
+        internal static SongNotesWindow Current => current;
+        internal static bool IsOpenNow => current != null;
+        internal SongNotesView NotesView => view;
+    }
 }

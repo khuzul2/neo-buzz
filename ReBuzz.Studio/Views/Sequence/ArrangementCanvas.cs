@@ -648,6 +648,39 @@ namespace ReBuzz.Studio.Views.Sequence
             }
         }
 
+        readonly record struct ClipBrushes(IBrush Fill, IBrush Highlight, IBrush Shadow, IPen LoopDash);
+        static readonly Dictionary<Color, ClipBrushes> clipBrushCache = new();
+        static readonly Dictionary<uint, IPen> cachedPens = new();
+
+        static ClipBrushes BrushesFor(Color colour)
+        {
+            if (!clipBrushCache.TryGetValue(colour, out var set))
+            {
+                if (clipBrushCache.Count > 256) clipBrushCache.Clear();
+                var fill = new SolidColorBrush(colour).ToImmutable();
+                var hi = new SolidColorBrush(Blend(colour, Colors.White, 0.5)).ToImmutable();
+                var sh = new SolidColorBrush(Blend(colour, Colors.Black, 0.66)).ToImmutable();
+                var dash = new Pen(sh, 1, DashStyle.Dash).ToImmutable();
+                clipBrushCache[colour] = set = new ClipBrushes(fill, hi, sh, dash);
+            }
+            return set;
+        }
+
+        static IPen PenFor(IBrush brush, double thickness)
+        {
+            if (brush is ISolidColorBrush sb)
+            {
+                uint key = sb.Color.ToUInt32() ^ (uint)((int)Math.Round(thickness * 10) * 2654435761u);
+                if (!cachedPens.TryGetValue(key, out var pen))
+                {
+                    if (cachedPens.Count > 128) cachedPens.Clear();
+                    cachedPens[key] = pen = new Pen(new SolidColorBrush(sb.Color).ToImmutable(), thickness).ToImmutable();
+                }
+                return pen;
+            }
+            return new Pen(brush, thickness);
+        }
+
         void DrawTempo(DrawingContext ctx, Rect area, ArrangementRow row, double y)
         {
             var changes = TempoLane.Changes(Song);
@@ -658,7 +691,7 @@ namespace ReBuzz.Studio.Views.Sequence
             int lo = steps.Min(s => s.Bpm), hi = steps.Max(s => s.Bpm);
             if (hi - lo < 20) { lo -= 10; hi += 10; }
             double Y(int bpm) => y + 6 + (row.Height - 12) * (1 - (bpm - lo) / (double)(hi - lo));
-            var pen = new Pen(Look.Param, 1.5);
+            var pen = PenFor(Look.Param, 1.5);
             for (int i = 0; i < steps.Count; i++)
             {
                 double x0 = geo.XOf(steps[i].Tick), x1 = i + 1 < steps.Count ? geo.XOf(steps[i + 1].Tick) : area.Right;
@@ -695,16 +728,16 @@ namespace ReBuzz.Studio.Views.Sequence
         {
             double x0 = geo.XOf(item.Time), x1 = geo.XOf(item.End);
             if (x1 < area.X || x0 > area.Right) return;
-            ctx.FillRectangle(new SolidColorBrush(ColourOf(item.Clip)), new Rect(x0, y + 8, Math.Max(2, x1 - x0), h - 16));
+            ctx.FillRectangle(BrushesFor(ColourOf(item.Clip)).Fill, new Rect(x0, y + 8, Math.Max(2, x1 - x0), h - 16));
         }
 
         void DrawClip(DrawingContext ctx, Rect r, ClipItem item)
         {
             var spec = item.Spec;
-            var colour = ColourOf(spec.Clip);
-            var fill = new SolidColorBrush(colour);
-            var highlight = new SolidColorBrush(Blend(colour, Colors.White, 0.5));
-            var shadow = new SolidColorBrush(Blend(colour, Colors.Black, 0.66));
+            var palette = BrushesFor(ColourOf(spec.Clip));
+            var fill = palette.Fill;
+            var highlight = palette.Highlight;
+            var shadow = palette.Shadow;
             double w = r.Width, h = r.Height;
             bool isSelected = selected != null && selected.Equals(item);
             using var clip = ctx.PushClip(r.Inflate(1));
@@ -724,7 +757,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 var s = segments[i];
                 double sx = (s.Time - item.Time) * geo.TickWidth, sw = s.Length * geo.TickWidth;
                 if (r.X + sx > Bounds.Width || r.X + sx + sw < 0) continue;
-                if (i > 0) ctx.DrawLine(new Pen(shadow, 1, DashStyle.Dash), new Point(sx, 1), new Point(sx, h - 1));
+                if (i > 0) ctx.DrawLine(palette.LoopDash, new Point(sx, 1), new Point(sx, h - 1));
                 if (audio != null) DrawWaveform(ctx, audio, item, s, sx, sw, h, shadow);
                 else if (core.Arrangement?.RoleOf(item.Sequence) == LaneRole.Automation) DrawAutomationLine(ctx, spec.Clip, s, sx, sw, h);
                 else DrawPreview(ctx, spec.Clip, s, sx, sw, h);
@@ -758,7 +791,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 DrawWarpMarkers(ctx, audio, item, h, highlight);
                 DrawAudioDecor(ctx, audio, item, w, h, shadow);
             }
-            if (isSelected) ctx.DrawRectangle(null, new Pen(Look.SelectionBorder.Brush, 2), new Rect(1, 1, Math.Max(1, w - 1), Math.Max(1, h - 1)));
+            if (isSelected) ctx.DrawRectangle(null, PenFor(Look.SelectionBorder.Brush, 2), new Rect(1, 1, Math.Max(1, w - 1), Math.Max(1, h - 1)));
         }
 
         /// <summary>UX41 (A-035), UX61: whether a clip's name has room for at least 2 characters and the ellipsis ("Be…"); a name that does not fit whole ends in the ellipsis, never in a bare cut, and below this room it is not drawn (its tooltip names the clip).</summary>

@@ -324,17 +324,19 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 window.KeyPressQwerty(PhysicalKey.R, RawInputModifiers.None);
                 Assert.That(Core.Recording, Is.False, "R in the arrangement is the arrangement's");
-                // A text box keeps its letters (Song Notes' editor).
+                // A text box keeps its letters (Song Notes' editor in SongNotesWindow).
                 window.ShowView("Song Notes");
                 Settle();
-                var notes = window.GetVisualDescendants().OfType<TextBox>().First(t => t.IsEffectivelyVisible && t.AcceptsReturn);
+                var notesWin = ReBuzz.Studio.Views.Notes.SongNotesWindow.Current!;
+                var notes = notesWin.NotesView.Editor;
                 notes.Focus();
                 Settle();
-                window.KeyPressQwerty(PhysicalKey.R, RawInputModifiers.None);
+                notesWin.KeyPressQwerty(PhysicalKey.R, RawInputModifiers.None);
                 Assert.That(Core.Recording, Is.False, "typing an r in the notes doesn't record");
             }
             finally
             {
+                ReBuzz.Studio.Views.Notes.SongNotesWindow.Current?.Close();
                 Core.Recording = false;
                 Core.Looping = looping;
                 Close(window);

@@ -238,9 +238,9 @@ namespace ReBuzz.Studio.Tests
             Call("panel_set", Args(("panel", "browser"), ("open", false)));
             Assert.That(window.Browser.IsOpen, Is.False);
             Call("panel_set", Args(("panel", "inspector"), ("tab", "Song")));
-            Assert.That(window.Inspector.CurrentTab, Is.EqualTo("Song"));
+            Assert.That(ReBuzz.Studio.Views.Notes.SongNotesWindow.IsOpenNow, Is.True);
             Call("panel_set", Args(("panel", "inspector"), ("open", false)));
-            Assert.That(window.Inspector.IsOpen, Is.False);
+            Assert.That(ReBuzz.Studio.Views.Notes.SongNotesWindow.IsOpenNow, Is.False);
 
             var sel = Call("select", Args(("machine", "Viewed")));
             Assert.That(sel["selection"]!["machine"]!.GetValue<string>(), Is.EqualTo("Viewed"));

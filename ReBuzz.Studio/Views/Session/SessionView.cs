@@ -80,7 +80,7 @@ namespace ReBuzz.Studio.Views.Session
         internal ClipPanel ClipPanelView => clipPanel;
 
         /// <summary>
-        /// Fork (ux-overhaul.md P3a): the window's inspector, which holds the clip panel once the view is in a main window.
+        /// Link between SessionView's [Clip] button and the Detail panel's Session Clip Properties pane.
         /// </summary>
         internal interface IInspectorLink
         {
@@ -92,26 +92,29 @@ namespace ReBuzz.Studio.Views.Session
         IInspectorLink inspectorLink;
 
         /// <summary>
-        /// The clip panel, moved out of this view into the window's inspector (which then follows the studio's selection in
-        /// every view and decides when the panel shows; the song's "show clip panel" setting is left alone).
+        /// Moves the Session Clip Properties pane out of SessionView's right dock into the bottom Detail panel
+        /// beside Piano Roll / Tracker / Audio.
         /// </summary>
+        internal ClipPanel MoveClipPanelToDetail(IInspectorLink link) => MoveClipPanelToInspector(link);
+
+        /// <summary>Moves the clip panel into an external host (Detail panel).</summary>
         internal ClipPanel MoveClipPanelToInspector(IInspectorLink link)
         {
             if (inspectorLink != null) return clipPanel;
             inspectorLink = link;
             if (clipPanel.Parent is Panel parent) parent.Children.Remove(clipPanel);
-            clipPanel.UseInInspector();
+            clipPanel.UseInDetail();
             InspectorChanged();
             return clipPanel;
         }
 
-        /// <summary>The inspector opened or closed: the Clip button follows.</summary>
+        /// <summary>The clip view host opened or closed: the Clip button follows.</summary>
         internal void InspectorChanged() =>
             clipButton.SetLit(inspectorLink?.IsOpen == true ? SessionPalette.On : null);
 
         void FollowClip(bool force = false)
         {
-            if (inspectorLink == null) clipPanel.Follow(selected, force);
+            clipPanel.Follow(selected, force);
         }
         readonly Control topBar;
         readonly Shell.EmptyState hintText;

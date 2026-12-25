@@ -92,9 +92,13 @@ namespace ReBuzz.Studio.Tests
                     Shot(window, "036-midi-top-bar", "The track selector with two devices following (MM1b): ◀ Lead ▶ and a muted \"2 devices\" chip (their names are its tooltip), at the right end of the view strip's row under the top bar; the top bar keeps one row with Lock, Keys and the device picker.",
                         "Right end of the row of Arrangement, Session, Machines.",
                         notes: DescribeSelector(window));
-                    window.Inspector.MidiPage.Refresh();
-                    Shot(window, "036-midi-track-page", "The Inspector's MIDI page for Lead's track (MM1): slots laid out as the knobs, the parameter and its value, a grey ring where the generator's pin answers, the controllers and their keys role.",
-                        "Select a track; the Inspector's Selection tab.");
+                    var midiWin = ReBuzz.Studio.Views.Inspector.MidiControllerPageWindow.Open(Studio.Host, window);
+                    Settle();
+                    midiWin.Page.Refresh();
+                    Shot(midiWin, "036-midi-track-page", "The MIDI Controller Page window for Lead's track: slots laid out as the knobs, the parameter and its value, a grey ring where the generator's pin answers, the controllers and their keys role.",
+                        "Select a track; View ▸ MIDI Controller Page or MIDI Page in the top view strip.");
+                    midiWin.Close();
+                    Settle();
                     // MM2: the mixer's controls are mappable; the bank of 8 tracks a fader bank follows is outlined.
                     window.MapLayer.Mode.Exit();
                     mm.MapControl(new ReBuzz.Midi.Mapping.MapSource("Faders", ReBuzz.Midi.Mapping.MapKind.ControlChange, 0, 41), ReBuzz.Midi.Mapping.KnobEncoding.Absolute,

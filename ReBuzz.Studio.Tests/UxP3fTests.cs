@@ -130,28 +130,24 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void TheInspectorShowsTheClipCardOnlyWhenTheSelectionNeedsIt()
         {
-            using var restore = Studio.AfterTest(() =>
-            {
-                Studio.Host.Registry.Write(InspectorPanel.OpenKey, true, InspectorPanel.RegistrySection);
-                Studio.Host.Registry.Write(InspectorPanel.WidthKey, InspectorPanel.DefaultWidth, InspectorPanel.RegistrySection);
-            });
             using var rig = new DeviceRig();
-            var inspector = rig.Window.Inspector;
-            inspector.Open();
-            Settle(rig.Window);
             var lead = rig.Song.Machine("Lead");
             rig.Window.ShowView("Machines");
+            rig.Window.Detail.ShowPage(true, false);
             rig.Select(lead);
-            Assert.That(inspector.ClipPanel.IsVisible, Is.False, "a machine alone in the Machines view: no 'Select a clip' card");
+            Settle(rig.Window);
+            Assert.That(rig.Window.Detail.IsClipPropertiesVisible, Is.False, "a machine alone in the Machines view: no Session Clip Properties pane");
             rig.Select(rig.Fm);
-            Assert.That(inspector.ClipPanel.IsVisible, Is.False);
+            Settle(rig.Window);
+            Assert.That(rig.Window.Detail.IsClipPropertiesVisible, Is.False);
             rig.Window.ShowView("Session");
-            rig.Select(lead);
+            rig.Window.SessionView!.Select(0, 0);
             Settle(rig.Window);
-            Assert.That(inspector.ClipPanel.IsVisible, Is.True, "in the Session View, where clips are");
+            Assert.That(rig.Window.Detail.IsClipPropertiesVisible, Is.True, "in the Session View, Session Clip Properties appears beside the clip editor");
             rig.Window.ShowView("Machines");
+            StudioSelection.For(rig.Song.Core).Set(lead, null, rig.Window.Tabs.SelectedContent!);
             Settle(rig.Window);
-            Assert.That(inspector.ClipPanel.IsVisible, Is.False, "and gone again with the view");
+            Assert.That(rig.Window.Detail.IsClipPropertiesVisible, Is.False, "and hidden again for non-Session selections");
         }
 
         // ------------------------------------------------------------------ Preferences, one window

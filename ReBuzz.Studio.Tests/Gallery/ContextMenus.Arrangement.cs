@@ -57,6 +57,8 @@ namespace ReBuzz.Studio.Tests
             window.ShowView("Sequence");
             Settle();
             var seq = Tab<SequenceView>(window, "Arrangement");
+            seq.SetArrangementMode(false);
+            Settle();
             Try("210-sequence-menu", () =>
             {
                 var geo = seq.Canvas.Geometry;

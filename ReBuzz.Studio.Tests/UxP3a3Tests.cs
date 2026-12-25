@@ -134,7 +134,6 @@ namespace ReBuzz.Studio.Tests
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig(640, 444);
             var w = rig.Window;
-            w.Inspector.Open();
             Settle();
 
             // The switcher: one row, all three segments inside the main view.
@@ -162,19 +161,20 @@ namespace ReBuzz.Studio.Tests
         [AvaloniaTest]
         public void TheSongTabStacksItsEditorOverTheNotesAtTheDefaultWidth()
         {
-            using var restore = Studio.AfterTest(PutBack);
+            using var restore = Studio.AfterTest(() => { Views.Notes.SongNotesWindow.Current?.Close(); PutBack(); });
             using var rig = new Rig(1280, 800);
-            var inspector = rig.Window.Inspector;
-            inspector.ShowTab(Views.Inspector.InspectorPanel.SongTab);
+            rig.Window.ShowSongNotes();
             Settle();
-            var notes = inspector.SongNotes;
-            Assert.That(notes.Stacked, Is.True, "288 pt is under the threshold");
-            var editor = Box(notes.Editor, rig.Window);
-            Assert.That(editor.Width, Is.GreaterThanOrEqualTo(200), "the editor has the inspector's width, not 90 pt");
-            var page = notes.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s != null && s.IsEffectivelyVisible && !(s.Content is null) && s.Bounds.Height > 0 && s.GetVisualAncestors().All(a => a != notes.Editor)).Select(s => Box(s, rig.Window)).Where(b => b.Width > 150).OrderByDescending(b => b.Y).First();
+            var win = Views.Notes.SongNotesWindow.Current!;
+            win.Width = 320;
+            Settle();
+            var notes = win.NotesView;
+            Assert.That(notes.Stacked, Is.True, "320 pt is under StackBelow");
+            var editor = Box(notes.Editor, win);
+            Assert.That(editor.Width, Is.GreaterThanOrEqualTo(200), "the editor has the window's width");
+            var page = notes.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s != null && s.IsEffectivelyVisible && !(s.Content is null) && s.Bounds.Height > 0 && s.GetVisualAncestors().All(a => a != notes.Editor)).Select(s => Box(s, win)).Where(b => b.Width > 150).OrderByDescending(b => b.Y).First();
             Assert.That(page.Y, Is.GreaterThan(editor.Bottom - 1), "the notes as they read are under the editor");
             Assert.That(editor.Height, Is.GreaterThanOrEqualTo(60));
-
         }
 
         [AvaloniaTest]

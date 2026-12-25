@@ -87,6 +87,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(ArrangedClip, Is.Not.Null, error);
                 Layout.SetSlot(Layout.FirstTrackOf(B), 0, null);
                 Assert.That(Editor.Place(LaneB, ArrangedClip, 0, 0), Is.Null);
+                Studio.ResetPanels();
                 Window = new MainWindow(Studio.Host) { Width = 1500, Height = 860 };
                 ToolTip.SetServiceEnabled(Window, false);
                 Window.Show();
@@ -158,7 +159,10 @@ namespace ReBuzz.Studio.Tests
                 Show("Arrangement");
                 var item = Sequence.Arrangement.ItemsOf(LaneB).First();
                 var r = Sequence.Arrangement.ClipRect(item);
-                Click(Sequence.Arrangement.TranslatePoint(new Point(r.X + r.Width * 0.3, r.Y + r.Height * 0.8), Window)!.Value);
+                double y = r.Y + r.Height * 0.8;
+                if (Sequence.Arrangement.Bounds.Height > r.Y + 8 && y >= Sequence.Arrangement.Bounds.Height - 4)
+                    y = Math.Max(r.Y + 8, Sequence.Arrangement.Bounds.Height - 12);
+                Click(Sequence.Arrangement.TranslatePoint(new Point(r.X + r.Width * 0.3, y), Window)!.Value);
                 return item;
             }
 
@@ -347,20 +351,17 @@ namespace ReBuzz.Studio.Tests
         public void TheInspectorSaysWhatAnAudioClipIsAndNoLongerAsksToSelectOne()
         {
             using var rig = new Rig();
-            rig.Window.Inspector.Open();
             rig.SelectInArrangement();
-            var inspector = rig.Window.Inspector;
-            Assert.That(inspector.SubtitleText, Is.EqualTo("Instrument"), "Neo Audio is an audio source, not an effect");
-            Assert.That(inspector.ClipPanel.IsVisible, Is.False, "an Arrangement audio clip has no launch settings, and no 'Select a clip' card");
-            Assert.That(inspector.Facts.Select(f => f.Label), Does.Contain("Warp").And.Contain("Tempo"));
-            Assert.That(inspector.Facts.First(f => f.Label == "Warp").Value, Is.EqualTo("Pro"), "the Inspector shows the default a new clip starts in");
-            Assert.That(inspector.ClipButton.IsVisible, Is.False, "the Tracker has nothing for an audio clip");
+            var page = rig.OpenPage();
+            Assert.That(rig.Window.Detail.IsAudio, Is.True);
+            Assert.That(rig.Window.Detail.IsClipPropertiesVisible, Is.False, "an Arrangement audio clip has no Session launch pane and gets 100% width");
+            Assert.That(AudioClipPage.Warps.ToList()[page.WarpBox.SelectedIndex].Value, Is.EqualTo("Pro"), "the Audio page shows the default Pro warp mode");
 
             rig.SelectInSession();
-            Assert.That(inspector.SubtitleText, Is.EqualTo("Instrument"));
-            Assert.That(inspector.ClipPanel.IsVisible, Is.True, "a Session clip keeps its launch settings");
-            Assert.That(inspector.ClipPanel.LoopBox.IsVisible, Is.False, "its loop and region are on the Audio page");
-            Assert.That(inspector.Facts.Select(f => f.Label), Does.Contain("Warp"));
+            Settle();
+            Assert.That(rig.Window.Detail.IsAudio, Is.True);
+            Assert.That(rig.Window.Detail.IsClipPropertiesVisible, Is.True, "a Session audio clip shows its launch settings beside the Audio page");
+            Assert.That(rig.Window.Detail.ClipProperties!.LoopBox.IsVisible, Is.False, "its loop and region are on the Audio page");
         }
 
         // ------------------------------------------------------------------ the controls, on a Session clip

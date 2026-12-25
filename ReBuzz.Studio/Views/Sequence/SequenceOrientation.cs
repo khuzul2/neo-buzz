@@ -58,4 +58,25 @@ namespace ReBuzz.Studio.Views.Sequence
             catch (Exception) { /* the choice lasts this session */ }
         }
     }
+
+    /// <summary>Whether the Arrangement tab opens in Arrange timeline mode (default: true) or Grid mode, remembered in RegistryEx.</summary>
+    internal static class SequenceMode
+    {
+        public const string Key = "SequenceArrangementMode", Section = "Studio";
+
+        public static bool Arrangement
+        {
+            get
+            {
+                try { return StudioHost.Current?.Registry?.Read(Key, true, Section) ?? true; }
+                catch (Exception) { return true; }
+            }
+        }
+
+        public static void Remember(bool on)
+        {
+            try { StudioHost.Current?.Registry?.Write(Key, on, Section); }
+            catch (Exception) { /* the choice lasts this session */ }
+        }
+    }
 }

@@ -121,23 +121,19 @@ namespace ReBuzz.Studio.Tests
             window.Show();
             try
             {
-                var inspector = window.Inspector;
-                inspector.Open();
-                // A clip chosen in the Session View is a clip selection (Lead and Hook) and keeps its card in the other views: mac-341 showed
-                // it in the Machine View because the gallery had left that selection behind. The gallery now selects the machine alone there.
                 window.ShowView("Session");
-                StudioSelection.For(Core).Set(lead, hook, this);
+                window.Detail.ShowPage(true, false);
+                window.SessionView!.Select(0, 0);
                 Settle(window);
-                Assert.That(inspector.ClipPanel.IsVisible, Is.True, "the Session View, where clips are");
+                Assert.That(window.Detail.IsClipPropertiesVisible, Is.True, "Session clip shows Session Clip Properties in Detail");
                 window.ShowView("Machines");
+                StudioSelection.For(Core).Set(lead, null, window.Tabs.SelectedContent!);
                 Settle(window);
-                Assert.That(inspector.ClipPanel.IsVisible, Is.True, "a clip selection, in any view");
-                StudioSelection.For(Core).Set(lead, null, this);
-                Settle(window);
-                Assert.That(inspector.ClipPanel.IsVisible, Is.False, "the machine alone in the Machine View: no Hook, Launch, Region, Follow action or Scene");
+                Assert.That(window.Detail.IsClipPropertiesVisible, Is.False, "machine alone in Machines view hides Session Clip Properties");
                 window.ShowView("Session");
+                window.SessionView.Select(0, 0);
                 Settle(window);
-                Assert.That(inspector.ClipPanel.IsVisible, Is.True, "and back in the Session View");
+                Assert.That(window.Detail.IsClipPropertiesVisible, Is.True, "and back in the Session View");
             }
             finally
             {
@@ -362,13 +358,14 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(Labels(dock.Empty), Is.EqualTo(starters.Concat(new[] { "Add machine…" }).ToList()));
 
                 // History.
-                window.Inspector.Open();
-                window.Inspector.ShowTab(InspectorPanel.HistoryTabName);
+                HistoryWindow.Current?.Close();
+                window.ShowHistory();
                 Settle(window);
-                var history = window.Inspector.History;
+                var history = HistoryWindow.Current!.History;
                 history.Rebuild();
                 Assert.That(history.EmptyState.IsVisible, Is.True, "no steps");
                 Assert.That(Labels(history.EmptyState).ToList(), Is.EqualTo(starters.Concat(new[] { "Add machine…" }).ToList()));
+                HistoryWindow.Current?.Close();
 
                 // Browser: the starters are its first rows, and an empty search says what to do.
                 window.Browser.Open();

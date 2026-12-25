@@ -185,16 +185,9 @@ namespace ReBuzz.Studio.Tests.Ux
                 tab.IsSelected = true;
                 Settle();
                 View = (SequenceView)tab.Content!;
-                if (arrangement)
-                {
-                    var button = View.ArrangementModeButton;
-                    var p = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), Window)!.Value;
-                    Window.MouseMove(p);
-                    Window.MouseDown(p, MouseButton.Left);
-                    Window.MouseUp(p, MouseButton.Left);
-                    Settle();
-                    Assert.That(View.IsArrangementMode, Is.True);
-                }
+                View.SetArrangementMode(arrangement);
+                Settle();
+                Assert.That(View.IsArrangementMode, Is.EqualTo(arrangement));
             }
 
             public void RightClick(Control on, double fx, double fy)

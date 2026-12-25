@@ -199,6 +199,15 @@ namespace ReBuzz.Studio.Views
         /// <summary>The piano roll (tests, the window).</summary>
         internal Detail.TrackerRoll Roll => rollView;
 
+        bool panelActive = true;
+
+        /// <summary>Pauses the piano roll's background timers whenever the Detail panel is closed or on another tab.</summary>
+        internal void SetPanelActive(bool active)
+        {
+            panelActive = active;
+            rollView.SetActive(active && rollMode);
+        }
+
         /// <summary>Shows the piano roll (true) or the Tracker (false) for the same clip.</summary>
         public void SetRollMode(bool roll)
         {
@@ -206,6 +215,7 @@ namespace ReBuzz.Studio.Views
             rollMode = roll;
             editorHost.IsVisible = !roll;
             rollView.IsVisible = roll;
+            rollView.SetActive(panelActive && roll);
             if (roll) rollView.Show(clip);
             UpdateEmpty();
         }

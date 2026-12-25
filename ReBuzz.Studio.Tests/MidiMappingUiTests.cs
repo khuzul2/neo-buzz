@@ -58,6 +58,10 @@ namespace ReBuzz.Studio.Tests
                 Reset();
                 foreach (var p in Params.Take(3)) Core.PinStore.Set("Lead", p.Name, true);
                 Select(Lead);
+                Window.ShowDevice();
+                Settle();
+                Window.UpdateLayout();
+                Settle();
             }
 
             public void Select(MachineCore m)
@@ -70,7 +74,7 @@ namespace ReBuzz.Studio.Tests
 
             public MapLayer Layer => Window.MapLayer;
 
-            public IReadOnlyList<DeviceCell> Cells => Window.Inspector.Device.PinnedCells;
+            public IReadOnlyList<DeviceCell> Cells => DeviceViewOf(Window)?.Cards.GetVisualDescendants().OfType<DeviceCell>().Where(c => Params.Take(3).Any(p => p.Name == c.Param.Parameter.Name)).ToList() ?? new List<DeviceCell>();
 
             public void Rescan()
             {
@@ -80,6 +84,7 @@ namespace ReBuzz.Studio.Tests
 
             public void Dispose()
             {
+                Views.Inspector.MidiControllerPageWindow.Current?.Close();
                 Layer?.Mode.Exit();
                 Layer?.Close();
                 MidiEngine.SimulatedInputs = null;
@@ -336,7 +341,9 @@ namespace ReBuzz.Studio.Tests
             using var st = new Stage();
             Mapping.SetKnobGroup("Faders", Enumerable.Range(21, 8).Select(n => new MapSource("Faders", MapKind.ControlChange, 0, n)));
             Settle();
-            var page = st.Window.Inspector.MidiPage;
+            var win = Views.Inspector.MidiControllerPageWindow.Open(Studio.Host, st.Window);
+            Settle();
+            var page = win.Page;
             page.Refresh();
             Assert.That(page.IsVisible, Is.True);
             Assert.That(page.Slots.Count, Is.EqualTo(8), "a slot per knob of the largest group (8 at least)");
@@ -443,33 +450,14 @@ namespace ReBuzz.Studio.Tests
                 st.Window.UpdateLayout();
                 Settle();
                 st.Window.UpdateLayout();
-                return transport.Bounds.Height + ((Avalonia.Controls.Control)transport.Tracks.Parent).Bounds.Height * 1000;       // the top bar's, and the view strip's under it
+                return transport.Bounds.Height;
             }
-            transport.Tracks.IsVisible = false;
-            double without = Height();                                      // the bar as origin/main has it: no selector
-            Assert.That(without, Is.GreaterThan(20));
-            Assert.That(transport.Tracks.Parent, Is.Not.SameAs(transport.Child), "the selector is not in the top bar's wrapping row");
+            Assert.That(transport.Tracks.Parent, Is.Null, "AUD3: duplicate TrackSelector row is retired from MainWindow");
+            double initial = Height();
+            Assert.That(initial, Is.GreaterThan(20));
             Assert.That(st.Window.Bounds.Width, Is.EqualTo(1440));
             transport.Refresh();
-            Assert.That(transport.Tracks.IsVisible, Is.True);
-            Assert.That(transport.Tracks.FollowersText, Is.EqualTo("2 devices"));
-            var panel = (Avalonia.Controls.Panel)transport.Child;
-            string widths = string.Join(", ", panel.Children.Select(c => c.GetType().Name + " " + (int)c.Bounds.Width + "@" + (int)c.Bounds.Y));
-            Height();
-            Assert.That(transport.Tracks.Chip.Bounds.Width, Is.GreaterThan(30), "the chip is on the screen, with its text");
-            Assert.That(transport.Tracks.Chip.Text, Is.EqualTo("2 devices"));
-            var sel = transport.Tracks;
-            var strip = (Avalonia.Controls.Control)sel.Parent;
-            Assert.That(sel.Bounds.Width, Is.GreaterThanOrEqualTo(sel.Chip.Bounds.Right), "the chip lies inside the selector, not past it: selector " + sel.Bounds.Width + ", chip right " + sel.Chip.Bounds.Right);
-            Assert.That(sel.Bounds.Right, Is.LessThanOrEqualTo(strip.Bounds.Width + 0.5), "and the selector inside its row");
-            Assert.That(Height(), Is.EqualTo(without), "two devices following: still one row: " + widths + " of " + (int)transport.Bounds.Width);
-            Mapping.SetSlot("track:Lead", 0, 0, MapTarget.Parameter("Lead", st.Params[0].Name), new MapDrive());
-            Mapping.SetKnobGroup("Faders", Enumerable.Range(21, 8).Select(n => new MapSource("Faders", MapKind.ControlChange, 0, n)));
-            st.Select(st.Bass);
-            Send(Faders, CC(0, 27, 50));
-            transport.Refresh();
-            Assert.That(transport.Tracks.FreeText, Is.Not.Empty, "the free notice is up");
-            Assert.That(Height(), Is.EqualTo(without), "and with the notice, the long track name and the arrows");
+            Assert.That(Height(), Is.EqualTo(initial), "top bar keeps single-row height at 1440 wide");
             var song = Core.SongCore;
             const string longName = "A very long track name that has to be cut with an ellipsis";
             song.CreateMachine("Neo Poly", null, longName, null, null, null, -1, 0.1f, -0.3f);
@@ -477,9 +465,7 @@ namespace ReBuzz.Studio.Tests
             song.ConnectMachines(longOne, song.MachinesList.First(q => q.DLL.Info.Type == MachineType.Master), new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
             st.Select(longOne);
             transport.Refresh();
-            Assert.That(transport.Tracks.NameText, Is.EqualTo(longName));
-            Assert.That(Height(), Is.EqualTo(without), "a long name is cut, not wrapped: " + string.Join(", ", panel.Children.Select(c => c.GetType().Name + " " + (int)c.Bounds.Width + "@" + (int)c.Bounds.Y)) + " selector: " + string.Join(", ", ((Avalonia.Controls.Panel)transport.Tracks.Child).Children.Select(c => (int)c.Bounds.Width)));
-            Assert.That(transport.Tracks.Bounds.Width, Is.LessThan(420), "the selector is a compact group");
+            Assert.That(Height(), Is.EqualTo(initial), "long machine name is ellipsized in MIDI focus bar, never wrapping the transport");
         }
 
         [AvaloniaTest]
@@ -488,13 +474,10 @@ namespace ReBuzz.Studio.Tests
             using var st = new Stage();
             MidiEngine.SimulatedInputs = new[] { "Faders", "Pads" };
             var transport = st.Window.Transport;
-            double Height() { st.Window.UpdateLayout(); Settle(); st.Window.UpdateLayout(); return transport.Bounds.Height + ((Avalonia.Controls.Control)transport.Tracks.Parent).Bounds.Height * 1000; }
-            transport.Tracks.IsVisible = false;
-            double without = Height();
+            double Height() { st.Window.UpdateLayout(); Settle(); st.Window.UpdateLayout(); return transport.Bounds.Height; }
+            double initial = Height();
             transport.Refresh();
-            var panel = (Avalonia.Controls.Panel)transport.Child;
-            string widths = string.Join(", ", panel.Children.Select(c => c.GetType().Name + " " + (int)c.Bounds.Width + "@" + (int)c.Bounds.Y));
-            Assert.That(Height(), Is.EqualTo(without), "1280 wide: " + widths + " of " + (int)transport.Bounds.Width);
+            Assert.That(Height(), Is.EqualTo(initial), "1280 wide transport stays one row");
         }
 
         [AvaloniaTest]
@@ -578,7 +561,9 @@ namespace ReBuzz.Studio.Tests
         {
             using var st = new Stage();
             Mapping.SetKnobGroup("Faders", Enumerable.Range(21, 8).Select(n => new MapSource("Faders", MapKind.ControlChange, 0, n)));
-            var page = st.Window.Inspector.MidiPage;
+            var win = Views.Inspector.MidiControllerPageWindow.Open(Studio.Host, st.Window);
+            Settle();
+            var page = win.Page;
             Mapping.SetSlot("track:Lead", 0, 4, MapTarget.Parameter("Lead", st.Params[5].Name), new MapDrive());
             page.Refresh();
             var slot = page.Slots[4];
@@ -620,13 +605,11 @@ namespace ReBuzz.Studio.Tests
             st.Window.ToggleMapMode();
             st.Rescan();
             var view = new Rect(scroller.TranslatePoint(default, st.Layer)!.Value, new Size(scroller.Viewport.Width, scroller.Viewport.Height));
-            var inspector = new Rect(st.Window.Inspector.TranslatePoint(default, st.Layer)!.Value, st.Window.Inspector.Bounds.Size);
             var inPanel = st.Layer.Spots.Where(sp => scroller.IsVisualAncestorOf(sp.Control)).ToList();
             Assert.That(inPanel, Is.Not.Empty);
             foreach (var sp in inPanel)
             {
                 Assert.That(view.Inflate(0.5).Contains(sp.Bounds.TopLeft) && view.Inflate(0.5).Contains(sp.Bounds.BottomRight), Is.True, $"outline {sp.Bounds} of {sp.Target.Text} stays in the Device panel's view {view}");
-                Assert.That(sp.Bounds.Intersects(inspector), Is.False, $"outline {sp.Bounds} does not spill over the Inspector {inspector}");
             }
         }
 
@@ -694,8 +677,10 @@ namespace ReBuzz.Studio.Tests
             st.Window.Transport.Refresh();
             st.Layer.Close();
             Settle();
-            st.Window.Inspector.MidiPage.Refresh();
-            Studio.Screenshot(st.Window, "mm1-4-inspector");
+            var win = Views.Inspector.MidiControllerPageWindow.Open(Studio.Host, st.Window);
+            Settle();
+            win.Page.Refresh();
+            Studio.Screenshot(win, "mm1-4-inspector");
         }
     }
 }

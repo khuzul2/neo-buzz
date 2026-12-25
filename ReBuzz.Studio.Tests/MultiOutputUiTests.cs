@@ -117,13 +117,15 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 var (multi, chain) = Scene(view);
-                StudioSelection.For(Core).SelectMachine(multi, window);
-                Settle();
-                var section = window.Inspector.WireOutputs;
-                Assert.That(section.Pickers.Count, Is.EqualTo(3), "one picker per outgoing wire");
-                var (wire, picker) = section.Pickers.Single(p => p.Wire.Destination == chain[0]);
-                Assert.That(picker.SelectedIndex, Is.EqualTo(0));
-                picker.SelectedIndex = 2;
+                var menus = new MachineMenus(Core, view.Canvas);
+                var menu = menus.ForMachine(multi, new[] { multi });
+                var fromOut = menu.Items.OfType<MenuItem>().Single(i => i.Header?.ToString() == "From Output");
+                Assert.That(fromOut.Items.OfType<MenuItem>().Count(), Is.EqualTo(3), "one submenu per outgoing wire");
+                var wireItem = fromOut.Items.OfType<MenuItem>().Single(i => i.Header?.ToString() == "To " + chain[0].Name);
+                var wire = multi.Outputs.Single(o => o.Destination == chain[0]);
+                Assert.That(wire.SourceChannel, Is.EqualTo(0));
+                var output3 = wireItem.Items.OfType<MenuItem>().ElementAt(2);
+                output3.Command!.Execute(null);
                 Settle();
                 Assert.That(wire.SourceChannel, Is.EqualTo(2), "the wire reads output 3 now");
                 Undo();

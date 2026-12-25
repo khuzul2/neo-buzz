@@ -1,8 +1,7 @@
-// Fork (docs/specs/studio-mvp.md S5): the Session View's clip panel, ported from the WPF view's
-// SessionClipPanel.cs (Live's clip view): the launch settings of the selected slot's clip, its
-// follow actions, and its scene row's tempo, beats per bar and follow action. Edits are undo steps
-// of the session (SessionLayout); markers apply at once to a playing clip, the rest on its next
-// launch. Audio clips' section (1.0) isn't here: the studio has no Session Clip Player yet.
+// Fork (docs/specs/studio-mvp.md S5): the Session View's clip properties pane: the launch settings
+// of the selected slot's clip, its loop region and follow actions, and its scene row's name, tempo,
+// beats per bar and follow action. Edits are undo steps of the session (SessionLayout); markers
+// apply at once to a playing clip, the rest on its next launch.
 
 using ReBuzz.Studio.Views.Mixer;
 using System;
@@ -25,6 +24,7 @@ namespace ReBuzz.Studio.Views.Session
         internal sealed class ClipPanel : Border
         {
             internal const double PanelWidth = 248;
+            internal const double DetailWidth = 230;
 
             static readonly (string Value, string Label)[] Modes =
             {
@@ -49,6 +49,7 @@ namespace ReBuzz.Studio.Views.Session
             };
 
             readonly SessionView view;
+            readonly Border colorSwatch;
             readonly TextBlock title;
             readonly TextBlock info;
             readonly TextBlock status;
@@ -68,11 +69,13 @@ namespace ReBuzz.Studio.Views.Session
             readonly FollowEditor clipFollow;
             readonly StackPanel sceneBody;
             readonly TextBlock sceneTitle;
+            readonly TextBox sceneName;
             readonly TextBox sceneTempo;
             readonly TextBox sceneBeats;
             readonly FollowEditor sceneFollow;
             readonly FlatButton notesButton;
             readonly Control[] regionParts;
+            bool inDetail;
             bool loading;
 
             (int Track, int Scene)? shownSlot;
@@ -90,7 +93,20 @@ namespace ReBuzz.Studio.Views.Session
                 BorderThickness = new Thickness(1, 0, 0, 0);
                 Padding = new Thickness(10, 8, 10, 8);
 
-                title = new TextBlock { FontWeight = FontWeight.SemiBold, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, Text = "Clip" };
+                colorSwatch = new Border
+                {
+                    Width = 10,
+                    Height = 10,
+                    CornerRadius = new CornerRadius(2),
+                    Margin = new Thickness(0, 0, 6, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    IsVisible = false,
+                };
+                title = new TextBlock { FontWeight = FontWeight.SemiBold, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, Text = "Clip", VerticalAlignment = VerticalAlignment.Center };
+                var titleRow = new DockPanel { LastChildFill = true };
+                DockPanel.SetDock(colorSwatch, Dock.Left);
+                titleRow.Children.Add(colorSwatch);
+                titleRow.Children.Add(title);
                 info = new TextBlock { Foreground = SessionPalette.DimText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
                 // Wraps: "▶ playing 21/1024 follow in 12 ● recording" is wider than the panel (gallery mac-046).
                 status = new TextBlock { Foreground = SessionPalette.DimText, Margin = new Thickness(0, 2, 0, 6), FontFamily = Mono, TextWrapping = TextWrapping.Wrap };
@@ -153,7 +169,7 @@ namespace ReBuzz.Studio.Views.Session
                     HorizontalAlignment = HorizontalAlignment.Left
                 };
 
-                // The piano roll: until the clip editor comes (S6), where the studio writes notes.
+                // The piano roll: where the studio writes notes.
                 notesButton = new FlatButton("Notes…", () => { if (shownClip != null) view.EditNotes(shownSequence, shownClip); },
                     $"Edit the clip's notes in the piano roll ({ModName}+double-click the slot)")
                 {
@@ -185,8 +201,11 @@ namespace ReBuzz.Studio.Views.Session
                     }
                 };
 
-                // The selected slot's scene row (0.6): tempo, beats per bar, scene follow actions.
+                // The selected slot's scene row (0.6): name, tempo, beats per bar, scene follow actions.
                 sceneTitle = Section("Scene");
+                sceneName = NumberBox("Scene name: shown on the scene launch button.", CommitSceneName);
+                sceneName.Watermark = "Scene name";
+                Avalonia.Automation.AutomationProperties.SetName(sceneName, "Scene name");
                 sceneTempo = NumberBox("Tempo (BPM, 16–500) set when the scene launches, on its launch beat; empty for none.", CommitScene);
                 sceneBeats = NumberBox("Beats per bar (1–64) set when the scene launches; bars count from there. Empty for none.", CommitScene);
                 // UX18: an empty field is a setting, not a gap: it says what empty means.
@@ -196,7 +215,7 @@ namespace ReBuzz.Studio.Views.Session
                 sceneBody = new StackPanel
                 {
                     Margin = new Thickness(0, 6, 0, 0),
-                    Children = { sceneTitle, Row("Tempo", sceneTempo), Row("Beats/bar", sceneBeats), sceneFollow }
+                    Children = { sceneTitle, Row("Name", sceneName), Row("Tempo", sceneTempo), Row("Beats/bar", sceneBeats), sceneFollow }
                 };
 
                 Child = new ScrollViewer
@@ -204,7 +223,7 @@ namespace ReBuzz.Studio.Views.Session
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                     HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                     Focusable = false,
-                    Content = new StackPanel { Children = { title, info, status, hint, body, sceneBody } }
+                    Content = new StackPanel { Children = { titleRow, info, status, hint, body, sceneBody } }
                 };
                 Load();
             }
@@ -213,23 +232,28 @@ namespace ReBuzz.Studio.Views.Session
             public IClip Clip => shownClip;
 
             /// <summary>
-            /// Fork (ux-overhaul.md P3a): in the window's inspector the panel takes the inspector's width and surface, and
-            /// shows always (the inspector shows and hides it).
+            /// Mounts the clip properties pane inside the bottom Detail panel (left of Piano Roll / Tracker / Audio).
             /// </summary>
-            internal void UseInInspector()
+            internal void UseInDetail()
             {
+                inDetail = true;
                 Width = double.NaN;
                 HorizontalAlignment = HorizontalAlignment.Stretch;
                 Background = null;
                 BorderThickness = new Thickness(0);
-                Padding = new Thickness(0);
+                Padding = new Thickness(10, 6, 10, 8);
+                notesButton.IsVisible = false;
                 IsVisible = true;
             }
+
+            /// <summary>Compatibility alias when hosted externally.</summary>
+            internal void UseInInspector() => UseInDetail();
 
             /// <summary>The slot shown, or null.</summary>
             internal (int Track, int Scene)? Slot => shownSlot;
 
             // For tests: the controls, as a user would use them.
+            internal Border ColorSwatch => colorSwatch;
             internal ComboBox ModeBox => mode;
             internal ComboBox QuantizeBox => quantize;
             internal CheckBox LegatoBox => legato;
@@ -246,9 +270,10 @@ namespace ReBuzz.Studio.Views.Session
             internal void CommitTypedMarkers() => CommitMarkers();
             internal FollowEditor ClipFollow => clipFollow;
             internal FollowEditor SceneFollow => sceneFollow;
+            internal TextBox SceneNameBox => sceneName;
             internal TextBox SceneTempoBox => sceneTempo;
             internal TextBox SceneBeatsBox => sceneBeats;
-            internal void CommitSceneFields() => CommitScene();
+            internal void CommitSceneFields() { CommitSceneName(); CommitScene(); }
             internal FlatButton NotesButton => notesButton;
 
             /// <summary>Shows the clip of a slot (reloads when it changed, or when <paramref name="force"/>).</summary>
@@ -276,6 +301,7 @@ namespace ReBuzz.Studio.Views.Session
                     LoadScene();
                     if (shownClip == null)
                     {
+                        colorSwatch.IsVisible = false;
                         title.Text = "Clip";
                         // UX18: nothing to say about a clip that is not there: no empty lines, which took about 40 pt, between "Clip" and the hint.
                         info.Text = "";
@@ -294,6 +320,9 @@ namespace ReBuzz.Studio.Views.Session
                     shownLength = Math.Max(1, shownClip.Length);
                     shownNotes = view.layout.RecordedNoteCount(shownClip);
                     int moves = view.layout.RecordedAutomationCount(shownClip);
+                    var swatchBrush = SessionPalette.ColorBrush(ClipColors.Get(shownClip)) ?? SessionPalette.DefaultFill(shownClip.Machine);
+                    colorSwatch.Background = swatchBrush;
+                    colorSwatch.IsVisible = swatchBrush != null;
                     title.Text = shownClip.Name;
                     info.IsVisible = true;
                     info.Text = $"{shownClip.Machine?.Name} · {Describe(shownLength)}" +
@@ -307,7 +336,7 @@ namespace ReBuzz.Studio.Views.Session
                     body.IsVisible = true;
                     bool audioClip = view.layout.IsAudioClip(shownClip);
                     foreach (var part in regionParts) part.IsVisible = !audioClip;
-                    notesButton.IsVisible = !audioClip;
+                    notesButton.IsVisible = !audioClip && !inDetail;
 
                     mode.SelectedIndex = Math.Max(0, Array.FindIndex(Modes, m => m.Value == c.Mode));
                     quantize.SelectedIndex = Math.Max(0, Array.FindIndex(Quantizations, q => q.Value == c.Quantization));
@@ -349,9 +378,21 @@ namespace ReBuzz.Studio.Views.Session
                 var info = doc.Scenes[at.Scene];
                 sceneBody.IsVisible = true;
                 sceneTitle.Text = (string.IsNullOrEmpty(info.Name) ? $"Scene {at.Scene + 1}" : $"Scene {at.Scene + 1}: {info.Name}").ToUpperInvariant();
+                sceneName.Text = info.Name ?? "";
                 sceneTempo.Text = info.Tempo > 0 ? info.Tempo.ToString() : "";
                 sceneBeats.Text = info.BeatsPerBar > 0 ? info.BeatsPerBar.ToString() : "";
                 sceneFollow.Load(info.Follow);
+            }
+
+            void CommitSceneName()
+            {
+                if (loading || shownSlot is not { } at) return;
+                var doc = view.layout.Document;
+                if (doc == null || at.Scene >= doc.Scenes.Count) return;
+                string next = (sceneName.Text ?? "").Trim();
+                string current = doc.Scenes[at.Scene].Name ?? "";
+                if (!string.Equals(next, current, StringComparison.Ordinal))
+                    view.layout.RenameScene(at.Scene, next);
             }
 
             void CommitScene()

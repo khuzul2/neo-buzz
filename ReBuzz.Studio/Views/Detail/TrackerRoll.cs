@@ -33,7 +33,7 @@ namespace ReBuzz.Studio.Views.Detail
 {
     using Control = Avalonia.Controls.Control;
 
-    internal sealed class TrackerRoll : DockPanel
+    internal sealed class TrackerRoll : DockPanel, IStudioEditTarget
     {
         readonly ReBuzzCore core;
         readonly ScrollViewer scroll;
@@ -208,8 +208,29 @@ namespace ReBuzz.Studio.Views.Detail
             playTimer.Tick += (s, e) => UpdatePlayhead();
             // A change of note names redraws the keys and the summary (ux-overhaul.md §3.5).
             Action names = () => Dispatcher.UIThread.Post(() => { roll?.InvalidateVisual(); UpdateSummary(); });
-            AttachedToVisualTree += (s, e) => { timer.Start(); playTimer.Start(); BuzzGUI.Common.NoteNames.Changed += names; };
-            DetachedFromVisualTree += (s, e) => { timer.Stop(); playTimer.Stop(); BuzzGUI.Common.NoteNames.Changed -= names; };
+            AttachedToVisualTree += (s, e) => { attached = true; SyncTimers(); BuzzGUI.Common.NoteNames.Changed += names; };
+            DetachedFromVisualTree += (s, e) => { attached = false; SyncTimers(); BuzzGUI.Common.NoteNames.Changed -= names; };
+            PropertyChanged += (s, e) => { if (e.Property == IsVisibleProperty) SyncTimers(); };
+        }
+
+        bool attached, hostActive = true;
+
+        /// <summary>Pauses or wakes the roll's polling and playhead timers when its host panel hides or shows it.</summary>
+        internal void SetActive(bool active)
+        {
+            if (hostActive == active) return;
+            hostActive = active;
+            SyncTimers();
+            if (active && attached && IsVisible) { Poll(); UpdatePlayhead(); }
+        }
+
+        internal bool TimersRunning => timer.IsEnabled || playTimer.IsEnabled;
+
+        void SyncTimers()
+        {
+            bool run = attached && IsVisible && hostActive;
+            if (run) { if (!timer.IsEnabled) timer.Start(); if (!playTimer.IsEnabled) playTimer.Start(); }
+            else { if (timer.IsEnabled) timer.Stop(); if (playTimer.IsEnabled) playTimer.Stop(); }
         }
 
         /// <summary>The least height of the note grid in the Arrangement's roll panel.</summary>
@@ -785,13 +806,29 @@ namespace ReBuzz.Studio.Views.Detail
         internal Func<System.Collections.Generic.IReadOnlyList<string>> LoadChooser { get; set; }
 
         // The Edit commands, when the keyboard is in the roll.
-        internal bool Delete() { if (envelopes?.OwnsFocus == true) return envelopes.Delete(); if (roll == null) return false; roll.DeleteSelected(); return true; }
-        internal bool SelectAll() { if (envelopes?.OwnsFocus == true) return envelopes.SelectAll(); if (roll == null) return false; roll.SelectAll(); return true; }
-        internal bool DeselectAll() { if (envelopes?.OwnsFocus == true) return envelopes.DeselectAll(); if (roll == null) return false; roll.DeselectAll(); return true; }
-        internal bool Duplicate() { if (roll == null) return false; roll.DuplicateSelected(); return true; }
-        internal bool Cut() { if (envelopes?.OwnsFocus == true) return envelopes.Cut(); if (roll == null) return false; roll.CutSelected(); return true; }
-        internal bool Copy() { if (envelopes?.OwnsFocus == true) return envelopes.Copy(); if (roll == null) return false; roll.CopySelected(); return true; }
-        internal bool Paste() { if (envelopes?.OwnsFocus == true) return envelopes.Paste(); if (roll == null) return false; roll.Paste(); return true; }
+        public bool Delete() { if (envelopes?.OwnsFocus == true) return envelopes.Delete(); if (roll == null) return false; roll.DeleteSelected(); return true; }
+        public bool SelectAll() { if (envelopes?.OwnsFocus == true) return envelopes.SelectAll(); if (roll == null) return false; roll.SelectAll(); return true; }
+        public bool DeselectAll() { if (envelopes?.OwnsFocus == true) return envelopes.DeselectAll(); if (roll == null) return false; roll.DeselectAll(); return true; }
+        public bool Duplicate() { if (roll == null) return false; roll.DuplicateSelected(); return true; }
+        public bool Undo()
+        {
+            var stack = core.SongCore?.ActionStack;
+            if (stack?.CanUndo != true) return false;
+            stack.Undo();
+            Poll();
+            return true;
+        }
+        public bool Redo()
+        {
+            var stack = core.SongCore?.ActionStack;
+            if (stack?.CanRedo != true) return false;
+            stack.Redo();
+            Poll();
+            return true;
+        }
+        public bool Cut() { if (envelopes?.OwnsFocus == true) return envelopes.Cut(); if (roll == null) return false; roll.CutSelected(); return true; }
+        public bool Copy() { if (envelopes?.OwnsFocus == true) return envelopes.Copy(); if (roll == null) return false; roll.CopySelected(); return true; }
+        public bool Paste() { if (envelopes?.OwnsFocus == true) return envelopes.Paste(); if (roll == null) return false; roll.Paste(); return true; }
 
         // ---- Fork (P3b2): the ruler, the loop brace, the playhead and the velocity lane
 
@@ -1094,13 +1131,25 @@ namespace ReBuzz.Studio.Views.Detail
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             roll = new TrackerRoll(core);
             Content = roll;
+            ReBuzz.Studio.Shell.Tools.StudioWindowShortcuts.Attach(this, () => core, () => roll);
             roll.Show(clip);
             Opened += (s, e) => roll.FocusRoll();
-            // A new or opened song ends the old one's clips, and its undo: close.
+            // A new or opened song, or deleting the clip or its machine, closes the window.
             Action reset = () => Dispatcher.UIThread.Post(Close);
             var layout = core.SessionLayout;
+            var song = core.Song;
+            var machine = clip.Machine;
+            Action<IMachine> onMachineRemoved = m => { if (ReferenceEquals(m, machine)) reset(); };
+            Action<IClip> onClipRemoved = p => { if (ReferenceEquals(p, clip)) reset(); };
             if (layout != null) layout.Resetting += reset;
-            Closed += (s, e) => { if (layout != null) layout.Resetting -= reset; };
+            if (song != null) song.MachineRemoved += onMachineRemoved;
+            if (machine != null) machine.ClipRemoved += onClipRemoved;
+            Closed += (s, e) =>
+            {
+                if (layout != null) layout.Resetting -= reset;
+                if (song != null) song.MachineRemoved -= onMachineRemoved;
+                if (machine != null) machine.ClipRemoved -= onClipRemoved;
+            };
         }
 
         internal TrackerRoll Roll => roll;

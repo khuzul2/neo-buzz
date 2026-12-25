@@ -62,6 +62,7 @@ namespace ReBuzz.Studio.Tests
                 Core.Modified = false;
                 Core.ExecuteCommand(BuzzCommand.NewFile);
                 Settle();
+                Studio.ResetPanels();
                 Window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
                 ToolTip.SetServiceEnabled(Window, false);
                 Window.Show();
@@ -69,6 +70,7 @@ namespace ReBuzz.Studio.Tests
                 tab.IsSelected = true;
                 Settle();
                 View = (SequenceView)tab.Content!;
+                View.SetArrangementMode(false);
                 Canvas.AutoSelectClip = true;
                 Settle();
             }
@@ -321,10 +323,14 @@ namespace ReBuzz.Studio.Tests
                 rig.DoubleClick(rig.At(16, 0, along: 12));
                 Assert.That(chosen?.Name, Is.EqualTo("Riff"), "the double-clicked block's clip");
                 Assert.That(Core.ClipEditorClip, Is.SameAs(chosen), "the engine's clip editor has it");
+                Assert.That(rig.Window.Detail.IsOpen, Is.True, "P0-03: double-click opens DetailPanel");
             }
             finally
             {
                 SequenceTab.ClipChosen -= handler;
+                rig.Window.Detail.Close();
+                rig.Canvas.Focus();
+                Settle();
             }
             rig.Screenshot("ar6-vertical-arranged");
 

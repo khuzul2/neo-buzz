@@ -150,4 +150,57 @@ namespace ReBuzz.Studio.Views.Inspector
             if (song != null) song.HistoryChanged -= OnChanged;
         }
     }
+
+    /// <summary>
+    /// On-demand History &amp; Snapshots tool window (opened from the top-bar History button, View ▸ History, or ⌥⌘H / Ctrl+Alt+H).
+    /// Keeps full undo/redo step navigation and snapshot creation/restore without occupying a permanent right dock.
+    /// </summary>
+    internal sealed class HistoryWindow : ReBuzz.Studio.Shell.Tools.ToolWindow
+    {
+        public const string PlacementName = "History";
+        static HistoryWindow current;
+
+        /// <summary>Raised when the History window opens or closes (top-bar toggle button sync).</summary>
+        public static event Action StateChanged;
+
+        readonly HistoryTab tab;
+
+        HistoryWindow(StudioHost host) : base(host, "History & Snapshots", PlacementName, 340, 560)
+        {
+            AutomationProperties.SetName(this, "History & Snapshots");
+            tab = new HistoryTab(host.Core);
+            Content = ToolWindowHeader.Wrap(this, "History & Snapshots", tab);
+            Closed += (s, e) =>
+            {
+                if (current == this) current = null;
+                StateChanged?.Invoke();
+            };
+        }
+
+        public static HistoryWindow Open(StudioHost host, Window owner = null)
+        {
+            if (current != null)
+            {
+                current.Activate();
+                return current;
+            }
+            current = new HistoryWindow(host);
+            ShowOver(current, owner);
+            StateChanged?.Invoke();
+            return current;
+        }
+
+        public static void Toggle(StudioHost host, Window owner = null)
+        {
+            if (current != null) current.Close();
+            else Open(host, owner);
+        }
+
+        internal static HistoryWindow Current => current;
+        internal static bool IsOpenNow => current != null;
+        internal HistoryTab History => tab;
+        internal SnapshotsSection Snapshots => tab.Snapshots;
+
+        protected override void Detach() => tab.Dispose();
+    }
 }
