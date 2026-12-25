@@ -682,6 +682,15 @@ namespace ReBuzz.Studio.Tests
             public Sample Work(Sample s) { Calls++; return new Sample(s.L + 1f, s.R + 2f); }
         }
 
+        sealed class ParamProbeAction : IAction
+        {
+            readonly ParameterCore param;
+            readonly int from, to;
+            public ParamProbeAction(ParameterCore param, int from, int to) { this.param = param; this.from = from; this.to = to; }
+            public void Do() => param.SetValue(0, to);
+            public void Undo() => param.SetValue(0, from);
+        }
+
         [AvaloniaTest]
         public void CoreHygieneFixesHoldAcrossParametersConnectionsHostSafeMasterActionStackAndImport()
         {
@@ -809,22 +818,83 @@ namespace ReBuzz.Studio.Tests
             stack.RecordCoalesced(new GrowingSweepAction(2500), "k", TimeSpan.FromSeconds(1));
             Assert.That(stack.UsedBytes, Is.EqualTo(3500), "RecordCoalesced updates UsedBytes after TryMerge");
 
-            int appliedEvents = 0, changedEvents = 0, groupCallbackCount = 0;
+            int appliedEvents = 0, changedEvents = 0, immediatePostCallbacks = 0;
             int lastBatchLen = 0;
             stack.Applied += c => { appliedEvents++; lastBatchLen = c.Actions.Count; };
             stack.Changed += () => changedEvents++;
-            stack.PostDoOrUndoGroup += (acts, _) => groupCallbackCount += acts.Count() == 3 ? 1 : 100;
 
             stack.BeginActionGroup();
+            Action<IEnumerable<IAction>, bool> scopedCounter = (acts, done) => { if (done) immediatePostCallbacks += acts.Count(); };
+            stack.PostDoOrUndoGroup += scopedCounter;
             stack.Do(new GrowingSweepAction(100));
             stack.Do(new GrowingSweepAction(100));
             stack.Do(new GrowingSweepAction(100));
-            Assert.That(appliedEvents, Is.EqualTo(0), "notifications wait until EndActionGroup");
+            stack.PostDoOrUndoGroup -= scopedCounter;
+            Assert.That(immediatePostCallbacks, Is.EqualTo(3), "scoped listener inside Begin/EndActionGroup (as AgentHost uses) receives each action immediately");
+            Assert.That(appliedEvents, Is.EqualTo(0), "Applied and Changed notifications wait until EndActionGroup");
+            Assert.That(changedEvents, Is.EqualTo(0));
             stack.EndActionGroup();
             Assert.That(appliedEvents, Is.EqualTo(1));
             Assert.That(lastBatchLen, Is.EqualTo(3));
             Assert.That(changedEvents, Is.EqualTo(1));
-            Assert.That(groupCallbackCount, Is.EqualTo(1));
+            Assert.That(immediatePostCallbacks, Is.EqualTo(3), "EndActionGroup does not double-fire PostDoOrUndoGroup");
+
+            // Verify AgentHost partial-mutation rollback and param_set Modified tracking end-to-end.
+            var agentHost = Studio.Host.Agent.Host;
+            int beforeAgentVal = wordParam.MinValue + 17;
+            wordParam.SetValue(0, beforeAgentVal);
+            Dispatcher.UIThread.RunJobs();
+            core.SongCore.ActionStack.Clear();
+            core.Modified = false;
+
+            // Partial mutation inside AgentHost.Engine(..., changes: true) that applies one action and then throws ToolError must roll back!
+            var partialFailTask = agentHost.Engine<bool>("partial_fail_probe", true, _ =>
+            {
+                int prev = wordParam.GetValue(0);
+                core.SongCore.ActionStack.Do(new ParamProbeAction(wordParam, prev, wordParam.MaxValue - 3));
+                Assert.That(wordParam.GetValue(0), Is.EqualTo(wordParam.MaxValue - 3));
+                throw new ReBuzz.Agent.Mcp.ToolError("simulated mid-call failure");
+            }, CancellationToken.None);
+            while (!partialFailTask.IsCompleted) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(2); }
+            Assert.Throws<ReBuzz.Agent.Mcp.ToolError>(() => partialFailTask.GetAwaiter().GetResult());
+            Assert.That(wordParam.GetValue(0), Is.EqualTo(beforeAgentVal), "AgentHost rolls back partial action when mutation throws ToolError");
+
+            // MCP param_set with [valid change, nonexistent param] fails cleanly with no edit, and valid param_set sets core.Modified == true.
+            System.Text.Json.Nodes.JsonObject RunMcpTool(string toolName, System.Text.Json.Nodes.JsonObject toolArgs)
+            {
+                var req = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["jsonrpc"] = "2.0",
+                    ["id"] = 1,
+                    ["method"] = "tools/call",
+                    ["params"] = new System.Text.Json.Nodes.JsonObject { ["name"] = toolName, ["arguments"] = toolArgs },
+                };
+                var task = agentHost.Server.HandleAsync(req, new ReBuzz.Agent.Mcp.McpSession(), _ => System.Threading.Tasks.Task.CompletedTask, CancellationToken.None);
+                while (!task.IsCompleted) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(2); }
+                return task.GetAwaiter().GetResult()!["result"]!.AsObject();
+            }
+
+            var badParamSet = RunMcpTool("param_set", new System.Text.Json.Nodes.JsonObject
+            {
+                ["machine"] = lead.Name,
+                ["changes"] = new System.Text.Json.Nodes.JsonArray(
+                    new System.Text.Json.Nodes.JsonObject { ["param"] = wordParam.Name, ["value"] = $"raw:{wordParam.MaxValue - 9}" },
+                    new System.Text.Json.Nodes.JsonObject { ["param"] = "No such", ["value"] = 1 }),
+            });
+            Assert.That(badParamSet["isError"]?.GetValue<bool>(), Is.True);
+            Assert.That(wordParam.GetValue(0), Is.EqualTo(beforeAgentVal), "failed param_set leaves parameter unchanged");
+
+            core.Modified = false;
+            int targetAgentRaw = wordParam.MaxValue - 11;
+            var okParamSet = RunMcpTool("param_set", new System.Text.Json.Nodes.JsonObject
+            {
+                ["machine"] = lead.Name,
+                ["changes"] = new System.Text.Json.Nodes.JsonArray(
+                    new System.Text.Json.Nodes.JsonObject { ["param"] = wordParam.Name, ["value"] = $"raw:{targetAgentRaw}" }),
+            });
+            Assert.That(okParamSet["isError"]?.GetValue<bool>() ?? false, Is.False);
+            Assert.That(wordParam.GetValue(0), Is.EqualTo(targetAgentRaw));
+            Assert.That(core.Modified, Is.True, "succeeding param_set marks core.Modified == true via PostDoOrUndoGroup step counting");
 
             // 6. ChunkStore zip-bomb inflation cap, NblCoreSections bounds checks, UpdateMasterInfo zero-BPM guard, BackupPathFor, and ApplyKeyed on import.
             using (var bombStream = new MemoryStream())

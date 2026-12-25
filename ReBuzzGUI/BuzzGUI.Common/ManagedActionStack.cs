@@ -173,14 +173,15 @@ namespace BuzzGUI.Common
             Count(r, +1);
             steps = null;
 
+            if (PostDoOrUndoGroup != null)
+                PostDoOrUndoGroup(new[] { a }, true);
+
             if (groupDepth > 0)
             {
                 pendingGroupActions.Add(a);
                 return;
             }
 
-            if (PostDoOrUndoGroup != null)
-                PostDoOrUndoGroup(new[] { a }, true);
             Applied?.Invoke(new HistoryChange(HistoryChangeKind.Do, new[] { a }));
 
             Trim();
@@ -318,8 +319,6 @@ namespace BuzzGUI.Common
             {
                 var batch = pendingGroupActions.ToArray();
                 pendingGroupActions.Clear();
-                if (PostDoOrUndoGroup != null)
-                    PostDoOrUndoGroup(batch, true);
                 Applied?.Invoke(new HistoryChange(HistoryChangeKind.Do, batch));
                 Trim();
                 Changed?.Invoke();
