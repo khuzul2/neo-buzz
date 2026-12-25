@@ -59,32 +59,59 @@ namespace NeoBuzz.Eq
             // One block of controls per band; only the selected band's is shown: its filter, then (v2) its dynamics.
             var rows = new Grid();
             var rowOf = new UIElement[EqDesign.Bands];
+            var slopeOf = new UIElement[EqDesign.Bands];
+            var dynGroupOf = new UIElement[EqDesign.Bands][];
             for (int b = 0; b < EqDesign.Bands; b++)
             {
+                var slope = new ParamDropdown(ctx, EqDesign.Slope(b), "Slope (Cuts)", 112);
+                slopeOf[b] = slope;
                 var filter = Layout.Row(
                     new ParamChoice(ctx, EqDesign.On(b), "On", 34),
                     Layout.Gap(10),
-                    Layout.Column(new ParamDropdown(ctx, EqDesign.TypeOf(b), "Type", 112), Layout.Gap(1, 6), new ParamDropdown(ctx, EqDesign.Slope(b), "Slope (Cuts)", 112)),
+                    Layout.Column(new ParamDropdown(ctx, EqDesign.TypeOf(b), "Type", 112), Layout.Gap(1, 6), slope),
                     Layout.Gap(6),
                     Layout.Column(new ParamDropdown(ctx, EqDesign.Channel(b), "Channel", 104), Layout.Gap(1, 6), new ParamDropdown(ctx, EqDesign.ShapeOf(b), "Shape", 104)),
                     Layout.Gap(8),
                     new ParamKnob(ctx, EqDesign.Freq(b), "Freq", 50),
                     new ParamKnob(ctx, EqDesign.Gain(b), "Gain", 50),
                     new ParamKnob(ctx, EqDesign.Q(b), "Q", 50));
+                var detector = new ParamDropdown(ctx, EqDesign.Detect(b), "Detector", 120);
+                var threshold = new ParamKnob(ctx, EqDesign.Threshold(b), "Threshold", 36);
+                var ratio = new ParamKnob(ctx, EqDesign.Ratio(b), "Ratio", 36);
+                var knee = new ParamKnob(ctx, EqDesign.Knee(b), "Knee", 36);
+                var range = new ParamKnob(ctx, EqDesign.Range(b), "Range", 36);
+                var attack = new ParamKnob(ctx, EqDesign.Attack(b), "Attack", 36);
+                var release = new ParamKnob(ctx, EqDesign.Release(b), "Release", 36);
+                dynGroupOf[b] = new UIElement[] { detector, threshold, ratio, knee, range, attack, release };
                 var dynamics = Layout.Row(
-                    Layout.Column(new ParamChoice(ctx, EqDesign.Dynamic(b), "Dynamic", 40), Layout.Gap(1, 4), new ParamDropdown(ctx, EqDesign.Detect(b), "Detector", 120)),
+                    Layout.Column(new ParamChoice(ctx, EqDesign.Dynamic(b), "Dynamic", 40), Layout.Gap(1, 4), detector),
                     Layout.Gap(8),
-                    new ParamKnob(ctx, EqDesign.Threshold(b), "Threshold", 36),
-                    new ParamKnob(ctx, EqDesign.Ratio(b), "Ratio", 36),
-                    new ParamKnob(ctx, EqDesign.Knee(b), "Knee", 36),
-                    new ParamKnob(ctx, EqDesign.Range(b), "Range", 36),
-                    new ParamKnob(ctx, EqDesign.Attack(b), "Attack", 36),
-                    new ParamKnob(ctx, EqDesign.Release(b), "Release", 36));
+                    threshold,
+                    ratio,
+                    knee,
+                    range,
+                    attack,
+                    release);
                 var row = Layout.Column(filter, Layout.Gap(1, 6), dynamics);
                 row.Visibility = b == handles.Selected ? Visibility.Visible : Visibility.Collapsed;
                 rowOf[b] = row;
                 rows.Children.Add(row);
             }
+            void UpdateDimming()
+            {
+                for (int b = 0; b < EqDesign.Bands; b++)
+                {
+                    bool isCut = (BandType)(int)ctx.Value(EqDesign.TypeOf(b)) is BandType.LowCut or BandType.HighCut;
+                    slopeOf[b].Opacity = isCut ? 1 : Tokens.DimmedOpacity;
+                    bool dynOn = ctx.Raw(EqDesign.Dynamic(b)) != 0;
+                    double dynOpacity = dynOn ? 1 : Tokens.DimmedOpacity;
+                    var group = dynGroupOf[b];
+                    for (int k = 0; k < group.Length; k++) group[k].Opacity = dynOpacity;
+                }
+            }
+            UpdateDimming();
+            ctx.Changed += UpdateDimming;
+
             var tabs = new BandTabs(ctx, handles);
             handles.SelectedChanged += sel =>
             {
@@ -154,15 +181,62 @@ namespace NeoBuzz.Eq
                 ctx.Set(P.Output, Params.Table[P.Output].Raw(to));
                 ctx.RaiseChanged();
             };
+
+            // Linear-phase match curve reset: shown whenever any Curve 1..32 bin is non-zero; resets Curve 1..32 in one undo step.
+            var flattenMatch = new ActionButton("Flatten Match", AccentColor, 96)
+            {
+                ToolTip = "Reset all 32 match-curve bins to 0\u00A0dB (one undo step)"
+            };
+            var flattenRow = Layout.Column(Layout.Gap(1, 6), flattenMatch);
+            bool HasMatchCurve()
+            {
+                for (int i = 0; i < EqLinearDesign.CurvePoints; i++)
+                {
+                    int p = P.Curve1 + i;
+                    if (ctx.Raw(p) != Params.Table[p].Default) return true;
+                }
+                return false;
+            }
+            void ShowFlattenMatch()
+            {
+                var vis = HasMatchCurve() ? Visibility.Visible : Visibility.Collapsed;
+                if (flattenRow.Visibility != vis)
+                {
+                    flattenRow.Visibility = vis;
+                    view.InvalidateVisual();
+                }
+            }
+            flattenMatch.Click += () =>
+            {
+                ctx.Edits?.Begin();
+                try
+                {
+                    for (int i = 0; i < EqLinearDesign.CurvePoints; i++)
+                    {
+                        int p = P.Curve1 + i;
+                        ctx.Set(p, Params.Table[p].Default);
+                    }
+                }
+                finally
+                {
+                    ctx.Edits?.End();
+                }
+                ShowFlattenMatch();
+                ctx.RaiseChanged();
+            };
+            ShowFlattenMatch();
+            ctx.Changed += ShowFlattenMatch;
+
             Poll.Every(match, 0.25, () =>
             {
                 double db = machine?.Engine.GainMatchDb ?? double.NaN;
-                string text = double.IsFinite(db) ? $"Match {(-db).ToString("+0.0;−0.0;0.0")} dB" : "Match";
+                string text = double.IsFinite(db) ? $"Match {(-db).ToString("+0.0;−0.0;0.0")}\u00A0dB" : "Match";
                 if (text != match.Text)
                 {
                     match.Text = text;
                     match.InvalidateVisual();
                 }
+                ShowFlattenMatch();
             });
 
             var output = Layout.Row(
@@ -174,6 +248,7 @@ namespace NeoBuzz.Eq
                     new ParamChoice(ctx, P.Delta, "Delta", 40),
                     Layout.Gap(1, 8),
                     match,
+                    flattenRow,
                     Layout.Gap(1, 8),
                     new ParamChoice(ctx, P.Phase, "Phase")),   // buttons as wide as "Minimum" needs (40 px clipped it)
                 Layout.Gap(10),

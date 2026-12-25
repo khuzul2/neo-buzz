@@ -44,7 +44,7 @@ namespace NeoBuzz.Prism
                 Size = size;
                 Stft = new Stft(size);
                 Proc = new PrismProcessor(size, rate) { S = settings, View = view };
-                Fx = new FxStage(raw, P.Amount, P.Mix, Rules, maxLatency: MaxLatency, maxBlock: MaxBlock);
+                Fx = new FxStage(raw, P.Amount, P.Mix, Rules, maxLatency: size - 1, maxBlock: MaxBlock);
                 Fx.SetSampleRate(rate);
             }
 
@@ -89,17 +89,25 @@ namespace NeoBuzz.Prism
         {
             rate = sr;
             chains = new Chain[Sizes.Length];
-            for (int i = 0; i < Sizes.Length; i++) chains[i] = new Chain(Sizes[i], raw, sr, settings, view);
             active = Math.Clamp(raw.Choice(P.FftSize), 0, Sizes.Length - 1);
+            chains[active] = new Chain(Sizes[active], raw, sr, settings, view);
+            if (raw.On(P.DelayOn)) chains[active].Proc.EnsureDelay();
             incoming = -1;
             first = true;
+        }
+
+        Chain EnsureChain(int idx)
+        {
+            var c = chains[idx] ??= new Chain(Sizes[idx], raw, rate, settings, view);
+            if (settings.DelayOn || raw.On(P.DelayOn)) c.Proc.EnsureDelay();
+            return c;
         }
 
         bool first = true;
 
         public void SetSampleRate(float sr)
         {
-            Build(sr);
+            if (sr != rate || chains == null) Build(sr);
             InMeter.SetSampleRate(sr);
             OutMeter.SetSampleRate(sr);
             Reset();
@@ -107,7 +115,13 @@ namespace NeoBuzz.Prism
 
         public void Reset()
         {
-            for (int i = 0; i < chains.Length; i++) chains[i].Reset();
+            int want = Math.Clamp(raw.Choice(P.FftSize), 0, Sizes.Length - 1);
+            if (want != active)
+            {
+                active = want;
+                EnsureChain(active);
+            }
+            for (int i = 0; i < chains.Length; i++) chains[i]?.Reset();
             incoming = -1;
             held = 0;
             Array.Clear(down);
@@ -115,6 +129,7 @@ namespace NeoBuzz.Prism
             quiet = 0;
             first = true;
             ReadSettings(chains[active].Fx.Effective);
+            if (settings.DelayOn) chains[active].Proc.EnsureDelay();
             chains[active].Proc.Reset();
         }
 
@@ -231,7 +246,7 @@ namespace NeoBuzz.Prism
         void StartChange(int want)
         {
             incoming = want;
-            var b = chains[want];
+            var b = EnsureChain(want);
             b.Reset();
             b.Proc.S = settings;
             // Its output is real once a frame has gone through (and the frame it holds is full).
@@ -245,6 +260,8 @@ namespace NeoBuzz.Prism
         /// <summary>The beats of each Scramble sync entry and each Delay sync entry, read from the lists' names (Free: 0); the old entries keep their values.</summary>
         static readonly double[] SyncBeats = TempoSync.BeatsTable(Params.Table[P.ScrSync].Names);
         static readonly double[] DelBeats = TempoSync.BeatsTable(Params.Table[P.DelSync].Names);
+        static readonly double[] FreezeEveryBeats = { 1.0, 2.0, 4.0, 8.0, 16.0 };   // in beats: 1, 2 beats, 1, 2, 4 bars
+        static readonly double[] FreezeLenBeats = { 0.25, 0.5, 1.0, 2.0, 4.0 };     // 1/16 … 1 bar, in beats
 
         void ReadSettings(ParamValues v)
         {
@@ -284,8 +301,8 @@ namespace NeoBuzz.Prism
             if (trig == 1 && held > 0) req = true;
             if (trig == 2)
             {
-                double every = new[] { 1.0, 2.0, 4.0, 8.0, 16.0 }[Math.Clamp(raw.Choice(P.FreezeEvery), 0, 4)];   // in beats: 1, 2 beats, 1, 2, 4 bars
-                double len = new[] { 0.25, 0.5, 1.0, 2.0, 4.0 }[Math.Clamp(raw.Choice(P.FreezeLen), 0, 4)];     // 1/16 … 1 bar, in beats
+                double every = FreezeEveryBeats[Math.Clamp(raw.Choice(P.FreezeEvery), 0, 4)];
+                double len = FreezeLenBeats[Math.Clamp(raw.Choice(P.FreezeLen), 0, 4)];
                 long period = (long)Math.Floor(beat / every);
                 if (period != lastPeriod)
                 {

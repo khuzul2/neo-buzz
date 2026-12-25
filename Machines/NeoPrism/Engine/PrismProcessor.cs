@@ -13,6 +13,9 @@
 // Everything is allocated up front (the delay's ring is the big part); a frame allocates nothing. Portable maths only.
 
 using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Prism
@@ -89,18 +92,24 @@ namespace NeoBuzz.Prism
             public readonly double[] FrozenPh, FrozenAdv;
             // blur
             public readonly float[] Mb, BPrevPh, BAdv, BSyn;
-            // delay
-            public readonly float[] DRe, DIm;
+            // delay (lazily allocated only when DelayOn is enabled)
+            public float[] DRe, DIm;
             public bool PitchStale = true, ScrStale = true, BlurStale = true;
 
-            public Chan(int nb, int ring)
+            public Chan(int nb)
             {
                 PrevPh = new float[nb]; PrevYRe = new float[nb]; PrevYIm = new float[nb]; FreqNow = new float[nb]; FreqNext = new float[nb];
                 ScrPrevPh = new float[nb]; ScrOutPh = new float[nb];
                 PrevZRe = new float[nb]; PrevZIm = new float[nb]; FrozenM = new float[nb];
                 FrozenPh = new double[nb]; FrozenAdv = new double[nb];
                 Mb = new float[nb]; BPrevPh = new float[nb]; BAdv = new float[nb]; BSyn = new float[nb];
-                DRe = new float[ring * nb]; DIm = new float[ring * nb];
+            }
+
+            public void EnsureDelay(int ring, int nb)
+            {
+                if (DRe != null) return;
+                DRe = new float[ring * nb];
+                DIm = new float[ring * nb];
             }
 
             public void Reset()
@@ -157,8 +166,8 @@ namespace NeoBuzz.Prism
             rate = sampleRate;
             maxLag = (int)Math.Ceiling(2.0 * sampleRate / Hop) + 2;
             ringSize = maxLag + 1;
-            ch[0] = new Chan(Nb, ringSize);
-            ch[1] = new Chan(Nb, ringSize);
+            ch[0] = new Chan(Nb);
+            ch[1] = new Chan(Nb);
             lRe = new float[Nb]; lIm = new float[Nb]; rRe = new float[Nb]; rIm = new float[Nb];
             mag = new float[Nb]; ph = new float[Nb]; yRe = new float[Nb]; yIm = new float[Nb];
             tRe = new float[Nb]; tIm = new float[Nb]; env = new float[Nb]; prefix = new float[Nb + 1];
@@ -183,6 +192,12 @@ namespace NeoBuzz.Prism
 
         /// <summary>Samples from an input to the output: the frame minus one.</summary>
         public int Latency => N - 1;
+
+        public void EnsureDelay()
+        {
+            ch[0].EnsureDelay(ringSize, Nb);
+            ch[1].EnsureDelay(ringSize, Nb);
+        }
 
         public void Reset()
         {
@@ -251,7 +266,11 @@ namespace NeoBuzz.Prism
             if (anyIn) Bands(bandIn);
 
             if (weight[1] > 0 || target[1] > 0) UpdateScramble(s);
-            if (weight[4] > 0 || target[4] > 0) UpdateDelay(s);
+            if (weight[4] > 0 || target[4] > 0)
+            {
+                EnsureDelay();
+                UpdateDelay(s);
+            }
             else valid = 0;
 
             RunChannel(ch[0], lRe, lIm, capture);
@@ -346,6 +365,7 @@ namespace NeoBuzz.Prism
             }
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         static void Blend(float[] re, float[] im, float[] oRe, float[] oIm, float w)
         {
             if (w >= 1f)
@@ -355,11 +375,76 @@ namespace NeoBuzz.Prism
             }
             else if (w > 0f)
             {
-                for (int k = 0; k < re.Length; k++)
+                int n = re.Length, k = 0;
+                if (Vector128.IsHardwareAccelerated)
+                {
+                    ref float rRef = ref MemoryMarshal.GetArrayDataReference(re);
+                    ref float iRef = ref MemoryMarshal.GetArrayDataReference(im);
+                    ref float orRef = ref MemoryMarshal.GetArrayDataReference(oRe);
+                    ref float oiRef = ref MemoryMarshal.GetArrayDataReference(oIm);
+                    var vw = Vector128.Create(w);
+                    for (; k + 4 <= n; k += 4)
+                    {
+                        nuint at = (nuint)k;
+                        var vr = Vector128.LoadUnsafe(ref rRef, at);
+                        var vi = Vector128.LoadUnsafe(ref iRef, at);
+                        (vr + (Vector128.LoadUnsafe(ref orRef, at) - vr) * vw).StoreUnsafe(ref rRef, at);
+                        (vi + (Vector128.LoadUnsafe(ref oiRef, at) - vi) * vw).StoreUnsafe(ref iRef, at);
+                    }
+                }
+                for (; k < n; k++)
                 {
                     re[k] += (oRe[k] - re[k]) * w;
                     im[k] += (oIm[k] - im[k]) * w;
                 }
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        static void ApplyReIm(float[] re, float[] im, int n, float scale)
+        {
+            int k = 0;
+            if (Vector128.IsHardwareAccelerated)
+            {
+                ref float rRef = ref MemoryMarshal.GetArrayDataReference(re);
+                ref float iRef = ref MemoryMarshal.GetArrayDataReference(im);
+                var vs = Vector128.Create(scale);
+                for (; k + 4 <= n; k += 4)
+                {
+                    nuint at = (nuint)k;
+                    (Vector128.LoadUnsafe(ref rRef, at) * vs).StoreUnsafe(ref rRef, at);
+                    (Vector128.LoadUnsafe(ref iRef, at) * vs).StoreUnsafe(ref iRef, at);
+                }
+            }
+            for (; k < n; k++)
+            {
+                re[k] *= scale;
+                im[k] *= scale;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        static void ApplyReIm(float[] re, float[] im, float[] gains, int n)
+        {
+            int k = 0;
+            if (Vector128.IsHardwareAccelerated)
+            {
+                ref float rRef = ref MemoryMarshal.GetArrayDataReference(re);
+                ref float iRef = ref MemoryMarshal.GetArrayDataReference(im);
+                ref float gRef = ref MemoryMarshal.GetArrayDataReference(gains);
+                for (; k + 4 <= n; k += 4)
+                {
+                    nuint at = (nuint)k;
+                    var vg = Vector128.LoadUnsafe(ref gRef, at);
+                    (Vector128.LoadUnsafe(ref rRef, at) * vg).StoreUnsafe(ref rRef, at);
+                    (Vector128.LoadUnsafe(ref iRef, at) * vg).StoreUnsafe(ref iRef, at);
+                }
+            }
+            for (; k < n; k++)
+            {
+                float g = gains[k];
+                re[k] *= g;
+                im[k] *= g;
             }
         }
 
@@ -369,14 +454,30 @@ namespace NeoBuzz.Prism
             return x;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         void Polar(float[] re, float[] im)
         {
-            for (int k = 0; k < Nb; k++)
+            int k = 0;
+            if (Vector128.IsHardwareAccelerated)
+            {
+                ref float rRef = ref MemoryMarshal.GetArrayDataReference(re);
+                ref float iRef = ref MemoryMarshal.GetArrayDataReference(im);
+                ref float mRef = ref MemoryMarshal.GetArrayDataReference(mag);
+                for (; k + 4 <= Nb; k += 4)
+                {
+                    nuint at = (nuint)k;
+                    var vr = Vector128.LoadUnsafe(ref rRef, at);
+                    var vi = Vector128.LoadUnsafe(ref iRef, at);
+                    Vector128.Sqrt(vr * vr + vi * vi).StoreUnsafe(ref mRef, at);
+                }
+            }
+            for (; k < Nb; k++)
             {
                 float a = re[k], b = im[k];
                 mag[k] = MathF.Sqrt(a * a + b * b);
-                ph[k] = mag[k] > 1e-20f ? (float)PortableMath.Atan2(b, a) : 0f;
             }
+            for (int j = 0; j < Nb; j++)
+                ph[j] = mag[j] > 1e-20f ? (float)PortableMath.Atan2(im[j], re[j]) : 0f;
         }
 
         // ------------------------------------------------------------------------------------------------ peaks
@@ -527,21 +628,17 @@ namespace NeoBuzz.Prism
                 for (int j = 0; j < Nb; j++)
                 {
                     int src = (int)(j / ratio + 0.5);
-                    if (src >= Nb) continue;
+                    if (src >= Nb) { ph[j] = 1f; continue; }
                     float gain = env[j] / env[src];
-                    gain = gain < 0.25f ? 0.25f : gain > 4f ? 4f : gain;
-                    // ...applied to what is stored for the next frame's phase too: it is a real gain, phases are untouched.
-                    yRe[j] *= gain;
-                    yIm[j] *= gain;
+                    ph[j] = gain < 0.25f ? 0.25f : gain > 4f ? 4f : gain;
                 }
+                // ...applied to what is stored for the next frame's phase too: it is a real gain, phases are untouched.
+                ApplyReIm(yRe, yIm, ph, Nb);
             }
             yIm[0] = 0;
             yIm[Nb - 1] = 0;
-            for (int k = 0; k < Nb; k++)
-            {
-                oRe[k] = yRe[k];
-                oIm[k] = yIm[k];
-            }
+            Array.Copy(yRe, oRe, Nb);
+            Array.Copy(yIm, oIm, Nb);
             Array.Copy(yRe, c.PrevYRe, Nb);
             Array.Copy(yIm, c.PrevYIm, Nb);
         }
@@ -644,8 +741,7 @@ namespace NeoBuzz.Prism
             else if (want < c.ScrGain) c.ScrGain += (want - c.ScrGain) * 0.7f;
             else c.ScrGain += (want - c.ScrGain) * 0.15f;
             float g = c.ScrGain;
-            if (g < 1f)
-                for (int k = 0; k < Nb; k++) { oRe[k] *= g; oIm[k] *= g; }
+            if (g < 1f) ApplyReIm(oRe, oIm, Nb, g);
         }
 
         // ------------------------------------------------------------------------------------------------ 3. freeze
@@ -759,6 +855,7 @@ namespace NeoBuzz.Prism
 
         void Delay(Chan c, float[] re, float[] im, float[] oRe, float[] oIm)
         {
+            c.EnsureDelay(ringSize, Nb);
             int nb = Nb;
             int cur = slot;
             for (int k = 0; k < nb; k++)

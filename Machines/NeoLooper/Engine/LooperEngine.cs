@@ -17,25 +17,47 @@ namespace NeoBuzz.Looper
 
     internal enum LooperCmd { None, Record, Stop, Play, Undo, Redo, Clear, Multiply }
 
-    /// <summary>The pool of loop buffers: <see cref="Levels"/> + 2 stereo buffers of <see cref="Frames"/> frames, and the copy map.</summary>
+    /// <summary>The pool of loop buffers: <see cref="Levels"/> + 2 stereo buffers of <see cref="Frames"/> frames, and the copy map, allocated lazily on demand.</summary>
     internal sealed class LooperPool
     {
         public readonly int Frames, Levels;
         public readonly float[][] L, R;
-        public readonly byte[] Have;
+        public byte[] Have;
+        volatile bool materialized;
 
-        public LooperPool(int frames, int levels)
+        public LooperPool(int frames, int levels, bool materialize = false)
         {
             Frames = frames;
             Levels = levels;
             L = new float[levels + 2][];
             R = new float[levels + 2][];
+            if (materialize) MaterializeAll();
+        }
+
+        public bool IsMaterialized => materialized;
+
+        public void EnsureSlot(int index)
+        {
+            if (index < 0 || index >= L.Length) return;
+            L[index] ??= new float[Frames];
+            R[index] ??= new float[Frames];
+        }
+
+        public void EnsureHave()
+        {
+            Have ??= new byte[Frames];
+        }
+
+        public void MaterializeAll()
+        {
+            if (materialized) return;
             for (int i = 0; i < L.Length; i++)
             {
-                L[i] = new float[frames];
-                R[i] = new float[frames];
+                L[i] ??= new float[Frames];
+                R[i] ??= new float[Frames];
             }
-            Have = new byte[frames];
+            Have ??= new byte[Frames];
+            materialized = true;
         }
 
         public long Bytes => (long)(Levels + 2) * Frames * 8 + Frames;
@@ -49,6 +71,8 @@ namespace NeoBuzz.Looper
         public const long MemoryCap = 320L * 1024 * 1024;
         /// <summary>Frames copied per block from an old buffer into a new one.</summary>
         public const int CopyChunk = 32768;
+        const int StageFrames = 8192;
+        const int ExtQueueSize = 32, ExtQueueMask = ExtQueueSize - 1;
         public static readonly double[] MaxLoopSeconds = { 15, 30, 60, 120 };
 
         readonly ParamValues v;
@@ -57,8 +81,12 @@ namespace NeoBuzz.Looper
 
         // ---- the pool and the stacks ----
         LooperPool pool;
-        volatile LooperPool pendingPool;     // made by the worker, taken at the next block while the loop is empty
+        volatile LooperPool pendingPool;     // made by the worker, taken at the next block
+        volatile LooperPool hydrateTarget;   // a loaded single-slot pool whose remaining undo buffers the worker fills in
         int live = -1;                       // index of the live buffer in the pool
+        bool staging;                        // true while recording into stageL/stageR until the worker's materialized pool lands
+        readonly float[] stageL = new float[StageFrames], stageR = new float[StageFrames];
+        readonly float[] chunkL = new float[MaxBlock], chunkR = new float[MaxBlock];
         int frames;                          // the loop's cycle length in frames (0: none)
         double loopBeats;                    // the cycle in beats (Sync), 0 when it was taken in Free
         readonly int[] undoBuf = new int[8], undoFrames = new int[8];
@@ -67,6 +95,11 @@ namespace NeoBuzz.Looper
         readonly double[] redoBeats = new double[8];
         int undoN, redoN;
         readonly bool[] used = new bool[10];
+
+        // ---- cross-thread synchronization (audio thread never blocks on a UI lock) ----
+        readonly object ioGate = new object();
+        readonly object enqueueGate = new object();
+        int audioBusy;                       // 0: idle, 1: Process active on audio thread, 2: Load swapping state
 
         // ---- the pending copy (a pass wrote into a new buffer; the rest still lives in the old one) ----
         bool copyPending;
@@ -100,15 +133,17 @@ namespace NeoBuzz.Looper
 
         // ---- triggers ----
         readonly int[] lastRaw = new int[7];
-        bool rawKnown = true;     // the parameters start at 0, so a trigger that is set before the first block fires
         struct Pending { public LooperCmd Cmd; public double Beat; public bool Immediate; }
         readonly Pending[] queue = new Pending[16];
         int queueN;
+        readonly LooperCmd[] extCmds = new LooperCmd[ExtQueueSize];
+        int extHead, extTail;
 
         // ---- worker for the pool (off the audio thread) ----
         readonly SemaphoreSlim wake = new SemaphoreSlim(0);
         Thread worker;
         volatile int wantFrames, wantLevels;
+        volatile bool wantMaterialize;
         volatile bool disposed;
 
         // ---- readings (the editor and the agent) ----
@@ -146,6 +181,8 @@ namespace NeoBuzz.Looper
             levels = Math.Clamp(levels, 1, 8);
             long per = (long)frames * 8;
             while (levels > 1 && (levels + 2) * per + frames > MemoryCap) levels--;
+            long perFrame = (long)(levels + 2) * 8 + 1;
+            if ((long)frames * perFrame > MemoryCap) frames = (int)(MemoryCap / perFrame);
             levelsInForce = levels;
         }
 
@@ -165,14 +202,15 @@ namespace NeoBuzz.Looper
             if (pool == null || changed)
             {
                 Plan(rate, (int)v.Value(P.MaxLoop), (int)v.Value(P.UndoLevels), out int f, out int l);
-                if (pool == null || pool.Frames != f || pool.Levels != l) Install(new LooperPool(f, l));
+                // Lazily allocate only the lightweight pool shell until recording or loading actually happens.
+                if (pool == null || pool.Frames != f || pool.Levels != l) Install(new LooperPool(f, l, materialize: false));
             }
             Update(true);
         }
 
         void Install(LooperPool p)
         {
-            pool = p;
+            Volatile.Write(ref pool, p);
             ClearAll();
         }
 
@@ -184,9 +222,11 @@ namespace NeoBuzz.Looper
             frames = 0;
             loopBeats = 0;
             live = -1;
+            staging = false;
             state = LooperState.Empty;
             xfadeLeft = fadeIn = fadeOut = rampCount = postCount = postWant = 0;
             queueN = 0;
+            Volatile.Write(ref extTail, Volatile.Read(ref extHead));
             Revision++;
         }
 
@@ -199,7 +239,7 @@ namespace NeoBuzz.Looper
             ArmTriggers();
         }
 
-        /// <summary>Starts the worker that makes a new pool when Max loop or Undo levels change (the machine calls it once).</summary>
+        /// <summary>Starts the worker that makes a new pool when Max loop or Undo levels change or when recording arms (the machine calls it once).</summary>
         public void StartWorker()
         {
             if (worker != null) return;
@@ -209,7 +249,19 @@ namespace NeoBuzz.Looper
                 {
                     wake.Wait();
                     if (disposed) break;
-                    try { pendingPool = new LooperPool(wantFrames, wantLevels); }
+                    try
+                    {
+                        var hyd = Interlocked.Exchange(ref hydrateTarget, null);
+                        if (hyd != null) hyd.MaterializeAll();
+                        int wf = wantFrames, wl = wantLevels;
+                        bool wm = wantMaterialize;
+                        if (wf > 0 && wl > 0)
+                        {
+                            var cur = Volatile.Read(ref pool);
+                            if (cur == null || cur.Frames != wf || cur.Levels != wl || (wm && !cur.IsMaterialized))
+                                pendingPool = new LooperPool(wf, wl, materialize: wm);
+                        }
+                    }
                     catch (OutOfMemoryException) { pendingPool = null; }
                 }
             }) { IsBackground = true, Name = "Neo Looper pool" };
@@ -222,43 +274,89 @@ namespace NeoBuzz.Looper
             wake.Release();
         }
 
+        void RequestWorkerPool(int f, int l, bool materialize)
+        {
+            if (worker == null || disposed) return;
+            bool changed = wantFrames != f || wantLevels != l || (materialize && !wantMaterialize);
+            var cur = Volatile.Read(ref pool);
+            bool need = cur == null || cur.Frames != f || cur.Levels != l || (materialize && !cur.IsMaterialized);
+            if (!changed && !need) return;
+            wantFrames = f;
+            wantLevels = l;
+            wantMaterialize = materialize || wantMaterialize;
+            if (changed || pendingPool == null) wake.Release();
+        }
+
         /// <summary>Makes the pool for the current Max loop and Undo levels now, on the calling thread (tests, load).</summary>
         public void ApplyLimitsNow()
         {
             Plan(sr, (int)v.Value(P.MaxLoop), (int)v.Value(P.UndoLevels), out int f, out int l);
-            if (pool.Frames != f || pool.Levels != l) Install(new LooperPool(f, l));
+            if (pool.Frames != f || pool.Levels != l) Install(new LooperPool(f, l, materialize: true));
+            else pool.MaterializeAll();
+        }
+
+        void AdoptPendingPool()
+        {
+            var np = pendingPool;
+            if (np == null) return;
+            if (staging && np.IsMaterialized && np.Frames >= Math.Max(recCount, frames))
+            {
+                pendingPool = null;
+                int copyN = state == LooperState.Recording ? recCount : frames;
+                if (copyN > 0)
+                {
+                    Array.Copy(stageL, 0, np.L[0], 0, copyN);
+                    Array.Copy(stageR, 0, np.R[0], 0, copyN);
+                }
+                Volatile.Write(ref pool, np);
+                Array.Clear(used, 0, used.Length);
+                used[0] = true;
+                live = 0;
+                if (head.Buf >= 0) head.Buf = 0;
+                staging = false;
+                return;
+            }
+            if (state != LooperState.Empty || frames != 0)
+            {
+                if (!staging) pendingPool = null;
+                return;
+            }
+            Plan(sr, (int)v.Value(P.MaxLoop), (int)v.Value(P.UndoLevels), out int f, out int l);
+            pendingPool = null;
+            if (np.Frames == f && np.Levels == l && (np.IsMaterialized || !pool.IsMaterialized))
+                Install(np);
         }
 
         void CheckLimits()
         {
-            if (state != LooperState.Empty || frames != 0)
-            {
-                var np0 = pendingPool;
-                if (np0 != null) pendingPool = null;
-                return;
-            }
+            AdoptPendingPool();
+            if (state != LooperState.Empty || frames != 0) return;
             Plan(sr, (int)v.Value(P.MaxLoop), (int)v.Value(P.UndoLevels), out int f, out int l);
-            var np = pendingPool;
-            if (np != null)
-            {
-                pendingPool = null;
-                if (np.Frames == f && np.Levels == l) { Install(np); return; }
-            }
             if (pool.Frames != f || pool.Levels != l)
             {
-                if (worker == null) return;              // tests and load call ApplyLimitsNow
-                if (wantFrames != f || wantLevels != l)
+                if (!pool.IsMaterialized && undoN == 0 && redoN == 0)
                 {
-                    wantFrames = f;
-                    wantLevels = l;
-                    wake.Release();
+                    // Idle and unmaterialized: keep memory near zero until recording is actually requested.
+                    if (worker == null) return;
+                    wantMaterialize = false;
+                    RequestWorkerPool(f, l, materialize: false);
+                    return;
                 }
+                if (worker == null) return;              // tests and load call ApplyLimitsNow
+                RequestWorkerPool(f, l, materialize: true);
             }
         }
 
         int AllocBuffer()
         {
-            for (int i = 0; i < pool.L.Length; i++) if (!used[i]) { used[i] = true; return i; }
+            for (int i = 0; i < pool.L.Length; i++)
+            {
+                if (!used[i] && pool.L[i] != null && pool.R[i] != null)
+                {
+                    used[i] = true;
+                    return i;
+                }
+            }
             return -1;
         }
 
@@ -276,28 +374,75 @@ namespace NeoBuzz.Looper
             l = r = null;
             count = 0;
             beats = 0;
-            var p = pool;
-            int n = frames, b = live;
-            if (b < 0 || n <= 0 || p == null) return false;
-            if (state == LooperState.Overdubbing && undoN > 0)
+            lock (ioGate)
             {
-                // Mid pass the buffer is changing: the loop as it was before the pass is what is saved.
-                b = undoBuf[undoN - 1];
-                n = undoFrames[undoN - 1];
-                beats = undoBeats[undoN - 1];
+                var p = Volatile.Read(ref pool);
+                if (p == null) return false;
+                bool isStaging = staging;
+                LooperState st = state;
+                int uN = undoN;
+                int n = frames, b = live;
+                if (st == LooperState.Overdubbing && uN > 0 && uN <= undoBuf.Length)
+                {
+                    // Mid pass the buffer is changing: the loop as it was before the pass is what is saved.
+                    int ui = uN - 1;
+                    b = undoBuf[ui];
+                    n = undoFrames[ui];
+                    beats = undoBeats[ui];
+                    isStaging = false;
+                }
+                else beats = loopBeats;
+
+                if (n <= 0) return false;
+                if (isStaging)
+                {
+                    if (n > StageFrames) n = StageFrames;
+                    l = new float[n];
+                    r = new float[n];
+                    Array.Copy(stageL, l, n);
+                    Array.Copy(stageR, r, n);
+                    count = n;
+                    return true;
+                }
+
+                if (b < 0 || b >= p.L.Length || n > p.Frames) return false;
+                float[] lb = p.L[b], rb = p.R[b];
+                if (lb == null || rb == null || n > lb.Length || n > rb.Length) return false;
+
+                bool pend = copyPending && b == live;
+                int src = copySrc, srcN = copySrcFrames;
+                byte[] have = p.Have;
+                float[] lsrc = null, rsrc = null;
+                if (pend)
+                {
+                    if (have == null || src < 0 || src >= p.L.Length || srcN <= 0 || srcN > p.Frames) pend = false;
+                    else
+                    {
+                        lsrc = p.L[src];
+                        rsrc = p.R[src];
+                        if (lsrc == null || rsrc == null || srcN > lsrc.Length || srcN > rsrc.Length) pend = false;
+                    }
+                }
+
+                l = new float[n];
+                r = new float[n];
+                for (int i = 0; i < n; i++)
+                {
+                    if (pend && i < have.Length && have[i] == 0)
+                    {
+                        int s = i % srcN;
+                        l[i] = lsrc[s];
+                        r[i] = rsrc[s];
+                    }
+                    else
+                    {
+                        l[i] = lb[i];
+                        r[i] = rb[i];
+                    }
+                }
+                count = n;
+                return true;
             }
-            else beats = loopBeats;
-            l = new float[n];
-            r = new float[n];
-            bool pend = copyPending && b == live;
-            int src = copySrc, srcN = copySrcFrames;
-            for (int i = 0; i < n; i++)
-            {
-                if (pend && p.Have[i] == 0) { int s = i % srcN; l[i] = p.L[src][s]; r[i] = p.R[src][s]; }
-                else { l[i] = p.L[b][i]; r[i] = p.R[b][i]; }
-            }
-            count = n;
-            return true;
         }
 
         // ---------------------------------------------------------------------------------------------------------- what the editor shows
@@ -305,74 +450,154 @@ namespace NeoBuzz.Looper
         public int BeatsPerBar => tBeatsPerBar;
         public double Rate => sr;
         /// <summary>The trigger waiting for its bar or beat (None when nothing waits).</summary>
-        public LooperCmd Queued => queueN > 0 ? queue[0].Cmd : LooperCmd.None;
+        public LooperCmd Queued
+        {
+            get
+            {
+                int qn = queueN;
+                if (qn > 0) return queue[0].Cmd;
+                int t = Volatile.Read(ref extTail), h = Volatile.Read(ref extHead);
+                return t != h ? extCmds[t & ExtQueueMask] : LooperCmd.None;
+            }
+        }
         /// <summary>The undo levels held (the editor draws them behind the loop).</summary>
         public int UndoLevelsHeld => undoN;
 
         /// <summary>The loop's peaks in <paramref name="columns"/> columns (0 = the playing loop, 1 = the newest undo level, 2 = the one before): false when there is none.</summary>
         public bool Wave(int which, int columns, float[] min, float[] max)
         {
-            // Every field the audio thread may change is read once into a local, and each index is checked against the pool read with it:
-            // a Load that swaps the pool or a copy that ends between these reads cannot take the editor past a buffer.
-            var p = pool;
-            if (p == null || columns <= 0) return false;
-            int b, n;
-            if (which == 0)
+            if (columns <= 0 || min == null || max == null || min.Length < columns || max.Length < columns) return false;
+            lock (ioGate)
             {
-                b = live;
-                n = state == LooperState.Recording ? recCount : frames;   // a take being recorded has no length yet: what is recorded so far
-            }
-            else
-            {
-                int levels = undoN;
-                if (which < 0 || which > levels) return false;
-                b = undoBuf[levels - which];
-                n = undoFrames[levels - which];
-            }
-            if (b < 0 || b >= p.L.Length || n <= 0) return false;
-            if (n > p.Frames) n = p.Frames;
-            bool pend = which == 0 && copyPending;
-            int src = copySrc, srcN = copySrcFrames;
-            if (pend && (src < 0 || src >= p.L.Length || srcN <= 0 || srcN > p.Frames)) pend = false;
-            for (int c = 0; c < columns; c++)
-            {
-                int from = (int)((long)c * n / columns), to = (int)((long)(c + 1) * n / columns);
-                if (to <= from) to = from + 1;
-                float lo = 0f, hi = 0f;
-                for (int i = from; i < to && i < n; i++)
+                var p = Volatile.Read(ref pool);
+                if (p == null) return false;
+                bool isStaging = which == 0 && staging;
+                int b, n;
+                if (which == 0)
                 {
-                    float x = pend && p.Have[i] == 0 ? p.L[src][i % srcN] : p.L[b][i];
-                    if (x < lo) lo = x;
-                    if (x > hi) hi = x;
+                    b = live;
+                    n = state == LooperState.Recording ? recCount : frames;   // a take being recorded has no length yet: what is recorded so far
                 }
-                min[c] = lo;
-                max[c] = hi;
+                else
+                {
+                    int levels = undoN;
+                    if (which < 0 || which > levels || levels > undoBuf.Length) return false;
+                    b = undoBuf[levels - which];
+                    n = undoFrames[levels - which];
+                }
+                if (n <= 0) return false;
+
+                if (isStaging)
+                {
+                    if (n > StageFrames) n = StageFrames;
+                    for (int c = 0; c < columns; c++)
+                    {
+                        int from = (int)((long)c * n / columns), to = (int)((long)(c + 1) * n / columns);
+                        if (to <= from) to = from + 1;
+                        float lo = 0f, hi = 0f;
+                        for (int i = from; i < to && i < n; i++)
+                        {
+                            float x = stageL[i];
+                            if (x < lo) lo = x;
+                            if (x > hi) hi = x;
+                        }
+                        min[c] = lo;
+                        max[c] = hi;
+                    }
+                    return true;
+                }
+
+                if (b < 0 || b >= p.L.Length) return false;
+                if (n > p.Frames) n = p.Frames;
+                float[] lb = p.L[b];
+                if (lb == null || n > lb.Length) return false;
+
+                bool pend = which == 0 && copyPending;
+                int src = copySrc, srcN = copySrcFrames;
+                byte[] have = p.Have;
+                float[] lsrc = null;
+                if (pend)
+                {
+                    if (have == null || src < 0 || src >= p.L.Length || srcN <= 0 || srcN > p.Frames) pend = false;
+                    else
+                    {
+                        lsrc = p.L[src];
+                        if (lsrc == null || srcN > lsrc.Length) pend = false;
+                    }
+                }
+
+                for (int c = 0; c < columns; c++)
+                {
+                    int from = (int)((long)c * n / columns), to = (int)((long)(c + 1) * n / columns);
+                    if (to <= from) to = from + 1;
+                    float lo = 0f, hi = 0f;
+                    for (int i = from; i < to && i < n; i++)
+                    {
+                        float x = pend && i < have.Length && have[i] == 0 ? lsrc[i % srcN] : lb[i];
+                        if (x < lo) lo = x;
+                        if (x > hi) hi = x;
+                    }
+                    min[c] = lo;
+                    max[c] = hi;
+                }
+                return true;
             }
-            return true;
         }
 
         /// <summary>A loop from a song, for the next block (the loader thread). The machine starts Stopped with the loop ready.</summary>
         public void Load(float[] l, float[] r, int count, double beats)
         {
+            if (count <= 0 || l == null) return;
+            int maxCap = (int)(MemoryCap / 25);
+            if (count > maxCap) count = maxCap;
+            count = Math.Min(count, l.Length);
+            if (r != null) count = Math.Min(count, r.Length);
             if (count <= 0) return;
-            if (count > pool.Frames)
+
+            var curPool = Volatile.Read(ref pool);
+            int targetFrames = Math.Max(curPool?.Frames ?? count, count);
+            int levels = curPool?.Levels ?? 4;
+            while (levels > 1 && (long)(levels + 2) * targetFrames * 8 + targetFrames > MemoryCap) levels--;
+            long perFrame = (long)(levels + 2) * 8 + 1;
+            if ((long)targetFrames * perFrame > MemoryCap) targetFrames = Math.Max(count, (int)(MemoryCap / perFrame));
+
+            var loaded = new LooperPool(targetFrames, levels, materialize: worker == null);
+            loaded.EnsureSlot(0);
+            Array.Copy(l, loaded.L[0], count);
+            Array.Copy(r ?? l, loaded.R[0], count);
+
+            lock (ioGate)
             {
-                // A loop longer than the limit in force: a pool that holds it (the loader's own thread).
-                int levels = pool.Levels;
-                while (levels > 1 && (long)(levels + 2) * count * 8 + count > MemoryCap) levels--;
-                Install(new LooperPool(count, levels));
+                var spin = new SpinWait();
+                while (Interlocked.CompareExchange(ref audioBusy, 2, 0) != 0)
+                {
+                    if (disposed) break;
+                    spin.SpinOnce();
+                }
+                try
+                {
+                    pendingPool = null;
+                    Install(loaded);
+                    used[0] = true;
+                    live = 0;
+                    frames = count;
+                    loopBeats = beats;
+                    head = new Head { Buf = 0, Pos = 0, Sub = 0, Frames = count };
+                    state = LooperState.Stopped;
+                    origin = 0;
+                    Revision++;
+                }
+                finally
+                {
+                    Volatile.Write(ref audioBusy, 0);
+                }
             }
-            else ClearAll();
-            int b = AllocBuffer();
-            Array.Copy(l, pool.L[b], count);
-            Array.Copy(r ?? l, pool.R[b], count);
-            live = b;
-            frames = count;
-            loopBeats = beats;
-            head = new Head { Buf = b, Pos = 0, Sub = 0, Frames = count };
-            state = LooperState.Stopped;
-            origin = 0;
-            Revision++;
+
+            if (worker != null && !disposed)
+            {
+                hydrateTarget = loaded;
+                wake.Release();
+            }
         }
 
         // ---------------------------------------------------------------------------------------------------------- song and triggers
@@ -419,21 +644,51 @@ namespace NeoBuzz.Looper
                 int was = lastRaw[i];
                 lastRaw[i] = now;
                 if (now == was) continue;
-                if (now > was || pedalBoth) Enqueue(TriggerCmd[i]);
+                if (now > was || pedalBoth) EnqueueCore(TriggerCmd[i]);
             }
-            rawKnown = true;
         }
 
         /// <summary>Takes the triggers' present values as the resting state (the machine calls it before its first block, so a value a song saved does not fire).</summary>
         public void ArmTriggers()
         {
             for (int i = 0; i < TriggerIndex.Length; i++) lastRaw[i] = v[TriggerIndex[i]];
-            rawKnown = true;
         }
 
-        /// <summary>A trigger from the editor or a test (the same path as a parameter change).</summary>
+        /// <summary>A trigger from the editor or a test (thread-safe across UI and audio threads).</summary>
         public void Enqueue(LooperCmd cmd)
         {
+            if (cmd == LooperCmd.None) return;
+            if (cmd == LooperCmd.Record)
+            {
+                var p = Volatile.Read(ref pool);
+                if (p != null && !p.IsMaterialized) RequestWorkerPool(p.Frames, p.Levels, materialize: true);
+            }
+            lock (enqueueGate)
+            {
+                int h = Volatile.Read(ref extHead);
+                int t = Volatile.Read(ref extTail);
+                if (h - t >= ExtQueueSize) return;
+                extCmds[h & ExtQueueMask] = cmd;
+                Volatile.Write(ref extHead, h + 1);
+            }
+        }
+
+        void DrainExternalCommands()
+        {
+            int t = Volatile.Read(ref extTail);
+            int h = Volatile.Read(ref extHead);
+            while (t != h)
+            {
+                EnqueueCore(extCmds[t & ExtQueueMask]);
+                t++;
+            }
+            Volatile.Write(ref extTail, t);
+        }
+
+        void EnqueueCore(LooperCmd cmd)
+        {
+            if (cmd == LooperCmd.Record && !pool.IsMaterialized && worker != null)
+                RequestWorkerPool(pool.Frames, pool.Levels, materialize: true);
             if (queueN >= queue.Length) return;
             bool quantised = cmd == LooperCmd.Record || cmd == LooperCmd.Stop || cmd == LooperCmd.Play || cmd == LooperCmd.Multiply;
             bool grid = quantised && sync && tPlaying;
@@ -455,13 +710,50 @@ namespace NeoBuzz.Looper
 
         // ---------------------------------------------------------------------------------------------------------- process
 
-        /// <summary>Processes a stereo block in place.</summary>
+        /// <summary>Processes a stereo block in place (any non-negative block length; blocks above MaxBlock are chunked cleanly).</summary>
         public void Process(float[] left, float[] right, int n)
         {
-            if (n > MaxBlock) throw new ArgumentOutOfRangeException(nameof(n));
+            if (n < 0) throw new ArgumentOutOfRangeException(nameof(n));
+            if (n == 0) return;
+            if (Interlocked.CompareExchange(ref audioBusy, 1, 0) != 0)
+            {
+                // Load() is swapping state on the loader thread (< 1 µs): never block the audio thread.
+                Array.Clear(left, 0, n);
+                Array.Clear(right, 0, n);
+                return;
+            }
+            try
+            {
+                if (n <= MaxBlock)
+                {
+                    ProcessChunk(left, right, n);
+                    return;
+                }
+                double beat0 = tBeat, spb = tSpb;
+                bool playing = tPlaying;
+                for (int offset = 0; offset < n; offset += MaxBlock)
+                {
+                    int c = Math.Min(MaxBlock, n - offset);
+                    if (playing && offset > 0) tBeat = beat0 + offset / spb;
+                    Array.Copy(left, offset, chunkL, 0, c);
+                    Array.Copy(right, offset, chunkR, 0, c);
+                    ProcessChunk(chunkL, chunkR, c);
+                    Array.Copy(chunkL, 0, left, offset, c);
+                    Array.Copy(chunkR, 0, right, offset, c);
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref audioBusy, 0);
+            }
+        }
+
+        void ProcessChunk(float[] left, float[] right, int n)
+        {
             fx.Begin(left, right, n);
             Update(false);
             CheckLimits();
+            DrainExternalCommands();
             ReadTriggers();
             double spb = tSpb;
             bool songSync = sync && tPlaying;
@@ -598,9 +890,27 @@ namespace NeoBuzz.Looper
                 case LooperState.Empty:
                     {
                         FinishCopy();
+                        AdoptPendingPool();
+                        if (!pool.IsMaterialized)
+                        {
+                            if (worker != null)
+                            {
+                                RequestWorkerPool(pool.Frames, pool.Levels, materialize: true);
+                                used[0] = true;
+                                live = 0;
+                                staging = true;
+                                recCount = 0;
+                                frames = 0;
+                                state = LooperState.Recording;
+                                origin = beat;
+                                break;
+                            }
+                            pool.MaterializeAll();
+                        }
                         int b = AllocBuffer();
                         if (b < 0) return;
                         live = b;
+                        staging = false;
                         recCount = 0;
                         frames = 0;
                         state = LooperState.Recording;
@@ -618,20 +928,28 @@ namespace NeoBuzz.Looper
         {
             int n = recCount;
             double beats = 0;
+            int maxFrames = staging ? Math.Min(pool.Frames, StageFrames) : pool.Frames;
             if (sync && tPlaying)
             {
                 double bar = tBeatsPerBar * spb;
                 int bars = Math.Max(1, (int)Math.Round(n / bar));
-                while (bars > 1 && bars * bar > pool.Frames) bars--;
+                while (bars > 1 && bars * bar > maxFrames) bars--;
                 int len = (int)Math.Round(bars * bar);
-                if (len <= pool.Frames && len >= 1024)
+                if (len <= maxFrames && len >= 1024)
                 {
-                    for (int i = n; i < len; i++) { pool.L[live][i] = 0f; pool.R[live][i] = 0f; }
+                    if (staging)
+                    {
+                        for (int i = n; i < len; i++) { stageL[i] = 0f; stageR[i] = 0f; }
+                    }
+                    else
+                    {
+                        for (int i = n; i < len; i++) { pool.L[live][i] = 0f; pool.R[live][i] = 0f; }
+                    }
                     n = len;
                     beats = bars * tBeatsPerBar;
                 }
             }
-            if (n < 1) { Free(live); live = -1; state = LooperState.Empty; return; }
+            if (n < 1) { Free(live); live = -1; staging = false; state = LooperState.Empty; return; }
             frames = n;
             loopBeats = beats;
             origin = beat;
@@ -647,6 +965,7 @@ namespace NeoBuzz.Looper
 
         void BeginPass()
         {
+            if (staging) return;
             FinishCopy();
             int b = AllocBufferForPass();
             if (b < 0) return;
@@ -663,6 +982,7 @@ namespace NeoBuzz.Looper
         /// <summary>A free buffer for a pass: the redo levels go, the oldest undo level goes when the history is full, and the live one becomes the newest undo level.</summary>
         int AllocBufferForPass()
         {
+            if (worker == null && !pool.IsMaterialized) pool.MaterializeAll();
             for (int i = 0; i < redoN; i++) Free(redoBuf[i]);
             redoN = 0;
             int old = live;
@@ -674,6 +994,11 @@ namespace NeoBuzz.Looper
             }
             int b = AllocBuffer();
             if (b < 0) return -1;
+            if (pool.Have == null)
+            {
+                if (worker == null) pool.EnsureHave();
+                else { Free(b); return -1; }
+            }
             undoBuf[undoN] = old; undoFrames[undoN] = frames; undoBeats[undoN] = loopBeats; undoN++;
             return b;
         }
@@ -800,7 +1125,21 @@ namespace NeoBuzz.Looper
             if (state == LooperState.Empty) return;
             postWant = 0;
             FinishCopy();
-            if (state == LooperState.Recording) { Free(live); live = -1; frames = 0; state = LooperState.Empty; return; }
+            if (state == LooperState.Recording || staging)
+            {
+                Free(live);
+                live = -1;
+                staging = false;
+                frames = 0;
+                loopBeats = 0;
+                head.Buf = -1;
+                head.Frames = 0;
+                state = LooperState.Empty;
+                rampCount = 0;
+                punchingOut = false;
+                Revision++;
+                return;
+            }
             // The old loop is the undo level; the empty loop needs no buffer.
             for (int i = 0; i < redoN; i++) Free(redoBuf[i]);
             redoN = 0;
@@ -825,6 +1164,7 @@ namespace NeoBuzz.Looper
 
         void DoMultiply(double beat)
         {
+            if (staging) return;
             // Not while a pass is recording: close it first (its fade is not cut short).
             if (state != LooperState.Playing && state != LooperState.Stopped) return;
             long len = (long)frames * mulBy;
@@ -855,7 +1195,6 @@ namespace NeoBuzz.Looper
         void Read(ref Head h, out float l, out float r)
         {
             if (h.Buf < 0 || h.Frames <= 0) { l = r = 0f; return; }
-            var p = pool;
             int pos = h.Pos;
             ReadAt(h.Buf, h.Frames, pos, out l, out r);
             if (h.Sub != 0)
@@ -871,6 +1210,12 @@ namespace NeoBuzz.Looper
 
         void ReadAt(int buf, int count, int pos, out float l, out float r)
         {
+            if (staging && buf == 0)
+            {
+                l = stageL[pos];
+                r = stageR[pos];
+                return;
+            }
             var p = pool;
             if (copyPending && buf == live && p.Have[pos] == 0)
             {
@@ -922,6 +1267,18 @@ namespace NeoBuzz.Looper
             {
                 case LooperState.Recording:
                     {
+                        if (staging)
+                        {
+                            int cap = Math.Min(pool.Frames, StageFrames);
+                            if (recCount < cap)
+                            {
+                                stageL[recCount] = inL;
+                                stageR[recCount] = inR;
+                                recCount++;
+                            }
+                            if (recCount >= cap) CloseTake(origin, tSpb);
+                            break;
+                        }
                         if (recCount < pool.Frames)
                         {
                             pool.L[live][recCount] = inL;
@@ -994,14 +1351,16 @@ namespace NeoBuzz.Looper
         void BlendPost()
         {
             if (state == LooperState.Empty || live < 0 || frames < 4 * postWant || copyPending) return;
-            var p = pool;
+            float[] dstL = staging ? stageL : pool.L[live];
+            float[] dstR = staging ? stageR : pool.R[live];
+            if (dstL == null || dstR == null) return;
             int n = postWant;
             for (int j = 0; j < n; j++)
             {
                 float t = (float)j / n;
                 float c = Equal(1f - t), s = Equal(t);
-                p.L[live][j] = postL[j] * c + p.L[live][j] * s;
-                p.R[live][j] = postR[j] * c + p.R[live][j] * s;
+                dstL[j] = postL[j] * c + dstL[j] * s;
+                dstR[j] = postR[j] * c + dstR[j] * s;
             }
             Revision++;
         }

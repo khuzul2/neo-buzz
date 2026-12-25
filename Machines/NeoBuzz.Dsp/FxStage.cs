@@ -18,6 +18,9 @@
 //  - No allocation after construction; portable maths only.
 
 using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 
 namespace NeoBuzz.Dsp
 {
@@ -118,6 +121,7 @@ namespace NeoBuzz.Dsp
         readonly float[] ringL, ringR;
         readonly int mask;
         int pos;
+        int prevLatency = -1, latFrom, latFade, latFadeLen;
         SmoothRamp weight;
         bool started;
         double sampleRate = 48000;
@@ -174,6 +178,8 @@ namespace NeoBuzz.Dsp
             Array.Clear(ringL, 0, ringL.Length);
             Array.Clear(ringR, 0, ringR.Length);
             pos = 0;
+            prevLatency = -1;
+            latFade = 0;
             started = false;
             Sync();
         }
@@ -230,6 +236,7 @@ namespace NeoBuzz.Dsp
         }
 
         /// <summary>After the engine: wet in <paramref name="left"/> / <paramref name="right"/>, the dry delayed by <paramref name="latency"/> samples blended in.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         public void End(float[] left, float[] right, int n, int latency)
         {
             if (latency < 0) latency = 0;
@@ -237,8 +244,36 @@ namespace NeoBuzz.Dsp
             int start = pos;
             pos = (pos + n) & mask;
             bool listen = listenIndex >= 0 && raw.On(listenIndex);
-            if (listen || (weight.Target == 1f && weight.At(1f))) return;
             bool delta = deltaIndex >= 0 && raw.On(deltaIndex);
+            bool fullWet = !delta && weight.Target == 1f && weight.At(1f);
+            if (prevLatency < 0)
+            {
+                prevLatency = latency;
+            }
+            else if (latency != prevLatency)
+            {
+                if (!listen && !delta && !fullWet)
+                {
+                    latFrom = prevLatency;
+                    latFadeLen = Math.Max(1, (int)Math.Round(0.005 * sampleRate));
+                    latFade = latFadeLen;
+                }
+                else latFade = 0;
+                prevLatency = latency;
+            }
+            if (listen || (weight.Target == 1f && weight.At(1f)))
+            {
+                latFade = 0;
+                return;
+            }
+
+            float wt = weight.Target;
+            if (latFade == 0 && weight.At(wt))
+            {
+                EndSettled(left, right, n, start, latency, wt, delta);
+                return;
+            }
+
             for (int i = 0; i < n; i++)
             {
                 float w = weight.Next();
@@ -248,9 +283,21 @@ namespace NeoBuzz.Dsp
                     else if (w < 1f) { left[i] *= w; right[i] *= w; }
                     continue;
                 }
-                if (w >= 1f) continue;
+                if (w >= 1f)
+                {
+                    if (latFade > 0) latFade--;
+                    continue;
+                }
                 int at = (start + 1 + i - latency) & mask;
                 float dl = ringL[at], dr = ringR[at];
+                if (latFade > 0)
+                {
+                    int atOld = (start + 1 + i - latFrom) & mask;
+                    float a = (float)latFade / latFadeLen;
+                    dl += (ringL[atOld] - dl) * a;
+                    dr += (ringR[atOld] - dr) * a;
+                    latFade--;
+                }
                 if (w <= 0f)
                 {
                     left[i] = dl;
@@ -258,11 +305,100 @@ namespace NeoBuzz.Dsp
                 }
                 else
                 {
-                    float v = 1f - w;
-                    left[i] = dl * v + left[i] * w;
-                    right[i] = dr * v + right[i] * w;
+                    left[i] = dl + w * (left[i] - dl);
+                    right[i] = dr + w * (right[i] - dr);
                 }
             }
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        void EndSettled(float[] left, float[] right, int n, int start, int latency, float w, bool delta)
+        {
+            if (delta)
+            {
+                if (w <= 0f)
+                {
+                    Array.Clear(left, 0, n);
+                    Array.Clear(right, 0, n);
+                    return;
+                }
+                int i = 0;
+                if (Vector128.IsHardwareAccelerated)
+                {
+                    ref float rl = ref MemoryMarshal.GetArrayDataReference(left);
+                    ref float rr = ref MemoryMarshal.GetArrayDataReference(right);
+                    var vw = Vector128.Create(w);
+                    for (; i + 4 <= n; i += 4)
+                    {
+                        nuint idx = (nuint)i;
+                        (Vector128.LoadUnsafe(ref rl, idx) * vw).StoreUnsafe(ref rl, idx);
+                        (Vector128.LoadUnsafe(ref rr, idx) * vw).StoreUnsafe(ref rr, idx);
+                    }
+                }
+                for (; i < n; i++)
+                {
+                    left[i] *= w;
+                    right[i] *= w;
+                }
+                return;
+            }
+
+            int at0 = (start + 1 - latency) & mask;
+            if (w <= 0f)
+            {
+                int first = Math.Min(n, ringL.Length - at0);
+                Array.Copy(ringL, at0, left, 0, first);
+                Array.Copy(ringR, at0, right, 0, first);
+                if (first < n)
+                {
+                    Array.Copy(ringL, 0, left, first, n - first);
+                    Array.Copy(ringR, 0, right, first, n - first);
+                }
+                return;
+            }
+
+            int pos = 0;
+            int chunk1 = Math.Min(n, ringL.Length - at0);
+            BlendContiguous(left, right, 0, ringL, ringR, at0, chunk1, w);
+            pos += chunk1;
+            if (pos < n)
+                BlendContiguous(left, right, pos, ringL, ringR, 0, n - pos, w);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static void BlendContiguous(float[] left, float[] right, int dstOff, float[] dryL, float[] dryR, int dryOff, int count, float w)
+        {
+            int i = 0;
+            if (Vector128.IsHardwareAccelerated && count >= 4)
+            {
+                ref float rl = ref MemoryMarshal.GetArrayDataReference(left);
+                ref float rr = ref MemoryMarshal.GetArrayDataReference(right);
+                ref float dlRef = ref MemoryMarshal.GetArrayDataReference(dryL);
+                ref float drRef = ref MemoryMarshal.GetArrayDataReference(dryR);
+                var vw = Vector128.Create(w);
+                for (; i + 4 <= count; i += 4)
+                {
+                    nuint wi = (nuint)(dstOff + i), di = (nuint)(dryOff + i);
+                    var dl = Vector128.LoadUnsafe(ref dlRef, di);
+                    var dr = Vector128.LoadUnsafe(ref drRef, di);
+                    var wl = Vector128.LoadUnsafe(ref rl, wi);
+                    var wr = Vector128.LoadUnsafe(ref rr, wi);
+                    var ml = MulVec(vw, wl - dl);
+                    var mr = MulVec(vw, wr - dr);
+                    (dl + ml).StoreUnsafe(ref rl, wi);
+                    (dr + mr).StoreUnsafe(ref rr, wi);
+                }
+            }
+            for (; i < count; i++)
+            {
+                int wi = dstOff + i, di = dryOff + i;
+                float dl = dryL[di], dr = dryR[di];
+                left[wi] = dl + w * (left[wi] - dl);
+                right[wi] = dr + w * (right[wi] - dr);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static Vector128<float> MulVec(Vector128<float> a, Vector128<float> b) => a * b;
     }
 }
