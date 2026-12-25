@@ -47,19 +47,36 @@ namespace ReBuzz.Studio.Views.Samples
 
         CancellationTokenSource cancel;
         Task computing = Task.CompletedTask;
+        StreamGeometry cachedWaveGeometry;
+        Size cachedWaveSize;
+        float[] cachedLo, cachedHi;
+        Color cachedLoopAccent;
+        IBrush cachedLoopFill, cachedLoopEdge;
 
         /// <summary>The peaks of the last <see cref="Show"/> are drawn once this has finished (tests wait on it).</summary>
         internal Task Computing => computing;
 
+        /// <summary>The active cancellation source of the current peak read, if any (for tests).</summary>
+        internal CancellationTokenSource CurrentCancelSource => cancel;
+
+        /// <summary>How many times the waveform StreamGeometry was constructed (for tests).</summary>
+        internal int GeometryBuilds { get; private set; }
+
         /// <summary>
         /// Shows a layer: the loop and length at once, the peaks when a worker has read the samples (a long wave is millions of them, so
-        /// never on the UI thread). A newer Show cancels the older one.
+        /// never on the UI thread). A newer Show cancels and disposes the older CancellationTokenSource.
         /// </summary>
         public void Show(IWaveLayer layer, bool loopOn)
         {
-            cancel?.Cancel();
+            var old = cancel;
             cancel = null;
+            if (old != null)
+            {
+                old.Cancel();
+                old.Dispose();
+            }
             lo = hi = Array.Empty<float>();
+            cachedWaveGeometry = null;
             if (layer == null || layer.SampleCount <= 0)
             {
                 count = 0;
@@ -148,6 +165,35 @@ namespace ReBuzz.Studio.Views.Samples
         /// <summary>The wave's color (UX55, A-102): the one the Audio page's wave draws in (<c>SessionPalette.Fader</c>, the theme's accent), not the text color: it was pure white on the dark theme.</summary>
         internal static IBrush WaveBrush => StudioTokens.AccentBrush;
 
+        static StreamGeometry BuildWaveGeometry(float[] loBins, float[] hiBins, int width, double mid)
+        {
+            double half = mid - 2;
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                int bins = loBins.Length;
+                double top0 = mid - Math.Clamp(hiBins[0], 0, 1) * half;
+                c.BeginFigure(new Point(0, top0), true);
+                for (int x = 0; x < width; x++)
+                {
+                    int bin = Math.Min(bins - 1, (int)((long)x * bins / Math.Max(1, width)));
+                    double top = mid - Math.Clamp(hiBins[bin], 0, 1) * half;
+                    c.LineTo(new Point(x, top));
+                    c.LineTo(new Point(x + 1, top));
+                }
+                for (int x = width - 1; x >= 0; x--)
+                {
+                    int bin = Math.Min(bins - 1, (int)((long)x * bins / Math.Max(1, width)));
+                    double top = mid - Math.Clamp(hiBins[bin], 0, 1) * half;
+                    double bottom = Math.Max(top + 1.0, mid - Math.Clamp(loBins[bin], -1, 0) * half);
+                    c.LineTo(new Point(x + 1, bottom));
+                    c.LineTo(new Point(x, bottom));
+                }
+                c.EndFigure(true);
+            }
+            return g;
+        }
+
         public override void Render(DrawingContext context)
         {
             var b = new Rect(Bounds.Size);
@@ -164,16 +210,28 @@ namespace ReBuzz.Studio.Views.Samples
             {
                 double x0 = loopStart / (double)count * b.Width, x1 = loopEnd / (double)count * b.Width;
                 var accent = StudioTokens.Accent;
-                context.FillRectangle(new SolidColorBrush(accent, 0.18), new Rect(x0, 0, Math.Max(1, x1 - x0), b.Height));
-                context.FillRectangle(new SolidColorBrush(accent), new Rect(x0, 0, 1.5, b.Height));
-                context.FillRectangle(new SolidColorBrush(accent), new Rect(Math.Max(0, x1 - 1.5), 0, 1.5, b.Height));
+                if (cachedLoopFill == null || cachedLoopAccent != accent)
+                {
+                    cachedLoopAccent = accent;
+                    cachedLoopFill = new SolidColorBrush(accent, 0.18);
+                    cachedLoopEdge = new SolidColorBrush(accent);
+                }
+                context.FillRectangle(cachedLoopFill, new Rect(x0, 0, Math.Max(1, x1 - x0), b.Height));
+                context.FillRectangle(cachedLoopEdge, new Rect(x0, 0, 1.5, b.Height));
+                context.FillRectangle(cachedLoopEdge, new Rect(Math.Max(0, x1 - 1.5), 0, 1.5, b.Height));
             }
-            double half = mid - 2;
-            for (int x = 0; lo.Length > 0 && x < (int)b.Width; x++)
+            int width = (int)b.Width;
+            if (lo.Length > 0 && width > 0 && b.Height > 4)
             {
-                int bin = Math.Min(lo.Length - 1, (int)((long)x * lo.Length / Math.Max(1, (int)b.Width)));
-                double top = mid - Math.Clamp(hi[bin], 0, 1) * half, bottom = mid - Math.Clamp(lo[bin], -1, 0) * half;
-                context.FillRectangle(WaveBrush, new Rect(x, top, 1, Math.Max(1, bottom - top)));
+                if (cachedWaveGeometry == null || cachedWaveSize != b.Size || !ReferenceEquals(cachedLo, lo) || !ReferenceEquals(cachedHi, hi))
+                {
+                    cachedWaveSize = b.Size;
+                    cachedLo = lo;
+                    cachedHi = hi;
+                    cachedWaveGeometry = BuildWaveGeometry(lo, hi, width, mid);
+                    GeometryBuilds++;
+                }
+                context.DrawGeometry(WaveBrush, null, cachedWaveGeometry);
             }
             if (playhead >= 0) context.FillRectangle(StudioTokens.PlayBrush, new Rect(Math.Clamp(playhead, 0, 1) * b.Width, 0, 1.5, b.Height));
         }

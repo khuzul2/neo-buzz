@@ -39,10 +39,18 @@ namespace ReBuzz.Studio.Shell.Tools
         readonly ComboBox windows = new ComboBox { ItemsSource = Spectrum.Windows, SelectedIndex = 0, MinWidth = 140 };
         readonly ComboBox outputs = new ComboBox { MinWidth = 180 };
         readonly Plot plot = new Plot();
-        readonly TextBlock info = Label("", secondary: true);
+        readonly TextBlock info = Label("No signal", secondary: true);
         IMachineConnection selected;
+        ISong subscribedSong;
         bool listening;
         DateTime lastTick = DateTime.UtcNow;
+        long lastWritten = -1;
+        int lastCopied;
+        int lastWindowIndex;
+        int lastRate = -1;
+        bool dbAtFloor = true;
+        int dataVersion;
+        int peakVersion;
 
         SignalAnalysisWindow(StudioHost host, IMachine machine) : base(host, "Signal Analysis: " + machine.Name, PlacementName, 720, 460, refreshMs: 33)
         {
@@ -55,7 +63,11 @@ namespace ReBuzz.Studio.Shell.Tools
             Array.Fill(peak, -120);
             Array.Fill(dbL, -120);
             Array.Fill(dbR, -120);
-            windows.SelectionChanged += (s, e) => spectrum.SetWindow(Spectrum.Windows[Math.Max(0, windows.SelectedIndex)]);
+            windows.SelectionChanged += (s, e) =>
+            {
+                spectrum.SetWindow(Spectrum.Windows[Math.Max(0, windows.SelectedIndex)]);
+                Tick();
+            };
             outputs.SelectionChanged += (s, e) =>
             {
                 if (outputs.SelectedIndex >= 0 && outputs.SelectedIndex < machine.Outputs.Count) Select(machine.Outputs[outputs.SelectedIndex]);
@@ -68,9 +80,14 @@ namespace ReBuzz.Studio.Shell.Tools
                 bar.Children.Add(Label("Output"));
                 bar.Children.Add(outputs);
             }
-            var reset = new Button { Content = "Reset peaks" };
-            reset.Click += (s, e) => Array.Fill(peak, -120);
-            AutomationProperties.SetName(reset, "Reset peaks");
+            var reset = new Button { Content = "Reset Peaks" };
+            reset.Click += (s, e) =>
+            {
+                Array.Fill(peak, -120);
+                peakVersion++;
+                plot.Update(this, Math.Max(1, Core?.SelectedAudioDriverSampleRate ?? 44100), left, right, dataVersion, peakVersion, force: true);
+            };
+            AutomationProperties.SetName(reset, "Reset Peaks");
             bar.Children.Add(reset);
             var dock = new DockPanel();
             DockPanel.SetDock(bar, Dock.Top);
@@ -129,6 +146,8 @@ namespace ReBuzz.Studio.Shell.Tools
         internal ComboBox WindowChoice => windows;
         internal ComboBox OutputChoice => outputs;
         internal bool Listening => listening;
+        internal int FftRuns { get; private set; }
+        internal int GeometryBuilds => plot.GeometryBuilds;
 
         void RefreshOutputs()
         {
@@ -151,9 +170,26 @@ namespace ReBuzz.Studio.Shell.Tools
 
         void OnTap(float[] samples, bool stereo, SongTime time) => tap.Add(samples, stereo);
 
+        void OnMachineRemoved(IMachine removed)
+        {
+            if (!ReferenceEquals(removed, machine)) return;
+            if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) Close();
+            else Avalonia.Threading.Dispatcher.UIThread.Post(Close);
+        }
+
         protected override void Attach()
         {
             listening = true;
+            if (Core?.Song != null)
+            {
+                subscribedSong = Core.Song;
+                subscribedSong.MachineRemoved += OnMachineRemoved;
+                if (!subscribedSong.Machines.Contains(machine))
+                {
+                    Avalonia.Threading.Dispatcher.UIThread.Post(Close);
+                    return;
+                }
+            }
             if (master) Core.MasterTap += OnTap;
             else if (selected != null) selected.Tap += OnTap;
         }
@@ -161,40 +197,163 @@ namespace ReBuzz.Studio.Shell.Tools
         protected override void Detach()
         {
             listening = false;
+            if (subscribedSong != null)
+            {
+                subscribedSong.MachineRemoved -= OnMachineRemoved;
+                subscribedSong = null;
+            }
             if (master) { if (Core != null) Core.MasterTap -= OnTap; }
             else if (selected != null) selected.Tap -= OnTap;
+        }
+
+        static bool IsSilent(double[] a, double[] b)
+        {
+            for (int i = 0; i < a.Length; i++)
+                if (Math.Abs(a[i]) > 1e-6 || Math.Abs(b[i]) > 1e-6) return false;
+            return true;
+        }
+
+        internal static string FormatInfoText(int copiedFrames, double hz, double levelDb)
+        {
+            if (copiedFrames == 0 || levelDb <= -119) return "No signal";
+            string hzText = hz.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "\u00A0Hz";
+            double roundedDb = Math.Round(levelDb, 1);
+            string rawDb = Math.Abs(roundedDb) < 0.05
+                ? "0.0"
+                : roundedDb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('-', '\u2212');
+            return $"Peak {hzText} at {rawDb}\u00A0dB";
         }
 
         internal override void Tick()
         {
             RefreshOutputs();
-            int n = tap.CopyLatest(left, right);
-            spectrum.Magnitudes(left, dbL);
-            spectrum.Magnitudes(right, dbR);
-            var now = DateTime.UtcNow;
-            double fall = 20 * Math.Min(0.5, (now - lastTick).TotalSeconds);     // the peak line falls 20 dB a second
-            lastTick = now;
-            for (int i = 0; i < peak.Length; i++) peak[i] = Math.Max(Math.Max(dbL[i], dbR[i]), peak[i] - fall);
             int rate = Math.Max(1, Core?.SelectedAudioDriverSampleRate ?? 44100);
-            int top = 0;
-            for (int i = 1; i < peak.Length; i++) if (dbL[i] > dbL[top] || dbR[i] > dbR[top]) top = i;
-            double hz = (double)top * rate / FftSize;
-            double level = Math.Max(dbL[top], dbR[top]);
-            info.Text = n == 0 || level <= -119 ? "No signal" : $"Peak {hz:0} Hz at {level:0.0} dB";
-            plot.Show(this, rate, left, right);
+            var now = DateTime.UtcNow;
+            double fall = 20 * Math.Min(0.5, Math.Max(0, (now - lastTick).TotalSeconds));     // the peak line falls 20 dB a second
+            lastTick = now;
+
+            long written = tap.Written;
+            int winIdx = Math.Max(0, windows.SelectedIndex);
+            bool newTap = written != lastWritten;
+            bool windowChanged = winIdx != lastWindowIndex;
+            lastWindowIndex = winIdx;
+
+            bool dataChanged = false;
+            if (newTap || (windowChanged && lastCopied > 0))
+            {
+                if (newTap)
+                {
+                    lastCopied = tap.CopyLatest(left, right);
+                    lastWritten = written;
+                }
+                if (lastCopied == 0 || IsSilent(left, right))
+                {
+                    if (!dbAtFloor)
+                    {
+                        Array.Fill(dbL, -120);
+                        Array.Fill(dbR, -120);
+                        dbAtFloor = true;
+                        dataChanged = true;
+                    }
+                }
+                else
+                {
+                    spectrum.Magnitudes(left, dbL);
+                    spectrum.Magnitudes(right, dbR);
+                    FftRuns += 2;
+                    dbAtFloor = false;
+                    dataChanged = true;
+                }
+            }
+
+            bool peakChanged = false;
+            for (int i = 0; i < peak.Length; i++)
+            {
+                double next = Math.Max(-120.0, Math.Max(Math.Max(dbL[i], dbR[i]), peak[i] - fall));
+                if (Math.Abs(next - peak[i]) > 1e-6)
+                {
+                    if (peak[i] > -90.0 || next > -90.0) peakChanged = true;
+                    peak[i] = next;
+                }
+            }
+
+            if (dataChanged) dataVersion++;
+            if (peakChanged) peakVersion++;
+
+            if (dataChanged || lastRate != rate)
+            {
+                int top = 0;
+                if (!dbAtFloor)
+                    for (int i = 1; i < peak.Length; i++) if (dbL[i] > dbL[top] || dbR[i] > dbR[top]) top = i;
+                double hz = (double)top * rate / FftSize;
+                double level = dbAtFloor ? -120 : Math.Max(dbL[top], dbR[top]);
+                string nextInfo = FormatInfoText(lastCopied, hz, level);
+                if (info.Text != nextInfo) info.Text = nextInfo;
+            }
+
+            bool firstShow = lastRate < 0;
+            bool rateChanged = lastRate != rate;
+            lastRate = rate;
+            plot.Update(this, rate, left, right, dataVersion, peakVersion, force: firstShow || rateChanged);
         }
 
         /// <summary>The drawing: the spectrum on a log frequency axis (20 Hz to the Nyquist) and -90 to 0 dB, the scope under it.</summary>
         sealed class Plot : Avalonia.Controls.Control
         {
+            static readonly Pen GridPen = new Pen(StudioTokens.GridLineBrush, 1);
+            static readonly Pen PeakPen = new Pen(PeakBrush, 1);
+            static readonly Pen LeftSpecPen = new Pen(LeftBrush, 1.5);
+            static readonly Pen RightSpecPen = new Pen(RightBrush, 1.5);
+            static readonly Pen LeftScopePen = new Pen(LeftBrush, 1);
+            static readonly Pen RightScopePen = new Pen(RightBrush, 1);
+            static readonly int[] DbMarks = { 0, -15, -30, -45, -60, -75, -90 };
+            static readonly double[] FreqMarks = { 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 };
+
             SignalAnalysisWindow owner;
             int rate = 44100;
             double[] l, r;
+            int dataVersion = -1, peakVersion = -1;
 
-            public void Show(SignalAnalysisWindow o, int sampleRate, double[] left, double[] right)
+            int builtDataVersion = -1, builtPeakVersion = -1, builtRate = -1;
+            Rect builtSpec, builtScope;
+            StreamGeometry peakGeom, dbLGeom, dbRGeom, scopeLGeom, scopeRGeom;
+            FormattedText[] dbLabels, freqLabels;
+            Avalonia.Media.Color cachedLabelColor;
+
+            public int GeometryBuilds { get; private set; }
+
+            public void Update(SignalAnalysisWindow o, int sampleRate, double[] left, double[] right, int nextDataVersion, int nextPeakVersion, bool force)
             {
-                owner = o; rate = sampleRate; l = left; r = right;
-                InvalidateVisual();
+                bool changed = force || owner != o || rate != sampleRate || dataVersion != nextDataVersion || peakVersion != nextPeakVersion;
+                owner = o;
+                rate = sampleRate;
+                l = left;
+                r = right;
+                dataVersion = nextDataVersion;
+                peakVersion = nextPeakVersion;
+                if (changed) InvalidateVisual();
+            }
+
+            void EnsureAxisLabels()
+            {
+                var color = StudioTokens.TextSecondary;
+                if (dbLabels != null && cachedLabelColor == color) return;
+                cachedLabelColor = color;
+                var brush = new SolidColorBrush(color);
+                dbLabels = new FormattedText[DbMarks.Length];
+                for (int i = 0; i < DbMarks.Length; i++)
+                {
+                    int db = DbMarks[i];
+                    string s = db == 0 ? "0" : "\u2212" + (-db).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    dbLabels[i] = new FormattedText(s, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 10, brush);
+                }
+                freqLabels = new FormattedText[FreqMarks.Length];
+                for (int i = 0; i < FreqMarks.Length; i++)
+                {
+                    double f = FreqMarks[i];
+                    string s = f >= 1000 ? (f / 1000).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "\u00A0kHz" : f.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "\u00A0Hz";
+                    freqLabels[i] = new FormattedText(s, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 10, brush);
+                }
             }
 
             public override void Render(DrawingContext ctx)
@@ -204,36 +363,55 @@ namespace ReBuzz.Studio.Shell.Tools
                 if (owner == null || b.Width < 40 || b.Height < 60) return;
                 double scopeH = Math.Min(110, b.Height * 0.3);
                 var spec = new Rect(40, 8, b.Width - 52, b.Height - scopeH - 40);
-                var grid = new Pen(StudioTokens.GridLineBrush, 1);
-                var text = StudioTokens.TextSecondaryBrush;
-                for (int db = 0; db >= -90; db -= 15)
+                var sc = new Rect(40, b.Height - scopeH - 8 + 22, b.Width - 52, scopeH - 22);
+
+                EnsureAxisLabels();
+                for (int i = 0; i < DbMarks.Length; i++)
                 {
+                    int db = DbMarks[i];
                     double y = spec.Y + spec.Height * (-db / 90.0);
-                    ctx.DrawLine(grid, new Point(spec.X, y), new Point(spec.Right, y));
-                    Text(ctx, db + "", 4, y - 7, text);
+                    ctx.DrawLine(GridPen, new Point(spec.X, y), new Point(spec.Right, y));
+                    ctx.DrawText(dbLabels[i], new Point(4, y - 7));
                 }
                 double nyq = rate / 2.0, lo = Math.Log10(20), hi = Math.Log10(nyq);
-                foreach (double f in new double[] { 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 })
+                for (int i = 0; i < FreqMarks.Length; i++)
                 {
+                    double f = FreqMarks[i];
                     if (f >= nyq) continue;
                     double x = spec.X + spec.Width * (Math.Log10(f) - lo) / (hi - lo);
-                    ctx.DrawLine(grid, new Point(x, spec.Y), new Point(x, spec.Bottom));
-                    Text(ctx, f >= 1000 ? (f / 1000) + "k" : f + "", x - 8, spec.Bottom + 2, text);
+                    ctx.DrawLine(GridPen, new Point(x, spec.Y), new Point(x, spec.Bottom));
+                    ctx.DrawText(freqLabels[i], new Point(x - freqLabels[i].Width / 2, spec.Bottom + 2));
                 }
-                Curve(ctx, owner.peak, spec, nyq, lo, hi, new Pen(PeakBrush, 1));
-                Curve(ctx, owner.dbL, spec, nyq, lo, hi, new Pen(LeftBrush, 1.5));
-                Curve(ctx, owner.dbR, spec, nyq, lo, hi, new Pen(RightBrush, 1.5));
-                // The scope: the last 512 frames.
-                var sc = new Rect(40, b.Height - scopeH - 8 + 22, b.Width - 52, scopeH - 22);
-                ctx.DrawRectangle(null, grid, sc);
-                Scope(ctx, l, sc, new Pen(LeftBrush, 1));
-                Scope(ctx, r, sc, new Pen(RightBrush, 1));
+
+                bool layoutChanged = spec != builtSpec || sc != builtScope || rate != builtRate;
+                if (layoutChanged || peakVersion != builtPeakVersion || peakGeom == null)
+                {
+                    peakGeom = BuildCurve(owner.peak, spec, nyq, lo, hi);
+                    builtPeakVersion = peakVersion;
+                    GeometryBuilds++;
+                }
+                if (layoutChanged || dataVersion != builtDataVersion || dbLGeom == null)
+                {
+                    dbLGeom = BuildCurve(owner.dbL, spec, nyq, lo, hi);
+                    dbRGeom = BuildCurve(owner.dbR, spec, nyq, lo, hi);
+                    scopeLGeom = BuildScope(l, sc);
+                    scopeRGeom = BuildScope(r, sc);
+                    builtDataVersion = dataVersion;
+                    GeometryBuilds += 4;
+                }
+                builtSpec = spec;
+                builtScope = sc;
+                builtRate = rate;
+
+                if (peakGeom != null) ctx.DrawGeometry(null, PeakPen, peakGeom);
+                if (dbLGeom != null) ctx.DrawGeometry(null, LeftSpecPen, dbLGeom);
+                if (dbRGeom != null) ctx.DrawGeometry(null, RightSpecPen, dbRGeom);
+                ctx.DrawRectangle(null, GridPen, sc);
+                if (scopeLGeom != null) ctx.DrawGeometry(null, LeftScopePen, scopeLGeom);
+                if (scopeRGeom != null) ctx.DrawGeometry(null, RightScopePen, scopeRGeom);
             }
 
-            static void Text(DrawingContext ctx, string s, double x, double y, IBrush brush) =>
-                ctx.DrawText(new FormattedText(s, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 10, brush), new Point(x, y));
-
-            void Curve(DrawingContext ctx, double[] db, Rect area, double nyq, double lo, double hi, Pen pen)
+            static StreamGeometry BuildCurve(double[] db, Rect area, double nyq, double lo, double hi)
             {
                 var g = new StreamGeometry();
                 using (var c = g.Open())
@@ -250,12 +428,12 @@ namespace ReBuzz.Studio.Shell.Tools
                     }
                     if (!first) c.EndFigure(false);
                 }
-                ctx.DrawGeometry(null, pen, g);
+                return g;
             }
 
-            static void Scope(DrawingContext ctx, double[] x, Rect area, Pen pen)
+            static StreamGeometry BuildScope(double[] x, Rect area)
             {
-                if (x == null) return;
+                if (x == null) return null;
                 const int frames = 512;
                 var g = new StreamGeometry();
                 using (var c = g.Open())
@@ -268,7 +446,7 @@ namespace ReBuzz.Studio.Shell.Tools
                     }
                     c.EndFigure(false);
                 }
-                ctx.DrawGeometry(null, pen, g);
+                return g;
             }
         }
     }

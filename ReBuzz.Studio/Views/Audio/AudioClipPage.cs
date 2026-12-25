@@ -1,10 +1,11 @@
-// Fork (docs/specs/neo-audio.md, NA3): the Audio page of the detail panel, the clip panel of an audio clip selected in the Session View or in the Arrangement
-// (Live's Clip view, compact): the waveform with the clip's region and warp markers, the warp mode and its tempo, transpose, detune, gain, fades, reverse and
+// Fork (docs/specs/neo-audio.md, NA3): the Audio page of the detail panel, the clip panel of an audio clip selected in the Session View or in the Arrangement:
+// the waveform with the clip's region and warp markers, the warp mode and its tempo, transpose, detune, gain, fades, reverse and
 // loop. Each control is one edit and one undo step, made through the model calls the agent's audio_clip_set makes (SessionLayout.EditAudio). In the
 // Session the loop and the region are the slot's (the clip's launch settings); in the Arrangement they are the arranged clip's (ClipEditor).
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using Avalonia;
@@ -15,6 +16,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Core;
 using ReBuzz.Core.Session;
@@ -34,7 +36,7 @@ namespace ReBuzz.Studio.Views.Audio
         internal enum Where { None, Session, Arrangement, Clip }
 
         /// <summary>
-        /// The warp modes the page offers, in the order it shows them: Live's four. A mode of <see cref="SessionDocument.AudioSettings.WarpModes"/> that is
+        /// The warp modes the page offers, in the order it shows them. A mode of <see cref="SessionDocument.AudioSettings.WarpModes"/> that is
         /// not named here is offered after them under its own name, so a new mode is one line in WarpModes.
         /// </summary>
         internal static readonly (string Value, string Label)[] KnownWarps =
@@ -95,6 +97,8 @@ namespace ReBuzz.Studio.Views.Audio
         readonly WaveAxis axis;
         int envelopeTick;
         readonly DispatcherTimer playTimer;
+        readonly List<Visual> watchedAncestors = new();
+        bool attached;
         bool loading;
         bool disposed;
 
@@ -148,7 +152,7 @@ namespace ReBuzz.Studio.Views.Audio
             regionText = new TextBlock { FontSize = 11, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
             preserveRow = Row("Keep", preserve);
 
-            wave = new WarpEditor { Margin = new Thickness(0, 4, 0, 0) };
+            wave = new WarpEditor();
             wave.MarkersCommitted += m => Apply(new AudioClipEdit { Markers = m.ToList() }, "Warp Markers");
             wave.RegionCommitted += (s, ls, le) => CommitRegionTicks(s, ls, le);
             wave.ActionRequested += (request, label) => ApplyWarp(request, label);
@@ -264,12 +268,14 @@ namespace ReBuzz.Studio.Views.Audio
             wave.SelectionChanged += UpdateNote;
             // Fork (daw-modes.md EV1): the clip's envelopes under the waveform, on its beats.
             axis = new WaveAxis(this);
+            wave.ViewChanged += () => axis.Poll();
             envelopes = new Views.Detail.EnvelopeStack(core, axis);
             DockPanel.SetDock(envelopes, Dock.Bottom);
+            var waveStage = new Grid { Margin = new Thickness(0, 4, 0, 0), Children = { wave, wave.PlayheadLayer } };
             right.Children.Add(toolbar);
             right.Children.Add(legend);
             right.Children.Add(envelopes);
-            right.Children.Add(wave);
+            right.Children.Add(waveStage);
             right.SizeChanged += (s, e) => envelopes.MaxLanesHeight = e.NewSize.Height * 0.45;
 
             body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Margin = new Thickness(12, 0, 12, 8) };
@@ -290,7 +296,17 @@ namespace ReBuzz.Studio.Views.Audio
             frame.Children.Add(stage);
             Child = frame;
 
-            playTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(40), DispatcherPriority.Render, (_, _) => UpdatePlayhead());
+            playTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(40), DispatcherPriority.Render, (_, _) =>
+            {
+                if (!attached || disposed || shown == null || !IsEffectivelyVisible || !IsTransportActive)
+                {
+                    playTimer.Stop();
+                    UpdatePlayhead();
+                    return;
+                }
+                PlayTimerTicks++;
+                UpdatePlayhead();
+            });
             selection.Changed += OnSelectionChanged;
             if (core.SessionLayout != null) core.SessionLayout.Changed += OnLayoutChanged;
             Refresh(force: true);
@@ -304,6 +320,8 @@ namespace ReBuzz.Studio.Views.Audio
         internal Where Context => where;
         internal ClipItem Arranged => item;
         internal WarpEditor Wave => wave;
+        internal bool IsPlayTimerEnabled => playTimer.IsEnabled;
+        internal int PlayTimerTicks { get; private set; }
 
         /// <summary>How tall the marker legend is drawn (one row: UX21).</summary>
         internal double LegendHeight => legendRow.Bounds.Height;
@@ -426,6 +444,8 @@ namespace ReBuzz.Studio.Views.Audio
         {
             if (disposed) return;
             disposed = true;
+            DetachEngineEvents();
+            UnwatchAncestors();
             playTimer.Stop();
             AutoWarpFlow.Ran -= OnAutoWarpRan;
             selection.Changed -= OnSelectionChanged;
@@ -435,13 +455,105 @@ namespace ReBuzz.Studio.Views.Audio
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
-            if (!disposed) playTimer.Start();
+            attached = true;
+            if (!disposed)
+            {
+                AttachEngineEvents();
+                WatchAncestors();
+                UpdatePlayTimer();
+            }
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
+            attached = false;
+            DetachEngineEvents();
+            UnwatchAncestors();
             playTimer.Stop();
             base.OnDetachedFromVisualTree(e);
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == IsVisibleProperty) UpdatePlayTimer();
+        }
+
+        void OnAncestorPropertyChanged(object sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == IsVisibleProperty) UpdatePlayTimer();
+        }
+
+        void WatchAncestors()
+        {
+            UnwatchAncestors();
+            for (var v = this.GetVisualParent(); v != null; v = v.GetVisualParent())
+            {
+                v.PropertyChanged += OnAncestorPropertyChanged;
+                watchedAncestors.Add(v);
+            }
+        }
+
+        void UnwatchAncestors()
+        {
+            foreach (var v in watchedAncestors) v.PropertyChanged -= OnAncestorPropertyChanged;
+            watchedAncestors.Clear();
+        }
+
+        void AttachEngineEvents()
+        {
+            if (core == null) return;
+            core.PropertyChanged -= OnCorePropertyChanged;
+            core.PropertyChanged += OnCorePropertyChanged;
+            core.BuzzCommandRaised -= OnBuzzCommand;
+            core.BuzzCommandRaised += OnBuzzCommand;
+        }
+
+        void DetachEngineEvents()
+        {
+            if (core == null) return;
+            core.PropertyChanged -= OnCorePropertyChanged;
+            core.BuzzCommandRaised -= OnBuzzCommand;
+        }
+
+        void OnCorePropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "Playing")
+            {
+                if (Dispatcher.UIThread.CheckAccess()) UpdatePlayTimer();
+                else Dispatcher.UIThread.Post(UpdatePlayTimer);
+            }
+        }
+
+        void OnBuzzCommand(BuzzCommand cmd)
+        {
+            if (cmd == BuzzCommand.Stop)
+            {
+                if (Dispatcher.UIThread.CheckAccess()) UpdatePlayTimer();
+                else Dispatcher.UIThread.Post(UpdatePlayTimer);
+            }
+        }
+
+        bool IsTransportActive => core != null && (core.PlayRequested || core.Playing || (core.Session?.Clock ?? -1) >= 0);
+
+        void UpdatePlayTimer()
+        {
+            bool want = attached && !disposed && shown != null && IsEffectivelyVisible && IsTransportActive;
+            if (want)
+            {
+                if (!playTimer.IsEnabled)
+                {
+                    UpdatePlayhead();
+                    playTimer.Start();
+                }
+            }
+            else
+            {
+                bool wasRunning = playTimer.IsEnabled;
+                if (wasRunning) playTimer.Stop();
+                if (wasRunning || !double.IsNaN(wave.PlayheadBeat) || axis.Playhead >= 0)
+                    UpdatePlayhead();
+            }
         }
 
         // ------------------------------------------------------------------ following the selection
@@ -476,13 +588,18 @@ namespace ReBuzz.Studio.Views.Audio
             string sig = clip == null ? "-" :
                 $"{clip.Machine?.Name}|{clip.Name}|{clip.Length}|{now}|{audio?.ToXml()}|{settings?.Loop}|{settings?.Start}|{settings?.LoopStart}|{settings?.LoopEnd}|" +
                 (use == null ? "" : $"{use.Time}|{use.Spec.Start}|{use.Spec.LoopStart}|{use.Spec.LoopEnd}|{use.Spec.Loop}|{use.Spec.Length}") + $"|{core.TPB}";
-            if (!force && sig == signature) return;
+            if (!force && sig == signature)
+            {
+                UpdatePlayTimer();
+                return;
+            }
             signature = sig;
             shown = clip;
             where = now;
             item = use;
             slot = at;
             Load();
+            UpdatePlayTimer();
         }
 
         /// <summary>The slot of the Session that holds the clip, or null.</summary>
@@ -599,7 +716,12 @@ namespace ReBuzz.Studio.Views.Audio
 
         void UpdatePlayhead()
         {
-            if (shown == null || !IsEffectivelyVisible) { wave.ShowPlayhead(double.NaN); return; }
+            if (shown == null || !IsEffectivelyVisible || !IsTransportActive)
+            {
+                wave.ShowPlayhead(double.NaN);
+                axis.Playhead = -1;
+                return;
+            }
             double beat = double.NaN;
             try
             {

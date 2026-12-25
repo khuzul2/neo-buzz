@@ -418,26 +418,9 @@ namespace WDE.ModernPatternEditor
             }
             else if (modifiers == EditorModifiers.Control)
             {
-                if (key >= EditorKey.D0 && key <= EditorKey.D9)
-                {
-                    int n = key - EditorKey.D0;
-                    if (n == 0) n = 10;
-                    SetBeatSubdivision(n);
-                    handled = true;
-                }
-                else if (key == EditorKey.R)
+                if (key == EditorKey.R)
                 {
                     RamdomizeSelection();
-                    handled = true;
-                }
-                else if (key == EditorKey.I)
-                {
-                    InterpolateSelection(InterpolationMethod.Linear);
-                    handled = true;
-                }
-                else if (key == EditorKey.W)
-                {
-                    RollSelection(false);
                     handled = true;
                 }
                 else if (key == EditorKey.T)
@@ -453,6 +436,41 @@ namespace WDE.ModernPatternEditor
                 else if (key >= EditorKey.NumPad0 && key <= EditorKey.NumPad9)
                 {
                     Editor.SelectedStepsDown = key - EditorKey.NumPad0;
+                    handled = true;
+                }
+            }
+            else if (modifiers == EditorModifiers.Alt)
+            {
+                if (key >= EditorKey.D0 && key <= EditorKey.D9)
+                {
+                    int n = key - EditorKey.D0;
+                    if (n == 0) n = 10;
+                    SetBeatSubdivision(n);
+                    handled = true;
+                }
+                else if (key == EditorKey.I)
+                {
+                    InterpolateSelection(InterpolationMethod.Linear);
+                    handled = true;
+                }
+                else if (key == EditorKey.W)
+                {
+                    RollSelection(false);
+                    handled = true;
+                }
+            }
+            else if (modifiers == (EditorModifiers.Alt | EditorModifiers.Shift))
+            {
+                if (key >= EditorKey.D0 && key <= EditorKey.D9)
+                {
+                    int n = key - EditorKey.D0;
+                    if (n == 0) n = 10;
+                    SetBeatSubdivision(10 + n);
+                    handled = true;
+                }
+                else if (key == EditorKey.W)
+                {
+                    RollSelection(true);
                     handled = true;
                 }
             }
