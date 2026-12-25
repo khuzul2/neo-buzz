@@ -1,18 +1,27 @@
-// Fork (docs/specs/ux-overhaul.md P3e, decisions 62-70): the device view of a machine, the parameters page. A search box (⌘F; Ctrl+F
-// elsewhere), the chips row, the cards of knobs (DeviceCards) or the grouped, virtualised list (DeviceList) and, under it, the Explain text of the parameter last
-// focused when the machine's manifest has it (neo-learn.md §5.3: How it changes the sound, and what you will hear).
+// Fork (docs/specs/ux-overhaul.md P3e and the parameter panel redesign; AUD3-05): the parameter view of a machine.
+//  - Search (⌘F / Ctrl+F, Esc clears), Changed only, Show hidden, Knobs | List, section chips with "+N" overflow;
+//  - Compact collapsible Macros & Pinned quick-access strip (at Dock.Left when docked so it steals 0 vertical card height,
+//    and Dock.Top when floating);
+//  - Neo Plug / Neo Plug FX interactive searchable "Choose Plug-in…" picker when empty, and "Browse All Parameters (N)"
+//    searchable >64 parameter browser + slot remapper;
+//  - Slim single-line (22 pt) contextual explain bar at the foot (reclaiming 50 pt of vertical docked card room);
+//  - Poll timer paused automatically whenever !IsEffectivelyVisible.
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Buzz.MachineInterface;
 using BuzzGUI.Interfaces;
-using ReBuzz.Studio.Shell;
+using ReBuzz.Core;
 using ReBuzz.Studio.Shell.Design;
 
 namespace ReBuzz.Studio.Views.Device
@@ -21,238 +30,359 @@ namespace ReBuzz.Studio.Views.Device
 
     internal sealed class DeviceView : UserControl
     {
+        public enum DeviceMode { Knobs, List }
+
+        public const string ModePrefKey = "DeviceMode";
+        public const string QuickOpenKey = "DeviceQuickOpen";
+
         readonly IMachine machine;
-        DeviceLayout layout;
-        string signature;
+        readonly TextBox search;
+        readonly TextBlock count;
+        readonly Button changedOnlyButton, showHiddenButton, knobsButton, listButton, allParamsChipButton;
+        readonly ChipRow chips;
+        readonly ScrollViewer scroller;
         readonly DeviceList list;
         readonly DeviceCards cards;
-        readonly TextBox search;
-        readonly ScrollViewer scroller;
+        readonly Border nothing;
+        readonly Border quickStrip;
+        readonly Button quickToggleButton;
+        readonly WrapPanel quickWrap;
+        readonly ScrollViewer quickScroller;
+        readonly List<DeviceCell> macroCells = new();
+        readonly List<DeviceCell> pinnedCells = new();
+        readonly List<Visual> watchedAncestors = new();
         readonly Border explain;
-        readonly StackPanel nothing;
-        readonly ChipRow chips;
-        readonly Button changedButton, hiddenButton, knobsButton, listButton;
-        readonly TextBlock explainTitle, explainValue, explainHow, explainSound, count;
+        readonly TextBlock explainTitle, explainValue, explainHow, explainSound;
         readonly HashSet<string> collapsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        readonly DispatcherTimer poll = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-        readonly IBrush chipBrush;
-        readonly Dictionary<Button, DeviceSection> chipSections = new();
-        DeviceSection lit;
+        readonly DispatcherTimer poll;
+        readonly Control toolbar;
+        readonly DockPanel optionsPanel;
+        readonly Border optionsBorder;
+        PluginChooserPanel chooserPanel;
+        PluginParameterBrowser pluginBrowser;
+        DeviceLayout layout;
+        string signature;
+        bool docked, changedOnly, showHidden, quickOpen, pluginBrowserOpen, attached;
         DeviceMode mode;
-        bool docked, changedOnly, showHidden, filling;
-        DeviceParam explained;
-        int ticks;
-        string changedSignature = "";
 
-        public DeviceView(IMachine machine)
+        public const double Pad = 12;
+
+        /// <summary>What a Neo Plug with no plug-in loaded says (with the interactive searchable picker beneath it).</summary>
+        public const string NothingLoadedText = "Load a plug-in";
+
+        public static string FindKeyLabel => OperatingSystem.IsMacOS() ? "⌘F" : "Ctrl+F";
+
+        /// <summary>Slim single-line (22 pt) contextual explain bar at the foot, keeping card height steady and generous.</summary>
+        public const double ExplainHeight = 22;
+
+        public DeviceView(IMachine machine, bool docked = false)
         {
             this.machine = machine;
-            chipBrush = ChipBrush(MachineIdentity.PanelCategoryOf(machine));
+            this.docked = docked;
+            quickOpen = DevicePage.Read(QuickOpenKey, true);
+            Background = StudioTokens.SurfacePanelBrush;
             layout = DeviceLayout.Build(machine);
             signature = Signature();
-            Background = StudioTokens.SurfacePanelBrush;
-            Focusable = false;
-            Avalonia.Automation.AutomationProperties.SetName(this, "Device");
+            Avalonia.Automation.AutomationProperties.SetName(this, "Device parameters: " + machine.Name);
 
+            // The search and the count: the page's header puts them on its own line so the vertical room goes to the controls.
             search = new TextBox
             {
-                Watermark = "Search parameters  " + FindKeyLabel,
+                Watermark = "Search parameters  (" + FindKeyLabel + ")",
                 MinHeight = 0,
-                Height = 26,
-                Padding = new Thickness(8, 0),
+                Height = 22,
+                MinWidth = 140,
+                MaxWidth = 240,
+                Padding = new Thickness(7, 0),
                 VerticalContentAlignment = VerticalAlignment.Center,
                 FontSize = StudioTokens.FontBody,
-                MinWidth = 160,
-                MaxWidth = 360,
-                HorizontalAlignment = HorizontalAlignment.Left,
             };
             Avalonia.Automation.AutomationProperties.SetName(search, "Search parameters");
             search.TextChanged += (s, e) => Refill();
-            search.KeyDown += (s, e) =>
-            {
-                if (e.Key == Key.Escape)
-                {
-                    if (!string.IsNullOrEmpty(search.Text)) search.Text = "";
-                    FocusContent();
-                    e.Handled = true;
-                }
-                else if (e.Key == Key.Down || e.Key == Key.Enter)
-                {
-                    FocusContent();
-                    e.Handled = true;
-                }
-            };
-            count = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-            // The search takes what room it is given (up to its MaxWidth), so the bar's second line never runs past the page.
-            var toolbar = new Grid { VerticalAlignment = VerticalAlignment.Center, ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto") };
-            search.MinWidth = 96;
-            Grid.SetColumn(count, 1);
-            toolbar.Children.Add(search);
-            toolbar.Children.Add(count);
-            Toolbar = toolbar;
-            // A canvas modulator's output (ux-overhaul.md P5b): drag it onto a knob, a row here, a machine's editor.
-            if (ModulationBoard.Of(machine) is { } modulator)
-            {
-                var handle = new NeoBuzz.Editor.ModSourceHandle(modulator, NeoBuzz.Editor.KnobModel.ModulationRing, 214) { Margin = new Thickness(8, 0, 0, 0) };
-                Grid.SetColumn(handle, 2);
-                toolbar.Children.Add(handle);
-            }
+            search.KeyDown += SearchKeyDown;
 
-            list = new DeviceList(machine);
-            cards = new DeviceCards(machine, DeviceColour.Of(machine));       // the one colour: knobs here, bars and segments in the list
-            list.HeaderClicked += s => { if (!collapsed.Remove(s.Name)) collapsed.Add(s.Name); Refill(); };
-            list.FocusChanged += p => ShowExplain(p);
-            cards.FocusChanged += p => ShowExplain(p);
-            cards.Changed += () => Refill();
-            list.ContextRequested += (p, owner) => (listMenu = DeviceMenus.ForParam(machine, p, () => list.BeginType(p), () => Refill())).Open(owner);
+            count = new TextBlock
+            {
+                FontSize = StudioTokens.FontCaption,
+                Foreground = StudioTokens.TextSecondaryBrush,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(6, 0, 2, 0),
+            };
+            var searchHost = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(count, Dock.Right);
+            searchHost.Children.Add(count);
+            searchHost.Children.Add(search);
+            toolbar = searchHost;
+
+            // Under the page's header: the section chips on the left, Changed only and Knobs | List on the right.
+            chips = new ChipRow { VerticalAlignment = VerticalAlignment.Center };
+            changedOnlyButton = Pill("Changed only", () => ChangedOnly = !ChangedOnly);
+            ToolTip.SetTip(changedOnlyButton, "Show only parameters not at their default");
+            showHiddenButton = Pill("Show hidden", () => ShowHidden = !ShowHidden);
+            ToolTip.SetTip(showHiddenButton, "Show the parameters you hid on this machine too");
+            allParamsChipButton = Pill("All Parameters", () => PluginBrowserOpen = !PluginBrowserOpen);
+            ToolTip.SetTip(allParamsChipButton, "Search, audition, and bind all native plug-in parameters into Slot 1..64");
+            allParamsChipButton.IsVisible = false;
+            knobsButton = Pill("Knobs", () => SetMode(DeviceMode.Knobs, remember: true));
+            listButton = Pill("List", () => SetMode(DeviceMode.List, remember: true));
+            var rightOptions = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 4,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 0, 0),
+                Children = { allParamsChipButton, showHiddenButton, changedOnlyButton, knobsButton, listButton },
+            };
+            DockPanel.SetDock(rightOptions, Dock.Right);
+            optionsPanel = new DockPanel { Height = 30, Margin = new Thickness(Pad, 0, Pad, 0), LastChildFill = true };
+            optionsPanel.Children.Add(rightOptions);
+            optionsPanel.Children.Add(chips);
+            optionsBorder = new Border
+            {
+                Background = StudioTokens.SurfacePanelBrush,
+                BorderBrush = StudioTokens.SurfaceBorderBrush,
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Child = optionsPanel,
+            };
+
+            // List mode: virtualised rows in columns.
+            list = new DeviceList(machine) { Sideways = docked };
             scroller = new ScrollViewer
             {
                 Content = list,
-                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
-                VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = docked ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled,
+                VerticalScrollBarVisibility = docked ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto,
                 Focusable = false,
             };
+            list.HeaderClicked += s => ToggleSection(s.Name);
+            list.TrackAdded += Refresh;
+            list.FocusChanged += ShowExplain;
+            list.ContextRequested += (p, anchor) => OpenMenu(p, () => list.BeginType(p), anchor);
 
-            // The options row: a chip per section (jump to it), Changed only, Knobs | List.
-            chips = new ChipRow { VerticalAlignment = VerticalAlignment.Center };
-            changedButton = Option("Changed only", "Only the parameters that are off their default");
-            changedButton.Click += (s, e) => { ChangedOnly = !ChangedOnly; };
-            hiddenButton = Option("Show hidden", "Show the parameters you hid (each is dimmed; its menu unhides it)");
-            hiddenButton.Click += (s, e) => { ShowHidden = !ShowHidden; };
-            knobsButton = Option("Knobs", "Cards of knobs");
-            listButton = Option("List", "Rows with bars, in columns");
-            knobsButton.Click += (s, e) => SetMode(DeviceMode.Knobs, remember: true);
-            listButton.Click += (s, e) => SetMode(DeviceMode.List, remember: true);
-            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), Children = { changedButton, hiddenButton, knobsButton, listButton } };
-            Options = new DockPanel { Height = 30, Margin = new Thickness(8, 0, 8, 0), LastChildFill = true };
-            DockPanel.SetDock(right, Dock.Right);
-            Options.Children.Add(right);
-            Options.Children.Add(chips);
+            // Knobs mode: section cards of knobs and choices.
+            cards = new DeviceCards(machine, DeviceColour.Of(machine));
+            cards.SetSideways(docked);
+            cards.FocusChanged += ShowExplain;
+            cards.Changed += () => { RebuildQuickStrip(); Refill(); };
+            cards.TrackAdded += Refresh;
+            cards.Scroller.ScrollChanged += (s, e) => HighlightChipInView();
 
-            explainTitle = new TextBlock { FontSize = StudioTokens.FontBody, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis };
-            explainValue = new TextBlock { FontSize = StudioTokens.FontBody, Foreground = StudioTokens.AccentBrush, Margin = new Thickness(12, 0, 0, 0) };
-            explainHow = new TextBlock { FontSize = StudioTokens.FontBody, Foreground = StudioTokens.TextPrimaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
-            explainSound = new TextBlock { FontSize = StudioTokens.FontBody, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+            // Compact, collapsible Macros & Pinned quick-access strip (Dock.Left when docked, Dock.Top when floating).
+            quickToggleButton = new Button
+            {
+                MinHeight = 0,
+                Height = 20,
+                Padding = new Thickness(6, 0),
+                FontSize = 10,
+                FontWeight = FontWeight.SemiBold,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            quickToggleButton.Click += (s, e) => QuickOpen = !QuickOpen;
+            quickWrap = new WrapPanel { Orientation = Orientation.Horizontal };
+            quickScroller = new ScrollViewer
+            {
+                Content = quickWrap,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Focusable = false,
+            };
+            var quickDock = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(quickToggleButton, Dock.Top);
+            quickDock.Children.Add(quickToggleButton);
+            quickDock.Children.Add(quickScroller);
+            quickStrip = new Border
+            {
+                Background = StudioTokens.SurfaceBaseBrush,
+                BorderBrush = StudioTokens.SurfaceBorderBrush,
+                Padding = new Thickness(6, 4),
+                Child = quickDock,
+            };
+            Avalonia.Automation.AutomationProperties.SetName(quickStrip, "Macros and Pinned");
+
+            nothing = new Border
+            {
+                IsVisible = false,
+                Padding = new Thickness(Pad, 8),
+            };
+            RebuildNothingPanel();
+
+            // Slim single-line (22 pt) contextual explain bar at the foot.
+            explainTitle = new TextBlock { FontSize = StudioTokens.FontCaption, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextPrimaryBrush, VerticalAlignment = VerticalAlignment.Center };
+            explainValue = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.AccentBrush, Margin = new Thickness(8, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            explainHow = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            explainSound = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+            var explainRow = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Grid.SetColumn(explainTitle, 0);
+            Grid.SetColumn(explainValue, 1);
+            Grid.SetColumn(explainHow, 2);
+            Grid.SetColumn(explainSound, 3);
+            explainRow.Children.Add(explainTitle);
+            explainRow.Children.Add(explainValue);
+            explainRow.Children.Add(explainHow);
+            explainRow.Children.Add(explainSound);
             explain = new Border
             {
-                // UX47 (A-056): the strip has its full height from the start and keeps it, so choosing a parameter never changes the room the
-                // cards or the rows have (cards that split to the room never reflow, a double click finds the rows still, and a shot is the same twice).
-                Height = ExplainHeight,
-                ClipToBounds = true,
-                IsVisible = layout.All.Any(p => p.HasExplain || p.Description.Length > 0),
                 Background = StudioTokens.SurfaceControlBrush,
                 BorderBrush = StudioTokens.SurfaceBorderBrush,
                 BorderThickness = new Thickness(0, 1, 0, 0),
-                Padding = new Thickness(Pad, 6, Pad, 6),
-                Child = new StackPanel
-                {
-                    Children =
-                    {
-                        new StackPanel { Orientation = Orientation.Horizontal, Children = { explainTitle, explainValue } },
-                        explainHow,
-                        explainSound,
-                    },
-                },
+                Padding = new Thickness(Pad, 0),
+                Height = ExplainHeight,
+                ClipToBounds = true,
+                Child = explainRow,
             };
             Avalonia.Automation.AutomationProperties.SetName(explain, "Explain");
-
-            var root = new DockPanel { LastChildFill = true };
-            DockPanel.SetDock(Options, Dock.Top);
-            root.Children.Add(Options);
-            DockPanel.SetDock(explain, Dock.Bottom);
-            root.Children.Add(explain);
-            nothing = new StackPanel
-            {
-                Margin = new Thickness(16), Spacing = 6, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsVisible = false,
-                Children =
-                {
-                    new TextBlock { Text = NothingLoadedText, FontSize = StudioTokens.FontBody + 1, FontWeight = FontWeight.SemiBold, Foreground = StudioTokens.TextPrimaryBrush },
-                    new TextBlock { Text = "Its parameters appear here once a plug-in is loaded.", FontSize = StudioTokens.FontBody, Foreground = StudioTokens.TextSecondaryBrush, TextWrapping = TextWrapping.Wrap },
-                },
-            };
-            root.Children.Add(new Grid { Children = { scroller, cards, nothing } });     // the last child fills
-            Content = root;
-            mode = ReadMode(machine);
             ShowExplain(null);
-            ApplyMode();
+
+            pluginBrowser = new PluginParameterBrowser(machine) { IsVisible = false };
+            pluginBrowser.MappingOrValueChanged += () =>
+            {
+                Rebuild();
+                HostChanged?.Invoke();
+            };
+            pluginBrowser.CloseRequested += () => PluginBrowserOpen = false;
+
+            var dock = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(optionsBorder, Dock.Top);
+            DockPanel.SetDock(explain, Dock.Bottom);
+            ApplyQuickStripDock();
+            dock.Children.Add(optionsBorder);
+            dock.Children.Add(explain);
+            dock.Children.Add(quickStrip);
+            dock.Children.Add(new Grid { Children = { scroller, cards, nothing, pluginBrowser } });
+            Content = dock;
+
+            poll = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            poll.Tick += (s, e) => Tick();
+
+            AddHandler(KeyDownEvent, OnKeyDownTunnel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+
+            mode = ReadSavedMode(machine);
+            MarkModes();
+            RebuildQuickStrip();
             Refill();
         }
 
-        /// <summary>How the parameters show: cards of knobs, or rows in columns.</summary>
-        public enum DeviceMode { Knobs, List }
+        internal static string ModeKey(IMachine m) => ModePrefKey + ":" + (m?.DLL?.Name ?? m?.Name ?? "");
 
-        /// <summary>The setting a machine type's mode is kept in.</summary>
-        public static string ModeKey(IMachine machine) => "DeviceMode:" + (machine?.DLL?.Name ?? machine?.Name ?? "");
-
-        static DeviceMode ReadMode(IMachine machine) => DevicePage.Read(ModeKey(machine), "Knobs") == "List" ? DeviceMode.List : DeviceMode.Knobs;
-
-        static Button Option(string text, string tip)
+        static DeviceMode ReadSavedMode(IMachine m)
         {
-            var b = StudioButtons.KeepFocus(new Button { Content = text, BorderThickness = new Thickness(1) });
+            string s = DevicePage.Read(ModeKey(m), "");
+            return Enum.TryParse<DeviceMode>(s, ignoreCase: true, out var parsed) ? parsed : DeviceMode.Knobs;
+        }
+
+        public event Action HostChanged;
+
+        /// <summary>A neutral pill button of the options bar: subtle outline, darker fill when on, never the app's blue.</summary>
+        internal static Button Pill(string text, Action click)
+        {
+            var b = new Button
+            {
+                Content = text,
+                MinHeight = 0,
+                Height = 22,
+                Padding = new Thickness(8, 0),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                FontSize = StudioTokens.FontCaption,
+            };
             Face(b, false);
-            ToolTip.SetTip(b, tip);
-            Avalonia.Automation.AutomationProperties.SetName(b, text);
+            b.Click += (s, e) => click();
             return b;
         }
 
-        static void Mark(Button b, bool on) => Face(b, on);
-
-        /// <summary>
-        /// The one face of the header's buttons (UX47, B-051): the same outline whether on or off, neutral (the app's blue is not used: the
-        /// machine's colour is on the cards). On is a raised fill with the primary text and a stronger edge.
-        /// </summary>
         internal static void Face(Button b, bool on)
         {
-            b.Background = on ? StudioTokens.SurfaceControlBrush : Brushes.Transparent;
-            b.BorderBrush = on ? StudioTokens.TextSecondaryBrush : StudioTokens.SurfaceBorderBrush;
+            b.Background = on ? StudioTokens.SelectionFillBrush : StudioTokens.SurfaceControlBrush;
+            b.BorderBrush = on ? StudioTokens.ControlTrackBrush : StudioTokens.SurfaceBorderBrush;
+            b.BorderThickness = new Thickness(1);
             b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
         }
 
-        static readonly IBrush[] chipBrushes = new IBrush[Enum.GetValues(typeof(NeoBuzz.Editor.MachineCategory)).Length];
+        internal static void Mark(Button b, bool on) => Face(b, on);
 
-        /// <summary>The lit chip's colour for a category: one themed brush each (the theme keeps a list of them for ever, so a view must not make its own, and none may hold a machine).</summary>
-        static IBrush ChipBrush(NeoBuzz.Editor.MachineCategory category)
-        {
-            lock (chipBrushes) return chipBrushes[(int)category] ??= StudioTokens.Themed(() => DeviceColour.Of(category));
-        }
-
-        /// <summary>A chip: lit in the machine's colour while its section is the one in view.</summary>
-        void LightChip(Button chip, bool current)
-        {
-            if (current)
-            {
-                chip.Background = Brushes.Transparent;
-                chip.BorderBrush = chipBrush;
-                chip.Foreground = chipBrush;
-            }
-            else Face(chip, false);
-        }
-
+        public IMachine Machine => machine;
+        public DeviceLayout Layout => layout;
+        public DeviceList List => list;
+        public DeviceCards Cards => cards;
+        public ScrollViewer Scroller => scroller;
+        public TextBox Search => search;
+        public string CountText => count.Text;
+        public void SetCountShown(bool shown) => count.IsVisible = shown;
+        /// <summary>The search box and parameter count, for the page's header.</summary>
+        public Control Toolbar => toolbar;
+        /// <summary>The chips and options row inside the view.</summary>
+        public DockPanel Options => optionsPanel;
+        public ChipRow ChipsRow => chips;
+        public IReadOnlyList<Button> Chips => chips.Chips;
+        public IReadOnlyList<Control> ChipButtons => chips.Chips.ToList();
+        public ContextMenu LastMenu => mode == DeviceMode.Knobs ? (cards.LastMenu ?? lastMenu) : (lastMenu ?? cards.LastMenu);
+        public bool NothingLoadedShown => nothing.IsVisible;
+        public Button KnobsButton => knobsButton;
+        public Button ListButton => listButton;
+        public Button ChangedButton => changedOnlyButton;
+        public Button AllParametersChipButton => allParamsChipButton;
+        /// <summary>The chip of the section at the start of the view (Knobs mode), or null.</summary>
+        public Button LitChip => chips.LitButton;
         public DeviceMode Mode => mode;
 
-        /// <summary>Shows the cards or the list; <paramref name="remember"/> keeps the choice for this machine type.</summary>
-        public void SetMode(DeviceMode next, bool remember)
-        {
-            if (remember) DevicePage.Write(ModeKey(machine), next.ToString());
-            if (next == mode) return;
-            mode = next;
-            ApplyMode();
-            Refill();
-        }
+        // Quick strip (Macros & Pinned)
+        public Border QuickStrip => quickStrip;
+        public Button QuickToggleButton => quickToggleButton;
+        public IReadOnlyList<DeviceCell> MacroCells => macroCells;
+        public IReadOnlyList<DeviceCell> PinnedCells => pinnedCells;
 
-        /// <summary>The docked page: one row of columns or cards, scrolling sideways. The floating one wraps and scrolls down.</summary>
-        public bool Docked
+        public bool QuickOpen
         {
-            get => docked;
+            get => quickOpen;
             set
             {
-                if (docked == value) return;
-                docked = value;
-                ApplyMode();
-                Refill();
+                if (quickOpen == value) return;
+                quickOpen = value;
+                DevicePage.Write(QuickOpenKey, value);
+                ApplyQuickStripDock();
+                RebuildQuickStrip();
             }
         }
 
+        // Plug-in host picker & >64 parameter browser
+        public PluginChooserPanel PluginChooser => chooserPanel;
+        public PluginParameterBrowser PluginBrowser => pluginBrowser;
+
+        public bool PluginBrowserOpen
+        {
+            get => pluginBrowserOpen;
+            set
+            {
+                var ph = (machine as MachineCore)?.ManagedMachine as IPluginParameterHost;
+                bool next = value && ph?.HasLoadedPlugin == true;
+                if (pluginBrowserOpen == next) return;
+                pluginBrowserOpen = next;
+                if (pluginBrowserOpen) pluginBrowser.Reload();
+                MarkModes();
+                ApplyContentVisibility();
+                if (pluginBrowserOpen) pluginBrowser.SearchBox.Focus();
+                HostChanged?.Invoke();
+            }
+        }
+
+        /// <summary>True only while the poll timer is actively running (paused when !IsEffectivelyVisible).</summary>
+        internal bool IsPolling => poll.IsEnabled;
+
+        ContextMenu lastMenu;
+
+        void OpenMenu(DeviceParam p, Action type, Control anchor)
+        {
+            lastMenu = DeviceMenus.ForParam(machine, p, type, () => { RebuildQuickStrip(); Refill(); });
+            lastMenu.Open(anchor);
+        }
+
+        /// <summary>Shows only parameters moved off their default.</summary>
         public bool ChangedOnly
         {
             get => changedOnly;
@@ -260,34 +390,12 @@ namespace ReBuzz.Studio.Views.Device
             {
                 if (changedOnly == value) return;
                 changedOnly = value;
-                Mark(changedButton, changedOnly);
+                Face(changedOnlyButton, value);
                 Refill();
             }
         }
 
-        public DeviceCards Cards => cards;
-
-        /// <summary>The right-click menu opened last, in either mode (tests).</summary>
-        public ContextMenu LastMenu => mode == DeviceMode.Knobs ? cards.LastMenu : listMenu;
-        ContextMenu listMenu;
-
-        /// <summary>The chips row: a chip per section, Changed only, Knobs | List.</summary>
-        public DockPanel Options { get; }
-
-        public IReadOnlyList<Control> ChipButtons => chips.Chips.ToList();
-
-        public Button ChangedButton => changedButton;
-
-        public Button KnobsButton => knobsButton;
-
-        public Button ListButton => listButton;
-
-        /// <summary>The chips; the ones that don't fit are behind its "+N" button.</summary>
-        public ChipRow ChipsRow => chips;
-
-        public Button HiddenButton => hiddenButton;
-
-        /// <summary>Hidden parameters show too (dimmed; the menu's Hide takes the mark off).</summary>
+        /// <summary>Shows the parameters the person hid on this machine too (dimmed, so they can be unhidden).</summary>
         public bool ShowHidden
         {
             get => showHidden;
@@ -296,278 +404,195 @@ namespace ReBuzz.Studio.Views.Device
                 if (showHidden == value) return;
                 showHidden = value;
                 layout.ShowHidden = value;
-                Mark(hiddenButton, value);
+                Face(showHiddenButton, value);
                 Refill();
             }
         }
 
-        void ApplyMode()
+        public void SetMode(DeviceMode next, bool remember)
         {
-            bool knobs = mode == DeviceMode.Knobs;
-            cards.SetSideways(docked);
-            list.Sideways = docked;
-            scroller.HorizontalScrollBarVisibility = docked ? Avalonia.Controls.Primitives.ScrollBarVisibility.Auto : Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
-            scroller.VerticalScrollBarVisibility = docked ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
-            scroller.IsVisible = !knobs && !layout.NothingLoaded;
-            cards.IsVisible = knobs && !layout.NothingLoaded;
-            Mark(knobsButton, knobs);
-            Mark(listButton, !knobs);
-            Mark(changedButton, changedOnly);
-            Mark(hiddenButton, showHidden);
+            if (remember) DevicePage.Write(ModeKey(machine), next.ToString());
+            if (mode == next && !pluginBrowserOpen) return;
+            pluginBrowserOpen = false;
+            list.CloseEditor();
+            mode = next;
+            MarkModes();
+            Refill();
         }
 
-        void FocusContent()
+        void MarkModes()
         {
-            if (mode == DeviceMode.List) list.Focus();
-            else Focus();
+            Face(knobsButton, !pluginBrowserOpen && mode == DeviceMode.Knobs);
+            Face(listButton, !pluginBrowserOpen && mode == DeviceMode.List);
+            Face(allParamsChipButton, pluginBrowserOpen);
         }
 
         /// <summary>Scrolls to a section (a chip's job): its first card, or its header in the list.</summary>
         public bool JumpTo(DeviceSection section) => mode == DeviceMode.Knobs ? cards.JumpTo(section) : list.JumpTo(section);
 
-        /// <summary>What decides the layout besides the machine's parameters: its track and input counts.</summary>
-        string Signature() => string.Join(",", machine.ParameterGroups.Select(g => g.TrackCount)) + (machine.HasStereoInput ? "s" : "m") + "/" + DeviceLayout.HiddenCount(machine);
-
-        /// <summary>Tracks or inputs came or went: the groups and the table are made again.</summary>
-        void Rebuild()
+        /// <summary>Docked in the bottom panel: the cards or columns run sideways and scroll left and right. Floating: they wrap and scroll down.</summary>
+        public bool Docked
         {
-            signature = Signature();
-            layout = DeviceLayout.Build(machine);
-            layout.ShowHidden = showHidden;
-            Refill();
-        }
-
-        const double Pad = 12;
-        const double ExplainHeight = 72;
-        public const string ExplainPrompt = "Click a parameter to see what it does.";
-        public const string NothingLoadedText = "Load a plug-in";
-
-        /// <summary>The "Load a plug-in" note shows where a machine has parameters but all are hidden (Neo Plug before a plug-in is loaded).</summary>
-        public bool NothingLoadedShown => nothing.IsVisible;
-
-        public static string FindKeyLabel => OperatingSystem.IsMacOS() ? "⌘F" : "Ctrl+F";
-
-        public IMachine Machine => machine;
-
-        public DeviceLayout Layout => layout;
-
-        public DeviceList List => list;
-
-        public TextBox Search => search;
-
-        /// <summary>The search box and the count, for the page's bar (they share its row, so the rows get the height).</summary>
-        public Avalonia.Controls.Control Toolbar { get; }
-
-        public ScrollViewer Scroller => scroller;
-
-        /// <summary>What the search box holds.</summary>
-        public string Query { get => search.Text ?? ""; set => search.Text = value; }
-
-        /// <summary>Whether the machine has any help text to show (its manifest's How and Sound, or descriptions): the strip is in the panel.</summary>
-        public bool ExplainShown => explain.IsVisible;
-
-        /// <summary>The strip speaks of a focused parameter (else it says to click one).</summary>
-        public bool ExplainFocused { get; private set; }
-
-        public string ExplainTitle => explainTitle.Text;
-
-        public string ExplainHow => explainHow.IsVisible ? explainHow.Text : null;
-
-        public string ExplainSound => explainSound.IsVisible ? explainSound.Text : null;
-
-        /// <summary>Shows or hides the count beside the search (the page's bar hides it when the search would run into it).</summary>
-        public void SetCountShown(bool shown) => count.IsVisible = shown;
-
-        /// <summary>The count shown beside the search ("433 parameters", "12 of 433").</summary>
-        public string CountText => count.Text;
-
-        public bool IsCollapsed(string section) => collapsed.Contains(section);
-
-        public void ToggleSection(string section)
-        {
-            if (!collapsed.Remove(section)) collapsed.Add(section);
-            Refill();
-        }
-
-        public void FocusSearch()
-        {
-            search.Focus();
-            search.SelectAll();
-            // A page that has only just been put in the window takes focus at its next layout.
-            if (!search.IsFocused) Dispatcher.UIThread.Post(() => { search.Focus(); search.SelectAll(); }, DispatcherPriority.Loaded);
-        }
-
-        void Refill()
-        {
-            if (filling) return;
-            filling = true;
-            try
+            get => docked;
+            set
             {
-                var items = layout.Items(Query, collapsed, changedOnly);
-                var shownCards = layout.Cards(Query, changedOnly);
-                scroller.IsVisible = mode == DeviceMode.List && !layout.NothingLoaded;
-                cards.IsVisible = mode == DeviceMode.Knobs && !layout.NothingLoaded;
-                nothing.IsVisible = layout.NothingLoaded;
-                if (mode == DeviceMode.List)
-                {
-                    list.SetItems(items);
-                    scroller.Offset = new Vector(0, 0);
-                }
-                else cards.SetCards(shownCards, layout.TableSection, layout.TableColumnsFor(Query, changedOnly));
-                FillChips();
-                if (explained != null && !layout.All.Contains(explained)) ShowExplain(null);
-                int shown = items.Sum(i => i switch { ParamItem => 1, TableItem t => t.Columns.Count, _ => 0 });
-                int all = layout.Sections.Sum(s => s.Params.Count);
-                count.Text = Query.Trim().Length == 0 && !changedOnly || collapsed.Count > 0 && shown == 0 && mode == DeviceMode.List ? $"{all} parameters" : $"{shown} of {all}";
-                if (items.Count == 0 && (Query.Trim().Length > 0 || changedOnly)) count.Text = changedOnly && Query.Trim().Length == 0 ? "Nothing changed" : "No parameter matches";
-                changedSignature = ChangedSignature();
+                if (docked == value) return;
+                docked = value;
+                scroller.HorizontalScrollBarVisibility = docked ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+                scroller.VerticalScrollBarVisibility = docked ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+                list.Sideways = docked;
+                cards.SetSideways(docked);
+                ApplyQuickStripDock();
+                RebuildQuickStrip();
+                Refill();
             }
-            finally { filling = false; }
         }
 
-        /// <summary>The chips: a chip per section with something in it (the search and Changed only leave fewer).</summary>
-        void FillChips()
+        void ApplyQuickStripDock()
         {
-            var made = new List<Button>();
-            chipSections.Clear();
-            lit = null;
-            foreach (var s in layout.Chips(Query, changedOnly))
+            if (docked)
             {
-                var section = s;
-                var chip = StudioButtons.KeepFocus(new Button { Content = section.Name, BorderThickness = new Thickness(1), BorderBrush = StudioTokens.SurfaceBorderBrush, Background = Brushes.Transparent, Foreground = StudioTokens.TextSecondaryBrush });
-                chipSections[chip] = section;
-                ToolTip.SetTip(chip, "Jump to " + section.Name);
-                Avalonia.Automation.AutomationProperties.SetName(chip, section.Name);
-                chip.Click += (a, b) => JumpTo(section);
-                made.Add(chip);
+                DockPanel.SetDock(quickStrip, Dock.Left);
+                quickStrip.BorderThickness = new Thickness(0, 0, 1, 0);
+                quickStrip.Width = quickOpen ? DeviceCell.CellWidth * 2 + 20 : double.NaN;
+                quickScroller.MaxHeight = double.PositiveInfinity;
+                quickWrap.MaxWidth = quickOpen ? DeviceCell.CellWidth * 2 + 4 : 0;
             }
-            chips.SetChips(made, name => layout.Sections.FirstOrDefault(x => x.Name == name) is { } sec ? JumpTo(sec) : false);
-            chips.IsVisible = made.Count > 1;
-            LightChips();
-        }
-
-        /// <summary>The section in view: the card or the header at the leading edge of the scrolled content.</summary>
-        public DeviceSection SectionInView()
-        {
-            if (mode == DeviceMode.Knobs) return cards.LeadingCard()?.Section ?? layout.Sections.FirstOrDefault();
-            double edge = docked ? scroller.Offset.X : scroller.Offset.Y;
-            DeviceSection found = null;
-            foreach (var s in layout.Sections)
-                if (list.HeaderBounds(s) is { } r && (docked ? r.X : r.Y) <= edge + 4) found = s;
-            return found ?? layout.Sections.FirstOrDefault();
-        }
-
-        /// <summary>The chip of the section in view (null: none is lit).</summary>
-        public Button LitChip => chipSections.FirstOrDefault(kv => ReferenceEquals(kv.Value, lit)).Key;
-
-        /// <summary>Lights the chip of the section in view, in the machine's colour.</summary>
-        public void LightChips()
-        {
-            var now = chipSections.Count > 1 ? SectionInView() : null;
-            if (ReferenceEquals(now, lit) && lit != null) return;
-            lit = now;
-            foreach (var (chip, section) in chipSections) LightChip(chip, ReferenceEquals(section, lit));
-        }
-
-        string ChangedSignature() => (changedOnly ? string.Join(",", layout.All.Where(p => p.IsChanged).Select(p => p.FullName)) : "");
-
-        /// <summary>A gesture or an editor is open (a drag, a typed value): nothing is rebuilt under it.</summary>
-        public bool Interacting => cards.Busy || list.Dragging || list.IsTyping;
-
-        // ------------------------------------------------------------------ explain
-
-        /// <summary>The focused parameter's name and value, and its How and Sound when the manifest has them (its description else).</summary>
-        public void ShowExplain(DeviceParam p)
-        {
-            explained = p;
-            ExplainFocused = p != null;
-            expanded = p != null;
-            ShowDetail();
-            if (p == null)
+            else
             {
-                explainTitle.Text = "";
-                explainValue.Text = "";
-                explainHow.IsVisible = true;
-                explainHow.Text = ExplainPrompt;
-                explainSound.IsVisible = false;
+                DockPanel.SetDock(quickStrip, Dock.Top);
+                quickStrip.BorderThickness = new Thickness(0, 0, 0, 1);
+                quickStrip.Width = double.NaN;
+                quickScroller.MaxHeight = DeviceKnob.FaceHeight + 12;
+                quickWrap.MaxWidth = double.PositiveInfinity;
+            }
+            quickScroller.IsVisible = quickOpen;
+        }
+
+        void RebuildQuickStrip()
+        {
+            macroCells.Clear();
+            pinnedCells.Clear();
+            quickWrap.Children.Clear();
+            if (layout.NothingLoaded || pluginBrowserOpen)
+            {
+                quickStrip.IsVisible = false;
                 return;
             }
-            explainTitle.Text = p.IsTrack ? $"{p.FullName}" : p.Group.Length > 0 && p.Group != "Global" && p.Group != DeviceLayout.OneGroup && p.Group != "Inputs" ? $"{p.Group}: {p.Name}" : p.Name;
-            explainValue.Text = p.Describe(p.Value);
-            bool has = p.HasExplain;
-            explainHow.IsVisible = has ? p.How.Length > 0 : p.Description.Length > 0;
-            explainHow.Text = has ? "How: " + p.How : p.Description;
-            explainSound.IsVisible = has && p.Sound.Length > 0;
-            explainSound.Text = "Sound: " + p.Sound;
+            var core = DeviceEdits.CoreOf(machine);
+            var pinKeys = core?.PinStore?.Get(machine.Name) ?? Array.Empty<string>();
+            var pinned = new List<DeviceParam>();
+            foreach (var key in pinKeys)
+                if (layout.All.FirstOrDefault(p => p.CanPin && p.MatchesPinKey(key)) is { } dp && !pinned.Contains(dp))
+                    pinned.Add(dp);
+
+            if (layout.Macros.Count == 0 && pinned.Count == 0)
+            {
+                quickStrip.IsVisible = false;
+                return;
+            }
+            quickStrip.IsVisible = true;
+            var accent = DeviceColour.Of(machine);
+
+            DeviceCell MakeQuickCell(DeviceParam p) =>
+                new DeviceCell(
+                    machine, p, core, accent,
+                    c => DeviceMenus.ForParam(machine, p, c.BeginType, () => { RebuildQuickStrip(); Refill(); }).Open(c),
+                    ShowExplain,
+                    labelOverride: p.MacroLabel);
+
+            if (quickOpen)
+            {
+                foreach (var p in layout.Macros)
+                {
+                    var cell = MakeQuickCell(p);
+                    macroCells.Add(cell);
+                    quickWrap.Children.Add(cell);
+                }
+                foreach (var p in pinned)
+                {
+                    if (macroCells.FirstOrDefault(c => ReferenceEquals(c.Param, p)) is { } existing)
+                    {
+                        pinnedCells.Add(existing);
+                        continue;
+                    }
+                    var cell = MakeQuickCell(p);
+                    pinnedCells.Add(cell);
+                    quickWrap.Children.Add(cell);
+                }
+            }
+            string title = pinned.Count > 0
+                ? (layout.Macros.Count > 0 ? $"MACROS ({layout.Macros.Count}) · PINNED ({pinned.Count})" : $"PINNED ({pinned.Count})")
+                : $"MACROS ({layout.Macros.Count})";
+            if (docked && !quickOpen) title = "MACROS";
+            quickToggleButton.Content = (quickOpen ? "▾ " : "▸ ") + title;
+            quickToggleButton.Foreground = StudioTokens.TextSecondaryBrush;
         }
 
-        bool expanded;
-
-        /// <summary>The prompt shows as the one line; a chosen parameter's name, value, How and Sound fill the strip (its height never changes).</summary>
-        void ShowDetail()
+        void RebuildNothingPanel()
         {
-            explainTitle.IsVisible = ExplainFocused;
-            explainValue.IsVisible = ExplainFocused;
-            explainHow.Margin = ExplainFocused ? new Thickness(0, 4, 0, 0) : new Thickness(0);
-        }
-
-        /// <summary>Kept for tests: the strip no longer waits to open.</summary>
-        internal void ExplainExpandedNow() { }
-
-        /// <summary>The strip is open to its full height (a parameter is chosen and the pause has passed).</summary>
-        public bool ExplainExpanded => expanded;
-
-        // ------------------------------------------------------------------ life
-
-        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToVisualTree(e);
-            poll.Tick += Tick;
-            poll.Start();
-            machine.PropertyChanged += MachineChanged;
-            top = TopLevel.GetTopLevel(this);
-            top?.AddHandler(KeyDownEvent, FindKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        }
-
-        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnDetachedFromVisualTree(e);
-            poll.Stop();
-            poll.Tick -= Tick;
-            machine.PropertyChanged -= MachineChanged;
-            top?.RemoveHandler(KeyDownEvent, FindKey);
-            top = null;
+            if ((machine as MachineCore)?.ManagedMachine is IPluginParameterHost ph)
+            {
+                chooserPanel = new PluginChooserPanel(machine, ph, NothingLoadedText);
+                chooserPanel.PluginChosen += () =>
+                {
+                    Rebuild();
+                    HostChanged?.Invoke();
+                };
+                nothing.Child = chooserPanel;
+            }
+            else
+            {
+                chooserPanel = null;
+                nothing.Child = new TextBlock
+                {
+                    Text = NothingLoadedText,
+                    FontSize = StudioTokens.FontBody,
+                    Foreground = StudioTokens.TextSecondaryBrush,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+            }
         }
 
         TopLevel top;
 
-        void MachineChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            attached = true;
+            var pins = DeviceEdits.CoreOf(machine)?.PinStore;
+            if (pins != null) pins.Changed += OnPinStoreChanged;
+            machine.PropertyChanged += OnMachinePropertyChanged;
+            top = TopLevel.GetTopLevel(this);
+            top?.AddHandler(KeyDownEvent, OnTopLevelKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            WatchAncestors();
+            UpdatePollState();
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            attached = false;
+            poll.Stop();
+            UnwatchAncestors();
+            var pins = DeviceEdits.CoreOf(machine)?.PinStore;
+            if (pins != null) pins.Changed -= OnPinStoreChanged;
+            machine.PropertyChanged -= OnMachinePropertyChanged;
+            top?.RemoveHandler(KeyDownEvent, OnTopLevelKeyDown);
+            top = null;
+            base.OnDetachedFromVisualTree(e);
+        }
+
+        void OnMachinePropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName != "TrackCount") return;
             if (Dispatcher.UIThread.CheckAccess()) Refresh();
             else Dispatcher.UIThread.Post(Refresh);
         }
 
-        /// <summary>Makes the groups and the table again if the track or input count changed.</summary>
-        public void Refresh()
+        void OnTopLevelKeyDown(object sender, KeyEventArgs e)
         {
-            if (Signature() != signature) Rebuild();
-        }
-
-        void Tick(object sender, EventArgs e)
-        {
-            Refresh();
-            LightChips();
-            if (mode == DeviceMode.List) list.Poll();
-            else cards.Poll();
-            if (ExplainFocused && explained is { } p) explainValue.Text = p.Describe(p.Value);
-            // Changed only follows the values: looked at once a second, and never under a drag.
-            if (changedOnly && ++ticks % 10 == 0 && !Interacting && ChangedSignature() != changedSignature) Refill();
-        }
-
-        /// <summary>⌘F (Ctrl+F elsewhere) goes to the search box.</summary>
-        void FindKey(object sender, KeyEventArgs e)
-        {
+            if (!IsEffectivelyVisible) return;
             var command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
             if (e.Key == Key.F && e.KeyModifiers == command)
             {
@@ -575,110 +600,454 @@ namespace ReBuzz.Studio.Views.Device
                 e.Handled = true;
             }
         }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == IsVisibleProperty)
+                UpdatePollState();
+        }
+
+        void WatchAncestors()
+        {
+            UnwatchAncestors();
+            foreach (var v in this.GetVisualAncestors().OfType<Visual>())
+            {
+                v.PropertyChanged += OnAncestorPropertyChanged;
+                watchedAncestors.Add(v);
+            }
+        }
+
+        void UnwatchAncestors()
+        {
+            foreach (var v in watchedAncestors)
+                v.PropertyChanged -= OnAncestorPropertyChanged;
+            watchedAncestors.Clear();
+        }
+
+        void OnAncestorPropertyChanged(object sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == IsVisibleProperty)
+                UpdatePollState();
+        }
+
+        void UpdatePollState()
+        {
+            bool visible = attached && IsEffectivelyVisible;
+            if (visible)
+            {
+                if (!poll.IsEnabled)
+                {
+                    poll.Start();
+                    Refresh();
+                }
+            }
+            else if (poll.IsEnabled)
+            {
+                poll.Stop();
+            }
+        }
+
+        void OnPinStoreChanged()
+        {
+            if (!Dispatcher.UIThread.CheckAccess())
+            {
+                Dispatcher.UIThread.Post(OnPinStoreChanged);
+                return;
+            }
+            RebuildQuickStrip();
+        }
+
+        int CurrentManifestRevision() =>
+            (machine as MachineCore)?.ManagedMachine is IBuzzMachineManifest mm ? mm.ManifestRevision : 0;
+
+        string Signature() =>
+            string.Join(",", machine.ParameterGroups.Select(g => g.TrackCount))
+            + (machine.HasStereoInput ? "s" : "m")
+            + "/" + DeviceLayout.HiddenCount(machine)
+            + "/r" + CurrentManifestRevision();
+
+        void Tick()
+        {
+            if (!IsEffectivelyVisible)
+            {
+                poll.Stop();
+                return;
+            }
+            if (Signature() != signature) Rebuild();
+            else
+            {
+                if (mode == DeviceMode.Knobs) cards.Poll(); else list.Poll();
+                foreach (var c in macroCells) if (!c.Busy) c.Sync();
+                foreach (var c in pinnedCells) if (!c.Busy) c.Sync();
+                if (changedOnly && !list.Dragging && !cards.Busy) SyncChangedOnly();
+                if (focused != null && focusedValue != focused.Value) ShowExplain(focused);
+            }
+        }
+
+        List<DeviceParam> lastChangedSet;
+
+        void SyncChangedOnly()
+        {
+            var now = layout.All.Where(p => p.IsChanged).ToList();
+            if (lastChangedSet != null && now.SequenceEqual(lastChangedSet)) return;
+            Refill();
+        }
+
+        public void Rebuild()
+        {
+            layout = DeviceLayout.Build(machine);
+            layout.ShowHidden = showHidden;
+            signature = Signature();
+            if (chooserPanel != null && layout.NothingLoaded) chooserPanel.ReloadList();
+            if (pluginBrowserOpen) pluginBrowser.Reload();
+            RebuildQuickStrip();
+            Refill();
+            HostChanged?.Invoke();
+        }
+
+        /// <summary>Polls now (tests).</summary>
+        public void Refresh()
+        {
+            if (Signature() != signature) Rebuild();
+            else
+            {
+                cards.Poll();
+                list.Poll();
+                foreach (var c in macroCells) if (!c.Busy) c.Sync();
+                foreach (var c in pinnedCells) if (!c.Busy) c.Sync();
+            }
+        }
+
+        public string Query
+        {
+            get => search.Text ?? "";
+            set => search.Text = value;
+        }
+
+        public void FocusSearch()
+        {
+            if (search.Focus())
+            {
+                search.SelectAll();
+                return;
+            }
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (search.Focus()) search.SelectAll();
+            }, DispatcherPriority.Input);
+        }
+
+        void OnKeyDownTunnel(object sender, KeyEventArgs e)
+        {
+            bool cmd = e.KeyModifiers.HasFlag(OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
+            if (cmd && e.Key == Key.F)
+            {
+                FocusSearch();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape && !list.IsTyping && !cards.Busy && Query.Length > 0)
+            {
+                search.Text = "";
+                if (mode == DeviceMode.List) list.Focus();
+                e.Handled = true;
+            }
+        }
+
+        void SearchKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                if (Query.Length > 0) search.Text = "";
+                if (mode == DeviceMode.List) list.Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Down && mode == DeviceMode.List)
+            {
+                list.Focus();
+                if (list.Focused == null && list.Items.OfType<ParamItem>().FirstOrDefault() is { } first) list.SetFocus(first.Param);
+                e.Handled = true;
+            }
+        }
+
+        public void ToggleSection(string name)
+        {
+            if (!collapsed.Remove(name)) collapsed.Add(name);
+            Refill();
+        }
+
+        public bool IsCollapsed(string name) => collapsed.Contains(name);
+
+        void Refill()
+        {
+            string q = Query;
+            bool empty = layout.NothingLoaded;
+            var ph = (machine as MachineCore)?.ManagedMachine as IPluginParameterHost;
+            if (ph?.HasLoadedPlugin == true && ph.ParameterCount > 0)
+            {
+                allParamsChipButton.Content = $"All Parameters ({ph.ParameterCount})";
+                allParamsChipButton.IsVisible = ph.ParameterCount > ph.SlotCount || pluginBrowserOpen;
+            }
+            else
+            {
+                allParamsChipButton.IsVisible = false;
+                if (pluginBrowserOpen) pluginBrowserOpen = false;
+            }
+
+            ApplyContentVisibility();
+            int hidden = layout.HiddenParams;
+            showHiddenButton.Content = hidden > 0 ? $"Show hidden ({hidden})" : "Show hidden";
+            showHiddenButton.IsVisible = !empty && (hidden > 0 || showHidden);
+            if (empty)
+            {
+                quickStrip.IsVisible = false;
+                chips.SetSections(Array.Empty<DeviceSection>(), null);
+                count.Text = "";
+                chooserPanel?.ReloadList();
+                return;
+            }
+            RebuildQuickStrip();
+            var items = layout.Items(q, collapsed, changedOnly);
+            list.SetItems(items);
+            cards.SetCards(layout.Cards(q, changedOnly), layout.TableSection, layout.TableColumnsFor(q, changedOnly));
+            RebuildChips(q);
+            lastChangedSet = changedOnly ? layout.All.Where(p => p.IsChanged).ToList() : null;
+            int shown = items.Sum(i => i switch { ParamItem => 1, TableItem t => t.Section.Tracks == 0 ? 0 : t.Columns.Count, _ => 0 });
+            int all = layout.Sections.Sum(s => s.IsTable && s.Tracks == 0 ? 0 : s.Params.Count);
+            bool filtered = q.Trim().Length > 0 || changedOnly;
+            count.Text = !filtered ? (all == 1 ? "1 parameter" : $"{all} parameters")
+                : shown == 0 ? (changedOnly && q.Trim().Length == 0 ? "All at default" : "No parameter matches")
+                : $"{shown} of {all}";
+        }
+
+        void ApplyContentVisibility()
+        {
+            bool empty = layout.NothingLoaded;
+            nothing.IsVisible = empty;
+            pluginBrowser.IsVisible = !empty && pluginBrowserOpen;
+            cards.IsVisible = !empty && !pluginBrowserOpen && mode == DeviceMode.Knobs;
+            scroller.IsVisible = !empty && !pluginBrowserOpen && mode == DeviceMode.List;
+        }
+
+        void RebuildChips(string query)
+        {
+            var sections = layout.Chips(query, changedOnly);
+            chips.SetSections(sections, sec =>
+            {
+                if (pluginBrowserOpen) PluginBrowserOpen = false;
+                if (mode == DeviceMode.Knobs) cards.JumpTo(sec);
+                else
+                {
+                    if (collapsed.Remove(sec.Name)) Refill();
+                    list.JumpTo(sec);
+                }
+                chips.Highlight(sec);
+            });
+            HighlightChipInView();
+        }
+
+        void HighlightChipInView()
+        {
+            if (mode == DeviceMode.Knobs) chips.Highlight(cards.LeadingCard()?.Section ?? layout.Chips(Query, changedOnly).FirstOrDefault());
+        }
+
+        // ------------------------------------------------------------------ the slim 22 pt explain bar
+
+        DeviceParam focused;
+        int focusedValue;
+
+        public const string ExplainPrompt = "Click a parameter to see what it does.";
+
+        bool expanded;
+
+        public void ShowExplain(DeviceParam p)
+        {
+            focused = p;
+            if (p == null)
+            {
+                expanded = false;
+                explainTitle.Text = "";
+                explainValue.Text = "";
+                explainHow.Text = ExplainPrompt;
+                explainHow.IsVisible = true;
+                explainSound.Text = "";
+                explainSound.IsVisible = false;
+                ToolTip.SetTip(explain, null);
+                return;
+            }
+            expanded = true;
+            focusedValue = p.Value;
+            string group = p.Group.Length > 0 && p.Group != DeviceLayout.OneGroup ? p.Group + ": " : "";
+            explainTitle.Text = group + p.Label;
+            explainValue.Text = p.Describe(focusedValue);
+            if (p.HasExplain)
+            {
+                explainHow.Text = p.How.Length > 0 ? "How: " + p.How : "";
+                explainHow.IsVisible = p.How.Length > 0;
+                explainSound.Text = p.Sound.Length > 0 ? "Sound: " + p.Sound : "";
+                explainSound.IsVisible = p.Sound.Length > 0;
+            }
+            else
+            {
+                string d = p.Description.Length > 0 && !string.Equals(p.Description, p.FullName, StringComparison.OrdinalIgnoreCase) ? p.Description : "";
+                explainHow.Text = d;
+                explainHow.IsVisible = d.Length > 0;
+                explainSound.Text = "";
+                explainSound.IsVisible = false;
+            }
+            string tip = string.Join(" — ", new[] { explainTitle.Text + " (" + explainValue.Text + ")", explainHow.Text, explainSound.Text }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            ToolTip.SetTip(explain, tip);
+        }
+
+        public bool ExplainShown => explain.IsVisible;
+        public bool ExplainFocused => focused != null;
+        public bool ExplainExpanded => expanded;
+        internal void ExplainExpandedNow() => ShowExplain(focused);
+        public string ExplainTitle => explainTitle.Text;
+        public string ExplainHow => explainHow.IsVisible ? explainHow.Text : null;
+        public string ExplainSound => explainSound.IsVisible ? explainSound.Text : null;
     }
 
     /// <summary>
-    /// The chips row: a chip per section, left to right; the ones that don't fit are out of the row and behind a "+N" button at its end
-    /// (its menu jumps to them), so the row never runs under the buttons beside it.
+    /// The section chips in one row: as many whole chips as fit, and a "+N" button for the rest that opens a menu to jump to any of them,
+    /// so nothing clips halfway under the buttons beside it.
     /// </summary>
     internal sealed class ChipRow : Panel
     {
-        const double Gap = 4;
-        readonly List<Button> chips = new();
-        readonly Button more = new Button { Content = "+0", BorderThickness = new Thickness(1), IsVisible = false, Padding = new Thickness(8, 3) };
-        Func<string, bool> jump;
+        const double Gap = 3;
+        readonly List<(DeviceSection Section, Button Button)> chips = new();
+        readonly Button more;
+        Action<DeviceSection> jump;
         int overflow;
+        DeviceSection lit;
 
         public ChipRow()
         {
-            ClipToBounds = true;
-            StudioButtons.KeepFocus(more);
-            DeviceView.Face(more, false);
-            Avalonia.Automation.AutomationProperties.SetName(more, "More sections");
+            more = DeviceView.Pill("+0", ShowMenu);
             ToolTip.SetTip(more, "More sections");
-            more.Click += (s, e) => OpenMenu();
             Children.Add(more);
         }
 
-        public IReadOnlyList<Button> Chips => chips;
+        public IReadOnlyList<Button> Chips => chips.Select(c => c.Button).ToList();
 
         public Button MoreButton => more;
 
-        /// <summary>How many chips are behind the "+N" button.</summary>
         public int Overflow => overflow;
 
-        public IEnumerable<string> OverflowNames => chips.Skip(chips.Count - overflow).Select(c => (string)c.Content);
+        public Button LitButton => chips.FirstOrDefault(c => c.Section == lit).Button;
 
-        public void SetChips(IEnumerable<Button> next, Func<string, bool> jumpTo)
+        public void Highlight(DeviceSection section)
         {
-            jump = jumpTo;
-            foreach (var c in chips) Children.Remove(c);
+            if (section == lit) return;
+            lit = section;
+            foreach (var (s, b) in chips) DeviceView.Face(b, s == lit);
+        }
+
+        public void SetSections(IReadOnlyList<DeviceSection> sections, Action<DeviceSection> onJump)
+        {
+            jump = onJump;
+            foreach (var (_, b) in chips) Children.Remove(b);
             chips.Clear();
-            foreach (var c in next) { chips.Add(c); Children.Insert(Children.Count - 1, c); }
+            lit = null;
+            if (sections.Count > 1)
+            {
+                for (int i = 0; i < sections.Count; i++)
+                {
+                    var sec = sections[i];
+                    var b = DeviceView.Pill(sec.Name, () => jump?.Invoke(sec));
+                    chips.Add((sec, b));
+                    Children.Insert(Children.Count - 1, b);
+                }
+                Highlight(sections[0]);
+            }
             InvalidateMeasure();
+        }
+
+        void ShowMenu()
+        {
+            int from = chips.Count - overflow;
+            if (from >= chips.Count) return;
+            var items = new List<MenuItem>();
+            for (int i = from; i < chips.Count; i++)
+            {
+                var sec = chips[i].Section;
+                var m = new MenuItem { Header = sec.Name };
+                m.Click += (s, e) => jump?.Invoke(sec);
+                items.Add(m);
+            }
+            new ContextMenu { FontSize = 12, ItemsSource = items }.Open(more);
+        }
+
+        public IReadOnlyList<string> OverflowNames => chips.Skip(chips.Count - overflow).Select(c => c.Section.Name).ToList();
+
+        public bool Jump(string name)
+        {
+            var hit = chips.FirstOrDefault(c => c.Section.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (hit.Section == null) return false;
+            jump?.Invoke(hit.Section);
+            return true;
         }
 
         protected override Size MeasureOverride(Size available)
         {
-            foreach (var c in chips) c.Measure(Size.Infinity);
-            double width = double.IsInfinity(available.Width) ? double.PositiveInfinity : available.Width;
-            double all = chips.Sum(c => c.DesiredSize.Width) + Math.Max(0, chips.Count - 1) * Gap;
-            double height = chips.Count == 0 ? 0 : chips.Max(c => c.DesiredSize.Height);
-            overflow = 0;
-            if (all > width)
-            {
-                more.Content = "+" + chips.Count;
-                more.Measure(Size.Infinity);
-                double room = width - more.DesiredSize.Width - Gap, used = 0;
-                int fit = 0;
-                foreach (var c in chips)
-                {
-                    double w = c.DesiredSize.Width + (fit > 0 ? Gap : 0);
-                    if (used + w > room) break;
-                    used += w;
-                    fit++;
-                }
-                overflow = chips.Count - fit;
-                more.Content = "+" + overflow;
-                more.Measure(Size.Infinity);
-                height = Math.Max(height, more.DesiredSize.Height);
-            }
-            more.IsVisible = overflow > 0;
-            return new Size(double.IsInfinity(width) ? all : Math.Min(width, all), height);
+            foreach (var (_, b) in chips) b.Measure(new Size(double.PositiveInfinity, available.Height));
+            more.Measure(new Size(double.PositiveInfinity, available.Height));
+            double h = chips.Count == 0 ? 0 : chips.Max(c => c.Button.DesiredSize.Height);
+            double w = chips.Sum(c => c.Button.DesiredSize.Width) + Math.Max(0, chips.Count - 1) * Gap;
+            return new Size(Math.Min(w, double.IsInfinity(available.Width) ? w : available.Width), h);
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
+            int fit = FitCount(finalSize.Width);
+            overflow = chips.Count - fit;
             double x = 0;
-            int fit = chips.Count - overflow;
             for (int i = 0; i < chips.Count; i++)
             {
-                var c = chips[i];
+                var b = chips[i].Button;
                 if (i < fit)
                 {
-                    c.Arrange(new Rect(x, (finalSize.Height - c.DesiredSize.Height) / 2, c.DesiredSize.Width, c.DesiredSize.Height));
-                    x += c.DesiredSize.Width + Gap;
+                    double w = b.DesiredSize.Width;
+                    b.IsHitTestVisible = true;
+                    b.Arrange(new Rect(x, (finalSize.Height - b.DesiredSize.Height) / 2, w, b.DesiredSize.Height));
+                    x += w + Gap;
                 }
-                else c.Arrange(new Rect(0, 0, 0, 0));
+                else
+                {
+                    b.IsHitTestVisible = false;
+                    b.Arrange(new Rect(0, 0, 0, 0));
+                }
             }
-            if (overflow > 0) more.Arrange(new Rect(x, (finalSize.Height - more.DesiredSize.Height) / 2, more.DesiredSize.Width, more.DesiredSize.Height));
+            more.IsVisible = overflow > 0;
+            if (overflow > 0)
+            {
+                more.Content = "+" + overflow.ToString(CultureInfo.InvariantCulture);
+                more.Measure(new Size(double.PositiveInfinity, finalSize.Height));
+                double mw = more.DesiredSize.Width;
+                more.Arrange(new Rect(Math.Min(x, Math.Max(0, finalSize.Width - mw)), (finalSize.Height - more.DesiredSize.Height) / 2, mw, more.DesiredSize.Height));
+            }
+            else more.Arrange(new Rect(0, 0, 0, 0));
             return finalSize;
         }
 
-        /// <summary>Jumps to a section from the "+N" menu (tests).</summary>
-        public bool Jump(string name) => jump?.Invoke(name) ?? false;
-
-        void OpenMenu()
+        int FitCount(double width)
         {
-            var items = new List<Control>();
-            foreach (var name in OverflowNames)
+            if (chips.Count == 0) return 0;
+            double all = chips.Sum(c => c.Button.DesiredSize.Width) + (chips.Count - 1) * Gap;
+            if (all <= width + 0.5) return chips.Count;
+            more.Content = "+" + chips.Count.ToString(CultureInfo.InvariantCulture);
+            more.Measure(new Size(double.PositiveInfinity, 30));
+            double room = Math.Max(0, width - more.DesiredSize.Width - Gap);
+            double x = 0;
+            int fit = 0;
+            foreach (var (_, b) in chips)
             {
-                var n = name;
-                var item = new MenuItem { Header = n };
-                item.Click += (s, e) => jump?.Invoke(n);
-                items.Add(item);
+                double next = x + (fit > 0 ? Gap : 0) + b.DesiredSize.Width;
+                if (next > room + 0.5) break;
+                x = next;
+                fit++;
             }
-            new ContextMenu { FontSize = 12, ItemsSource = items }.Open(more);
+            return fit;
         }
     }
 }

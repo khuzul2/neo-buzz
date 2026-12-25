@@ -21,7 +21,7 @@ namespace NeoBuzz.Plug
 #else
     [MachineDecl(Name = "Neo Plug", ShortName = "Plug", Author = "neo-buzz", MaxTracks = 16, InputCount = 0, OutputCount = 1)]
 #endif
-    public partial class NeoPlugMachine : IBuzzMachine, IBuzzMachineInstrument, IBuzzMachineManifest, IBuzzMachineNativeEditor, IDisposable, INoteCapable, INoteReceiver, INoteLegacyTarget
+    public partial class NeoPlugMachine : IBuzzMachine, IBuzzMachineInstrument, IBuzzMachineManifest, IBuzzMachineNativeEditor, IPluginParameterHost, IDisposable, INoteCapable, INoteReceiver, INoteLegacyTarget
 #if !FX
         , INoteMapProvider
 #endif
@@ -51,7 +51,7 @@ namespace NeoBuzz.Plug
         {
             try
             {
-                if (!PlugNative.Available(out _)) return Array.Empty<string>();
+                if (!PlugNative.Available(out _)) return PlugLibrary.Exists ? PlugLibrary.Names(Effect) : Array.Empty<string>();
                 if (!PlugLibrary.Exists) PlugLibrary.Scan();
                 else PlugLibrary.ScanInBackground();
                 return PlugLibrary.Names(Effect);
@@ -98,7 +98,7 @@ namespace NeoBuzz.Plug
                 }
                 var keep = value.Copy();
                 var entry = PlugLibrary.Find(keep.Path, keep.Id, keep.Name, keep.Format);
-                if (entry == null && (System.IO.File.Exists(keep.Path ?? "") || System.IO.Directory.Exists(keep.Path ?? "")))
+                if (entry == null && (System.IO.File.Exists(keep.Path ?? "") || System.IO.Directory.Exists(keep.Path ?? "") || PlugMock.IsMockPath(keep.Path)))
                     entry = new PlugEntry { Format = keep.Format, Path = keep.Path, Id = keep.Id, Name = keep.Name, Vendor = keep.Vendor, Display = keep.Display };
                 core.State = keep;
                 if (entry == null)
@@ -118,13 +118,79 @@ namespace NeoBuzz.Plug
 
         public void Dispose() => core.Dispose();
 
+        // --- IPluginParameterHost (AUD3-05, User Decision #3) -------------------------------------------------
+
+        public bool IsEffectHost => Effect;
+        public bool HasLoadedPlugin => !core.Missing && core.IsOpen;
+        public string LoadedPluginDisplay => core.State?.Display ?? core.State?.Name ?? "";
+        public int SlotCount => PlugCore.Slots;
+        public int ParameterCount => core.NativeParamCount;
+
+        public IReadOnlyList<string> GetAvailablePlugins()
+        {
+            try
+            {
+                if (PlugNative.Available(out _))
+                {
+                    if (!PlugLibrary.Exists) PlugLibrary.Scan();
+                    else PlugLibrary.ScanInBackground();
+                }
+                return PlugLibrary.Names(Effect);
+            }
+            catch (Exception) { return Array.Empty<string>(); }
+        }
+
+        public void RescanPlugins()
+        {
+            if (PlugNative.Available(out _)) PlugLibrary.ScanInBackground(false);
+            else PlugLibrary.Reload();
+        }
+
+        public bool ChoosePlugin(string display)
+        {
+            if (string.IsNullOrWhiteSpace(display)) return false;
+            var entry = PlugLibrary.Find(display.Trim());
+            if (entry == null || entry.Instrument == Effect) return false;
+            requested = entry.Display ?? display.Trim();
+            core.State = new PlugState();
+            bool ok = core.Open(entry, entry.Display, false);
+            core.PushToEngine();
+            return ok;
+        }
+
+        public object CapturePluginState()
+        {
+            if (!core.IsOpen && !core.Missing && string.IsNullOrEmpty(core.State?.Path) && string.IsNullOrEmpty(core.State?.Id))
+                return new PlugState();
+            return MachineState?.Copy() ?? new PlugState();
+        }
+
+        public void RestorePluginState(object state)
+        {
+            if (state is not PlugState ps) return;
+            if (string.IsNullOrEmpty(ps.Path) && string.IsNullOrEmpty(ps.Id))
+            {
+                requested = "";
+                core.CloseAndResetEmpty();
+                return;
+            }
+            MachineState = ps.Copy();
+        }
+
+        public IReadOnlyList<PluginParameterEntry> GetParameters() => core.GetAllParameters();
+        public double GetParameterNormalized(uint parameterId) => core.GetParameterNormalized(parameterId);
+        public void SetParameterNormalized(uint parameterId, double normalizedValue) => core.SetParameterNormalized(parameterId, normalizedValue);
+        public string DescribeParameter(uint parameterId, double normalizedValue) => core.DescribeParameter(parameterId, normalizedValue);
+        public bool BindParameterToSlot(uint parameterId, int slotIndex) => core.BindParameterToSlot(parameterId, slotIndex);
+        public bool UnbindSlot(int slotIndex) => core.UnbindSlot(slotIndex);
+
         // --- Placement and crashes (H2) -----------------------------------------------------------------------
 
         /// <summary>Opens the plug-in again from <paramref name="keep"/> (identity, slot map, placement and the plug-in's own state).</summary>
         void ReopenFrom(PlugState keep)
         {
             var entry = PlugLibrary.Find(keep.Path, keep.Id, keep.Name, keep.Format);
-            if (entry == null && (System.IO.File.Exists(keep.Path ?? "") || System.IO.Directory.Exists(keep.Path ?? "")))
+            if (entry == null && (System.IO.File.Exists(keep.Path ?? "") || System.IO.Directory.Exists(keep.Path ?? "") || PlugMock.IsMockPath(keep.Path)))
                 entry = new PlugEntry { Format = keep.Format, Path = keep.Path, Id = keep.Id, Name = keep.Name, Vendor = keep.Vendor, Display = keep.Display };
             core.State = keep;
             if (entry == null)

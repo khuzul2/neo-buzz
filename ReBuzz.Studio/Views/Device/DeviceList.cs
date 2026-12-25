@@ -226,11 +226,20 @@ namespace ReBuzz.Studio.Views.Device
         /// <see cref="ColumnTarget"/> or more as fit <paramref name="width"/>, as short as they can be. Sideways (docked): columns of
         /// <see cref="ColumnTarget"/> as tall as <paramref name="height"/>.
         /// </summary>
+        readonly List<(DeviceSection Section, Rect Bounds)> contHeaders = new();
+
+        /// <summary>Repeated "<Group> (cont.)" headers drawn at the top of column 2+ when a section spans columns.</summary>
+        public IReadOnlyList<(string Title, Rect Bounds)> ContinuationHeaders =>
+            contHeaders.Select(h => (h.Section.Name + " (cont.)", h.Bounds)).ToList();
+
+        public event Action TrackAdded;
+
         void Layout(double width, double height)
         {
             layoutW = width;
             layoutH = height;
             rects = new Rect[items.Count];
+            contHeaders.Clear();
             // The table block (its header and the table) is laid out apart from the columns.
             int block = items.FindIndex(i => i is HeaderItem { Section.IsTable: true } || i is TableItem);
             int n = block < 0 ? items.Count : block;
@@ -249,10 +258,13 @@ namespace ReBuzz.Studio.Views.Device
                 colH = BalancedHeight(n, fit);
                 cols = fit;
             }
+            nameColumn = Math.Clamp(rawNameWidth, MinNameColumn, NameCap(colW));
             double x = 0, y = 0, bottom = 0;
             int used = n == 0 ? 0 : 1;
+            DeviceSection activeSection = null;
             for (int i = 0; i < n; i++)
             {
+                if (items[i] is HeaderItem hi) activeSection = hi.Section;
                 double h = items[i].Height;
                 // A header never ends a column alone: it goes with its first row.
                 double need = h + (items[i] is HeaderItem && i + 1 < n ? items[i + 1].Height : 0);
@@ -261,6 +273,12 @@ namespace ReBuzz.Studio.Views.Device
                     x += colW;
                     y = 0;
                     used++;
+                    if (items[i] is ParamItem && activeSection != null)
+                    {
+                        contHeaders.Add((activeSection, new Rect(x, 0, colW, DeviceItem.HeaderHeight)));
+                        y = DeviceItem.HeaderHeight;
+                        bottom = Math.Max(bottom, y);
+                    }
                 }
                 rects[i] = new Rect(x, y, colW, h);
                 y += h;
@@ -297,7 +315,7 @@ namespace ReBuzz.Studio.Views.Device
                 tallest = Math.Max(tallest, items[i].Height);
             }
             if (cols <= 1 || n == 0) return total;
-            double h = Math.Max(tallest + DeviceItem.RowHeight, Math.Ceiling(total / cols));
+            double h = Math.Max(tallest + DeviceItem.HeaderHeight + DeviceItem.RowHeight, Math.Ceiling(total / cols));
             for (int guard = 0; guard < 200; guard++, h += DeviceItem.RowHeight / 2)
             {
                 int used = 1;
@@ -308,13 +326,13 @@ namespace ReBuzz.Studio.Views.Device
                     if (y > 0 && y + need > h + 0.5)
                     {
                         used++;
-                        y = 0;
+                        y = items[i] is ParamItem ? DeviceItem.HeaderHeight : 0;
                     }
                     y += items[i].Height;
                 }
                 if (used <= cols) return h;
             }
-            return total;
+            return total + cols * DeviceItem.HeaderHeight;
         }
 
         protected override Size MeasureOverride(Size available)
@@ -346,13 +364,16 @@ namespace ReBuzz.Studio.Views.Device
             public double Name, ControlX, ControlW;
         }
 
-        /// <summary>The widest a name column goes (a longer name is cut, its tooltip says it whole).</summary>
-        public const double MaxNameColumn = 160;
+        /// <summary>The widest a name column goes (scales from 160 to 280 with column width; longer names carry a tooltip).</summary>
+        public const double MaxNameColumn = 280;
         const double MinNameColumn = 56;
 
-        /// <summary>The name column: as wide as the longest name shown, up to <see cref="MaxNameColumn"/>.</summary>
+        public static double NameCap(double colWidth) => Math.Clamp(colWidth * 0.42, 160, MaxNameColumn);
+
+        /// <summary>The name column: as wide as the longest name shown, up to <see cref="NameCap"/>.</summary>
         public double NameColumn => nameColumn;
         double nameColumn = MinNameColumn;
+        double rawNameWidth = MinNameColumn;
 
         void MeasureNames()
         {
@@ -360,13 +381,16 @@ namespace ReBuzz.Studio.Views.Device
             foreach (var item in items)
                 if (item is ParamItem pi)
                     widest = Math.Max(widest, Text(pi.Param.Label, StudioTokens.FontBody, StudioTokens.TextPrimaryBrush, 1000).WidthIncludingTrailingWhitespace);
-            nameColumn = Math.Clamp(Math.Ceiling(widest) + 6, MinNameColumn, MaxNameColumn);
+            rawNameWidth = Math.Clamp(Math.Ceiling(widest) + 6, MinNameColumn, MaxNameColumn);
+            double colW = layoutW > 0 && !sideways ? layoutW / Math.Max(1, (int)(layoutW / ColumnTarget)) : ColumnTarget;
+            nameColumn = Math.Clamp(rawNameWidth, MinNameColumn, NameCap(colW));
         }
 
         /// <summary>A row's parts, as offsets in the row: the name, then the bar (or segments, or toggle) to the right padding.</summary>
         Cols ColumnsOf(double width)
         {
-            double nameW = Math.Min(nameColumn, Math.Max(MinNameColumn, width * 0.45));
+            double cap = NameCap(width);
+            double nameW = Math.Min(Math.Min(rawNameWidth, cap), Math.Max(MinNameColumn, width * 0.45));
             double controlX = Pad + nameW + 8;
             double controlW = Math.Max(48, width - Pad - controlX);
             return new Cols { Name = nameW, ControlX = controlX, ControlW = controlW };
@@ -496,6 +520,12 @@ namespace ReBuzz.Studio.Views.Device
             identColor = StudioTokens.Of(DeviceColour.Of(machine));
             identBrush = new SolidColorBrush(identColor);
             ctx.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));       // the whole list takes the pointer
+            foreach (var (sec, r) in contHeaders)
+            {
+                if (!Embedded && (r.Bottom < scrollTop - 24 || r.Y > scrollTop + viewH + 24 || r.Right < scrollLeft - 24 || r.X > scrollLeft + viewW + 24)) continue;
+                Draw(ctx, "▾ " + sec.Name + " (cont.)", r.X + Pad, r.Y + 4, r.Width - Pad * 2, DeviceItem.HeaderHeight - 4, StudioTokens.FontBody, StudioTokens.TextSecondaryBrush, bold: true);
+                ctx.FillRectangle(StudioTokens.SurfaceBorderBrush, new Rect(r.X + Pad, r.Y + DeviceItem.HeaderHeight - 1, Math.Max(0, r.Width - Pad * 2), 1));
+            }
             visibleRows = 0;
             foreach (int i in Visible())
             {
@@ -522,7 +552,8 @@ namespace ReBuzz.Studio.Views.Device
 
         void DrawHeader(DrawingContext ctx, HeaderItem h, Rect r)
         {
-            Draw(ctx, (h.Collapsed ? "▸ " : "▾ ") + h.Section.Name, r.X + Pad, r.Y + 4, r.Width - Pad * 2 - 40, DeviceItem.HeaderHeight - 4, StudioTokens.FontBody, StudioTokens.TextPrimaryBrush, bold: true);
+            string title = h.Section.IsTable && h.Section.Tracks == 0 ? "Tracks (0)" : h.Section.Name;
+            Draw(ctx, (h.Collapsed ? "▸ " : "▾ ") + title, r.X + Pad, r.Y + 4, r.Width - Pad * 2 - 40, DeviceItem.HeaderHeight - 4, StudioTokens.FontBody, StudioTokens.TextPrimaryBrush, bold: true);
             Draw(ctx, h.Count.ToString(CultureInfo.InvariantCulture), r.Right - Pad - 40, r.Y + 4, 40, DeviceItem.HeaderHeight - 4, StudioTokens.FontCaption, StudioTokens.TextSecondaryBrush, align: TextAlignment.Right, tabular: true);
             ctx.FillRectangle(StudioTokens.SurfaceBorderBrush, new Rect(r.X + Pad, r.Y + DeviceItem.HeaderHeight - 1, Math.Max(0, r.Width - Pad * 2), 1));
         }
@@ -541,11 +572,33 @@ namespace ReBuzz.Studio.Views.Device
             DrawControl(ctx, p, raw, area);
         }
 
-        /// <summary>The control of one parameter in <paramref name="area"/>: a bar filled from zero with its value inside, segments or a toggle.</summary>
+        /// <summary>The control of one parameter in <paramref name="area"/>: a bar filled from zero with its value inside, segments, a toggle, a trigger, or a 12-note mask.</summary>
         void DrawControl(DrawingContext ctx, DeviceParam p, int raw, Rect area)
         {
             switch (p.Kind)
             {
+                case DeviceKind.NoteMask:
+                {
+                    double nw = area.Width / 12.0;
+                    for (int i = 0; i < 12; i++)
+                    {
+                        bool on = (raw & (1 << i)) != 0;
+                        var seg = new Rect(area.X + i * nw, area.Y, nw, area.Height);
+                        ctx.DrawRectangle(on ? identBrush : StudioTokens.SurfaceControlBrush, new Pen(on ? identBrush : StudioTokens.SurfaceBorderBrush, 1), seg.Deflate(0.5), 3, 3);
+                        Draw(ctx, DeviceLayout.NoteMaskNames[i], seg.X + 1, seg.Y, Math.Max(4, seg.Width - 2), seg.Height, StudioTokens.FontCaption,
+                            on ? StudioTokens.TextOnBrush(identColor) : StudioTokens.TextSecondaryBrush, align: TextAlignment.Center);
+                    }
+                    break;
+                }
+                case DeviceKind.Trigger:
+                {
+                    bool active = raw != p.Min;
+                    var btn = new Rect(area.X, area.Y, Math.Min(96, area.Width), area.Height);
+                    ctx.DrawRectangle(active ? identBrush : StudioTokens.SurfaceControlBrush, new Pen(identBrush, active ? 1.5 : 1), btn.Deflate(0.5), 4, 4);
+                    Draw(ctx, p.Label, btn.X + 6, btn.Y, Math.Max(8, btn.Width - 12), btn.Height, StudioTokens.FontCaption,
+                        active ? StudioTokens.TextOnBrush(identColor) : StudioTokens.TextPrimaryBrush, bold: true, align: TextAlignment.Center);
+                    break;
+                }
                 case DeviceKind.Segmented when p.Choices.Count > DeviceChoice.StripMax:
                 {
                     var box = new Rect(area.X, area.Y, Math.Min(area.Width, 200), area.Height);
@@ -647,8 +700,17 @@ namespace ReBuzz.Studio.Views.Device
                 ctx.DrawRectangle(null, new Pen(new SolidColorBrush(StudioTokens.Identity(NeoBuzz.Editor.MachineCategory.Control)), 1.5, dashStyle: DashStyle.Dash), rail.Inflate(3), 5, 5);
         }
 
+        static Rect ZeroTrackButtonRect(Rect r) => new Rect(r.X + Pad, r.Y + 4, 104, DeviceItem.RowHeight - 2);
+
         void DrawTable(DrawingContext ctx, TableItem t, Rect r)
         {
+            if (t.Section.Tracks == 0)
+            {
+                var btn = ZeroTrackButtonRect(r);
+                ctx.DrawRectangle(StudioTokens.SurfaceControlBrush, new Pen(identBrush, 1), btn.Deflate(0.5), 4, 4);
+                Draw(ctx, DeviceLayout.AddTrackLabel(machine), btn.X + 8, btn.Y, btn.Width - 16, btn.Height, StudioTokens.FontCaption, StudioTokens.TextPrimaryBrush, bold: true, align: TextAlignment.Center);
+                return;
+            }
             double colW = TableColumnWidth(t, r.Width);
             for (int k = 0; k < t.Columns.Count; k++)
                 Draw(ctx, t.Section.Params[t.Columns[k]].Label, r.X + Pad + LabelColumn + k * colW + 4, r.Y, colW - 8, DeviceItem.RowHeight, StudioTokens.FontCaption, StudioTokens.TextSecondaryBrush);
@@ -678,7 +740,7 @@ namespace ReBuzz.Studio.Views.Device
                 if (x1 - x0 >= 1) ctx.DrawRectangle(StudioTokens.SelectionFillBrush, null, new Rect(x0, cell.Y + 1, x1 - x0, Math.Max(0, cell.Height - 2)), 2, 2);
                 ctx.FillRectangle(identBrush, new Rect(Math.Clamp(cell.X + b * cell.Width - 1, cell.X + 1, Math.Max(cell.X + 1, cell.Right - 3)), cell.Y + 1, 2, Math.Max(0, cell.Height - 2)));
             }
-            else if (p.Kind == DeviceKind.Toggle && raw != p.Min)
+            else if (p.Kind is DeviceKind.Toggle or DeviceKind.Trigger && raw != p.Min)
                 ctx.DrawRectangle(StudioTokens.SelectionFillBrush, null, cell.Deflate(1), 2, 2);
             if (editing != p)
             {
@@ -698,7 +760,7 @@ namespace ReBuzz.Studio.Views.Device
 
         // ------------------------------------------------------------------ hit testing
 
-        public enum Part { None, Header, Name, Control, Value, Cell }
+        public enum Part { None, Header, Name, Control, Value, Cell, AddTrack }
 
         public sealed class Hit
         {
@@ -711,6 +773,9 @@ namespace ReBuzz.Studio.Views.Device
 
         public Hit HitTest(Point pt)
         {
+            foreach (var (sec, cr) in contHeaders)
+                if (cr.Contains(pt))
+                    return new Hit { Part = Part.Header, Header = new HeaderItem(sec, sec.Params.Count, false), Area = cr };
             int i = IndexOf(pt);
             var none = new Hit { Part = Part.None };
             if (i < 0) return none;
@@ -730,11 +795,17 @@ namespace ReBuzz.Studio.Views.Device
                     {
                         hit.Part = Part.Control;
                         if (p.Kind == DeviceKind.Segmented && p.Choices.Count <= DeviceChoice.StripMax) hit.Choice = (int)Math.Clamp((pt.X - area.X) / (area.Width / p.Choices.Count), 0, p.Choices.Count - 1);
+                        else if (p.Kind == DeviceKind.NoteMask) hit.Choice = (int)Math.Clamp((pt.X - area.X) / (area.Width / 12.0), 0, 11);
                     }
                     return hit;
                 }
                 case TableItem ti:
                 {
+                    if (ti.Section.Tracks == 0)
+                    {
+                        var btn = ZeroTrackButtonRect(r);
+                        return btn.Contains(pt) ? new Hit { Part = Part.AddTrack, Area = btn } : none;
+                    }
                     int track = (int)((pt.Y - r.Y) / DeviceItem.RowHeight) - 1;
                     if (track < 0 || track >= ti.Section.Tracks) return none;
                     double colW = TableColumnWidth(ti, r.Width);
@@ -873,6 +944,13 @@ namespace ReBuzz.Studio.Views.Device
                 e.Handled = true;
                 return;
             }
+            if (hit.Part == Part.AddTrack)
+            {
+                DeviceMenus.SetTrackCount(machine, 1);
+                TrackAdded?.Invoke();
+                e.Handled = true;
+                return;
+            }
             var p = hit.Param;
             if (p == null) return;
             e.Handled = true;
@@ -884,13 +962,19 @@ namespace ReBuzz.Studio.Views.Device
                 return;
             }
             if (hit.Part == Part.Name) return;
-            if (e.ClickCount == 2 && hit.Part is Part.Control or Part.Value or Part.Cell)
+            if (e.ClickCount == 2 && hit.Part is Part.Control or Part.Value or Part.Cell && p.Kind == DeviceKind.Slider)
             {
                 BeginType(p);
                 return;
             }
             switch (p.Kind)
             {
+                case DeviceKind.NoteMask when hit.Part == Part.Control && hit.Choice >= 0:
+                    DeviceEdits.Set(Core, p, p.Value ^ (1 << hit.Choice));
+                    break;
+                case DeviceKind.Trigger:
+                    DeviceEdits.FireTrigger(p, InvalidateVisual);
+                    break;
                 case DeviceKind.Segmented when hit.Part == Part.Control && p.Choices.Count > DeviceChoice.StripMax:
                 {
                     var names = p.Choices.ToArray();
