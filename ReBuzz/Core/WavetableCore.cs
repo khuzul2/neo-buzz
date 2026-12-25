@@ -128,13 +128,14 @@ namespace ReBuzz.Core
         /// <summary>A layer's size in the buffer's 16-bit units (what <see cref="WaveLayerCore"/> takes): 24-bit is 1.5 units a sample, 32-bit and float 2, plus a 4-unit header.</summary>
         internal static int Size16Bit(int size, WaveFormat format)
         {
+            if (size <= 0) return format == WaveFormat.Int16 ? 0 : 4;
             switch (format)
             {
                 case WaveFormat.Int24:
-                    return (int)Math.Ceiling(size * 3 / 2.0) + 4;
+                    return checked((int)(((long)size * 3L + 1L) / 2L + 4L));
                 case WaveFormat.Int32:
                 case WaveFormat.Float32:
-                    return size * 2 + 4;
+                    return checked((int)((long)size * 2L + 4L));
                 default:
                     return size;
             }

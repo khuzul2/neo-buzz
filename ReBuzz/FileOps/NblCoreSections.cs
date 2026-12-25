@@ -146,6 +146,8 @@ namespace ReBuzz.FileOps
         {
             bool import = importAction != null;
             this.importAction = importAction;
+            importDictionaryAll.Clear();
+            importDictionaryNonHidden.Clear();
             masterInputCount = 0;
             //lock (ReBuzzCore.AudioLock)
             {
@@ -204,6 +206,8 @@ namespace ReBuzz.FileOps
             }
         }
 
+        internal IReadOnlyDictionary<string, string> ImportedMachineNames => importDictionaryAll;
+
         void FileOpsEvent(FileEventType type, string text, object o = null)
         {
             buzz.DCWriteLine(text);
@@ -245,7 +249,13 @@ namespace ReBuzz.FileOps
 
             if (magic != (uint)SectionType.Buzz)
             {
-                throw new Exception("Not a valid Buzz file");
+                throw new InvalidDataException("Not a valid Buzz file");
+            }
+
+            const uint MaxSectionCount = 1024;
+            if (sectionCount > MaxSectionCount || (fs.CanSeek && (long)sectionCount * 12L > fs.Length - fs.Position))
+            {
+                throw new InvalidDataException($"Invalid section count ({sectionCount}).");
             }
 
             for (int i = 0; i < sectionCount; i++)
@@ -254,6 +264,10 @@ namespace ReBuzz.FileOps
                 section.Magic = ReadUInt(fs);
                 section.Offset = ReadUInt(fs);
                 section.Size = ReadUInt(fs);
+                if (fs.CanSeek && ((long)section.Offset < 0 || (long)section.Offset + section.Size > fs.Length))
+                {
+                    throw new InvalidDataException($"Section 0x{section.Magic:X8} exceeds stream bounds.");
+                }
                 sections[(SectionType)section.Magic] = section;
             }
         }
@@ -708,11 +722,13 @@ namespace ReBuzz.FileOps
                 {
                     SubSection subSection = new SubSection();
                     string name = ReadString(fs);
-                    if (name == "")
+                    if (string.IsNullOrEmpty(name))
                         break;
 
                     subSection.Name = name;
                     int length = ReadInt(fs);
+                    if (length < 0 || (fs.CanSeek && length > fs.Length - fs.Position))
+                        throw new InvalidDataException($"Invalid subsection '{name}' length ({length}).");
                     subSection.Data = ReadBytes(fs, length);
 
                     subSections[subSection.Name] = subSection;
@@ -1586,7 +1602,12 @@ namespace ReBuzz.FileOps
                     for (int j = 0; j < numlevels; j++)
                     {
                         WaveLayerCore waveLayer = wave.LayersList[j];
-                        int buffersize = waveLayer.SampleCount16Bit * 2 * numchannels;
+                        if (waveLayer.SampleCount16Bit < 0)
+                            throw new InvalidDataException("Invalid wave layer sample count.");
+                        long bufferSizeLong = (long)waveLayer.SampleCount16Bit * 2L * numchannels;
+                        if (bufferSizeLong > int.MaxValue || (unpacker == null && fs.CanSeek && bufferSizeLong > fs.Length - fs.Position))
+                            throw new InvalidDataException("Wave layer exceeds valid size.");
+                        int buffersize = (int)bufferSizeLong;
 
                         byte[] buffer;
                         WaveFormat waveFormat = WaveFormat.Int16;
@@ -1598,7 +1619,8 @@ namespace ReBuzz.FileOps
                             {
                                 waveLayer.extended = true;
                                 // Get the extended info (8 bytes). WaveFormat is the only data here?
-                                waveFormat = (WaveFormat)buffer[0];
+                                if (buffer.Length > 0)
+                                    waveFormat = (WaveFormat)buffer[0];
                             }
                             else
                             {
@@ -1609,6 +1631,8 @@ namespace ReBuzz.FileOps
                         {
                             //Compressed
                             buffer = unpacker.DecompressWave(waveLayer.SampleCount16Bit, (numchannels == 2));
+                            if (buffer.Length > buffersize)
+                                Array.Resize(ref buffer, buffersize);
                         }
 
                         waveLayer.Init(waveLayer.Path, waveFormat, waveLayer.RootNote, waveLayer.ChannelCount == 2, waveLayer.SampleCount16Bit);
@@ -2533,21 +2557,24 @@ namespace ReBuzz.FileOps
                 int numchannels = waveflags.HasFlag(WaveFlags.Stereo) ? 2 : 1;
                 int numlevels = wave.Layers.Count;
 
-                uint totalBytes = 0;
+                long totalBytes = 0;
 
                 foreach (var layer in wave.LayersList)
                 {
-                    totalBytes += (uint)(layer.SampleCount16Bit * 2 * layer.ChannelCount);
+                    totalBytes += (long)Math.Max(0, layer.SampleCount16Bit) * 2L * Math.Max(1, layer.ChannelCount);
                 }
 
-                WriteUInt(ms, totalBytes);
+                if (totalBytes > uint.MaxValue)
+                    throw new InvalidDataException("Wave section exceeds 4 GB maximum size.");
+
+                WriteUInt(ms, (uint)totalBytes);
 
                 for (int j = 0; j < numlevels; j++)
                 {
                     WaveLayerCore waveLayer = wave.LayersList[j];
                     byte[] buffer = waveLayer.GetRawByteData();
 
-                    if (waveflags.HasFlag(WaveFlags.Not16Bit) && waveLayer.LoopStart16Bit == 4)
+                    if (waveflags.HasFlag(WaveFlags.Not16Bit) && waveLayer.LoopStart16Bit == 4 && buffer.Length > 0)
                     {
                         buffer[0] = (byte)waveLayer.Format; // Extended wave --> Format byte
                     }
@@ -2735,10 +2762,12 @@ namespace ReBuzz.FileOps
         /// Latin-1. The native writer and reader use it; .bmx files keep Latin-1. Per thread, so a file operation on the UI
         /// thread doesn't touch another thread's reads.
         /// </summary>
-        internal static IDisposable Utf8Strings()
+        internal static IDisposable Utf8Strings() => StringEncoding(true);
+
+        internal static IDisposable StringEncoding(bool utf8)
         {
             bool before = utf8Strings;
-            utf8Strings = true;
+            utf8Strings = utf8;
             return new Scope(() => utf8Strings = before);
         }
 
@@ -2764,6 +2793,8 @@ namespace ReBuzz.FileOps
 
         public static byte[] ReadBytes(Stream fs, int length)
         {
+            if (length < 0 || (fs.CanSeek && length > fs.Length - fs.Position))
+                throw new InvalidDataException($"Invalid section byte length ({length}).");
             byte[] buffer = new byte[length];
 
             fs.ReadExactly(buffer);
@@ -2837,7 +2868,10 @@ namespace ReBuzz.FileOps
             {
                 string name = ReadString(s);
                 if (string.IsNullOrEmpty(name)) break;
-                list.Add((name, ReadBytes(s, ReadInt(s))));
+                int length = ReadInt(s);
+                if (length < 0 || length > s.Length - s.Position)
+                    throw new InvalidDataException($"Invalid subsection '{name}' length ({length}).");
+                list.Add((name, ReadBytes(s, length)));
             }
             return list;
         }

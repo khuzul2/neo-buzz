@@ -11,7 +11,7 @@ namespace ReBuzz.Core.Clips
     /// A clip's audio clip as the audio thread sees it: how it plays now (swapped whole by the
     /// UI thread when its settings or audio change; null when it is no audio clip), and its voice.
     /// </summary>
-    internal sealed class ClipPlayback
+    internal sealed class ClipPlayback : IDisposable
     {
         volatile AudioClipParams current;
 
@@ -24,6 +24,12 @@ namespace ReBuzz.Core.Clips
                 Voice.Prepare(value);
                 current = value;
             }
+        }
+
+        public void SetParams(AudioClipParams value, int engineRate)
+        {
+            Voice.Prepare(value, engineRate);
+            current = value;
         }
 
         /// <summary>Audio thread only.</summary>
@@ -47,6 +53,8 @@ namespace ReBuzz.Core.Clips
             get => capture;
             set => capture = value;
         }
+
+        public void Dispose() => Voice.Dispose();
     }
 
     /// <summary>

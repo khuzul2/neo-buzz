@@ -25,17 +25,27 @@ namespace ReBuzz.Core.SongHistory
 
         public bool Has(string hash) => File.Exists(PathOf(hash));
 
+        /// <summary>Upper bound on a single inflated chunk or container blob (64 MiB; CDC chunks are at most 256 KiB).</summary>
+        internal const int MaxInflatedBytes = 64 * 1024 * 1024;
+
         /// <summary>Stores the chunk unless the store has it. Returns whether it was written.</summary>
         public bool Put(string hash, byte[] data, int offset, int length)
         {
             string path = PathOf(hash);
             if (File.Exists(path)) return false;
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            string temp = path + ".part";
-            using (var fs = new FileStream(temp, FileMode.Create, FileAccess.Write))
-            using (var z = new DeflateStream(fs, CompressionLevel.Fastest))
-                z.Write(data, offset, length);
-            File.Move(temp, path, overwrite: true);
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".part";
+            try
+            {
+                using (var fs = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var z = new DeflateStream(fs, CompressionLevel.Fastest))
+                    z.Write(data, offset, length);
+                File.Move(temp, path, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { }
+            }
             return true;
         }
 
@@ -49,9 +59,16 @@ namespace ReBuzz.Core.SongHistory
             if (File.Exists(path)) return false;
             if (HashOf(Inflate(stored)) != hash) throw new InvalidDataException("A chunk doesn't match its name.");
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            string temp = path + ".part";
-            File.WriteAllBytes(temp, stored);
-            File.Move(temp, path, overwrite: true);
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".part";
+            try
+            {
+                File.WriteAllBytes(temp, stored);
+                File.Move(temp, path, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { }
+            }
             return true;
         }
 
@@ -62,11 +79,20 @@ namespace ReBuzz.Core.SongHistory
             return Inflate(File.ReadAllBytes(path));
         }
 
-        static byte[] Inflate(byte[] stored)
+        internal static byte[] Inflate(byte[] stored, int maxBytes = MaxInflatedBytes)
         {
-            using var z = new DeflateStream(new MemoryStream(stored), CompressionMode.Decompress);
+            using var z = new DeflateStream(new MemoryStream(stored, writable: false), CompressionMode.Decompress);
             var o = new MemoryStream();
-            z.CopyTo(o);
+            var buf = new byte[16384];
+            int total = 0;
+            int n;
+            while ((n = z.Read(buf, 0, buf.Length)) > 0)
+            {
+                total += n;
+                if (total > maxBytes)
+                    throw new InvalidDataException($"Compressed chunk exceeds maximum allowed inflated size ({maxBytes} bytes).");
+                o.Write(buf, 0, n);
+            }
             return o.ToArray();
         }
 

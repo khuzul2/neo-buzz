@@ -100,7 +100,8 @@ namespace ReBuzz.Audio
             int frames = buffer.Length / channels;
             if (frames == 0) return;
 
-            float pl = peakL, pr = peakR, block = 0;
+            float blockL = 0, blockR = 0, block = 0;
+            long blockScrubbed = 0;
             for (int f = 0, i = 0; f < frames; f++)
             {
                 for (int c = 0; c < channels; c++, i++)
@@ -109,17 +110,19 @@ namespace ReBuzz.Audio
                     if (!float.IsFinite(x))
                     {
                         buffer[i] = x = 0;
-                        scrubbed++;
+                        blockScrubbed++;
                     }
                     float a = MathF.Abs(x);
                     if (a > block) block = a;
-                    if (c == 0) { if (a > pl) pl = a; }
-                    else if (c == 1 && a > pr) pr = a;
+                    if (c == 0) { if (a > blockL) blockL = a; }
+                    else if (c == 1 && a > blockR) blockR = a;
                 }
             }
-            peakL = pl;
-            peakR = channels > 1 ? pr : pl;
-            if (block > clipThreshold && block > latched) latched = block;
+            if (blockScrubbed > 0) Interlocked.Add(ref scrubbed, blockScrubbed);
+            if (blockL > 0) AtomicMax(ref peakL, blockL);
+            float effectiveR = channels > 1 ? blockR : blockL;
+            if (effectiveR > 0) AtomicMax(ref peakR, effectiveR);
+            if (block > clipThreshold) AtomicMax(ref latched, block);
 
             if (!limiterOn)
             {
@@ -134,7 +137,7 @@ namespace ReBuzz.Audio
                 releaseRate = sampleRate;
                 releaseCoef = MathF.Exp(-1f / (ReleaseSeconds * sampleRate));
             }
-            float rc = releaseCoef, r = reduction, low = lowestGain;
+            float rc = releaseCoef, r = reduction, blockLow = 1f;
             long limited = 0;
             for (int f = 0, i = 0; f < frames; f++, i += channels)
             {
@@ -147,14 +150,36 @@ namespace ReBuzz.Audio
                 if (r > 0)
                 {
                     float g = 1f - r;
-                    if (g < low) low = g;
+                    if (g < blockLow) blockLow = g;
                     for (int c = 0; c < channels; c++)
                         buffer[i + c] = Math.Clamp(buffer[i + c] * g, -ceil, ceil);    // the hard ceiling
                 }
             }
             reduction = r;
-            lowestGain = low;
-            if (limited > 0) limitedFrames += limited;
+            if (blockLow < 1f) AtomicMin(ref lowestGain, blockLow);
+            if (limited > 0) Interlocked.Add(ref limitedFrames, limited);
+        }
+
+        static void AtomicMax(ref float target, float value)
+        {
+            float seen = Volatile.Read(ref target);
+            while (value > seen)
+            {
+                float was = Interlocked.CompareExchange(ref target, value, seen);
+                if (was == seen) return;
+                seen = was;
+            }
+        }
+
+        static void AtomicMin(ref float target, float value)
+        {
+            float seen = Volatile.Read(ref target);
+            while (value < seen)
+            {
+                float was = Interlocked.CompareExchange(ref target, value, seen);
+                if (was == seen) return;
+                seen = was;
+            }
         }
 
         /// <summary>The latched over in dBFS (the highest peak over the clip threshold), or null.</summary>

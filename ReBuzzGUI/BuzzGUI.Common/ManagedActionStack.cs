@@ -42,6 +42,7 @@ namespace BuzzGUI.Common
 
         readonly List<ActionRef> actions = new List<ActionRef>();
         readonly Dictionary<object, BlobRef> blobs = new Dictionary<object, BlobRef>(ReferenceEqualityComparer.Instance);
+        readonly List<IAction> pendingGroupActions = new List<IAction>();
         int position;
 
         int groupCounter;
@@ -119,9 +120,19 @@ namespace BuzzGUI.Common
                 if (single && last.Info.Key != null && last.Info.Key.Equals(key) && now - last.Info.Touched <= idleGap.TotalMilliseconds &&
                     last.Action is ICoalescingAction merge && merge.TryMerge(a))
                 {
+                    Count(last, -1);
+                    last.Bytes = DefaultActionBytes;
+                    last.Blobs = null;
+                    if (last.Action is IHistoryAction h)
+                    {
+                        if (h.HistoryBytes > 0) last.Bytes = h.HistoryBytes;
+                        last.Blobs = h.HistoryBlobs?.ToArray();
+                    }
+                    Count(last, +1);
                     last.Info.Touched = now;
                     last.Info.Time = DateTime.Now;
                     steps = null;
+                    Trim();
                     Changed?.Invoke();
                     return;
                 }
@@ -164,6 +175,13 @@ namespace BuzzGUI.Common
 
             if (PostDoOrUndoGroup != null)
                 PostDoOrUndoGroup(new[] { a }, true);
+
+            if (groupDepth > 0)
+            {
+                pendingGroupActions.Add(a);
+                return;
+            }
+
             Applied?.Invoke(new HistoryChange(HistoryChangeKind.Do, new[] { a }));
 
             Trim();
@@ -172,8 +190,10 @@ namespace BuzzGUI.Common
 
         void Remove(int index)
         {
-            Count(actions[index], -1);
+            var removed = actions[index];
+            Count(removed, -1);
             actions.RemoveAt(index);
+            (removed.Action as IDisposable)?.Dispose();
         }
 
         void Count(ActionRef r, int sign)
@@ -277,17 +297,32 @@ namespace BuzzGUI.Common
         public void BeginActionGroup()
         {
             if (groupDepth == 0)
+            {
+                pendingGroupActions.Clear();
                 NewGroup();
+            }
 
             groupDepth++;
         }
 
         public void EndActionGroup()
         {
+            if (groupDepth <= 0)
+            {
+                groupDepth = 0;
+                return;
+            }
+
             groupDepth--;
 
-            if (groupDepth <= 0)
-                groupDepth = 0;
+            if (groupDepth == 0 && pendingGroupActions.Count > 0)
+            {
+                var batch = pendingGroupActions.ToArray();
+                pendingGroupActions.Clear();
+                Applied?.Invoke(new HistoryChange(HistoryChangeKind.Do, batch));
+                Trim();
+                Changed?.Invoke();
+            }
         }
 
         /// <summary>
@@ -391,11 +426,15 @@ namespace BuzzGUI.Common
         /// <summary>Forgets every step.</summary>
         public void Clear()
         {
+            var old = actions.ToArray();
             actions.Clear();
             blobs.Clear();
+            pendingGroupActions.Clear();
             ownBytes = blobBytes = 0;
             position = 0;
             steps = null;
+            foreach (var r in old)
+                (r.Action as IDisposable)?.Dispose();
             Changed?.Invoke();
         }
 

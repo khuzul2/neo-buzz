@@ -34,6 +34,7 @@ namespace ReBuzz.Core
         readonly ReBuzzCore buzz;
         DateTime lastSave = DateTime.MinValue;
         string current;
+        string recoveredBacking;
 
         internal SongAutosave(ReBuzzCore buzz)
         {
@@ -42,6 +43,9 @@ namespace ReBuzz.Core
 
         /// <summary>The autosave written for the current song, if any.</summary>
         public string Current => current;
+
+        /// <summary>Temporary backing .nbl retained while an unsaved recovered session is open so streamed AudioAsset NblRecipes stay readable.</summary>
+        internal string RecoveredBackingPath => recoveredBacking;
 
         /// <summary>Autosave path for a song (null: an untitled one).</summary>
         public static string PathFor(string songName)
@@ -73,15 +77,17 @@ namespace ReBuzz.Core
         /// <summary>Writes the autosave now (UI thread). Returns false if it failed (logged).</summary>
         public bool SaveNow(DateTime now)
         {
+            string temp = null;
             try
             {
                 Directory.CreateDirectory(Folder);
                 string songName = buzz.SongCore.SongName;
                 string path = PathFor(songName);
                 // Same extension (it picks the file format), and not matched by FindLeftovers.
-                string temp = Path.Combine(Folder, Path.GetFileNameWithoutExtension(path) + ".partial" + Path.GetExtension(path));
+                temp = Path.Combine(Folder, Path.GetFileNameWithoutExtension(path) + ".partial" + Path.GetExtension(path));
                 buzz.SaveSongCopy(temp);
                 File.Move(temp, path, overwrite: true);         // never leave a half-written autosave
+                temp = null;
                 File.WriteAllText(path + ".txt", songName ?? "");
                 if (current != null && current != path)
                     Delete(current);
@@ -91,18 +97,30 @@ namespace ReBuzz.Core
             }
             catch (Exception e)
             {
+                if (temp != null) TryDeleteFile(temp);
                 buzz.DCWriteLine("Autosave failed: " + e.Message, DCLogLevel.Warning);
                 return false;
             }
         }
 
-        /// <summary>The song was saved or closed on purpose: its autosave is no longer needed.</summary>
+        /// <summary>The song was saved or closed on purpose: its autosave (and any recovered session backing file) is no longer needed.</summary>
         public void Discard()
         {
             if (current != null)
                 Delete(current);
             current = null;
             lastSave = DateTime.MinValue;
+            if (!buzz.IsRestoringSnapshot)
+                ReleaseRecoveredBacking();
+        }
+
+        internal void ReleaseRecoveredBacking()
+        {
+            if (recoveredBacking != null)
+            {
+                TryDeleteFile(recoveredBacking);
+                recoveredBacking = null;
+            }
         }
 
         /// <summary>An autosave left over from a session that didn't close normally.</summary>
@@ -129,8 +147,11 @@ namespace ReBuzz.Core
 
         /// <summary>
         /// Opens a leftover autosave as the song it belongs to, with unsaved changes, then
-        /// deletes it (the open song is autosaved again from here). If it can't be opened, it is
-        /// kept (0.6.1), so it can be tried again or opened by hand. Returns whether it opened.
+        /// deletes the leftover (the open song is autosaved again from here). The temporary copy
+        /// opened from is retained until the recovered session is saved, closed, or reset so any
+        /// streamed <see cref="AudioLibrary.AudioAsset"/> <see cref="FileOps.Nbl.NblRecipe"/>
+        /// continues to resolve even if the audio cache is evicted before the user saves.
+        /// If it can't be opened, the leftover is kept (0.6.1). Returns whether it opened.
         /// </summary>
         public bool Recover(Leftover leftover)
         {
@@ -138,12 +159,14 @@ namespace ReBuzz.Core
             // open a copy.
             string copy = Path.Combine(Path.GetTempPath(), "ReBuzz-recovered-" + Guid.NewGuid().ToString("N") + Path.GetExtension(leftover.Path));
             File.Copy(leftover.Path, copy, overwrite: true);
-            bool opened;
+            bool opened = false;
             try
             {
                 opened = buzz.TryOpenSongFile(copy);
                 if (opened)
                 {
+                    ReleaseRecoveredBacking();
+                    recoveredBacking = copy;
                     buzz.SongCore.SongName = string.IsNullOrEmpty(leftover.Song) ? null : leftover.Song;
                     // Loading clears the modified flag from the dispatcher once it is done: set it after that.
                     buzz.dispatcher.BeginInvoke(() => buzz.Modified = true);
@@ -151,7 +174,8 @@ namespace ReBuzz.Core
             }
             finally
             {
-                TryDeleteFile(copy);
+                if (!opened)
+                    TryDeleteFile(copy);
             }
             if (opened)
                 Delete(leftover.Path);
