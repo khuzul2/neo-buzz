@@ -382,13 +382,17 @@ namespace NeoBuzz.Patch
                 cv.Text(pt.ToString(), x + 10, 11, 11, Palette.DimText);
                 x += 18 + cv.MeasureText(pt.ToString(), 11) + 10;
             }
-            // The CPU readout and the node count, at the right.
+            // The CPU readout, active voices and the node count, at the right.
             float cpu = model.Engine.CpuPercent;
             var cc = cpu >= 90 ? Tokens.MeterOver : cpu >= 60 ? Tokens.MeterHot : Tokens.MeterNormal;
             string cpuText = "CPU " + (cpu < 10 ? cpu.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : Math.Round(cpu).ToString(System.Globalization.CultureInfo.InvariantCulture)) + "%";
             cv.Text(cpuText, t.Right - 12, 10, 12, cc, true, NeoAlign.Right);
             double cw = cv.MeasureText(cpuText, 12, true);
-            cv.Text(model.Graph.Nodes.Count + "/" + NodeInfo.Cap + " nodes", t.Right - 24 - cw, 11, 11, Palette.DimText, align: NeoAlign.Right);
+            string nodesText = model.Graph.Nodes.Count + "/" + NodeInfo.Cap + " nodes";
+            cv.Text(nodesText, t.Right - 24 - cw, 11, 11, Palette.DimText, align: NeoAlign.Right);
+            double nw = cv.MeasureText(nodesText, 11);
+            string voicesText = model.Engine.Runtime.ActiveVoices + "/" + host.Voices + " voices";
+            cv.Text(voicesText, t.Right - 36 - cw - nw, 11, 11, Palette.DimText, align: NeoAlign.Right);
         }
 
         void DrawMacros(INeoCanvas cv)

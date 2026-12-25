@@ -185,14 +185,16 @@ namespace NeoBuzz.DyeEssence
                     Layout.Gap(1, 4),
                     Knobs(6, (K(P.AGrSize), "Grain Size"), (K(P.AGrRate), "Grain Rate"), (K(P.AGrSpray), "Spray"), (K(P.AGrScan), "Scan"),
                         (K(P.AGrJitter), "Pitch"), (K(P.AGrRev), "Backwards")));
-                // P5b: with "import" on, the sets' two drop-downs give way to the sample's and the import's knobs take the place of odd/even and damp (those two keep working).
+                // P5b: with "import" on, the sets' two drop-downs give way to the sample's and From/Span/Ratios while keeping Partials, Tilt, Odd/Even, Stretch and Damping visible below.
                 var harmSets = Layout.Row(new ParamDropdown(ctx, H(P.AHSet), "From", 112), Layout.Gap(8), new ParamDropdown(ctx, H(P.AHSet2), "To", 112),
                                Layout.Gap(8), Layout.Column(Layout.Gap(1, 16), load2), Layout.Gap(8), new ParamDropdown(ctx, Hi(P.AHImp), "Import", 72));
-                var harmSample = Layout.Row(new ParamDropdown(ctx, K(P.ASmpSrc), "Sample", 112), Layout.Gap(8), Layout.Column(Layout.Gap(1, 16), loadSample4),
-                               Layout.Gap(8), new ParamDropdown(ctx, Hi(P.AHImp), "Import", 72));
+                var harmSample = Layout.Row(new ParamDropdown(ctx, K(P.ASmpSrc), "Sample", 86), Layout.Gap(4), Layout.Column(Layout.Gap(1, 16), loadSample4),
+                               Layout.Gap(6), new ParamDropdown(ctx, Hi(P.AHImp), "Import", 64), Layout.Gap(4),
+                               new ParamKnob(ctx, Hi(P.AHImpFrom), "From", 26) { MaxLabelWidth = 42 },
+                               new ParamKnob(ctx, Hi(P.AHImpSpan), "Span", 26) { MaxLabelWidth = 42 },
+                               new ParamKnob(ctx, Hi(P.AHImpRatio), "Ratios", 26) { MaxLabelWidth = 42 });
                 var harmKnobs = Knobs(5, (H(P.AHPartials), "Partials"), (H(P.AHTilt), "Tilt"), (H(P.AHOddEven), "Odd/Even"), (H(P.AHStretch), "Stretch"), (H(P.AHDamp), "Damping"));
-                var harmImpKnobs = Knobs(6, (H(P.AHPartials), "Partials"), (H(P.AHTilt), "Tilt"), (H(P.AHStretch), "Stretch"), (Hi(P.AHImpFrom), "From"), (Hi(P.AHImpSpan), "Span"), (Hi(P.AHImpRatio), "Ratios"));
-                var harmonicPanel = Layout.Column(harmSets, harmSample, Layout.Gap(1, 4), harmKnobs, harmImpKnobs);
+                var harmonicPanel = Layout.Column(harmSets, harmSample, Layout.Gap(1, 2), harmKnobs);
                 // P5b: with "modes from" on Impulse response, the body's drop-down gives way to the sample's, and the ir knobs take the place of material, ring, hf damp and size (which do not apply to it).
                 var modalGeom = Layout.Row(new ParamDropdown(ctx, M(P.AMExc), "Exciter", 112), Layout.Gap(8), new ParamDropdown(ctx, M(P.AMGeom), "Body", 112),
                                Layout.Gap(8), new ParamDropdown(ctx, Mi(P.AMImp), "Modes From", 100));
@@ -201,12 +203,19 @@ namespace NeoBuzz.DyeEssence
                 var modalKnobs = Knobs(6, (M(P.AMForce), "Force"), (M(P.AMModes), "Modes"), (M(P.AMMat), "Material"), (M(P.AMRing), "Ring Time"), (M(P.AMHfDamp), "Damping"), (M(P.AMSize), "Body Size"));
                 var modalImpKnobs = Knobs(6, (M(P.AMForce), "Force"), (M(P.AMModes), "Modes"), (Mi(P.AMImpStart), "Start"), (Mi(P.AMImpLen), "Length"), (Mi(P.AMImpDecay), "Decay"));
                 var modalPanel = Layout.Column(modalGeom, modalSample, Layout.Gap(1, 4), modalKnobs, modalImpKnobs);
-                // Spectral: the sample, the speed, key tracking and partials (reverse and the loop are parameters, not knobs here: the row has no room), then the shaping of what is resynthesised.
+                // Spectral: the sample (+ Load) and loop (+ Reverse) stacked beside Speed, Key and Partials, then the 6 shaping knobs so the slot keeps one size.
                 var spectralPanel = Layout.Column(
-                    Layout.Row(new ParamDropdown(ctx, K(P.ASmpSrc), width: 90), Layout.Gap(4), loadSample3,
-                               Layout.Gap(6), new ParamKnob(ctx, Sp(P.ASpSpeed), "Speed", 30), Layout.Gap(4), new ParamKnob(ctx, Sp(P.ASpKey), "Key", 30),
-                               Layout.Gap(4), new ParamKnob(ctx, Sp(P.ASpPartials), "Partials", 30)),
-                    Layout.Gap(1, 4),
+                    Layout.Row(
+                        Layout.Column(new ParamDropdown(ctx, K(P.ASmpSrc), width: 84), Layout.Gap(1, 2), loadSample3),
+                        Layout.Gap(4),
+                        Layout.Column(new ParamDropdown(ctx, K(P.ASmpLoop), width: 78), Layout.Gap(1, 2), new ParamChoice(ctx, K(P.ASmpRev), "Reverse", compact: true)),
+                        Layout.Gap(4),
+                        new ParamKnob(ctx, Sp(P.ASpSpeed), "Speed", 28) { MaxLabelWidth = 48 },
+                        Layout.Gap(2),
+                        new ParamKnob(ctx, Sp(P.ASpKey), "Key", 28) { MaxLabelWidth = 48 },
+                        Layout.Gap(2),
+                        new ParamKnob(ctx, Sp(P.ASpPartials), "Partials", 28) { MaxLabelWidth = 48 }),
+                    Layout.Gap(1, 2),
                     Knobs(6, (Sp(P.ASpFormant), "Formant"), (Sp(P.ASpSnap), "Snap"), (Sp(P.ASpBalance), "Tone"), (Sp(P.ASpBlur), "Blur"),
                         (Sp(P.ASpTilt), "Tilt"), (Sp(P.ASpStretch), "Stretch")));
                 // UX59: a slot whose engine is Off dims everything under the Engine drop-down (the table, the view, the knobs, the engine's rows).
@@ -227,8 +236,8 @@ namespace NeoBuzz.DyeEssence
                     harmonicPanel.Visibility = type == (int)SlotType.Harmonic ? Visibility.Visible : Visibility.Collapsed;
                     modalPanel.Visibility = type == (int)SlotType.Modal ? Visibility.Visible : Visibility.Collapsed;
                     bool hImp = ctx.Raw(hi) == 1, mImp = ctx.Raw(mi) == 1;
-                    harmSets.Visibility = harmKnobs.Visibility = hImp ? Visibility.Collapsed : Visibility.Visible;
-                    harmSample.Visibility = harmImpKnobs.Visibility = hImp ? Visibility.Visible : Visibility.Collapsed;
+                    harmSets.Visibility = hImp ? Visibility.Collapsed : Visibility.Visible;
+                    harmSample.Visibility = hImp ? Visibility.Visible : Visibility.Collapsed;
                     modalGeom.Visibility = modalKnobs.Visibility = mImp ? Visibility.Collapsed : Visibility.Visible;
                     modalSample.Visibility = modalImpKnobs.Visibility = mImp ? Visibility.Visible : Visibility.Collapsed;
                     spectralPanel.Visibility = type == (int)SlotType.Spectral ? Visibility.Visible : Visibility.Collapsed;

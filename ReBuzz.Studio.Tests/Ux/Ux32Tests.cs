@@ -136,7 +136,7 @@ namespace ReBuzz.Studio.Tests.Ux
         }
 
         static Control WaveKnobOf(Window window, MachineCore m) =>
-            window.GetVisualDescendants().OfType<Control>().Where(c => Word(c) == "ParamKnob" && Convert.ToInt32(c.GetType().GetProperty("ParamIndex")!.GetValue(c)) == WaveParam(m)).Single();
+            window.GetVisualDescendants().OfType<Control>().Where(c => Word(c) is "ParamKnob" or "WaveSlotPicker" && Convert.ToInt32(c.GetType().GetProperty("ParamIndex")!.GetValue(c)) == WaveParam(m)).Single();
 
         static int WaveParam(MachineCore m)
         {

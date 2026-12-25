@@ -3,6 +3,7 @@
 // from Avalonia's pointer events. The kit's controls port from WPF line for line on it, and so do
 // the editors' own (Neo EQ's band tabs, Neo FM6's algorithm), as FrameworkElement (WpfNames.cs).
 
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -70,8 +71,11 @@ namespace NeoBuzz.Editor
 
         protected bool IsMouseCaptured => pointer != null && ReferenceEquals(pointer.Captured, this);
 
+        /// <summary>Optional child-context undo history (e.g. a per-track row context), overriding the enclosing editor's.</summary>
+        internal ParamEdits OwnEdits { get; set; }
+
         /// <summary>The undo history of the editor this control is in (null outside one).</summary>
-        internal ParamEdits Edits => this.FindAncestorOfType<NeoEditor>()?.Context?.Edits;
+        internal ParamEdits Edits => OwnEdits ?? this.FindAncestorOfType<NeoEditor>()?.Context?.Edits;
 
         bool keyFocus;
 
@@ -165,10 +169,35 @@ namespace NeoBuzz.Editor
             Show();
         }
 
+        /// <summary>Visual dimming opacity for bypassed stages and inactive dependent control groups.</summary>
+        public const double InactiveOpacity = 0.42;
+
         /// <summary>Draws a control lit (it applies) or dimmed; the pointer is never taken away.</summary>
         public static void Apply(Control control, bool applies)
         {
             control.Opacity = applies ? 1 : Tokens.DimmedOpacity;
+        }
+
+        /// <summary>Dims an inactive stage or dependent control group to <paramref name="inactiveOpacity"/> while keeping pointer and tooltip access.</summary>
+        public static void ApplyInactive(Control control, bool active, double inactiveOpacity = InactiveOpacity)
+        {
+            control.Opacity = active ? 1 : inactiveOpacity;
+        }
+
+        /// <summary>Follows an active predicate on <paramref name="ctx"/>, updating whenever parameters change.</summary>
+        public static void Follow(Control control, EditorContext ctx, Func<bool> active, double inactiveOpacity = InactiveOpacity)
+        {
+            if (control == null || active == null) return;
+            bool? shown = null;
+            void Show()
+            {
+                bool on = active();
+                if (shown == on) return;
+                shown = on;
+                ApplyInactive(control, on, inactiveOpacity);
+            }
+            if (ctx != null) ctx.Changed += Show;
+            Show();
         }
     }
 }

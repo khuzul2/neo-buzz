@@ -86,8 +86,19 @@ namespace NeoBuzz.LearnGrain
             Host.Remap();
         }
 
-        /// <summary>Chooses the source (UI thread): 0 to 4 a built-in sample, 5 the user's.</summary>
-        internal void SetSource(int source) => ApplySource(source);
+        /// <summary>Chooses the source (UI thread): 0 to 4 a built-in sample, 5 the user's (copy-on-write state for undo).</summary>
+        internal void SetSource(int source)
+        {
+            state = new LearnSampleState
+            {
+                Source = source,
+                Name = state.Name,
+                Rate = state.Rate,
+                Stereo = state.Stereo,
+                Data = state.Data,
+            };
+            ApplySource(source);
+        }
 
         /// <summary>
         /// Agent server (mcp-server.md A3, machine_data_import): "sample" loads a WAV as the source (item 0); "source" chooses a built-in sample
@@ -172,6 +183,15 @@ namespace NeoBuzz.LearnGrain
                         Command = new SimpleCommand { CanExecuteDelegate = _ => true, ExecuteDelegate = _ => SetSource(index) },
                     });
                 }
+                items.Add(new MenuItemVM
+                {
+                    Text = "Source: User" + (string.IsNullOrEmpty(state.Name) ? "" : " (" + state.Name + ")") + (Source == SampleSources.Count ? "  (current)" : ""),
+                    Command = new SimpleCommand
+                    {
+                        CanExecuteDelegate = _ => !string.IsNullOrEmpty(state.Data),
+                        ExecuteDelegate = _ => SetSource(SampleSources.Count),
+                    },
+                });
                 items.Add(new MenuItemVM
                 {
                     Text = "About Neo Learn Granular...",

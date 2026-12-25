@@ -42,7 +42,8 @@ namespace NeoBuzz.Grain
             var source = new GraphView(SourceWidth, SourceHeight + CaptionHeight, (g, r) => DrawSource(g, r, ctx, machine), animate: true) { Stretch = true };
             ctx.Changed += source.InvalidateVisual;
 
-            var waveControls = Layout.Row(new ParamDropdown(ctx, P.Source, width: 130), Layout.Gap(10), new ParamKnob(ctx, P.Wave, diameter: D));
+            var wavePickerRow = WaveSlotPicker.CreateWithLoad(ctx, P.Wave, out _, "Wave", 118, 54);
+            var waveControls = Layout.Row(new ParamDropdown(ctx, P.Source, width: 130), Layout.Gap(10), wavePickerRow);
             var src = S("Source", Layout.Column(
                 Layout.Row(new ParamDropdown(ctx, P.Origin, "Grains From", 90), Layout.Gap(14), waveControls),
                 Layout.Gap(1, 4),

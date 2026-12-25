@@ -71,8 +71,8 @@ namespace NeoBuzz.AudioToMidi
             // ---- melody
             var melody = new Section("Melody", AccentColor, Layout.Column(
                 Layout.Row(new ParamChoice(ctx, P.Retrigger, "Retrigger", 40), new ParamChoice(ctx, P.Legato, "Legato", 40), new ParamChoice(ctx, P.VelMode, "Velocity", 56), new ParamChoice(ctx, P.BendMode, "Bend", 70)),
-                Layout.Row(Fit(ctx, P.Octave), Fit(ctx, P.Stick), Fit(ctx, P.Settle), Fit(ctx, P.MinNote), Fit(ctx, P.Release)),
-                Layout.Row(Fit(ctx, P.Bend), Fit(ctx, P.Anchor), Fit(ctx, P.Fixed), Fit(ctx, P.NoteCh))));
+                Layout.Row(Fit(ctx, P.Octave, null, 40), Fit(ctx, P.Stick, null, 40), Fit(ctx, P.Settle, null, 40), Fit(ctx, P.MinNote, null, 40), Fit(ctx, P.Release, null, 40), Fit(ctx, P.NoteCh, null, 40)),
+                Layout.Row(Fit(ctx, P.Bend, null, 40), Fit(ctx, P.Anchor, null, 40), Fit(ctx, P.Fixed, null, 40), Fit(ctx, P.VelMin, null, 40), Fit(ctx, P.Soft, null, 40), Fit(ctx, P.Loud, null, 40))));
 
             // ---- drums
             var pads = new InteractiveGraph(3 * PadW, 52, (g, r) => DrawPads(g, r, machine), new ClickInput((x, y, fine) => ClickPad(x)), animate: true);
@@ -94,11 +94,6 @@ namespace NeoBuzz.AudioToMidi
             status.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
             var perDrum = new UIElement[3];
             for (int i = 0; i < 3; i++)
-            {
-                var def = Params.Table[P.KickVel + 4 * i];
-                def.Describer = v => v == 0 ? "Dynamic" : v.ToString();
-            }
-            for (int i = 0; i < 3; i++)
                 perDrum[i] = Layout.Column(Fit(ctx, P.KickNote + 4 * i, null, 40), Fit(ctx, P.KickVel + 4 * i, null, 40), Fit(ctx, P.KickSens + 4 * i, null, 40), Fit(ctx, P.KickGap + 4 * i, null, 40));
             var drums = new Section("Drums", AccentColor, Layout.Column(
                 Layout.Row(Fit(ctx, P.Length, null, 36), Fit(ctx, P.DrumCh, null, 36)),
@@ -118,7 +113,7 @@ namespace NeoBuzz.AudioToMidi
             // The Mode can change without a gesture here (a preset, automation, a MIDI map): tell the dimming (`when`) to look again.
             int modeShown = ctx.Raw(P.Mode);
             Poll.Every(to, 0.25, () => { int now = ctx.Raw(P.Mode); if (now != modeShown) { modeShown = now; ctx.RaiseChanged(); } });
-            var output = new Section("MIDI to", AccentColor, Layout.Column(to, dev));
+            var output = new Section("MIDI to", AccentColor, Layout.Column(to, dev, Layout.Gap(1, 4), new ParamChoice(ctx, P.Attack, "Record at Attack", 40)));
 
             // UX33: both rows end together (Layout.Rows: the last panel of a row takes what is left).
             return Layout.Rows(

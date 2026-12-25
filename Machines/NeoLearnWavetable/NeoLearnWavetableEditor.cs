@@ -30,6 +30,52 @@ namespace NeoBuzz.LearnWt
 
         protected override LearnHost HostOf(EditorContext ctx) => (ctx.Machine?.ManagedMachine as NeoLearnWavetableMachine)?.Host;
 
+        protected override UIElement BuildHeaderExtra(EditorContext ctx)
+        {
+            var machine = ctx.Machine?.ManagedMachine as NeoLearnWavetableMachine;
+            var label = new TextBlock
+            {
+                Foreground = Theme.DimText,
+                FontFamily = Theme.FontFamily,
+                FontSize = 10.5,
+                MaxWidth = 130,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = string.IsNullOrEmpty(machine?.UserTableName) ? "" : machine.UserTableName,
+            };
+            var load = new ActionButton("Load WAV…", AccentColor, 88)
+            {
+                ToolTip = "Load a wavetable or single-cycle WAV file as the User table and select User",
+            };
+            load.Click += () =>
+            {
+                if (machine == null) return;
+                EditorFiles.Open(load, "Load a wavetable", "Wavetables (*.wav)|*.wav|All files (*.*)|*.*", file =>
+                {
+                    try
+                    {
+                        StateEdit.Run(ctx, "Load wavetable", machine, m => m.MachineState, (m, st) => m.MachineState = st, () =>
+                        {
+                            machine.LoadUserTable(file);
+                            ctx.Set(P.TableSelect, WavetableMap.UserTable);
+                        });
+                        label.Text = machine.UserTableName;
+                        ctx.RaiseChanged();
+                    }
+                    catch (Exception e)
+                    {
+                        MessageBox.Show($"Couldn't load {System.IO.Path.GetFileName(file)}: {e.Message}", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                });
+            };
+            Poll.Every(label, 0.4, () =>
+            {
+                string next = string.IsNullOrEmpty(machine?.UserTableName) ? "" : machine.UserTableName;
+                if (label.Text != next) label.Text = next;
+            });
+            return Layout.Row(label, Layout.Gap(6), load);
+        }
+
         /// <summary>The slices of <paramref name="table"/> (frames spread evenly across it, its level 0 sampled to <see cref="Points"/> points, peak 1).</summary>
         internal static float[][] SlicesOf(TableArena table)
         {

@@ -320,10 +320,24 @@ namespace NeoBuzz.DyeEssence
         readonly float[][] coefStep = { new float[NoteFilters.Rows * Notes], new float[NoteFilters.Rows * Notes] };
         readonly float[][] coefTarget = { new float[NoteFilters.Rows * Notes], new float[NoteFilters.Rows * Notes] };
         readonly float[][] filterState = { new float[8 * Notes], new float[8 * Notes] };
-        readonly float[][] combL = { new float[Notes * NoteFilters.CombLength], new float[Notes * NoteFilters.CombLength] };
-        readonly float[][] combR = { new float[Notes * NoteFilters.CombLength], new float[Notes * NoteFilters.CombLength] };
+        static readonly BackgroundBuilder<NoteBank> SlabBuilder = new BackgroundBuilder<NoteBank>("Dye Essence bank slabs", b => b.BuildPendingSlabs());
+
+        sealed class CombSlab
+        {
+            public readonly float[] L = new float[Notes * NoteFilters.CombLength];
+            public readonly float[] R = new float[Notes * NoteFilters.CombLength];
+        }
+
+        readonly CombSlab[] combSlabs = new CombSlab[2];
+        float[][] combL = new float[2][], combR = new float[2][];
+        readonly int[] wantComb = new int[2];
+        bool asyncSlabs;
+        readonly int slabNotes, slabOscillators, slabUnison;
         readonly int[] combWrite = new int[2];
         readonly FilterType[] type = { FilterType.Off, FilterType.Off };
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        int ExtVoiceBase(int note, int o) => (note * slabOscillators + o) * slabUnison;
 
         readonly float[] hiL = new float[MaxOversample * MaxBlock], hiR = new float[MaxOversample * MaxBlock];
         readonly IirHalfband decL = new IirHalfband(Decimator), decR = new IirHalfband(Decimator);
@@ -431,8 +445,11 @@ namespace NeoBuzz.DyeEssence
             smoothStarted = true;
         }
 
-        public NoteBank(LaneKind lanes = LaneKind.Auto)
+        public NoteBank(LaneKind lanes = LaneKind.Auto, int maxNotes = Notes, int maxExtOscillators = Oscillators, int maxExtUnison = MaxUnison)
         {
+            slabNotes = Math.Clamp(maxNotes, 1, Notes);
+            slabOscillators = Math.Clamp(maxExtOscillators, 1, Oscillators);
+            slabUnison = Math.Clamp(maxExtUnison, 1, MaxUnison);
             // The Modal engine's mode tables are built here, not on the audio thread at the first Modal note.
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ModalBodies).TypeHandle);
             for (int n = 0; n < Notes; n++)
@@ -444,6 +461,105 @@ namespace NeoBuzz.DyeEssence
             for (int i = 0; i < Notes; i++) Quiet(sub, i);
             Lanes = lanes;
             SetSampleRate(48000);
+        }
+
+        public int MaxNoteCapacity => slabNotes;
+
+        /// <summary>Registers this bank with the background slab builder so the audio thread never allocates mode slabs.</summary>
+        public void EnableAsyncSlabs()
+        {
+            if (asyncSlabs) return;
+            SlabBuilder.Register(this);
+            asyncSlabs = true;
+        }
+
+        static void RequestSlab(ref int flag)
+        {
+            if (System.Threading.Interlocked.CompareExchange(ref flag, 1, 0) == 0) SlabBuilder.Kick();
+        }
+
+        CombSlab BuildCombSlab(int f)
+        {
+            var existing = System.Threading.Volatile.Read(ref combSlabs[f]);
+            if (existing != null) return existing;
+            var created = new CombSlab();
+            return System.Threading.Interlocked.CompareExchange(ref combSlabs[f], created, null) ?? created;
+        }
+
+        bool EnsureComb(int f)
+        {
+            if (combL[f] != null) return true;
+            var s = System.Threading.Volatile.Read(ref combSlabs[f]);
+            if (s == null)
+            {
+                if (asyncSlabs) { RequestSlab(ref wantComb[f]); return false; }
+                s = BuildCombSlab(f);
+            }
+            combL[f] = s.L;
+            combR[f] = s.R;
+            return true;
+        }
+
+        void BuildPendingSlabs()
+        {
+            if (System.Threading.Volatile.Read(ref wantHarmonic) == 1) { BuildHarmonicSlab(); System.Threading.Volatile.Write(ref wantHarmonic, 0); }
+            if (System.Threading.Volatile.Read(ref wantModal) == 1) { BuildModalSlab(); System.Threading.Volatile.Write(ref wantModal, 0); }
+            if (System.Threading.Volatile.Read(ref wantSpectral) == 1) { BuildHarmonicSlab(); BuildSpectralSlab(); System.Threading.Volatile.Write(ref wantSpectral, 0); }
+            if (System.Threading.Volatile.Read(ref wantGrains) == 1) { BuildGrainSlab(); System.Threading.Volatile.Write(ref wantGrains, 0); }
+            for (int f = 0; f < 2; f++)
+                if (System.Threading.Volatile.Read(ref wantComb[f]) == 1) { BuildCombSlab(f); System.Threading.Volatile.Write(ref wantComb[f], 0); }
+        }
+
+        /// <summary>Synchronously allocates any mode slabs required by the current <see cref="S"/> settings (off the audio thread).</summary>
+        public void BuildChosenSlabs()
+        {
+            for (int o = 0; o < Oscillators; o++)
+            {
+                var t = S.Osc[o].Type;
+                if (t == SlotType.Harmonic) BuildHarmonicSlab();
+                else if (t == SlotType.Modal) BuildModalSlab();
+                else if (t == SlotType.Spectral) { BuildHarmonicSlab(); BuildSpectralSlab(); }
+                else if (t == SlotType.Granular) BuildGrainSlab();
+            }
+            for (int f = 0; f < 2; f++)
+                if (NoteFilters.IsComb(S.Filter[f].Type)) BuildCombSlab(f);
+        }
+
+        /// <summary>Whether any slab needed by the host's current parameters is still building in the background (for <c>Busy</c>).</summary>
+        internal bool PendingFor(Func<int, int> paramOf)
+        {
+            bool pending = false;
+            int[] oscParams = { P.AType, P.BType, P.CType };
+            for (int o = 0; o < Oscillators; o++)
+            {
+                var t = (SlotType)paramOf(oscParams[o]);
+                if (t == SlotType.Harmonic && System.Threading.Volatile.Read(ref harmonicSlab) == null)
+                {
+                    pending = true; RequestSlab(ref wantHarmonic);
+                }
+                else if (t == SlotType.Modal && System.Threading.Volatile.Read(ref modalSlab) == null)
+                {
+                    pending = true; RequestSlab(ref wantModal);
+                }
+                else if (t == SlotType.Spectral && (System.Threading.Volatile.Read(ref harmonicSlab) == null || System.Threading.Volatile.Read(ref spectralSlab) == null))
+                {
+                    pending = true; RequestSlab(ref wantSpectral);
+                }
+                else if (t == SlotType.Granular && System.Threading.Volatile.Read(ref grainSlab) == null)
+                {
+                    pending = true; RequestSlab(ref wantGrains);
+                }
+            }
+            int[] fltParams = { P.F1Type, P.F2Type };
+            for (int f = 0; f < 2; f++)
+            {
+                var ft = (FilterType)paramOf(fltParams[f]);
+                if (NoteFilters.IsComb(ft) && System.Threading.Volatile.Read(ref combSlabs[f]) == null)
+                {
+                    pending = true; RequestSlab(ref wantComb[f]);
+                }
+            }
+            return pending;
         }
 
         /// <summary>The lane implementation in use (Auto picks AVX2 where the CPU has it, else two Vector128 halves).</summary>
@@ -460,7 +576,8 @@ namespace NeoBuzz.DyeEssence
         public void SetSampleRate(float sr)
         {
             sampleRate = sr;
-            SpecPrepare(sr);
+            var sp = System.Threading.Volatile.Read(ref spectralSlab);
+            if (sp != null) SpecPrepare(sp, sr);
             fadeStep = ControlRate / Math.Max(1f, FadeSeconds * sr);
             smoothK = (float)(1.0 - PortableMath.Exp(-ControlRate / (SmoothSeconds * sr)));
         }
@@ -476,8 +593,11 @@ namespace NeoBuzz.DyeEssence
         {
             get
             {
+                var gs = System.Threading.Volatile.Read(ref grainSlab);
+                if (gs == null) return 0;
                 int n = 0;
-                for (int g = 0; g < grains.Length; g++) if (grains[g].On) n++;
+                var arr = gs.Grains;
+                for (int g = 0; g < arr.Length; g++) if (arr[g].On) n++;
                 return n;
             }
         }
@@ -590,7 +710,7 @@ namespace NeoBuzz.DyeEssence
             for (int f = 0; f < 2; f++)
             {
                 for (int r = 0; r < 8; r++) filterState[f][r * Notes + slot] = 0;
-                if (NoteFilters.IsComb(type[f]))
+                if (NoteFilters.IsComb(type[f]) && combL[f] != null)
                 {
                     Array.Clear(combL[f], slot * NoteFilters.CombLength, NoteFilters.CombLength);
                     Array.Clear(combR[f], slot * NoteFilters.CombLength, NoteFilters.CombLength);
@@ -792,6 +912,7 @@ namespace NeoBuzz.DyeEssence
             {
                 var t = s.Filter[f].Type;
                 if (t == type[f]) continue;
+                if (NoteFilters.IsComb(t) && !EnsureComb(f)) continue;
                 // A new model: its own state from zero, its coefficients set at once (no ramp from another model's).
                 type[f] = t;
                 Array.Clear(filterState[f]);
@@ -1488,7 +1609,12 @@ namespace NeoBuzz.DyeEssence
             else if (NoteFilters.IsLadder(t))
                 NoteFilters.RunLadder<TL, TF, TU>(aL, aR, bL, bR, mix, outL, outR, Notes, g, count, coefCur[f], coefStep[f], filterState[f], drive, t == FilterType.Ladder12);
             else if (NoteFilters.IsComb(t))
-                NoteFilters.RunComb<TL, TF, TU>(aL, aR, bL, bR, mix, outL, outR, Notes, g, count, coefCur[f], coefStep[f], combL[f], combR[f], combWrite[f], drive, scratch);
+            {
+                if (combL[f] != null)
+                    NoteFilters.RunComb<TL, TF, TU>(aL, aR, bL, bR, mix, outL, outR, Notes, g, count, coefCur[f], coefStep[f], combL[f], combR[f], combWrite[f], drive, scratch);
+                else
+                    NoteFilters.RunOff<TL, TF, TU>(aL, aR, bL, bR, mix, outL, outR, Notes, g, count);
+            }
             else
                 NoteFilters.RunSvf<TL, TF, TU>(aL, aR, bL, bR, mix, outL, outR, Notes, g, count, coefCur[f], coefStep[f], filterState[f], drive, NoteFilters.IsSteep(t));
         }

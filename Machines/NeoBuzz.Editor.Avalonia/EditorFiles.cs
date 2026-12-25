@@ -16,12 +16,21 @@ namespace NeoBuzz.Editor
 {
     internal static class EditorFiles
     {
+        /// <summary>Optional test hook: when set, returns a local path directly without opening a native file dialog.</summary>
+        internal static Func<string, string> NextOpenPath;
+
         /// <summary>Asks for a file to open; <paramref name="open"/> gets its path, unless the user cancels.</summary>
         /// <param name="filter">As WPF's dialogs take it: "Name (*.ext)|*.ext|…".</param>
         public static async void Open(Control owner, string title, string filter, Action<string> open)
         {
             try
             {
+                if (NextOpenPath != null)
+                {
+                    string next = NextOpenPath(title);
+                    if (next != null) open(next);
+                    return;
+                }
                 var storage = TopLevel.GetTopLevel(owner)?.StorageProvider;
                 if (storage == null) return;
                 var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -39,11 +48,20 @@ namespace NeoBuzz.Editor
             }
         }
 
+        /// <summary>Optional test hook: when set, returns a local save path directly without opening a native file dialog.</summary>
+        internal static Func<string, string> NextSavePath;
+
         /// <summary>Asks where to save; <paramref name="save"/> gets the path, unless the user cancels.</summary>
         public static async void Save(Control owner, string title, string filter, string fileName, Action<string> save)
         {
             try
             {
+                if (NextSavePath != null)
+                {
+                    string next = NextSavePath(title);
+                    if (next != null) save(next);
+                    return;
+                }
                 var storage = TopLevel.GetTopLevel(owner)?.StorageProvider;
                 if (storage == null) return;
                 var types = Types(filter);

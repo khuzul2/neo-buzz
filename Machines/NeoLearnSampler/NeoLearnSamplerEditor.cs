@@ -24,6 +24,52 @@ namespace NeoBuzz.LearnSampler
 
         protected override LearnHost HostOf(EditorContext ctx) => (ctx.Machine?.ManagedMachine as NeoLearnSamplerMachine)?.Host;
 
+        protected override UIElement BuildHeaderExtra(EditorContext ctx)
+        {
+            var machine = ctx.Machine?.ManagedMachine as NeoLearnSamplerMachine;
+            var label = new TextBlock
+            {
+                Foreground = Theme.DimText,
+                FontFamily = Theme.FontFamily,
+                FontSize = 10.5,
+                MaxWidth = 130,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = string.IsNullOrEmpty(machine?.UserSampleName) ? "" : machine.UserSampleName,
+            };
+            var load = new ActionButton("Load WAV…", AccentColor, 88)
+            {
+                ToolTip = "Load a WAV file as the User sample source and select User",
+            };
+            load.Click += () =>
+            {
+                if (machine == null) return;
+                EditorFiles.Open(load, "Load a sample", "Samples (*.wav)|*.wav|All files (*.*)|*.*", file =>
+                {
+                    try
+                    {
+                        StateEdit.Run(ctx, "Load sample", machine, m => m.MachineState, (m, st) => m.MachineState = st, () =>
+                        {
+                            machine.LoadUserSample(file);
+                            ctx.Set(P.Source, SampleSources.Count);
+                        });
+                        label.Text = machine.UserSampleName;
+                        ctx.RaiseChanged();
+                    }
+                    catch (Exception e)
+                    {
+                        MessageBox.Show($"Couldn't load {System.IO.Path.GetFileName(file)}: {e.Message}", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                });
+            };
+            Poll.Every(label, 0.4, () =>
+            {
+                string next = string.IsNullOrEmpty(machine?.UserSampleName) ? "" : machine.UserSampleName;
+                if (label.Text != next) label.Text = next;
+            });
+            return Layout.Row(label, Layout.Gap(6), load);
+        }
+
         protected override void DrawPicture(INeoCanvas g, NeoRect r, EditorContext ctx, float[] scope, int scopeCount, NeoPoint? handle, bool dragging, NeoColor accent)
         {
             var machine = ctx.Machine?.ManagedMachine as NeoLearnSamplerMachine;

@@ -188,6 +188,7 @@ namespace NeoBuzz.DyeEssence
         public DyeEssenceMachine(IBuzzMachineHost host) : base(host, Params.Table, Params.Tracks)
         {
             Engine = new DyeEngine(Values);
+            Engine.Bank.EnableAsyncSlabs();
             // Build the built-in tables in the background now, not when the audio thread first asks.
             for (int i = 0; i < TableBank.Count; i++) TableBank.Get(i);
             for (int i = 0; i < SampleSources.Count; i++) SampleSources.Get(i);
@@ -205,6 +206,7 @@ namespace NeoBuzz.DyeEssence
         internal override void Restart()
         {
             Engine = new DyeEngine(Values);
+            Engine.Bank.EnableAsyncSlabs();
             rate = 0;
             MachineState = state;
         }
@@ -381,7 +383,9 @@ namespace NeoBuzz.DyeEssence
                 if (Engine.TablesBuilding || AnalysisPending) return true;
                 int sr = SampleRate;
                 if (sr > 0) Engine.Fx.PrepareRate(sr);
-                return Engine.Fx.PendingFor(HostFxType, HostFxValue);
+                bool fxPending = Engine.Fx.PendingFor(HostFxType, HostFxValue);
+                bool bankPending = Engine.Bank.PendingFor(HostFxValue);
+                return fxPending || bankPending;
             }
         }
 

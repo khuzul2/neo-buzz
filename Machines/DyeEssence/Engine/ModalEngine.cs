@@ -127,11 +127,36 @@ namespace NeoBuzz.DyeEssence
         /// <summary>A slot's modes times its unison voices, at most, a note: more voices share that many (each voice at least <see cref="ModalFloor"/>).</summary>
         public const int ModalBudget = 256, ModalFloor = 8;
 
-        // Per voice (note · MaxLanes + slot · MaxUnison + voice) and mode: the resonator state, its rotation and its input gain.
-        readonly float[] mX = new float[Notes * MaxLanes * MaxModes], mY = new float[Notes * MaxLanes * MaxModes],
-            mRC = new float[Notes * MaxLanes * MaxModes], mRS = new float[Notes * MaxLanes * MaxModes], mR = new float[Notes * MaxLanes * MaxModes], mCu = new float[Notes * MaxLanes * MaxModes], mSu = new float[Notes * MaxLanes * MaxModes], mTh = new float[Notes * MaxLanes * MaxModes], mG = new float[Notes * MaxLanes * MaxModes], mGB = new float[Notes * MaxLanes * MaxModes];
-        readonly int[] mBlocks = new int[Notes * MaxLanes], mActG = new int[Notes * MaxLanes], mVer = new int[Notes * MaxLanes];
-        readonly double[] mInc = new double[Notes * MaxLanes], mGInc = new double[Notes * MaxLanes];
+        sealed class ModalSlab
+        {
+            public readonly float[] X, Y, RC, RS, R, Cu, Su, Th, G, GB;
+            public readonly int[] Blocks, ActG, Ver;
+            public readonly double[] Inc, GInc;
+            public readonly float[] U, T, F, Exc, ExcB, P, B, FB;
+            public readonly Vector128<float>[] Acc;
+
+            public ModalSlab(int voices)
+            {
+                int vm = voices * MaxModes;
+                X = new float[vm]; Y = new float[vm]; RC = new float[vm]; RS = new float[vm];
+                R = new float[vm]; Cu = new float[vm]; Su = new float[vm]; Th = new float[vm];
+                G = new float[vm]; GB = new float[vm];
+                Blocks = new int[voices]; ActG = new int[voices]; Ver = new int[voices];
+                Inc = new double[voices]; GInc = new double[voices];
+                U = new float[MaxModes]; T = new float[MaxModes]; F = new float[MaxModes];
+                P = new float[MaxModes]; B = new float[MaxModes]; FB = new float[MaxModes];
+                Exc = new float[MaxTick]; ExcB = new float[MaxTick];
+                Acc = new Vector128<float>[MaxTick];
+            }
+        }
+
+        ModalSlab modalSlab;
+        int wantModal;
+        // Per voice ((note · slabOscillators + slot) · slabUnison + voice) and mode: bound lazily when Modal is active.
+        float[] mX, mY, mRC, mRS, mR, mCu, mSu, mTh, mG, mGB;
+        int[] mBlocks, mActG, mVer;
+        double[] mInc, mGInc;
+        // Shared with StringEngine (1.5 KB): stays allocated at canonical voice stride.
         readonly bool[] mQuiet = new bool[Notes * MaxLanes];
         // Per slot: the spacing its settings give the modes (with the body's stiffness), the settings it was made for, a version of them.
         readonly float[] mRatio = new float[Oscillators * MaxModes];
@@ -145,6 +170,29 @@ namespace NeoBuzz.DyeEssence
         readonly int[] mImpVer = new int[Oscillators];
         readonly bool[] mImpOn = new bool[Oscillators];
         readonly float[] mSigTab = new float[Oscillators * MaxModes], mGainTab = new float[Oscillators * MaxModes];
+
+        ModalSlab BuildModalSlab()
+        {
+            var existing = System.Threading.Volatile.Read(ref modalSlab);
+            if (existing != null) return existing;
+            var created = new ModalSlab(slabNotes * slabOscillators * slabUnison);
+            return System.Threading.Interlocked.CompareExchange(ref modalSlab, created, null) ?? created;
+        }
+
+        bool EnsureModal()
+        {
+            if (mX != null) return true;
+            var s = System.Threading.Volatile.Read(ref modalSlab);
+            if (s == null)
+            {
+                if (asyncSlabs) { RequestSlab(ref wantModal); return false; }
+                s = BuildModalSlab();
+            }
+            mX = s.X; mY = s.Y; mRC = s.RC; mRS = s.RS; mR = s.R; mCu = s.Cu; mSu = s.Su; mTh = s.Th; mG = s.G; mGB = s.GB;
+            mBlocks = s.Blocks; mActG = s.ActG; mVer = s.Ver; mInc = s.Inc; mGInc = s.GInc;
+            mU = s.U; mT = s.T; mF = s.F; mP = s.P; mB = s.B; mFB = s.FB; mExc = s.Exc; mExcB = s.ExcB; mAcc = s.Acc;
+            return true;
+        }
 
         static ImportedModes[] MakeModeImports()
         {
@@ -181,13 +229,11 @@ namespace NeoBuzz.DyeEssence
             mPos = new float[Notes * Oscillators], mForce = new float[Notes * Oscillators], mPrev = new float[Notes * Oscillators];
         readonly bool[] mHeld = new bool[Notes * Oscillators];
         readonly Rng[] mRng = new Rng[Notes * Oscillators];
-        // A voice's weights while its gains are made.
-        readonly float[] mU = new float[MaxModes], mT = new float[MaxModes], mF = new float[MaxModes];
-        readonly float[] mExc = new float[MaxTick], mExcB = new float[MaxTick];
-        // Neo Learn's exciter morph (docs/specs/neo-learn.md §3): per note and slot the shares of mallet, pluck and bow this tick, and per mode the pluck's and bow's weights.
+        // A voice's weights while its gains are made (bound with ModalSlab).
+        float[] mU, mT, mF, mExc, mExcB, mP, mB, mFB;
+        // Neo Learn's exciter morph (docs/specs/neo-learn.md §3): per note and slot the shares of mallet, pluck and bow this tick.
         readonly float[] mWM = new float[Notes * Oscillators], mWP = new float[Notes * Oscillators], mWB = new float[Notes * Oscillators];
-        readonly float[] mP = new float[MaxModes], mB = new float[MaxModes], mFB = new float[MaxModes];
-        readonly Vector128<float>[] mAcc = new Vector128<float>[MaxTick];
+        Vector128<float>[] mAcc;
 
         /// <summary>A slot's mode spacing for its settings (once, then when they change).</summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -250,14 +296,14 @@ namespace NeoBuzz.DyeEssence
             mPos[no] = mForce[no] = -1f;
             mPer[no] = 0;
             mRng[no] = new Rng(unchecked(seeds[note] * 2654435761u + (uint)(o + 1) * 0xC2B2AE35u) | 1u);
-            int vb = note * MaxLanes + o * MaxUnison;
-            for (int l = 0; l < MaxUnison; l++) ModalStart(vb + l);
+            int vb = note * MaxLanes + o * MaxUnison, eb = ExtVoiceBase(note, o);
+            for (int l = 0; l < slabUnison; l++) ModalStart(eb + l, vb + l);
         }
 
         /// <summary>A voice starts silent: no state, no rotation, nothing made for it yet.</summary>
-        void ModalStart(int k)
+        void ModalStart(int vi, int k)
         {
-            int pb = k * MaxModes;
+            int pb = vi * MaxModes;
             Array.Clear(mX, pb, MaxModes);
             Array.Clear(mY, pb, MaxModes);
             Array.Clear(mRC, pb, MaxModes);
@@ -268,10 +314,10 @@ namespace NeoBuzz.DyeEssence
             Array.Clear(mCu, pb, MaxModes);
             Array.Clear(mSu, pb, MaxModes);
             Array.Clear(mTh, pb, MaxModes);
-            mInc[k] = mGInc[k] = double.NaN;
-            mActG[k] = 0;
-            mVer[k] = -1;
-            mBlocks[k] = 0;
+            mInc[vi] = mGInc[vi] = double.NaN;
+            mActG[vi] = 0;
+            mVer[vi] = -1;
+            mBlocks[vi] = 0;
             mQuiet[k] = false;
             svGL[k] = svGR[k] = svDL[k] = svDR[k] = 0f;
         }
@@ -280,6 +326,7 @@ namespace NeoBuzz.DyeEssence
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         void ModalControl(int note, int o, int no, OscSettings os, int u, double inc0, double vr, float invCount)
         {
+            u = Math.Min(u, slabUnison);
             bool imp = ModeImpPrepare(o, os);
             ModalShape(o, os, vr);
             int sb = o * MaxModes;
@@ -333,42 +380,42 @@ namespace NeoBuzz.DyeEssence
             double h = 24.0 * hf * (1.0 - 0.8 * mat);
             float hi = 0.46f / oversample, fadeWidth = 0.06f / oversample;
             double bowCorner = 300.0 * PortableMath.Exp(4.0943 * force);
-            int vb = note * MaxLanes + o * MaxUnison;
-            int count = Math.Max(u, extPrevU[no]);
+            int vb = note * MaxLanes + o * MaxUnison, eb = ExtVoiceBase(note, o);
+            int count = Math.Min(slabUnison, Math.Max(u, extPrevU[no]));
             for (int l = 0; l < count; l++)
             {
-                int k = vb + l;
+                int k = vb + l, vi = eb + l;
                 bool live = l < u;
-                int pb = k * MaxModes;
+                int pb = vi * MaxModes;
                 if (live)
                 {
                     bool fresh = l >= extPrevU[no];
-                    if (fresh) ModalStart(k);
+                    if (fresh) ModalStart(vi, k);
                     double inc = inc0 * ratio[o * MaxUnison + l];
                     // A pitch that moved by under 3 % (half a semitone: vibrato, glide) turns the modes but keeps their decays and gains.
-                    bool major = fresh || slotChanged || mVer[k] != mVersion[o] || !(Math.Abs(inc - mGInc[k]) <= 0.03 * mGInc[k]);
-                    if (major || inc != mInc[k])
+                    bool major = fresh || slotChanged || mVer[vi] != mVersion[o] || !(Math.Abs(inc - mGInc[vi]) <= 0.03 * mGInc[vi]);
+                    if (major || inc != mInc[vi])
                     {
                         int active = 0;
                         while (active < per && inc * mRatio[sb + active] < hi) active++;
-                        if (active > mActG[k]) major = true;
+                        if (active > mActG[vi]) major = true;
                         int blocks = (active + 3) >> 2, lim = blocks * 4;
                         // Modes that left the band are dropped; those past the new edge forget what they held.
-                        if (blocks < mBlocks[k])
+                        if (blocks < mBlocks[vi])
                         {
                             Array.Clear(mX, pb + lim, MaxModes - lim);
                             Array.Clear(mY, pb + lim, MaxModes - lim);
                         }
-                        mBlocks[k] = blocks;
-                        mInc[k] = inc;
+                        mBlocks[vi] = blocks;
+                        mInc[vi] = inc;
                         if (!major)
                         {
-                            Retune(pb, blocks, (float)(inc / mGInc[k] - 1.0));
+                            Retune(pb, blocks, (float)(inc / mGInc[vi] - 1.0));
                             goto voiceDone;
                         }
-                        mGInc[k] = inc;
-                        mActG[k] = active;
-                        mVer[k] = mVersion[o];
+                        mGInc[vi] = inc;
+                        mActG[vi] = active;
+                        mVer[vi] = mVersion[o];
                         bool needG = fresh || exc == (int)ModalExciter.Continuous || exc == (int)ModalExciter.Struck && mAge[no] < mLen[no]
                             || exc == (int)ModalExciter.Morph && (wB > 0f || wM > 0f && mAge[no] < mLen[no]);
                         double e2 = 0, e2m = 0, e2me = 0, e2mw = 0, e2mew = 0, e2p = 0, e2b = 0;
@@ -744,7 +791,7 @@ namespace NeoBuzz.DyeEssence
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         void ModalVoices(int note, int o, int no, int count)
         {
-            int vb = note * MaxLanes + o * MaxUnison;
+            int vb = note * MaxLanes + o * MaxUnison, eb = ExtVoiceBase(note, o);
             var acc = mAcc;
             bool excited = ModalExcite(no, count);
             bool morph = mExcKind[no] == (int)ModalExciter.Morph;
@@ -753,14 +800,14 @@ namespace NeoBuzz.DyeEssence
             var ceil = Vector128.Create(1e6f);
             for (int v = 0; v < extVoices[no]; v++)
             {
-                int k = vb + v;
+                int k = vb + v, vi = eb + v;
                 if (!svOn[k] || mQuiet[k] && !excited) continue;
                 // Neo Learn's morph runs its own loops (two drives); the others' loops below then see no blocks.
-                int blocks = morph ? 0 : mBlocks[k], pb = k * MaxModes;
+                int blocks = morph ? 0 : mBlocks[vi], pb = vi * MaxModes;
                 Array.Clear(acc, 0, count);
                 bool alive = false;
                 int bb = 0;
-                if (morph) alive = MorphBlocks(pb, mBlocks[k], count, excited);
+                if (morph) alive = MorphBlocks(pb, mBlocks[vi], count, excited);
                 // Two blocks (eight modes) at a time keep the sample's sum in registers: (first four + second four), then added to the sum.
                 for (; bb + 1 < blocks; bb += 2)
                 {

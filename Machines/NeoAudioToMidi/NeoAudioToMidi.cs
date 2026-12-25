@@ -43,6 +43,12 @@ namespace NeoBuzz.AudioToMidi
         readonly float[] drain = new float[VoiceFeatures.Dimension];
         public event Action StateChanged;
 
+        static NeoAudioToMidiMachine()
+        {
+            for (int i = 0; i < 3; i++)
+                Params.Table[P.KickVel + 4 * i].Describer = v => v == 0 ? "Dynamic" : v.ToString();
+        }
+
         public NeoAudioToMidiMachine(IBuzzMachineHost host) : base(host, Params.Table)
         {
             router = new MidiRouter(host);
