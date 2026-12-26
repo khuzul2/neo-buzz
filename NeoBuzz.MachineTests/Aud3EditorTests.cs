@@ -97,23 +97,37 @@ namespace NeoBuzz.MachineTests
             WarmSharedTables();
             var l = new float[256];
             var r = new float[256];
+            const int count = 4;
             foreach (var (name, factory) in AllNeoLearnFactories())
             {
+                // Pre-warm one discarded instance so one-time static Params.Table / JIT init is excluded.
+                {
+                    var warm = factory();
+                    warm.SetSampleRate(48000);
+                }
+
                 long bytes = MeasureRetainedBytes(() =>
                 {
-                    var host = factory();
-                    host.SetSampleRate(48000);
-                    return host;
-                }, out var host);
+                    var list = new LearnHost[count];
+                    for (int i = 0; i < count; i++)
+                    {
+                        var h = factory();
+                        h.SetSampleRate(48000);
+                        list[i] = h;
+                    }
+                    return list;
+                }, out var hosts);
 
-                double mb = bytes / (1024.0 * 1024.0);
-                TestContext.Out.WriteLine($"{name,-28}: {mb:F2} MB ({bytes:N0} B)");
+                double perInstanceBytes = bytes / (double)count;
+                double mb = perInstanceBytes / (1024.0 * 1024.0);
+                TestContext.Out.WriteLine($"{name,-28}: {mb:F2} MB ({perInstanceBytes:N0} B/inst, {bytes:N0} B for {count})");
                 Assert.That(mb, Is.LessThan(4.0), $"{name} instance must stay < 4 MB (measured {mb:F2} MB)");
 
+                var host = hosts[0];
                 host.Engine.NoteOn(0, 60, 0.85f);
                 for (int b = 0; b < 8; b++) host.Process(l, r, 256);
                 Assert.That(AllFinite(l) && AllFinite(r), Is.True, $"{name} renders finite samples");
-                GC.KeepAlive(host);
+                GC.KeepAlive(hosts);
             }
         }
 
