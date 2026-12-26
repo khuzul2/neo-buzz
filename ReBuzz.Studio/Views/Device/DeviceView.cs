@@ -109,6 +109,13 @@ namespace ReBuzz.Studio.Views.Device
                 Margin = new Thickness(6, 0, 2, 0),
             };
             var searchHost = new DockPanel { LastChildFill = true };
+            // A canvas modulator's output (ux-overhaul.md P5b): drag it onto a knob, a row here, a machine's editor.
+            if (ModulationBoard.Of(machine) is { } modulator)
+            {
+                var handle = new NeoBuzz.Editor.ModSourceHandle(modulator, NeoBuzz.Editor.KnobModel.ModulationRing, 214) { Margin = new Thickness(8, 0, 0, 0) };
+                DockPanel.SetDock(handle, Dock.Right);
+                searchHost.Children.Add(handle);
+            }
             DockPanel.SetDock(count, Dock.Right);
             searchHost.Children.Add(count);
             searchHost.Children.Add(search);
@@ -134,7 +141,7 @@ namespace ReBuzz.Studio.Views.Device
                 Children = { allParamsChipButton, showHiddenButton, changedOnlyButton, knobsButton, listButton },
             };
             DockPanel.SetDock(rightOptions, Dock.Right);
-            optionsPanel = new DockPanel { Height = 30, Margin = new Thickness(Pad, 0, Pad, 0), LastChildFill = true };
+            optionsPanel = new DockPanel { Height = 32, Margin = new Thickness(Pad, 0, Pad, 0), LastChildFill = true };
             optionsPanel.Children.Add(rightOptions);
             optionsPanel.Children.Add(chips);
             optionsBorder = new Border
@@ -170,16 +177,10 @@ namespace ReBuzz.Studio.Views.Device
             // Compact, collapsible Macros & Pinned quick-access strip (Dock.Left when docked, Dock.Top when floating).
             quickToggleButton = new Button
             {
-                MinHeight = 0,
-                Height = 20,
-                Padding = new Thickness(6, 0),
-                FontSize = 10,
                 FontWeight = FontWeight.SemiBold,
-                Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
                 HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalContentAlignment = VerticalAlignment.Center,
             };
+            quickToggleButton.Classes.Add("ghost");
             quickToggleButton.Click += (s, e) => QuickOpen = !QuickOpen;
             quickWrap = new WrapPanel { Orientation = Orientation.Horizontal };
             quickScroller = new ScrollViewer
@@ -282,15 +283,11 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>A neutral pill button of the options bar: subtle outline, darker fill when on, never the app's blue.</summary>
         internal static Button Pill(string text, Action click)
         {
-            var b = new Button
+            var b = StudioButtons.KeepFocus(new Button
             {
                 Content = text,
-                MinHeight = 0,
-                Height = 22,
-                Padding = new Thickness(8, 0),
-                VerticalContentAlignment = VerticalAlignment.Center,
-                FontSize = StudioTokens.FontCaption,
-            };
+                BorderThickness = new Thickness(1),
+            });
             Face(b, false);
             b.Click += (s, e) => click();
             return b;

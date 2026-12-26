@@ -88,7 +88,7 @@ namespace ReBuzz.Studio.Views.Device
             keysButton.Click += (s, e) => DeviceKeys.Enabled = !DeviceKeys.Enabled;
 
             presetsButton = Tab("Presets", "Apply a preset, randomize or morph the unlocked parameters, edit the presets, copy and paste one");
-            presetsButton.Click += (s, e) => DeviceMenus.Presets(machine, presetsButton, () => view.Refresh(), tracks: narrow).Open(presetsButton);
+            presetsButton.Click += (s, e) => DeviceMenus.Presets(machine, presetsButton, () => view.Refresh(), tracks: !tracksButton.IsVisible).Open(presetsButton);
 
             tracksButton = Tab("Tracks", "Add a voice track or delete the last one");
             tracksButton.Click += (s, e) => DeviceMenus.Tracks(machine, () => view.Refresh()).Open(tracksButton);
@@ -115,7 +115,6 @@ namespace ReBuzz.Studio.Views.Device
 
             view.HostChanged += RefreshBar;
             RefreshBar();
-            LayoutBar(double.PositiveInfinity);
             RefreshKeys();
         }
 
@@ -149,34 +148,90 @@ namespace ReBuzz.Studio.Views.Device
             ToolTip.SetTip(keysButton, "Keyboard sends MIDI notes (" + (on ? "on" : "off") + "): the computer's keys play the machine while this panel has the keyboard focus");
         }
 
-        /// <summary>Whether the bar is on two lines (a page narrower than <see cref="NarrowBar"/>).</summary>
+        /// <summary>Whether the bar is on two lines (when narrower than <see cref="NarrowBar"/> or when left+search+right controls exceed the width).</summary>
         public bool BarWrapped => narrow;
 
         public Control Bar => bar;
 
+        bool layingOutBar;
+
         void LayoutBar(double width)
         {
-            bool wrap = width < NarrowBar;
-            narrow = wrap;
-            if (tracksButton != null) tracksButton.IsVisible = DeviceMenus.HasTrackRange(machine) && !wrap;
-            if (commandsButton != null) commandsButton.IsVisible = DeviceMenus.HasCommands(machine) && !wrap;
-            void At(Control c, int row, int col, int span = 1)
+            if (layingOutBar) return;
+            layingOutBar = true;
+            try
             {
-                Grid.SetRow(c, row);
-                Grid.SetColumn(c, col);
-                Grid.SetColumnSpan(c, span);
+                bool hasTracks = DeviceMenus.HasTrackRange(machine);
+                bool hasCommands = DeviceMenus.HasCommands(machine);
+                tracksButton.IsVisible = hasTracks;
+                commandsButton.IsVisible = hasCommands;
+
+                bool canMeasure = !double.IsInfinity(width) && width > 0 && TopLevel.GetTopLevel(bar) != null;
+                double titleW = 0, tabsW = 0, rightW = 0;
+                double minSearchW = (view.Search.MinWidth > 0 ? view.Search.MinWidth : 140) + 20 + (ModulationBoard.Of(machine) != null ? 222 : 0);
+
+                barParts.Title.MaxWidth = 240;
+                if (canMeasure)
+                {
+                    barParts.Title.Measure(new Size(240, 32));
+                    barParts.Tabs.Measure(new Size(double.PositiveInfinity, 32));
+                    barParts.Right.Measure(new Size(double.PositiveInfinity, 32));
+                    titleW = barParts.Title.DesiredSize.Width;
+                    tabsW = barParts.Tabs.DesiredSize.Width;
+                    rightW = barParts.Right.DesiredSize.Width;
+                }
+
+                bool wrap = width < NarrowBar || (canMeasure && titleW + tabsW + minSearchW + rightW + 4 > width);
+                narrow = wrap;
+
+                if (wrap)
+                {
+                    bool compactRow0 = width < NarrowBar || (canMeasure && 64 + tabsW + rightW + 12 > width);
+                    if (compactRow0 && hasTracks)
+                    {
+                        tracksButton.IsVisible = false;
+                        if (canMeasure)
+                        {
+                            barParts.Right.Measure(new Size(double.PositiveInfinity, 32));
+                            rightW = barParts.Right.DesiredSize.Width;
+                        }
+                    }
+                    bool stillTight = width < NarrowBar || (canMeasure && 64 + tabsW + rightW + 12 > width);
+                    if (stillTight && hasCommands)
+                    {
+                        commandsButton.IsVisible = false;
+                        if (canMeasure)
+                        {
+                            barParts.Right.Measure(new Size(double.PositiveInfinity, 32));
+                            rightW = barParts.Right.DesiredSize.Width;
+                        }
+                    }
+                    barParts.Title.MaxWidth = canMeasure ? Math.Clamp(width - tabsW - rightW - 12, 48, 240) : 64;
+                }
+
+                void At(Control c, int row, int col, int span = 1)
+                {
+                    Grid.SetRow(c, row);
+                    Grid.SetColumn(c, col);
+                    Grid.SetColumnSpan(c, span);
+                }
+                At(barParts.Title, 0, 0);
+                At(barParts.Tabs, 0, 1);
+                At(barParts.Right, 0, 4);
+                if (wrap) At(view.Toolbar, 1, 0, 5);
+                else At(view.Toolbar, 0, 2);
+                view.Toolbar.HorizontalAlignment = wrap ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
+                view.Toolbar.Margin = wrap ? new Thickness(0, 0, 0, 4) : new Thickness(12, 0, 8, 0);
+                double room = !canMeasure ? double.PositiveInfinity : Math.Max(0, width - titleW - tabsW - rightW);
+                view.SetCountShown(wrap || room >= 270);
+                view.Toolbar.MaxWidth = wrap
+                    ? (canMeasure ? Math.Max(120, width) : double.PositiveInfinity)
+                    : (double.IsInfinity(room) ? double.PositiveInfinity : Math.Max(140, room));
             }
-            barParts.Title.MaxWidth = wrap ? 64 : 240;
-            At(barParts.Title, 0, 0);
-            At(barParts.Tabs, 0, 1);
-            At(barParts.Right, 0, 4);
-            if (wrap) At(view.Toolbar, 1, 0, 5);
-            else At(view.Toolbar, 0, 2);
-            view.Toolbar.HorizontalAlignment = wrap ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
-            view.Toolbar.Margin = wrap ? new Thickness(0, 0, 0, 4) : new Thickness(12, 0, 8, 0);
-            double room = double.IsInfinity(width) ? double.PositiveInfinity : width - 16 - barParts.Title.DesiredSize.Width - barParts.Tabs.DesiredSize.Width - barParts.Right.DesiredSize.Width;
-            view.SetCountShown(wrap || room >= 270);
-            view.Toolbar.MaxWidth = wrap && !double.IsInfinity(width) ? Math.Max(120, width) : double.PositiveInfinity;
+            finally
+            {
+                layingOutBar = false;
+            }
         }
 
         public IMachine Machine => machine;
@@ -239,12 +294,11 @@ namespace ReBuzz.Studio.Views.Device
                 browseParametersButton.IsVisible = false;
             }
 
-            commandsButton.IsVisible = DeviceMenus.HasCommands(machine) && !narrow;
-            tracksButton.IsVisible = DeviceMenus.HasTrackRange(machine) && !narrow;
             Mark(commandsButton, false);
             Mark(tracksButton, false);
             Mark(floatButton, false);
             Mark(presetsButton, false);
+            LayoutBar(bar.Bounds.Width > 0 ? bar.Bounds.Width : double.PositiveInfinity);
         }
 
         static Button Tab(string text, string tip)

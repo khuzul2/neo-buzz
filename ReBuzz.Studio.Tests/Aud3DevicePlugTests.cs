@@ -515,8 +515,8 @@ namespace ReBuzz.Studio.Tests
                 Environment.SetEnvironmentVariable("NEOBUZZ_PLUGIN_PATH", null);
                 File.WriteAllText(Path.Combine(Dir, "library.json"),
                     "{\"Format\":1,\"Modules\":[" +
-                    "{\"Path\":\"mock://params=100;lat=64;inst=1;name=Synth_100;vendor=Tests\",\"Size\":1,\"Modified\":1,\"Classes\":[{\"Format\":\"clap\",\"Path\":\"mock://params=100;lat=64;inst=1;name=Synth_100;vendor=Tests\",\"Id\":\"mock.synth100\",\"Name\":\"Synth 100\",\"Vendor\":\"Tests\",\"Display\":\"Tests/Synth 100 (CLAP)\",\"Instrument\":true,\"Params\":100,\"Inputs\":0,\"Outputs\":2}]}," +
-                    "{\"Path\":\"mock://params=90;lat=32;inst=0;name=FX_90;vendor=Tests\",\"Size\":1,\"Modified\":1,\"Classes\":[{\"Format\":\"clap\",\"Path\":\"mock://params=90;lat=32;inst=0;name=FX_90;vendor=Tests\",\"Id\":\"mock.fx90\",\"Name\":\"FX 90\",\"Vendor\":\"Tests\",\"Display\":\"Tests/FX 90 (CLAP)\",\"Instrument\":false,\"Params\":90,\"Inputs\":2,\"Outputs\":2}]}" +
+                    "{\"Path\":\"mock://params=100;lat=64;inst=1;gui=1;name=Synth_100;vendor=Tests\",\"Size\":1,\"Modified\":1,\"Classes\":[{\"Format\":\"clap\",\"Path\":\"mock://params=100;lat=64;inst=1;gui=1;name=Synth_100;vendor=Tests\",\"Id\":\"mock.synth100\",\"Name\":\"Synth 100\",\"Vendor\":\"Tests\",\"Display\":\"Tests/Synth 100 (CLAP)\",\"Instrument\":true,\"Params\":100,\"Inputs\":0,\"Outputs\":2}]}," +
+                    "{\"Path\":\"mock://params=90;lat=32;inst=0;gui=1;name=FX_90;vendor=Tests\",\"Size\":1,\"Modified\":1,\"Classes\":[{\"Format\":\"clap\",\"Path\":\"mock://params=90;lat=32;inst=0;gui=1;name=FX_90;vendor=Tests\",\"Id\":\"mock.fx90\",\"Name\":\"FX 90\",\"Vendor\":\"Tests\",\"Display\":\"Tests/FX 90 (CLAP)\",\"Instrument\":false,\"Params\":90,\"Inputs\":2,\"Outputs\":2}]}" +
                     "],\"Blocked\":[]}");
                 PlugLibrary.Reload();
             }
@@ -942,6 +942,78 @@ namespace ReBuzz.Studio.Tests
             {
                 window.Close();
                 MachineWindowFit.WorkArea = oldWorkArea;
+            }
+        }
+
+        [AvaloniaTest]
+        public void NeoPlugFloatingHeaderControlsNeverOverlapAt680_900_1400()
+        {
+            using var plugDir = new TempPlugDir("toolbar-overlap");
+            var oldPluginEditors = StudioMachineUiHost.PluginEditors;
+            StudioMachineUiHost.PluginEditors = new PluginEditorController(new StubEditorPlatform());
+            var plug = Add("Neo Plug", "AUD3 Plug Toolbar");
+            try
+            {
+                var host = (IPluginParameterHost)plug.ManagedMachine!;
+                Assert.That(host.ChoosePlugin("Tests/Synth 100 (CLAP)"), Is.True);
+
+                foreach (double width in new[] { 680.0, 900.0, 1400.0 })
+                {
+                    var page = new DevicePage(plug, floating: true);
+                    var window = new Window { Width = width, Height = 560, Content = page };
+                    window.Show();
+                    Pump(window);
+                    try
+                    {
+                        Assert.That(page.EditorButton.IsVisible, Is.True, $"width={width}: Plug-in UI visible");
+                        Assert.That(page.EditorButton.Content, Is.EqualTo("Plug-in UI"));
+                        Assert.That(page.BrowseParametersButton.IsVisible, Is.True, $"width={width}: Browse All Parameters (100) visible");
+                        Assert.That(page.BrowseParametersButton.Content, Is.EqualTo("Browse All Parameters (100)"));
+
+                        var titleBlock = page.Bar.GetVisualDescendants().OfType<TextBlock>().First();
+                        var candidates = new (string Name, Avalonia.Controls.Control Control)[]
+                        {
+                            ("Title", titleBlock),
+                            ("Plug-in UI", page.EditorButton),
+                            ("Browse All Parameters", page.BrowseParametersButton),
+                            ("Search", page.Parameters.Search),
+                            ("Commands", page.CommandsButton),
+                            ("Tracks", page.TracksButton),
+                            ("Keys", page.KeysButton),
+                            ("Presets", page.PresetsButton),
+                            ("Dock", page.FloatButton),
+                        };
+
+                        var boxes = new List<(string Name, Rect Rect)>();
+                        foreach (var (name, ctrl) in candidates)
+                        {
+                            if (!ctrl.IsVisible || ctrl.Bounds.Width <= 0 || ctrl.Bounds.Height <= 0) continue;
+                            var topLeft = ctrl.TranslatePoint(new Point(0, 0), window);
+                            Assert.That(topLeft, Is.Not.Null, $"width={width}: {name} is attached");
+                            var r = new Rect(topLeft!.Value, ctrl.Bounds.Size);
+                            Assert.That(r.Left, Is.GreaterThanOrEqualTo(-0.5), $"width={width}: {name} stays inside left edge ({r})");
+                            Assert.That(r.Right, Is.LessThanOrEqualTo(width + 0.5), $"width={width}: {name} stays inside right edge ({r})");
+                            boxes.Add((name, r));
+                        }
+
+                        for (int i = 0; i < boxes.Count; i++)
+                            for (int j = i + 1; j < boxes.Count; j++)
+                            {
+                                var a = boxes[i];
+                                var b = boxes[j];
+                                double ox = Math.Min(a.Rect.Right, b.Rect.Right) - Math.Max(a.Rect.Left, b.Rect.Left);
+                                double oy = Math.Min(a.Rect.Bottom, b.Rect.Bottom) - Math.Max(a.Rect.Top, b.Rect.Top);
+                                Assert.That(ox > 0.5 && oy > 0.5, Is.False,
+                                    $"width={width}: header controls '{a.Name}' ({a.Rect}) and '{b.Name}' ({b.Rect}) must not overlap");
+                            }
+                    }
+                    finally { window.Close(); }
+                }
+            }
+            finally
+            {
+                StudioMachineUiHost.PluginEditors = oldPluginEditors;
+                Remove(plug);
             }
         }
     }

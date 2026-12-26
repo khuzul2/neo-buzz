@@ -183,11 +183,6 @@ namespace ReBuzz.Studio.Views.Device
             rescanButton = new Button
             {
                 Content = "Rescan",
-                MinHeight = 0,
-                Height = 24,
-                Padding = new Thickness(10, 0),
-                FontSize = StudioTokens.FontCaption,
-                VerticalContentAlignment = VerticalAlignment.Center,
             };
             DockPanel.SetDock(rescanButton, Dock.Right);
             rescanButton.Click += (s, e) =>
@@ -242,12 +237,7 @@ namespace ReBuzz.Studio.Views.Device
             loadButton = new Button
             {
                 Content = "Choose Plug-in…",
-                MinHeight = 0,
-                Height = 26,
-                Padding = new Thickness(12, 0),
-                FontSize = StudioTokens.FontBody,
                 HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalContentAlignment = VerticalAlignment.Center,
                 IsEnabled = false,
             };
             AutomationProperties.SetName(loadButton, "Load Plug-in");
@@ -359,11 +349,6 @@ namespace ReBuzz.Studio.Views.Device
             unboundButton = new Button
             {
                 Content = "Unbound Only",
-                MinHeight = 0,
-                Height = 24,
-                Padding = new Thickness(8, 0),
-                FontSize = StudioTokens.FontCaption,
-                VerticalContentAlignment = VerticalAlignment.Center,
             };
             unboundButton.Click += (s, e) =>
             {
@@ -393,11 +378,6 @@ namespace ReBuzz.Studio.Views.Device
             closeButton = new Button
             {
                 Content = "Done",
-                MinHeight = 0,
-                Height = 24,
-                Padding = new Thickness(10, 0),
-                FontSize = StudioTokens.FontCaption,
-                VerticalContentAlignment = VerticalAlignment.Center,
             };
             DockPanel.SetDock(closeButton, Dock.Right);
             closeButton.Click += (s, e) => CloseRequested?.Invoke();
@@ -632,14 +612,9 @@ namespace ReBuzz.Studio.Views.Device
             var bindBtn = new Button
             {
                 Content = entry.BoundSlot >= 0 ? "Remap Slot" : "Bind to Slot",
-                MinHeight = 0,
-                Height = 22,
-                Padding = new Thickness(8, 0),
-                FontSize = StudioTokens.FontCaption,
                 IsEnabled = !entry.IsReadOnly,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Center,
-                VerticalContentAlignment = VerticalAlignment.Center,
             };
             bindBtn.Click += (s, e) =>
             {
