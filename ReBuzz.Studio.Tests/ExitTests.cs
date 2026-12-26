@@ -366,6 +366,8 @@ namespace ReBuzz.Studio.Tests
                 // ---- The Sequence tab (F4): the clips placed by their keys, then the loop and the song end.
                 Key(window, PhysicalKey.F4);
                 var sequence = (SequenceView)((TabItem)window.Tabs.SelectedItem!).Content!;
+                sequence.SetArrangementMode(false);
+                Settle();
                 var canvas = sequence.Canvas;
                 Point Cell(int time, int row)
                 {

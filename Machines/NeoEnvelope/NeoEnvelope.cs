@@ -35,7 +35,22 @@ namespace NeoBuzz.EnvelopeMachine
             return engine.Step(samples, dt, engine.Following ? ListenedLevel() : 0f);
         }
 
-        protected override bool WantsLevel => engine.Following;
+        protected override bool WantsLevel => HostMode(out int mode) ? mode == 1 : engine.Following;
+
+        bool HostMode(out int mode)
+        {
+            mode = 0;
+            try
+            {
+                var groups = host?.Machine?.ParameterGroups;
+                if (groups == null || groups.Count < 2) return false;
+                var globals = groups[1].Parameters;
+                if (globals.Count <= P.Mode) return false;
+                mode = globals[P.Mode].GetValue(0);
+                return true;
+            }
+            catch (System.Exception) { return false; }
+        }
 
         protected override double TargetGlide => engine.Glide;
 

@@ -164,12 +164,7 @@ namespace ReBuzz.Studio.Views.Device
                     var addBtn = new Button
                     {
                         Content = label,
-                        MinHeight = 0,
-                        Height = 26,
-                        Padding = new Thickness(12, 0),
-                        FontSize = 11,
                         HorizontalAlignment = HorizontalAlignment.Left,
-                        VerticalContentAlignment = VerticalAlignment.Center,
                     };
                     Avalonia.Automation.AutomationProperties.SetName(addBtn, label);
                     addBtn.Click += (s, e) =>

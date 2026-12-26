@@ -305,8 +305,9 @@ namespace NeoBuzz.Dsp
                 }
                 else
                 {
-                    left[i] = dl + w * (left[i] - dl);
-                    right[i] = dr + w * (right[i] - dr);
+                    float v = 1f - w;
+                    left[i] = dl * v + left[i] * w;
+                    right[i] = dr * v + right[i] * w;
                 }
             }
         }
@@ -368,6 +369,7 @@ namespace NeoBuzz.Dsp
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         static void BlendContiguous(float[] left, float[] right, int dstOff, float[] dryL, float[] dryR, int dryOff, int count, float w)
         {
+            float v = 1f - w;
             int i = 0;
             if (Vector128.IsHardwareAccelerated && count >= 4)
             {
@@ -375,6 +377,7 @@ namespace NeoBuzz.Dsp
                 ref float rr = ref MemoryMarshal.GetArrayDataReference(right);
                 ref float dlRef = ref MemoryMarshal.GetArrayDataReference(dryL);
                 ref float drRef = ref MemoryMarshal.GetArrayDataReference(dryR);
+                var vv = Vector128.Create(v);
                 var vw = Vector128.Create(w);
                 for (; i + 4 <= count; i += 4)
                 {
@@ -383,18 +386,16 @@ namespace NeoBuzz.Dsp
                     var dr = Vector128.LoadUnsafe(ref drRef, di);
                     var wl = Vector128.LoadUnsafe(ref rl, wi);
                     var wr = Vector128.LoadUnsafe(ref rr, wi);
-                    var ml = MulVec(vw, wl - dl);
-                    var mr = MulVec(vw, wr - dr);
-                    (dl + ml).StoreUnsafe(ref rl, wi);
-                    (dr + mr).StoreUnsafe(ref rr, wi);
+                    (MulVec(dl, vv) + MulVec(wl, vw)).StoreUnsafe(ref rl, wi);
+                    (MulVec(dr, vv) + MulVec(wr, vw)).StoreUnsafe(ref rr, wi);
                 }
             }
             for (; i < count; i++)
             {
                 int wi = dstOff + i, di = dryOff + i;
                 float dl = dryL[di], dr = dryR[di];
-                left[wi] = dl + w * (left[wi] - dl);
-                right[wi] = dr + w * (right[wi] - dr);
+                left[wi] = dl * v + left[wi] * w;
+                right[wi] = dr * v + right[wi] * w;
             }
         }
 

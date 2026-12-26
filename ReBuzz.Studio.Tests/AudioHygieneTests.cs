@@ -500,7 +500,7 @@ namespace ReBuzz.Studio.Tests
             Key(window, PhysicalKey.Digit3);
             Key(window, PhysicalKey.PageUp);
             for (int i = 0; i < 15; i++) Key(window, PhysicalKey.ArrowDown, RawInputModifiers.Shift);
-            Key(window, PhysicalKey.I, RawInputModifiers.Control);
+            Key(window, PhysicalKey.I, RawInputModifiers.Alt);
 
             // (None ends on the last tick: the editor never sends a lane note's end there, and keeps
             // it queued for good, one more on every loop: upstream's, left as it is.)

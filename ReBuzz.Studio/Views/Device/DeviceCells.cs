@@ -401,7 +401,8 @@ namespace ReBuzz.Studio.Views.Device
                 if (!on && hov) fill = accent.WithAlpha(0x28);
                 var edge = new NeoStroke(on || hov ? accent : Palette.PanelEdge, 1);
                 c.Rect(nr, fill, edge, 3);
-                var fg = on ? (Contrast.Luminance(accent) > 0.45 ? NeoColor.FromRgb(0x14, 0x16, 0x1A) : NeoColor.FromRgb(0xFA, 0xFB, 0xFC)) : Palette.DimText;
+                var ink = StudioTokens.TextOn(Color.FromRgb(accent.R, accent.G, accent.B));
+                var fg = on ? NeoColor.FromRgb(ink.R, ink.G, ink.B) : Palette.DimText;
                 c.Text(names[i], nr.X + nr.Width / 2, nr.Y + (nr.Height - 11) / 2, 9.5, fg, bold: on, align: NeoAlign.Center);
             }
         }

@@ -602,7 +602,7 @@ namespace ReBuzz.Studio.Tests
             rig.Click(rig.At(lane, 4));
             Assert.That(rig.Panel.Clip, Is.SameAs(first), "the open roll follows the selected clip");
 
-            // The Clip tab button of the panel asks for the clip editor.
+            // The Clip tab button of the panel asks for the clip editor (which opens DetailPanel and closes the inline roll).
             IClip asked = null;
             Action<IClip> handler = p => asked = p;
             SequenceTab.ClipChosen += handler;
@@ -616,7 +616,9 @@ namespace ReBuzz.Studio.Tests
                 SequenceTab.ClipChosen -= handler;
             }
 
-            // Closing it lets go: the roll is dropped and nothing is left listening to the source.
+            // Reopen the inline roll and verify closing it lets go: the roll is dropped and nothing is left listening to the source.
+            rig.DoubleClick(rig.At(lane, 4, 6));
+            Assert.That(rig.Panel.IsVisible, Is.True);
             var source = rig.Notes.Source;
             Assert.That(Listeners(source), Is.GreaterThan(0), "the open roll listens to its source");
             rig.Click(rig.Of(rig.Panel.CloseButton));

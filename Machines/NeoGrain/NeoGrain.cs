@@ -69,7 +69,7 @@ namespace NeoBuzz.Grain
         {
             var wave = Engine?.SongWave;
             Engine = new GrainEngine(Values);
-            if (Raw(P.Source) == 3 && wave != null) Engine.SetWave(wave);
+            if (wave != null && WantedSlot() > 0) Engine.SetWave(wave);
             rate = 0;
         }
 

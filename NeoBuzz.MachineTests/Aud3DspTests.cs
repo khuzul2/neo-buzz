@@ -506,7 +506,7 @@ namespace NeoBuzz.MachineTests
             var stage = new FxStage(v, amtIdx, mixIdx, null, maxLatency: 2048, maxBlock: 256);
             stage.SetSampleRate(Measure.Rate);
 
-            // 1. Constant latency settled fast path: exact dry + mix * (wet - dry) across vector and scalar tail lengths.
+            // 1. Constant latency settled fast path: exact dry * (1 - mix) + wet * mix across vector and scalar tail lengths.
             var dry = Measure.Sine(370, 512, 0.6);
             for (int n = 1; n <= 255; n += 51)
             {
@@ -522,8 +522,8 @@ namespace NeoBuzz.MachineTests
                 stage.End(l, r, n, latency: 0);
                 for (int i = 0; i < n; i++)
                 {
-                    float wantL = dry[i] + 0.5f * (wetL[i] - dry[i]);
-                    float wantR = dry[i] + 0.5f * (wetR[i] - dry[i]);
+                    float wantL = dry[i] * (1f - 0.5f) + wetL[i] * 0.5f;
+                    float wantR = dry[i] * (1f - 0.5f) + wetR[i] * 0.5f;
                     Assert.That(BitConverter.SingleToInt32Bits(l[i]), Is.EqualTo(BitConverter.SingleToInt32Bits(wantL)), $"n={n}, i={i}");
                     Assert.That(BitConverter.SingleToInt32Bits(r[i]), Is.EqualTo(BitConverter.SingleToInt32Bits(wantR)), $"n={n}, i={i}");
                 }
