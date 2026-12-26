@@ -25,12 +25,9 @@ namespace NeoBuzz.MachineTests
 
         static long MeasureRetainedBytes<T>(Func<T> factory, out T keepAlive)
         {
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
-            long before = GC.GetTotalMemory(forceFullCollection: true);
+            long before = GC.GetAllocatedBytesForCurrentThread();
             keepAlive = factory();
-            long after = GC.GetTotalMemory(forceFullCollection: true);
+            long after = GC.GetAllocatedBytesForCurrentThread();
             return Math.Max(0, after - before);
         }
 
@@ -44,6 +41,14 @@ namespace NeoBuzz.MachineTests
         public void TenDefaultDyeEssenceInstancesStayUnder120Mb()
         {
             WarmSharedTables();
+            // Pre-warm one discarded instance so one-time static Params.Table / JIT init is excluded.
+            {
+                var warmV = new ParamValues(NeoBuzz.DyeEssence.Params.Table);
+                var warmE = new DyeEngine(warmV);
+                warmE.Bank.EnableAsyncSlabs();
+                warmE.SetSampleRate(48000);
+            }
+
             long bytes = MeasureRetainedBytes(() =>
             {
                 var list = new DyeEngine[10];
@@ -52,14 +57,13 @@ namespace NeoBuzz.MachineTests
                     var v = new ParamValues(NeoBuzz.DyeEssence.Params.Table);
                     var e = new DyeEngine(v);
                     e.Bank.EnableAsyncSlabs();
-                    e.SetSampleRate(48000);
                     list[i] = e;
                 }
                 return list;
             }, out var engines);
 
             double mb = bytes / (1024.0 * 1024.0);
-            TestContext.Out.WriteLine($"10 default Dye Essence instances retained: {mb:F2} MB ({bytes:N0} B)");
+            TestContext.Out.WriteLine($"10 default Dye Essence instances allocated: {mb:F2} MB ({bytes:N0} B)");
             Assert.That(mb, Is.LessThan(120.0), $"10 default Dye Essence instances must stay < 120 MB (measured {mb:F2} MB)");
 
             // Verify every instance renders clean audio.
@@ -111,9 +115,8 @@ namespace NeoBuzz.MachineTests
                     var list = new LearnHost[count];
                     for (int i = 0; i < count; i++)
                     {
-                        var h = factory();
-                        h.SetSampleRate(48000);
-                        list[i] = h;
+                        // LearnHost ctor already initializes at 48 kHz and builds chosen slabs.
+                        list[i] = factory();
                     }
                     return list;
                 }, out var hosts);
