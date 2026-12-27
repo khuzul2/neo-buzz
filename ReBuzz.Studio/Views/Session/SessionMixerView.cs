@@ -511,6 +511,11 @@ namespace ReBuzz.Studio.Views.Session
         {
             var menu = new ContextMenu();
             var machine = header.Machine;
+            if (machine != null)
+            {
+                menu.Items.Add(Item("Open Device Window", () => buzz.UiHost?.OpenGui(machine, null), KeyOf(OperatingSystem.IsMacOS() ? "Alt+Cmd+O" : "Ctrl+Alt+O"), tag: "Open device window"));
+                menu.Items.Add(new Separator());
+            }
             menu.Items.Add(Check("Mute", machine.IsMuted, () => machine.IsMuted = !machine.IsMuted));
             menu.Items.Add(Check("Solo", machine.IsSoloed, () => machine.IsSoloed = !machine.IsSoloed));
             menu.Items.Add(new Separator());

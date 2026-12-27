@@ -614,5 +614,119 @@ namespace ReBuzz.Studio.Tests
                 CloseWindow(w);
             }
         }
+
+        [AvaloniaTest]
+        public void ArrangementRollAndDetailResizeCollapse_TrackHeaderPopOutUi_AndAudioOutputChannelsWork()
+        {
+            var bass = AddMachine("Neo Poly", "Bass");
+            Core.SessionLayout.Ensure();
+            var clip = bass.Clips.FirstOrDefault() ?? Core.SessionLayout.CreateClip(Core.SessionLayout.FirstTrackOf(bass), 0);
+            Core.Song.Sequences.First(s => s.Machine == bass).SetEvent(0, new SequenceEvent(SequenceEventType.PlayClip, clip));
+            var w = OpenWindow();
+            try
+            {
+                w.ShowView("Arrangement");
+                Settle();
+                var seq = w.SequenceView!;
+
+                // 1. DetailPanel collapse button toggles both closed (⌄ -> ⌃) and re-expanded (⌃ -> ⌄).
+                w.Detail.ShowDevice();
+                Settle();
+                Assert.That(w.Detail.IsOpen, Is.True);
+                Assert.That(w.Detail.CollapseButton.Content, Is.EqualTo("⌄"));
+                w.Detail.CollapseButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+                Assert.That(w.Detail.IsOpen, Is.False);
+                Assert.That(w.Detail.CollapseButton.Content, Is.EqualTo("⌃"), "collapsed bottom bar shows expand chevron");
+                w.Detail.CollapseButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+                Assert.That(w.Detail.IsOpen, Is.True, "clicking ⌃ on collapsed bottom bar expands it again");
+                w.Detail.Close();
+                Settle();
+
+                // 2. ArrangementRollPanel has a visible resize grip that enlarges Piano Roll & shrinks Arrangement, plus collapse/expand chevron.
+                seq.RollPanel.Open(clip);
+                Settle();
+                double beforeRollH = seq.RollPanel.Bounds.Height;
+                double beforeArrH = seq.Arrangement.Bounds.Height;
+                var gripPt = seq.RollPanel.Grip.TranslatePoint(new Point(120, 3), w)!.Value;
+                w.MouseDown(gripPt, MouseButton.Left);
+                w.MouseMove(gripPt - new Vector(0, 80), RawInputModifiers.LeftMouseButton);
+                w.MouseUp(gripPt - new Vector(0, 80), MouseButton.Left);
+                Settle();
+                Assert.That(seq.RollPanel.Bounds.Height, Is.EqualTo(beforeRollH + 80).Within(8), "dragging piano roll grip upward enlarges piano roll");
+                Assert.That(seq.Arrangement.Bounds.Height, Is.LessThan(beforeArrH - 50), "enlarging piano roll shrinks arrangement view above it");
+
+                double customRollH = seq.RollPanel.Height;
+                seq.RollPanel.CollapseButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+                Assert.That(seq.RollPanel.IsCollapsed, Is.True);
+                Assert.That(seq.RollPanel.Height, Is.EqualTo(ArrangementRollPanel.CollapsedHeight));
+                Assert.That(seq.RollPanel.CollapseButton.Content, Is.EqualTo("⌃"));
+                seq.RollPanel.CollapseButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+                Assert.That(seq.RollPanel.IsCollapsed, Is.False);
+                Assert.That(seq.RollPanel.Height, Is.EqualTo(customRollH).Within(2), "expanding restores custom dragged height");
+
+                // 3. 1-click [⧉] pop-up UI button on Arrangement track header and Session track header opens the machine's GUI window.
+                var arrPop = seq.Headers.Find<Button>("Open Bass window");
+                Assert.That(arrPop, Is.Not.Null, "Arrangement track header has [⧉] Open window button");
+                arrPop!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+                Assert.That(StudioMachineUiHost.GuiWindowOf(bass), Is.Not.Null, "clicking [⧉] in Arrangement opens Bass GUI window");
+                StudioMachineUiHost.GuiWindowOf(bass)?.Close();
+                Settle();
+
+                w.ShowView("Session");
+                Settle();
+                var session = w.SessionView!;
+                session.Rebuild();
+                Settle();
+                var sessHeader = session.GetVisualDescendants().OfType<SessionView.TrackHeader>().First(h => h.Machine == bass);
+                Assert.That(sessHeader.OpenGui, Is.Not.Null, "Session track header has [⧉] Open window chip");
+                var chipPt = sessHeader.OpenGui.TranslatePoint(new Point(8, 8), w)!.Value;
+                w.MouseDown(chipPt, MouseButton.Left);
+                w.MouseUp(chipPt, MouseButton.Left);
+                Settle();
+                Assert.That(StudioMachineUiHost.GuiWindowOf(bass), Is.Not.Null, "clicking [⧉] in Session opens Bass GUI window");
+                StudioMachineUiHost.GuiWindowOf(bass)?.Close();
+                Settle();
+
+                // 4. Global OpenSelectedDeviceWindow (device.window) opens selected track's GUI.
+                StudioSelection.For(Core).SelectMachine(bass, w);
+                w.OpenSelectedDeviceWindow();
+                Settle();
+                Assert.That(StudioMachineUiHost.GuiWindowOf(bass), Is.Not.Null);
+                StudioMachineUiHost.GuiWindowOf(bass)?.Close();
+                Settle();
+
+                // 5. Preferences ▸ Audio OutputChannelsBox persists ASIO OutputPair (Outputs 1-2, 3-4, Mirror).
+                var savedHook = ReBuzz.Studio.Shell.Preferences.AudioPage.ReopenHook;
+                try
+                {
+                    string reopened = null;
+                    ReBuzz.Studio.Shell.Preferences.AudioPage.ReopenHook = d => reopened = d;
+                    var model = new ReBuzz.Studio.Shell.Preferences.PrefsModel(Studio.Host.Agent.Host.AppControl);
+                    var page = new ReBuzz.Studio.Shell.Preferences.AudioPage(Core, Studio.Host.Registry, model);
+                    page.Refresh();
+                    var labels = page.OutputChannelsBox.ItemsSource!.Cast<string>().ToList();
+                    Assert.That(labels, Does.Contain("Outputs 1\u20132"));
+                    Assert.That(labels.Last(), Does.Contain("All stereo pairs"));
+                    page.OutputChannelsBox.SelectedIndex = labels.Count - 1;
+                    Assert.That(Studio.Host.Registry.Read("OutputPair", 0, "ASIO"), Is.EqualTo(-1));
+                    Assert.That(reopened, Is.Not.Null);
+                }
+                finally
+                {
+                    ReBuzz.Studio.Shell.Preferences.AudioPage.ReopenHook = savedHook;
+                    Studio.Host.Registry.Write("OutputPair", 0, "ASIO");
+                }
+            }
+            finally
+            {
+                StudioMachineUiHost.GuiWindowOf(bass)?.Close();
+                CloseWindow(w);
+            }
+        }
     }
 }

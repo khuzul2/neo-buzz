@@ -145,11 +145,11 @@ namespace ReBuzz.Studio.Views.Machines
             var sb = new StringBuilder();
             foreach (var e in m.Entries)
             {
-                sb.Append(e.Id).Append('|').Append(string.Join(",", e.Machines.Select(x => x.Name))).Append('|')
+                sb.Append(e.Id).Append('|').Append(string.Join(",", e.Machines.Select(x => $"{x.Name}@{RuntimeHelpers.GetHashCode(x.Tag)}"))).Append('|')
                   .Append(string.Join(",", e.Members.Select(x => x.Id))).Append('|').Append(string.Join(",", e.Senders.Select(x => x.Id))).Append(';');
             }
             sb.Append('#');
-            foreach (var u in m.Unrouted) sb.Append(u.Node.Name).Append(':').Append((int)u.Why).Append(';');
+            foreach (var u in m.Unrouted) sb.Append(u.Node.Name).Append('@').Append(RuntimeHelpers.GetHashCode(u.Node.Tag)).Append(':').Append((int)u.Why).Append(';');
             return sb.ToString();
         }
     }

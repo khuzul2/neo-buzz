@@ -151,8 +151,12 @@ namespace ReBuzz.Studio.Views.Session
                 if (r.Ok)
                 {
                     Rebuild();
-                    if (r.Machine != null && layout.FirstTrackOf(r.Machine) is int t and >= 0)
-                        Select(t, Math.Max(0, target.Scene >= 0 ? target.Scene : 0));
+                    if (r.Machine != null)
+                    {
+                        StudioSelection.For(buzz).SelectMachine(r.Machine, this);
+                        if (layout.FirstTrackOf(r.Machine) is int t and >= 0)
+                            Select(t, Math.Max(0, target.Scene >= 0 ? target.Scene : 0));
+                    }
                 }
             });
         }

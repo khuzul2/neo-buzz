@@ -383,19 +383,32 @@ namespace ReBuzz.Studio.Views.Sequence
                 fold.IsChecked = row.Folded;
                 Style(fold, look);
                 fold.Click += (s, e) => { if (!building) core.Arrangement?.SetFolded(machine.Name, fold.IsChecked == true); };
-                // UX41 (A-032/A-033): the name on the left, then the arm switch at the right with a 6 pt gap before it (it touched the name).
-                var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), VerticalAlignment = VerticalAlignment.Center };
+                // UX41 (A-032/A-033): the name on the left, then the pop-up UI button and arm switch at the right.
+                var top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto,Auto"), VerticalAlignment = VerticalAlignment.Center };
                 var name = label(machine.Name, true);
                 name.Margin = new Thickness(4, 0, 0, 0);
-                ToolTip.SetTip(name, machine.Name);
+                ToolTip.SetTip(name, $"{machine.Name}\ndouble-click to open device window");
                 Grid.SetColumn(name, 1);
                 top.Children.Add(fold);
                 top.Children.Add(name);
+                var openGui = PlainButton("\u29C9", $"Open {machine.Name} window", $"Open {machine.Name} window (plug-in UI or editor)");
+                Style(openGui, look);
+                openGui.FontSize = 12;
+                openGui.Margin = new Thickness(2, 0, 0, 0);
+                openGui.Click += (s, e) =>
+                {
+                    var lane = row.Lane ?? row.Lanes.FirstOrDefault();
+                    if (lane != null) LaneChosen?.Invoke(lane);
+                    StudioSelection.For(core).SelectMachine(machine, this);
+                    core.UiHost?.OpenGui(machine, null);
+                };
+                Grid.SetColumn(openGui, 3);
+                top.Children.Add(openGui);
                 var arm = Toggle("R", $"Arm {machine.Name} for recording", "Arm for recording: the machine plays the keyboard, and Record writes what is played into this track (daw-modes.md AR5)");
                 Style(arm, look);
                 ArmLook(arm);
                 arm.Margin = new Thickness(ArmGap, 0, 0, 0);
-                Grid.SetColumn(arm, 3);
+                Grid.SetColumn(arm, 4);
                 arm.IsChecked = core.Arrangement?.Takes.IsArmed(machine) == true;
                 arm.Click += (s, e) => { if (!building) core.Arrangement?.Takes.SetArmed(machine, arm.IsChecked == true); };
                 arms[machine] = arm;
@@ -468,6 +481,12 @@ namespace ReBuzz.Studio.Views.Sequence
             {
                 var lane = row.Lane ?? row.Lanes.FirstOrDefault();
                 if (lane != null) LaneChosen?.Invoke(lane);
+                if (e.ClickCount == 2 && e.GetCurrentPoint(border).Properties.IsLeftButtonPressed && machine != null && row.Kind == ArrangementRowKind.Lane)
+                {
+                    StudioSelection.For(core).SelectMachine(machine, this);
+                    core.UiHost?.OpenGui(machine, null);
+                    e.Handled = true;
+                }
             };
             return border;
         }

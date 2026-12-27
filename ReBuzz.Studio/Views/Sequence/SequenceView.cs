@@ -1096,6 +1096,7 @@ namespace ReBuzz.Studio.Views.Sequence
             {
                 Item("Edit Clip", () => ChooseClip(a.Selected?.Clip, true), new KeyGesture(Key.Return), clip),
                 Item("Piano Roll", () => OpenPianoRoll(a.Selected?.Clip), new KeyGesture(Key.P), clip),
+                Item("Open Device Window", () => { if (a.CursorLane?.Machine is { } m) core.UiHost?.OpenGui(m, null); }, ReBuzz.Studio.Shell.Commands.StudioKeymap.Get("device.window").Gesture(), lane),
                 Sub("Clip", clip,
                     Item("Split at Cursor", () => a.SplitAtCursor(), new KeyGesture(Key.S), inside),
                     Item("Join with Next", () => a.JoinWithNext(), new KeyGesture(Key.J), clip),
@@ -1126,6 +1127,7 @@ namespace ReBuzz.Studio.Views.Sequence
             items.Add(TimeSignatureItem());
             items.Add(Sub("Track", true,
                 AddTrackMenu(),
+                Item("Open Device Window", () => { if (a.CursorLane?.Machine is { } m) core.UiHost?.OpenGui(m, null); }, ReBuzz.Studio.Shell.Commands.StudioKeymap.Get("device.window").Gesture(), lane),
                 Item("Add Lane", () => { if (a.CursorLane?.Machine is { } m) Canvas.Edits.AddTrack(m); }, null, lane),
                 Item("Rename Machine…", RenameMachine, Gesture(Key.R), lane)));
             var menu = new ContextMenu();
