@@ -17,11 +17,13 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BuzzGUI.Common;
 using BuzzGUI.Interfaces;
 using NeoBuzz.TestSupport;
 using NUnit.Framework;
 using ReBuzz.Agent;
+using ReBuzz.Agent.Browser;
 using ReBuzz.Core;
 using ReBuzz.Core.Session;
 using ReBuzz.Studio.Shell;
@@ -696,6 +698,76 @@ namespace ReBuzz.Studio.Tests
                     "subsequent edit lands as its own top-level undo step (no leaked open ActionGroup)");
                 Core.SongCore.ActionStack.Undo();
                 Assert.That(bass.IsMuted, Is.False);
+            }
+            finally
+            {
+                mixerWindow.Close();
+                Settle();
+                ResetSong();
+            }
+        }
+
+        [AvaloniaTest]
+        public void HotSwapRebindsMixerStrip_AndRotaryPanAndPopOutButtonsWork()
+        {
+            ResetSong();
+            var router = new ReBuzz.Core.Drop.DropRouter(Core);
+            var dropNew = router.Drop(
+                new[] { new BrowserDragData(BrowserKind.Machine, "Dye Essence") },
+                new ReBuzz.Core.Drop.DropTarget { View = ReBuzz.Core.Drop.DropView.Arrangement, Time = 0 });
+            Assert.That(dropNew.Ok, Is.True, dropNew.Message);
+            var essence = dropNew.Machine!;
+            string trackName = essence.Name;
+
+            // Add an insert effect after the track generator so we can test insert [⧉] pop-out too.
+            var dropFx = router.Drop(
+                new[] { new BrowserDragData(BrowserKind.Machine, "Neo Filter") },
+                new ReBuzz.Core.Drop.DropTarget { View = ReBuzz.Core.Drop.DropView.Arrangement, Machine = essence });
+            Assert.That(dropFx.Ok, Is.True, dropFx.Message);
+            var fx = dropFx.Machine!;
+
+            var mixerWindow = new Window { Width = 960, Height = 560 };
+            var mixer = new MixerView(Core, MixerDensity.Full);
+            mixerWindow.Content = mixer;
+            mixerWindow.Show();
+            Settle();
+            try
+            {
+                var beforeStrip = mixer.Strips.First(s => s.Spec.Kind == StripKind.Track && s.Spec.Name == trackName);
+                Assert.That(beforeStrip.Fader.IsEnabled, Is.True);
+                Assert.That(beforeStrip.PanBar.IsEnabled, Is.True);
+                Assert.That(beforeStrip.PanBar.Rotary, Is.True, "channel strip uses rotary L/C/R pan knob");
+                mixerWindow.CaptureRenderedFrame();
+
+                // Substitute Dye Essence with Neo Drums by dragging on top (HotSwap keeps the same track name).
+                var dropSwap = router.Drop(
+                    new[] { new BrowserDragData(BrowserKind.Machine, "Neo Drums") },
+                    new ReBuzz.Core.Drop.DropTarget { View = ReBuzz.Core.Drop.DropView.Arrangement, Machine = essence });
+                Assert.That(dropSwap.Ok, Is.True, dropSwap.Message);
+                var drums = dropSwap.Machine!;
+                Assert.That(drums.Name, Is.EqualTo(trackName));
+                Assert.That(drums, Is.Not.SameAs(essence));
+                Settle();
+
+                var afterStrip = mixer.Strips.First(s => s.Spec.Kind == StripKind.Track && s.Spec.Name == trackName);
+                Assert.That(afterStrip.Spec.Machine, Is.SameAs(drums), "MixerView rebuilt strip for new Neo Drums instance");
+                Assert.That(afterStrip.Fader.IsEnabled, Is.True, "Fader stays enabled after Dye Essence -> Neo Drums hot-swap");
+                Assert.That(afterStrip.PanBar.IsEnabled, Is.True, "Rotary pan knob stays enabled after Dye Essence -> Neo Drums hot-swap");
+
+                // Drag rotary pan knob right -> R, double-click -> C.
+                var panCenter = afterStrip.PanBar.TranslatePoint(new Point(afterStrip.PanBar.Bounds.Width / 2, afterStrip.PanBar.Bounds.Height / 2), mixerWindow)!.Value;
+                mixerWindow.MouseDown(panCenter, MouseButton.Left);
+                mixerWindow.MouseMove(panCenter + new Vector(25, 0), RawInputModifiers.LeftMouseButton);
+                mixerWindow.MouseUp(panCenter + new Vector(25, 0), MouseButton.Left);
+                Settle();
+                Assert.That(afterStrip.PanBar.ValueText, Does.EndWith("R"));
+                mixerWindow.CaptureRenderedFrame();
+
+                // Strip header [⧉] button and insert [⧉] button are present and clickable.
+                Assert.That(afterStrip.OpenGuiButton, Is.Not.Null);
+                var insertPop = afterStrip.GetVisualDescendants().OfType<Button>()
+                    .FirstOrDefault(b => Avalonia.Automation.AutomationProperties.GetName(b) == $"Open {fx.Name} window");
+                Assert.That(insertPop, Is.Not.Null, "Insert row has [⧉] pop-out button");
             }
             finally
             {

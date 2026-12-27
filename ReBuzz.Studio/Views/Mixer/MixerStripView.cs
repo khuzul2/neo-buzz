@@ -14,6 +14,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Agent;
 using ReBuzz.Core;
@@ -146,8 +147,10 @@ namespace ReBuzz.Studio.Views.Mixer
         internal Border Arm => armButton;
         internal Border Cue => cueButton;
         internal Control ColourMark => colourMark;
-        internal IReadOnlyList<Button> InsertButtons => insertsPanel?.Children.OfType<Button>().Where(b => b.Tag is IMachine).ToList() ?? new List<Button>();
+        internal Button OpenGuiButton => openGuiButton;
+        internal IReadOnlyList<Button> InsertButtons => insertsPanel?.GetVisualDescendants().OfType<Button>().Where(b => b.Tag is IMachine).ToList() ?? new List<Button>();
         internal Button AddEffectButton => insertsPanel?.Children.OfType<Button>().FirstOrDefault(b => b.Tag as string == "+ Effect");
+        Button openGuiButton;
         internal bool IsOn => Spec.Wire is MachineConnectionCore wireOn ? !wireOn.Muted : Machine == null || !Machine.IsMuted;
         internal bool IsSoloLit => Spec.Wire is MachineConnectionCore wireSolo ? wireSolo.Soloed : Machine?.IsSoloed == true;
         // The arm state is looked up over every track: it is kept until the layout says an input or the structure changed (forty strips ask forty times a second).
@@ -235,11 +238,36 @@ namespace ReBuzz.Studio.Views.Mixer
             AutomationProperties.SetName(colourMark, "Track color");
             EdgeMasterMark();
             nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-            kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis };
+            kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            Control kindRow = kindText;
+            if (!master && !output && spec.Machine != null)
+            {
+                openGuiButton = new Button
+                {
+                    Content = "\u29C9",
+                    Width = 18, Height = 18, MinWidth = 0, MinHeight = 0,
+                    Padding = new Thickness(0), FontSize = 11,
+                    HorizontalContentAlignment = HorizontalAlignment.Center,
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    Background = SessionPalette.Scene,
+                    Foreground = SessionPalette.LabelText,
+                    BorderThickness = new Thickness(0),
+                    CornerRadius = new CornerRadius(3),
+                    Cursor = Hand,
+                };
+                ToolTip.SetTip(openGuiButton, $"Open {spec.Name} window (plug-in UI or editor)");
+                AutomationProperties.SetName(openGuiButton, $"Open {spec.Name} window");
+                openGuiButton.Click += (s, e) => { StudioSelection.For(Core).SelectMachine(spec.Machine, this); Core.UiHost?.OpenGui(spec.Machine, null); };
+                var subDock = new DockPanel { LastChildFill = true };
+                DockPanel.SetDock(openGuiButton, Dock.Right);
+                subDock.Children.Add(openGuiButton);
+                subDock.Children.Add(kindText);
+                kindRow = subDock;
+            }
             if (full)
             {
                 Row(colourMark);
-                var head = new StackPanel { Margin = new Thickness(8, 6, 8, 4), Spacing = 1, Children = { nameText, kindText } };
+                var head = new StackPanel { Margin = new Thickness(8, 6, 8, 4), Spacing = 1, Children = { nameText, kindRow } };
                 FitName(Width - 18);
                 Row(head);
             }
@@ -249,7 +277,7 @@ namespace ReBuzz.Studio.Views.Mixer
                 var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { colourMark, nameText } };
                 FitName(Width - 30);
                 head.Children.Add(line);
-                head.Children.Add(kindText);
+                head.Children.Add(kindRow);
                 Row(head);
             }
             if (spec.Kind == StripKind.Group)
@@ -276,13 +304,13 @@ namespace ReBuzz.Studio.Views.Mixer
                     Row(new Border { Height = TrackInputView.StripHeight + 6 });
             }
 
-            // Inserts: the machines of the track in signal order; click opens one in Detail ▸ Device, "+ Effect" puts one after the last.
+            // Inserts: the machines of the track in signal order; click opens one in Detail ▸ Device, ⧉ or double-click pops open its window, "+ Effect" puts one after the last.
             if (full && opts.Inserts && !output)
             {
                 insertsPanel = new StackPanel { Spacing = 3, Margin = new Thickness(8, 4, 8, 6) };
                 insertsPanel.Children.Add(Label("Inserts"));
                 foreach (var m in spec.Inserts)
-                    insertsPanel.Children.Add(InsertButton(m));
+                    insertsPanel.Children.Add(InsertRow(m));
                 insertsPanel.Children.Add(AddEffect());
                 Row(WithTop(insertsPanel));
             }
@@ -302,11 +330,11 @@ namespace ReBuzz.Studio.Views.Mixer
                 if (host.Returns.Count > 0) Row(full ? WithTop(sendBox) : sendBox);
             }
 
-            // Pan
+            // Pan (hardware-style L / Center / R rotary knob on Full and Compact channel strips)
             if (!master)
             {
-                pan = new MixerBar(false, true, SessionPalette.Pan) { Height = 16, Caption = "Pan", DefaultValue = 0.5, Margin = new Thickness(full ? 8 : 5, 4, full ? 8 : 5, 2) };
-                ToolTip.SetTip(pan, "Pan: the pan of the machine's output connection(s)\ndrag or wheel · Shift for fine · double-click: center");
+                pan = new MixerBar(false, true, SessionPalette.Pan) { Rotary = true, Height = full ? 32 : 28, Caption = "Pan", DefaultValue = 0.5, Margin = new Thickness(full ? 8 : 5, 3, full ? 8 : 5, 2) };
+                ToolTip.SetTip(pan, "Pan (L / Center / R): the pan of the machine's output connection(s)\ndrag or wheel · Shift for fine · double-click: center");
                 AutomationProperties.SetName(pan, $"Pan of {spec.Name}");
                 WirePan();
                 if (!output) Midi.MidiMap.SetTarget(pan, () => MapTarget.Mixer(MixerControl.Pan, Spec.Id));
@@ -314,15 +342,16 @@ namespace ReBuzz.Studio.Views.Mixer
             }
             else
             {
-                Row(new Border { Height = 22 });
+                Row(new Border { Height = full ? 37 : 33 });
             }
 
             // Fader, meter and its dB.
+            double masterUnity = SessionMixer.MasterFaderOf(1.0);
             fader = new MixerBar(true, false, master ? SessionPalette.Thumb : SessionPalette.Fader)
             {
                 Width = 26, MinHeight = full ? 150 : 96,
-                DefaultValue = master ? 1 : SessionMixer.UnityFader,
-                Mark = master ? null : SessionMixer.UnityFader,
+                DefaultValue = master ? masterUnity : SessionMixer.UnityFader,
+                Mark = master ? masterUnity : SessionMixer.UnityFader,
             };
             ToolTip.SetTip(fader, master
                 ? "Master volume: the Master's Volume parameter, in dB\ndrag or wheel · Shift for fine · double-click: 0 dB"
@@ -529,13 +558,31 @@ namespace ReBuzz.Studio.Views.Mixer
         IBrush ColourBrush() =>
             Spec.Kind == StripKind.Master ? StudioTokens.TextSecondaryBrush : TrackColour.BrushOf(Spec.Machine) ?? SessionPalette.Clip;
 
-        Button InsertButton(IMachine machine)
+        Control InsertRow(IMachine machine)
         {
             var b = new Button { Content = machine.Name, Tag = machine, Height = 22, MinHeight = 0, Padding = new Thickness(6, 0), FontSize = 11, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
-            ToolTip.SetTip(b, $"{machine.Name}: click opens it in Detail ▸ Device");
+            ToolTip.SetTip(b, $"{machine.Name}: click opens in Detail ▸ Device · double-click opens its window");
             AutomationProperties.SetName(b, $"Insert {machine.Name}");
             b.Click += (s, e) => host.OpenDevice(machine);
-            return b;
+            b.DoubleTapped += (s, e) => { Core.UiHost?.OpenGui(machine, null); e.Handled = true; };
+
+            var pop = new Button
+            {
+                Content = "\u29C9", Width = 22, Height = 22, MinWidth = 0, MinHeight = 0,
+                Padding = new Thickness(0), Margin = new Thickness(2, 0, 0, 0), FontSize = 11,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            ToolTip.SetTip(pop, $"Open {machine.Name} window (plug-in UI or editor)");
+            AutomationProperties.SetName(pop, $"Open {machine.Name} window");
+            pop.Click += (s, e) => { StudioSelection.For(Core).SelectMachine(machine, this); Core.UiHost?.OpenGui(machine, null); };
+
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            Grid.SetColumn(b, 0);
+            Grid.SetColumn(pop, 1);
+            row.Children.Add(b);
+            row.Children.Add(pop);
+            return row;
         }
 
         Button AddEffect()
@@ -618,6 +665,10 @@ namespace ReBuzz.Studio.Views.Mixer
             var machine = Spec.Machine;
             int current = TrackColour.IndexOf(machine);
             var menu = new ContextMenu();
+            var openItem = new MenuItem { Header = "Open Device Window", Tag = "Open Device Window" };
+            openItem.Click += (s, e) => Core.UiHost?.OpenGui(machine, null);
+            menu.Items.Add(openItem);
+            menu.Items.Add(new Separator());
             menu.Items.Add(new MenuItem { Header = "Track Color", IsEnabled = false });
             int count = SessionPalette.ColorChoices.Length;
             foreach (var (index, name, colour) in SessionPalette.OfferedColours(current))
@@ -636,13 +687,21 @@ namespace ReBuzz.Studio.Views.Mixer
         void OnStripPressed(object sender, PointerPressedEventArgs e)
         {
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || e.Handled) return;
-            if (Spec.Machine != null) StudioSelection.For(Core).SelectMachine(Spec.Machine, this);
+            if (Spec.Machine != null)
+            {
+                StudioSelection.For(Core).SelectMachine(Spec.Machine, this);
+                if (e.ClickCount == 2 && Spec.Kind != StripKind.Master)
+                {
+                    Core.UiHost?.OpenGui(Spec.Machine, null);
+                    e.Handled = true;
+                }
+            }
         }
 
         void WireFader()
         {
             MixerEdits.WireSnapshot before = null;
-            int masterBefore = 0;
+            double masterBefore = 1.0;
             bool open = false;
             void End()
             {
@@ -658,7 +717,7 @@ namespace ReBuzz.Studio.Views.Mixer
                 if (!open)
                 {
                     open = true;
-                    if (Spec.Kind == StripKind.Master) masterBefore = MixerEdits.MasterVolume(Core)?.GetValue(0) ?? 0;
+                    if (Spec.Kind == StripKind.Master) masterBefore = Core.MasterVolume;
                     else before = MixerEdits.WireSnapshot.Of(new[] { Spec.Machine });
                 }
                 if (Spec.Kind == StripKind.Master) Core.MasterVolume = SessionMixer.MasterGainOf(v);

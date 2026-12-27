@@ -126,6 +126,7 @@ namespace ReBuzz.Studio.Shell.Commands
             C("view.detailaudio", "View", "_Audio", "Ctrl+Alt+4", "Alt+Cmd+4", help: "The detail panel's Audio page: the selected audio clip, its waveform and warp markers"),
             C("view.detailmixer", "View", "Mi_xer", "Ctrl+Alt+5", "Alt+Cmd+5", help: "The detail panel's Mixer page: every track, group and return and the Master, Compact; the maximize key makes it Full"),
             C("device.find", "View", "_Find Parameter", "Cmd+F", help: "Searches the parameters of the Device page"),
+            C("device.window", "View", "Open Device _Window", "Ctrl+Alt+O", "Alt+Cmd+O", help: "Opens the selected track's plug-in UI or device editor window"),
             C("view.addmachine", "View", "Add _Machine…", "Shift+Cmd+N", help: "Opens the machine browser on the Machine View, to search and add a machine (a double click on empty canvas does too)"),
             C("view.cpu", "View", "C_PU Monitor", help: "Every machine's share of the audio engine's time, and the engine's total"),
             C("view.recorder", "View", "_Hard Disk Recorder", help: "Records the Master to a wave file as it plays, or over the song's loop"),

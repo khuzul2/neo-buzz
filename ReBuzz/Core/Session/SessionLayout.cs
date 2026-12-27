@@ -1035,11 +1035,14 @@ namespace ReBuzz.Core.Session
 
         void OnSaveSong(ISaveSong save)
         {
-            if (document == null || document.AutoFilled) return;
+            bool hasBoost = buzz.MasterVolume > 1.0001;
+            if (!hasBoost && (document == null || document.AutoFilled)) return;
+            document ??= Ensure();
             dirty = true;
             Sync();
             document.BeatsPerBar = Session.BeatsPerBar;
             document.LaunchQuantization = Session.LaunchQuantization.ToString();
+            document.MasterBoostGain = hasBoost ? buzz.MasterVolume : 1.0;
             var stream = save.CreateSubSection(SessionDocument.SubSectionName);
             if (stream != null)
             {
@@ -1070,6 +1073,8 @@ namespace ReBuzz.Core.Session
                 Session.BeatsPerBar = document.BeatsPerBar;
                 if (Enum.TryParse<LaunchQuantization>(document.LaunchQuantization, out var q))
                     Session.LaunchQuantization = q;
+                if (document.MasterBoostGain > 1.0001)
+                    buzz.MasterVolume = document.MasterBoostGain;
             }
             RaiseChanged();
         }

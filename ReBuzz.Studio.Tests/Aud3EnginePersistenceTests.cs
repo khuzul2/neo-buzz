@@ -1008,5 +1008,108 @@ namespace ReBuzz.Studio.Tests
                 mm.Edit((c, s) => { c.Global.Clear(); s.Global = null; });
             }
         }
+
+        [AvaloniaTest]
+        public void MasterBoostDualReleaseSafeMasterAndMultiPairOutputRoutingWorkEndToEnd()
+        {
+            using var rig = new SessionRig();
+            var core = rig.Core;
+
+            // 1. MasterFaderOf(1.0) aligns with track UnityFader, and MasterVolume supports +12 dB boost & .nbl persistence.
+            Assert.That(ReBuzz.Core.Session.SessionMixer.MasterFaderOf(1.0),
+                Is.EqualTo(ReBuzz.Core.Session.SessionMixer.UnityFader).Within(1e-6),
+                "Master 0 dB unity sits at the exact same fader height as track faders");
+            double topGain = ReBuzz.Core.Session.SessionMixer.MasterGainOf(1.0);
+            Assert.That(topGain, Is.GreaterThan(3.9));
+            core.MasterVolume = 2.0; // +6.02 dB
+            Assert.That(core.MasterVolume, Is.EqualTo(2.0).Within(1e-6));
+
+            string tempNbl = Path.Combine(Path.GetTempPath(), $"neobuzz-masterboost-{Guid.NewGuid():N}.nbl");
+            try
+            {
+                core.SaveSongCopy(tempNbl);
+                core.MasterVolume = 1.0;
+                core.Modified = false;
+                Assert.That(core.TryOpenSongFile(tempNbl), Is.True);
+                Assert.That(core.MasterVolume, Is.EqualTo(2.0).Within(1e-4), "Master boost > 0 dB persists across .nbl save/open");
+            }
+            finally
+            {
+                core.MasterVolume = 1.0;
+                core.Modified = false;
+                if (File.Exists(tempNbl)) File.Delete(tempNbl);
+            }
+
+            // 2. SafeMaster dual-release catches a 1 ms +12 dBFS drum transient at <= 0 dBFS while preserving >85% of the note body within 12 ms.
+            var safe = new SafeMaster { LimiterOn = true, CeilingDb = 0 };
+            int sr = 48000;
+            int transientFrames = 48;   // 1 ms transient at +12 dBFS (4.0)
+            int bodyFrames = 1200;      // 25 ms body at -3.5 dBFS (0.67)
+            var drum = new float[(transientFrames + bodyFrames) * 2];
+            for (int f = 0; f < transientFrames; f++)
+            {
+                drum[f * 2] = 4.0f;
+                drum[f * 2 + 1] = -4.0f;
+            }
+            for (int f = transientFrames; f < transientFrames + bodyFrames; f++)
+            {
+                float s = 0.67f * MathF.Sin(f * 0.1f);
+                drum[f * 2] = s;
+                drum[f * 2 + 1] = -s;
+            }
+            var rawBody = drum.Skip((transientFrames + 480) * 2).ToArray(); // after 10 ms
+            safe.Process(drum, 2, sr);
+            Assert.That(drum.Max(MathF.Abs), Is.LessThanOrEqualTo(1.0f), "hard 0 dBFS ceiling never exceeded");
+            double rawRms = Math.Sqrt(rawBody.Average(x => (double)x * x));
+            double limRms = Math.Sqrt(drum.Skip((transientFrames + 480) * 2).Average(x => (double)x * x));
+            Assert.That(limRms, Is.GreaterThan(rawRms * 0.85), "fast transient recovery avoids ducking the note body");
+
+            // 3. Multi-output stereo pair routing (Outputs 3-4 and Mirror to all stereo pairs).
+            using var rig2 = new SessionRig();
+            var core2 = rig2.Core;
+            bool wasOverride = core2.OverrideAudioDriver;
+            core2.OverrideAudioDriver = false;
+            var synth = rig2.Add("Neo Poly", "Lead", track: true);
+            synth.SendMIDINote(0, 60, 110);
+            try
+            {
+                var provider = new ReBuzz.Audio.Engine.CommonAudioProvider(core2, core2.EngineSettings, 48000, 4, 128, false, core2.SettingsRegistry);
+                try
+                {
+                    var fourCh = new float[128 * 4];
+                    provider.OutputPair = 1; // Outputs 3-4 only
+                    float peak12 = 0, peak34 = 0;
+                    for (int b = 0; b < 4; b++)
+                    {
+                        provider.Read(fourCh);
+                        for (int f = 0; f < 128; f++)
+                        {
+                            peak12 = MathF.Max(peak12, MathF.Max(MathF.Abs(fourCh[f * 4]), MathF.Abs(fourCh[f * 4 + 1])));
+                            peak34 = MathF.Max(peak34, MathF.Max(MathF.Abs(fourCh[f * 4 + 2]), MathF.Abs(fourCh[f * 4 + 3])));
+                        }
+                    }
+                    Assert.That(peak12, Is.EqualTo(0f), "Outputs 1-2 stay silent when routed exclusively to Outputs 3-4");
+                    Assert.That(peak34, Is.GreaterThan(0.01f), "Outputs 3-4 carry the main stereo mix");
+
+                    provider.OutputPair = -1; // Mirror to all stereo pairs
+                    provider.Read(fourCh);
+                    peak12 = 0; peak34 = 0;
+                    for (int f = 0; f < 128; f++)
+                    {
+                        peak12 = MathF.Max(peak12, MathF.Max(MathF.Abs(fourCh[f * 4]), MathF.Abs(fourCh[f * 4 + 1])));
+                        peak34 = MathF.Max(peak34, MathF.Max(MathF.Abs(fourCh[f * 4 + 2]), MathF.Abs(fourCh[f * 4 + 3])));
+                    }
+                    Assert.That(peak12, Is.GreaterThan(0.01f));
+                    Assert.That(peak34, Is.EqualTo(peak12).Within(1e-5f), "Mirror sends identical full-scale stereo to every output pair");
+                }
+                finally { provider.Stop(); }
+            }
+            finally
+            {
+                synth.SendMIDINote(0, 60, 0);
+                core2.OverrideAudioDriver = wasOverride;
+                core2.Modified = false;
+            }
+        }
     }
 }

@@ -89,7 +89,8 @@ namespace ReBuzz.Core
                     case null: return Param.GetValue(Track);
                     case MixerControl.Master:
                         {
-                            double gain = ParamMax <= 0 ? 1 : 1 - Math.Clamp(Param.GetValue(0), 0, ParamMax) / (double)ParamMax;
+                            double gain = Owner?.buzz != null ? Owner.buzz.MasterVolume
+                                : (ParamMax <= 0 ? 1 : 1 - Math.Clamp(Param.GetValue(0), 0, ParamMax) / (double)ParamMax);
                             return (int)Math.Round(SessionMixer.MasterFaderOf(gain) * Fader);
                         }
                     case MixerControl.Volume: return Outs.Length == 0 ? 0 : (int)Math.Round(SessionMixer.FaderOf(Outs[0].Amp) * Fader);
@@ -106,8 +107,12 @@ namespace ReBuzz.Core
                 {
                     case null: Param.SetValue(Track | DoNotRecord, next); break;
                     case MixerControl.Master:
-                        Param.SetValue(DoNotRecord, (int)Math.Round((1 - SessionMixer.MasterGainOf(next / (double)Fader)) * ParamMax));
-                        break;
+                        {
+                            double gain = SessionMixer.MasterGainOf(next / (double)Fader);
+                            if (Owner?.buzz != null) Owner.buzz.MasterVolume = gain;
+                            else Param.SetValue(DoNotRecord, (int)Math.Round((1 - Math.Min(1.0, gain)) * ParamMax));
+                            break;
+                        }
                     case MixerControl.Volume:
                         {
                             int amp = SessionMixer.AmpOf(next / (double)Fader);

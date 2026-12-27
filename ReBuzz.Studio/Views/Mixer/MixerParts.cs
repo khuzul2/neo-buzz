@@ -52,6 +52,21 @@ namespace ReBuzz.Studio.Views.Mixer
         /// <summary>UX40 (A-027): the two ends of a slider-style bar ("A", "B"): the bar is drawn as a track with a cap, the ends at its sides, the value above.</summary>
         public (string Left, string Right)? Ends { get; set; }
 
+        bool rotary;
+
+        /// <summary>Draws and drags as a hardware-style L / Center / R rotary pan knob instead of a flat horizontal bar.</summary>
+        public bool Rotary
+        {
+            get => rotary;
+            set
+            {
+                if (rotary == value) return;
+                rotary = value;
+                Cursor = rotary || vertical ? SizeNS : SizeWE;
+                InvalidateVisual();
+            }
+        }
+
         /// <summary>What the bar writes for its value text: a minus sign for a hyphen, and the unit after a no-break space.</summary>
         internal static string DisplayValue(string text, string unit)
         {
@@ -144,8 +159,8 @@ namespace ReBuzz.Studio.Views.Mixer
             base.OnPointerMoved(e);
             if (last is not Point from) return;
             var p = e.GetPosition(this);
-            double length = vertical ? Math.Max(1, Bounds.Height - ThumbHeight) : Math.Max(1, Bounds.Width);
-            double delta = vertical ? from.Y - p.Y : p.X - from.X;
+            double length = rotary ? 100.0 : (vertical ? Math.Max(1, Bounds.Height - ThumbHeight) : Math.Max(1, Bounds.Width));
+            double delta = rotary ? (p.X - from.X) + (from.Y - p.Y) : (vertical ? from.Y - p.Y : p.X - from.X);
             double scale = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 0.1 : 1.0;
             last = p;
             SetByUser(current + delta / length * scale);
@@ -221,6 +236,12 @@ namespace ReBuzz.Studio.Views.Mixer
                 return;
             }
 
+            if (rotary)
+            {
+                RenderRotary(dc, w, h);
+                return;
+            }
+
             if (Ends is { } ends)
             {
                 RenderSlider(dc, w, h, ends);
@@ -249,6 +270,65 @@ namespace ReBuzz.Studio.Views.Mixer
             }
             if (value != null)
                 dc.DrawText(value, new Point(Math.Max(0, w - value.Width - 4), (h - value.Height) / 2));
+        }
+
+        /// <summary>A bipolar L / Center / R rotary pan knob: 270-degree track arc, 12 o'clock center tick, active pan arc, dial cap with needle, L/R end marks, and value readout.</summary>
+        void RenderRotary(DrawingContext dc, double w, double h)
+        {
+            double r = Math.Clamp(Math.Min((h - 6) * 0.5, 11.5), 7.5, 11.5);
+            FormattedText readout = string.IsNullOrEmpty(valueText) ? null : MakeText(DisplayValue(valueText, ValueUnit), 10.5, SessionPalette.Text, tabular: true);
+            bool sideReadout = readout != null && w >= 84;
+            double cx = sideReadout ? Math.Max(r + 14, Math.Min(w * 0.36, w - readout.Width - r - 16)) : w * 0.5;
+            double cy = h * 0.5 + 1.5;
+
+            const double Sweep = 1.5 * Math.PI; // 270 degrees
+            static double AngleOf(double v) => -0.5 * Math.PI + (v - 0.5) * Sweep;
+
+            DrawArc(dc, KnobTrackPen, cx, cy, r, AngleOf(0), AngleOf(1));
+            if (Math.Abs(current - 0.5) > 0.005)
+            {
+                var activePen = new Pen(fill, 2.4, lineCap: PenLineCap.Round);
+                if (current > 0.5) DrawArc(dc, activePen, cx, cy, r, AngleOf(0.5), AngleOf(current));
+                else DrawArc(dc, activePen, cx, cy, r, AngleOf(current), AngleOf(0.5));
+            }
+
+            // 12 o'clock center detent tick ("C")
+            bool centered = Math.Abs(current - 0.5) <= 0.01;
+            dc.FillRectangle(centered ? fill : SessionPalette.DimText, new Rect(Math.Round(cx) - 0.5, Math.Max(0, cy - r - 4), 1.5, 3));
+
+            // Inner rotary cap + pointer line
+            double capR = Math.Max(4, r - 3.0);
+            dc.DrawEllipse(StudioTokens.SurfacePanelBrush, CapPen, new Point(cx, cy), capR, capR);
+            double ang = AngleOf(current);
+            double cos = Math.Cos(ang), sin = Math.Sin(ang);
+            dc.DrawLine(KnobNeedlePen,
+                new Point(cx + cos * 1.5, cy + sin * 1.5),
+                new Point(cx + cos * (capR - 1.0), cy + sin * (capR - 1.0)));
+
+            // L and R markers flanking the dial
+            var lMark = MakeText("L", 9.5, current < 0.48 ? SessionPalette.Text : SessionPalette.LabelText);
+            var rMark = MakeText("R", 9.5, current > 0.52 ? SessionPalette.Text : SessionPalette.LabelText);
+            dc.DrawText(lMark, new Point(Math.Max(1, cx - r - lMark.Width - 3.5), cy - lMark.Height * 0.4));
+            dc.DrawText(rMark, new Point(Math.Min(w - rMark.Width - 1, cx + r + 3.5), cy - rMark.Height * 0.4));
+
+            if (sideReadout)
+                dc.DrawText(readout, new Point(Math.Max(cx + r + rMark.Width + 6, w - readout.Width - 3), (h - readout.Height) * 0.5));
+        }
+
+        static void DrawArc(DrawingContext dc, IPen pen, double cx, double cy, double r, double a0, double a1)
+        {
+            double span = a1 - a0;
+            if (Math.Abs(span) < 1e-4) return;
+            var p0 = new Point(cx + Math.Cos(a0) * r, cy + Math.Sin(a0) * r);
+            var p1 = new Point(cx + Math.Cos(a1) * r, cy + Math.Sin(a1) * r);
+            var geo = new StreamGeometry();
+            using (var ctx = geo.Open())
+            {
+                ctx.BeginFigure(p0, isFilled: false);
+                ctx.ArcTo(p1, new Size(r, r), 0, isLargeArc: Math.Abs(span) > Math.PI, SweepDirection.Clockwise);
+                ctx.EndFigure(isClosed: false);
+            }
+            dc.DrawGeometry(null, pen, geo);
         }
 
         /// <summary>A slider with its ends named (the crossfader): the value on the top line, then the end names either side of a track with a cap.</summary>
@@ -280,6 +360,8 @@ namespace ReBuzz.Studio.Views.Mixer
 
         /// <summary>The cap's 1 pt edge, which keeps it apart from the strip (and from the groove it slides over).</summary>
         static readonly IPen CapPen = new Pen(StudioTokens.TextPrimaryBrush, 1);
+        static readonly IPen KnobTrackPen = new Pen(SessionPalette.Groove, 2.2, lineCap: PenLineCap.Round);
+        static readonly IPen KnobNeedlePen = new Pen(StudioTokens.TextPrimaryBrush, 1.7, lineCap: PenLineCap.Round);
 
         /// <summary>The line across the cap's middle: the strip's own colour, so it is dark on a light cap and light on a dark one.</summary>
         static readonly IBrush CapNotch = StudioTokens.SurfacePanelBrush;

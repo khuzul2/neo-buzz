@@ -142,6 +142,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 Status = r.Ok ? null : r.Message;
                 if (r.Ok && r.Machine != null)
                 {
+                    StudioSelection.For(core).SelectMachine(r.Machine, this);
                     var lane = Song.Sequences.FirstOrDefault(s => s.Machine == r.Machine);
                     if (lane != null) { cursorLane = lane; cursorTime = target.Time >= 0 ? target.Time : cursorTime; SelectionChanged?.Invoke(); }
                 }

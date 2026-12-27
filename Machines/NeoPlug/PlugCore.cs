@@ -110,11 +110,14 @@ namespace NeoBuzz.Plug
         volatile bool awaitState;
         long awaitSince;
         readonly int[] deferred = new int[Slots];
+        readonly int[] guardStartupDefault = new int[Slots];
+        int needApplyFromGuard;
 
         /// <summary>The plug-in has just been opened for a machine whose state may follow (a song loading).</summary>
         public void AwaitState()
         {
             Array.Fill(deferred, -1);
+            Array.Clear(guardStartupDefault, 0, Slots);
             Volatile.Write(ref awaitSince, Environment.TickCount64);
             awaitState = true;
         }
@@ -124,6 +127,17 @@ namespace NeoBuzz.Plug
         {
             awaitState = false;
             Array.Fill(deferred, -1);
+            Array.Clear(guardStartupDefault, 0, Slots);
+        }
+
+        /// <summary>
+        /// Protects a freshly opened plug-in's live initial patch values when ManagedMachineHost.SetParameterDefaults
+        /// sends DefValue (defRaw[i]) right after SetInstrument / MachineState during interactive machine creation.
+        /// </summary>
+        public void GuardStartupDefaults()
+        {
+            for (int i = 0; i < Slots; i++)
+                Volatile.Write(ref guardStartupDefault[i], bound[i] && Volatile.Read(ref mirror[i]) != defRaw[i] ? 1 : 0);
         }
 
         // Audio
@@ -480,6 +494,7 @@ namespace NeoBuzz.Plug
             defRaw[i] = 0;
             Volatile.Write(ref pending[i], -1);
             Volatile.Write(ref toController[i], 0);
+            Volatile.Write(ref guardStartupDefault[i], 0);
         }
 
         void SyncSlotIdsStringLocked()
@@ -500,6 +515,7 @@ namespace NeoBuzz.Plug
                 sname[i] = sunits[i] = smodule[i] = "";
                 ssteps[i] = 0;
                 Volatile.Write(ref pending[i], -1);
+                Volatile.Write(ref guardStartupDefault[i], 0);
             }
             int count = PlugNative.np_param_count(plugin);
             Volatile.Write(ref nativeParamCount, count);
@@ -811,6 +827,16 @@ namespace NeoBuzz.Plug
                 if (raw != Volatile.Read(ref mirror[i])) Volatile.Write(ref deferred[i], raw);
                 return;
             }
+            if (Interlocked.Exchange(ref guardStartupDefault[i], 0) == 1 && raw == defRaw[i])
+            {
+                int keep = Volatile.Read(ref mirror[i]);
+                if (keep != raw)
+                {
+                    Volatile.Write(ref applyValue[i], keep + 1);
+                    Volatile.Write(ref needApplyFromGuard, 1);
+                }
+                return;
+            }
             if (raw == Volatile.Read(ref mirror[i])) return;
             Volatile.Write(ref mirror[i], raw);
             Volatile.Write(ref wroteAt[i], Environment.TickCount64);
@@ -921,7 +947,7 @@ namespace NeoBuzz.Plug
                 if ((flags & PlugNative.PollRestart) != 0) Reactivate(offlineMode);
                 if ((flags & PlugNative.PollNoteNames) != 0) lock (Gate) ReadNoteNames();
                 long now = Environment.TickCount64;
-                bool any = false;
+                bool any = Interlocked.Exchange(ref needApplyFromGuard, 0) != 0;
                 for (int i = 0; i < Slots; i++)
                 {
                     if (!bound[i]) continue;
@@ -1351,12 +1377,13 @@ namespace NeoBuzz.Plug
 
         public void MidiNote(int channel, int value, int velocity)
         {
-            QueueMidi(new PlugNative.Event { type = velocity > 0 ? PlugNative.EvNoteOn : PlugNative.EvNoteOff, channel = channel & 15, key = value & 127, note_id = -1, value = velocity / 127.0 });
+            int ch = (channel == 0 ? MidiChannel : channel) & 15;
+            QueueMidi(new PlugNative.Event { type = velocity > 0 ? PlugNative.EvNoteOn : PlugNative.EvNoteOff, channel = ch, key = value & 127, note_id = -1, value = velocity / 127.0 });
         }
 
         public void MidiControlChange(int ctrl, int channel, int value)
         {
-            channel &= 15;
+            channel = (channel == 0 ? MidiChannel : channel) & 15;
             if (ctrl == 0xE0) QueueMidi(new PlugNative.Event { type = PlugNative.EvPitchBend, channel = channel, value = Math.Clamp((value - 8192) / 8192.0, -1, 1) });
             else if (ctrl == 0xD0) QueueMidi(new PlugNative.Event { type = PlugNative.EvChannelPressure, channel = channel, value = Math.Clamp(value / 127.0, 0, 1) });
             else if (ctrl >= 0 && ctrl < 128) QueueMidi(new PlugNative.Event { type = PlugNative.EvCc, channel = channel, key = ctrl, value = Math.Clamp(value / 127.0, 0, 1) });
@@ -1536,11 +1563,10 @@ namespace NeoBuzz.Plug
                 bool inputActive = (input != null && HasSignal(input, n)) || (side != null && HasSignal(side, n));
                 int limit = tailFrames + latency + 4096;
                 if (ne > 0 || inputActive) quiet = 0;
-                else if (quiet > limit)
+                else if (effect && !EditorOpen && !playing && quiet > limit)
                 {
                     Array.Clear(output, 0, n);
                     mix?.Advance(n);
-                    if (playing) beatPos += n / samplesPerBeat;
                     return false;
                 }
 
@@ -1593,7 +1619,8 @@ namespace NeoBuzz.Plug
                     if (playing) beatPos += c / samplesPerBeat;
                 }
                 if (effect && input != null) mix.Apply(output, n, latency, mixRaw, rate);
-                if (any) quiet = 0; else quiet += n;
+                if (any) quiet = 0;
+                else if (quiet <= limit) quiet += n;
                 bool sound = any || quiet <= limit;
                 if (n <= held.Length)
                 {

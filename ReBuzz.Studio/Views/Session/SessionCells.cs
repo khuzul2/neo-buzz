@@ -619,6 +619,7 @@ namespace ReBuzz.Studio.Views.Session
             readonly Chip mute;
             readonly Chip solo;
             readonly Chip arm;         // 0.7: record arm (tracks only)
+            readonly Chip openGui;
             readonly TextBlock title;
 
             /// <summary>The name as drawn, and whether it is cut (tests: no track name is trimmed, UX16).</summary>
@@ -632,6 +633,7 @@ namespace ReBuzz.Studio.Views.Session
             internal Chip Arm => arm;
             internal Chip Mute => mute;
             internal Chip Solo => solo;
+            internal Chip OpenGui => openGui;
 
             public TrackHeader(SessionView view, int track, IMachine machine, string name, int colorIndex)
             {
@@ -640,7 +642,7 @@ namespace ReBuzz.Studio.Views.Session
                 Machine = machine;
                 Background = SessionPalette.Header;
                 Margin = new Thickness(0, 0, Gap, Gap);
-                ToolTip.SetTip(this, name + (track < 0 ? "\nright-click for more" : "\nright-click: color, rename, arm, stop, remove the track"));
+                ToolTip.SetTip(this, name + (track < 0 ? "\ndouble-click opens device window · right-click for more" : "\ndouble-click opens device window · right-click: open window, color, rename, arm, stop, remove"));
 
                 // UX16 (A-003): two rows. The colour bar and the whole name, then the chips under them: the name had the 25 pt that four chips left it.
                 var strip = new Border { Height = 3, Background = SessionPalette.ColorBrush(colorIndex) ?? SessionPalette.IdentityBrush(machine) ?? SessionPalette.Transparent, IsHitTestVisible = false };
@@ -662,6 +664,16 @@ namespace ReBuzz.Studio.Views.Session
                 }
                 chips.Children.Add(mute);
                 chips.Children.Add(solo);
+                if (machine != null)
+                {
+                    openGui = new Chip("\u29C9", SessionPalette.On, $"Open {name} window (plug-in UI or editor)", () =>
+                    {
+                        StudioSelection.For(view.buzz).SelectMachine(Machine, view);
+                        view.buzz.UiHost?.OpenGui(Machine, null);
+                    });
+                    Avalonia.Automation.AutomationProperties.SetName(openGui, $"Open {name} window");
+                    chips.Children.Add(openGui);
+                }
                 var title = new TextBlock
                 {
                     Text = name,
@@ -679,6 +691,16 @@ namespace ReBuzz.Studio.Views.Session
                 panel.Children.Add(chips);
                 Child = panel;
 
+                PointerPressed += (s, e) =>
+                {
+                    if (!IsLeft(e, this) || e.Handled) return;
+                    if (Machine != null) StudioSelection.For(view.buzz).SelectMachine(Machine, view);
+                    if (e.ClickCount == 2 && Machine != null)
+                    {
+                        view.buzz.UiHost?.OpenGui(Machine, null);
+                        e.Handled = true;
+                    }
+                };
                 PointerReleased += (s, e) =>
                 {
                     if (e.InitialPressMouseButton != MouseButton.Right) return;

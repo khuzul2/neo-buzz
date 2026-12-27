@@ -1016,5 +1016,93 @@ namespace ReBuzz.Studio.Tests
                 Remove(plug);
             }
         }
+
+        [AvaloniaTest]
+        public void NeoPlugInstrumentSoundsOnNativeGuiAndHostPianoKeyboardsAfterLongSilenceAndKeepsInitPatchGain()
+        {
+            using var newSongAfter = Studio.NewSongAfter();
+            using var plugDir = new TempPlugDir("piano-audition");
+            File.WriteAllText(Path.Combine(plugDir.Dir, "library.json"),
+                "{\"Format\":1,\"Modules\":[" +
+                "{\"Path\":\"mock://params=80;lat=0;inst=1;gui=3;initdiff=1;format=vst3;name=Rompler_Synth;vendor=Tests\",\"Size\":1,\"Modified\":1,\"Classes\":[{\"Format\":\"vst3\",\"Path\":\"mock://params=80;lat=0;inst=1;gui=3;initdiff=1;format=vst3;name=Rompler_Synth;vendor=Tests\",\"Id\":\"mock.rompler\",\"Name\":\"Rompler Synth\",\"Vendor\":\"Tests\",\"Display\":\"Tests/Rompler Synth (VST3)\",\"Instrument\":true,\"Params\":80,\"Inputs\":0,\"Outputs\":2}]}" +
+                "],\"Blocked\":[]}");
+            PlugLibrary.Reload();
+
+            var oldPluginEditors = StudioMachineUiHost.PluginEditors;
+            StudioMachineUiHost.PluginEditors = new PluginEditorController(new StubEditorPlatform());
+            var poly = Add("Neo Poly", "Other Synth");
+            Core.MIDIFocusLocked = false;
+            Core.MIDIFocusMachine = poly;
+
+            // Create Neo Plug directly with the instrument name (exercises SetInstrument -> SetParameterDefaults startup sequence!).
+            Core.SongCore.CreateMachine("Neo Plug", "Tests/Rompler Synth (VST3)", "Rompler Plug", null, null, null, -1, 0.2f, 0.2f);
+            var plug = (MachineCore)Core.SongCore.MachinesList.First(m => m.Name == "Rompler Plug");
+            var master = Core.SongCore.MachinesList.First(m => m.DLL.Info.Type == MachineType.Master);
+            Core.SongCore.ConnectMachines(plug, master, new[] { 0 }, new[] { 0 }, 0x4000, 0x4000);
+            try
+            {
+                var managed = plug.ManagedMachine!;
+                var host = (IPluginParameterHost)managed;
+                var coreField = managed.GetType().GetField("core", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var plugCore = coreField.GetValue(managed)!;
+                var handleProp = plugCore.GetType().GetProperty("PluginHandle", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!;
+                var handle = (IntPtr)handleProp.GetValue(plugCore)!;
+                var mockType = managed.GetType().Assembly.GetType("NeoBuzz.Plug.PlugMock")!;
+                var instObj = mockType.GetMethod("InstanceOf", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!
+                    .Invoke(null, new object[] { handle })!;
+                var guiNoteField = instObj.GetType().GetField("GuiNoteActive")!;
+                var processCallsField = instObj.GetType().GetField("ProcessCalls")!;
+                var lastNoteChannelField = instObj.GetType().GetField("LastNoteChannel")!;
+                var midiChannelField = plugCore.GetType().GetField("MidiChannel")!;
+
+                // 1. Run 50 stopped audio blocks (12,800 frames > 4,096 old quiet limit) through the real WorkManager:
+                //    SetParameterDefaults (DefValue = 0.0) must NOT overwrite the plug-in's live init-patch Output Gain (0.8)!
+                using var work = Studio.Own(new ReBuzz.Audio.WorkManager(Core, new ReBuzz.Audio.WorkThreadEngine(1), 1, Core.EngineSettings));
+                var audioBuf = new float[256 * 2];
+                for (int b = 0; b < 50; b++)
+                    work.MainAudioFillBuffer(audioBuf, 0, audioBuf.Length);
+
+                Assert.That(host.GetParameterNormalized(1000), Is.EqualTo(0.8).Within(0.01),
+                    "startup SetParameterDefaults must not clobber a freshly opened VST3 instrument's live init-patch gain (0.8) with defaultNormalizedValue (0.0)");
+                int callsAfterIdle = (int)processCallsField.GetValue(instObj)!;
+                Assert.That(callsAfterIdle, Is.GreaterThanOrEqualTo(50),
+                    "hosted instrument processor must continue running every block even after >10,000 idle frames");
+
+                // 2. Clicking a key on the plug-in's OWN built-in native GUI piano keyboard (0 host MIDI events!) must immediately output sound at Master!
+                guiNoteField.SetValue(instObj, true);
+                Array.Clear(audioBuf, 0, audioBuf.Length);
+                work.MainAudioFillBuffer(audioBuf, 0, audioBuf.Length);
+                float guiPeak = audioBuf.Max(x => Math.Abs(x));
+                Assert.That(guiPeak, Is.GreaterThan(0.01f),
+                    "notes triggered inside the plug-in's own native GUI piano keyboard must produce audible output at Master after long idle silence");
+                guiNoteField.SetValue(instObj, false);
+                for (int b = 0; b < 25; b++)
+                    work.MainAudioFillBuffer(audioBuf, 0, audioBuf.Length);
+
+                // 3. Opening the plug-in's native UI via OpenGui updates MIDIFocusMachine (so View ▸ Piano Keyboard targets it),
+                //    and clicking NeoBuzz's piano keyboard (KeyboardPlayer) produces audible output and respects Neo Plug's MidiChannel!
+                Core.MIDIFocusMachine = poly;
+                Core.UiHost?.OpenGui(plug, null);
+                Assert.That(Core.MIDIFocusMachine, Is.SameAs(plug), "opening a hosted plug-in's native UI focuses it for live MIDI / Piano Keyboard");
+
+                midiChannelField.SetValue(plugCore, 3); // MIDI Channel 4 (0-indexed 3)
+                var player = new ReBuzz.Core.Keyboards.KeyboardPlayer(plug);
+                Assert.That(player.On(60, 100), Is.True, "MachineKeyboard / KeyboardPlayer accepts C4 on Neo Plug");
+                Array.Clear(audioBuf, 0, audioBuf.Length);
+                work.MainAudioFillBuffer(audioBuf, 0, audioBuf.Length);
+                float hostKeyPeak = audioBuf.Max(x => Math.Abs(x));
+                Assert.That(hostKeyPeak, Is.GreaterThan(0.01f),
+                    "clicking NeoBuzz's piano keyboard after >10,000 idle frames produces audible output at Master");
+                Assert.That((int)lastNoteChannelField.GetValue(instObj)!, Is.EqualTo(3),
+                    "KeyboardPlayer channel-0 notes follow Neo Plug's configured MidiChannel");
+                player.Off(60);
+            }
+            finally
+            {
+                StudioMachineUiHost.PluginEditors = oldPluginEditors;
+                Remove(plug);
+                Remove(poly);
+            }
+        }
     }
 }

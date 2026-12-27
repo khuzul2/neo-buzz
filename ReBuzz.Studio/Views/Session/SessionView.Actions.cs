@@ -710,8 +710,13 @@ namespace ReBuzz.Studio.Views.Session
             var doc = layout.Ensure();
             int track = header.Track;
             var menu = new ContextMenu();
-            menu.Items.Add(ColorMenu("Track Color", track < doc.Tracks.Count ? doc.Tracks[track].ColorIndex : -1, i => layout.SetTrackColor(track, i), MachineColourName, "Track colour"));   // wording-ok: the Tag is the name the tests look the item up by
             var machine = header.Machine;
+            if (machine != null)
+            {
+                menu.Items.Add(Item("Open Device Window", () => buzz.UiHost?.OpenGui(machine, null), KeyOf(OperatingSystem.IsMacOS() ? "Alt+Cmd+O" : "Ctrl+Alt+O"), tag: "Open device window"));
+                menu.Items.Add(new Separator());
+            }
+            menu.Items.Add(ColorMenu("Track Color", track < doc.Tracks.Count ? doc.Tracks[track].ColorIndex : -1, i => layout.SetTrackColor(track, i), MachineColourName, "Track colour"));   // wording-ok: the Tag is the name the tests look the item up by
             if (machine != null)
             {
                 // The track is its machine's sequence: renaming it renames the machine (undoable).

@@ -20,16 +20,19 @@ namespace ReBuzz.Audio
 
         public const double MinCeilingDb = -24, MaxCeilingDb = 0;
         public const double MinThresholdDb = -24, MaxThresholdDb = 24;
+        const float FastReleaseSeconds = 0.004f;
+        const float SlowAttackSeconds = 0.015f;
         const float ReleaseSeconds = 0.05f;
 
         volatile bool limiterOn = true;
         float ceiling = 1f, clipThreshold = 1f;
         double ceilingDb, clipThresholdDb;
 
-        // Audio thread. The limiter keeps its gain reduction (1 − gain): near unity a gain itself
-        // couldn't hold the release's tiny steps in a float.
-        float reduction;
-        float releaseCoef;
+        // Audio thread. Two-stage reduction (1 − gain): rFast catches short drum/synth spikes and
+        // recovers in ~4 ms without ducking the note body; rSlow integrates sustained program drive
+        // (15 ms attack, 50 ms release) so low-frequency waves stay free of inter-cycle distortion.
+        float rFast, rSlow;
+        float fastReleaseCoef, slowAttackCoef, releaseCoef;
         int releaseRate;
 
         // From the audio thread to the views (whole floats and longs: no torn values on 64-bit).
@@ -114,8 +117,8 @@ namespace ReBuzz.Audio
                     }
                     float a = MathF.Abs(x);
                     if (a > block) block = a;
-                    if (c == 0) { if (a > blockL) blockL = a; }
-                    else if (c == 1 && a > blockR) blockR = a;
+                    if ((c & 1) == 0) { if (a > blockL) blockL = a; }
+                    else if (a > blockR) blockR = a;
                 }
             }
             if (blockScrubbed > 0) Interlocked.Add(ref scrubbed, blockScrubbed);
@@ -126,26 +129,34 @@ namespace ReBuzz.Audio
 
             if (!limiterOn)
             {
-                reduction = 0;
+                rFast = rSlow = 0;
                 return;
             }
             float ceil = ceiling;
-            if (block <= ceil && reduction == 0) return;    // nothing to do: untouched
+            if (block <= ceil && rFast == 0 && rSlow == 0) return;    // nothing to do: untouched
 
             if (sampleRate != releaseRate && sampleRate > 0)
             {
                 releaseRate = sampleRate;
+                fastReleaseCoef = MathF.Exp(-1f / (FastReleaseSeconds * sampleRate));
+                slowAttackCoef = 1f - MathF.Exp(-1f / (SlowAttackSeconds * sampleRate));
                 releaseCoef = MathF.Exp(-1f / (ReleaseSeconds * sampleRate));
             }
-            float rc = releaseCoef, r = reduction, blockLow = 1f;
+            float rcFast = fastReleaseCoef, acSlow = slowAttackCoef, rcSlow = releaseCoef;
+            float rf = rFast, rs = rSlow, blockLow = 1f;
             long limited = 0;
             for (int f = 0, i = 0; f < frames; f++, i += channels)
             {
                 float peak = 0;
                 for (int c = 0; c < channels; c++) peak = MathF.Max(peak, MathF.Abs(buffer[i + c]));
-                r *= rc;                                            // release towards unity
-                if (peak * (1f - r) > ceil) r = 1f - ceil / peak;   // instant attack
-                if (r < 1e-6f) r = 0;                               // back at unity exactly: untouched again
+                float need = peak > ceil ? 1f - ceil / peak : 0f;
+                rf *= rcFast;
+                if (need > rf) rf = need;
+                if (need > rs) rs += acSlow * (need - rs);
+                else rs *= rcSlow;
+                if (rf < 1e-6f) rf = 0;
+                if (rs < 1e-6f) rs = 0;
+                float r = rf >= rs ? rf : rs;
                 if (peak > ceil) limited++;
                 if (r > 0)
                 {
@@ -155,7 +166,8 @@ namespace ReBuzz.Audio
                         buffer[i + c] = Math.Clamp(buffer[i + c] * g, -ceil, ceil);    // the hard ceiling
                 }
             }
-            reduction = r;
+            rFast = rf;
+            rSlow = rs;
             if (blockLow < 1f) AtomicMin(ref lowestGain, blockLow);
             if (limited > 0) Interlocked.Add(ref limitedFrames, limited);
         }
@@ -217,7 +229,7 @@ namespace ReBuzz.Audio
         /// <summary>Back to unity with nothing latched (a new device; tests).</summary>
         public void Reset()
         {
-            reduction = 0;
+            rFast = rSlow = 0;
             lowestGain = 1f;
             peakL = peakR = 0;
             ClearOver();

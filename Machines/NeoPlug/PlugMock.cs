@@ -23,12 +23,18 @@ namespace NeoBuzz.Plug
         public int ParamCount = 100;
         public int Latency;
         public int GuiSupport;
+        public bool InitDiff;
         public double[] Values;
         public double[] Defaults;
         public double LastBeatPos = -1;
         public double LastTempo;
         public int LastPlaying;
         public int ProcessCalls;
+        public int ActiveNotes;
+        public int LastNoteChannel = -1;
+        public int LastNoteKey = -1;
+        public volatile bool GuiNoteActive;
+        public double Phase;
     }
 
     internal static class PlugMock
@@ -52,6 +58,8 @@ namespace NeoBuzz.Plug
             long idx = (long)p & 0x3FL;
             return (ulong)idx < MaxInstances ? instances[idx] : null;
         }
+
+        public static PlugMockInstance InstanceOf(IntPtr p) => Get(p);
 
         public static IntPtr Open(string path, string id)
         {
@@ -101,6 +109,7 @@ namespace NeoBuzz.Plug
                     case "latency": if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int lat)) inst.Latency = Math.Max(0, lat); break;
                     case "inst": inst.IsInstrument = v != "0" && !v.Equals("false", StringComparison.OrdinalIgnoreCase); break;
                     case "gui": if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int g)) inst.GuiSupport = g; break;
+                    case "initdiff": inst.InitDiff = v != "0" && !v.Equals("false", StringComparison.OrdinalIgnoreCase); break;
                     case "name": inst.Name = v.Replace('_', ' '); break;
                     case "vendor": inst.Vendor = v.Replace('_', ' '); break;
                     case "format": inst.Format = v.Equals("vst3", StringComparison.OrdinalIgnoreCase) ? PlugNative.FormatVst3 : PlugNative.FormatClap; break;
@@ -113,6 +122,12 @@ namespace NeoBuzz.Plug
                 double d = Math.Round(((i % 10) + 1) * 0.05, 3);
                 inst.Defaults[i] = d;
                 inst.Values[i] = d;
+            }
+            if (inst.InitDiff && inst.ParamCount > 0)
+            {
+                // Simulates VST3 instruments where defaultNormalizedValue is 0.0 (muted) while the live init patch sets Output Gain = 0.8.
+                inst.Defaults[0] = 0.0;
+                inst.Values[0] = 0.8;
             }
             return inst;
         }
@@ -257,10 +272,25 @@ namespace NeoBuzz.Plug
             inst.ProcessCalls++;
             for (int i = 0; i < nevents; i++)
             {
-                if (events[i].type == PlugNative.EvParam)
+                switch (events[i].type)
                 {
-                    int idx = IndexOfId(inst, events[i].param_id);
-                    if (idx >= 0) Volatile.Write(ref inst.Values[idx], Math.Clamp(events[i].value, 0.0, 1.0));
+                    case PlugNative.EvParam:
+                    {
+                        int idx = IndexOfId(inst, events[i].param_id);
+                        if (idx >= 0) Volatile.Write(ref inst.Values[idx], Math.Clamp(events[i].value, 0.0, 1.0));
+                        break;
+                    }
+                    case PlugNative.EvNoteOn:
+                        inst.ActiveNotes++;
+                        inst.LastNoteChannel = events[i].channel;
+                        inst.LastNoteKey = events[i].key;
+                        break;
+                    case PlugNative.EvNoteOff:
+                        if (inst.ActiveNotes > 0) inst.ActiveNotes--;
+                        break;
+                    case PlugNative.EvAllNotesOff:
+                        inst.ActiveNotes = 0;
+                        break;
                 }
             }
             float gain = inst.ParamCount > 0 ? (float)Volatile.Read(ref inst.Values[0]) : 1f;
@@ -271,12 +301,24 @@ namespace NeoBuzz.Plug
                     outL[i] = inL[i] * gain;
                     outR[i] = inR[i] * gain;
                 }
+                return gain > 0f ? 1 : 0;
             }
-            else
+            if (inst.IsInstrument && (inst.ActiveNotes > 0 || inst.GuiNoteActive) && gain > 0f)
             {
-                Array.Clear(outL, 0, frames);
-                Array.Clear(outR, 0, frames);
+                const double step = 2.0 * Math.PI * 220.0 / 48000.0;
+                double ph = inst.Phase;
+                for (int i = 0; i < frames; i++)
+                {
+                    float s = (float)Math.Sin(ph) * 0.25f * gain;
+                    outL[i] = s;
+                    outR[i] = s;
+                    ph += step;
+                }
+                inst.Phase = ph;
+                return 1;
             }
+            Array.Clear(outL, 0, frames);
+            Array.Clear(outR, 0, frames);
             return 0;
         }
     }

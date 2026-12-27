@@ -39,8 +39,9 @@ namespace ReBuzz.Studio.Shell.Preferences
 
         readonly ReBuzzCore core;
         readonly IRegistryEx registry;
-        readonly ComboBox output = Choices(), input = Choices(), rate = Choices(220), buffer = Choices(220);
+        readonly ComboBox output = Choices(), outputChannels = Choices(260), input = Choices(), rate = Choices(220), buffer = Choices(220);
         readonly ComboBox threads = Choices(120), algorithm = Choices(220);
+        readonly List<int> outputPairValues = new List<int>();
         // Disk streaming (neo-audio.md, NA1b): not registry settings (a small file in the cache folder), so they are not in the agent's list.
         static readonly int[] StreamThresholdsMb = { 4, 8, 16, 32, 64, 0 };
         static readonly int[] CacheLimitsGb = { 1, 2, 4, 8, 16, 64 };
@@ -70,6 +71,8 @@ namespace ReBuzz.Studio.Shell.Preferences
             Row("Output device", output, OperatingSystem.IsWindows()
                 ? "The default entry follows the system's output device. The installed ASIO drivers come first (they use their own buffer size and rate: see their control panel), then WASAPI and WDM-KS."
                 : "The default entry follows the system's output device.");
+            Row("Output channels", outputChannels,
+                "Which stereo output pair plays the main mix on multi-output ASIO interfaces, or mirror to all stereo pairs so dedicated headphone outputs receive full level too.");
             if (OperatingSystem.IsWindows())
             {
                 // The user's choice for Windows (ux-overhaul.md P6, decision 3): ASIO first (the default when a driver is installed), WASAPI shared
@@ -124,6 +127,13 @@ namespace ReBuzz.Studio.Shell.Preferences
             OnPick(cacheLimit, i => { StreamingPolicy.CacheLimitBytes = CacheLimitsGb[i] * 1024L * 1024 * 1024; StreamingPolicy.Save(); AudioCache.Trim(); ShowCache(); });
 
             OnPick(output, i => Choose("audio.Device", "AudioDriver", outputs[i], "Settings"));
+            OnPick(outputChannels, i =>
+            {
+                if (i < 0 || i >= outputPairValues.Count) return;
+                registry.Write("OutputPair", outputPairValues[i], "ASIO");
+                Reopen();
+                Refresh();
+            });
             OnPick(input, i => Choose("audio.Input", "Input", inputs[i], PortAudioDriver.Section));
             OnPick(rate, i => Choose("audio.SampleRate", "SampleRate", Rates[i], PortAudioDriver.Section));
             OnPick(buffer, i => Choose("audio.BufferSize", "BufferSize", Buffers[i], PortAudioDriver.Section));
@@ -137,6 +147,7 @@ namespace ReBuzz.Studio.Shell.Preferences
         public override void RestoreOwn()
         {
             Model?.Restore("audio");
+            registry.Write("OutputPair", 0, "ASIO");
             AutoWarpPolicy.Mode = AutoWarpMode.Beat;
             AutoWarpPolicy.Save();
             Refresh();
@@ -145,6 +156,7 @@ namespace ReBuzz.Studio.Shell.Preferences
         static TextBlock Value(string text) => new TextBlock { Text = text, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Avalonia.Thickness(0, 8, 0, 0) };
 
         public ComboBox OutputBox => output;
+        public ComboBox OutputChannelsBox => outputChannels;
         public IReadOnlyList<Avalonia.Controls.Primitives.ToggleButton> AutoWarpButtons => autoWarpModes;
         void ShowAutoWarpMode() { for (int i = 0; i < autoWarpModes.Length; i++) autoWarpModes[i].IsChecked = (int)AutoWarpPolicy.Mode == i; }
         public TextBlock CacheText => cacheText;
@@ -203,6 +215,23 @@ namespace ReBuzz.Studio.Shell.Preferences
                 // "Not connected" only once the devices have been listed (the window draws before it lists them).
                 output.ItemsSource = outputs.Select(n => DeviceNames.Display(n) + (listed.Contains(n) || !devicesListed ? "" : " (offline)")).ToList();
                 output.SelectedIndex = outputs.IndexOf(saved);
+
+                int savedPair = registry.Read("OutputPair", 0, "ASIO");
+                int outChCount = Math.Max(2, core.OutputChannels);
+                int pairCount = Math.Max(2, (outChCount + 1) / 2);
+                if (savedPair >= pairCount) pairCount = savedPair + 1;
+                outputPairValues.Clear();
+                var pairLabels = new List<string>();
+                for (int p = 0; p < pairCount; p++)
+                {
+                    outputPairValues.Add(p);
+                    pairLabels.Add($"Outputs {p * 2 + 1}\u2013{p * 2 + 2}");
+                }
+                outputPairValues.Add(-1);
+                pairLabels.Add("All stereo pairs (mirror to headphones)");
+                outputChannels.ItemsSource = pairLabels;
+                int pairIdx = outputPairValues.IndexOf(savedPair);
+                outputChannels.SelectedIndex = pairIdx >= 0 ? pairIdx : 0;
 
                 string savedInput = registry.Read("Input", "", PortAudioDriver.Section) ?? "";
                 if (!inputs.Contains(savedInput)) inputs.Add(savedInput);

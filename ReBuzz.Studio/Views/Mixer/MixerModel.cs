@@ -197,7 +197,10 @@ namespace ReBuzz.Studio.Views.Mixer
                 Inserts = chain?.Machines.Select(M).Where(m => m != null).ToList() ?? (IReadOnlyList<IMachine>)Array.Empty<IMachine>(),
             });
 
-            string signature = string.Join(";", strips.Select(s => s.Id + ">" + string.Join(",", s.Inserts.Select(i => i.Name)) + (s.Folded ? "!" : "")));
+            string signature = string.Join(";", strips.Select(s =>
+                $"{s.Id}@{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(s.Machine)}:{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(s.Wire)}>" +
+                string.Join(",", s.Inserts.Select(i => $"{i.Name}@{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(i)}")) +
+                (s.Folded ? "!" : "")));
             return new MixerModel { Strips = strips, Returns = returns, ReturnSet = new HashSet<IMachine>(returns), Signature = signature };
         }
     }

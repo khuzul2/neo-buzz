@@ -674,6 +674,7 @@ namespace ReBuzz.Studio.Shell
             yield return Sub("_Detail", () => DetailItems(mac));
             yield return Command(Shell.Commands.StudioKeymap.MaximizeId, mac, () => ToggleTrackerMaximised(), () => detail != null, () => detail?.IsMaximised == true);
             yield return Command("device.find", mac, FindParameter, () => detail?.DevicePage != null);
+            yield return Command("device.window", mac, OpenSelectedDeviceWindow, () => SelectedMachineForWindow() != null);
             yield return Command("view.samples", mac, () => Views.Samples.SamplesWindow.Open(this), () => host.Core != null);
             yield return Command("view.modulation", mac, () => Views.Modulation.ModulationMatrixWindow.Open(null, this), () => host.Core != null);
             // Fork (ux-overhaul.md P6b): ReBuzz.exe's tool windows.
@@ -957,6 +958,7 @@ namespace ReBuzz.Studio.Shell
             Bind("view.device", ShowDevice);
             Bind("view.detailmixer", ShowMixer);
             Bind("device.find", FindParameter);
+            Bind("device.window", OpenSelectedDeviceWindow);
             Bind("view.mixer", ToggleSessionMixer);
             Bind("help.shortcuts", ShowShortcuts);
             KeyBindings.Add(new KeyBinding { Gesture = Keys(Key.OemComma, CommandModifiers), Command = new Command(ShowPreferences) });
@@ -1158,6 +1160,20 @@ namespace ReBuzz.Studio.Shell
         {
             ShowDevice();
             (detail?.DevicePage as Views.Device.DeviceDock)?.Page?.Parameters.FocusSearch();
+        }
+
+        IMachine SelectedMachineForWindow()
+        {
+            if (host.Core == null) return null;
+            var m = StudioSelection.For(host.Core).Machine ?? host.Core.MIDIFocusMachine;
+            return m?.DLL?.Info?.Type == MachineType.Master ? null : m;
+        }
+
+        /// <summary>Ctrl+Alt+O / ⌥⌘O: opens the selected track's plug-in UI or device editor window.</summary>
+        internal void OpenSelectedDeviceWindow()
+        {
+            if (SelectedMachineForWindow() is { } m)
+                host.Core.UiHost?.OpenGui(m, null);
         }
 
         /// <summary>A double click on a machine with no editor: selects it and shows its device (true when the panel took it).</summary>

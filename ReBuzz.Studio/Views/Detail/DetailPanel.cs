@@ -37,7 +37,7 @@ namespace ReBuzz.Studio.Views.Detail
 
         readonly IRegistryEx registry;
         readonly Avalonia.Controls.Control page;
-        readonly Border grip;
+        readonly Border grip, gripPill;
         readonly Avalonia.Controls.Control device;
         readonly Avalonia.Controls.Control audio;
         readonly Mixer.MixerView mixer;
@@ -46,7 +46,7 @@ namespace ReBuzz.Studio.Views.Detail
         readonly DockPanel bodyDock;
         readonly Panel content;
         Session.SessionView.ClipPanel clipPanel;
-        bool open, maximised, rollPage, devicePage, audioPage, mixerPage, sessionClipContext, clipPropsCollapsed;
+        bool open, maximised, rollPage, devicePage, audioPage, mixerPage, sessionClipContext, clipPropsCollapsed, gripDragging;
         double height;
 
         public DetailPanel(IRegistryEx registry, Avalonia.Controls.Control tracker, Avalonia.Controls.Control deviceView = null, Avalonia.Controls.Control audioView = null, Mixer.MixerView mixerView = null)
@@ -104,14 +104,22 @@ namespace ReBuzz.Studio.Views.Detail
             clipPropsButton.Click += (s, e) => { IsClipPropertiesCollapsed = !IsClipPropertiesCollapsed; };
 
             maximiseButton = Glyph("⤢", Shell.Commands.StudioKeymap.Tip(Shell.Commands.StudioKeymap.MaximizeId), "Maximize Tracker", ToggleMaximised);
-            collapseButton = Glyph("⌄", "Hide the detail (" + Shell.Commands.StudioKeymap.Get("view.detail").KeyLabel() + ")", "Hide detail", Close);
+            collapseButton = Glyph("⌄", "Hide the detail (" + Shell.Commands.StudioKeymap.Get("view.detail").KeyLabel() + ")", "Hide detail", Toggle);
             // UX45: the piano roll can float in a window of its own (the one roll, not a second one); its button shows on that page only.
             floatButton = StudioButtons.KeepFocus(new Button { Content = "Float", BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, IsVisible = false });
             AutomationProperties.SetName(floatButton, "Float Piano Roll");
             ToolTip.SetTip(floatButton, "Open this piano roll in a window of its own");
             floatButton.Click += (s, e) => FloatRoll();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { clipPropsButton, floatButton, maximiseButton, collapseButton } };
-            var bar = new DockPanel { Height = BarHeight, Margin = new Thickness(8, 0, 6, 0), LastChildFill = true };
+            var bar = new DockPanel { Height = BarHeight, Margin = new Thickness(8, 0, 6, 0), LastChildFill = true, Background = Brushes.Transparent };
+            bar.PointerPressed += (s, e) =>
+            {
+                if (e.ClickCount == 2 && e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed && ReferenceEquals(e.Source, bar))
+                {
+                    Toggle();
+                    e.Handled = true;
+                }
+            };
             DockPanel.SetDock(buttons, Dock.Right);
             bar.Children.Add(buttons);
             var tabsRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { trackerButton, rollButton, deviceButton, audioButton, mixerButton } };
@@ -141,8 +149,28 @@ namespace ReBuzz.Studio.Views.Detail
             frame.Children.Add(bar);
             frame.Children.Add(bodyDock);
 
-            grip = new Border { Height = 5, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.SizeNorthSouth), VerticalAlignment = VerticalAlignment.Top };
+            gripPill = new Border
+            {
+                Width = 36, Height = 3, CornerRadius = new CornerRadius(1.5),
+                Background = StudioTokens.TextSecondaryBrush,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsHitTestVisible = false,
+            };
+            grip = new Border
+            {
+                Height = 7,
+                Background = Brushes.Transparent,
+                BorderBrush = StudioTokens.SurfaceBorderBrush,
+                BorderThickness = new Thickness(0, 1, 0, 0),
+                Cursor = new Cursor(StandardCursorType.SizeNorthSouth),
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = gripPill,
+            };
+            ToolTip.SetTip(grip, "Drag up or down to resize the bottom panel · double-click to collapse");
             AutomationProperties.SetName(grip, "Resize detail");
+            grip.PointerEntered += (s, e) => UpdateGripVisual(hover: true);
+            grip.PointerExited += (s, e) => UpdateGripVisual(hover: false);
             grip.PointerPressed += GripPressed;
             grip.PointerMoved += GripMoved;
             grip.PointerReleased += GripReleased;
@@ -431,7 +459,10 @@ namespace ReBuzz.Studio.Views.Detail
             ToolTip.SetTip(maximiseButton, maximised ? "Back to the panel (" + Shell.Commands.StudioKeymap.Get(Shell.Commands.StudioKeymap.MaximizeId).KeyLabel() + ")" : Shell.Commands.StudioKeymap.Tip(Shell.Commands.StudioKeymap.MaximizeId));
             string what = mixerPage ? "Mixer" : audioPage ? "Audio" : devicePage ? "Device" : rollPage ? RollTab : "Tracker";
             AutomationProperties.SetName(maximiseButton, maximised ? "Restore " + what : "Maximize " + what);
-            collapseButton.Content = "⌄";
+            string detailKey = Shell.Commands.StudioKeymap.Get("view.detail").KeyLabel();
+            collapseButton.Content = open ? "⌄" : "⌃";
+            AutomationProperties.SetName(collapseButton, open ? "Hide detail" : "Show detail");
+            ToolTip.SetTip(collapseButton, (open ? "Hide the detail (" : "Show the detail (") + detailKey + ")");
             floatButton.IsVisible = showClipEditor && rollPage;
             Mark(floatButton, false);
             Mark(trackerButton, showClipEditor && !rollPage);
@@ -458,12 +489,28 @@ namespace ReBuzz.Studio.Views.Detail
 
         double gripStartHeight, gripStartY;
 
+        void UpdateGripVisual(bool hover)
+        {
+            bool active = hover || gripDragging;
+            grip.BorderBrush = active ? StudioTokens.AccentBrush : StudioTokens.SurfaceBorderBrush;
+            gripPill.Background = active ? StudioTokens.AccentBrush : StudioTokens.TextSecondaryBrush;
+        }
+
         void GripPressed(object sender, PointerPressedEventArgs e)
         {
-            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || Parent is not Visual parent) return;
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+            if (e.ClickCount == 2)
+            {
+                Toggle();
+                e.Handled = true;
+                return;
+            }
+            if (Parent is not Visual parent) return;
+            gripDragging = true;
             gripStartHeight = height;
             gripStartY = e.GetPosition(parent).Y;
             e.Pointer.Capture(grip);
+            UpdateGripVisual(hover: true);
             e.Handled = true;
         }
 
@@ -476,7 +523,9 @@ namespace ReBuzz.Studio.Views.Detail
         void GripReleased(object sender, PointerReleasedEventArgs e)
         {
             if (!ReferenceEquals(e.Pointer.Captured, grip)) return;
+            gripDragging = false;
             e.Pointer.Capture(null);
+            UpdateGripVisual(hover: grip.IsPointerOver);
             e.Handled = true;
         }
 
