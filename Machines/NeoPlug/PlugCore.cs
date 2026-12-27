@@ -110,14 +110,11 @@ namespace NeoBuzz.Plug
         volatile bool awaitState;
         long awaitSince;
         readonly int[] deferred = new int[Slots];
-        readonly int[] guardStartupDefault = new int[Slots];
-        int needApplyFromGuard;
 
         /// <summary>The plug-in has just been opened for a machine whose state may follow (a song loading).</summary>
         public void AwaitState()
         {
             Array.Fill(deferred, -1);
-            Array.Clear(guardStartupDefault, 0, Slots);
             Volatile.Write(ref awaitSince, Environment.TickCount64);
             awaitState = true;
         }
@@ -127,17 +124,6 @@ namespace NeoBuzz.Plug
         {
             awaitState = false;
             Array.Fill(deferred, -1);
-            Array.Clear(guardStartupDefault, 0, Slots);
-        }
-
-        /// <summary>
-        /// Protects a freshly opened plug-in's live initial patch values when ManagedMachineHost.SetParameterDefaults
-        /// sends DefValue (defRaw[i]) right after SetInstrument / MachineState during interactive machine creation.
-        /// </summary>
-        public void GuardStartupDefaults()
-        {
-            for (int i = 0; i < Slots; i++)
-                Volatile.Write(ref guardStartupDefault[i], bound[i] && Volatile.Read(ref mirror[i]) != defRaw[i] ? 1 : 0);
         }
 
         // Audio
@@ -494,7 +480,6 @@ namespace NeoBuzz.Plug
             defRaw[i] = 0;
             Volatile.Write(ref pending[i], -1);
             Volatile.Write(ref toController[i], 0);
-            Volatile.Write(ref guardStartupDefault[i], 0);
         }
 
         void SyncSlotIdsStringLocked()
@@ -515,7 +500,6 @@ namespace NeoBuzz.Plug
                 sname[i] = sunits[i] = smodule[i] = "";
                 ssteps[i] = 0;
                 Volatile.Write(ref pending[i], -1);
-                Volatile.Write(ref guardStartupDefault[i], 0);
             }
             int count = PlugNative.np_param_count(plugin);
             Volatile.Write(ref nativeParamCount, count);
@@ -827,16 +811,6 @@ namespace NeoBuzz.Plug
                 if (raw != Volatile.Read(ref mirror[i])) Volatile.Write(ref deferred[i], raw);
                 return;
             }
-            if (Interlocked.Exchange(ref guardStartupDefault[i], 0) == 1 && raw == defRaw[i])
-            {
-                int keep = Volatile.Read(ref mirror[i]);
-                if (keep != raw)
-                {
-                    Volatile.Write(ref applyValue[i], keep + 1);
-                    Volatile.Write(ref needApplyFromGuard, 1);
-                }
-                return;
-            }
             if (raw == Volatile.Read(ref mirror[i])) return;
             Volatile.Write(ref mirror[i], raw);
             Volatile.Write(ref wroteAt[i], Environment.TickCount64);
@@ -947,7 +921,7 @@ namespace NeoBuzz.Plug
                 if ((flags & PlugNative.PollRestart) != 0) Reactivate(offlineMode);
                 if ((flags & PlugNative.PollNoteNames) != 0) lock (Gate) ReadNoteNames();
                 long now = Environment.TickCount64;
-                bool any = Interlocked.Exchange(ref needApplyFromGuard, 0) != 0;
+                bool any = false;
                 for (int i = 0; i < Slots; i++)
                 {
                     if (!bound[i]) continue;

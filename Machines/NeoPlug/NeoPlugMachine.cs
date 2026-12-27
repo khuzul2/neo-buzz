@@ -65,8 +65,6 @@ namespace NeoBuzz.Plug
 
         // --- Loading -----------------------------------------------------------------------------------
 
-        bool IsCreatingMachine => host?.Machine is { } m && m.Graph?.Machines?.Contains(m) != true;
-
         public void SetInstrument(string instrument)
         {
             requested = instrument ?? "";
@@ -83,10 +81,7 @@ namespace NeoBuzz.Plug
             core.Open(entry, entry.Display, false);
             core.PushToEngine();
             // A song is loading: its state follows, and the engine's writes before it (starting zeros, the song's values) wait for it.
-            // An interactive create (!SongLoading, before buzz.AddMachine) is followed immediately by SetParameterDefaults writing DefValue
-            // over all slots: keep the plug-in's own live initial patch values instead of letting synthetic defaults mute or alter them.
             if ((host as IBuzzMachineHostRuntime)?.SongLoading == true) core.AwaitState();
-            else if (IsCreatingMachine) core.GuardStartupDefaults();
         }
 
         public PlugState MachineState
@@ -99,7 +94,6 @@ namespace NeoBuzz.Plug
                 {
                     core.LoadState(value);
                     core.PushToEngine();
-                    if ((host as IBuzzMachineHostRuntime)?.SongLoading != true && IsCreatingMachine) core.GuardStartupDefaults();
                     return;
                 }
                 var keep = value.Copy();
@@ -119,7 +113,6 @@ namespace NeoBuzz.Plug
                 if (core.Open(entry, keep.Display, true)) core.LoadState(keep);
                 else core.State = keep;
                 core.PushToEngine();
-                if ((host as IBuzzMachineHostRuntime)?.SongLoading != true && IsCreatingMachine) core.GuardStartupDefaults();
             }
         }
 
