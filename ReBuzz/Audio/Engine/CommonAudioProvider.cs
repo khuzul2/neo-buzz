@@ -1,4 +1,4 @@
-﻿using Buzz.MachineInterface;
+using Buzz.MachineInterface;
 using BuzzGUI.Common;
 using BuzzGUI.Common.Settings;
 using BuzzGUI.Interfaces;
@@ -41,6 +41,7 @@ namespace ReBuzz.Audio.Engine
         readonly int maxStereoChannelCount = 32;
         public int MaxStereoChannelCount => maxStereoChannelCount;
         internal int BufferSizeSamples => fillBuffer.Length;
+        internal volatile int OutputPair;
 
         public CommonAudioProvider(
           ReBuzzCore buzzCore,
@@ -275,18 +276,42 @@ namespace ReBuzz.Audio.Engine
                         }
                         else
                         {
+                            int routePair = OutputPair;
+                            bool mirrorAll = routePair < 0;
+                            int targetPair = routePair > 0 && stereoChannels > 0 ? Math.Min(routePair, stereoChannels - 1) : 0;
                             for (int f = 0; f < framesToCopy; f++)
                             {
-                                // main stereo pair
-                                buffer[offset++] = threadBuffer[threadBufferReadOffset];
-                                buffer[offset++] = threadBuffer[threadBufferReadOffset + 1];
+                                float mainL = threadBuffer[threadBufferReadOffset];
+                                float mainR = threadBuffer[threadBufferReadOffset + 1];
+
+                                // main stereo pair (Outputs 1–2)
+                                if (mirrorAll || targetPair == 0)
+                                {
+                                    buffer[offset++] = mainL;
+                                    buffer[offset++] = mainR;
+                                }
+                                else
+                                {
+                                    buffer[offset++] = 0f;
+                                    buffer[offset++] = 0f;
+                                }
 
                                 // other output channels (already scaled to unity in FillTheBuffer)
                                 for (int j = 1; j < stereoChannels; j++)
                                 {
                                     var chBuf = threadBufferChannel[j];
-                                    buffer[offset++] = chBuf[threadBufferReadOffset];
-                                    buffer[offset++] = chBuf[threadBufferReadOffset + 1];
+                                    float auxL = chBuf[threadBufferReadOffset];
+                                    float auxR = chBuf[threadBufferReadOffset + 1];
+                                    if (mirrorAll || targetPair == j)
+                                    {
+                                        buffer[offset++] = mainL + auxL;
+                                        buffer[offset++] = mainR + auxR;
+                                    }
+                                    else
+                                    {
+                                        buffer[offset++] = auxL;
+                                        buffer[offset++] = auxR;
+                                    }
                                 }
 
                                 if (trailingMono)

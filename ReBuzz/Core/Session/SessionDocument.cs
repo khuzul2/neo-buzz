@@ -406,6 +406,8 @@ namespace ReBuzz.Core.Session
         public List<string> Returns { get; } = new List<string>();
         /// <summary>Machine the Cue buttons connect tracks to (a second output), or "" for none. A setting (0.4).</summary>
         public string CueMachine { get => Settings.CueMachine; set => Settings.CueMachine = value ?? ""; }
+        /// <summary>Master fader boost above 0 dB (1.0 .. MaxMasterGain, default 1.0).</summary>
+        public double MasterBoostGain { get => Settings.MasterBoostGain; set => Settings.MasterBoostGain = value; }
         public List<Scene> Scenes { get; } = new List<Scene>();
         public List<Track> Tracks { get; } = new List<Track>();
 
@@ -804,6 +806,7 @@ namespace ReBuzz.Core.Session
             var e = new XElement("Mixer", new XAttribute("show", ShowMixer ? "true" : "false"));
             if (ShowIO) e.SetAttributeValue("io", "true");
             if (!string.IsNullOrEmpty(CueMachine) && keep(CueMachine)) e.SetAttributeValue("cue", CueMachine);
+            if (MasterBoostGain > 1.0001) e.SetAttributeValue("masterGain", MasterBoostGain.ToString("0.######", CultureInfo.InvariantCulture));
             e.Add(Returns.Where(keep).Select(r => new XElement("Return", new XAttribute("machine", r))));
             e.Add(CollapsedGroups.OrderBy(g => g, StringComparer.Ordinal).Select(g => new XElement("Collapsed", new XAttribute("group", g))));
             var x = new XElement("Crossfader",
@@ -860,6 +863,7 @@ namespace ReBuzz.Core.Session
                     doc.ShowMixer = (string)mixer.Attribute("show") != "false";
                     doc.ShowIO = (string)mixer.Attribute("io") == "true";
                     doc.CueMachine = (string)mixer.Attribute("cue") ?? "";
+                    doc.MasterBoostGain = Math.Clamp(DoubleAttr(mixer, "masterGain", 1.0), 1.0, SessionMixer.MaxMasterGain);
                     foreach (var r in mixer.Elements("Return"))
                         if ((string)r.Attribute("machine") is string name && name.Length > 0 && !doc.Returns.Contains(name))
                             doc.Returns.Add(name);
@@ -948,6 +952,7 @@ namespace ReBuzz.Core.Session
         public bool ShowClipPanel { get; set; } = true;
         public HashSet<string> CollapsedGroups { get; } = new HashSet<string>();
         public string CueMachine { get; set; } = "";
+        public double MasterBoostGain { get; set; } = 1.0;
         public int RecordBars { get; set; }
         public int CountInBars { get; set; }
         public bool Metronome { get; set; }

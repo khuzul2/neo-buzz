@@ -1,4 +1,4 @@
-﻿using BuzzGUI.Common.Settings;
+using BuzzGUI.Common.Settings;
 using NAudio.Wave;
 using ReBuzz.Audio.Engine;
 using ReBuzz.Common;
@@ -46,7 +46,9 @@ namespace ReBuzz.Audio
             {
                 Name = deviceName,
                 Type = AudioEngine.AudioOutType.ASIO,
-                WavePlayer = asioDevice
+                WavePlayer = asioDevice,
+                Channels = asioDevice.Capabilities.AllOutputChannels.Length,
+                ChannelNames = OutputNames()
             };
 
             BufferSize = registryEx.Read("BufferSize", 1024, "ASIO");
@@ -60,6 +62,7 @@ namespace ReBuzz.Audio
                 true,
                 registryEx,
                 engineSettings);
+            audioWaveProvider.AudioSampleProvider.OutputPair = registryEx.Read("OutputPair", 0, "ASIO");
 
             asioBufferIn = new float[BufferSize * asioDevice.Capabilities.AllInputChannels.Length];
             asioBufferOut = new float[BufferSize * asioDevice.Capabilities.AllOutputChannels.Length];
@@ -78,6 +81,16 @@ namespace ReBuzz.Audio
                 ChannelNames = InputNames(),
                 LatencyFrames = SafeLatency()
             };
+        }
+
+        string[] OutputNames()
+        {
+            var infos = asioDevice.Capabilities.OutputChannelInfos;
+            int n = asioDevice.Capabilities.AllOutputChannels.Length;
+            var names = new string[n];
+            for (int i = 0; i < n; i++)
+                names[i] = infos != null && i < infos.Length ? infos[i].name : null;
+            return names;
         }
 
         string[] InputNames()

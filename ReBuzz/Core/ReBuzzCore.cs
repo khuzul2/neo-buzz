@@ -1,4 +1,4 @@
-﻿// ReBuzzCore.cs
+// ReBuzzCore.cs
 // Core host implementation for ReBuzz.
 //
 // This file contains the main application core `ReBuzzCore` which implements
@@ -282,19 +282,25 @@ namespace ReBuzz.Core
         bool audioDeviceDisabled;
 
         double masterVolume = 1;
+        bool settingMasterVolume;
         public double MasterVolume
         {
             get => masterVolume;
             set
             {
-                if (value >= 0 && value <= 1 && masterVolume != value)
+                if (value >= 0 && value <= global::ReBuzz.Core.Session.SessionMixer.MaxMasterGain && masterVolume != value)
                 {
                     masterVolume = value;
                     if (songCore != null)
                     {
                         var master = songCore.MachinesList.FirstOrDefault(m => m.DLL.Info.Type == MachineType.Master);
-                        int volumeVal = (int)((1 - masterVolume) * 0x4000);
-                        master.ParameterGroups[1].Parameters[0].SetValue(0, volumeVal);
+                        if (master != null)
+                        {
+                            int volumeVal = masterVolume >= 1.0 ? 0 : (int)Math.Round((1 - masterVolume) * 0x4000);
+                            settingMasterVolume = true;
+                            try { master.ParameterGroups[1].Parameters[0].SetValue(0, volumeVal); }
+                            finally { settingMasterVolume = false; }
+                        }
                     }
 
                     dispatcher.BeginInvoke(() =>
@@ -2678,6 +2684,7 @@ namespace ReBuzz.Core
 
         private void MasterVolumeChanged(IParameter parameter, int track)
         {
+            if (settingMasterVolume) return;
             MasterVolume = (parameter.MaxValue - parameter.GetValue(track)) / (double)parameter.MaxValue;
         }
 

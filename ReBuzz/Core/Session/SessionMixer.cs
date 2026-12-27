@@ -88,12 +88,14 @@ namespace ReBuzz.Core.Session
             return percent == 0 ? "C" : percent < 0 ? $"{-percent}L" : $"{percent}R";
         }
 
-        /// <summary>Master volume (linear gain 0..1, <see cref="IBuzz.MasterVolume"/>) as a fader position on the same dB scale, topping out at 0 dB.</summary>
+        public static readonly double MaxMasterGain = (double)MaxAmp / UnityAmp;
+
+        /// <summary>Master volume (linear gain 0..MaxMasterGain, <see cref="IBuzz.MasterVolume"/>) as a fader position on the same -66..+12 dB scale as track faders (0 dB at UnityFader).</summary>
         public static double MasterFaderOf(double gain) =>
-            gain <= 0 ? 0 : Math.Clamp((Decibel.FromAmplitude(gain) + MinDb) / MinDb, 0, 1);
+            gain <= 0 ? 0 : gain >= MaxMasterGain ? 1 : Math.Clamp((Decibel.FromAmplitude(gain) + MinDb) / (MinDb + MaxDb), 0, 1);
 
         public static double MasterGainOf(double fader) =>
-            fader <= 0 ? 0 : Math.Clamp(Decibel.ToAmplitude(Math.Min(fader, 1) * MinDb - MinDb), 0, 1);
+            fader <= 0 ? 0 : Math.Clamp(Decibel.ToAmplitude(Math.Min(fader, 1) * (MinDb + MaxDb) - MinDb), 0, MaxMasterGain);
 
         /// <summary>The Master's Volume parameter (0 loudest .. <paramref name="max"/> silent, the song's gain is 1 - value / max) in dB, with the true minus and a no-break space before the unit (terms.md).</summary>
         public static string MasterVolumeText(int value, int max)

@@ -1,4 +1,4 @@
-﻿using BuzzGUI.Common.Settings;
+using BuzzGUI.Common.Settings;
 using NAudio.Wave;
 using ReBuzz.Common;
 using ReBuzz.Core;
@@ -25,6 +25,8 @@ namespace ReBuzz.Audio.Engine
             public string Name;
             public AudioOutType Type;
             public object WavePlayer;
+            public int Channels { get; set; }
+            public string[] ChannelNames { get; set; }
         }
 
         public class AudioInDevice
