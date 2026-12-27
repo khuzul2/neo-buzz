@@ -497,8 +497,27 @@ int cmdBounds(const Args& a)
     for (int i = 0; i < overF; i++)
         if (outL[i] != 0.f || outR[i] != 0.f) { failures.push_back("active frames>maxFrames did not zero out"); break; }
 
-    // Normal block <= maxFrames still succeeds afterwards.
-    if (np_process(p, ins, 2, outs, 2, maxF, &ev, 1, 120, 1) < 0) failures.push_back("valid block after bounds checks failed");
+    // Normal block <= maxFrames still succeeds afterwards, including stopped-transport (playing=0) note audition after idle silent blocks.
+    np_class_info binfo{};
+    np_info(p, &binfo);
+    for (int idle = 0; idle < 8; idle++)
+        if (np_process(p, binfo.is_instrument ? nullptr : ins, binfo.is_instrument ? 0 : 2, outs, 2, maxF, nullptr, 0, 120, 0) < 0)
+            failures.push_back("idle stopped block failed");
+    np_event liveNote{};
+    liveNote.frame = 0; liveNote.type = NP_EV_NOTE_ON; liveNote.channel = 0; liveNote.key = 60; liveNote.note_id = -1; liveNote.value = 0.85;
+    int noteRc = np_process(p, binfo.is_instrument ? nullptr : ins, binfo.is_instrument ? 0 : 2, outs, 2, maxF, &liveNote, 1, 120, 0);
+    if (noteRc < 0) failures.push_back("valid block after bounds checks failed");
+    if (binfo.is_instrument)
+    {
+        float peak = 0.f;
+        for (int b = 0; b < 4; b++)
+        {
+            for (int i = 0; i < maxF; i++) peak = std::max(peak, std::max(std::fabs(outL[i]), std::fabs(outR[i])));
+            if (peak > 1e-5f) break;
+            np_process(p, nullptr, 0, outs, 2, maxF, nullptr, 0, 120, 0);
+        }
+        if (!(peak > 1e-5f) || noteRc < 0) failures.push_back("instrument silent on stopped-transport live note after idle blocks");
+    }
 
     np_deactivate(p);
     np_close(p);

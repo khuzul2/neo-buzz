@@ -565,11 +565,10 @@ public:
         transport.tempo = io.tempo > 0 ? io.tempo : 120;
         transport.tsig_num = (uint16_t)(io.tsig_num > 0 ? io.tsig_num : 4);
         transport.tsig_denom = (uint16_t)(io.tsig_den > 0 ? io.tsig_den : 4);
-        if (io.beat_pos >= 0)
-        {
-            transport.flags |= CLAP_TRANSPORT_HAS_BEATS_TIMELINE;
-            transport.song_pos_beats = (clap_beattime)std::llround(io.beat_pos * (double)CLAP_BEATTIME_FACTOR);
-        }
+        transport.flags |= CLAP_TRANSPORT_HAS_BEATS_TIMELINE;
+        transport.song_pos_beats = io.beat_pos >= 0
+            ? (clap_beattime)std::llround(io.beat_pos * (double)CLAP_BEATTIME_FACTOR)
+            : 0;
         clap_input_events_t inEv{this, evSize, evGet};
         clap_output_events_t outEv{this, outPush};
         curIo = &io;
