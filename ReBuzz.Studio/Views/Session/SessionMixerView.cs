@@ -183,7 +183,7 @@ namespace ReBuzz.Studio.Views.Session
         internal enum MixerFit { Full, Tight, Hidden }
 
         MixerFit mixerFit = MixerFit.Full;
-        double fullMixerHeight, tightMixerHeight, lastRoom;        // what each level measured, when it was shown (0: not yet)
+        double fullMixerHeight, tightMixerHeight, lastRoom, seenBarHeight;        // what each level measured, when it was shown (0: not yet)
         string mixerShape = "";
         bool mixerFitPosted;
         readonly HashSet<string> foldedOutputs = new HashSet<string>();
@@ -206,7 +206,16 @@ namespace ReBuzz.Studio.Views.Session
         void FitMixer(double room, double least, double natural)
         {
             if (layout.Document is not { ShowMixer: true }) return;
+            if (hBarHeight > seenBarHeight) seenBarHeight = hBarHeight;
             lastRoom = room;
+            double bodyHeight = room + StopRowHeight + MinGridHeight;
+            double allScenesHeight = 12 + HeaderHeight + Gap + sceneCount * (RowHeight + Gap);
+            double StepUpPad(double candidateHeight)
+            {
+                if (hBarHeight > 0 || sceneCount <= 0) return 0;
+                double bar = Math.Max(seenBarHeight, 18);
+                return (bodyHeight - StopRowHeight - candidateHeight) < (allScenesHeight + bar) ? bar : 0;
+            }
             var want = mixerFit;
             switch (mixerFit)
             {
@@ -216,12 +225,12 @@ namespace ReBuzz.Studio.Views.Session
                     break;
                 case MixerFit.Tight:
                     if (!double.IsNaN(natural)) tightMixerHeight = natural;
-                    want = fullMixerHeight > 0 && fullMixerHeight <= room ? MixerFit.Full
+                    want = fullMixerHeight > 0 && fullMixerHeight + StepUpPad(fullMixerHeight) <= room ? MixerFit.Full
                         : double.IsNaN(natural) || natural <= least ? MixerFit.Tight : MixerFit.Hidden;
                     break;
                 default:
-                    want = tightMixerHeight > 0 && tightMixerHeight <= least
-                        ? (fullMixerHeight > 0 && fullMixerHeight <= room ? MixerFit.Full : MixerFit.Tight)
+                    want = tightMixerHeight > 0 && tightMixerHeight + StepUpPad(tightMixerHeight) <= least
+                        ? (fullMixerHeight > 0 && fullMixerHeight + StepUpPad(fullMixerHeight) <= room ? MixerFit.Full : MixerFit.Tight)
                         : MixerFit.Hidden;
                     break;
             }
