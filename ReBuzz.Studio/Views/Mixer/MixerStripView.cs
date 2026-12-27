@@ -147,10 +147,10 @@ namespace ReBuzz.Studio.Views.Mixer
         internal Border Arm => armButton;
         internal Border Cue => cueButton;
         internal Control ColourMark => colourMark;
-        internal Button OpenGuiButton => openGuiButton;
+        internal Border OpenGuiButton => openGuiButton;
         internal IReadOnlyList<Button> InsertButtons => insertsPanel?.GetVisualDescendants().OfType<Button>().Where(b => b.Tag is IMachine).ToList() ?? new List<Button>();
         internal Button AddEffectButton => insertsPanel?.Children.OfType<Button>().FirstOrDefault(b => b.Tag as string == "+ Effect");
-        Button openGuiButton;
+        Border openGuiButton;
         internal bool IsOn => Spec.Wire is MachineConnectionCore wireOn ? !wireOn.Muted : Machine == null || !Machine.IsMuted;
         internal bool IsSoloLit => Spec.Wire is MachineConnectionCore wireSolo ? wireSolo.Soloed : Machine?.IsSoloed == true;
         // The arm state is looked up over every track: it is kept until the layout says an input or the structure changed (forty strips ask forty times a second).
@@ -242,22 +242,12 @@ namespace ReBuzz.Studio.Views.Mixer
             Control kindRow = kindText;
             if (!master && !output && spec.Machine != null)
             {
-                openGuiButton = new Button
+                (openGuiButton, _) = Chip("\u29C9", $"Open {spec.Name} window (plug-in UI or editor)", () =>
                 {
-                    Content = "\u29C9",
-                    Width = 18, Height = 18, MinWidth = 0, MinHeight = 0,
-                    Padding = new Thickness(0), FontSize = 11,
-                    HorizontalContentAlignment = HorizontalAlignment.Center,
-                    VerticalContentAlignment = VerticalAlignment.Center,
-                    Background = SessionPalette.Scene,
-                    Foreground = SessionPalette.LabelText,
-                    BorderThickness = new Thickness(0),
-                    CornerRadius = new CornerRadius(3),
-                    Cursor = Hand,
-                };
-                ToolTip.SetTip(openGuiButton, $"Open {spec.Name} window (plug-in UI or editor)");
+                    StudioSelection.For(Core).SelectMachine(spec.Machine, this);
+                    Core.UiHost?.OpenGui(spec.Machine, null);
+                });
                 AutomationProperties.SetName(openGuiButton, $"Open {spec.Name} window");
-                openGuiButton.Click += (s, e) => { StudioSelection.For(Core).SelectMachine(spec.Machine, this); Core.UiHost?.OpenGui(spec.Machine, null); };
                 var subDock = new DockPanel { LastChildFill = true };
                 DockPanel.SetDock(openGuiButton, Dock.Right);
                 subDock.Children.Add(openGuiButton);
@@ -566,16 +556,12 @@ namespace ReBuzz.Studio.Views.Mixer
             b.Click += (s, e) => host.OpenDevice(machine);
             b.DoubleTapped += (s, e) => { Core.UiHost?.OpenGui(machine, null); e.Handled = true; };
 
-            var pop = new Button
+            var (pop, _) = Chip("\u29C9", $"Open {machine.Name} window (plug-in UI or editor)", () =>
             {
-                Content = "\u29C9", Width = 22, Height = 22, MinWidth = 0, MinHeight = 0,
-                Padding = new Thickness(0), Margin = new Thickness(2, 0, 0, 0), FontSize = 11,
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                VerticalContentAlignment = VerticalAlignment.Center,
-            };
-            ToolTip.SetTip(pop, $"Open {machine.Name} window (plug-in UI or editor)");
+                StudioSelection.For(Core).SelectMachine(machine, this);
+                Core.UiHost?.OpenGui(machine, null);
+            });
             AutomationProperties.SetName(pop, $"Open {machine.Name} window");
-            pop.Click += (s, e) => { StudioSelection.For(Core).SelectMachine(machine, this); Core.UiHost?.OpenGui(machine, null); };
 
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             Grid.SetColumn(b, 0);
