@@ -238,29 +238,11 @@ namespace ReBuzz.Studio.Views.Mixer
             AutomationProperties.SetName(colourMark, "Track color");
             EdgeMasterMark();
             nameText = new TextBlock { Text = spec.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = StudioTokens.TextPrimaryBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-            kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-            Control kindRow = kindText;
-            if (!master && !output && spec.Machine != null)
-            {
-                (openGuiButton, _) = Chip("\u29C9", $"Open {spec.Name} window (plug-in UI or editor)", () =>
-                {
-                    StudioSelection.For(Core).SelectMachine(spec.Machine, this);
-                    Core.UiHost?.OpenGui(spec.Machine, null);
-                });
-                openGuiButton.Height = 17;
-                openGuiButton.MinWidth = 18;
-                openGuiButton.Margin = new Thickness(4, 0, 0, 0);
-                AutomationProperties.SetName(openGuiButton, $"Open {spec.Name} window");
-                var subDock = new DockPanel { LastChildFill = true };
-                DockPanel.SetDock(openGuiButton, Dock.Right);
-                subDock.Children.Add(openGuiButton);
-                subDock.Children.Add(kindText);
-                kindRow = subDock;
-            }
+            kindText = new TextBlock { Text = spec.Subtitle, FontSize = 11, Foreground = SessionPalette.LabelText, TextTrimming = TextTrimming.CharacterEllipsis };
             if (full)
             {
                 Row(colourMark);
-                var head = new StackPanel { Margin = new Thickness(8, 6, 8, 4), Spacing = 1, Children = { nameText, kindRow } };
+                var head = new StackPanel { Margin = new Thickness(8, 6, 8, 4), Spacing = 1, Children = { nameText, kindText } };
                 FitName(Width - 18);
                 Row(head);
             }
@@ -270,7 +252,7 @@ namespace ReBuzz.Studio.Views.Mixer
                 var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { colourMark, nameText } };
                 FitName(Width - 30);
                 head.Children.Add(line);
-                head.Children.Add(kindRow);
+                head.Children.Add(kindText);
                 Row(head);
             }
             if (spec.Kind == StripKind.Group)
@@ -342,7 +324,7 @@ namespace ReBuzz.Studio.Views.Mixer
             double masterUnity = SessionMixer.MasterFaderOf(1.0);
             fader = new MixerBar(true, false, master ? SessionPalette.Thumb : SessionPalette.Fader)
             {
-                Width = 26, MinHeight = full ? 150 : 87,
+                Width = 26, MinHeight = full ? 150 : 90,
                 DefaultValue = master ? masterUnity : SessionMixer.UnityFader,
                 Mark = master ? masterUnity : SessionMixer.UnityFader,
             };
@@ -358,6 +340,22 @@ namespace ReBuzz.Studio.Views.Mixer
             faderRow.Children.Add(fader);
             faderRow.Children.Add(meter);
             var faderCell = new Grid { Children = { faderRow } };
+            if (!master && !output && spec.Machine != null)
+            {
+                (openGuiButton, _) = Chip("\u29C9", $"Open {spec.Name} window (plug-in UI or editor)", () =>
+                {
+                    StudioSelection.For(Core).SelectMachine(spec.Machine, this);
+                    Core.UiHost?.OpenGui(spec.Machine, null);
+                });
+                openGuiButton.Width = 18;
+                openGuiButton.MinWidth = 18;
+                openGuiButton.Height = 18;
+                openGuiButton.HorizontalAlignment = HorizontalAlignment.Right;
+                openGuiButton.VerticalAlignment = VerticalAlignment.Top;
+                openGuiButton.Margin = new Thickness(0, 3, full ? 6 : 4, 0);
+                AutomationProperties.SetName(openGuiButton, $"Open {spec.Name} window");
+                faderCell.Children.Add(openGuiButton);
+            }
             Row(faderCell, new GridLength(1, GridUnitType.Star));
 
             dbText = DbReadout();
