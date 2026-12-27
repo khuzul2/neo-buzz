@@ -283,6 +283,19 @@ namespace ReBuzz.Core
 
         double masterVolume = 1;
         bool settingMasterVolume;
+        internal void SetMasterVolumeFromMidi(double gain, ParameterCore volumeParam, int trackFlags, int paramMax)
+        {
+            if (!(gain >= 0 && gain <= global::ReBuzz.Core.Session.SessionMixer.MaxMasterGain)) return;
+            masterVolume = gain;
+            if (volumeParam != null && paramMax > 0)
+            {
+                int volumeVal = gain >= 1.0 ? 0 : (int)Math.Round((1 - gain) * paramMax);
+                settingMasterVolume = true;
+                try { volumeParam.SetValue(trackFlags, volumeVal); }
+                finally { settingMasterVolume = false; }
+            }
+        }
+
         public double MasterVolume
         {
             get => masterVolume;

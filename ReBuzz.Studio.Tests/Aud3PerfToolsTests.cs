@@ -765,7 +765,7 @@ namespace ReBuzz.Studio.Tests
 
                 // Strip header [⧉] button and insert [⧉] button are present and clickable.
                 Assert.That(afterStrip.OpenGuiButton, Is.Not.Null);
-                var insertPop = afterStrip.GetVisualDescendants().OfType<Button>()
+                var insertPop = afterStrip.GetVisualDescendants().OfType<Control>()
                     .FirstOrDefault(b => Avalonia.Automation.AutomationProperties.GetName(b) == $"Open {fx.Name} window");
                 Assert.That(insertPop, Is.Not.Null, "Insert row has [⧉] pop-out button");
             }

@@ -391,9 +391,8 @@ namespace ReBuzz.Studio.Views.Sequence
                 Grid.SetColumn(name, 1);
                 top.Children.Add(fold);
                 top.Children.Add(name);
-                var openGui = PlainButton("\u29C9", $"Open {machine.Name} window", $"Open {machine.Name} window (plug-in UI or editor)");
+                var openGui = PlainButton("\u2197", $"Open {machine.Name} window", $"Open {machine.Name} window (plug-in UI or editor)");
                 Style(openGui, look);
-                openGui.FontSize = 12;
                 openGui.Margin = new Thickness(2, 0, 0, 0);
                 openGui.Click += (s, e) =>
                 {
