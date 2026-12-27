@@ -1068,6 +1068,7 @@ namespace ReBuzz.Studio.Tests
             using var rig2 = new SessionRig();
             var core2 = rig2.Core;
             bool wasOverride = core2.OverrideAudioDriver;
+            int wasRate = core2.SelectedAudioDriverSampleRate;
             core2.OverrideAudioDriver = false;
             var synth = rig2.Add("Neo Poly", "Lead", track: true);
             synth.SendMIDINote(0, 60, 110);
@@ -1107,6 +1108,7 @@ namespace ReBuzz.Studio.Tests
             finally
             {
                 synth.SendMIDINote(0, 60, 0);
+                core2.SelectedAudioDriverSampleRate = wasRate;
                 core2.OverrideAudioDriver = wasOverride;
                 core2.Modified = false;
             }

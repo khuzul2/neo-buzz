@@ -109,7 +109,7 @@ namespace ReBuzz.Core
                     case MixerControl.Master:
                         {
                             double gain = SessionMixer.MasterGainOf(next / (double)Fader);
-                            if (Owner?.buzz != null) Owner.buzz.MasterVolume = gain;
+                            if (Owner?.buzz != null) Owner.buzz.SetMasterVolumeFromMidi(gain, Param, DoNotRecord, ParamMax);
                             else Param.SetValue(DoNotRecord, (int)Math.Round((1 - Math.Min(1.0, gain)) * ParamMax));
                             break;
                         }
