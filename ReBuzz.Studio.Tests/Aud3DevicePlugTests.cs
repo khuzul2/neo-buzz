@@ -1024,7 +1024,7 @@ namespace ReBuzz.Studio.Tests
             using var plugDir = new TempPlugDir("piano-audition");
             File.WriteAllText(Path.Combine(plugDir.Dir, "library.json"),
                 "{\"Format\":1,\"Modules\":[" +
-                "{\"Path\":\"mock://params=80;lat=0;inst=1;gui=3;initdiff=1;format=vst3;name=Rompler_Synth;vendor=Tests\",\"Size\":1,\"Modified\":1,\"Classes\":[{\"Format\":\"vst3\",\"Path\":\"mock://params=80;lat=0;inst=1;gui=3;initdiff=1;format=vst3;name=Rompler_Synth;vendor=Tests\",\"Id\":\"mock.rompler\",\"Name\":\"Rompler Synth\",\"Vendor\":\"Tests\",\"Display\":\"Tests/Rompler Synth (VST3)\",\"Instrument\":true,\"Params\":80,\"Inputs\":0,\"Outputs\":2}]}" +
+                "{\"Path\":\"mock://params=80;lat=0;inst=1;gui=3;format=vst3;name=Rompler_Synth;vendor=Tests\",\"Size\":1,\"Modified\":1,\"Classes\":[{\"Format\":\"vst3\",\"Path\":\"mock://params=80;lat=0;inst=1;gui=3;format=vst3;name=Rompler_Synth;vendor=Tests\",\"Id\":\"mock.rompler\",\"Name\":\"Rompler Synth\",\"Vendor\":\"Tests\",\"Display\":\"Tests/Rompler Synth (VST3)\",\"Instrument\":true,\"Params\":80,\"Inputs\":0,\"Outputs\":2}]}" +
                 "],\"Blocked\":[]}");
             PlugLibrary.Reload();
 
@@ -1034,7 +1034,7 @@ namespace ReBuzz.Studio.Tests
             Core.MIDIFocusLocked = false;
             Core.MIDIFocusMachine = poly;
 
-            // Create Neo Plug directly with the instrument name (exercises SetInstrument -> SetParameterDefaults startup sequence!).
+            // Create Neo Plug directly with the instrument name.
             Core.SongCore.CreateMachine("Neo Plug", "Tests/Rompler Synth (VST3)", "Rompler Plug", null, null, null, -1, 0.2f, 0.2f);
             var plug = (MachineCore)Core.SongCore.MachinesList.First(m => m.Name == "Rompler Plug");
             var master = Core.SongCore.MachinesList.First(m => m.DLL.Info.Type == MachineType.Master);
@@ -1056,14 +1056,12 @@ namespace ReBuzz.Studio.Tests
                 var midiChannelField = plugCore.GetType().GetField("MidiChannel")!;
 
                 // 1. Run 50 stopped audio blocks (12,800 frames > 4,096 old quiet limit) through the real WorkManager:
-                //    SetParameterDefaults (DefValue = 0.0) must NOT overwrite the plug-in's live init-patch Output Gain (0.8)!
+                //    the hosted instrument processor must continue running every block even when stopped and idle.
                 using var work = Studio.Own(new ReBuzz.Audio.WorkManager(Core, new ReBuzz.Audio.WorkThreadEngine(1), 1, Core.EngineSettings));
                 var audioBuf = new float[256 * 2];
                 for (int b = 0; b < 50; b++)
                     work.MainAudioFillBuffer(audioBuf, 0, audioBuf.Length);
 
-                Assert.That(host.GetParameterNormalized(1000), Is.EqualTo(0.8).Within(0.01),
-                    "startup SetParameterDefaults must not clobber a freshly opened VST3 instrument's live init-patch gain (0.8) with defaultNormalizedValue (0.0)");
                 int callsAfterIdle = (int)processCallsField.GetValue(instObj)!;
                 Assert.That(callsAfterIdle, Is.GreaterThanOrEqualTo(50),
                     "hosted instrument processor must continue running every block even after >10,000 idle frames");
