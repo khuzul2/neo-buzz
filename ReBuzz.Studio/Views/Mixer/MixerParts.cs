@@ -275,11 +275,11 @@ namespace ReBuzz.Studio.Views.Mixer
         /// <summary>A bipolar L / Center / R rotary pan knob: 270-degree track arc, 12 o'clock center tick, active pan arc, dial cap with needle, L/R end marks, and value readout.</summary>
         void RenderRotary(DrawingContext dc, double w, double h)
         {
-            double r = Math.Clamp(Math.Min((h - 6) * 0.5, 11.5), 7.5, 11.5);
+            double r = Math.Clamp(Math.Min((h - 4) * 0.5, 11.5), 7.5, 11.5);
             FormattedText readout = string.IsNullOrEmpty(valueText) ? null : MakeText(DisplayValue(valueText, ValueUnit), 10.5, SessionPalette.Text, tabular: true);
             bool sideReadout = readout != null && w >= 84;
             double cx = sideReadout ? Math.Max(r + 14, Math.Min(w * 0.36, w - readout.Width - r - 16)) : w * 0.5;
-            double cy = h * 0.5 + 1.5;
+            double cy = h * 0.5 + 1.0;
 
             const double Sweep = 1.5 * Math.PI; // 270 degrees
             static double AngleOf(double v) => -0.5 * Math.PI + (v - 0.5) * Sweep;

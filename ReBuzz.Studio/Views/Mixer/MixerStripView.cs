@@ -247,6 +247,9 @@ namespace ReBuzz.Studio.Views.Mixer
                     StudioSelection.For(Core).SelectMachine(spec.Machine, this);
                     Core.UiHost?.OpenGui(spec.Machine, null);
                 });
+                openGuiButton.Height = 17;
+                openGuiButton.MinWidth = 18;
+                openGuiButton.Margin = new Thickness(4, 0, 0, 0);
                 AutomationProperties.SetName(openGuiButton, $"Open {spec.Name} window");
                 var subDock = new DockPanel { LastChildFill = true };
                 DockPanel.SetDock(openGuiButton, Dock.Right);
@@ -323,7 +326,7 @@ namespace ReBuzz.Studio.Views.Mixer
             // Pan (hardware-style L / Center / R rotary knob on Full and Compact channel strips)
             if (!master)
             {
-                pan = new MixerBar(false, true, SessionPalette.Pan) { Rotary = true, Height = full ? 32 : 28, Caption = "Pan", DefaultValue = 0.5, Margin = new Thickness(full ? 8 : 5, 3, full ? 8 : 5, 2) };
+                pan = new MixerBar(false, true, SessionPalette.Pan) { Rotary = true, Height = full ? 30 : 23, Caption = "Pan", DefaultValue = 0.5, Margin = new Thickness(full ? 8 : 5, full ? 3 : 2, full ? 8 : 5, full ? 2 : 0) };
                 ToolTip.SetTip(pan, "Pan (L / Center / R): the pan of the machine's output connection(s)\ndrag or wheel · Shift for fine · double-click: center");
                 AutomationProperties.SetName(pan, $"Pan of {spec.Name}");
                 WirePan();
@@ -332,14 +335,14 @@ namespace ReBuzz.Studio.Views.Mixer
             }
             else
             {
-                Row(new Border { Height = full ? 37 : 33 });
+                Row(new Border { Height = full ? 35 : 25 });
             }
 
             // Fader, meter and its dB.
             double masterUnity = SessionMixer.MasterFaderOf(1.0);
             fader = new MixerBar(true, false, master ? SessionPalette.Thumb : SessionPalette.Fader)
             {
-                Width = 26, MinHeight = full ? 150 : 96,
+                Width = 26, MinHeight = full ? 150 : 87,
                 DefaultValue = master ? masterUnity : SessionMixer.UnityFader,
                 Mark = master ? masterUnity : SessionMixer.UnityFader,
             };
