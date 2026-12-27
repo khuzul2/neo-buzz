@@ -100,7 +100,7 @@ namespace ReBuzz.Studio.Views.Device
             int note = 12 * machine.BaseOctave + i;
             if (Core is { } core)
             {
-                core.MIDIFocusMachine = machine;
+                if (!core.MIDIFocusLocked) core.MIDIFocusMachine = machine;
                 core.SendMIDIInput(ReBuzz.Midi.MidiDevice.Keyboard, MIDI.Encode(MIDI.NoteOn, note, 100));
             }
             down[i] = note;
@@ -123,7 +123,7 @@ namespace ReBuzz.Studio.Views.Device
 
         void Activated(object sender, EventArgs e)
         {
-            if (Core is { } core && (machine.DLL.Info.Type == MachineType.Generator || machine.IsControlMachine)) core.MIDIFocusMachine = machine;
+            if (Core is { } core && !core.MIDIFocusLocked && (machine.DLL.Info.Type == MachineType.Generator || machine.IsControlMachine)) core.MIDIFocusMachine = machine;
         }
 
         void Deactivated(object sender, EventArgs e) => NotesOff();
