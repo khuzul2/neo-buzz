@@ -26,6 +26,9 @@ namespace ReBuzz.Core.Session
         /// <summary>A new or auto-filled grid shows at least this many scenes.</summary>
         public const int MinScenes = 8;
 
+        /// <summary>Maximum master boost gain (+12 dB = 0xfffe / 0x4000, matching SessionMixer.MaxMasterGain without linking SessionMixer).</summary>
+        internal const double MaxMasterGain = (double)0xfffe / 0x4000;
+
         public sealed class Scene
         {
             public string Name { get; set; } = "";
@@ -863,7 +866,7 @@ namespace ReBuzz.Core.Session
                     doc.ShowMixer = (string)mixer.Attribute("show") != "false";
                     doc.ShowIO = (string)mixer.Attribute("io") == "true";
                     doc.CueMachine = (string)mixer.Attribute("cue") ?? "";
-                    doc.MasterBoostGain = Math.Clamp(DoubleAttr(mixer, "masterGain", 1.0), 1.0, SessionMixer.MaxMasterGain);
+                    doc.MasterBoostGain = Math.Clamp(DoubleAttr(mixer, "masterGain", 1.0), 1.0, MaxMasterGain);
                     foreach (var r in mixer.Elements("Return"))
                         if ((string)r.Attribute("machine") is string name && name.Length > 0 && !doc.Returns.Contains(name))
                             doc.Returns.Add(name);
