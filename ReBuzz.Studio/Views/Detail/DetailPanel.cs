@@ -251,6 +251,7 @@ namespace ReBuzz.Studio.Views.Detail
         {
             SetDevice(false);
             Set(true, maximise);
+            if (!audioMode && page is ClipPage cp && (cp.Roll.Envelopes?.Lanes.Count ?? 0) > 0) EnsureRoomForRoll();
         }
 
         /// <summary>Opens the Clip tab in Audio mode for the selected audio clip.</summary>

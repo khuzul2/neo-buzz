@@ -115,11 +115,11 @@ namespace ReBuzz.Studio.Views.Detail
             ToolTip.SetTip(tripletBox, "Triplet grid: divide each musical step into triplets (3 per division)");
             tripletBox.IsCheckedChanged += (s, e) => { ApplyGrid(); roll?.Focus(); };
 
-            // UX19: the status text sits right-aligned in the ruler's row, over the ruler (it takes no hits), not in the toolbar.
+            // UX19: the status text sits right-aligned in the upper Loop lane of the dual-zone ruler (no hits, never overlaps lower Bar labels).
             summary = new TextBlock
             {
-                VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, IsHitTestVisible = false,
-                Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(6, 1), FontSize = StudioTokens.FontBody,
+                VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Right, IsHitTestVisible = false,
+                Foreground = StudioTokens.TextSecondaryBrush, Margin = new Thickness(0, 1, 8, 0), Padding = new Thickness(6, 0), FontSize = StudioTokens.FontCaption,
                 Background = StudioTokens.SurfaceViewBrush, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
             };
             AutomationProperties.SetName(summary, "Piano roll summary");

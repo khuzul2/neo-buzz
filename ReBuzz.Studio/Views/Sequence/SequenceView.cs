@@ -593,15 +593,40 @@ namespace ReBuzz.Studio.Views.Sequence
         /// The arrangement's context menu: clip commands in Clip ▸, track commands in Track ▸.
         /// Loop start/end are edited directly in the dual-zone top ruler (no Loop ▸ submenu).
         /// </summary>
+        public void SetColour(int index)
+        {
+            var p = Arrangement.Selected?.Clip;
+            if (p == null) return;
+            if (index < 0) state.Remove(p);
+            else state.Set(p, index);
+            Arrangement.InvalidateVisual();
+        }
+
         bool OpenArrangementMenu(Control at)
         {
             var a = Arrangement;
+            var selectedClip = a.Selected?.Clip;
             bool clip = a.Selected != null;
             bool inside = clip && a.CursorTime > a.Selected.Time && a.CursorTime < a.Selected.End;
             bool audio = a.IsAudioSelected;
             bool take = clip && core.Arrangement.RoleOf(a.Selected.Sequence) == LaneRole.Take;
             bool launched = core.Arrangement?.Links.AnyLaunched == true;
             bool lane = a.CursorLane?.Machine != null;
+
+            var colour = new MenuItem { Header = "Color", IsEnabled = selectedClip != null };
+            var palette = SequenceSongState.Palette;
+            int currentColour = selectedClip != null ? ReBuzz.Core.Session.ClipColors.Get(selectedClip) : -1;
+            for (int i = 0; i < palette.Count; i++)
+            {
+                int index = i;
+                if (StudioTokens.IsReservedForState(Color.FromUInt32(palette[i].Argb)) && currentColour % palette.Count != i) continue;
+                var item = Item(palette[i].Name, () => SetColour(index));
+                item.Icon = new Border { Width = 16, Height = 16, Background = new SolidColorBrush(Color.FromUInt32(palette[i].Argb)) };
+                colour.Items.Add(item);
+            }
+            colour.Items.Add(new Separator());
+            colour.Items.Add(Item("Default", () => SetColour(-1)));
+
             var items = new List<object>
             {
                 Item("Edit Clip", () => ChooseClip(a.Selected?.Clip, true), new KeyGesture(Key.Return), clip),
@@ -612,6 +637,7 @@ namespace ReBuzz.Studio.Views.Sequence
                     Item(clip && a.Selected.Spec.Loop ? "Turn Loop Off" : "Turn Loop On", () => a.ToggleLoop(), new KeyGesture(Key.L), clip),
                     Item(clip && a.UsesOf(a.Selected.Clip) > 1 ? $"Make Unique ({a.UsesOf(a.Selected.Clip)} Places Use It)" : "Make Unique", () => a.MakeUnique(), new KeyGesture(Key.U), clip),
                     Item("Duplicate", () => a.DuplicateSelected(), Gesture(Key.D), clip),
+                    colour,
                     new Separator(),
                     Item("Split at Playhead", () => a.SplitAtPlayhead(), Gesture(Key.E), audio),
                     Item("Consolidate", () => a.ConsolidateSelected(), Gesture(Key.J), audio),

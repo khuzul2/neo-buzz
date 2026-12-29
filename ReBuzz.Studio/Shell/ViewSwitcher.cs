@@ -96,11 +96,18 @@ namespace ReBuzz.Studio.Shell
         static void Mark(Button b, bool on)
         {
             bool ring = focusRing == b && b.IsKeyboardFocusWithin;
+            var weight = on ? FontWeight.SemiBold : FontWeight.Normal;
+            bool weightChanged = b.FontWeight != weight;
             b.Background = Brushes.Transparent;
             b.BorderBrush = on ? StudioTokens.AccentBrush : ring ? StudioTokens.TextSecondaryBrush : Brushes.Transparent;
             b.BorderThickness = ring && !on ? new Thickness(1, 1, 1, 2) : new Thickness(0, 0, 0, 2);
             b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
-            b.FontWeight = on ? FontWeight.SemiBold : FontWeight.Normal;
+            b.FontWeight = weight;
+            if (weightChanged)
+            {
+                b.InvalidateMeasure();
+                b.Presenter?.InvalidateMeasure();
+            }
         }
     }
 
