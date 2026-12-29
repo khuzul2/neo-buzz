@@ -294,30 +294,6 @@ namespace ReBuzz.Studio.Tests
         // ------------------------------------------------------------------ the tracker
 
         [AvaloniaTest]
-        public void TheTrackerNamesANoteUnderThePointerOfAMachineThatNamesItsKeys()
-        {
-            using var r = new UxP3bTests.Rig(16, "Neo Sampler");
-            Kit(r.Lead, Kick, Snare, Clap);
-            r.ShowRoll();
-            r.Notes.AddNote(0, 36);
-            r.Notes.AddNote(TB, 37);
-            r.Notes.AddNote(2 * TB, 60);
-            r.ShowTracker();
-            UxP3bTests.Pump();
-            var body = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(r.Window).First(v => v.GetType().Name == "ClipBody");
-            var tipAt = body.GetType().GetMethod("NoteTipAt", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            Assert.That(tipAt, Is.Not.Null);
-            var b = ((Avalonia.Controls.Control)body).Bounds;
-            var tips = new HashSet<string>();
-            for (double y = 0; y < Math.Min(b.Height, 600); y += 3)
-                for (double x = 0; x < Math.Min(b.Width, 260); x += 4)
-                    if (tipAt.Invoke(body, new object[] { new Avalonia.Point(x, y) }) is string t) tips.Add(t);
-            Assert.That(tips, Does.Contain("Kick · " + BuzzGUI.Common.NoteNames.Name(36)), "the Kick's cell says Kick: " + string.Join(" | ", tips));
-            Assert.That(tips, Does.Contain("Snare · " + BuzzGUI.Common.NoteNames.Name(37)), "and the Snare's: " + string.Join(" | ", tips));
-            Assert.That(tips.Count, Is.EqualTo(2), "a key no zone names (60) has no tip: " + string.Join(" | ", tips));
-        }
-
-        [AvaloniaTest]
         public void AMachineWithNoMapLeavesTheRollAsItWasAndFoldPlayableDisabled()
         {
             using var r = new UxP3bTests.Rig(16);       // Neo Poly: it plays every key

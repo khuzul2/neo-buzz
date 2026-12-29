@@ -187,7 +187,7 @@ namespace ReBuzz.Studio.Tests
                 var rows = shortcuts.Shown;
                 foreach (var c in StudioKeymap.Commands.Where(c => c.Menu is not "App" && c.Id is not "help.about" and not "file.exit" and not "edit.preferences" and not "window.front" && c.KeyLabel().Length > 0))
                     Assert.That(rows.Any(r => r.Keys == c.KeyLabel() && r.What.StartsWith(c.Text.TrimEnd('…'))), Is.True, $"{c.Id} is listed with its keys");
-                Assert.That(rows.Select(r => r.Section).Distinct(), Is.SupersetOf(new[] { "File", "Edit", "Transport", "View", "Machines", "Session", "Piano Roll", "Clip" }));
+                Assert.That(rows.Select(r => r.Section).Distinct(), Is.SupersetOf(new[] { "File", "Edit", "Transport", "View", "Machines", "Arrangement", "Session", "Piano Roll" }));
 
                 shortcuts.Search = "delete";
                 Settle();
@@ -205,53 +205,6 @@ namespace ReBuzz.Studio.Tests
             finally
             {
                 ShortcutsWindow.Current?.Close();
-                window.Close();
-            }
-        }
-
-        [AvaloniaTest]
-        public void TheTrackerKeepsItsOwnCommandKeys()
-        {
-            // The tracker's ⌘R randomizes and ⌘T writes the machine's state (ClipEditorView.KeyRows): while it has
-            // focus, the window leaves those to it, while ⌘W and ⌘1–⌘5 stay with the window (rotate / subdivision
-            // moved to Alt+W / Alt+1–9).
-            var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
-            window.Show();
-            Settle();
-            try
-            {
-                var cmd = MainWindow.CommandModifiers;
-                window.ShowView("Clip");
-                Settle();
-                var page = window.Detail.Page;
-                var inside = page.GetVisualDescendants().OfType<InputElement>().First(c => c.Focusable && c.IsEffectivelyVisible);
-                inside.Focus();
-                Settle();
-                var renameGesture = new KeyGesture(Key.R, cmd);
-                Assert.That(window.EditorKeepsKey(renameGesture), Is.True, "R");
-                var renameBinding = window.KeyBindings.FirstOrDefault(b => b.Gesture.Equals(renameGesture));
-                Assert.That(renameBinding, Is.Not.Null, "the window binds R");
-                Assert.That(renameBinding!.Command!.CanExecute(null), Is.False, "and leaves R to the tracker");
-                Assert.That(window.EditorKeepsKey(new KeyGesture(Key.T, cmd)), Is.True, "T");
-
-                foreach (var key in new[] { Key.W, Key.D1, Key.D2, Key.D3, Key.D5 })
-                {
-                    var gesture = new KeyGesture(key, cmd);
-                    Assert.That(window.EditorKeepsKey(gesture), Is.False, $"{key} stays with the window");
-                    var binding = window.KeyBindings.FirstOrDefault(b => b.Gesture.Equals(gesture));
-                    Assert.That(binding, Is.Not.Null, $"the window binds {key}");
-                    Assert.That(binding!.Command!.CanExecute(null), Is.True, $"and keeps {key} executable");
-                }
-                Assert.That(window.EditorKeepsKey(new KeyGesture(Key.I, cmd)), Is.False, "⌘I isn't the tracker's");
-                Assert.That(window.EditorKeepsKey(new KeyGesture(Key.D, cmd)), Is.False, "⌘D isn't the tracker's");
-                window.ShowView("Machines");
-                Settle();
-                ((ReBuzz.Studio.Views.Machines.MachineView)window.Tabs.SelectedContent!).Canvas.Focus();     // the keyboard is where the user clicked
-                Settle();
-                Assert.That(window.EditorKeepsKey(new KeyGesture(Key.R, cmd)), Is.False, "elsewhere ⌘R renames");
-            }
-            finally
-            {
                 window.Close();
             }
         }

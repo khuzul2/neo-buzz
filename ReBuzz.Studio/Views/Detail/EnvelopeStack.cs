@@ -292,7 +292,11 @@ namespace ReBuzz.Studio.Views.Detail
             {
                 updating = false;
             }
+            LanesChanged?.Invoke();
         }
+
+        /// <summary>Raised when envelope lanes are added, removed, or folded so the host panel can keep the note grid comfortably tall.</summary>
+        public event Action LanesChanged;
 
         Row MakeRow(ColumnKey key)
         {
@@ -346,6 +350,7 @@ namespace ReBuzz.Studio.Views.Detail
             var st = StateOf(clip);
             if (!st.Collapsed.Remove(row.Key)) st.Collapsed.Add(row.Key);
             ApplyFold(row);
+            LanesChanged?.Invoke();
         }
 
         /// <summary>Whether a lane is collapsed to its title.</summary>

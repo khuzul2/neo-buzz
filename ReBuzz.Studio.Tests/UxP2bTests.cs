@@ -106,18 +106,14 @@ namespace ReBuzz.Studio.Tests
             try
             {
                 var view = (SequenceView)window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Arrangement").Content!;
-                view.SetArrangementMode(false);
                 Settle();
                 var frame = Capture(window);
                 var area = ContentArea(window, view);
-                // Dark: the track area is the view surface, the ruler and the clip list the panel's (measured, not seen).
-                var tracks = view.Canvas.TranslatePoint(new Point(SequenceGeometry.HeaderWidth + 400, SequenceGeometry.RulerHeight + 200), window)!.Value;
+                // Dark: the track area is the view surface, the ruler is the panel surface.
+                var tracks = view.Arrangement.TranslatePoint(new Point(SequenceGeometry.HeaderWidth + 400, SequenceGeometry.RulerHeight + 200), window)!.Value;
                 Assert.That(frame.At((int)tracks.X, (int)tracks.Y), Is.EqualTo(StudioTokens.SurfaceView), "the track area");
-                var ruler = view.Canvas.TranslatePoint(new Point(SequenceGeometry.HeaderWidth + 600, 2), window)!.Value;
+                var ruler = view.Arrangement.TranslatePoint(new Point(SequenceGeometry.HeaderWidth + 600, SequenceGeometry.LoopLaneHeight + 2), window)!.Value;
                 Assert.That(frame.At((int)ruler.X, (int)ruler.Y), Is.EqualTo(StudioTokens.SurfacePanel), "the ruler");
-                var list = view.ClipList.TranslatePoint(new Point(40, 200), window)!.Value;
-                Assert.That(frame.At((int)list.X, (int)list.Y), Is.EqualTo(StudioTokens.SurfacePanel), "the clip list");
-                // No white panel: next to the text and the buttons nothing bright covers the view (the old list was #F7F7F3 over 120 × 800 pt).
                 double bright = frame.ShareBrighter(area, 0.30);
                 Assert.That(bright, Is.LessThan(0.02), $"{bright:P1} of the view is brighter than a mid grey");
                 Studio.Screenshot(window, "p2b-sequence-dark");
@@ -163,20 +159,17 @@ namespace ReBuzz.Studio.Tests
 
                 window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Arrangement").IsSelected = true;
                 var sequence = (SequenceView)window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == "Arrangement").Content!;
-                sequence.SetArrangementMode(false);
                 Settle();
                 frame = Capture(window);
-                var ruler = sequence.Canvas.TranslatePoint(new Point(SequenceGeometry.HeaderWidth + 600, 2), window)!.Value;
+                var ruler = sequence.Arrangement.TranslatePoint(new Point(SequenceGeometry.HeaderWidth + 600, SequenceGeometry.LoopLaneHeight + 2), window)!.Value;
                 Assert.That(frame.At((int)ruler.X, (int)ruler.Y), Is.EqualTo(Color.Parse("#BBAA99")), "Buzz's ruler");
-                var list = sequence.ClipList.TranslatePoint(new Point(40, 200), window)!.Value;
-                Assert.That(frame.At((int)list.X, (int)list.Y), Is.EqualTo(Color.Parse("#F7F7F3")), "Buzz's clip list");
                 Studio.Screenshot(window, "p2b-sequence-classic");
 
-                // And back: the same window draws dark again, the list and the buttons included.
+                // And back: the same window draws dark again.
                 StudioTheme.Kind = AppearanceTheme.Dark;
                 frame = Capture(window);
-                list = sequence.ClipList.TranslatePoint(new Point(40, 200), window)!.Value;
-                Assert.That(frame.At((int)list.X, (int)list.Y), Is.EqualTo(StudioTokens.SurfacePanel));
+                ruler = sequence.Arrangement.TranslatePoint(new Point(SequenceGeometry.HeaderWidth + 600, SequenceGeometry.LoopLaneHeight + 2), window)!.Value;
+                Assert.That(frame.At((int)ruler.X, (int)ruler.Y), Is.EqualTo(StudioTokens.SurfacePanel));
                 Assert.That(((ISolidColorBrush)sequence.AddTrackButton.Background!).Color, Is.EqualTo(StudioTokens.SurfaceControl), "the corner's buttons");
             }
             finally

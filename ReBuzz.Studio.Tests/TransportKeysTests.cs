@@ -67,7 +67,7 @@ namespace ReBuzz.Studio.Tests
             Dialogs.Responder = null;
         }
 
-        /// <summary>A Neo Poly with a clip, shown in the Clip tab.</summary>
+        /// <summary>A Neo Poly with a clip, shown in Detail ▸ Clip (Piano Roll).</summary>
         static IClip ClipShown(string name)
         {
             Core.SongCore.CreateMachine("Neo Poly", null, name, null, null, null, -1, 0.3f, 0.3f);
@@ -76,11 +76,11 @@ namespace ReBuzz.Studio.Tests
             var clip = machine.Clips.First(p => p.Name == "00");
             ClipView.Edit(clip);
             Settle();
-            Assert.That(ClipView.Page?.EditorControl, Is.Not.Null, "the Modern Pattern Editor's view is in the tab");
+            Assert.That(ClipView.Page?.Roll?.Roll, Is.Not.Null, "the Clip tab shows the Piano Roll");
             return clip;
         }
 
-        static Control ClipGridView() => (Control)((dynamic)ClipView.Page.EditorControl).TrackerGrid.Body;
+        static Control ClipGridView() => ClipView.Page.Roll.Roll;
 
         [AvaloniaTest]
         public void SpacePlaysAndStopsTheSongInEveryView()
@@ -217,50 +217,6 @@ namespace ReBuzz.Studio.Tests
             finally
             {
                 Core.Looping = looping;
-                PutBack(window);
-            }
-        }
-
-        [AvaloniaTest]
-        public void ShiftSpacePlaysTheClipFromTheEditorsCursor()
-        {
-            var (window, _) = MachineViewTests.OpenEmpty();
-            try
-            {
-                var clip = ClipShown("Preview Poly");
-                Focus(ClipGridView());
-                var play = ClipView.Page.EditorControl.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Content as string == "▶");
-                Assert.That(ToolTip.GetTip(play) as string, Does.Contain(ReBuzz.Studio.Shell.Commands.KeyText.Of("Shift+Space")), "the tip names the key as this platform writes it (⇧Space on a Mac)");
-
-                Space(window, RawInputModifiers.Shift);
-                Assert.That(clip.IsPlayingSolo, Is.True, "Shift+Space plays the clip on its own");
-                Assert.That(Core.PlayRequested, Is.True);
-                Assert.That(play.IsChecked, Is.True, "the editor's ▶ is on");
-                Space(window, RawInputModifiers.Shift);
-                Assert.That(clip.IsPlayingSolo, Is.False, "again: it stops");
-                Assert.That(Core.PlayRequested, Is.False);
-                Assert.That(play.IsChecked, Is.False);
-
-                // Space stops the clip too, and its ▶ goes out (so the next Shift+Space plays again).
-                Space(window, RawInputModifiers.Shift);
-                Assert.That(clip.IsPlayingSolo, Is.True);
-                Space(window);
-                Assert.That(Core.PlayRequested, Is.False, "Space stops everything");
-                Assert.That(clip.IsPlayingSolo, Is.False);
-                Assert.That(play.IsChecked, Is.False);
-                Space(window, RawInputModifiers.Shift);
-                Assert.That(clip.IsPlayingSolo, Is.True, "and Shift+Space plays it again at once");
-                Space(window, RawInputModifiers.Shift);
-
-                // Elsewhere Shift+Space isn't the transport's.
-                window.ShowView("Machines");
-                Settle();
-                Focus(((MachineView)window.Tabs.SelectedContent).Canvas);
-                Space(window, RawInputModifiers.Shift);
-                Assert.That(Core.PlayRequested, Is.False, "Shift+Space in the machine view plays nothing");
-            }
-            finally
-            {
                 PutBack(window);
             }
         }

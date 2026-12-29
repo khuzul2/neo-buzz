@@ -78,12 +78,12 @@ namespace ReBuzz.Studio.Tests
             });
             Try("633-focus-ring-toggle-and-list", () =>
             {
-                window.ShowView("Sequence");
+                window.ShowView("Arrangement");
                 var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(false);
                 Settle();
-                string finding = FocusByKeyboard(seq.VerticalButton);
-                CoverShot(window, "633-focus-ring-toggle-and-list", "The focus ring on a toggle button of the Arrangement tab (Vertical).", "Press Tab in the Arrangement tab." + finding);
+                var toggle = seq.TopBar.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First();
+                string finding = FocusByKeyboard(toggle);
+                CoverShot(window, "633-focus-ring-toggle-and-list", "The focus ring on a toggle button of the Arrangement toolbar.", "Press Tab in the Arrangement tab." + finding);
             });
 
             Try("634-tooltip-browser-rail", () =>
@@ -110,15 +110,14 @@ namespace ReBuzz.Studio.Tests
             });
             Try("636-tooltip-arrangement-header", () =>
             {
-                window.ShowView("Sequence");
+                window.ShowView("Arrangement");
                 var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(true);
                 Settle();
                 var arm = seq.Headers.ArmOf(Core.Song.Machines.First(m => m.Name == "Bass"));
                 ShowTip(arm, true);
                 Settle();
                 try { CoverShot(window, "636-tooltip-arrangement-header", "The tooltip of an Arrangement track header's R (record arm) button, a letter only.", "Rest the pointer on a track header's R button."); }
-                finally { ShowTip(arm, false); seq.SetArrangementMode(false); }
+                finally { ShowTip(arm, false); }
             });
 
             Try("637-inline-rename-snapshot", () =>

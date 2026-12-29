@@ -92,9 +92,9 @@ namespace ReBuzz.Studio.Tests
                 roll.RefreshBars();
                 Assert.That(roll.Ruler.BarTicks, Is.EqualTo(12), "the song's list");
                 Assert.That(r.Notes.BarTime, Is.EqualTo(12 * TB), "the roll's bar lines and its Bar grid too");
-                r.Roll.GridBox.SelectedIndex = 2;
+                r.Roll.GridBox.SelectedIndex = 1;                       // 1/1 (1 bar)
                 UxP3bTests.Pump();
-                Assert.That(r.Notes.Grid, Is.EqualTo(12 * TB), "Grid: bar is the song's bar");
+                Assert.That(r.Notes.Grid, Is.EqualTo(12 * TB), "Grid: 1/1 bar is the song's bar");
 
                 r.Song.Core.TPB = 6;
                 roll.RefreshBars();
@@ -162,44 +162,41 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
-        // ------------------------------------------------------------------ the loop brace
+        // ------------------------------------------------------------------ the clip loop brace (Option 6A)
 
         [AvaloniaTest]
-        public void DraggingOnTheRulerSetsTheSongsLoopAsOneUndoStep()
+        public void DraggingOnTheRulerSetsTheClipsLoopAsOneUndoStep()
         {
             using var r = new UxP3bTests.Rig(16);
             r.ShowRoll();
             var roll = r.Roll;
-            var core = r.Song.Core.SongCore;
             r.Window.UpdateLayout();
             UxP3bTests.Pump();
 
-            // The clip isn't in the song yet: nothing to set.
             roll.RefreshBars();
-            Assert.That(roll.Ruler.CanSetLoop, Is.False, "no place in the song, no loop to set");
+            Assert.That(roll.Ruler.CanSetLoop, Is.True, "Option 6A: RollRuler edits the clip's own loop even before placing in Arrangement");
+            var oldRegion = ClipBoxEdits.ReadRegion(r.Song.Core, r.Clip);
 
-            Place(r, 16);
-            roll.RefreshBars();
-            Assert.That(roll.Ruler.CanSetLoop, Is.True);
-            int oldStart = core.LoopStart, oldEnd = core.LoopEnd;
+            Point LoopLaneTick(int tick) => InWindow(r, roll.Ruler, new Point(r.Notes.X(tick * TB) - roll.Scroll.Offset.X, 9));
+            // Drag the loop start handle from 0 to 4 in the upper loop lane.
+            UxP3bTests.Drag(r, LoopLaneTick(0), LoopLaneTick(4));
+            var afterStart = ClipBoxEdits.ReadRegion(r.Song.Core, r.Clip);
+            Assert.That(afterStart.LoopStart, Is.EqualTo(4), "dragging loop start handle moves clip loop start");
+            Assert.That(roll.Ruler.LoopStartTick, Is.EqualTo(4));
 
-            Point Tick(int tick) => InWindow(r, roll.Ruler, new Point(r.Notes.X(tick * TB) - roll.Scroll.Offset.X, 20));
-            UxP3bTests.Drag(r, Tick(4), Tick(12));
-            Assert.That((core.LoopStart, core.LoopEnd), Is.EqualTo((16 + 4, 16 + 12)), "the clip's ticks 4-12, where it lies in the song, snapped to beats");
-            Assert.That((roll.Ruler.LoopStartTick, roll.Ruler.LoopEndTick), Is.EqualTo((4, 12)), "the brace shows it");
-
-            // One undo step, in the song's history; the roll's Undo takes it first.
-            Assert.That(roll.Ruler.LoopOn, Is.EqualTo(r.Song.Core.Looping));
+            // One undo step restores previous loop start.
             Assert.That(r.Undo(), Is.True);
-            Assert.That((core.LoopStart, core.LoopEnd), Is.EqualTo((oldStart, oldEnd)), "both ends in one step");
+            Assert.That(ClipBoxEdits.ReadRegion(r.Song.Core, r.Clip).LoopStart, Is.EqualTo(oldRegion.LoopStart));
             Assert.That(r.Redo(), Is.True);
-            Assert.That((core.LoopStart, core.LoopEnd), Is.EqualTo((20, 28)));
+            Assert.That(ClipBoxEdits.ReadRegion(r.Song.Core, r.Clip).LoopStart, Is.EqualTo(4));
 
-            // Drag the brace's right edge to tick 8.
-            UxP3bTests.Drag(r, Tick(12), Tick(8));
-            Assert.That((core.LoopStart, core.LoopEnd), Is.EqualTo((20, 24)), "the end moved, the start stayed");
-            core.ActionStack.Undo();
-            Assert.That((core.LoopStart, core.LoopEnd), Is.EqualTo((20, 28)), "one step for that too");
+            // Drag the loop end handle from 16 to 12.
+            UxP3bTests.Drag(r, LoopLaneTick(16), LoopLaneTick(12));
+            var afterEnd = ClipBoxEdits.ReadRegion(r.Song.Core, r.Clip);
+            Assert.That((afterEnd.LoopStart, afterEnd.LoopEnd), Is.EqualTo((4, 12)), "the end moved, the start stayed");
+            r.Song.Core.SongCore.ActionStack.Undo();
+            roll.Poll();
+            Assert.That(ClipBoxEdits.ReadRegion(r.Song.Core, r.Clip).LoopEnd, Is.EqualTo(16), "one step for that too");
         }
 
         [AvaloniaTest]
@@ -207,15 +204,13 @@ namespace ReBuzz.Studio.Tests
         {
             using var r = new UxP3bTests.Rig(16);
             r.ShowRoll();
-            Place(r, 0);
             r.Roll.RefreshBars();
-            var core = r.Song.Core.SongCore;
             r.Notes.AddNote(TB, 60);                          // an edit first (the notes' history)
             r.Window.UpdateLayout();
             UxP3bTests.Pump();
-            Point Tick(int tick) => InWindow(r, r.Roll.Ruler, new Point(r.Notes.X(tick * TB) - r.Roll.Scroll.Offset.X, 20));
-            UxP3bTests.Drag(r, Tick(4), Tick(8));
-            Assert.That(core.LoopEnd, Is.EqualTo(8));
+            Point LoopLaneTick(int tick) => InWindow(r, r.Roll.Ruler, new Point(r.Notes.X(tick * TB) - r.Roll.Scroll.Offset.X, 9));
+            UxP3bTests.Drag(r, LoopLaneTick(16), LoopLaneTick(8));
+            Assert.That(ClipBoxEdits.ReadRegion(r.Song.Core, r.Clip).LoopEnd, Is.EqualTo(8));
             Assert.That(r.Undo(), Is.True);              // the loop (the last gesture)
             Assert.That(r.Notes.Notes.Count, Is.EqualTo(1), "the note stays");
             Assert.That(r.Undo(), Is.True);              // now the note

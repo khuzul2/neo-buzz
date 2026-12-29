@@ -434,8 +434,8 @@ namespace ReBuzz.Agent
                 Name = "arrangement_automation",
                 Title = "Automation lanes in the arrangement",
                 Description =
-                    "A parameter's movement over the song, as the Arrange view's automation lanes show it: automation clips on an automation lane, " +
-                    "the clip columns of placed clips, and tracker rows, with their overlaps. op: list (machine and param optional), " +
+                    "A parameter's movement over the song, as the Arrangement view's automation lanes show it: automation clips on an automation lane " +
+                    "and the clip envelopes of placed clips, with their overlaps. op: list (machine and param optional), " +
                     "add_lane (shows the parameter's lane under the track), write (an automation clip from `from` to `to` holding `points`: " +
                     "at = a position in the song, value as automation_write takes it; linear ramps between points, or shape=step; a clip already there " +
                     "is edited), clear (removes the points between from and to; a clip wholly inside goes). Values outside the parameter's safe range are " +
@@ -459,7 +459,7 @@ namespace ReBuzz.Agent
                         Req("machine", String("Machine")), Req("param", String("Parameter")), Opt("track", Integer("Track")),
                         Req("shown", Boolean("Its lane is shown under the track")),
                         Req("segments", Array(Object(null,
-                            Req("source", String("automation: an automation clip; clip: a placed clip's column; tracker: the Clip tab's rows", "automation", "clip", "tracker")),
+                            Req("source", String("automation: an automation clip; clip: a placed clip's envelope column", "automation", "clip")),
                             Req("clip", String("Its clip")), Req("at", Number("Start, beats")), Req("ends", Number("End, beats")),
                             Req("points", Array(Object(null, Req("at", Number("Beats")), Req("value", String("Shown value")), Req("ramp", Boolean("Ramps to the next point"))), "Points it plays"))), "Where it moves")),
                         Req("overlaps", Integer("Places two writers set it at once"))), "Per parameter")),
@@ -516,7 +516,7 @@ namespace ReBuzz.Agent
                             pts.Add(new JsonObject { ["at"] = NoteList.Beats(s.ToSong(p.Time), tpb), ["value"] = lane.Param.Describe(p.Value), ["ramp"] = p.Ramp });
                         segs.Add(new JsonObject
                         {
-                            ["source"] = s.Source switch { AutoSource.AutomationClip => "automation", AutoSource.ClipColumn => "clip", _ => "tracker" },
+                            ["source"] = s.Source == AutoSource.AutomationClip ? "automation" : "clip",
                             ["clip"] = s.Clip.Name,
                             ["at"] = NoteList.Beats(s.Start, tpb), ["ends"] = NoteList.Beats(s.End, tpb),
                             ["points"] = pts,

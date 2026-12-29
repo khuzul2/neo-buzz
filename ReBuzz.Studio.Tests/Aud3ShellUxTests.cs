@@ -48,13 +48,14 @@ namespace ReBuzz.Studio.Tests
         static void Settle()
         {
             Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Dispatcher.UIThread.RunJobs();
         }
 
-        static MainWindow OpenWindow()
+        static MainWindow OpenWindow(double height = 820)
         {
             Studio.ResetPanels();
-            var w = new MainWindow(Studio.Host) { Width = 1280, Height = 820 };
+            var w = new MainWindow(Studio.Host) { Width = 1280, Height = height };
             ToolTip.SetServiceEnabled(w, false);
             w.Show();
             Settle();
@@ -88,7 +89,7 @@ namespace ReBuzz.Studio.Tests
             HistoryWindow.Current?.Close();
             SongNotesWindow.Current?.Close();
             MidiControllerPageWindow.Current?.Close();
-            SequenceMode.Remember(true);
+            ReBuzz.Studio.Views.Mixer.MixerWindow.Current?.Close();
             Core.Modified = false;
             Core.ExecuteCommand(BuzzCommand.NewFile);
             Core.Modified = false;
@@ -101,12 +102,9 @@ namespace ReBuzz.Studio.Tests
             HistoryWindow.Current?.Close();
             SongNotesWindow.Current?.Close();
             MidiControllerPageWindow.Current?.Close();
-            SequenceMode.Remember(true);
+            ReBuzz.Studio.Views.Mixer.MixerWindow.Current?.Close();
             var reg = Studio.Host.Registry;
-            reg.Write(DetailPanel.RollKey, false, DetailPanel.RegistrySection);
             reg.Write(DetailPanel.DeviceKey, false, DetailPanel.RegistrySection);
-            reg.Write(DetailPanel.AudioKey, false, DetailPanel.RegistrySection);
-            reg.Write(DetailPanel.MixerKey, false, DetailPanel.RegistrySection);
             Studio.ResetPanels();
             Core.Modified = false;
             Settle();
@@ -206,14 +204,14 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void SessionInlineMixer_AndDetailMixer_AutoFoldWithoutStacking()
+        public void SessionInlineMixer_StaysVisibleAlongsideDetail_AndMixerWindowOpensIndependently()
         {
             AddMachine("Neo Poly", "Lead");
             Core.SessionLayout.Ensure();
             Core.SessionLayout.SetShowMixer(true);
             Core.Modified = false;
 
-            var w = OpenWindow();
+            var w = OpenWindow(height: 960);
             try
             {
                 w.ShowView("Session");
@@ -222,36 +220,32 @@ namespace ReBuzz.Studio.Tests
                 session.Rebuild();
                 Settle();
 
-                Assert.That(session.IsInlineMixerShown, Is.True, "Session inline mixer starts visible");
-                Assert.That(w.Detail.IsOpen && w.Detail.IsMixer, Is.False);
+                Assert.That(session.IsInlineMixerShown, Is.True, "Session inline mixer starts visible: " + session.MixerFitText);
+                Assert.That(ReBuzz.Studio.Views.Mixer.MixerWindow.IsOpenNow, Is.False);
 
-                // Opening Detail > Mixer folds SessionView's inline mixer without modifying the song.
+                // Switching Detail > Clip / Device keeps Session's inline mixer intact without auto-folding.
+                w.Detail.ShowDevice();
+                Settle();
+                Settle();
+                Assert.That(session.IsInlineMixerShown, Is.True, "Session inline mixer stays visible when Detail > Device opens: " + session.MixerFitText);
+
+                // Opening the dedicated Full Mixer window does not fold Session's inline mixer or dirty the song.
                 w.ShowMixer();
                 Settle();
-                Assert.That(w.Detail.IsOpen && w.Detail.IsMixer, Is.True);
-                Assert.That(session.IsInlineMixerShown, Is.False, "Session inline mixer auto-folds when Detail > Mixer opens");
-                Assert.That(Core.Modified, Is.False, "auto-folding inline mixer does not dirty the song");
-
-                // Clicking SessionView's Mixer button closes Detail > Mixer and restores the inline mixer.
-                session.MixerButton.RaiseEvent(new PointerPressedEventArgs(session.MixerButton, new Pointer(1, PointerType.Mouse, true), session.MixerButton, default, 0, new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
-                Settle();
-                // Trigger via ToggleMixer directly if FlatButton uses PointerReleased:
-                if (w.Detail.IsOpen && w.Detail.IsMixer)
-                {
-                    session.MixerButton.RaiseEvent(new PointerReleasedEventArgs(session.MixerButton, new Pointer(1, PointerType.Mouse, true), session.MixerButton, default, 0, new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
-                    Settle();
-                }
-                Assert.That(w.Detail.IsOpen && w.Detail.IsMixer, Is.False, "Detail > Mixer closes when inline Mixer is toggled on");
-                Assert.That(session.IsInlineMixerShown, Is.True, "inline mixer returns");
+                Assert.That(ReBuzz.Studio.Views.Mixer.MixerWindow.IsOpenNow, Is.True);
+                Assert.That(ReBuzz.Studio.Views.Mixer.MixerWindow.Current!.Mixer.Density, Is.EqualTo(ReBuzz.Studio.Views.Mixer.MixerDensity.Full));
+                Assert.That(session.IsInlineMixerShown, Is.True, "Session owns its inline mixer independently of MixerWindow");
+                Assert.That(Core.Modified, Is.False, "opening MixerWindow does not dirty the song");
             }
             finally
             {
+                ReBuzz.Studio.Views.Mixer.MixerWindow.Current?.Close();
                 CloseWindow(w);
             }
         }
 
         [AvaloniaTest]
-        public void SequenceView_DefaultsToArrange_TopBar_NoRightSidebar_UndoableM_AndP003ClipChosen()
+        public void SequenceView_IsArrangementOnly_TopBar_UndoableM_AndP003ClipChosen()
         {
             var bass = AddMachine("Neo Poly", "Bass");
             Core.SessionLayout.Ensure();
@@ -266,18 +260,9 @@ namespace ReBuzz.Studio.Tests
                 w.ShowView("Arrangement");
                 Settle();
                 var sv = w.SequenceView!;
-                Assert.That(sv.IsArrangementMode, Is.True, "SequenceView defaults to Arrange mode");
-                Assert.That(sv.ArrangementModeButton.Content, Is.EqualTo("Arrange"));
-                Assert.That(sv.TrackerModeButton.Content, Is.EqualTo("Grid"));
-                Assert.That(sv.RightPanel.IsVisible, Is.False, "160 px right sidebar is retired in Arrange mode");
+                Assert.That(sv.Arrangement.IsVisible, Is.True, "SequenceView is strictly Arrangement view");
                 Assert.That(sv.TopBar.IsVisible, Is.True, "32 px top toolbar is visible");
                 Assert.That(sv.TopBar.Bounds.Height, Is.GreaterThanOrEqualTo(SequenceView.TopBarHeight - 1));
-
-                // Mode preference persists in RegistryEx.
-                sv.SetArrangementMode(false, remember: true);
-                Assert.That(SequenceMode.Arrangement, Is.False);
-                sv.SetArrangementMode(true, remember: true);
-                Assert.That(SequenceMode.Arrangement, Is.True);
 
                 // Plain M mutes undoably; Ctrl/Cmd+M does not swallow minimize.
                 Assert.That(bass.IsMuted, Is.False);
@@ -551,11 +536,13 @@ namespace ReBuzz.Studio.Tests
                 var vc = new StudioViewControl(Studio.Host);
                 Assert.That(vc.State().DetailPage, Is.EqualTo("device"));
 
-                // Opening Mixer switches to 1 mounted secondary page; StudioViewControl reports "mixer".
+                // Opening Mixer opens the dedicated Full Mixer window.
                 w.ShowMixer();
                 Settle();
-                Assert.That(w.Detail.MountedSecondaryPages, Is.EqualTo(1));
-                Assert.That(vc.State().DetailPage, Is.EqualTo("mixer"));
+                Assert.That(ReBuzz.Studio.Views.Mixer.MixerWindow.IsOpenNow, Is.True);
+                Assert.That(ReBuzz.Studio.Views.Mixer.MixerWindow.Current!.Mixer.Density, Is.EqualTo(ReBuzz.Studio.Views.Mixer.MixerDensity.Full));
+                ReBuzz.Studio.Views.Mixer.MixerWindow.Current?.Close();
+                Settle();
 
                 // Opening Audio reports "audio".
                 w.ShowAudioPage();
@@ -616,7 +603,7 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void ArrangementRollAndDetailResizeCollapse_TrackHeaderPopOutUi_AndAudioOutputChannelsWork()
+        public void DetailResizeCollapse_TrackHeaderPopOutUi_AndAudioOutputChannelsWork()
         {
             var bass = AddMachine("Neo Poly", "Bass");
             Core.SessionLayout.Ensure();
@@ -644,29 +631,23 @@ namespace ReBuzz.Studio.Tests
                 w.Detail.Close();
                 Settle();
 
-                // 2. ArrangementRollPanel has a visible resize grip that enlarges Piano Roll & shrinks Arrangement, plus collapse/expand chevron.
-                seq.RollPanel.Open(clip);
+                // 2. Option 5A: opening a clip in Arrangement opens the single unified Detail > Clip Piano Roll (no duplicate stacked roll),
+                // and dragging DetailPanel's grip enlarges it & shrinks Arrangement above it.
+                seq.OpenPianoRoll(clip);
                 Settle();
-                double beforeRollH = seq.RollPanel.Bounds.Height;
+                Assert.That(w.Detail.IsOpen, Is.True, "OpenPianoRoll opens Detail > Clip");
+                Assert.That(w.Detail.IsClip, Is.True);
+                Assert.That(w.Detail.IsPianoRoll, Is.True);
+                Assert.That(ClipView.Page?.ShownClip, Is.SameAs(clip));
+                double beforeDetailH = w.Detail.Bounds.Height;
                 double beforeArrH = seq.Arrangement.Bounds.Height;
-                var gripPt = seq.RollPanel.Grip.TranslatePoint(new Point(120, 3), w)!.Value;
+                var gripPt = w.Detail.Grip.TranslatePoint(new Point(120, 3), w)!.Value;
                 w.MouseDown(gripPt, MouseButton.Left);
                 w.MouseMove(gripPt - new Vector(0, 80), RawInputModifiers.LeftMouseButton);
                 w.MouseUp(gripPt - new Vector(0, 80), MouseButton.Left);
                 Settle();
-                Assert.That(seq.RollPanel.Bounds.Height, Is.EqualTo(beforeRollH + 80).Within(8), "dragging piano roll grip upward enlarges piano roll");
-                Assert.That(seq.Arrangement.Bounds.Height, Is.LessThan(beforeArrH - 50), "enlarging piano roll shrinks arrangement view above it");
-
-                double customRollH = seq.RollPanel.Height;
-                seq.RollPanel.CollapseButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-                Settle();
-                Assert.That(seq.RollPanel.IsCollapsed, Is.True);
-                Assert.That(seq.RollPanel.Height, Is.EqualTo(ArrangementRollPanel.CollapsedHeight));
-                Assert.That(seq.RollPanel.CollapseButton.Content, Is.EqualTo("⌃"));
-                seq.RollPanel.CollapseButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-                Settle();
-                Assert.That(seq.RollPanel.IsCollapsed, Is.False);
-                Assert.That(seq.RollPanel.Height, Is.EqualTo(customRollH).Within(2), "expanding restores custom dragged height");
+                Assert.That(w.Detail.Bounds.Height, Is.EqualTo(beforeDetailH + 80).Within(10), "dragging Detail grip upward enlarges Piano Roll");
+                Assert.That(seq.Arrangement.Bounds.Height, Is.LessThan(beforeArrH - 50), "enlarging Detail panel shrinks arrangement view above it");
 
                 // 3. 1-click [⧉] pop-up UI button on Arrangement track header and Session track header opens the machine's GUI window.
                 var arrPop = seq.Headers.Find<Button>("Open Bass window");

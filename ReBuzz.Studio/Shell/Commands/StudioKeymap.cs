@@ -111,23 +111,21 @@ namespace ReBuzz.Studio.Shell.Commands
             C("transport.start", "Transport", "_Go to Start", "Home", native: false, where: SingleKeyViews),
             C("transport.restartaudio", "Transport", "Restart _Audio", "F12", help: "Opens the audio device again"),
 
-            C("view.sequence", "View", "_Arrangement", "Cmd+1|F4", help: "The arrangement"),
-            C("view.session", "View", "S_ession", "Cmd+2|Ctrl+Tab", help: "Ctrl+Tab again: back to the arrangement"),
-            C("view.machines", "View", "_Machines", "Cmd+3|F3"),
-            C("view.pattern", "View", "_Tracker", "Cmd+4|Ctrl+Alt+1", "Cmd+4|Alt+Cmd+1", help: "The detail panel's Tracker, docked under the view"),
-            C(MaximizeId, "View", "_Maximize Detail Panel", "Shift+Cmd+F|F2", help: "The detail panel's page (the Tracker, or the Mixer: Compact becomes Full) over the whole window, and back (F2 renames a clip in the Session View)"),
+            C("view.machines", "View", "_Machines", "Cmd+1|F3", help: "The machine graph and routing"),
+            C("view.sequence", "View", "_Arrangement", "Cmd+2|F4", help: "The arrangement timeline"),
+            C("view.session", "View", "S_ession", "Cmd+3|Ctrl+Tab", help: "Ctrl+Tab again: back to the arrangement"),
+            C("view.clip", "View", "_Clip", "Cmd+4|Ctrl+Alt+1", "Cmd+4|Alt+Cmd+1", help: "The detail panel's Clip editor (Piano Roll for note clips, Audio editor for audio clips)"),
+            C(MaximizeId, "View", "_Maximize Detail Panel", "Shift+Cmd+F", help: "Stretches the detail panel over the whole window, and back"),
             C("view.notes", "View", "Song _Notes", "Cmd+5|F10", help: "Opens the Song Notes window"),
             C("view.history", "View", "_History & Snapshots", "Ctrl+Alt+H", "Alt+Cmd+H", help: "Shows or hides the History & Snapshots window"),
-            C("view.inspector", "View", "_Inspector", "Ctrl+Alt+I", "Alt+Cmd+I", help: "Shows or hides the clip and machine inspector"),
-            C("view.browser", "View", "_Browser", "Ctrl+Alt+B", "Alt+Cmd+B", help: "Shows or hides the panel on the left: the machines to add, and the clips of the selection"),
-            C("view.detail", "View", "Show _Detail Panel", "Ctrl+Alt+D", "Alt+Cmd+D", help: "Shows or hides the panel under the view: the Tracker and the piano roll"),
-            C("view.pianoroll", "View", "_Piano Roll", "Ctrl+Alt+2", "Alt+Cmd+2", help: "The detail panel's piano roll: the Tracker's notes as a grid, edited in the same clip"),
-            C("view.device", "View", "D_evice", "Ctrl+Alt+3", "Alt+Cmd+3", help: "The detail panel's Device page: the selected machine's parameters, grouped and searchable, its editor, and the piano keyboard under it"),
-            C("view.detailaudio", "View", "_Audio", "Ctrl+Alt+4", "Alt+Cmd+4", help: "The detail panel's Audio page: the selected audio clip, its waveform and warp markers"),
-            C("view.detailmixer", "View", "Mi_xer", "Ctrl+Alt+5", "Alt+Cmd+5", help: "The detail panel's Mixer page: every track, group and return and the Master, Compact; the maximize key makes it Full"),
+            C("view.mixerwindow", "View", "Mi_xer Window", "Ctrl+Alt+3", "Alt+Cmd+3", help: "Shows or hides the dedicated Full Mixer window"),
+            C("view.inspector", "View", "_Inspector", "Ctrl+Alt+I", "Alt+Cmd+I", help: "Shows or hides the detail panel"),
+            C("view.browser", "View", "_Browser", "Ctrl+Alt+B", "Alt+Cmd+B", help: "Shows or hides the panel on the left: machines, presets, samples, and clips"),
+            C("view.detail", "View", "Show _Detail Panel", "Ctrl+Alt+D", "Alt+Cmd+D", help: "Shows or hides the panel under the view: Clip and Device"),
+            C("view.device", "View", "D_evice", "Ctrl+Alt+2", "Alt+Cmd+2", help: "The detail panel's Device page: the selected machine's parameters, filterable by section, its editor, and the piano keyboard"),
             C("device.find", "View", "_Find Parameter", "Cmd+F", help: "Searches the parameters of the Device page"),
             C("device.window", "View", "Open Device _Window", "Ctrl+Alt+O", "Alt+Cmd+O", help: "Opens the selected track's plug-in UI or device editor window"),
-            C("view.addmachine", "View", "Add _Machine…", "Shift+Cmd+N", help: "Opens the machine browser on the Machine View, to search and add a machine (a double click on empty canvas does too)"),
+            C("view.addmachine", "View", "Add _Machine…", "Shift+Cmd+N", help: "Opens the machine browser on the Machines view, to search and add a machine (a double click on empty canvas does too)"),
             C("view.cpu", "View", "C_PU Monitor", help: "Every machine's share of the audio engine's time, and the engine's total"),
             C("view.recorder", "View", "_Hard Disk Recorder", help: "Records the Master to a wave file as it plays, or over the song's loop"),
             C("view.console", "View", "_Debug Console", help: "The engine's log: what machines and the engine report"),
@@ -136,8 +134,8 @@ namespace ReBuzz.Studio.Shell.Commands
             C("view.pianokeyboard", "View", "Piano _Keyboard", help: "An on-screen keyboard that plays the machine with the MIDI focus (the Keys button in the MIDI bar does the same)"),
             C("view.samples", "View", "Samp_les", help: "The song's wavetable: the slots (hex, as Buzz shows them), their names, loops and waveforms; load, replace, clear, play"),
             C("view.modulation", "View", "Mod_ulation Matrix", help: "Every modulation in the song as a table, with + Add; the keyboard's way to drag-to-modulate"),
-            // UX44 (A-070): not a View menu item (the menu has the one Mixer); its key stays, listed under Session.
-            C("view.mixer", "Session", "Session Mi_xer", "Ctrl+Alt+M", "Alt+Cmd+M", help: "Shows or hides the mixer under the Session View's grid"),
+            // Session View's own column-aligned inline mixer.
+            C("view.mixer", "Session", "Session Mi_xer", "Ctrl+Alt+M", "Alt+Cmd+M", help: "Shows or hides the inline mixer under the Session View's grid"),
 
             C("edit.songproperties", "Edit", "Song P_roperties…", help: "Tempo and ticks per beat of the song"),
 
@@ -160,13 +158,10 @@ namespace ReBuzz.Studio.Shell.Commands
         /// <summary>A command's tooltip: "Record (R or F7)" and its help line.</summary>
         public static string Tip(string id, string extra = null) => Get(id).Tip(extra);
 
-        /// <summary>
-        /// The five pages of the Detail panel in tab order, each with the key that shows it (UX44, A-070): ⌥⌘1 to ⌥⌘5 on a Mac,
-        /// Ctrl+Alt+1 to 5 elsewhere. The Tracker's ⌘4 is its place in the view list and stays.
-        /// </summary>
-        public static readonly string[] DetailPages = { "view.pattern", "view.pianoroll", "view.device", "view.detailaudio", "view.detailmixer" };
+        /// <summary>The two pages of the Detail panel in tab order: Clip and Device.</summary>
+        public static readonly string[] DetailPages = { "view.clip", "view.device" };
 
-        /// <summary>The key that shows Detail page <paramref name="page"/> (0 = Tracker … 4 = Mixer).</summary>
+        /// <summary>The key that shows Detail page <paramref name="page"/> (0 = Clip, 1 = Device).</summary>
         public static KeyGesture DetailKey(int page, bool? mac = null) => Get(DetailPages[page]).Gestures(mac).Last();
 
         /// <summary>
@@ -200,8 +195,9 @@ namespace ReBuzz.Studio.Shell.Commands
             yield return new ViewKey(M, "← → Home End", "Move from chip to chip");
 
             const string X = "Mixer";
-            yield return new ViewKey(X, K(Get("view.detailmixer").KeysFor(mac)), "Show the Detail mixer");
-            yield return new ViewKey(X, "Double-click the Master", "Open the Full mixer over the window");
+            yield return new ViewKey(X, K(Get("view.mixerwindow").KeysFor(mac)), "Toggle the dedicated Full Mixer window");
+            yield return new ViewKey(X, K(Get("view.mixer").KeysFor(mac)), "Toggle Session View's inline mixer");
+            yield return new ViewKey(X, "Double-click the Master", "Open the Full Mixer window and reveal Master");
             yield return new ViewKey(X, "A group's ▾ line", "Fold the group's tracks into its strip");
             yield return new ViewKey(X, "Right-click a strip's name", "Choose the track's color");
             yield return new ViewKey(X, "Drag or wheel", "Move a fader, pan or send (Shift: fine)");
@@ -209,18 +205,15 @@ namespace ReBuzz.Studio.Shell.Commands
             yield return new ViewKey(X, "Click the Master peak", "Reset the peak hold");
 
             const string A = "Arrangement";
-            yield return new ViewKey(A, "Arrows, Page Up/Down, Home, End", "Move the cursor (Shift: select)");
-            yield return new ViewKey(A, "0–9, a–z", "Place the clip with that key");
-            yield return new ViewKey(A, ", - _ .", "Break, mute, thru, clear the step");
-            yield return new ViewKey(A, K("Enter"), "Edit the clip under the cursor");
-            yield return new ViewKey(A, K("Insert") + " / " + K("Delete"), "Insert or delete a bar on the track");
-            yield return new ViewKey(A, K("Back"), "Clear the step before the cursor");
-            yield return new ViewKey(A, K("Cmd+D"), "Duplicate the selection after itself");
+            yield return new ViewKey(A, "Drag loop bar in ruler", "Set or slide loop on ruler; double-click toggles");
+            yield return new ViewKey(A, "Click lower ruler", "Move playhead");
+            yield return new ViewKey(A, "Double-click a clip", "Open the clip in Detail ▸ Clip");
+            yield return new ViewKey(A, K("Enter"), "Open the selected clip in Detail ▸ Clip");
+            yield return new ViewKey(A, "S / J / L / U", "Split, join with next, toggle loop, make unique");
+            yield return new ViewKey(A, K("Cmd+D"), "Duplicate the selected clip after itself");
             yield return new ViewKey(A, K("Cmd+X") + " " + K("Cmd+C") + " " + K("Cmd+V"), "Cut, copy, paste");
-            yield return new ViewKey(A, K("Cmd+I") + " / " + K(mac ? "Shift+Cmd+Back" : "Shift+Cmd+Delete"), "Insert or delete a bar on every track");
-            yield return new ViewKey(A, K("Cmd+Up") + " / " + K("Cmd+Down"), "Move the track up or down");
-            yield return new ViewKey(A, K("Cmd+Delete"), "Delete the track");
-            yield return new ViewKey(A, K("Cmd+M") + " / " + K("Cmd+L"), "Mute or solo the track's machine");
+            yield return new ViewKey(A, K(mac ? "Back|Delete" : "Delete|Back"), "Delete the selected clip");
+            yield return new ViewKey(A, "M / " + K("Cmd+L"), "Mute or solo the track's machine");
             yield return new ViewKey(A, K("Cmd+B") + " / " + K("Cmd+E"), "Set loop start or song end at the cursor");
             yield return new ViewKey(A, K("Cmd+T"), "Set the time signature from the cursor");
             yield return new ViewKey(A, K("Cmd+R"), "Rename the track's machine");
@@ -232,6 +225,8 @@ namespace ReBuzz.Studio.Shell.Commands
             yield return new ViewKey(S, "Arrows", "Move the selection");
             yield return new ViewKey(S, K("Enter"), "Launch the selected slot");
             yield return new ViewKey(S, "1–9", "Launch scene 1–9");
+            yield return new ViewKey(S, "Double-click empty slot", "Create clip and open it in Detail ▸ Clip");
+            yield return new ViewKey(S, "Double-click clip", "Open clip in Detail ▸ Clip");
             yield return new ViewKey(S, K(mac ? "Back|Delete" : "Delete|Back"), "Remove the clip from its slot");
             yield return new ViewKey(S, K(mac ? "Shift+Back|Shift+Delete" : "Shift+Delete|Shift+Back"), "Delete the clip itself (asks first)");
             yield return new ViewKey(S, K("Cmd+D"), "Duplicate the clip into the slot below");
@@ -241,7 +236,6 @@ namespace ReBuzz.Studio.Shell.Commands
             yield return new ViewKey(S, K("Cmd+Z") + " / " + K(mac ? "Shift+Cmd+Z" : "Cmd+Y"), "Undo or redo grid edits");
             yield return new ViewKey(S, K("Alt+Cmd+Z"), "Undo the last launch");
             yield return new ViewKey(S, K("Esc"), "Cancel MIDI Map");
-            yield return new ViewKey(S, cmd + " + double-click", "Open a clip's notes in the Piano Roll");
 
             const string R = "Piano Roll";
             yield return new ViewKey(R, "Double-click", "Add a note, or delete one");
@@ -286,21 +280,6 @@ namespace ReBuzz.Studio.Shell.Commands
             const string W = "Machine Windows";
             yield return new ViewKey(W, K("Cmd+K"), "Show or hide the keyboard under the window");
             yield return new ViewKey(W, K("Left") + " / " + K("Right"), "Move the keyboard an octave down or up");
-        }
-
-        /// <summary>The Clip editor's own keys (its help panel's, from the editor's view), or a pointer to them.</summary>
-        public static IEnumerable<ViewKey> ClipKeys(IEnumerable<string[]> editorRows, bool? onMac = null)
-        {
-            bool mac = onMac ?? KeyText.IsMac;
-            const string P = "Clip";
-            var rows = editorRows?.ToList();
-            if (rows == null || rows.Count == 0)
-            {
-                yield return new ViewKey(P, "F1", "the editor's keys, in its help panel");
-                yield break;
-            }
-            foreach (var r in rows)
-                yield return new ViewKey(P, mac ? r[0].Replace("Ctrl+", "⌘").Replace("Shift+", "⇧").Replace("Alt+", "⌥") : r[0], r[1]);
         }
     }
 }

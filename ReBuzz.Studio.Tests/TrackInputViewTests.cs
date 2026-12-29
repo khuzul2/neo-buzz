@@ -135,7 +135,6 @@ namespace ReBuzz.Studio.Tests
 
             // The Arrangement's R.
             w.Show("Arrangement");
-            if (!w.Sequence.IsArrangementMode) w.Sequence.SetArrangementMode(true);
             Settle();
             w.Window.RefreshNow();
             var r = w.Sequence.GetVisualDescendants().OfType<ToggleButton>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Arm Voice for recording");

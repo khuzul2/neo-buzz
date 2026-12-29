@@ -44,12 +44,7 @@ namespace ReBuzz.Studio.Shell
                     : clipPropsOpen
                         ? Views.Session.SessionView.ClipPanel.DetailWidth
                         : 0;
-            string detailPage = detail == null ? "tracker"
-                : detail.IsMixer ? "mixer"
-                : detail.IsAudio ? "audio"
-                : detail.IsDevice ? "device"
-                : detail.IsPianoRoll ? "piano_roll"
-                : "tracker";
+            string detailPage = detail?.IsDevice == true ? "device" : detail?.IsAudio == true ? "audio" : "piano_roll";
             return new ViewState(
                 View: (w.Tabs.SelectedItem as TabItem)?.Header as string ?? "",
                 BrowserOpen: browser?.IsOpen == true,
@@ -89,13 +84,18 @@ namespace ReBuzz.Studio.Shell
             throw new ToolError($"{machine.Name} has no clip \"{name}\"." + (near.Count > 0 ? $" Did you mean \"{near[0]}\"?" : "") + $" clip_list(machine=\"{machine.Name}\") lists them.");
         }
 
-        public void ShowClip(string machine, string clip, bool pianoRoll)
+        public void ShowClip(string machine, string clip)
         {
             var p = Clip(Machine(machine), clip);
             var w = Main;
+            StudioSelection.For(Core).Set(p.Machine, p, this);
+            if (Core.SessionLayout?.IsAudioClip(p) == true)
+            {
+                w.ShowAudioPage();
+                return;
+            }
             ClipView.Edit(p);
-            if (pianoRoll) w.ShowPianoRoll();
-            else w.ShowView("Clip");
+            w.ShowPianoRoll();
         }
 
         public bool OpenMachineWindow(string machine, string window)
@@ -145,6 +145,10 @@ namespace ReBuzz.Studio.Shell
                 case "history":
                     if (open == false) Views.Inspector.HistoryWindow.Current?.Close();
                     else w.ShowHistory();
+                    break;
+                case "mixer":
+                    if (open == false) Views.Mixer.MixerWindow.Current?.Close();
+                    else w.ShowMixer();
                     break;
                 case "inspector":
                     if (string.Equals(tab, "Song", StringComparison.OrdinalIgnoreCase))

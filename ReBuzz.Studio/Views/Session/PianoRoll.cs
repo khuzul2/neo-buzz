@@ -180,6 +180,15 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>Snap grid in clip time (1/240 tick); 1 for none.</summary>
         public int Grid { get; set; } = ClipNotes.TimeBase;
 
+        /// <summary>Clip Start marker in ticks (regions before it render dimmed).</summary>
+        public int ActiveStartTick { get; set; }
+
+        /// <summary>Clip End / Loop End marker in ticks (regions after it up to clip end render dimmed; &lt;= 0 means full length).</summary>
+        public int ActiveEndTick { get; set; }
+
+        /// <summary>Raised on right-click (or Ctrl+click on macOS) over the roll grid.</summary>
+        internal event Action<Point> ContextMenuRequested;
+
         /// <summary>Horizontal zoom: pixels per tick.</summary>
         public double TickWidth { get; set; } = 24;
 
@@ -263,7 +272,7 @@ namespace ReBuzz.Studio.Views.Session
             new Rect(X(n.Time), Y(n.Note) + 1, Math.Max(3, n.Duration / (double)ClipNotes.TimeBase * TickWidth), RowHeight - 2);
 
         protected override Size MeasureOverride(Size availableSize) =>
-            new Size(X(Length) + 40, RowCount * RowHeight);
+            new Size(X(Length) + 120, RowCount * RowHeight);
 
         /// <summary>Scrolls a viewer to the notes (or middle C).</summary>
         public double FocusOffset() => FocusOffset(320);
@@ -776,23 +785,77 @@ namespace ReBuzz.Studio.Views.Session
                     dc.DrawLine(RowLine, new Point(gridLeft, y + RowHeight), new Point(right, y + RowHeight));
             }
 
-            // Past the clip's end.
+            // Inactive regions inside the clip (before Start or after End) and past the clip's end.
+            int lengthTicks = Length / ClipNotes.TimeBase;
+            int activeStart = Math.Clamp(ActiveStartTick, 0, Math.Max(0, lengthTicks));
+            int activeEnd = ActiveEndTick > 0 ? Math.Clamp(ActiveEndTick, activeStart, lengthTicks) : lengthTicks;
+            double activeStartX = X(activeStart * ClipNotes.TimeBase);
+            double activeEndX = X(activeEnd * ClipNotes.TimeBase);
+            if (activeStart > 0 && activeStartX > gridLeft)
+            {
+                double x0 = Math.Max(gridLeft, left);
+                double x1 = Math.Min(activeStartX, right);
+                if (x1 > x0)
+                {
+                    using (dc.PushOpacity(0.55))
+                        dc.FillRectangle(OutOfClip, new Rect(x0, top, x1 - x0, bottom - top));
+                }
+            }
             double end = X(Length);
+            if (activeEnd < lengthTicks && activeEndX < Math.Min(end, right))
+            {
+                double x0 = Math.Max(activeEndX, gridLeft);
+                double x1 = Math.Min(end, right);
+                if (x1 > x0)
+                {
+                    using (dc.PushOpacity(0.55))
+                        dc.FillRectangle(OutOfClip, new Rect(x0, top, x1 - x0, bottom - top));
+                }
+            }
             if (end < right)
                 dc.FillRectangle(OutOfClip, new Rect(Math.Max(end, left), top, right - Math.Max(end, left), bottom - top));
 
-            // Time lines: ticks when they are wide enough, beats, bars; those in view.
-            int tickTime = ClipNotes.TimeBase;
-            int firstTick = Math.Max(0, (int)Math.Floor((gridLeft - KeyColumn) / TickWidth));
-            int lastTick = Math.Min(Length / tickTime, (int)Math.Ceiling((right - KeyColumn) / TickWidth));
-            for (int k = firstTick; k <= lastTick; k++)
+            // Time lines: active musical Grid subdivisions (when wide enough), then beats and bars on top.
+            double pxPerUnit = TickWidth / ClipNotes.TimeBase;
+            int startUnits = Math.Max(0, (int)Math.Floor((gridLeft - KeyColumn) / pxPerUnit));
+            int endUnits = Math.Min(Length, (int)Math.Ceiling((right - KeyColumn) / pxPerUnit));
+            int gridStep = Grid > 1 ? Grid : 0;
+            if (gridStep > 0 && gridStep * pxPerUnit >= 6)
             {
-                int t = k * tickTime;
-                IPen pen = t % BarTime == 0 ? BarLine : t % BeatTime == 0 ? BeatLine : TickWidth >= 10 ? TickLine : null;
-                if (pen == null) continue;
-                double x = Math.Round(X(t)) + 0.5;
-                dc.DrawLine(pen, new Point(x, top), new Point(x, bottom));
+                int firstStep = (startUnits / gridStep) * gridStep;
+                for (int t = firstStep; t <= endUnits; t += gridStep)
+                {
+                    if (t % BarTime == 0 || t % BeatTime == 0) continue;
+                    double x = Math.Round(X(t)) + 0.5;
+                    if (x >= gridLeft && x <= right)
+                        dc.DrawLine(TickLine, new Point(x, top), new Point(x, bottom));
+                }
             }
+            int firstBeat = (startUnits / BeatTime) * BeatTime;
+            for (int t = firstBeat; t <= endUnits; t += BeatTime)
+            {
+                IPen pen = t % BarTime == 0 ? BarLine : BeatLine;
+                double x = Math.Round(X(t)) + 0.5;
+                if (x >= gridLeft && x <= right)
+                    dc.DrawLine(pen, new Point(x, top), new Point(x, bottom));
+            }
+            if (BarTime > 0 && BarTime % BeatTime != 0)
+            {
+                int firstBar = (startUnits / BarTime) * BarTime;
+                for (int t = firstBar; t <= endUnits; t += BarTime)
+                {
+                    double x = Math.Round(X(t)) + 0.5;
+                    if (x >= gridLeft && x <= right)
+                        dc.DrawLine(BarLine, new Point(x, top), new Point(x, bottom));
+                }
+            }
+            // Crisp clip boundary line at clip end and active region markers.
+            if (end >= gridLeft && end <= right)
+                dc.DrawLine(BarLine, new Point(Math.Round(end) + 0.5, top), new Point(Math.Round(end) + 0.5, bottom));
+            if (activeStart > 0 && activeStartX >= gridLeft && activeStartX <= right)
+                dc.DrawLine(BarLine, new Point(Math.Round(activeStartX) + 0.5, top), new Point(Math.Round(activeStartX) + 0.5, bottom));
+            if (activeEnd < lengthTicks && activeEndX >= gridLeft && activeEndX <= right)
+                dc.DrawLine(BarLine, new Point(Math.Round(activeEndX) + 0.5, top), new Point(Math.Round(activeEndX) + 0.5, bottom));
 
             // The other clips' notes, faintly behind this one's.
             foreach (var g in ghosts)
@@ -948,7 +1011,14 @@ namespace ReBuzz.Studio.Views.Session
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
             base.OnPointerPressed(e);
-            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+            var props = e.GetCurrentPoint(this).Properties;
+            if (props.IsRightButtonPressed || (OperatingSystem.IsMacOS() && props.IsLeftButtonPressed && e.KeyModifiers.HasFlag(KeyModifiers.Control)))
+            {
+                Focus();
+                e.Handled = true;
+                return;
+            }
+            if (!props.IsLeftButtonPressed) return;
             Focus();
             var p = e.GetPosition(this);
             down = p;
@@ -1086,6 +1156,13 @@ namespace ReBuzz.Studio.Views.Session
         protected override void OnPointerReleased(PointerReleasedEventArgs e)
         {
             base.OnPointerReleased(e);
+            bool macRight = OperatingSystem.IsMacOS() && e.InitialPressMouseButton == MouseButton.Left && e.KeyModifiers.HasFlag(KeyModifiers.Control) && drag == Drag.None;
+            if (e.InitialPressMouseButton == MouseButton.Right || macRight)
+            {
+                ContextMenuRequested?.Invoke(e.GetPosition(this));
+                e.Handled = true;
+                return;
+            }
             if (e.InitialPressMouseButton != MouseButton.Left) return;
             EndDrag(commit: true);
             e.Handled = true;

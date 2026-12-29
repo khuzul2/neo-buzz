@@ -1,6 +1,6 @@
 // Agent server (docs/specs/agent-knowledge.md §5, K3): the studio window, for agents that work beside a person.
-// view_show (a view, or a clip in the Tracker or piano roll), machine_open_editor, select, panel_set (browser,
-// inspector, detail) and window_layout. Studio mode only: elsewhere they say so. Every call is visible to the
+// view_show (a view, or a clip in the detail panel's Clip editor), machine_open_editor, select, panel_set (browser,
+// detail, notes, history, mixer, inspector) and window_layout. Studio mode only: elsewhere they say so. Every call is visible to the
 // person watching, and while the transport records nothing opens a window or takes the keyboard.
 
 using System;
@@ -15,8 +15,8 @@ namespace ReBuzz.Agent.App
 {
     internal static class ViewTools
     {
-        public static readonly string[] Views = { "Arrangement", "Session", "Machines" };
-        public static readonly string[] Panels = { "browser", "detail", "notes", "history", "inspector" };
+        public static readonly string[] Views = { "Machines", "Arrangement", "Session" };
+        public static readonly string[] Panels = { "browser", "detail", "notes", "history", "mixer", "inspector" };
 
         static IViewControl View(IAppServices app)
         {
@@ -40,14 +40,13 @@ namespace ReBuzz.Agent.App
                 Name = "view_show",
                 Title = "Show a view",
                 Description =
-                    "Brings a view to the front in the studio window: Arrangement, Session or Machines. With machine and clip it shows that clip in the detail panel's Tracker (editor=\"tracker\", default) " +
-                    "or piano roll (editor=\"piano_roll\"). With no arguments it just reports where the window is. Studio mode only; refused while recording. The person sees it happen. " +
-                    "Example: view_show(view=\"Session\") or view_show(machine=\"Bass\", clip=\"Verse\", editor=\"piano_roll\").",
+                    "Brings a view to the front in the studio window: Machines, Arrangement or Session. With machine and clip it shows that clip in the detail panel's Clip tab " +
+                    "(Piano Roll for note clips, Audio editor for audio clips). With no arguments it just reports where the window is. Studio mode only; refused while recording. The person sees it happen. " +
+                    "Example: view_show(view=\"Session\") or view_show(machine=\"Bass\", clip=\"Verse\").",
                 Input = Object(null,
-                    Opt("view", String("The main view: Arrangement, Session or Machines")),
+                    Opt("view", String("The main view: Machines, Arrangement or Session")),
                     Opt("machine", String("With clip: the clip's machine")),
-                    Opt("clip", String("A clip to show in the detail panel")),
-                    Opt("editor", String("For a clip: tracker (default) or piano_roll", "tracker", "piano_roll"))),
+                    Opt("clip", String("A clip to show in the detail panel's Clip editor"))),
                 Output = StateSchema(),
                 Annotations = ToolAnnotations.WriteIdempotent,
                 Handler = async c =>
@@ -61,10 +60,10 @@ namespace ReBuzz.Agent.App
                     var s = await app.Engine("view_show", false, () =>
                     {
                         if (view != null) v.ShowView(view);
-                        else if (machine != null) v.ShowClip(machine, clip!, c.String("editor") == "piano_roll");
+                        else if (machine != null) v.ShowClip(machine, clip!);
                         return v.State();
                     }, c.Cancellation);
-                    return ToolResult.Ok(machine != null ? $"Showing {machine}'s {clip} in the {(c.String("editor") == "piano_roll" ? "piano roll" : "Tracker")}. " + Line(s) : (view != null ? $"Showing {view}. " : "") + Line(s), State(s));
+                    return ToolResult.Ok(machine != null ? $"Showing {machine}'s {clip} in the Clip editor. " + Line(s) : (view != null ? $"Showing {view}. " : "") + Line(s), State(s));
                 },
             });
 
@@ -96,7 +95,7 @@ namespace ReBuzz.Agent.App
                 Name = "select",
                 Title = "Select in the studio",
                 Description =
-                    "Selects a machine (its track in the Arrangement and Session, its node in Machines), and optionally one of its clips or a Session scene, so the inspector and the other views follow, as when a person clicks. " +
+                    "Selects a machine (its track in the Arrangement and Session, its node in Machines), and optionally one of its clips or a Session scene, so the Detail panel and other views follow, as when a person clicks. " +
                     "clear=true selects nothing. Studio mode only. Example: select(machine=\"Bass\", clip=\"Verse\").",
                 Input = Object(null,
                     Opt("machine", String("The machine")),
@@ -126,8 +125,8 @@ namespace ReBuzz.Agent.App
                 Name = "panel_set",
                 Title = "Open or size a panel",
                 Description =
-                    "Controls the studio's panels and windows: browser (left: machines and clips), detail (under the view: Tracker, Piano Roll, Device, Audio, Mixer, and Session Clip Properties), " +
-                    "notes (Song Notes window), history (History & Snapshots window), or inspector (compatibility alias routing Song/History/Selection to Notes, History, or Detail Clip/Device). " +
+                    "Controls the studio's panels and windows: browser (left: machines and clips), detail (under the view: Clip and Device), " +
+                    "notes (Song Notes window), history (History & Snapshots window), mixer (Full Mixer window), or inspector (compatibility alias routing Song/History/Selection to Notes, History, or Detail Clip/Device). " +
                     "open shows or hides it; size is the browser width or detail height in pixels; maximized stretches the detail over the window. " +
                     "Studio mode only. Example: panel_set(panel=\"notes\", open=true).",
                 Input = Object(null,
@@ -189,10 +188,10 @@ namespace ReBuzz.Agent.App
             (s.Machine != null ? $"; selected {s.Machine}" + (s.Clip != null ? $" / {s.Clip}" : "") : "; nothing selected") + $"; window {s.WindowWidth:0}x{s.WindowHeight:0}{(s.Maximised ? " (maximized)" : "")}.";
 
         static JsonObject StateSchema() => Object("Where the studio window is",
-            Req("view", String("The view shown: Arrangement, Session, Machines (or Song notes)")),
+            Req("view", String("The view shown: Machines, Arrangement, Session (or Song notes)")),
             Req("browser", Object(null, Req("open", Boolean("Shown")), Req("width", Number("Pixels")))),
             Req("inspector", Object(null, Req("open", Boolean("Shown")), Req("width", Number("Pixels")), Req("tab", String("Selection, Song, or History")))),
-            Req("detail", Object(null, Req("open", Boolean("Shown")), Req("height", Number("Pixels")), Req("maximized", Boolean("Over the whole window")), Opt("maximised", Boolean("The same as maximized (the older name)")), Req("page", String("tracker, piano_roll, device, audio, or mixer")))),
+            Req("detail", Object(null, Req("open", Boolean("Shown")), Req("height", Number("Pixels")), Req("maximized", Boolean("Over the whole window")), Opt("maximised", Boolean("The same as maximized (the older name)")), Req("page", String("clip or device")))),
             Req("selection", Object(null, Opt("machine", String("The selected machine")), Opt("clip", String("Its selected clip")), Opt("scene", Integer("The Session scene")))),
             Req("window", Object(null, Req("width", Number("Pixels")), Req("height", Number("Pixels")), Req("maximized", Boolean("Maximized")), Opt("maximised", Boolean("The same as maximized (the older name)")))),
             Req("recording", Boolean("The transport records: no windows open and no keyboard is taken")));

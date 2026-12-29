@@ -286,11 +286,11 @@ namespace ReBuzz.Studio.Views.Sequence
             {
                 var pt = hit.Seg.Points[hit.Index];
                 string text = $"{param.Name} {param.Describe(pt.Value)} · {BarBeat(hit.Seg.ToSong(pt.Time) / Unit)} · {(pt.Ramp ? "ramp" : "step")}\n{hit.Seg.Describe}";
-                return hit.Seg.Editable ? text + "\nDrag: move · Double click or Delete: remove · R: ramp or step" : text + "\nTracker steps: edit them in the Clip tab";
+                return hit.Seg.Editable ? text + "\nDrag: move · Double click or Delete: remove · R: ramp or step" : text + "\nClip steps: edit them in the Clip panel";
             }
             string tip = $"{param.Name} · {BarBeat(units / Unit)}";
             foreach (var o in lane.Overlaps.Where(o => units >= o.From && units < o.To).Take(1))
-                tip += $"\nOverlap: {o.A.Describe} and {o.B.Describe} both set this. The later lane's value wins; a tracker column lands after the engine's";
+                tip += $"\nOverlap: {o.A.Describe} and {o.B.Describe} both set this. The later lane's value wins";
             var under = lane.Segments.Where(s => s.Covers(units)).Select(s => s.ValueAt(units) is { } v ? $"{s.Describe}: {param.Describe(v)}" : null).Where(t => t != null).ToList();
             if (under.Count > 0) tip += "\n" + string.Join("\n", under);
             tip += EditableAt(row, units) != null ? "\nClick: add a point" : "\nDrag: draw an automation clip · Click: a one-bar clip";
@@ -314,7 +314,7 @@ namespace ReBuzz.Studio.Views.Sequence
                 }
                 if (!h.Seg.Editable)
                 {
-                    SetStatus(h.Seg.Source == AutoSource.Tracker ? "These steps are the tracker's: edit them in the Clip tab." : "This curve can't be edited from here.");
+                    SetStatus("This curve can't be edited from here; edit it in the Clip panel.");
                     InvalidateVisual();
                     return true;
                 }

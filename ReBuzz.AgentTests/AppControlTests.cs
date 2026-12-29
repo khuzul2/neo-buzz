@@ -100,7 +100,7 @@ namespace ReBuzz.AgentTests
 
         sealed class FakeView : IViewControl
         {
-            public ViewState S = new("Arrangement", true, 224, true, 288, "Selection", false, 340, false, "tracker", null, null, null, 1200, 800, false, false);
+            public ViewState S = new("Arrangement", true, 224, true, 288, "Selection", false, 340, false, "clip", null, null, null, 1200, 800, false, false);
             public bool Recording { get; set; }
             public List<string> Calls = new();
 
@@ -108,10 +108,10 @@ namespace ReBuzz.AgentTests
 
             public void ShowView(string view) { Calls.Add("view " + view); S = S with { View = view }; }
 
-            public void ShowClip(string machine, string clip, bool pianoRoll)
+            public void ShowClip(string machine, string clip)
             {
-                Calls.Add($"clip {machine}/{clip} {(pianoRoll ? "roll" : "tracker")}");
-                S = S with { DetailOpen = true, DetailPage = pianoRoll ? "piano_roll" : "tracker", Machine = machine, Clip = clip };
+                Calls.Add($"clip {machine}/{clip}");
+                S = S with { DetailOpen = true, DetailPage = "clip", Machine = machine, Clip = clip };
             }
 
             public bool OpenMachineWindow(string machine, string window)
@@ -795,8 +795,8 @@ namespace ReBuzz.AgentTests
             Assert.That(Call(s, "view_show", Args(("view", "session"))).Data["view"]!.GetValue<string>(), Is.EqualTo("Session"));
             Assert.That(Call(s, "view_show", Args(("view", "Sequence"))).Data["view"]!.GetValue<string>(), Is.EqualTo("Arrangement"), "the old name works");
             Assert.That(Call(s, "view_show", Args(("view", "Mixer"))).Error, Is.True);
-            var roll = Call(s, "view_show", Args(("machine", "Bass"), ("clip", "Verse"), ("editor", "piano_roll")));
-            Assert.That(roll.Data["detail"]!["page"]!.GetValue<string>(), Is.EqualTo("piano_roll"));
+            var roll = Call(s, "view_show", Args(("machine", "Bass"), ("clip", "Verse")));
+            Assert.That(roll.Data["detail"]!["page"]!.GetValue<string>(), Is.EqualTo("clip"));
             Assert.That(roll.Data["selection"]!["clip"]!.GetValue<string>(), Is.EqualTo("Verse"));
             Assert.That(Call(s, "view_show", Args(("machine", "Bass"))).Error, Is.True, "machine goes with clip");
             Assert.That(Call(s, "view_show", Args(("view", "Session"), ("machine", "Bass"), ("clip", "Verse"))).Error, Is.True);

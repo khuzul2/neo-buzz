@@ -48,7 +48,7 @@ namespace ReBuzz.Studio.Tests
             var machine = Core.SongCore.MachinesList.First(m => m.Name == name);
             setup(machine, (m, p, v) => m.ParameterGroups[1].Parameters.First(x => x.Name == p).SetValue(0, v));
             machine.CreateClip(name + " beat", 16);
-            window.Detail.ShowPage(true, true);
+            window.Detail.ShowClip(true);
             ClipView.Edit(machine.ClipsList.First(p => p.Name == name + " beat"));
             Wait(250);
             var roll = ClipView.Page.Roll;
@@ -76,7 +76,7 @@ namespace ReBuzz.Studio.Tests
             var machine = Core.SongCore.MachinesList.First(m => m.Name == name);
             machine.ParameterGroups[1].Parameters.First(x => x.Name == "Mode").SetValue(0, 2);
             machine.CreateClip("Jungle", 16);
-            window.Detail.ShowPage(true, true);
+            window.Detail.ShowClip(true);
             ClipView.Edit(machine.ClipsList.First(p => p.Name == "Jungle"));
             Wait(250);
             var roll = ClipView.Page.Roll;
@@ -108,25 +108,25 @@ namespace ReBuzz.Studio.Tests
 
         static void RollShots(MainWindow window, GallerySong.Song demo)
         {
-            // The piano roll in the detail panel (ux-overhaul.md P3b): the same clip as the Tracker above, as a note grid.
+            // The piano roll in the detail panel (ux-overhaul.md P3b): Clip Box + dual-lane ruler + note grid.
             Try("058-piano-roll", () =>
             {
-                window.Detail.ShowPage(true, true);
+                window.Detail.ShowClip(true);
                 ClipView.Edit(demo.LineA);
                 Wait(250);
                 var roll = ClipView.Page.Roll;
                 roll.Poll();
                 roll.Roll?.SelectAll();
                 Wait(100);
-                Shot(window, "058-piano-roll", "Piano roll: Bass's Line A, the same clip as the Tracker (the notes of its MIDI lanes), maximised over the window, all notes selected.",
-                    "The Piano roll button in the detail bar (Alt+Cmd+4), after choosing a clip.");
-                window.Detail.SetPage(false);
+                Shot(window, "058-piano-roll", "Piano roll: Bass's Line A maximised over the window, all notes selected.",
+                    "The Clip tab in the detail bar, after choosing a clip.");
+                window.Detail.Close();
             });
 
-            // UX45: the Session's ⌘ double-click opens this same roll; floated it is a window of its own (047, the old shot of the Session's second roll).
+            // UX45: the Session's ⌘ double-click opens this same roll; floated it is a window of its own.
             Try("047-session-piano-roll", () =>
             {
-                window.Detail.SetPage(true);
+                window.Detail.ShowClip(false);
                 ClipView.Edit(demo.Hook);
                 Wait(250);
                 var floated = window.Detail.FloatRoll();
@@ -135,7 +135,7 @@ namespace ReBuzz.Studio.Tests
                 Shot(floated, "047-session-piano-roll", "The piano roll of Lead's Hook clip floated in a window of its own: the detail panel's one roll, with Grid, Snap, Quantize, Key, Fold, Ghosts and the lane chooser.",
                     "⌘ + double-click a clip in the Session View, then Float in the detail bar.");
                 floated.Close();
-                window.Detail.SetPage(false);
+                window.Detail.Close();
             });
 
             // Note maps (daw-modes.md §8.9, NM1): the key column names the rows of a machine that says which keys play, and Fold: playable
@@ -151,7 +151,7 @@ namespace ReBuzz.Studio.Tests
                 }, new (int, int)[] { (0, 36), (4, 41), (8, 36), (8, 37), (12, 39), (14, 39), (2, 39), (6, 39), (10, 39), (10, 41) }, extra: 61);
                 Shot(window, "059-piano-roll-note-map-kit", "Piano roll on a Neo Sampler kit of six zones (Kick, Snare, Clap, Closed hat, Open hat, Rim): the key column names each row with its key, and Fold: playable shows the six keys that make a sound plus the one row that holds a note on a key with no sound (dimmed, 61).",
                     "Open a Neo Sampler's clip in the Piano roll; the fold box ▸ Fold: Playable.");
-                window.Detail.SetPage(false);
+                window.Detail.Close();
             });
             Try("061-piano-roll-note-map-drums", () =>
             {
@@ -159,34 +159,34 @@ namespace ReBuzz.Studio.Tests
                     new (int, int)[] { (0, 36), (4, 38), (8, 36), (12, 38), (0, 42), (2, 42), (4, 42), (6, 42), (8, 42), (10, 42), (12, 42), (14, 46), (15, 49) });
                 Shot(window, "061-piano-roll-note-map-drums", "Piano roll on Neo Drums: its voices by name on their keys (kick, snare, hats, toms, cymbals), Fold: playable showing only the keys the drum machine plays.",
                     "Open a Neo Drums clip in the Piano roll; the fold box ▸ Fold: Playable.");
-                window.Detail.SetPage(false);
+                window.Detail.Close();
             });
 
             // A sample per note (TM1): a Neo Sampler in Tracker mode, the roll with a chip on every note, the picker, the Sample lane.
             Try("062-sample-roll", () =>
             {
                 SampleRollShot(window, "062-sample-roll", 0);
-                window.Detail.SetPage(false);
+                window.Detail.Close();
             });
             Try("063-sample-picker", () =>
             {
                 SampleRollShot(window, "063-sample-picker", 1);
-                window.Detail.SetPage(false);
+                window.Detail.Close();
             });
             Try("064-sample-picker-mixed", () =>
             {
                 SampleRollShot(window, "064-sample-picker-mixed", 2);
-                window.Detail.SetPage(false);
+                window.Detail.Close();
             });
             Try("065-sample-lane", () =>
             {
                 SampleRollShot(window, "065-sample-lane", 3);
-                window.Detail.SetPage(false);
+                window.Detail.Close();
             });
             Try("066-sample-roll-zoomed-out", () =>
             {
                 SampleRollShot(window, "066-sample-roll-zoomed-out", 4);
-                window.Detail.SetPage(false);
+                window.Detail.Close();
             });
         }
     }

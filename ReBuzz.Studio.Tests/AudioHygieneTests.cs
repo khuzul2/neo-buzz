@@ -469,49 +469,32 @@ namespace ReBuzz.Studio.Tests
             }
         }
 
-        // ------------------------------------------------------------------ the Modern Pattern Editor
+        // ------------------------------------------------------------------ clip playback hygiene
 
         /// <summary>
-        /// A Neo Poly's clip in the Modern Pattern Editor, open in the Clip tab: a note on every
-        /// row of track 0's Note column, Uni detune interpolated over every row, and notes on the
-        /// MIDI note lanes (as the Session View moves a clip's notes there).
+        /// A Neo Poly's clip with notes via SongNotes and interpolated Uni detune automation on its
+        /// engine automation column, open in Detail ▸ Clip (Piano Roll).
         /// </summary>
         static (MachineCore Machine, IClip Clip, MainWindow Window) MpeClip(string name)
         {
             var m = AddPoly(name);
             m.CreateClip("00", 16);
-            var clip = m.Clips.First(p => p.Name == "00");
+            var clip = (ClipCore)m.Clips.First(p => p.Name == "00");
             var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
             window.Show();
             Pump();
             ClipView.Edit(clip);
             Pump();
-            dynamic view = ClipView.Page.EditorControl;
-            ((Control)view.TrackerGrid.Body).Focus();
-            Pump();
 
-            // The cursor starts on track 0's Note column (the notes come first, ux-overhaul.md P3c).
-            var keys = new[] { PhysicalKey.Z, PhysicalKey.C, PhysicalKey.B, PhysicalKey.N };
-            for (int i = 0; i < 16; i++) Key(window, keys[i % 4]);
-            EditorNav.GoTo((object)view, "Uni detune", Pump);                   // its high digit, row 0
-            Key(window, PhysicalKey.Digit0);
-            for (int i = 0; i < 14; i++) Key(window, PhysicalKey.ArrowDown);
-            Key(window, PhysicalKey.ArrowRight);
-            Key(window, PhysicalKey.Digit3);
-            Key(window, PhysicalKey.PageUp);
-            for (int i = 0; i < 15; i++) Key(window, PhysicalKey.ArrowDown, RawInputModifiers.Shift);
-            Key(window, PhysicalKey.I, RawInputModifiers.Alt);
+            var detune = m.ParameterGroupsList[1].ParametersList.First(p => p.Name == "Uni detune");
+            var detuneCol = SessionLayout.ColumnFor(clip, new ColumnKey(1, detune.IndexInGroup, 0), create: true);
+            detuneCol.SetEvents(Enumerable.Range(0, 16).Select(t => new ClipEvent(t * TB, detune.MinValue + t * 2, 0)).ToList(), true);
 
-            // (None ends on the last tick: the editor never sends a lane note's end there, and keeps
-            // it queued for good, one more on every loop: upstream's, left as it is.)
-            var lanes = Enumerable.Range(0, 7).Select(i => new ClipNote(i * 2 * TB, TB, 48 + i, 100)).ToArray();
+            var lanes = Enumerable.Range(0, 8).Select(i => new ClipNote(i * 2 * TB, 2 * TB, 48 + i, 100)).ToArray();
             Assert.That(ReBuzz.Core.Notes.SongNotes.For(Core, clip)!.Edit(null, lanes), Is.Null, "notes on the Notes lane");
             Pump();
 
-            var columns = clip.ClipEditorMachineEvents.ToList();
-            Assert.That(columns.Single(c => c.Parameter.Name == "Note").Events.Count(), Is.EqualTo(16), "a note on every row");
-            Assert.That(columns.Single(c => c.Parameter.Name == "Uni detune").Events.Count(), Is.EqualTo(16), "automation on every row");
-            Assert.That(ReBuzz.Core.Notes.SongNotes.For(Core, clip)!.Notes().Count, Is.EqualTo(7), "notes on the Notes lane");
+            Assert.That(ReBuzz.Core.Notes.SongNotes.For(Core, clip)!.Notes().Count, Is.EqualTo(8), "notes on the Notes lane");
             Arrange(m, clip);
             return (m, clip, window);
         }

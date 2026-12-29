@@ -251,12 +251,10 @@ namespace ReBuzz.Studio.Tests
 
             var clip = Call("clip_create", Args(("machine", "Viewed"), ("name", "Shown"), ("length_beats", 4)));
             Settle(window);
-            var roll = Call("view_show", Args(("machine", "Viewed"), ("clip", "Shown"), ("editor", "piano_roll")));
+            var roll = Call("view_show", Args(("machine", "Viewed"), ("clip", "Shown")));
             Assert.That(roll["detail"]!["page"]!.GetValue<string>(), Is.EqualTo("piano_roll"));
             Assert.That(window.Detail.IsOpen, Is.True);
             Assert.That(window.Detail.IsPianoRoll, Is.True);
-            Call("view_show", Args(("machine", "Viewed"), ("clip", "Shown")));
-            Assert.That(window.Detail.IsPianoRoll, Is.False, "the Tracker");
 
             var layout = Call("window_layout", Args(("width", 1100), ("height", 700)));
             Settle(window);

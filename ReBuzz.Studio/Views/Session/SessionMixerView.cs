@@ -248,25 +248,8 @@ namespace ReBuzz.Studio.Views.Session
             });
         }
 
-        bool inlineMixerFoldedByDetail;
-
         /// <summary>True while SessionView's inline bottom mixer is visible.</summary>
         internal bool IsInlineMixerShown => mixerSection.IsVisible;
-
-        /// <summary>Raised when the user opens SessionView's inline mixer (MainWindow closes Detail ▸ Mixer so two mixers never stack).</summary>
-        internal Action InlineMixerOpened;
-
-        /// <summary>Temporarily folds or restores SessionView's inline mixer while Detail ▸ Mixer is open, without modifying the song document.</summary>
-        internal void SetInlineMixerFoldedByDetail(bool folded)
-        {
-            if (inlineMixerFoldedByDetail == folded) return;
-            inlineMixerFoldedByDetail = folded;
-            if (layout.Document is { } doc)
-            {
-                BuildMixer(doc);
-                body.InvalidateMeasure();
-            }
-        }
 
         void BuildMixer(SessionDocument doc)
         {
@@ -283,7 +266,7 @@ namespace ReBuzz.Studio.Views.Session
                 fullMixerHeight = tightMixerHeight = 0;
                 if (mixerFit == MixerFit.Hidden) mixerFit = MixerFit.Full;
             }
-            bool wantMixer = doc.ShowMixer && !inlineMixerFoldedByDetail;
+            bool wantMixer = doc.ShowMixer;
             if (!wantMixer) mixerFit = MixerFit.Full;
             bool shown = wantMixer && mixerFit != MixerFit.Hidden;
             mixerSection.IsVisible = shown;
@@ -291,7 +274,7 @@ namespace ReBuzz.Studio.Views.Session
             mixerButton.SetLit(wantMixer ? SessionPalette.On : null);
             ioButton.SetLit(wantMixer && doc.ShowIO ? SessionPalette.On : null);
             ioButton.IsEnabled = wantMixer;
-            ToolTip.SetTip(mixerButton, MixerTip + (inlineMixerFoldedByDetail ? "\nFolded while Detail ▸ Mixer is open. Click to show the inline mixer here instead." : mixerFit switch
+            ToolTip.SetTip(mixerButton, MixerTip + (mixerFit switch
             {
                 MixerFit.Tight when wantMixer => "\nThe view is short: the mixer is compact (the sends and the extra outputs are folded away). Make the window taller to see them.",
                 MixerFit.Hidden when wantMixer => "\nThe view is too short for the mixer: two scene rows and the Stop row come first. Make the window taller to see it.",
@@ -391,27 +374,12 @@ namespace ReBuzz.Studio.Views.Session
 
         void ToggleMixer()
         {
-            if (inlineMixerFoldedByDetail)
-            {
-                inlineMixerFoldedByDetail = false;
-                if (!layout.Ensure().ShowMixer) layout.SetShowMixer(true);
-                else { BuildMixer(layout.Ensure()); body.InvalidateMeasure(); }
-                InlineMixerOpened?.Invoke();
-                return;
-            }
-            bool next = !layout.Ensure().ShowMixer;
-            layout.SetShowMixer(next);
-            if (next) InlineMixerOpened?.Invoke();
+            layout.SetShowMixer(!layout.Ensure().ShowMixer);
         }
 
         void ToggleIO()
         {
             var doc = layout.Ensure();
-            if (inlineMixerFoldedByDetail)
-            {
-                inlineMixerFoldedByDetail = false;
-                InlineMixerOpened?.Invoke();
-            }
             if (!doc.ShowMixer) layout.SetShowMixer(true);
             layout.SetShowIO(!doc.ShowIO);
         }
@@ -442,7 +410,7 @@ namespace ReBuzz.Studio.Views.Session
         /// <summary>Peak metering runs while the mixer is shown and the view is on screen.</summary>
         void UpdateMetering()
         {
-            bool want = attached && layout.Document?.ShowMixer == true && !inlineMixerFoldedByDetail && strips.Count > 0;
+            bool want = attached && layout.Document?.ShowMixer == true && strips.Count > 0;
             if (want == (ticker != null)) return;
             if (want) ticker = MixerTicker.Add(f => RefreshMeters(f / MixerView.MeterFallPerSecond), null);
             else { ticker.Dispose(); ticker = null; }
@@ -475,7 +443,7 @@ namespace ReBuzz.Studio.Views.Session
         MixerOptions IMixerHost.Options => mixerOptions ??= new MixerOptions
         {
             Sends = mixerFit == MixerFit.Full, Arm = true, Cue = true, Crossfader = true, IO = layout.Document?.ShowIO == true,
-            Width = columnWidth, CrossfaderMenu = ShowCrossfaderMenu, CrossfaderTip = () => Tip("Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\n" +
+            Width = columnWidth, FaderMinHeight = mixerFit == MixerFit.Tight ? 64 : 0, CrossfaderMenu = ShowCrossfaderMenu, CrossfaderTip = () => Tip("Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\n" +
                                       "drag or wheel · Shift for fine · double-click: center · right-click: curve", SessionTarget.Crossfader, 0, 0),
         };
 

@@ -45,7 +45,7 @@ namespace ReBuzz.Studio.Views.Session
         /// share the width the view has, up to <see cref="MaxColumnWidth"/>, so this is the width of a crowded view (it then scrolls).
         /// </summary>
         const double ColumnWidth = 126;
-        const double MaxColumnWidth = 260;
+        const double MaxColumnWidth = 168;
         const double SceneColumnWidth = 140;
         const double RowHeight = 26;
         const double HeaderHeight = 48;       // UX16: the colour bar, the name, the chips (two rows)
@@ -60,14 +60,14 @@ namespace ReBuzz.Studio.Views.Session
         const double TrackGutter = 12;
 
         readonly Grid grid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(6, 6, TrackGutter, 6), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-        // The scene column and the master strip: beside the tracks, frozen at the right edge when they don't fit (SessionBody).
-        readonly Grid sceneGrid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(0, 6, 6, 6), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        // The scene column and the master strip: permanently pinned at the right edge (SessionBody).
+        readonly Grid sceneGrid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(6, 6, 6, 6), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
         // UX16 (A-009): the Stop row is pinned under the grid (it never scrolls away): the tracks' stop buttons scroll sideways with the grid, Stop all stays under the scenes.
         readonly Grid stopGrid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(6, 0, TrackGutter, 0), HorizontalAlignment = HorizontalAlignment.Left };
-        readonly Border stopAllHolder = new Border { Width = SceneColumnWidth + Gap, Margin = new Thickness(0, 0, 6, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        readonly Border stopAllHolder = new Border { Width = SceneColumnWidth + Gap, Margin = new Thickness(6, 0, 6, 0), HorizontalAlignment = HorizontalAlignment.Left };
         readonly ScrollViewer stopPanel;
         readonly Grid mixerGrid = new Grid { Background = SessionPalette.Window, Margin = new Thickness(6, 0, TrackGutter, 4), HorizontalAlignment = HorizontalAlignment.Left };
-        readonly Border masterHolder = new Border { Width = SceneColumnWidth + Gap, Margin = new Thickness(0, 0, 6, 4), HorizontalAlignment = HorizontalAlignment.Left };
+        readonly Border masterHolder = new Border { Width = SceneColumnWidth + Gap, Margin = new Thickness(6, 0, 6, 4), HorizontalAlignment = HorizontalAlignment.Left };
         readonly ScrollViewer scroll;
         readonly ScrollViewer sceneScroll;
         readonly SessionBody body;
@@ -776,7 +776,7 @@ namespace ReBuzz.Studio.Views.Session
             {
                 hBarHeight = barH;
                 vBarWidth = barW;
-                sceneGrid.Margin = new Thickness(0, 6, 6, 6 + barH);
+                sceneGrid.Margin = new Thickness(6, 6, 6, 6 + barH);
                 stopGrid.Margin = new Thickness(6, 0, TrackGutter + barW, 0);
                 mixerGrid.Margin = new Thickness(6, 0, TrackGutter + barW, 4);
                 body.InvalidateMeasure();
@@ -844,12 +844,21 @@ namespace ReBuzz.Studio.Views.Session
             sceneGrid.RowDefinitions[spare].Height = h;
         }
 
-        /// <summary>A spare row double-clicked: the scenes down to it are added, and a clip made in the track's slot (track -1: just the scenes).</summary>
+        /// <summary>The horizontal position of the right-pinned Scenes column in the Session body (tests).</summary>
+        internal double ScenesLeft => body.ScenesLeft;
+
+        /// <summary>The Session body's arranged width (tests).</summary>
+        internal double BodyWidth => body.Bounds.Width;
+
+        /// <summary>The right-pinned Scenes scroll host's arranged bounds (tests).</summary>
+        internal Rect ScenesBounds => sceneScroll.Bounds;
+
+        /// <summary>A spare row double-clicked: adds scenes down to it, creates a clip in the slot, and opens Detail ▸ Clip immediately.</summary>
         internal void UseSpareRow(int track, int scene)
         {
             layout.AddScenesTo(scene + 1);
-            if (track >= 0)
-                CreateClip(track, scene);
+            if (track >= 0 && CreateClip(track, scene) is { } made)
+                OpenClipEditor(layout.SequenceOf(track), made);
         }
 
         void SyncSettings()

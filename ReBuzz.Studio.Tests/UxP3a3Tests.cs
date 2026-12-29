@@ -87,9 +87,9 @@ namespace ReBuzz.Studio.Tests
         {
             using var rig = new Rig(1280, 800);
             var w = rig.Window;
-            Assert.That(w.Switcher.Segments.Keys, Is.EqualTo(new[] { "Arrangement", "Session", "Machines" }));
-            Assert.That(w.Tabs.Items.Cast<TabItem>().Select(t => t.Header), Is.EqualTo(new[] { "Arrangement", "Session", "Machines" }));
-            foreach (var view in new[] { "Arrangement", "Session", "Machines" })
+            Assert.That(w.Switcher.Segments.Keys, Is.EqualTo(new[] { "Machines", "Arrangement", "Session" }));
+            Assert.That(w.Tabs.Items.Cast<TabItem>().Select(t => t.Header), Is.EqualTo(new[] { "Machines", "Arrangement", "Session" }));
+            foreach (var view in new[] { "Machines", "Arrangement", "Session" })
             {
                 rig.Show(view);
                 Assert.That(((TabItem)w.Tabs.SelectedItem!).Header, Is.EqualTo(view));

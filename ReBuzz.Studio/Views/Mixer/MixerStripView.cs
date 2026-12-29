@@ -43,6 +43,8 @@ namespace ReBuzz.Studio.Views.Mixer
         public Func<string> CrossfaderTip { get; set; }
         /// <summary>The colour bar on top and the machine kind line (Full), or a dot (Compact).</summary>
         public double Width { get; set; }
+        /// <summary>Optional fader minimum height override (0 uses the density default).</summary>
+        public double FaderMinHeight { get; set; }
 
         public static MixerOptions For(MixerDensity density) => density switch
         {
@@ -324,7 +326,7 @@ namespace ReBuzz.Studio.Views.Mixer
             double masterUnity = SessionMixer.MasterFaderOf(1.0);
             fader = new MixerBar(true, false, master ? SessionPalette.Thumb : SessionPalette.Fader)
             {
-                Width = 26, MinHeight = full ? 150 : 90,
+                Width = 26, MinHeight = opts.FaderMinHeight > 0 ? opts.FaderMinHeight : (full ? 150 : 90),
                 DefaultValue = master ? masterUnity : SessionMixer.UnityFader,
                 Mark = master ? masterUnity : SessionMixer.UnityFader,
             };

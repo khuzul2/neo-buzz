@@ -87,17 +87,17 @@ namespace ReBuzz.Studio.Tests
             });
             Try("336-sequence-time-signature", () =>
             {
-                window.ShowView("Sequence");
+                window.ShowView("Arrangement");
                 Settle();
                 var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(false);
                 Settle();
-                var geo = seq.Canvas.Geometry;
-                Click(window, seq.Canvas.TranslatePoint(new Point(geo.XOf(2 * 16) + 6, geo.YOf(1) + geo.TrackHeight * 0.6), window)!.Value, MouseButton.Right);
+                var lane = Core.Song.Sequences.First();
+                var row = seq.Arrangement.RowOf(lane)!;
+                var geo = seq.Arrangement.Geometry;
+                Click(window, seq.Arrangement.TranslatePoint(new Point(geo.XOf(2 * 16) + 6, seq.Arrangement.YOf(row) + row.Height * 0.5), window)!.Value, MouseButton.Right);
                 menus.Add(seq.OpenMenu!);
                 var item = ItemOf(seq.OpenMenu!, "Set Time Signature...");
-                DialogOnOpen(window, () => Click(window, Centre(item, window)), "336-sequence-time-signature", "Sequence: Set Time Signature (beats/note, as 4/4, or ticks; checked as it is typed).", "T in the Sequence View, or its menu ▸ Set Time Signature….");
-                seq.SetArrangementMode(true);
+                DialogOnOpen(window, () => Click(window, Centre(item, window)), "336-sequence-time-signature", "Arrangement: Set Time Signature (beats/note, as 4/4, or ticks; checked as it is typed).", "T in the Arrangement View, or its menu ▸ Set Time Signature….");
                 window.ShowView("Machines");
             });
             Try("337-autosave-recovery", () =>

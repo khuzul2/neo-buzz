@@ -873,14 +873,18 @@ namespace ReBuzz.Studio.Views.Device
                 .Where(c => !changedOnly || Enumerable.Range(0, s.Tracks).Any(t => s.Cell(t, c).IsChanged))
                 .ToList();
 
-        /// <summary>The items a search leaves: the headers of the groups with a match, the matching rows, the table with the matching columns.</summary>
-        public List<DeviceItem> Items(string query, ISet<string> collapsed = null, bool changedOnly = false)
+        static bool MatchesSectionFilter(DeviceSection s, ISet<string> sectionFilter) =>
+            sectionFilter == null || sectionFilter.Count == 0 || sectionFilter.Contains(s.Name);
+
+        /// <summary>The items a search and section filter leave: the headers of the groups with a match, the matching rows, the table with the matching columns.</summary>
+        public List<DeviceItem> Items(string query, ISet<string> collapsed = null, bool changedOnly = false, ISet<string> sectionFilter = null)
         {
             var words = Words(query);
             var items = new List<DeviceItem>();
             foreach (var s in Sections)
             {
-                bool closed = words.Length == 0 && !changedOnly && collapsed != null && collapsed.Contains(s.Name);
+                if (!MatchesSectionFilter(s, sectionFilter)) continue;
+                bool closed = words.Length == 0 && !changedOnly && (sectionFilter == null || sectionFilter.Count == 0) && collapsed != null && collapsed.Contains(s.Name);
                 if (s.IsTable)
                 {
                     var columns = TableColumns(s, words, changedOnly);
@@ -898,16 +902,16 @@ namespace ReBuzz.Studio.Views.Device
         }
 
         /// <summary>
-        /// The cards of knobs a search leaves (Knobs mode), in section order: each section's matching parameters in cards of at most
+        /// The cards of knobs a search and section filter leave (Knobs mode), in section order: each section's matching parameters in cards of at most
         /// <see cref="DeviceCard.Capacity"/>, split evenly (numbered "(2/N)" .. "(N/N)" when split). The track table is not a card (see <see cref="TableSection"/>).
         /// </summary>
-        public List<DeviceCard> Cards(string query, bool changedOnly = false)
+        public List<DeviceCard> Cards(string query, bool changedOnly = false, ISet<string> sectionFilter = null)
         {
             var words = Words(query);
             var cards = new List<DeviceCard>();
             foreach (var s in Sections)
             {
-                if (s.IsTable) continue;
+                if (s.IsTable || !MatchesSectionFilter(s, sectionFilter)) continue;
                 var shown = Shown(s, words, changedOnly).ToList();
                 if (shown.Count == 0) continue;
                 var choices = shown.Where(p => p.IsChoice).ToList();
@@ -939,10 +943,11 @@ namespace ReBuzz.Studio.Views.Device
         /// <summary>The track parameters' section (the table), or null.</summary>
         public DeviceSection TableSection => Sections.FirstOrDefault(s => s.IsTable);
 
-        /// <summary>The track table's columns a search leaves, or none.</summary>
-        public List<int> TableColumnsFor(string query, bool changedOnly = false) => TableSection is { } t ? TableColumns(t, Words(query), changedOnly) : new List<int>();
+        /// <summary>The track table's columns a search and section filter leave, or none.</summary>
+        public List<int> TableColumnsFor(string query, bool changedOnly = false, ISet<string> sectionFilter = null) =>
+            TableSection is { } t && MatchesSectionFilter(t, sectionFilter) ? TableColumns(t, Words(query), changedOnly) : new List<int>();
 
-        /// <summary>The sections a chip jumps to: those with something left by the search, the track table last.</summary>
+        /// <summary>The sections offered as filter pills: those with something left by the search/changed filter, the track table last.</summary>
         public List<DeviceSection> Chips(string query, bool changedOnly = false)
         {
             var words = Words(query);

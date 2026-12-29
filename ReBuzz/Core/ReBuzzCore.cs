@@ -1015,7 +1015,7 @@ namespace ReBuzz.Core
             // Init process and thread priorities
             ProcessAndThreadProfile.SetProfile(engineSettings.PriorityProfile);
 
-            DefaultClipEditor = "Modern Pattern Editor";
+            DefaultClipEditor = null;
 
             SessionCore = new SessionCore(this);
             global::ReBuzz.Core.Session.SessionClipEngine.Install();      // fork (1.0): audio tracks
@@ -2537,13 +2537,20 @@ namespace ReBuzz.Core
 
         internal void CreateEditor(MachineCore machineToUseEditor, string clipEditor, byte[] clipeditordata, string editorName = null)
         {
+            // The Tracker (Modern Pattern Editor) is retired: clips keep all note and automation
+            // lanes natively in ClipStore and are edited in the Piano Roll. During song load,
+            // keep any legacy editor blob on LoadedEditorData so ClipOpen can migrate it into ClipStore.
+            if (string.IsNullOrEmpty(DefaultClipEditor))
+            {
+                if (SongLoading && clipeditordata != null && clipeditordata.Length > 0)
+                    machineToUseEditor.LoadedEditorData = clipeditordata;
+                return;
+            }
+
             // Create clip editor but keep it hidden
             MachineCore peMachine = null;
             IMachineDLL editorMachineDll = null;
 
-            // Fork (docs/specs/mac-engine.md M2): a host without the clip editor machine (the Modern
-            // Clip Editor is WPF; rebuzz-headless off Windows has none) gives machines no editor.
-            // Their clips keep the engine-played note and automation columns, which play without one.
             if (!(clipEditor != null && MachineDLLs.ContainsKey(clipEditor)) && !MachineDLLs.ContainsKey(DefaultClipEditor))
                 return;
 

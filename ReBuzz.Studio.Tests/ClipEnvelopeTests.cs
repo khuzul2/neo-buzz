@@ -262,51 +262,6 @@ namespace ReBuzz.Studio.Tests
             Assert.That(ClipEnvelopes.ChoiceOf(Core, clip.Machine), Is.EqualTo(clip.Key));
         }
 
-        // ------------------------------------------------------------------ the tracker's column
-
-        [AvaloniaTest]
-        public void TheClipEditorsColumnShowsAsReadOnlyStepsAndTheOverlapIsMarked()
-        {
-            using var rig = new Rig("Lead");
-            var lead = rig.Lane("Lead");
-            var machine = lead.Machine;
-            machine.CreateClip("00", 16);
-            var clip = machine.Clips.First(p => p.Name == "00");
-
-            rig.Window.Detail.Show(true);
-            Settle();
-            ClipView.Edit(clip);
-            Settle();
-            dynamic view = ClipView.Page.EditorControl;
-            ((Avalonia.Controls.Control)view.TrackerGrid.Body).Focus();
-            Settle();
-            foreach (var (rowNumber, digit) in new[] { (4, PhysicalKey.Digit2), (8, PhysicalKey.Digit1) })
-            {
-                EditorNav.GoTo((object)view, "Voice mode", Settle);
-                for (int i = 0; i < rowNumber; i++) rig.Key(PhysicalKey.ArrowDown);
-                rig.Key(PhysicalKey.ArrowRight);
-                rig.Key(digit);
-            }
-            Settle();
-
-            var key = KeyOf(machine, "Voice mode");
-            var envClip = new EnvelopeClip { Rig = rig, Machine = machine, Clip = clip, Key = key, Param = AutomationParams.Find(machine, key) };
-            envClip.Show();
-            var env = envClip.Lane.Envelope;
-            Assert.That(env.Tracker, Is.Not.Null, "the clip editor's column is read");
-            Assert.That(env.Tracker.Points.Select(p => (p.Time / TB, p.Value)), Is.EqualTo(new[] { (4, 2), (8, 1) }));
-            Assert.That(env.Tracker.Editable, Is.False, "read only: the Tracker's to edit");
-            Assert.That(env.Overlaps, Is.Empty, "one writer");
-
-            // A point in the lane over the Tracker's steps: both set the parameter there, and the lane marks it.
-            rig.Click(envClip.P(3, 0.0));
-            rig.Click(envClip.P(12, 1.0));
-            envClip.Refresh();
-            Assert.That(envClip.Lane.Envelope.Overlaps, Is.Not.Empty, "two writers in one place are marked");
-            Assert.That(envClip.Lane.Envelope.Overlaps.Any(o => o.From <= 4 * TB && o.To > 4 * TB), Is.True, "over the first step");
-            // The Tracker's column is untouched by the lane's edits.
-            Assert.That(clip.ClipEditorMachineEvents.First(c => c.Parameter.Name == "Voice mode").Events.Select(e => (e.Time / TB, e.Value)), Is.EqualTo(new[] { (4, 2), (8, 1) }));
-        }
 
         // ------------------------------------------------------------------ the curves on the clips
 

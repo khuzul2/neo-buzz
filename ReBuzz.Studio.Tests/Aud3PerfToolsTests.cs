@@ -77,203 +77,10 @@ namespace ReBuzz.Studio.Tests
             return path;
         }
 
-        // ------------------------------------------------------------------ 1. PlayRecordManager (LIFE-01)
+        // ------------------------------------------------------------------ 1. Piano Roll & AudioClipPage Timers (PERF-02)
 
         [AvaloniaTest]
-        public void PlayRecordManager_ConcurrentAudioAndMidiRecordingStress_ZeroExceptionsDeadlocksOrAudioAllocations()
-        {
-            ResetSong();
-            Core.SongCore.CreateMachine("Neo Poly", null, "PRM Stress", null, null, null, 4, 0.3f, 0.3f);
-            var machine = Core.SongCore.MachinesList.First(m => m.Name == "PRM Stress");
-            machine.CreateClip("00", 16);
-            var clip = machine.Clips.First();
-            var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
-            window.Show();
-            Settle();
-            try
-            {
-                ClipView.Edit(clip);
-                Settle();
-
-                object editorView = ClipView.Page.EditorControl;
-                Assert.That(editorView, Is.Not.Null);
-                object editor = ((dynamic)editorView).Editor;
-                var editorType = editor.GetType();
-                var prmField = editorType.GetField("playRecordManager", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
-                object prm = prmField.GetValue(editor)!;
-                var prmType = prm.GetType();
-
-                var updateAudioMethod = prmType.GetMethod("UpdatePlayingNoteClip", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!;
-                var recordNoteMethod = prmType.GetMethod("RecordPlayingMidiNoteClip", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!;
-                var stopMethod = prmType.GetMethod("Stop", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!;
-                var getIndexesMethod = prmType.GetMethod("GetMidiDataParameterIndexes", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                var recordOffMethod = prmType.GetMethod("RecordMidiNoteOff", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!;
-
-                var updateAudio = (Action<IParameter, int, int, int>)updateAudioMethod.CreateDelegate(typeof(Action<IParameter, int, int, int>), prm);
-                var recordNote = (Action<IClip, int, int, int, int>)recordNoteMethod.CreateDelegate(typeof(Action<IClip, int, int, int, int>), prm);
-                var stopNotes = (Action)stopMethod.CreateDelegate(typeof(Action), prm);
-
-                // Grab a real note parameter (and MPE MIDI column parameter if present) for UpdatePlayingNoteClip.
-                var mpeDbField = editorType.GetField("MPEClipsDB", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
-                object mpeDb = mpeDbField.GetValue(editor)!;
-                object mpeClip = mpeDb.GetType().GetMethod("GetMPEClip", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(mpeDb, new object[] { clip })!;
-                var cols = ((System.Collections.IEnumerable)mpeClip.GetType().GetField("MPEClipColumns", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(mpeClip)!).Cast<object>().ToList();
-                IParameter noteParam = cols.Select(c => (IParameter)c.GetType().GetProperty("Parameter", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(c)!)
-                    .FirstOrDefault(p => p.Type == ParameterType.Note) ?? machine.ParameterGroups[2].Parameters[0];
-
-                // Warm up tracks 0..7 once, then verify 0 heap bytes allocated on the audio thread path.
-                int c4 = BuzzNote.FromMIDINote(60), e4 = BuzzNote.FromMIDINote(64);
-                for (int t = 0; t < 8; t++)
-                {
-                    updateAudio(noteParam, t, c4, 100);
-                    updateAudio(noteParam, t, BuzzNote.Off, 0);
-                }
-
-                long beforeBytes = GC.GetAllocatedBytesForCurrentThread();
-                for (int i = 0; i < 1000; i++)
-                {
-                    int track = i & 7;
-                    updateAudio(noteParam, track, (i & 1) == 0 ? c4 : e4, 100);
-                    updateAudio(noteParam, track, BuzzNote.Off, 0);
-                }
-                long allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - beforeBytes;
-                Assert.That(allocatedBytes, Is.EqualTo(0), "0 audio-thread heap bytes allocated in UpdatePlayingNoteClip");
-
-                // Multi-threaded concurrent stress: audio-thread UpdatePlayingNoteClip + MIDI recording callbacks + UI pumping.
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                var errors = new System.Collections.Concurrent.ConcurrentBag<Exception>();
-                int running = 1;
-
-                var workers = new List<Task>();
-                for (int w = 0; w < 3; w++)
-                {
-                    int seed = w * 17;
-                    workers.Add(Task.Run(() =>
-                    {
-                        try
-                        {
-                            for (int i = 0; i < 2500 && Volatile.Read(ref running) == 1; i++)
-                            {
-                                int track = (i + seed) & 7;
-                                int note = BuzzNote.FromMIDINote(48 + ((i + seed) % 24));
-                                updateAudio(noteParam, track, note, 96);
-                                if ((i & 3) == 3) updateAudio(noteParam, track, BuzzNote.Off, 0);
-                            }
-                        }
-                        catch (Exception ex) { errors.Add(ex); }
-                    }));
-                }
-
-                for (int w = 0; w < 3; w++)
-                {
-                    int seed = w * 13;
-                    workers.Add(Task.Run(() =>
-                    {
-                        try
-                        {
-                            object midiData = getIndexesMethod.Invoke(prm, new object[] { clip, machine, w % Math.Max(1, machine.TrackCount) })!;
-                            for (int i = 0; i < 800 && Volatile.Read(ref running) == 1; i++)
-                            {
-                                int midi = 60 + ((i + seed) % 12);
-                                int pos = (i % 16) * ClipEvent.TimeBase;
-                                recordNote(clip, pos, midi, 100, 0);
-                                recordNote(clip, pos + ClipEvent.TimeBase / 2, midi, 0, 0);
-                                if ((i & 15) == 0)
-                                    recordOffMethod.Invoke(prm, new object[] { clip, pos, midiData, 0 });
-                                if ((i & 63) == 0)
-                                    stopNotes();
-                            }
-                        }
-                        catch (Exception ex) { errors.Add(ex.InnerException ?? ex); }
-                    }));
-                }
-
-                // Pump the UI thread while worker threads post asynchronous BeginInvoke actions (verifying 0 deadlocks).
-                var allDone = Task.WhenAll(workers);
-                while (!allDone.IsCompleted && !cts.IsCancellationRequested)
-                {
-                    Dispatcher.UIThread.RunJobs();
-                    Thread.Sleep(2);
-                }
-                Volatile.Write(ref running, 0);
-                Assert.That(allDone.Wait(TimeSpan.FromSeconds(5)), Is.True, "concurrent stress completed with 0 deadlocks");
-                Dispatcher.UIThread.RunJobs();
-                Assert.That(errors, Is.Empty, "0 exceptions under concurrent audio + MIDI stress");
-            }
-            finally
-            {
-                Core.Modified = false;
-                window.Close();
-                Settle();
-                Core.SongCore.DeleteMachines(new[] { machine });
-            }
-        }
-
-        // ------------------------------------------------------------------ 2. ClipEditor Shortcuts (UX-03a) & Timers (PERF-02)
-
-        [AvaloniaTest]
-        public void ClipEditorShortcuts_HaveZeroMainWindowCollisions_AndAdvertiseMacShiftCmdZRedo()
-        {
-            ResetSong();
-            Core.SongCore.CreateMachine("Neo Poly", null, "Shortcut Poly", null, null, null, 2, 0.3f, 0.3f);
-            var machine = Core.SongCore.MachinesList.First(m => m.Name == "Shortcut Poly");
-            machine.CreateClip("00", 16);
-            var window = new MainWindow(Studio.Host) { Width = 1280, Height = 800 };
-            window.Show();
-            Settle();
-            try
-            {
-                ClipView.Edit(machine.Clips.First());
-                Settle();
-
-                object view = ClipView.Page.EditorControl;
-                var viewType = view.GetType();
-                var keyRows = (string[][])viewType.GetField("KeyRows", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)!.GetValue(null)!;
-
-                // Direct collisions with StudioKeymap (Ctrl/Cmd+1..3, Ctrl/Cmd+W, Ctrl/Cmd+I) are gone from KeyRows.
-                var listed = keyRows.Where(r => !r[0].Contains("(numpad)")).Select(r => r[0]).ToList();
-                Assert.That(listed.Any(k => k.StartsWith("Ctrl+1", StringComparison.Ordinal)), Is.False, "bare Ctrl/Cmd+1..3 remapped");
-                Assert.That(listed, Does.Not.Contain("Ctrl+W"), "Ctrl/Cmd+W (Close Window) remapped");
-                Assert.That(listed, Does.Not.Contain("Ctrl+I"), "Ctrl/Cmd+I remapped");
-                Assert.That(keyRows.Single(r => r[1] == "Rotate forward")[0], Is.EqualTo("Alt+W"));
-                Assert.That(keyRows.Single(r => r[1] == "Interpolate")[0], Is.EqualTo("Alt+I"));
-                Assert.That(keyRows.Single(r => r[1] == "Beat subdivision")[0], Is.EqualTo("Alt+1,2,3,…"));
-
-                // macOS help rows advertise ⇧⌘Z alongside ⌘Y (Ctrl+Y).
-                var helpMethod = viewType.GetMethod("HelpRows", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)!;
-                var macNoHost = ((IEnumerable<string[]>)helpMethod.Invoke(null, new object[] { true, null })!).ToList();
-                Assert.That(macNoHost.Single(r => r[1] == "Undo/Redo")[0], Does.Contain("⇧⌘Z"));
-                Assert.That(KeyText.Of(keyRows.Single(r => r[1] == "Undo/Redo")[3], mac: true), Is.EqualTo("⌘Z or ⇧⌘Z or ⌘Y"));
-
-                // ClipControl.KeyDown itself leaves Ctrl/Cmd+1..3, Ctrl/Cmd+W, and Ctrl/Cmd+I unhandled so MainWindow receives them.
-                object control = ((dynamic)view).Editor.Control;
-                var controlType = control.GetType();
-                var keyDown = controlType.GetMethod("KeyDown")!;
-                var editorKeyType = controlType.Assembly.GetType("WDE.ModernPatternEditor.EditorKey")!;
-                var editorModType = controlType.Assembly.GetType("WDE.ModernPatternEditor.EditorModifiers")!;
-                object ctrlMod = Enum.Parse(editorModType, "Control");
-                object altMod = Enum.Parse(editorModType, "Alt");
-
-                foreach (string k in new[] { "D1", "D2", "D3", "W", "I" })
-                {
-                    bool handled = (bool)keyDown.Invoke(control, new[] { Enum.Parse(editorKeyType, k), ctrlMod, (object)0 })!;
-                    Assert.That(handled, Is.False, $"Ctrl/Cmd+{k} is not swallowed by ClipControl");
-                }
-                Assert.That((bool)keyDown.Invoke(control, new[] { Enum.Parse(editorKeyType, "D2"), altMod, (object)0 })!, Is.True, "Alt+2 sets beat subdivision");
-                Assert.That((bool)keyDown.Invoke(control, new[] { Enum.Parse(editorKeyType, "W"), altMod, (object)0 })!, Is.True, "Alt+W rotates forward");
-                Assert.That((bool)keyDown.Invoke(control, new[] { Enum.Parse(editorKeyType, "I"), altMod, (object)0 })!, Is.True, "Alt+I interpolates linearly");
-            }
-            finally
-            {
-                Core.Modified = false;
-                window.Close();
-                Settle();
-                Core.SongCore.DeleteMachines(new[] { machine });
-            }
-        }
-
-        [AvaloniaTest]
-        public void ClipGridView_And_AudioClipPage_StopTimersWhenHiddenOrStopped()
+        public void PianoRoll_And_AudioClipPage_StopTimersWhenHiddenOrStopped()
         {
             using var rig = new NeoAudioClipPageTests.Rig();
             Core.SongCore.CreateMachine("Neo Poly", null, "Timer Poly", null, null, null, 2, 0.3f, 0.3f);
@@ -281,32 +88,22 @@ namespace ReBuzz.Studio.Tests
             poly.CreateClip("00", 16);
             try
             {
-                // 1. ClipGridView timer pauses when hidden and resumes when visible.
+                // 1. Piano Roll timer pauses when Detail is hidden and resumes when shown.
                 ClipView.Edit(poly.Clips.First());
                 Settle();
-                dynamic editorView = ClipView.Page.EditorControl;
-                dynamic grid = editorView.TrackerGrid;
-                Control gridControl = (Control)editorView.TrackerGrid;
-                Assert.That((bool)grid.IsPlayTimerEnabled, Is.True, "running while visible");
+                var roll = ClipView.Page.Roll;
+                Assert.That(roll, Is.Not.Null);
+                rig.Window.Detail.ShowClip();
+                Settle();
+                Assert.That(roll.TimersRunning, Is.True, "running while Detail > Clip is visible");
 
-                gridControl.IsVisible = false;
+                rig.Window.Detail.Close();
                 Settle();
-                int ticksHidden = (int)grid.TimerTicks;
-                Assert.That((bool)grid.IsPlayTimerEnabled, Is.False, "ClipGridView timer stops immediately when hidden");
-                Thread.Sleep(50);
-                Settle();
-                Assert.That((int)grid.TimerTicks, Is.EqualTo(ticksHidden), "0 ticks while hidden");
+                Assert.That(roll.TimersRunning, Is.False, "Piano Roll timers stop immediately when Detail closes");
 
-                gridControl.IsVisible = true;
+                rig.Window.Detail.ShowClip();
                 Settle();
-                Assert.That((bool)grid.IsPlayTimerEnabled, Is.True, "ClipGridView timer resumes when shown again");
-
-                // Hiding an ancestor container also pauses ClipGridView's timer.
-                ((Control)editorView).IsVisible = false;
-                Settle();
-                Assert.That((bool)grid.IsPlayTimerEnabled, Is.False, "ClipGridView timer stops when ancestor hides");
-                ((Control)editorView).IsVisible = true;
-                Settle();
+                Assert.That(roll.TimersRunning, Is.True, "Piano Roll timers resume when shown again");
 
                 // 2. AudioClipPage.playTimer pauses when stopped and when hidden.
                 rig.SelectInArrangement();

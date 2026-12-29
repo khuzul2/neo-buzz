@@ -154,7 +154,14 @@ namespace ReBuzz.Studio.Tests
         public void MapModeOutlinesTheMixersFadersPansAndTheMasterABadgeShowsAMappedFaderAndTheBankIsOutlinedInTheMixer()
         {
             using var st = new Stage();
-            st.Window.Detail.ShowMixer();
+            Core.SongCore.AddSequence(st.Lead, 0);
+            Core.SongCore.AddSequence(st.Bass, 1);
+            Core.SessionLayout.Ensure();
+            Core.SessionLayout.SetShowMixer(true);
+            st.Window.Detail.Close();
+            st.Window.ShowView("Session");
+            Settle();
+            st.Window.SessionView?.Rebuild();
             Settle();
             st.Window.ToggleMapMode();
             Settle();
@@ -173,8 +180,8 @@ namespace ReBuzz.Studio.Tests
             Assert.That(Mapping.MapControl(new MapSource("Faders", MapKind.ControlChange, 0, 4), KnobEncoding.Absolute, MapTarget.Mixer(MixerControl.Pan, "", 1), MapScope.Global).Ok, Is.True);
             Settle();
             Assert.That(Mapping.BadgeOf(MapTarget.Mixer(MixerControl.Pan, "track:" + Mapping.BankTrack(1).Name)), Is.EqualTo("CC4"), "the bank's first strip wears the badge of the bank track 1 pan map");
-            st.Window.Detail.MixerPage.Refresh();          // the mixer follows the meters' timer; the test does not wait for it
             var strips = st.Window.GetVisualDescendants().OfType<ReBuzz.Studio.Views.Mixer.MixerStripView>().ToList();
+            foreach (var s in strips) s.Refresh();
             Assert.That(strips.Any(x => x.IsInBank), Is.True, "the strips of the bank are outlined");
             Mapping.SetBank(0, 0);
         }

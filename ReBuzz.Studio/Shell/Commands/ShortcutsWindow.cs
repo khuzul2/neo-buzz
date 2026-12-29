@@ -68,24 +68,7 @@ namespace ReBuzz.Studio.Shell.Commands
             }
             if (mac) result.Insert(result.FindIndex(r => r.Section == "Edit"), new Row("App", "⌘,", "Preferences"));
             foreach (var k in StudioKeymap.ViewKeys(mac)) result.Add(new Row(k.Section, k.Keys, k.What));
-            foreach (var k in StudioKeymap.ClipKeys(ClipEditorRows(), mac)) result.Add(new Row(k.Section, k.Keys, k.What));
             return result;
-        }
-
-        /// <summary>The Clip editor's key table (its help panel's), from its view's assembly once Gear has loaded it.</summary>
-        static IEnumerable<string[]> ClipEditorRows()
-        {
-            try
-            {
-                var type = AppDomain.CurrentDomain.GetAssemblies()
-                    .Select(a => a.GetType("WDE.ModernPatternEditor.AvaloniaView.ClipEditorView", false))
-                    .FirstOrDefault(t => t != null);
-                return type?.GetField("KeyRows", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)?.GetValue(null) as string[][];
-            }
-            catch (Exception)
-            {
-                return null;
-            }
         }
 
         ShortcutsWindow(StudioHost host, List<Row> rows) : base(host, "Keyboard Shortcuts", PlacementName, 720, 680)

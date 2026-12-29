@@ -54,10 +54,12 @@ namespace ReBuzz.Studio.Views.Device
         readonly Border explain;
         readonly TextBlock explainTitle, explainValue, explainHow, explainSound;
         readonly HashSet<string> collapsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        readonly HashSet<string> activeSections = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         readonly DispatcherTimer poll;
         readonly Control toolbar;
         readonly DockPanel optionsPanel;
         readonly Border optionsBorder;
+        readonly Border filterDivider;
         PluginChooserPanel chooserPanel;
         PluginParameterBrowser pluginBrowser;
         DeviceLayout layout;
@@ -121,7 +123,7 @@ namespace ReBuzz.Studio.Views.Device
             searchHost.Children.Add(search);
             toolbar = searchHost;
 
-            // Under the page's header: the section chips on the left, Changed only and Knobs | List on the right.
+            // Under the page's header: rounded section filter pills on the left, separated by a vertical divider from Changed only and Knobs | List on the right.
             chips = new ChipRow { VerticalAlignment = VerticalAlignment.Center };
             changedOnlyButton = Pill("Changed only", () => ChangedOnly = !ChangedOnly);
             ToolTip.SetTip(changedOnlyButton, "Show only parameters not at their default");
@@ -132,16 +134,24 @@ namespace ReBuzz.Studio.Views.Device
             allParamsChipButton.IsVisible = false;
             knobsButton = Pill("Knobs", () => SetMode(DeviceMode.Knobs, remember: true));
             listButton = Pill("List", () => SetMode(DeviceMode.List, remember: true));
+            filterDivider = new Border
+            {
+                Width = 1,
+                Height = 16,
+                Background = StudioTokens.SurfaceBorderBrush,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(6, 0, 4, 0),
+            };
             var rightOptions = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 Spacing = 4,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(8, 0, 0, 0),
-                Children = { allParamsChipButton, showHiddenButton, changedOnlyButton, knobsButton, listButton },
+                Margin = new Thickness(4, 0, 0, 0),
+                Children = { filterDivider, allParamsChipButton, showHiddenButton, changedOnlyButton, knobsButton, listButton },
             };
             DockPanel.SetDock(rightOptions, Dock.Right);
-            optionsPanel = new DockPanel { Height = 32, Margin = new Thickness(Pad, 0, Pad, 0), LastChildFill = true };
+            optionsPanel = new DockPanel { Height = 34, Margin = new Thickness(Pad, 0, Pad, 0), LastChildFill = true };
             optionsPanel.Children.Add(rightOptions);
             optionsPanel.Children.Add(chips);
             optionsBorder = new Border
@@ -172,7 +182,6 @@ namespace ReBuzz.Studio.Views.Device
             cards.FocusChanged += ShowExplain;
             cards.Changed += () => { RebuildQuickStrip(); Refill(); };
             cards.TrackAdded += Refresh;
-            cards.Scroller.ScrollChanged += (s, e) => HighlightChipInView();
 
             // Compact, collapsible Macros & Pinned quick-access strip (Dock.Left when docked, Dock.Top when floating).
             quickToggleButton = new Button
@@ -280,7 +289,7 @@ namespace ReBuzz.Studio.Views.Device
 
         public event Action HostChanged;
 
-        /// <summary>A neutral pill button of the options bar: subtle outline, darker fill when on, never the app's blue.</summary>
+        /// <summary>A neutral toggle button of the options bar: subtle outline, darker fill when on.</summary>
         internal static Button Pill(string text, Action click)
         {
             var b = StudioButtons.KeepFocus(new Button
@@ -313,18 +322,21 @@ namespace ReBuzz.Studio.Views.Device
         public void SetCountShown(bool shown) => count.IsVisible = shown;
         /// <summary>The search box and parameter count, for the page's header.</summary>
         public Control Toolbar => toolbar;
-        /// <summary>The chips and options row inside the view.</summary>
+        /// <summary>The section filter pills and options row inside the view.</summary>
         public DockPanel Options => optionsPanel;
         public ChipRow ChipsRow => chips;
         public IReadOnlyList<Button> Chips => chips.Chips;
         public IReadOnlyList<Control> ChipButtons => chips.Chips.ToList();
+        public Button AllFilterPill => chips.AllButton;
+        public IReadOnlyCollection<string> ActiveSections => activeSections;
+        public bool IsAllSectionsSelected => activeSections.Count == 0;
         public ContextMenu LastMenu => mode == DeviceMode.Knobs ? (cards.LastMenu ?? lastMenu) : (lastMenu ?? cards.LastMenu);
         public bool NothingLoadedShown => nothing.IsVisible;
         public Button KnobsButton => knobsButton;
         public Button ListButton => listButton;
         public Button ChangedButton => changedOnlyButton;
         public Button AllParametersChipButton => allParamsChipButton;
-        /// <summary>The chip of the section at the start of the view (Knobs mode), or null.</summary>
+        /// <summary>The active filter pill (or the All pill when unfiltered).</summary>
         public Button LitChip => chips.LitButton;
         public DeviceMode Mode => mode;
 
@@ -424,8 +436,17 @@ namespace ReBuzz.Studio.Views.Device
             Face(allParamsChipButton, pluginBrowserOpen);
         }
 
-        /// <summary>Scrolls to a section (a chip's job): its first card, or its header in the list.</summary>
-        public bool JumpTo(DeviceSection section) => mode == DeviceMode.Knobs ? cards.JumpTo(section) : list.JumpTo(section);
+        /// <summary>Scrolls to a section (or filters to it if hidden by an active filter).</summary>
+        public bool JumpTo(DeviceSection section)
+        {
+            if (section == null) return false;
+            if (activeSections.Count > 0 && !activeSections.Contains(section.Name))
+            {
+                SetSectionFilter(section.Name);
+                return true;
+            }
+            return mode == DeviceMode.Knobs ? cards.JumpTo(section) : list.JumpTo(section);
+        }
 
         /// <summary>Docked in the bottom panel: the cards or columns run sideways and scroll left and right. Floating: they wrap and scroll down.</summary>
         public bool Docked
@@ -798,22 +819,32 @@ namespace ReBuzz.Studio.Views.Device
             if (empty)
             {
                 quickStrip.IsVisible = false;
-                chips.SetSections(Array.Empty<DeviceSection>(), null);
+                chips.SetSections(Array.Empty<DeviceSection>(), activeSections, OnFilterAll, OnFilterSection);
+                filterDivider.IsVisible = false;
                 count.Text = "";
                 chooserPanel?.ReloadList();
                 return;
             }
             RebuildQuickStrip();
-            var items = layout.Items(q, collapsed, changedOnly);
+            var availableSections = layout.Chips(q, changedOnly);
+            if (activeSections.Count > 0)
+            {
+                var valid = new HashSet<string>(availableSections.Select(s => s.Name), StringComparer.OrdinalIgnoreCase);
+                activeSections.RemoveWhere(name => !valid.Contains(name));
+                if (availableSections.Count > 1 && activeSections.Count >= availableSections.Count)
+                    activeSections.Clear();
+            }
+            var filter = activeSections.Count > 0 ? activeSections : null;
+            var items = layout.Items(q, collapsed, changedOnly, filter);
             list.SetItems(items);
-            cards.SetCards(layout.Cards(q, changedOnly), layout.TableSection, layout.TableColumnsFor(q, changedOnly));
-            RebuildChips(q);
+            cards.SetCards(layout.Cards(q, changedOnly, filter), layout.TableSection, layout.TableColumnsFor(q, changedOnly, filter));
+            RebuildChips(availableSections);
             lastChangedSet = changedOnly ? layout.All.Where(p => p.IsChanged).ToList() : null;
             int shown = items.Sum(i => i switch { ParamItem => 1, TableItem t => t.Section.Tracks == 0 ? 0 : t.Columns.Count, _ => 0 });
             int all = layout.Sections.Sum(s => s.IsTable && s.Tracks == 0 ? 0 : s.Params.Count);
-            bool filtered = q.Trim().Length > 0 || changedOnly;
+            bool filtered = q.Trim().Length > 0 || changedOnly || activeSections.Count > 0;
             count.Text = !filtered ? (all == 1 ? "1 parameter" : $"{all} parameters")
-                : shown == 0 ? (changedOnly && q.Trim().Length == 0 ? "All at default" : "No parameter matches")
+                : shown == 0 ? (changedOnly && q.Trim().Length == 0 && activeSections.Count == 0 ? "All at default" : "No parameter matches")
                 : $"{shown} of {all}";
         }
 
@@ -826,26 +857,73 @@ namespace ReBuzz.Studio.Views.Device
             scroller.IsVisible = !empty && !pluginBrowserOpen && mode == DeviceMode.List;
         }
 
-        void RebuildChips(string query)
+        void RebuildChips(IReadOnlyList<DeviceSection> sections)
         {
-            var sections = layout.Chips(query, changedOnly);
-            chips.SetSections(sections, sec =>
-            {
-                if (pluginBrowserOpen) PluginBrowserOpen = false;
-                if (mode == DeviceMode.Knobs) cards.JumpTo(sec);
-                else
-                {
-                    if (collapsed.Remove(sec.Name)) Refill();
-                    list.JumpTo(sec);
-                }
-                chips.Highlight(sec);
-            });
-            HighlightChipInView();
+            chips.SetAccentToken(DeviceColour.Of(machine));
+            chips.SetSections(sections, activeSections, OnFilterAll, OnFilterSection);
+            filterDivider.IsVisible = sections.Count > 1;
         }
 
-        void HighlightChipInView()
+        void OnFilterAll() => ClearSectionFilter();
+
+        void OnFilterSection(DeviceSection sec, bool multiSelect)
         {
-            if (mode == DeviceMode.Knobs) chips.Highlight(cards.LeadingCard()?.Section ?? layout.Chips(Query, changedOnly).FirstOrDefault());
+            if (sec == null) return;
+            if (pluginBrowserOpen) PluginBrowserOpen = false;
+            ToggleSectionFilter(sec.Name, multiSelect);
+        }
+
+        /// <summary>Clears any active section filters so all sections are shown (default).</summary>
+        public void ClearSectionFilter()
+        {
+            if (activeSections.Count == 0 && !pluginBrowserOpen) return;
+            if (pluginBrowserOpen) PluginBrowserOpen = false;
+            activeSections.Clear();
+            ResetScroll();
+            Refill();
+        }
+
+        /// <summary>Sets the active section filters explicitly (empty = All).</summary>
+        public void SetSectionFilter(params string[] names)
+        {
+            if (pluginBrowserOpen) PluginBrowserOpen = false;
+            activeSections.Clear();
+            if (names != null)
+                foreach (var n in names)
+                    if (!string.IsNullOrWhiteSpace(n)) activeSections.Add(n);
+            ResetScroll();
+            Refill();
+        }
+
+        /// <summary>
+        /// Toggles a section filter pill: single-click isolates the section (clicking the sole active section resets to All);
+        /// Ctrl/Cmd+Click or Shift+Click multi-selects sections.
+        /// </summary>
+        public void ToggleSectionFilter(string name, bool multiSelect = false)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return;
+            if (multiSelect)
+            {
+                if (!activeSections.Remove(name)) activeSections.Add(name);
+            }
+            else if (activeSections.Count == 1 && activeSections.Contains(name))
+            {
+                activeSections.Clear();
+            }
+            else
+            {
+                activeSections.Clear();
+                activeSections.Add(name);
+            }
+            collapsed.Remove(name);
+            ResetScroll();
+            Refill();
+        }
+
+        void ResetScroll()
+        {
+            cards.Scroller.Offset = new Vector(0, 0);
+            scroller.Offset = new Vector(0, 0);
         }
 
         // ------------------------------------------------------------------ the slim 22 pt explain bar
@@ -906,24 +984,122 @@ namespace ReBuzz.Studio.Views.Device
     }
 
     /// <summary>
-    /// The section chips in one row: as many whole chips as fit, and a "+N" button for the rest that opens a menu to jump to any of them,
-    /// so nothing clips halfway under the buttons beside it.
+    /// Option 3A: Device pill filter bar. Shows a filter glyph, an "All" pill (default active),
+    /// and rounded filter pills for each section, with a checkable "+N ▾" overflow menu.
+    /// Single-click isolates a section; Ctrl/Cmd+Click or Shift+Click multi-selects.
+    /// Auto-hides on machines with ≤ 1 section.
     /// </summary>
+    internal sealed class FilterPill : Button
+    {
+        protected override Type StyleKeyOverride => typeof(Button);
+    }
+
     internal sealed class ChipRow : Panel
     {
-        const double Gap = 3;
+        const double Gap = 4;
+        readonly TextBlock filterIcon;
+        readonly Button allButton;
         readonly List<(DeviceSection Section, Button Button)> chips = new();
         readonly Button more;
-        Action<DeviceSection> jump;
+        Action onAll;
+        Action<DeviceSection, bool> onToggle;
+        HashSet<string> active = new(StringComparer.OrdinalIgnoreCase);
+        NeoBuzz.Editor.NeoColor? accentToken = NeoBuzz.Editor.Tokens.Accent;
+        Color accent = StudioTokens.Accent;
         int overflow;
-        DeviceSection lit;
+        bool lastClickMulti;
 
         public ChipRow()
         {
-            more = DeviceView.Pill("+0", ShowMenu);
-            ToolTip.SetTip(more, "More sections");
+            filterIcon = new TextBlock
+            {
+                Text = "⧩",
+                FontSize = 11,
+                Foreground = StudioTokens.TextSecondaryBrush,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 2, 0),
+                IsVisible = false,
+            };
+            Avalonia.Automation.AutomationProperties.SetName(filterIcon, "Filter sections");
+            ToolTip.SetTip(filterIcon, "Filter controls by section · Click isolates · Ctrl/Cmd+Click multi-selects");
+
+            allButton = MakeFilterPill("All", () => onAll?.Invoke());
+            ToolTip.SetTip(allButton, "Show all parameter sections");
+            allButton.IsVisible = false;
+
+            more = MakeFilterPill("+0 ▾", ShowMenu);
+            ToolTip.SetTip(more, "More section filters");
+            more.IsVisible = false;
+
+            Children.Add(filterIcon);
+            Children.Add(allButton);
             Children.Add(more);
+
+            AttachedToVisualTree += (s, e) => { StudioTheme.Changed += OnThemeChanged; RefreshTheme(); };
+            DetachedFromVisualTree += (s, e) => StudioTheme.Changed -= OnThemeChanged;
         }
+
+        void OnThemeChanged() => Dispatcher.UIThread.Post(RefreshTheme);
+
+        void RefreshTheme()
+        {
+            if (accentToken is { } tok) accent = StudioTokens.Of(tok);
+            filterIcon.Foreground = StudioTokens.TextSecondaryBrush;
+            if (allButton.IsVisible)
+            {
+                StylePill(allButton, "All", active.Count == 0);
+                foreach (var (sec, b) in chips)
+                    StylePill(b, sec.Name, active.Contains(sec.Name));
+            }
+            InvalidateArrange();
+        }
+
+        Button MakeFilterPill(string label, Action click)
+        {
+            var b = StudioButtons.KeepFocus(new FilterPill
+            {
+                Content = label,
+                FontSize = 12,
+                Padding = new Thickness(9, 2),
+                MinHeight = 22,
+                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(1),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            Avalonia.Automation.AutomationProperties.SetName(b, label);
+            b.AddHandler(PointerPressedEvent, (s, e) =>
+            {
+                var mods = e.KeyModifiers;
+                lastClickMulti = mods.HasFlag(KeyModifiers.Control) || mods.HasFlag(KeyModifiers.Meta) || mods.HasFlag(KeyModifiers.Shift);
+            }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            b.Click += (s, e) => click();
+            return b;
+        }
+
+        void StylePill(Button b, string rawLabel, bool on)
+        {
+            Color c = accentToken is { } tok ? StudioTokens.Of(tok) : accent;
+            b.Content = on ? "✓ " + rawLabel : rawLabel;
+            b.Background = on ? StudioTheme.Solid(c, StudioTheme.IsLight ? (byte)0x30 : (byte)0x3A) : Brushes.Transparent;
+            b.BorderBrush = on ? StudioTheme.Solid(c, 0xD8) : StudioTokens.SurfaceBorderBrush;
+            b.BorderThickness = new Thickness(1);
+            b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
+            b.FontWeight = on ? FontWeight.SemiBold : FontWeight.Normal;
+        }
+
+        public void SetAccentToken(NeoBuzz.Editor.NeoColor token)
+        {
+            accentToken = token;
+            accent = StudioTokens.Of(token);
+        }
+
+        public void SetAccent(Color color)
+        {
+            accentToken = null;
+            accent = color;
+        }
+
+        public Button AllButton => allButton;
 
         public IReadOnlyList<Button> Chips => chips.Select(c => c.Button).ToList();
 
@@ -931,31 +1107,48 @@ namespace ReBuzz.Studio.Views.Device
 
         public int Overflow => overflow;
 
-        public Button LitButton => chips.FirstOrDefault(c => c.Section == lit).Button;
+        /// <summary>The active filter pill when exactly one section is active, else the All pill when showing all.</summary>
+        public Button LitButton => active.Count == 0
+            ? (allButton.IsVisible ? allButton : null)
+            : chips.FirstOrDefault(c => active.Contains(c.Section.Name)).Button;
 
-        public void Highlight(DeviceSection section)
+        public void SetSections(IReadOnlyList<DeviceSection> sections, ISet<string> activeSections, Action onAllFilter, Action<DeviceSection, bool> onToggleSection)
         {
-            if (section == lit) return;
-            lit = section;
-            foreach (var (s, b) in chips) DeviceView.Face(b, s == lit);
-        }
+            onAll = onAllFilter;
+            onToggle = onToggleSection;
+            active = activeSections != null
+                ? new HashSet<string>(activeSections, StringComparer.OrdinalIgnoreCase)
+                : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        public void SetSections(IReadOnlyList<DeviceSection> sections, Action<DeviceSection> onJump)
-        {
-            jump = onJump;
-            foreach (var (_, b) in chips) Children.Remove(b);
-            chips.Clear();
-            lit = null;
-            if (sections.Count > 1)
+            bool same = sections.Count > 1 && sections.Count == chips.Count
+                && Enumerable.Range(0, sections.Count).All(i => string.Equals(chips[i].Section.Name, sections[i].Name, StringComparison.OrdinalIgnoreCase));
+
+            if (!same)
             {
-                for (int i = 0; i < sections.Count; i++)
+                foreach (var (_, b) in chips) Children.Remove(b);
+                chips.Clear();
+                if (sections.Count > 1)
                 {
-                    var sec = sections[i];
-                    var b = DeviceView.Pill(sec.Name, () => jump?.Invoke(sec));
-                    chips.Add((sec, b));
-                    Children.Insert(Children.Count - 1, b);
+                    for (int i = 0; i < sections.Count; i++)
+                    {
+                        var sec = sections[i];
+                        var b = MakeFilterPill(sec.Name, () => onToggle?.Invoke(sec, lastClickMulti));
+                        ToolTip.SetTip(b, $"Filter to {sec.Name} · Ctrl/Cmd+Click to multi-select");
+                        chips.Add((sec, b));
+                        Children.Insert(Children.Count - 1, b);
+                    }
                 }
-                Highlight(sections[0]);
+            }
+
+            bool showBar = sections.Count > 1;
+            IsVisible = showBar;
+            filterIcon.IsVisible = showBar;
+            allButton.IsVisible = showBar;
+            if (showBar)
+            {
+                StylePill(allButton, "All", active.Count == 0);
+                foreach (var (sec, b) in chips)
+                    StylePill(b, sec.Name, active.Contains(sec.Name));
             }
             InvalidateMeasure();
         }
@@ -964,12 +1157,26 @@ namespace ReBuzz.Studio.Views.Device
         {
             int from = chips.Count - overflow;
             if (from >= chips.Count) return;
-            var items = new List<MenuItem>();
+            var items = new List<object>();
+            if (active.Count > 0)
+            {
+                var allItem = new MenuItem { Header = "Show All Sections" };
+                allItem.Click += (s, e) => onAll?.Invoke();
+                items.Add(allItem);
+                items.Add(new Separator());
+            }
             for (int i = from; i < chips.Count; i++)
             {
                 var sec = chips[i].Section;
-                var m = new MenuItem { Header = sec.Name };
-                m.Click += (s, e) => jump?.Invoke(sec);
+                bool isSelected = active.Contains(sec.Name);
+                var m = new MenuItem { Header = (isSelected ? "✓ " : "   ") + sec.Name };
+                m.Click += (s, e) =>
+                {
+                    bool multi = Platform.StudioKeyboard.Held.HasFlag(KeyModifiers.Control)
+                        || Platform.StudioKeyboard.Held.HasFlag(KeyModifiers.Meta)
+                        || Platform.StudioKeyboard.Held.HasFlag(KeyModifiers.Shift);
+                    onToggle?.Invoke(sec, multi);
+                };
                 items.Add(m);
             }
             new ContextMenu { FontSize = 12, ItemsSource = items }.Open(more);
@@ -977,28 +1184,58 @@ namespace ReBuzz.Studio.Views.Device
 
         public IReadOnlyList<string> OverflowNames => chips.Skip(chips.Count - overflow).Select(c => c.Section.Name).ToList();
 
-        public bool Jump(string name)
+        /// <summary>Filters to the named section (compatibility helper for tests and keyboard callers).</summary>
+        public bool Jump(string name) => SelectFilter(name, multiSelect: false);
+
+        public bool SelectFilter(string name, bool multiSelect = false)
         {
             var hit = chips.FirstOrDefault(c => c.Section.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (hit.Section == null) return false;
-            jump?.Invoke(hit.Section);
+            onToggle?.Invoke(hit.Section, multiSelect);
             return true;
         }
 
         protected override Size MeasureOverride(Size available)
         {
-            foreach (var (_, b) in chips) b.Measure(new Size(double.PositiveInfinity, available.Height));
-            more.Measure(new Size(double.PositiveInfinity, available.Height));
-            double h = chips.Count == 0 ? 0 : chips.Max(c => c.Button.DesiredSize.Height);
-            double w = chips.Sum(c => c.Button.DesiredSize.Width) + Math.Max(0, chips.Count - 1) * Gap;
+            if (chips.Count == 0)
+            {
+                filterIcon.Measure(new Size(0, 0));
+                allButton.Measure(new Size(0, 0));
+                more.Measure(new Size(0, 0));
+                return new Size(0, 0);
+            }
+            var inf = new Size(double.PositiveInfinity, available.Height);
+            filterIcon.Measure(inf);
+            allButton.Measure(inf);
+            foreach (var (_, b) in chips) b.Measure(inf);
+            more.Measure(inf);
+            double h = Math.Max(allButton.DesiredSize.Height, chips.Max(c => c.Button.DesiredSize.Height));
+            double w = filterIcon.DesiredSize.Width + Gap + allButton.DesiredSize.Width + Gap
+                + chips.Sum(c => c.Button.DesiredSize.Width) + Math.Max(0, chips.Count - 1) * Gap;
             return new Size(Math.Min(w, double.IsInfinity(available.Width) ? w : available.Width), h);
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            int fit = FitCount(finalSize.Width);
-            overflow = chips.Count - fit;
+            if (chips.Count == 0)
+            {
+                filterIcon.Arrange(new Rect(0, 0, 0, 0));
+                allButton.Arrange(new Rect(0, 0, 0, 0));
+                more.IsVisible = false;
+                more.Arrange(new Rect(0, 0, 0, 0));
+                overflow = 0;
+                return finalSize;
+            }
+
             double x = 0;
+            filterIcon.Arrange(new Rect(x, (finalSize.Height - filterIcon.DesiredSize.Height) / 2, filterIcon.DesiredSize.Width, filterIcon.DesiredSize.Height));
+            x += filterIcon.DesiredSize.Width + Gap;
+
+            allButton.Arrange(new Rect(x, (finalSize.Height - allButton.DesiredSize.Height) / 2, allButton.DesiredSize.Width, allButton.DesiredSize.Height));
+            x += allButton.DesiredSize.Width + Gap;
+
+            int fit = FitCount(Math.Max(0, finalSize.Width - x));
+            overflow = chips.Count - fit;
             for (int i = 0; i < chips.Count; i++)
             {
                 var b = chips[i].Button;
@@ -1015,26 +1252,35 @@ namespace ReBuzz.Studio.Views.Device
                     b.Arrange(new Rect(0, 0, 0, 0));
                 }
             }
+
             more.IsVisible = overflow > 0;
             if (overflow > 0)
             {
-                more.Content = "+" + overflow.ToString(CultureInfo.InvariantCulture);
+                int overflowActive = chips.Skip(fit).Count(c => active.Contains(c.Section.Name));
+                string label = overflowActive > 0
+                    ? $"+{overflow} ({overflowActive}) ▾"
+                    : $"+{overflow} ▾";
+                StylePill(more, label, overflowActive > 0);
+                if (overflowActive > 0) more.Content = label;      // avoid double checkmark on overflow badge
                 more.Measure(new Size(double.PositiveInfinity, finalSize.Height));
                 double mw = more.DesiredSize.Width;
                 more.Arrange(new Rect(Math.Min(x, Math.Max(0, finalSize.Width - mw)), (finalSize.Height - more.DesiredSize.Height) / 2, mw, more.DesiredSize.Height));
             }
-            else more.Arrange(new Rect(0, 0, 0, 0));
+            else
+            {
+                more.Arrange(new Rect(0, 0, 0, 0));
+            }
             return finalSize;
         }
 
-        int FitCount(double width)
+        int FitCount(double availableForSections)
         {
             if (chips.Count == 0) return 0;
             double all = chips.Sum(c => c.Button.DesiredSize.Width) + (chips.Count - 1) * Gap;
-            if (all <= width + 0.5) return chips.Count;
-            more.Content = "+" + chips.Count.ToString(CultureInfo.InvariantCulture);
+            if (all <= availableForSections + 0.5) return chips.Count;
+            more.Content = $"+{chips.Count} ({chips.Count}) ▾";
             more.Measure(new Size(double.PositiveInfinity, 30));
-            double room = Math.Max(0, width - more.DesiredSize.Width - Gap);
+            double room = Math.Max(0, availableForSections - more.DesiredSize.Width - Gap);
             double x = 0;
             int fit = 0;
             foreach (var (_, b) in chips)

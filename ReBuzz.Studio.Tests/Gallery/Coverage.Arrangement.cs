@@ -35,24 +35,13 @@ namespace ReBuzz.Studio.Tests
 
     public partial class GalleryTests
     {
-        /// <summary>UX50: the Arrangement's vertical tracker, an automation lane and the loop brace.</summary>
+        /// <summary>UX50: an automation lane and the dual-zone loop brace.</summary>
         static void CoverArrangement(MainWindow window, GallerySong.Song demo)
         {
-            Try("680-arrangement-vertical", () =>
-            {
-                window.ShowView("Sequence");
-                var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(false);
-                seq.SetVertical(true, false);
-                Settle();
-                try { CoverShot(window, "680-arrangement-vertical", "The Arrangement tab's tracker in its Vertical orientation: time runs down the page and the tracks are columns, as in Buzz.", "The Vertical button in the Arrangement tab (or Preferences \u25B8 Appearance)."); }
-                finally { seq.SetVertical(false, false); Settle(); }
-            });
             Try("681-arrangement-automation-lane", () =>
             {
-                window.ShowView("Sequence");
+                window.ShowView("Arrangement");
                 var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(true);
                 Settle();
                 try
                 {
@@ -65,23 +54,21 @@ namespace ReBuzz.Studio.Tests
                 finally
                 {
                     foreach (var lane in Core.Arrangement.ParameterLanes.ToList()) Core.Arrangement.RemoveParameterLane(lane.Machine, lane.Key);
-                    seq.SetArrangementMode(false);
                     Settle();
                 }
             });
             Try("682-arrangement-loop-brace", () =>
             {
-                window.ShowView("Sequence");
+                window.ShowView("Arrangement");
                 var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(true);
                 var song = Core.Song;
                 int start = song.LoopStart, end = song.LoopEnd;
                 song.LoopStart = 4 * 16;
                 song.LoopEnd = 12 * 16;
                 Settle();
                 seq.Arrangement.InvalidateVisual();
-                try { CoverShot(window, "682-arrangement-loop-brace", "The Arrangement with the song's loop set from bar 5 to bar 13: the loop brace on the ruler, its flags and the lines down the timeline.", "Drag the loop flags on the Master's row, or set the loop in Song Properties."); }
-                finally { song.LoopStart = start; song.LoopEnd = end; seq.SetArrangementMode(false); Settle(); }
+                try { CoverShot(window, "682-arrangement-loop-brace", "The Arrangement with the song's loop set from bar 5 to bar 13: the dual-zone loop brace on the top ruler and the lines down the timeline.", "Drag or draw the loop brace on the top ruler."); }
+                finally { song.LoopStart = start; song.LoopEnd = end; Settle(); }
             });
         }
     }

@@ -62,19 +62,12 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(Page.Clip, Is.EqualTo(Clip));
             }
 
-            /// <summary>Shows the roll.</summary>
+            /// <summary>Shows the roll (Detail > Clip).</summary>
             public void ShowRoll()
             {
-                if (!Page.IsRollMode) Song.Click(Detail.RollButton);
+                if (!Detail.IsOpen || !Detail.IsClip) Song.Click(Detail.ClipButton);
                 Pump();
-                Assert.That(Page.IsRollMode, Is.True);
-            }
-
-            public void ShowTracker()
-            {
-                Song.Click(Detail.TrackerButton);
-                Pump();
-                Assert.That(Page.IsRollMode, Is.False);
+                Assert.That(Detail.IsClip && Detail.IsPianoRoll, Is.True);
             }
 
             /// <summary>The clip's notes as SongNotes reads them: (time, length, MIDI note).</summary>
@@ -161,39 +154,27 @@ namespace ReBuzz.Studio.Tests
         // ------------------------------------------------------------------ the switch
 
         [AvaloniaTest]
-        public void TheDetailPanelSwitchesBetweenTheTrackerAndThePianoRollOnOneClip()
+        public void TheDetailPanelShowsClipPianoRollAndSwitchesWithDevice()
         {
             using var r = new Rig();
-            Assert.That(r.Page.IsRollMode, Is.False, "the Tracker first");
-            Assert.That(r.Detail.TrackerButton.IsVisible && r.Detail.RollButton.IsVisible, Is.True, "both buttons in the bar");
-            var grid = r.Page.EditorControl;
-            Assert.That(grid, Is.Not.Null);
-
-            r.ShowRoll();
-            Assert.That(r.Detail.IsPianoRoll && r.Detail.IsOpen, Is.True);
-            Assert.That(grid.IsEffectivelyVisible, Is.False, "the Tracker's grid gives way");
+            Assert.That(r.Detail.ClipButton.IsVisible && r.Detail.DeviceButton.IsVisible, Is.True, "Clip and Device tabs in the bar");
+            Assert.That(r.Detail.ClipButton.Content, Is.EqualTo("Clip"));
+            Assert.That(r.Detail.IsPianoRoll && r.Detail.IsOpen, Is.True, "Clip tab shows Piano Roll directly");
             Assert.That(r.Roll.IsVisible && r.Notes != null, Is.True);
             Assert.That(r.Roll.Clip, Is.EqualTo(r.Clip), "the same clip");
             Assert.That(r.Page.Clip, Is.EqualTo(r.Clip));
 
-            r.ShowTracker();
-            Assert.That(grid.IsEffectivelyVisible && !r.Roll.IsVisible, Is.True, "and back");
-            Assert.That(r.Page.Clip, Is.EqualTo(r.Clip), "still the same clip");
-
-            // The menu's command and the page remembered in the settings.
+            // Switch to Device and back to Clip.
+            r.Song.Click(r.Detail.DeviceButton);
+            Pump();
+            Assert.That(r.Detail.IsDevice && r.Detail.IsOpen, Is.True);
             r.Window.ShowPianoRoll();
             Pump();
-            Assert.That(r.Detail.IsPianoRoll && r.Page.IsRollMode, Is.True);
-            Assert.That(Studio.Host.Registry.Read("DetailPianoRoll", false, "Studio"), Is.True, "remembered");
-            r.Window.ShowView("Clip");
-            Pump();
-            Assert.That(r.Detail.IsPianoRoll, Is.False, "the Clip command is the Tracker");
-            Assert.That(Studio.Host.Registry.Read("DetailPianoRoll", true, "Studio"), Is.False);
+            Assert.That(r.Detail.IsPianoRoll && r.Detail.IsClip, Is.True);
 
-            // Clicking the page that is shown hides the panel; the other page's button shows that page.
-            r.ShowRoll();
+            // Clicking the active tab hides the panel.
+            r.Song.Click(r.Detail.ClipButton);
             Pump();
-            r.Song.Click(r.Detail.RollButton);
             Assert.That(r.Detail.IsOpen, Is.False);
         }
 
@@ -208,7 +189,7 @@ namespace ReBuzz.Studio.Tests
             Pump();
             r.ShowRoll();
             Assert.That(r.Roll.Notes(), Is.Null);
-            Assert.That(r.Roll.Message, Does.Contain("no Note column"));
+            Assert.That(r.Roll.Message, Does.Contain("takes no notes"));
             r.Song.Dispose();
         }
 
@@ -227,10 +208,9 @@ namespace ReBuzz.Studio.Tests
             Assert.That(r.Undos, Is.EqualTo(undos + 1), "one step on the song's history");
             Assert.That(r.Notes.Notes.Select(n => (n.Time, n.Duration, n.Note)), Is.EqualTo(new[] { (2 * TB, TB, 60) }));
 
-            r.ShowTracker();
-            Assert.That(r.Stored(), Is.EqualTo(new[] { (2 * TB, TB, 60) }), "the Tracker's view of the clip holds the same notes");
+            Assert.That(r.Stored(), Is.EqualTo(new[] { (2 * TB, TB, 60) }), "the clip holds the same notes");
 
-            Assert.That(r.Undo(), Is.True, "the Tracker's undo");
+            Assert.That(r.Undo(), Is.True, "undo");
             Assert.That(r.Stored(), Is.Empty);
             Assert.That(r.Redo(), Is.True);
             Assert.That(r.Stored(), Is.EqualTo(new[] { (2 * TB, TB, 60) }));
@@ -242,7 +222,7 @@ namespace ReBuzz.Studio.Tests
             using var r = new Rig();
             r.ShowRoll();
             var roll = r.Notes;
-            Assert.That(roll.Grid, Is.EqualTo(TB), "a row, the Tracker's");
+            Assert.That(roll.Grid, Is.EqualTo(TB), "1/16 step");
 
             // Draw: a double click on empty space.
             MachineViewTests.DoubleClick(r.Window, At(r, 4 * TB, 60));
@@ -277,7 +257,7 @@ namespace ReBuzz.Studio.Tests
             r.ShowRoll();
             var roll = r.Notes;
             roll.AddNote(0, 60);
-            r.Roll.GridBox.SelectedIndex = 1;       // beat
+            r.Roll.GridBox.SelectedIndex = 3;       // 1/4 (beat)
             Pump();
             Assert.That(roll.Grid, Is.EqualTo(4 * TB));
 
@@ -340,19 +320,23 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void WhatTheTrackerWritesInANoteColumnTheOneLayerReadsOnTheTracksRoute()
+        public void WhatLegacyNoteColumnsHoldTheOneLayerReadsOnTheTracksRoute()
         {
             using var r = new Rig();
-            // Types C, E, G and a note off on track 0 from row 0, in the Tracker: the unmarked lane of the Note parameter.
-            dynamic view = r.Page.EditorControl;
-            ((Control)view.TrackerGrid.Body).Focus();
-            Pump();
-            void Type(PhysicalKey k) { r.Window.KeyPressQwerty(k, RawInputModifiers.None); r.Window.KeyReleaseQwerty(k, RawInputModifiers.None); Pump(); }
-            foreach (var k in new[] { PhysicalKey.Z, PhysicalKey.C, PhysicalKey.B, PhysicalKey.Digit1 }) Type(k);
+            // Write C-4, E-4, G-4 and Note Off directly to track 0's Note lane (legacy tracks route).
+            var noteParam = r.Clip.Machine.ParameterGroups[2].Parameters.First(q => q.Name == "Note");
+            var lane = StoreLanes.OwnLane(r.Clip, new ColumnKey(2, noteParam.IndexInGroup, 0), create: true);
+            lane.SetEvents(new[]
+            {
+                new ClipEvent(0, Buzz(60), 0),
+                new ClipEvent(TB, Buzz(64), 0),
+                new ClipEvent(2 * TB, Buzz(67), 0),
+                new ClipEvent(3 * TB, BuzzNote.Off, 0),
+            }, true);
             var typed = Events(r.Clip, "Note");
-            Assert.That(typed.Length, Is.EqualTo(4), "three notes and an off, in the lane the Tracker made");
+            Assert.That(typed.Length, Is.EqualTo(4), "three notes and an off, in the legacy Note lane");
 
-            // SongNotes on the tracks route reads that lane (and any other lane of the Note parameter): the agent and the rolls see what was typed.
+            // SongNotes on the tracks route reads that lane: the agent and the rolls see the notes.
             var notes = r.Stored("tracks");
             Assert.That(notes.Length, Is.EqualTo(3));
             Assert.That(notes.Select(n => n.Time), Is.EqualTo(new[] { 0, TB, 2 * TB }));
@@ -449,7 +433,6 @@ namespace ReBuzz.Studio.Tests
             Assert.That(r.Roll.Clip, Is.EqualTo(other), "a selection made elsewhere shows in the roll");
             Assert.That(r.Page.Clip, Is.EqualTo(other), "and in the Tracker's page");
             r.Notes.AddNote(0, 60);
-            r.ShowTracker();
             Assert.That(StoredOf(r.Song.Core, other), Is.Not.Empty);
             Assert.That(r.Stored(), Is.Empty);
             ClipView.Edit(r.Clip);
@@ -491,8 +474,7 @@ namespace ReBuzz.Studio.Tests
                 r.Song.Core.SaveSongCopy(a);
                 r.ShowRoll();
                 r.Notes.HandleKey(Key.A, KeyModifiers.Control);     // looking, selecting: no edit
-                r.ShowTracker();
-                r.ShowRoll();
+                    r.ShowRoll();
                 r.Song.Core.SaveSongCopy(b);
                 Assert.That(File.ReadAllBytes(b), Is.EqualTo(File.ReadAllBytes(a)), "the roll, looked at, changes nothing in the song");
 

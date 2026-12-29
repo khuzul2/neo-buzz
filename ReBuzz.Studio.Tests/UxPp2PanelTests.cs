@@ -263,7 +263,7 @@ namespace ReBuzz.Studio.Tests
                 var row = view.ChipsRow;
                 Assert.That(row.Overflow, Is.GreaterThan(0), "Dye Essence has more sections than 640 fit");
                 Assert.That(row.MoreButton.IsVisible, Is.True);
-                Assert.That((string)row.MoreButton.Content!, Is.EqualTo("+" + row.Overflow));
+                Assert.That((string)row.MoreButton.Content!, Is.EqualTo("+" + row.Overflow + " ▾"));
                 var buttons = view.Options.Children.OfType<StackPanel>().First();
                 Assert.That(row.Bounds.Right, Is.LessThanOrEqualTo(buttons.Bounds.Left + 1), "the row ends before Changed only");
                 int visible = row.Chips.Count - row.Overflow;

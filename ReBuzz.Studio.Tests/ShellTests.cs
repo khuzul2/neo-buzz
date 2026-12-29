@@ -31,8 +31,8 @@ namespace ReBuzz.Studio.Tests
             Assert.That(host.Core, Is.Not.Null);
             Assert.That(host.Core.MachineDLLs.Keys, Does.Contain("Neo Poly").And.Contain("Neo Verb"), "the portable Neo machines are installed");
             var window = Open();
-            // Fork (ux-overhaul.md §4): the three main views first, so ⌘1–⌘3 are theirs; the window opens on the machines.
-            Assert.That(window.Tabs.Items.Cast<TabItem>().Select(t => (string)t.Header), Is.EqualTo(new[] { "Arrangement", "Session", "Machines" }));
+            // Fork (UX pass 2, Item 2): Machines | Arrangement | Session, so ⌘1–⌘3 are theirs; the window opens on Machines.
+            Assert.That(window.Tabs.Items.Cast<TabItem>().Select(t => (string)t.Header), Is.EqualTo(new[] { "Machines", "Arrangement", "Session" }));
             Assert.That((window.Tabs.SelectedItem as TabItem)?.Header, Is.EqualTo("Machines"));
             Assert.That(window.Health.Text, Is.EqualTo("No audio output"), "the audio-health badge (ux-overhaul.md P1)");
             Studio.Screenshot(window, "studio-main");
@@ -227,19 +227,19 @@ namespace ReBuzz.Studio.Tests
         }
 
         [Test]
-        public void TheFiveDetailPagesHaveConsecutiveKeysInTabOrder([Values(true, false)] bool mac)
+        public void TheTwoDetailPagesHaveConsecutiveKeysInTabOrder([Values(true, false)] bool mac)
         {
             var keymap = ReBuzz.Studio.Shell.Commands.StudioKeymap.DetailPages;
-            Assert.That(keymap.Length, Is.EqualTo(5));
+            Assert.That(keymap.Length, Is.EqualTo(2));
             var mods = KeyModifiers.Alt | (mac ? KeyModifiers.Meta : KeyModifiers.Control);
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 2; i++)
             {
                 var key = ReBuzz.Studio.Shell.Commands.StudioKeymap.DetailKey(i, mac);
                 Assert.That(key, Is.EqualTo(new KeyGesture(Key.D1 + i, mods)), $"page {i + 1}: {keymap[i]}");
             }
             Assert.That(keymap.Select(id => ReBuzz.Studio.Shell.Commands.StudioKeymap.Get(id).Text),
-                Is.EqualTo(new[] { "Tracker", "Piano Roll", "Device", "Audio", "Mixer" }), "in the panel's tab order");
-            Assert.That(new[] { Views.Detail.DetailPanel.TrackerTab, Views.Detail.DetailPanel.RollTab, Views.Detail.DetailPanel.DeviceTab, Views.Detail.DetailPanel.AudioTab, Views.Detail.DetailPanel.MixerTab },
+                Is.EqualTo(new[] { "Clip", "Device" }), "in the panel's tab order");
+            Assert.That(new[] { Views.Detail.DetailPanel.ClipTab, Views.Detail.DetailPanel.DeviceTab },
                 Is.EqualTo(keymap.Select(id => ReBuzz.Studio.Shell.Commands.StudioKeymap.Get(id).Text)), "the tabs and the menu say the same words");
         }
 
@@ -253,13 +253,11 @@ namespace ReBuzz.Studio.Tests
                 var top = view.Items().ToList();
                 var detail = top.Single(e => !e.IsSeparator && e.Text == "Detail");
                 var pages = detail.Items().Where(e => !e.IsSeparator).ToList();
-                Assert.That(pages.Select(e => e.Text), Is.EqualTo(new[] { "Show Detail Panel", "Tracker", "Piano Roll", "Device", "Audio", "Mixer" }));
-                Assert.That(pages.Skip(1).Select(e => e.Gesture), Is.EqualTo(Enumerable.Range(0, 5).Select(i => ReBuzz.Studio.Shell.Commands.StudioKeymap.DetailKey(i, mac))), "consecutive, in tab order");
+                Assert.That(pages.Select(e => e.Text), Is.EqualTo(new[] { "Show Detail Panel", "Clip", "Device" }));
+                Assert.That(pages.Skip(1).Select(e => e.Gesture), Is.EqualTo(Enumerable.Range(0, 2).Select(i => ReBuzz.Studio.Shell.Commands.StudioKeymap.DetailKey(i, mac))), "consecutive, in tab order");
                 var every = top.Concat(detail.Items()).Where(e => !e.IsSeparator).Select(e => e.Text).ToList();
                 Assert.That(every.Count(t => t.Contains("Mixer")), Is.EqualTo(1), "one Mixer item: " + string.Join(", ", every));
-                Assert.That(every.Count(t => t == "Tracker"), Is.EqualTo(1).Or.EqualTo(2), "the Tracker is the fourth view and the Detail panel's first page");
-                Assert.That(every.Count(t => t == "Piano Roll"), Is.EqualTo(1), "one spelling");
-                Assert.That(every, Does.Not.Contain("Piano roll"));
+                Assert.That(every.Any(t => t.Contains("Tracker")), Is.False, "no Tracker items in View menu");
             }
             finally { window.Close(); }
         }

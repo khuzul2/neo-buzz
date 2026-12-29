@@ -269,32 +269,38 @@ namespace ReBuzz.Studio.Views.Session
         internal void SlotDoubleClicked(SlotCell cell, KeyModifiers mods)
         {
             Select(cell.Track, cell.Scene);
-            if (cell.Clip == null)
+            var clip = cell.Clip;
+            var seq = cell.Sequence;
+            if (clip == null)
             {
-                CreateClip(cell.Track, cell.Scene);
-                return;
+                clip = CreateClip(cell.Track, cell.Scene);
+                if (clip == null) return;
+                seq ??= layout.SequenceOf(cell.Track);
             }
-            // NA3: an audio clip opens on Detail ▸ Audio with Session Launch/Follow Action beside it.
-            if (layout.IsAudioClip(cell.Clip))
+            OpenClipEditor(seq, clip);
+        }
+
+        /// <summary>Opens any Session clip (audio or note) in the unified bottom Detail ▸ Clip panel.</summary>
+        internal void OpenClipEditor(ISequence track, IClip clip)
+        {
+            if (clip == null) return;
+            if (layout.IsAudioClip(clip))
             {
                 if (TopLevel.GetTopLevel(this) is Shell.MainWindow main && main.Detail != null)
                     main.Detail.SetSessionClipContext(true);
-                if (Audio.AudioClipPage.Opener?.Invoke(cell.Clip) == true) return;
+                if (Audio.AudioClipPage.Opener?.Invoke(clip) == true) return;
             }
-            // Session note clips open directly in Detail ▸ Piano Roll with SessionClipPanel beside them (Shift opens Tracker).
-            if (mods.HasFlag(KeyModifiers.Shift) && StudioViews.Has("Clip"))
-                EditClip(cell.Clip);
-            else
-                EditNotes(cell.Sequence, cell.Clip);
+            EditNotes(track, clip);
         }
 
         // ------------------------------------------------------------------ clip edits
 
-        void CreateClip(int track, int scene)
+        IClip CreateClip(int track, int scene)
         {
-            if (layout.ClipAt(track, scene) != null) return;
-            if (layout.CreateClip(track, scene) != null)
-                Select(track, scene);
+            if (layout.ClipAt(track, scene) is { } existing) return existing;
+            var made = layout.CreateClip(track, scene);
+            if (made != null) Select(track, scene);
+            return made;
         }
 
         /// <summary>Daw-modes.md AR5, §6: the slot's clip becomes a clip on its machine's main lane, after the lane's last clip (shared with the slot; its region from the clip settings).</summary>
@@ -331,19 +337,6 @@ namespace ReBuzz.Studio.Views.Session
                 if (answer != UserAnswer.Yes) return;
             }
             layout.DeleteClip(clip);
-        }
-
-        /// <summary>The clip in the clip editor: the Clip tab (step S6 brings its editor).</summary>
-        void EditClip(IClip clip)
-        {
-            if (clip == null) return;
-            buzz.SetClipEditorClip(clip);
-            buzz.ActiveView = BuzzView.ClipView;
-            if (this.FindAncestorOfType<TabControl>() is TabControl tabs)
-            {
-                var tab = tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Header as string == "Clip");
-                if (tab != null) tabs.SelectedItem = tab;
-            }
         }
 
         async Task InsertSceneIntoArrangement(int scene)
@@ -617,9 +610,8 @@ namespace ReBuzz.Studio.Views.Session
             {
                 bool audio = layout.IsAudioClip(clip);
                 menu.Items.Add(Item("Launch", () => LaunchSlot(cell), KeyOf("Enter")));
-                menu.Items.Add(Item("Edit Clip", () => EditClip(clip), tag: "Edit clip"));
+                menu.Items.Add(Item("Edit Clip", () => OpenClipEditor(cell.Sequence, clip), tag: "Edit clip"));
                 menu.Items.Add(Item("Clip Settings", ShowClipPanel, tag: "Clip settings"));
-                if (!audio) menu.Items.Add(Item("Edit Notes…", () => EditNotes(cell.Sequence, clip), tag: "Edit notes (piano roll)…"));
                 menu.Items.Add(Item("Rename…", () => _ = RenameClip(clip), KeyOf("Cmd+R")));
                 menu.Items.Add(Item("Duplicate", () => DuplicateClip(cell.Track, cell.Scene), KeyOf("Cmd+D")));
                 menu.Items.Add(Item("Send to Arrangement", () => SendToArrangement(cell), null, () => buzz.Arrangement != null));

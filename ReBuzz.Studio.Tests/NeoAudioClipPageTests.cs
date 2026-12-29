@@ -95,8 +95,6 @@ namespace ReBuzz.Studio.Tests
                 Session = (SessionView)Tab("Session").Content!;
                 Sequence = (SequenceView)Tab("Arrangement").Content!;
                 Show("Arrangement");
-                Click(Of(Sequence.ArrangementModeButton));
-                Assert.That(Sequence.IsArrangementMode, Is.True);
             }
 
             TabItem Tab(string title) => Window.Tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == title);

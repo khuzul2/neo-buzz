@@ -202,60 +202,31 @@ namespace ReBuzz.Studio.Tests
             public void ImportFinished(IDictionary<string, string> d) => Calls++;
         }
 
-        // ------------------------------------------------------------------ UI-5
-
-        static Type EditorUtils()
-        {
-            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("WDE.ModernPatternEditor.ClipEditorUtils", false)).FirstOrDefault(t => t != null);
-            if (type == null)
-            {
-                // The editor's assembly loads with the first clip editor.
-                var m = AddPoly("CR13 Editor");
-                m.CreateClip("00", 16);
-                Pump();
-                type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("WDE.ModernPatternEditor.ClipEditorUtils", false)).FirstOrDefault(t => t != null);
-            }
-            Assert.That(type, Is.Not.Null, "the Modern Pattern Editor is loaded");
-            return type!;
-        }
-
-        static System.Collections.IList Process(byte[] data)
-        {
-            var method = EditorUtils().GetMethod("ProcessEditorData", BindingFlags.Public | BindingFlags.Static)!;
-            try
-            {
-                return (System.Collections.IList)method.Invoke(null, new object[] { null, data })!;
-            }
-            catch (TargetInvocationException e)
-            {
-                throw new AssertionException("ProcessEditorData threw " + e.InnerException, e.InnerException);
-            }
-        }
+        // ------------------------------------------------------------------ UI-5 (legacy MPE/PXP blob reader resilience via ClipBlob)
 
         static BlobColumn Column(string machine, int index) => new BlobColumn { Machine = machine, ParamIndex = index, Track = 0 };
-
-        static int Columns(System.Collections.IList clips, int clip = 0) => ((dynamic)clips[clip]!).MPEClipColumns.Count;
 
         [AvaloniaTest]
         public void ABlobNamingAMachineThatIsNotInTheSongIsSkippedColumnByColumn()
         {
             using var restore = Restore();
             NewSong();
-            AddPoly("CR13 Here");
+            var here = AddPoly("CR13 Here");
+            here.CreateClip("Phrase", 16);
             var clip = new BlobClip { Name = "Phrase", Beats = 4, RowsPerBeat = 4 };
             clip.Columns.Add(Column("CR13 Gone", 0));
             clip.Columns.Add(Column("CR13 Here", 0));
-            clip.Columns.Add(Column("CR13 Gone", -130));          // one of the editor's own lanes, on a machine that isn't there
+            clip.Columns.Add(Column("CR13 Gone", -130));
             clip.Columns.Add(Column("CR13 Gone", 3));
 
-            var mpe = Process(ClipBlobWriter.WriteMpe(new[] { clip }));
-            Assert.That(mpe.Count, Is.EqualTo(1), "the clip loads");
-            Assert.That(Columns(mpe), Is.EqualTo(1), "only the column of the machine that is there is kept");
+            var log = new ClipLog();
+            var mpe = ClipStore.Migrate(here, Core.SongCore, log, ClipBlobWriter.WriteMpe(new[] { clip }));
+            Assert.That(mpe.Clips.Count, Is.EqualTo(1), "the clip migrates");
+            Assert.That(mpe.Clips[0].Lanes.All(l => l.Machine == "CR13 Here"), Is.True, "only lanes for machines in the song are kept");
 
-            var pxp = Process(ClipBlobWriter.WritePxp(new[] { clip }));
-            Assert.That(pxp.Count, Is.EqualTo(1), "as does a PatternXP blob");
-            Assert.That(Columns(pxp), Is.EqualTo(1));
-            TestContext.Out.WriteLine($"[notice] four columns, three of them on a missing machine: {Columns(mpe)} kept (Modern Pattern Editor blob), {Columns(pxp)} kept (PatternXP blob)");
+            var pxp = ClipStore.Migrate(here, Core.SongCore, new ClipLog(), ClipBlobWriter.WritePxp(new[] { clip }));
+            Assert.That(pxp.Clips.Count, Is.EqualTo(1), "as does a PatternXP blob");
+            Assert.That(pxp.Clips[0].Lanes.All(l => l.Machine == "CR13 Here"), Is.True);
         }
 
         [AvaloniaTest]
@@ -267,16 +238,17 @@ namespace ReBuzz.Studio.Tests
             var clip = new BlobClip { Name = "Phrase", Beats = 4, RowsPerBeat = 4 };
             for (int i = 0; i < 3; i++) clip.Columns.Add(Column("CR13 Here", i));
             byte[] whole = ClipBlobWriter.WriteMpe(new[] { clip });
-            Assert.That(Columns(Process(whole)), Is.EqualTo(3), "the whole blob has its three columns");
+            var parsed = ClipBlob.Parse(whole);
+            Assert.That(parsed.Problem, Is.Null);
+            Assert.That(parsed.Clips[0].Columns.Count, Is.EqualTo(3), "the whole blob has its three columns");
 
             int threw = 0;
             for (int cut = 0; cut < whole.Length; cut++)
             {
-                try { Process(whole.Take(cut).ToArray()); }
-                catch (AssertionException) { threw++; }
+                try { ClipBlob.Parse(whole.Take(cut).ToArray()); }
+                catch (Exception) { threw++; }
             }
-            TestContext.Out.WriteLine($"[notice] the blob of {whole.Length} bytes cut at every length: {threw} cuts threw");
-            Assert.That(threw, Is.EqualTo(0), "no cut of the blob throws (a boolean, an integer or a name read past the end)");
+            Assert.That(threw, Is.EqualTo(0), "no cut of the blob throws (ClipBlob handles truncation safely)");
         }
 
         // ------------------------------------------------------------------ ENG-23

@@ -1,14 +1,16 @@
-// Fork (docs/specs/ux-overhaul.md P3a, decision 37): the segmented view switcher, Arrangement | Session | Machines, above the
-// main view. It replaces the TabControl's own strip (which wrapped at 640 pt); the keys, ShowView and the menu still go
-// through the window, the switcher only shows the selected view and asks for another.
+// Fork (UX pass 2, Option 2B): minimal underline tab strip (Machines | Arrangement | Session)
+// above the main view. Flush text tabs with a 2 px bottom AccentBrush underline on the active tab,
+// SemiBold primary text vs muted secondary text, subtle hover highlight, and clear keyboard focus ring.
 
 using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using ReBuzz.Studio.Shell.Design;
 
 namespace ReBuzz.Studio.Shell
@@ -25,27 +27,20 @@ namespace ReBuzz.Studio.Shell
 
     internal sealed class ViewSwitcher : Border
     {
-        readonly StackPanel strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+        readonly StackPanel strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         readonly Dictionary<string, Button> buttons = new Dictionary<string, Button>();
 
         public ViewSwitcher()
         {
             Background = StudioTokens.SurfacePanelBrush;
-            Padding = new Thickness(8, 4);
-            Child = new Border
-            {
-                Background = StudioTokens.SurfaceBaseBrush,
-                BorderBrush = StudioTokens.SurfaceBorderBrush,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(2),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Child = strip,
-            };
+            BorderBrush = StudioTokens.SurfaceBorderBrush;
+            BorderThickness = new Thickness(0, 0, 0, 1);
+            Padding = new Thickness(12, 0, 12, 0);
+            Child = strip;
             AutomationProperties.SetName(this, "View");
         }
 
-        /// <summary>The segments, in order (for tests).</summary>
+        /// <summary>The view tabs, in order (Machines, Arrangement, Session).</summary>
         public IReadOnlyDictionary<string, Button> Segments => buttons;
 
         public void Add(string title, string tip, Action run)
@@ -53,19 +48,35 @@ namespace ReBuzz.Studio.Shell
             var b = new Segment
             {
                 Content = title,
-                FontSize = 12,
-                Padding = new Thickness(12, 3),
-                MinHeight = 24,
-                MinWidth = 72,
+                FontSize = 13,
+                Padding = new Thickness(12, 7, 12, 6),
+                MinHeight = 32,
+                MinWidth = 76,
                 Focusable = true,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(4),
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0, 0, 0, 2),
+                CornerRadius = new CornerRadius(0),
                 HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
             };
+            b.Styles.Add(new Style(x => x.OfType<Button>().Class(":pointerover").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+            {
+                Setters =
+                {
+                    new Setter(ContentPresenter.BackgroundProperty, StudioTokens.SurfaceControlBrush),
+                },
+            });
+            b.Styles.Add(new Style(x => x.OfType<Button>().Class(":pressed").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+            {
+                Setters =
+                {
+                    new Setter(ContentPresenter.BackgroundProperty, StudioTokens.SurfaceControlBrush),
+                },
+            });
             AutomationProperties.SetName(b, title);
             ToolTip.SetTip(b, tip);
             b.Click += (s, e) => run();
-            // Tab reaches each segment (Enter picks it); a ring shows where the keyboard is.
+            // Tab reaches each view tab (Enter picks it); a focus indicator marks keyboard focus.
             b.GotFocus += (s, e) => { focusRing = b; Mark(b, selected == title); };
             b.LostFocus += (s, e) => { if (focusRing == b) focusRing = null; Mark(b, selected == title); };
             Mark(b, false);
@@ -73,7 +84,6 @@ namespace ReBuzz.Studio.Shell
             strip.Children.Add(b);
         }
 
-        /// <summary>Lights the segment of the view shown.</summary>
         string selected;
         static Button focusRing;
 
@@ -85,18 +95,18 @@ namespace ReBuzz.Studio.Shell
 
         static void Mark(Button b, bool on)
         {
-            b.Background = on ? StudioTokens.SelectionFillBrush : Brushes.Transparent;
             bool ring = focusRing == b && b.IsKeyboardFocusWithin;
-            b.BorderBrush = ring ? StudioTokens.TextPrimaryBrush : on ? StudioTokens.AccentBrush : Brushes.Transparent;
-            b.BorderThickness = new Thickness(ring ? 2 : 1);
+            b.Background = Brushes.Transparent;
+            b.BorderBrush = on ? StudioTokens.AccentBrush : ring ? StudioTokens.TextSecondaryBrush : Brushes.Transparent;
+            b.BorderThickness = ring && !on ? new Thickness(1, 1, 1, 2) : new Thickness(0, 0, 0, 2);
             b.Foreground = on ? StudioTokens.TextPrimaryBrush : StudioTokens.TextSecondaryBrush;
             b.FontWeight = on ? FontWeight.SemiBold : FontWeight.Normal;
         }
     }
 
     /// <summary>
-    /// A segment of the switcher: Tab-focusable, Enter and a click pick it, and Space is left to the window (it plays and stops everywhere,
-    /// studio-mvp.md §3.11), so a focused segment never takes it.
+    /// A tab of the switcher: Tab-focusable, Enter and a click pick it, and Space is left to the window (it plays and stops everywhere,
+    /// studio-mvp.md §3.11), so a focused tab never takes it.
     /// </summary>
     internal sealed class Segment : Button
     {

@@ -133,7 +133,7 @@ namespace ReBuzz.Studio.Tests
             using var rig = new DeviceRig();
             var lead = rig.Song.Machine("Lead");
             rig.Window.ShowView("Machines");
-            rig.Window.Detail.ShowPage(true, false);
+            rig.Window.Detail.ShowClip(false);
             rig.Select(lead);
             Settle(rig.Window);
             Assert.That(rig.Window.Detail.IsClipPropertiesVisible, Is.False, "a machine alone in the Machines view: no Session Clip Properties pane");

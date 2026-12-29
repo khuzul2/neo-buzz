@@ -76,6 +76,7 @@ namespace ReBuzz.Studio.Views.Session
             readonly FlatButton notesButton;
             readonly Control[] regionParts;
             bool inDetail;
+            bool hideRegionOverride;
             bool loading;
 
             (int Track, int Scene)? shownSlot;
@@ -249,6 +250,18 @@ namespace ReBuzz.Studio.Views.Session
             /// <summary>Compatibility alias when hosted externally.</summary>
             internal void UseInInspector() => UseInDetail();
 
+            /// <summary>Hides the Region sub-section when hosted beneath TrackerRoll's unified Clip Box.</summary>
+            internal void SetHideRegion(bool hide)
+            {
+                if (hideRegionOverride == hide) return;
+                hideRegionOverride = hide;
+                if (shownClip != null)
+                {
+                    bool audioClip = view.layout.IsAudioClip(shownClip);
+                    foreach (var part in regionParts) part.IsVisible = !audioClip && !hideRegionOverride;
+                }
+            }
+
             /// <summary>The slot shown, or null.</summary>
             internal (int Track, int Scene)? Slot => shownSlot;
 
@@ -335,7 +348,7 @@ namespace ReBuzz.Studio.Views.Session
                     hint.IsVisible = false;
                     body.IsVisible = true;
                     bool audioClip = view.layout.IsAudioClip(shownClip);
-                    foreach (var part in regionParts) part.IsVisible = !audioClip;
+                    foreach (var part in regionParts) part.IsVisible = !audioClip && !hideRegionOverride;
                     notesButton.IsVisible = !audioClip && !inDetail;
 
                     mode.SelectedIndex = Math.Max(0, Array.FindIndex(Modes, m => m.Value == c.Mode));

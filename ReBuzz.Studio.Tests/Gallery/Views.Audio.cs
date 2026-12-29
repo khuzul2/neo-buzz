@@ -104,11 +104,9 @@ namespace ReBuzz.Studio.Tests
                     Settle();
                     var seq = Tab<SequenceView>(window, "Arrangement");
                     window.ShowView("Sequence");
-                    seq.SetArrangementMode(true);
                     Settle();
                     Click(window, seq.Arrangement.TranslatePoint(new Point(seq.Arrangement.Geometry.XOf(16 * 4 + 20), seq.Arrangement.YOf(seq.Arrangement.RowOf(laneD)) + 28), window)!.Value);
                     Shot(window, "036-arrangement-audio-clips", "Neo Audio clips in the Arrangement (neo-audio.md, NA2): waveforms drawn along the beats from a peak cache, warp markers, fade corners and the gain handle on the selected clip, a crossfade where two clips overlap, a clip stretched with Alt+drag of its right edge, a reversed clip (the \"rev\" badge), a turned-down clip.", "Drag a WAV onto the Arrangement, or audio_import; the handles on a selected clip.");
-                    seq.SetArrangementMode(false);
                 });
             }
             finally
@@ -250,7 +248,6 @@ namespace ReBuzz.Studio.Tests
                 {
                     var seq = Tab<SequenceView>(window, "Arrangement");
                     window.ShowView("Sequence");
-                    seq.SetArrangementMode(true);
                     Settle();
                     var item = editor.Read(laneV).First();
                     var r = seq.Arrangement.ClipRect(item);
@@ -259,7 +256,6 @@ namespace ReBuzz.Studio.Tests
                     window.Detail.ShowAudio();
                     Settle();
                     Shot(window, "037-arrangement-audio-page", "The same Audio page for a clip selected in the Arrangement (NA3): the fades are here and lit (UX21), and the clip's own loop and region are the arranged clip's.", "Select an audio clip in the Arrangement; the Audio page follows the selection.");
-                    seq.SetArrangementMode(false);
                 });
                 Try("461-warp-marker-editing", () =>
                 {
@@ -349,7 +345,6 @@ namespace ReBuzz.Studio.Tests
                 {
                     var seq = Tab<SequenceView>(window, "Arrangement");
                     window.ShowView("Sequence");
-                    seq.SetArrangementMode(true);
                     Settle();
                     var item = editor.Read(laneV).First();
                     Point Clip() { var r = seq.Arrangement.ClipRect(item); return seq.Arrangement.TranslatePoint(new Point(r.X + r.Width * 0.3, r.Y + r.Height * 0.8), window)!.Value; }
@@ -367,7 +362,6 @@ namespace ReBuzz.Studio.Tests
                     Hover(ItemOf(seq.OpenMenu!, "Auto-warp"));
                     Shot(window, "466-autowarp-arrangement-menu", "Arrangement: an audio clip's menu with Auto-warp ▸ Follow the beat, To grid and Options… (AW5); it works on the selected clip, in one undo step.", "Right-click an audio clip in the Arrangement ▸ Auto-warp.");
                     CloseAllPopups();
-                    seq.SetArrangementMode(false);
                 });
                 Try("467-autowarp-options", () =>
                 {
@@ -513,11 +507,9 @@ namespace ReBuzz.Studio.Tests
                 {
                     var seq = Tab<SequenceView>(window, "Arrangement");
                     window.ShowView("Sequence");
-                    seq.SetArrangementMode(true);
                     Settle();
                     Feed(4096);
                     Shot(window, "563-arrangement-header-inputs", "Arrangement: an expanded track header of a machine that can be armed has its input chooser (Audio From for an audio track, MIDI From for a generator) and the input meter under the buttons; the R arms, as every other dot does.", "The track header.");
-                    seq.SetArrangementMode(false);
                 });
                 Try("564-inspector-input", () =>
                 {
@@ -714,8 +706,7 @@ namespace ReBuzz.Studio.Tests
                 Try("591-arrangement-recording-takes", () =>
                 {
                     var seq = Tab<SequenceView>(window, "Arrangement");
-                    window.ShowView("Sequence");
-                    seq.SetArrangementMode(true);
+                    window.ShowView("Arrangement");
                     Core.SongCore.SongEnd = 64;
                     Core.SongCore.LoopStart = 0;
                     Core.SongCore.LoopEnd = 64;
@@ -743,7 +734,6 @@ namespace ReBuzz.Studio.Tests
                     Settle();
                     window.RefreshNow();
                     Shot(window, "593-arrangement-comp", "Arrangement: a comp of take 1 for the first half of the loop and take 3 for the second, joined by a short crossfade at the cut. Non-destructive: the takes stay on their lanes and Undo brings the old comp back.", "Shift-drag a range on a take lane, or the takes tool.");
-                    Tab<SequenceView>(window, "Arrangement").SetArrangementMode(false);
                 });
             }
             finally

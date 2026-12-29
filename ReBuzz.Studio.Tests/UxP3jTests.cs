@@ -47,7 +47,7 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 window.ShowView("Machines");
                 Settle();
-                window.Detail.ShowPage(true, false);          // and the detail panel under it (mac-018)
+                window.Detail.ShowClip(false);          // and the detail panel under it (mac-018)
                 Settle();
                 Settle();
                 AssertClear(view, "after another view, with the detail panel");

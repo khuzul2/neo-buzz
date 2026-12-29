@@ -191,10 +191,7 @@ namespace ReBuzz.Studio.Tests
                 tab.IsSelected = true;
                 Settle();
                 view = (SequenceView)tab.Content!;
-                var p = view.ArrangementModeButton.TranslatePoint(new Point(view.ArrangementModeButton.Bounds.Width / 2, view.ArrangementModeButton.Bounds.Height / 2), window)!.Value;
-                window.MouseMove(p); window.MouseDown(p, MouseButton.Left); window.MouseUp(p, MouseButton.Left);
                 Settle();
-                Assert.That(view.IsArrangementMode, Is.True);
             }
 
             public ArrangementCanvas Canvas => view.Arrangement;

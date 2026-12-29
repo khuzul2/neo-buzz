@@ -236,9 +236,9 @@ namespace ReBuzz.Agent
                 Name = "machine_attributes",
                 Title = "Machine attributes",
                 Description =
-                    "A machine's attributes (the machine menu's Attributes: settings classic machines keep outside their parameters, such as a tracker's " +
-                    "interpolation or a filter's mode), with their range and default. set changes some by name. One undo step. " +
-                    "Example: machine_attributes(machine=\"Tracker\", set={\"Volume Ramp\": 1}).",
+                    "A machine's attributes (the machine menu's Attributes: settings some machines keep outside their parameters, such as " +
+                    "interpolation or filter mode), with their range and default. set changes some by name. One undo step. " +
+                    "Example: machine_attributes(machine=\"Synth\", set={\"Volume Ramp\": 1}).",
                 Input = Object(null,
                     Req("machine", String("The machine")),
                     Opt("set", Map("Attribute name → new value", Integer("The new value")))),

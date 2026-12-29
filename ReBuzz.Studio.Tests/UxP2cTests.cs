@@ -63,7 +63,7 @@ namespace ReBuzz.Studio.Tests
             }
 
             public MachineCanvas Machines => ((MachineView)Show("Machines")).Canvas;
-            public SequenceCanvas Sequence => ((SequenceView)Show("Arrangement")).Canvas;
+            public ArrangementCanvas Sequence => ((SequenceView)Show("Arrangement")).Arrangement;
             public SessionView Session => (SessionView)Show("Session");
             public ClipPage Clip => (ClipPage)Show("Clip");
 
@@ -103,11 +103,11 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Selection.Machine, Is.SameAs(rig.Bass));
             Assert.That(rig.Clip.ShownMachine, Is.SameAs(rig.Bass), "the Clip view shows its clip (it follows while its tab is hidden)");
             Assert.That(rig.Clip.ShownClip, Is.SameAs(rig.Line));
-            Assert.That(rig.Sequence.CursorSequence.Machine, Is.SameAs(rig.Bass), "the Sequence's cursor is on its track");
+            Assert.That(rig.Sequence.CursorLane.Machine, Is.SameAs(rig.Bass), "the Arrangement's cursor is on its track");
             Assert.That(rig.Session.Selected?.Track, Is.EqualTo(1), "the Session's column");
 
             rig.Machines.Select(new IMachine[] { rig.Drums });
-            Assert.That(rig.Sequence.CursorSequence.Machine, Is.SameAs(rig.Drums));
+            Assert.That(rig.Sequence.CursorLane.Machine, Is.SameAs(rig.Drums));
             Assert.That(rig.Session.Selected?.Track, Is.EqualTo(0));
             Assert.That(rig.Clip.ShownClip, Is.SameAs(rig.Beat));
         }
@@ -117,8 +117,8 @@ namespace ReBuzz.Studio.Tests
         {
             using var rig = new Rig();
             var seq = rig.Sequence;
-            int row = Enumerable.Range(0, seq.Rows).First(i => seq.SequenceAt(i).Machine == rig.Bass);
-            seq.MoveCursor(0, row);
+            var bassLane = rig.Song.Core.Song.Sequences.First(s => s.Machine == rig.Bass);
+            seq.MoveCursor(0, bassLane);
             Assert.That(rig.Selection.Machine, Is.SameAs(rig.Bass));
             Assert.That(rig.Machines.Selection, Is.EqualTo(new IMachine[] { rig.Bass }), "the Machines view shows it selected");
             Assert.That(rig.Session.Selected?.Track, Is.EqualTo(1));
@@ -135,7 +135,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Selection.Scene, Is.EqualTo(0));
             Assert.That(rig.Clip.ShownClip, Is.SameAs(rig.Line));
             Assert.That(rig.Machines.Selection, Is.EqualTo(new IMachine[] { rig.Bass }));
-            Assert.That(rig.Sequence.CursorSequence.Machine, Is.SameAs(rig.Bass));
+            Assert.That(rig.Sequence.CursorLane.Machine, Is.SameAs(rig.Bass));
         }
 
         [AvaloniaTest]
@@ -149,7 +149,7 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Selection.Clip, Is.SameAs(rig.Beat));
             Assert.That(rig.Machines.Selection, Is.EqualTo(new IMachine[] { rig.Drums }));
             Assert.That(rig.Session.Selected?.Track, Is.EqualTo(0));
-            Assert.That(rig.Sequence.CursorSequence.Machine, Is.SameAs(rig.Drums));
+            Assert.That(rig.Sequence.CursorLane.Machine, Is.SameAs(rig.Drums));
         }
 
         [AvaloniaTest]

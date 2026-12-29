@@ -48,13 +48,14 @@ namespace ReBuzz.Studio.Tests
         {
             public MainWindow Window { get; }
             public SequenceView View { get; }
-            public ArrangementRollPanel Panel => View.RollPanel;
-            public TrackerRoll Roll => Panel.Roll;
+            public DetailPanel Panel => Window.Detail;
+            public TrackerRoll Roll => ((ClipPage)Window.Detail.Page).Roll;
             public PianoRoll Notes => Roll.Roll;
             readonly bool looping;
 
             public Rig(params (string Gear, string Name)[] machines)
             {
+                Studio.ResetPanels();
                 Dialogs.Responder = (m, c, b) => UserAnswer.No;
                 looping = Core.Looping;
                 Core.ExecuteCommand(BuzzCommand.Stop);
@@ -69,8 +70,6 @@ namespace ReBuzz.Studio.Tests
                 tab.IsSelected = true;
                 Settle();
                 View = (SequenceView)tab.Content!;
-                Click(Of(View.ArrangementModeButton));
-                Assert.That(View.IsArrangementMode, Is.True);
                 Settle();
             }
 
@@ -131,14 +130,14 @@ namespace ReBuzz.Studio.Tests
                 Settle();
             }
 
-            /// <summary>A clip drawn on a lane at a tick (a double click on empty space), then opened (a double click on it): the roll shows its clip.</summary>
+            /// <summary>A clip drawn on a lane at a tick (a double click on empty space), then opened (a double click on it): Detail ▸ Clip shows its clip.</summary>
             public IClip DrawAndOpen(ISequence lane, int tick)
             {
                 DoubleClick(At(lane, tick, 2));
                 var clip = View.Arrangement.ItemsOf(lane).First(i => i.Time == tick);
                 DoubleClick(At(lane, tick, 6));
-                Assert.That(Panel.IsVisible, Is.True, "a double click on a clip opens its piano roll");
-                Assert.That(Panel.Clip, Is.SameAs(clip.Clip));
+                Assert.That(Panel.IsOpen && Panel.IsPianoRoll, Is.True, "a double click on a clip opens its piano roll in Detail ▸ Clip");
+                Assert.That(Roll.Clip, Is.SameAs(clip.Clip));
                 Settle();
                 return clip.Clip;
             }
@@ -306,7 +305,6 @@ namespace ReBuzz.Studio.Tests
             Assert.That(page, Is.Not.Null);
             page.Edit(clip);
             Settle();
-            Assert.That(page.IsRollMode, Is.True);
             var tabRoll = page.Roll;
             Assert.That(tabRoll.IsSongLane, Is.True, "the song's notes, the one store the Tracker shows");
             Assert.That(tabRoll.Notes().Select(n => n.Note), Is.EqualTo(new[] { 60, 64 }), "the same notes");
@@ -571,12 +569,14 @@ namespace ReBuzz.Studio.Tests
             Core.SongCore.AddSequence(bass.Machine, Core.SongCore.SequencesList.Count);
             Settle();
             var lane2 = rig.Lane("Bass", 1);
-            rig.DoubleClick(rig.At(lane2, 0, 2));
+            var pLane2 = rig.At(lane2, 0, 2);
+            rig.DoubleClick(pLane2);
+            Assert.That(lane2.Events.Values, Is.Not.Empty, $"lane2 double-click at {pLane2}, win={rig.Window.Bounds}, arr={rig.View.Arrangement.Bounds}, detail={rig.Panel.Bounds}");
             var secondClip = lane2.Events.Values.First().Clip;
             Core.SessionLayout.EditNotes(secondClip, null, new[] { N(2, 40) });
-            Assert.That(rig.Panel.Clip, Is.SameAs(secondClip), "the open roll followed the clip just drawn");
+            Assert.That(rig.Roll.Clip, Is.SameAs(secondClip), "the open roll followed the clip just drawn");
             rig.Click(rig.At(bass, 4));
-            Assert.That(rig.Panel.Clip, Is.SameAs(bassClip));
+            Assert.That(rig.Roll.Clip, Is.SameAs(bassClip));
             roll.GhostBox.SelectedIndex = 1;
             Settle();
             Assert.That(string.Join(",", roll.Ghosts.Select(g => $"{g.Time / TB}:{g.Note}")), Is.EqualTo("2:40"), "this track's: the other lane's clip, not Lead's");
@@ -596,42 +596,21 @@ namespace ReBuzz.Studio.Tests
             rig.DoubleClick(rig.At(lane, 32, 2));      // a second clip, on empty space
             rig.Click(rig.At(lane, 4));                // select the first again
             rig.DoubleClick(rig.At(lane, 34, 6));
-            var second = rig.Panel.Clip;
-            Assert.That(second, Is.Not.SameAs(first), "a double click on the second clip shows it");
-            Assert.That(rig.Panel.TitleText, Does.Contain(second.Name));
+            var second = rig.Roll.Clip;
+            Assert.That(second, Is.Not.SameAs(first), "a double click on the second clip shows it in Detail ▸ Clip");
             rig.Click(rig.At(lane, 4));
-            Assert.That(rig.Panel.Clip, Is.SameAs(first), "the open roll follows the selected clip");
+            Assert.That(rig.Roll.Clip, Is.SameAs(first), "the open roll follows the selected clip");
 
-            // The Clip tab button of the panel asks for the clip editor (which opens DetailPanel and closes the inline roll).
-            IClip asked = null;
-            Action<IClip> handler = p => asked = p;
-            SequenceTab.ClipChosen += handler;
-            try
-            {
-                rig.Click(rig.Of(rig.Panel.EditorButton));
-                Assert.That(asked, Is.SameAs(first));
-            }
-            finally
-            {
-                SequenceTab.ClipChosen -= handler;
-            }
+            // Closing the unified Detail panel hides the roll cleanly and pauses its timers.
+            rig.Click(rig.Of(rig.Panel.CollapseButton));
+            Assert.That(rig.Panel.IsOpen, Is.False);
+            Assert.That(rig.Roll.TimersRunning, Is.False);
 
-            // Reopen the inline roll and verify closing it lets go: the roll is dropped and nothing is left listening to the source.
-            rig.DoubleClick(rig.At(lane, 4, 6));
-            Assert.That(rig.Panel.IsVisible, Is.True);
-            var source = rig.Notes.Source;
-            Assert.That(Listeners(source), Is.GreaterThan(0), "the open roll listens to its source");
-            rig.Click(rig.Of(rig.Panel.CloseButton));
-            Assert.That(rig.Panel.IsVisible, Is.False);
-            Assert.That(rig.Panel.Clip, Is.Null);
-            Assert.That(rig.Roll.Roll, Is.Null);
-            Assert.That(Listeners(source), Is.EqualTo(0), "the closed roll no longer listens to the song's notes");
-
-            // Leaving the Arrangement mode closes it too.
+            // Double-clicking a clip reopens Detail ▸ Clip.
             rig.DoubleClick(rig.At(lane, 2, 6));
-            Assert.That(rig.Panel.IsVisible, Is.True);
-            rig.Click(rig.Of(rig.View.TrackerModeButton));
-            Assert.That(rig.Panel.IsVisible, Is.False, "the tracker mode has no roll");
+            Assert.That(rig.Panel.IsOpen, Is.True);
+            Assert.That(rig.Panel.IsPianoRoll, Is.True);
+            Assert.That(rig.Roll.Clip, Is.SameAs(first));
         }
 
         [AvaloniaTest]
@@ -686,7 +665,7 @@ namespace ReBuzz.Studio.Tests
                 if (c is ComboBox box && string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(box))) problems.Add("a combo box without a name");
             }
             Assert.That(problems, Is.Empty);
-            foreach (var name in new[] { "Close piano roll", "Edit in the Clip tab", "Snap to scale", "Key", "Scale", "Fold", "Ghosts", "Lane under the roll", "More piano roll tools" })
+            foreach (var name in new[] { "Clip", "Device", "Hide detail", "Clip Box", "Grid", "Triplet grid", "Snap to scale", "Key", "Scale", "Fold", "Ghosts", "Lane under the roll", "More piano roll tools" })
                 Assert.That(all.Any(c => Avalonia.Automation.AutomationProperties.GetName(c) == name), Is.True, name);
             // UX19: the rest is under the overflow, named too.
             var more = rig.Roll.Toolbar.Overflow.Select(c => Avalonia.Automation.AutomationProperties.GetName(c)).ToList();
@@ -711,10 +690,10 @@ namespace ReBuzz.Studio.Tests
                 var bar = rig.Roll.Toolbar;
                 Assert.That(bar.Bounds.Height, Is.EqualTo(RollToolbar.RowHeight).Within(0.01), $"{width}: the row's height is fixed");
                 var placed = Placed(rig);
-                var names = new[] { "Grid", "Snap to scale", "Quantize", "Key", "Scale", "Fold", "Ghosts", "Lane under the roll" };
+                var names = new[] { "Clip Box", "Grid", "Triplet grid", "Snap to scale", "Quantize", "Key", "Scale", "Fold", "Ghosts", "Lane under the roll" };
                 var inRow = placed.Select(p => p.Name).Where(n => n != "More piano roll tools").ToList();
                 Assert.That(inRow, Is.EqualTo(names.Take(inRow.Count)), $"{width}: the main controls in order, the last ones under the overflow when there is no room");
-                Assert.That(inRow.Count, Is.GreaterThanOrEqualTo(width >= 1364 ? names.Length : 4), $"{width}: how many fit");
+                Assert.That(inRow.Count, Is.GreaterThanOrEqualTo(width >= 1364 ? names.Length - 1 : 4), $"{width}: how many fit");
                 Assert.That(bar.Overflow.Select(c => Avalonia.Automation.AutomationProperties.GetName(c)), Is.SupersetOf(names.Skip(inRow.Count)), "what does not fit is in the overflow");
                 Assert.That(placed.Select(p => Math.Round(p.Box.Center.Y)).Distinct().Count(), Is.EqualTo(1), $"{width}: every control is on one row");
                 var barBox = new Rect(bar.TranslatePoint(new Point(0, 0), rig.Window)!.Value, bar.Bounds.Size);
@@ -782,7 +761,7 @@ namespace ReBuzz.Studio.Tests
             Settle();
             Assert.That(rig.Roll.Scroll.Viewport.Height, Is.GreaterThanOrEqualTo(TrackerRoll.MinGridHeight - 0.5), "with an envelope lane");
             // Closed and opened again: the notes' rows are in the viewport.
-            rig.Click(rig.Of(rig.Panel.CloseButton));
+            rig.Click(rig.Of(rig.Panel.CollapseButton));
             rig.DoubleClick(rig.At(rig.Lane("Lead"), 0, 6));
             Settle();
             Settle();
@@ -832,16 +811,16 @@ namespace ReBuzz.Studio.Tests
             var first = RenderClip(lane, clip, 48);
             Assert.That(Peak(first), Is.GreaterThan(0.001f));
 
-            rig.DoubleClick(rig.At(lane, 0, 6));          // the arrangement's roll
+            rig.DoubleClick(rig.At(lane, 0, 6));          // opens unified Detail ▸ Clip
             rig.Roll.GhostBox.SelectedIndex = 2;
             rig.Roll.LowerBox.SelectedIndex = 1;
             Settle();
             rig.Roll.StepBox.IsChecked = true;
             rig.Roll.StepBox.IsChecked = false;
-            rig.Window.ShowPianoRoll();                    // and the Clip tab's
+            rig.Window.ShowPianoRoll();
             ClipView.Page!.Edit(clip);
             Settle();
-            rig.Click(rig.Of(rig.Panel.CloseButton));
+            rig.Click(rig.Of(rig.Panel.CollapseButton));
             Assert.That(Snapshot(clip), Is.EqualTo(before), "looking at the notes changes nothing of the clip");
             var second = RenderClip(lane, clip, 48);
             Assert.That(second, Is.EqualTo(first), "and the render is the same bits");
@@ -908,17 +887,16 @@ namespace ReBuzz.Studio.Tests
         {
             using var rig = new SessionRoll();
             var detail = rig.Window.Detail;
-            Assert.That(detail.IsPianoRoll, Is.False, "the Tracker is the page before");
             rig.OpenNotes();
-            Assert.That(detail.IsOpen && detail.IsPianoRoll, Is.True, "the detail panel is open on its Piano Roll page");
+            Assert.That(detail.IsOpen && detail.IsPianoRoll, Is.True, "the detail panel is open on its Clip tab (Piano Roll)");
             Assert.That(ClipView.Page!.Clip, Is.SameAs(rig.Clip), "on the clip that was double-clicked");
             Assert.That(ClipView.Page.Roll.Roll?.Clip, Is.SameAs(rig.Clip));
             Assert.That(FloatingRoll.OpenWindows, Is.Empty, "no second roll in a window of its own");
 
             // The slot's menu and the clip panel's button go the same way.
-            detail.SetPage(false);
+            detail.Close();
             rig.View.EditNotes(Core.SessionLayout.SequenceOf(0), rig.Clip);
-            Assert.That(detail.IsPianoRoll, Is.True, "Edit Notes… opens the same page");
+            Assert.That(detail.IsOpen && detail.IsPianoRoll, Is.True, "EditNotes opens the same page");
             Assert.That(FloatingRoll.OpenWindows, Is.Empty);
         }
 
@@ -927,7 +905,6 @@ namespace ReBuzz.Studio.Tests
         {
             using var rig = new SessionRoll();
             var detail = rig.Window.Detail;
-            Assert.That(detail.FloatButton.IsVisible, Is.False, "the Float button belongs to the Piano Roll page");
             rig.OpenNotes();
             Assert.That(detail.FloatButton.IsVisible, Is.True);
             Assert.That(detail.FloatButton.IsEffectivelyEnabled, Is.True);
@@ -1019,8 +996,8 @@ namespace ReBuzz.Studio.Tests
             rig.OpenNotes();
             var roll = ClipView.Page!.Roll;
             var labels = roll.GridBox.Items.Cast<object>().Select(o => o.ToString()).ToList();
-            Assert.That(labels.Take(4), Is.EqualTo(new[] { "Grid: row", "Grid: beat", "Grid: bar", "Grid: off" }), "the first four are where they were");
-            foreach (var (label, divisor) in new[] { ("Grid: 1/8", 2), ("Grid: 1/16", 4), ("Grid: 1/32", 8) })
+            Assert.That(labels, Is.EqualTo(new[] { "Grid: Adaptive", "Grid: 1/1", "Grid: 1/2", "Grid: 1/4", "Grid: 1/8", "Grid: 1/16", "Grid: 1/32", "Grid: 1/64", "Grid: Off" }));
+            foreach (var (label, divisor) in new[] { ("Grid: 1/4", 1), ("Grid: 1/8", 2), ("Grid: 1/16", 4), ("Grid: 1/32", 8), ("Grid: 1/64", 16) })
             {
                 roll.GridBox.SelectedIndex = labels.IndexOf(label);
                 Settle();
@@ -1040,7 +1017,7 @@ namespace ReBuzz.Studio.Tests
             using var rig = new SessionRoll();
             var clip = rig.Clip;
             Core.SessionLayout.EditNotes(clip, null, Enumerable.Range(0, 20).Select(i => N(i, 40 + 2 * i)).ToArray());
-            rig.Window.Detail.ShowPage(true, true);
+            rig.Window.Detail.ShowClip(true);
             ClipView.Edit(clip);
             Settle();
             var roll = ClipView.Page!.Roll;

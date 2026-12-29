@@ -761,8 +761,8 @@ namespace ReBuzz.Studio.Tests
             Assert.That(NeoBuzz.Editor.MachineKeyboardFrame.Of(rig.Dock.Frame), Is.Null, "and none under an effect");
             Studio.Screenshot(rig.Window, "device-docked");
 
-            // Back to the Tracker: the page is the same as before.
-            detail.ShowPage(false, false);
+            // Back to Clip: the page is the same as before.
+            detail.ShowClip(false);
             Assert.That(detail.IsDevice, Is.False);
             detail.ShowDevice();
             Assert.That(detail.IsDevice, Is.True);

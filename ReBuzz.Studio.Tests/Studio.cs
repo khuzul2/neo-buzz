@@ -41,6 +41,7 @@ namespace ReBuzz.Studio.Tests
         {
             if (host?.Registry is not { } registry) return;
             registry.Write("DetailOpen", false, "Studio");
+            registry.Write(Views.Detail.DetailPanel.HeightKey, Views.Detail.DetailPanel.DefaultHeight, Views.Detail.DetailPanel.RegistrySection);
             registry.Write("DetailPianoRoll", false, "Studio");
             registry.Write("DetailDevice", false, "Studio");
             registry.Write("DetailAudio", false, "Studio");

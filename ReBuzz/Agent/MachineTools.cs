@@ -209,7 +209,7 @@ namespace ReBuzz.Agent
                     Opt("connect_to", String("Machine its output goes to (default \"Master\", or unconnected for a machine with no audio output; \"none\" leaves it unconnected)")),
                     Opt("insert_after", String("For effects: put it after this machine, between it and everything it fed")),
                     Opt("gain_db", Db("Gain of its output connection in dB (default 0)")),
-                    Opt("tracks", Integer("Tracks (voices for tracker-played generators)", 1, 256)),
+                    Opt("tracks", Integer("Tracks (voice tracks for multi-track generators)", 1, 256)),
                     Opt("plugin", String("For gear that hosts plug-ins (Neo Plug, Neo Plug FX): the plug-in's name from gear_list, such as \"Vendor/Name (VST3)\""))),
                 Output = Object(null,
                     Req("machine", Object(null, Req("name", String("Its name")))),

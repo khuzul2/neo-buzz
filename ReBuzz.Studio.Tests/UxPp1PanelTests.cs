@@ -159,13 +159,17 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(chips.Count, Is.GreaterThan(3));
                 var target = sections[sections.Count - 2];
                 var chip = chips.Single(c => (string)c.Content! == target.Name);
-                Assert.That(view.Cards.Scroller.Offset.Y, Is.EqualTo(0));
+                int allCount = view.Cards.Shown.Count;
                 chip.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Settle(window);
-                Assert.That(view.Cards.Scroller.Offset.Y, Is.GreaterThan(0), "it scrolled");
-                var card = view.Cards.Shown.First(s => s.Card.Section == target).Control;
-                double top = card.TranslatePoint(new Point(0, 0), view.Cards.Scroller)!.Value.Y;
-                Assert.That(top, Is.InRange(-2, view.Cards.Scroller.Viewport.Height - 20), "its card is in view");
+                Assert.That(view.ActiveSections, Is.EquivalentTo(new[] { target.Name }), "clicking pill isolates that section");
+                Assert.That(view.Cards.Shown.All(s => s.Card.Section == target), Is.True, "only the selected section's cards remain visible");
+                Assert.That(view.Cards.Shown.Count, Is.LessThan(allCount));
+                // Clicking again returns to All.
+                chip.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle(window);
+                Assert.That(view.IsAllSectionsSelected, Is.True);
+                Assert.That(view.Cards.Shown.Count, Is.EqualTo(allCount));
 
                 view.Query = sections[0].Params[0].Name;
                 Settle(window);

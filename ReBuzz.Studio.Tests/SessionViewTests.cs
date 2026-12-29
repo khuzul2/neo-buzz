@@ -422,12 +422,15 @@ namespace ReBuzz.Studio.Tests
             rig.Layout.Ensure();
             var view = rig.Show(1100, 640);
             double first = InWindow(view.Headers[0]).Width;
-            Assert.That(first, Is.GreaterThan(150), "two tracks are wider than the least column (126 pt)");
+            Assert.That(first, Is.GreaterThanOrEqualTo(126).And.LessThanOrEqualTo(170), "track columns stay bounded (126–168 pt) while Scenes stay pinned to the right edge");
             var scene = InWindow(view.Scenes[0]);
-            Assert.That(InWindow(view.Headers[1]).Right + 14, Is.EqualTo(scene.Left).Within(4), "the tracks fill up to the scene column, a 12 pt gutter (where a drop makes a track) between");
+            var panel = InWindow(view.ClipPanelView);
+            Assert.That(scene.Right, Is.EqualTo(panel.Left).Within(8), "Scenes stay glued to the right edge beside the clip panel");
+            Assert.That(view.ScenesFrozen, Is.False, "two tracks fit without horizontal scroll while Scenes stay right-pinned");
             rig.Window.Width = 1700;
             rig.Settle();
-            Assert.That(InWindow(view.Headers[0]).Width, Is.LessThanOrEqualTo(260), "but not without limit");
+            Assert.That(InWindow(view.Headers[0]).Width, Is.LessThanOrEqualTo(170), "bounded even in a wide window");
+            Assert.That(InWindow(view.Scenes[0]).Right, Is.EqualTo(InWindow(view.ClipPanelView).Left).Within(8), "Scenes remain pinned to the right edge");
         }
 
         [AvaloniaTest]
@@ -461,7 +464,7 @@ namespace ReBuzz.Studio.Tests
             layout.Ensure();
             layout.RenameScene(0, "Intro");
             var view = rig.Show(960, 640);      // UX16: tall enough for the mixer beside five scene rows (a shorter view hides it)
-            Assert.That(view.ScenesFrozen, Is.True, "seven tracks don't fit beside the clip panel");
+            Assert.That(view.ScenesFrozen, Is.True, "seven tracks overflow horizontally beside the right-pinned Scenes column");
             var scene = InWindow(view.Scenes[0]);
             var panel = InWindow(view.ClipPanelView);
             Assert.That(scene.Right, Is.LessThanOrEqualTo(panel.Left + 1), "the scene column is in view, left of the clip panel");
@@ -482,12 +485,13 @@ namespace ReBuzz.Studio.Tests
             Assert.That(rig.Session.GetQueued(layout.SequenceOf(0)) ?? rig.Session.GetPlaying(layout.SequenceOf(0)), Is.Not.Null, "the click launched the scene");
             rig.Screenshot("session-narrow-frozen-scenes");
 
-            // Wide enough, it sits right after the last track.
+            // Wide enough, tracks no longer overflow horizontally, and Scenes stay glued to the right edge.
             rig.Window.Width = 1600;
             rig.Settle();
             Assert.That(view.ScenesFrozen, Is.False);
             var lastHeader = InWindow(view.Headers.Last());
-            Assert.That(InWindow(view.Scenes[0]).Left, Is.EqualTo(lastHeader.Right + 14).Within(3), "after the last track and the 12 pt gutter");
+            Assert.That(InWindow(view.Scenes[0]).Left, Is.GreaterThanOrEqualTo(lastHeader.Right), "right of the last track");
+            Assert.That(InWindow(view.Scenes[0]).Right, Is.EqualTo(InWindow(view.ClipPanelView).Left).Within(8), "glued to the right edge");
         }
 
         [AvaloniaTest]
@@ -596,13 +600,14 @@ namespace ReBuzz.Studio.Tests
             }
             Walk(view.LastMenu.Items);
             Assert.That(headers, Does.Contain("Remove from Slot"));
-            Assert.That(headers, Does.Contain("Edit Notes…"));
+            Assert.That(headers, Does.Contain("Edit Clip"));
+            Assert.That(headers, Does.Not.Contain("Edit Notes…"));
             foreach (var h in headers)
                 foreach (var word in h.Split(' ', StringSplitOptions.RemoveEmptyEntries))
                     if (char.IsLetter(word[0]) && char.IsLower(word[0]) && !minor.Contains(word))
                         Assert.Fail($"'{h}': '{word}' is not Title Case");
 
-            // "Edit Notes…" opens the one roll; this window has no detail panel, so it floats.
+            // "Edit Clip" opens the one roll; this window has no detail panel, so it floats.
             view.LastMenu.Close();
             rig.Settle();
             view.EditNotes(rig.Layout.SequenceOf(0), rig.Layout.ClipAt(0, 0));

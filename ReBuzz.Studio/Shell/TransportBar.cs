@@ -119,7 +119,7 @@ namespace ReBuzz.Studio.Shell
                 b.VerticalContentAlignment = VerticalAlignment.Top;      // the style's padding stays; the glyph sits in the upper part and the badge has the lower
             }
             Avalonia.Automation.AutomationProperties.SetName(minutes, "Minutes and seconds");
-            ToolTip.SetTip(signature, "Time signature: beats in a bar (the bar lines of the Session View's grid and the transport's clock; the Tracker counts ticks per beat).");
+            ToolTip.SetTip(signature, "Time signature: beats in a bar (the bar lines of the Arrangement, Session View, Piano Roll, and the transport's clock).");
             ToolTip.SetTip(tap, "Tap tempo: tap the beat; from the third tap the tempo follows the last four. (Right-click it in the Session View's ⚙ menu to MIDI-learn it.)");
             ToolTip.SetTip(minutes, "Where the song is in minutes and seconds, at the current tempo");
             signature.SelectionChanged += (s, e) =>
