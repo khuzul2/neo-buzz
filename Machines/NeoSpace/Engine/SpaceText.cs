@@ -1,0 +1,19 @@
+#nullable disable
+// Neo Space: the value texts that differ from Params.def's (an end of a range that means "Off", a wave as its slot). In Engine/, so the machine, its editor
+// and the exported plug-in (docs/specs/plugin-export.md) all show the same text.
+
+namespace NeoBuzz.Space
+{
+    internal static class SpaceText
+    {
+        /// <summary>Sets the table's texts (the engine's type initialiser calls it, before the first machine exists).</summary>
+        public static void Install()
+        {
+            // The ends of the two cuts mean "off": the knob says so.
+            var low = Params.Table[P.LowCut];
+            low.Describer = raw => raw <= low.Min ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(low.Value(raw));
+            var high = Params.Table[P.HighCut];
+            high.Describer = raw => raw >= high.Max ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(high.Value(raw));
+        }
+    }
+}

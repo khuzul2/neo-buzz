@@ -1,0 +1,39 @@
+{
+ "id": "org.neobuzz.neo-grain",
+ "name": "Neo Grain",
+ "folder": "NeoGrain",
+ "namespace": "NeoBuzz.Grain",
+ "engine": "GrainEngine",
+ "machine": "NeoGrainMachine",
+ "editor": "NeoGrainEditor",
+ "kind": "instrument",
+ "features": [
+  "sampler"
+ ],
+ "au": "NGrn",
+ "description": "Granular synth: built-in sources, your samples or the sidechain input",
+ "process": "adapter",
+ "adapter": "GrainAdapter",
+ "audioIn": true,
+ "live": true,
+ "data": true,
+ "waves": {
+  "slot": "Wave",
+  "source": [
+   "Source",
+   3
+  ],
+  "what": "Sample"
+ },
+ "tailSeconds": 4,
+ "test": {
+  "changes": [
+   [
+    "Size",
+    "raw:600"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003
+ }
+}

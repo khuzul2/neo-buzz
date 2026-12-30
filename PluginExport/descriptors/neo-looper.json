@@ -1,0 +1,29 @@
+{
+ "id": "org.neobuzz.neo-looper",
+ "name": "Neo Looper",
+ "folder": "NeoLooper",
+ "namespace": "NeoBuzz.Looper",
+ "engine": "LooperEngine",
+ "machine": "NeoLooperMachine",
+ "editor": "NeoLooperEditor",
+ "kind": "effect",
+ "features": [
+  "utility"
+ ],
+ "au": "NLop",
+ "description": "Record, overdub, multiply and undo in time with the song",
+ "process": "adapter",
+ "adapter": "LooperAdapter",
+ "live": true,
+ "data": "engine",
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Feedback",
+    "raw:500"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

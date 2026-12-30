@@ -1,0 +1,26 @@
+{
+ "id": "org.neobuzz.neo-tape",
+ "name": "Neo Tape",
+ "folder": "NeoTape",
+ "namespace": "NeoBuzz.Tape",
+ "engine": "TapeEngine",
+ "machine": "NeoTapeMachine",
+ "editor": "NeoTapeEditor",
+ "kind": "effect",
+ "features": [
+  "distortion"
+ ],
+ "au": "NTap",
+ "description": "Tape machine: speed, bias, saturation, hiss",
+ "process": "stereo",
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Drive",
+    "raw:150"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

@@ -29,6 +29,16 @@ namespace NeoExport
         }
     }
 
+    /// <summary>What a plug-in's editor needs besides its class, from the descriptor (EditorRegistry.g.cs).</summary>
+    internal sealed class EditorTraits
+    {
+        /// <summary>The editor's machine runs on what the plug-in hears; it keeps data besides its parameters; the engine makes that data (Neo Looper), so the editor only shows it.</summary>
+        public bool Live, Data, EngineData;
+        public WaveUse Wave;
+        /// <summary>One block through the machine's own Work: machine, out, in, sidechain, samples.</summary>
+        public Action<object, Buzz.MachineInterface.Sample[], Buzz.MachineInterface.Sample[], Buzz.MachineInterface.Sample[], int> Work;
+    }
+
     internal interface INativeView
     {
         /// <summary>Shows a frame (BGRA, top row first).</summary>
@@ -66,6 +76,13 @@ namespace NeoExport
         bool pointerDown, visible = true;
         readonly HashSet<int> open = new HashSet<int>();
         long lastSet;
+        // the editor's own machine: its host, whether it runs on the tap, its data
+        EditorTraits traits;
+        EditorHost host;
+        NeoBuzz.Machine.NeoMachineBase Mach => machine as NeoBuzz.Machine.NeoMachineBase;
+        WaveBar waveBar;
+        readonly PluginData data = new PluginData();
+        object dataStamp; int tableVersion, dataSeq = -1; long dataNext, tapSeen; int tapIdle;
         long frames;
 
         EditorInstance(Shared* s, string id, double scale) { sh = s; pluginId = id; this.scale = scale > 0 ? scale : 1; }
@@ -99,6 +116,7 @@ namespace NeoExport
                 .WithInterFont()
                 .With(new FontManagerOptions { DefaultFamilyName = "Inter" })
                 .SetupWithoutStarting();
+            FileDialogs.Install();
             appReady = true;
         }
 
@@ -112,21 +130,28 @@ namespace NeoExport
 
         bool Build()
         {
-            if (!EditorRegistry.TryMake(pluginId, out editor, out machine)) return false;
+            traits = EditorRegistry.Traits(pluginId);
+            host = traits.Live || traits.Data || traits.Wave != null ? new EditorHost() : null;
+            if (host != null) host.Rate(sh->Rate);
+            if (!EditorRegistry.TryMake(pluginId, host, out editor, out machine)) return false;
             var table = editor.Table;
             fake = new FakeMachine(pluginId, table, this, machine as Buzz.MachineInterface.IBuzzMachine);
+            if (host != null) { host.Fake = fake; fake.Song = host.Song; }
             for (int i = 0; i < fake.Count && i < Shared.MaxParams; i++) fake.P(i).Value = Volatile.Read(ref sh->Param[i]);
             SyncMachine();
+            LoadData();                   // before the editor is built: it draws what is there
             NeoEditor.NoPresets = true;   // the host has presets; no ReBuzz preset bar
             editor.Machine = fake;
-            box = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Child = editor };
+            box = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, Child = Body() };
             window = new Window { Content = box, SizeToContent = SizeToContent.Manual, CanResize = true, ShowInTaskbar = false };
             // The editor's natural size: measured with room to spare, then the window is that size (times the scale).
-            editor.Measure(new Size(4000, 4000));
-            natW = Math.Max(64, (int)Math.Ceiling(editor.DesiredSize.Width)); natH = Math.Max(48, (int)Math.Ceiling(editor.DesiredSize.Height));
+            var body = (Control)box.Child;
+            body.Measure(new Size(4000, 4000));
+            natW = Math.Max(64, (int)Math.Ceiling(body.DesiredSize.Width)); natH = Math.Max(48, (int)Math.Ceiling(body.DesiredSize.Height));
             SetLogicalSize((int)Math.Round(natW * scale), (int)Math.Round(natH * scale));
             window.Show();
             window.AddHandler(InputElement.PointerReleasedEvent, (s, e) => { }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+            if (traits.Live) host.Begin(sh);
             LoadGen.Publish = sh;
             Volatile.Write(ref sh->EdAlive, 1);
             string load = Environment.GetEnvironmentVariable("NEO_EXPORT_EDITOR_LOAD");
@@ -134,6 +159,58 @@ namespace NeoExport
             Tick();
             return true;
         }
+
+        /// <summary>The editor, and under it the row that loads samples for the machines that play one.</summary>
+        Control Body()
+        {
+            if (traits.Wave == null) return editor;
+            waveBar = new WaveBar(host.Table, fake, traits.Wave);
+            var p = new DockPanel { Background = NeoBuzz.Editor.Theme.Panel };
+            DockPanel.SetDock(waveBar, Dock.Bottom);
+            p.Children.Add(waveBar); p.Children.Add(editor);
+            return p;
+        }
+
+        // ---------------------------------------------------------------- the machine's data (docs/specs/plugin-export.md §4 "Data")
+        /// <summary>What the plug-in holds, into the editor's machine: when the editor opens, and when the host has loaded a state.</summary>
+        void LoadData()
+        {
+            if (!traits.Data || sh->GetDataFn == null) return;
+            dataSeq = Volatile.Read(ref sh->DataSeq);
+            var get = (delegate* unmanaged[Cdecl]<void*, byte*, int, int>)sh->GetDataFn;
+            int n = get(sh->FlushCtx, null, 0);
+            if (n <= 0) return;
+            var b = new byte[n];
+            fixed (byte* p = b) if (get(sh->FlushCtx, p, n) != n) return;
+            var d = PluginData.FromBytes(b);
+            if (d == null) return;
+            data.Blocks.Clear();
+            foreach (var (k, v) in d.Blocks) data.Blocks[k] = v;
+            for (int slot = 1; slot <= PluginWave.Slots; slot++) host.Table.Put(slot, PluginWave.FromBytes(data[PluginWave.Key(slot)]));
+            try { MachineData.Set(machine, data); } catch (Exception) { }
+            dataStamp = MachineData.Stamp(machine) ?? dataStamp; tableVersion = host.Table.Version;
+        }
+
+        /// <summary>What the user made in the editor (a patch, a loaded sample, a trained sound), to the plug-in: it plays it and the set saves it.</summary>
+        void SaveData()
+        {
+            if (!traits.Data || traits.EngineData || sh->SetDataFn == null) return;
+            var stamp = MachineData.Stamp(machine);
+            if (stamp == null) return;                                  // in the middle of something (a sound being trained)
+            bool waves = host.Table.Version != tableVersion;
+            if (!waves && Equals(stamp, dataStamp)) return;
+            dataStamp = stamp; tableVersion = host.Table.Version;
+            try { MachineData.Get(machine, data); } catch (Exception) { return; }
+            if (waves) for (int slot = 1; slot <= PluginWave.Slots; slot++) data[PluginWave.Key(slot)] = host.Table[slot]?.ToBytes();
+            var b = data.ToBytes();
+            fixed (byte* p = b) ((delegate* unmanaged[Cdecl]<void*, byte*, int, void>)sh->SetDataFn)(sh->FlushCtx, p, b.Length);
+        }
+
+        internal Exception TestError;
+        internal PluginData TestData => data;
+        internal WaveBar TestWaveBar => waveBar;
+        internal EditorHost TestHost => host;
+        internal object TestMachine => machine;
 
         void SetLogicalSize(int w, int h)
         {
@@ -223,7 +300,7 @@ namespace NeoExport
 
         public void Tick()
         {
-            if (sh == null) return;
+            if (sh == null || FileDialogs.Busy) return;
             native?.Pump();
             UpdateBacking();
             int seq = Volatile.Read(ref sh->ParamSeq);
@@ -233,10 +310,39 @@ namespace NeoExport
                 for (int i = 0; i < fake.Count && i < Shared.MaxParams; i++) fake.P(i).Arrived(Volatile.Read(ref sh->Param[i]));
                 SyncMachine();
             }
+            if (traits.Live && visible)
+            {
+                try
+                {
+                    host.Drive(sh, Mach, traits.Work);
+                    // Nothing comes in (the host's audio is off): the machine still runs a quiet block now and then, so what it reads in the background arrives.
+                    long tap = Volatile.Read(ref sh->TapHead);
+                    if (tap != tapSeen) { tapSeen = tap; tapIdle = 0; } else if (++tapIdle >= 15) { tapIdle = 0; host.Idle(Mach, traits.Work); }
+                }
+                catch (Exception e) { TestError = e; }
+            }
+            if (traits.Data)
+            {
+                if (dataSeq != Volatile.Read(ref sh->DataSeq)) LoadData();
+                else if (Environment.TickCount64 >= dataNext) { dataNext = Environment.TickCount64 + 250; SaveData(); }
+            }
+            waveBar?.Refresh();
             if (open.Count > 0 && !pointerDown && Environment.TickCount64 - lastSet > 300) EndGestures();   // a wheel turn, a key
-            Dispatcher.UIThread.RunJobs();
+            RunDispatcher();
             Present();
             Volatile.Write(ref sh->EdFrames, ++frames);
+        }
+
+        /// <summary>
+        /// One pass of Avalonia's own loop: the jobs, and the DispatcherTimers that are due (RunJobs alone never fires them), which redraw the animated graphs and let go of
+        /// the looper's buttons. The host's thread has no Avalonia loop, so this is the only place they run.
+        /// </summary>
+        static void RunDispatcher()
+        {
+            var ui = Dispatcher.UIThread;
+            var pass = new DispatcherFrame();
+            ui.Post(() => pass.Continue = false, DispatcherPriority.Background);
+            ui.PushFrame(pass);
         }
 
         /// <summary>The window's backing scale (macOS: 2 on a Retina display, and it changes when the window moves to another display): the frame is rendered at that many pixels per point.</summary>
@@ -296,10 +402,12 @@ namespace NeoExport
         public void Destroy()
         {
             EndGestures();
+            if (sh != null) { Volatile.Write(ref sh->TapOn, 0); try { SaveData(); } catch (Exception) { } }
             LoadGen.Stop(); LoadGen.Publish = null;
             native?.Destroy(); native = null;
             try { window?.Close(); } catch (Exception) { }
             window = null; editor = null; fake = null;
+            try { (machine as IDisposable)?.Dispose(); } catch (Exception) { }
             if (frame != null) { NativeMemory.Free(frame); frame = null; frameCap = 0; }
             if (sh != null) Volatile.Write(ref sh->EdAlive, 0);
         }

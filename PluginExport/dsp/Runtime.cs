@@ -37,6 +37,8 @@ namespace NeoExport
         public int Quiet;
         public int Activations;
         public volatile bool Offline;  // the host renders offline (clap.render): the first block must not be silent
+        public PluginData Data;        // what the machine keeps besides its parameters, as the editor or a loaded state last gave it (main thread)
+        public byte[] DataBytes;       // the same, serialised once
         public int[] PendingState;     // a state loaded while the plug-in is active: handed to the audio thread (taken with Interlocked.Exchange)
     }
 
@@ -58,7 +60,7 @@ namespace NeoExport
         static ClapPluginTimerSupport* timerExt;
         static NeoSpikeExt* statsExt;
         static byte* extAudio, extNotes, extParams, extState, extLatency, extTail, extRender, extGui, extTimer, extStats, apiX11, apiCocoa, apiWin32, portStereo, factoryId;
-        static byte* hostParamsId, hostLatencyId, hostTimerId, hostGuiId;
+        static byte* hostParamsId, hostLatencyId, hostTimerId, hostGuiId, hostStateId;
 
         static byte* U8(string s) => (byte*)Marshal.StringToCoTaskMemUTF8(s);
         static bool Eq(byte* a, byte* b) { for (int i = 0; ; i++) { if (a[i] != b[i]) return false; if (a[i] == 0) return true; } }
@@ -73,7 +75,7 @@ namespace NeoExport
             extAudio = U8("clap.audio-ports"); extNotes = U8("clap.note-ports"); extParams = U8("clap.params"); extState = U8("clap.state");
             extLatency = U8("clap.latency"); extTail = U8("clap.tail"); extRender = U8("clap.render"); extGui = U8("clap.gui"); extTimer = U8("clap.timer-support"); extStats = U8("neo.export.stats/1");
             apiX11 = U8("x11"); apiCocoa = U8("cocoa"); apiWin32 = U8("win32"); portStereo = U8("stereo"); factoryId = U8("clap.plugin-factory");
-            hostParamsId = U8("clap.params"); hostLatencyId = U8("clap.latency"); hostTimerId = U8("clap.timer-support"); hostGuiId = U8("clap.gui");
+            hostParamsId = U8("clap.params"); hostLatencyId = U8("clap.latency"); hostTimerId = U8("clap.timer-support"); hostGuiId = U8("clap.gui"); hostStateId = U8("clap.state");
 
             var all = Registry.All;
             descs = new ClapDescriptor*[all.Length];
@@ -151,6 +153,9 @@ namespace NeoExport
             sh->ParamCount = n;
             for (int i = 0; i < n; i++) sh->Param[i] = inst.Eng.Table[i].Default;
             sh->FlushFn = (void*)(delegate* unmanaged[Cdecl]<void*, void>)&RequestFlush; sh->FlushCtx = (void*)GCHandle.ToIntPtr(inst.Handle);
+            if (inst.Info.HasData) { sh->SetDataFn = (void*)(delegate* unmanaged[Cdecl]<void*, byte*, int, void>)&DataFromEditor; sh->GetDataFn = (void*)(delegate* unmanaged[Cdecl]<void*, byte*, int, int>)&DataForEditor; }
+            sh->TapAudio = (float*)NativeMemory.AllocZeroed((nuint)(Shared.TapFrames * 4 * sizeof(float)));
+            sh->TapEvents = (TapEvent*)NativeMemory.AllocZeroed((nuint)(Shared.TapEventCount * sizeof(TapEvent)));
             inst.Sh = sh;
             var p = (ClapPlugin*)NativeMemory.AllocZeroed((nuint)sizeof(ClapPlugin));
             p->Desc = descs[which]; p->PluginData = (void*)GCHandle.ToIntPtr(inst.Handle);
@@ -171,6 +176,8 @@ namespace NeoExport
             CloseEditor(inst);
             var sh = inst.Sh; inst.Sh = null;
             inst.Handle.Free();
+            inst.Eng.Close();
+            NativeMemory.Free(sh->TapAudio); NativeMemory.Free(sh->TapEvents);
             NativeMemory.Free(sh);
             NativeMemory.Free(p);
         }
@@ -197,7 +204,12 @@ namespace NeoExport
             // (NeoMachineBase.Restart): random streams, drift, voice age and the free-running modulators go back to the start. This is the
             // main thread, so the allocation is allowed.
             inst.Quiet = 0;
-            if (inst.Activations++ > 0) { inst.Eng = inst.Info.Make(); inst.Eng.Create(inst.Values); }
+            if (inst.Activations++ > 0 && !inst.Eng.Outlives)
+            {
+                inst.Eng.Close();
+                inst.Eng = inst.Info.Make(); inst.Eng.Create(inst.Values);
+                if (inst.Data != null) inst.Eng.SetData(inst.Data);
+            }
             inst.Eng.SetSampleRate((float)sr);
             // Dye Essence and the Neo Learn synths are silent until their tables are built (about a second of work, started at creation):
             // wait for it here, but never long, the host's main thread is waiting.
@@ -239,7 +251,7 @@ namespace NeoExport
             if (Eq(id, extGui)) return guiExt;
             if (Eq(id, extTimer)) return timerExt;
             if (Eq(id, extStats)) return statsExt;
-            if (Eq(id, extNotes)) return Inst(p).Info.Instrument ? notePorts : null;
+            if (Eq(id, extNotes)) return Inst(p).Info.TakesNotes || Inst(p).Info.NotesOut ? notePorts : null;
             return null;
         }
 
@@ -248,8 +260,7 @@ namespace NeoExport
         static uint PortsCount(ClapPlugin* p, byte isInput)
         {
             var info = Inst(p).Info;
-            if (isInput != 0) return info.Instrument ? 0u : info.Sidechain ? 2u : 1u;
-            return 1;
+            return isInput != 0 ? (uint)info.Inputs : 1u + (uint)info.ExtraOutputs.Length;
         }
 
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -257,15 +268,19 @@ namespace NeoExport
         {
             var pi = Inst(p).Info;
             bool input = isInput != 0;
-            uint count = input ? (pi.Instrument ? 0u : pi.Sidechain ? 2u : 1u) : 1u;
+            uint count = input ? (uint)pi.Inputs : 1u + (uint)pi.ExtraOutputs.Length;
             if (index >= count) return 0;
             info->PortType = portStereo; info->ChannelCount = 2;
             if (index == 0)
             {
                 info->Id = input ? 0u : 1u;
                 Copy(info->Name, 256, input ? "Input" : "Output");
-                info->Flags = 1;   // CLAP_AUDIO_PORT_IS_MAIN
+                info->Flags = input && pi.Instrument ? 0u : 1u;   // CLAP_AUDIO_PORT_IS_MAIN; audio into an instrument is an auxiliary input (a host offers it as its sidechain)
                 info->InPlacePair = pi.Instrument ? 0xFFFFFFFFu : input ? 1u : 0u;
+            }
+            else if (!input)   // Neo Split's outputs 2 to 4
+            {
+                info->Id = 10 + index; Copy(info->Name, 256, pi.ExtraOutputs[index - 1]); info->Flags = 0; info->InPlacePair = 0xFFFFFFFFu;
             }
             else   // the sidechain input
             {
@@ -274,14 +289,14 @@ namespace NeoExport
             return 1;
         }
 
-        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })] static uint NotePortsCount(ClapPlugin* p, byte isInput) => isInput != 0 ? 1u : 0u;
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })] static uint NotePortsCount(ClapPlugin* p, byte isInput) => (isInput != 0 ? Inst(p).Info.TakesNotes : Inst(p).Info.NotesOut) ? 1u : 0u;
 
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
         static byte NotePortsGet(ClapPlugin* p, uint index, byte isInput, ClapNotePortInfo* info)
         {
-            if (index != 0 || isInput == 0) return 0;
-            info->Id = 0; info->SupportedDialects = 1 | 2; info->PreferredDialect = 1;   // CLAP | MIDI
-            Copy(info->Name, 256, "Notes");
+            if (index != 0 || !(isInput != 0 ? Inst(p).Info.TakesNotes : Inst(p).Info.NotesOut)) return 0;
+            info->Id = isInput != 0 ? 0u : 1u; info->SupportedDialects = 1 | 2; info->PreferredDialect = 1;   // CLAP | MIDI
+            Copy(info->Name, 256, isInput != 0 ? "Notes" : "Notes Out");
             return 1;
         }
 
@@ -421,6 +436,7 @@ namespace NeoExport
             var pending = Interlocked.Exchange(ref inst.PendingState, null);
             if (pending == null) return;
             for (int i = 0; i < pending.Length; i++) SetParam(inst, i, pending[i]);
+            inst.Eng.StateApplied();
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -431,6 +447,10 @@ namespace NeoExport
             var sh = inst.Sh;
             if (index < Shared.MaxParams) Volatile.Write(ref sh->Param[index], inst.Values[index]);
             Volatile.Write(ref sh->ParamSeq, sh->ParamSeq + 1);
+            if (sh->TapOn == 0) return;
+            long at = sh->TapEventHead;      // a pressed and released trigger between two frames of the editor is seen by its machine
+            sh->TapEvents[at & (Shared.TapEventCount - 1)] = new TapEvent { Frame = sh->TapHead, Kind = 2, A = index, B = inst.Values[index] };
+            Volatile.Write(ref sh->TapEventHead, at + 1);
         }
 
         static void CheckLatency(Instance inst)
@@ -445,6 +465,7 @@ namespace NeoExport
         static void Apply(Instance inst, ClapEventHeader* h)
         {
             if (h->SpaceId != 0) return;
+            if (h->Type != 5 && inst.Eng.TakesMidi) { ApplyMidi(inst, h); return; }
             switch (h->Type)
             {
                 case 5:   // PARAM_VALUE
@@ -486,6 +507,117 @@ namespace NeoExport
             }
         }
 
+        /// <summary>The machines that take whole messages (channel, every controller): a CLAP note event or a MIDI message, as one of the five kinds.</summary>
+        static void ApplyMidi(Instance inst, ClapEventHeader* h)
+        {
+            var eng = inst.Eng;
+            if (h->Type <= 2)
+            {
+                var e = (ClapEventNote*)h;
+                if (e->Key < 0 || e->Key > 127) return;
+                int ch = e->Channel < 0 ? 0 : e->Channel & 15;
+                if (h->Type == 0) eng.Midi(NoteKind.On, ch, e->Key, MidiVel(e->Velocity)); else eng.Midi(NoteKind.Off, ch, e->Key, 0);
+                return;
+            }
+            if (h->Type != 10) return;
+            var m = (ClapEventMidi*)h;
+            int c = m->Data[0] & 15, a = m->Data[1] & 127, b = m->Data[2] & 127;
+            switch (m->Data[0] & 0xF0)
+            {
+                case 0x90: eng.Midi(b > 0 ? NoteKind.On : NoteKind.Off, c, a, b); break;
+                case 0x80: eng.Midi(NoteKind.Off, c, a, 0); break;
+                case 0xB0: eng.Midi(NoteKind.Controller, c, a, b); break;
+                case 0xE0: eng.Midi(NoteKind.PitchBend, c, 0, b << 7 | a); break;
+                case 0xD0: eng.Midi(NoteKind.Pressure, c, 0, a); break;
+            }
+        }
+
+        /// <summary>The notes the last block sent, to the host: notes as CLAP notes (a VST3's note events), the rest as MIDI.</summary>
+        static void SendNotes(Instance inst, ClapOutputEvents* o, uint pos, uint last)
+        {
+            var eng = inst.Eng;
+            if (o == null || o->TryPush == null) return;
+            for (int i = 0; i < eng.SentCount; i++)
+            {
+                ref var s = ref eng.Sent[i];
+                uint time = Math.Min(pos + (uint)Math.Max(0, s.Offset), last);
+                if (s.Kind <= NoteKind.Off)
+                {
+                    ClapEventNote ev = default;
+                    ev.Header.Size = (uint)sizeof(ClapEventNote); ev.Header.Time = time; ev.Header.Type = (ushort)(s.Kind == NoteKind.On ? 0 : 1);
+                    ev.NoteId = -1; ev.PortIndex = 0; ev.Channel = s.Channel; ev.Key = s.Data1; ev.Velocity = s.Kind == NoteKind.On ? Math.Clamp(s.Data2, 1, 127) / 127.0 : 0;
+                    o->TryPush(o, &ev.Header);
+                    continue;
+                }
+                ClapEventMidi m = default;
+                m.Header.Size = (uint)sizeof(ClapEventMidi); m.Header.Time = time; m.Header.Type = 10;
+                m.Data[0] = (byte)((s.Kind == NoteKind.Controller ? 0xB0 : s.Kind == NoteKind.PitchBend ? 0xE0 : 0xD0) | s.Channel & 15);
+                m.Data[1] = (byte)(s.Kind == NoteKind.Controller ? s.Data1 : s.Data2 & 127);
+                m.Data[2] = (byte)(s.Kind == NoteKind.Controller ? s.Data2 & 127 : s.Kind == NoteKind.PitchBend ? s.Data2 >> 7 & 127 : 0);
+                o->TryPush(o, &m.Header);
+            }
+        }
+
+        /// <summary>A parameter the engine moved by itself: the values, the editor and the host (no gesture: nobody touched it).</summary>
+        static void SendParams(Instance inst, ClapOutputEvents* o, uint time)
+        {
+            while (inst.Eng.TakeParam(out int index, out int raw))
+            {
+                SetParam(inst, index, raw);
+                if (o == null || o->TryPush == null) continue;
+                ClapEventParamValue ev = default;
+                ev.Header.Size = (uint)sizeof(ClapEventParamValue); ev.Header.Time = time; ev.Header.Type = 5;
+                ev.ParamId = (uint)index; ev.NoteId = -1; ev.PortIndex = -1; ev.Channel = -1; ev.Key = -1; ev.Value = inst.Values[index];
+                o->TryPush(o, &ev.Header);
+            }
+        }
+
+        /// <summary>A note message for the editor's own copy of the machine (what is played shows on its keyboard and steps).</summary>
+        static void TapNote(Instance inst, ClapEventHeader* h, uint pos)
+        {
+            int a, b, c;
+            if (h->SpaceId != 0) return;
+            if (h->Type <= 2) { var e = (ClapEventNote*)h; if (e->Key < 0 || e->Key > 127) return; a = (h->Type == 0 ? 0x90 : 0x80) | (e->Channel < 0 ? 0 : e->Channel & 15); b = e->Key; c = h->Type == 0 ? MidiVel(e->Velocity) : 0; }
+            else if (h->Type == 10) { var m = (ClapEventMidi*)h; a = m->Data[0]; b = m->Data[1]; c = m->Data[2]; }
+            else return;
+            var sh = inst.Sh;
+            long at = sh->TapEventHead;
+            sh->TapEvents[at & (Shared.TapEventCount - 1)] = new TapEvent { Frame = sh->TapHead + pos, Kind = 1, A = a, B = b, C = c };
+            Volatile.Write(ref sh->TapEventHead, at + 1);
+        }
+
+        // ---------------------------------------------------------------- the machine's data (main thread)
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+        static void DataFromEditor(void* ctx, byte* p, int n)
+        {
+            var inst = Unsafe.As<Instance>(GCHandle.FromIntPtr((IntPtr)ctx).Target);
+            var span = new ReadOnlySpan<byte>(p, n);
+            var d = PluginData.FromBytes(span);
+            if (d == null) return;
+            inst.Data = d; inst.DataBytes = span.ToArray();
+            inst.Eng.SetData(d);
+            var host = inst.Host;     // the set has something new to save
+            if (host == null || host->GetExtension == null) return;
+            var ext = (ClapHostState*)host->GetExtension(host, hostStateId);
+            if (ext != null && ext->MarkDirty != null) ext->MarkDirty(host);
+        }
+
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+        static int DataForEditor(void* ctx, byte* p, int cap)
+        {
+            var inst = Unsafe.As<Instance>(GCHandle.FromIntPtr((IntPtr)ctx).Target);
+            var b = DataNow(inst);
+            if (p != null && b.Length <= cap) b.AsSpan().CopyTo(new Span<byte>(p, cap));
+            return b.Length;
+        }
+
+        static byte[] DataNow(Instance inst)
+        {
+            if (inst.Data == null) inst.Data = new PluginData();
+            if (inst.Eng.GetData(inst.Data) || inst.DataBytes == null) inst.DataBytes = inst.Data.ToBytes();
+            return inst.DataBytes;
+        }
+
         /// <summary>The editor's edits: applied, and announced to the host as gestures and values (so its automation records them).</summary>
         static void DrainEdits(Instance inst, ClapOutputEvents* outEvents, uint time)
         {
@@ -512,7 +644,8 @@ namespace NeoExport
             }
         }
 
-        // ---------------------------------------------------------------- state: "NBPS", format 1, machine state version, count, raw values (int32 little endian)
+        // ---------------------------------------------------------------- state: "NBPS", format, machine state version, count, raw values (int32 little endian);
+        // format 2 (machines that keep data besides their parameters) adds the data's size and its bytes (PluginData)
         const uint StateMagic = 0x5350424E;
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
         static byte StateSave(ClapPlugin* p, ClapOStream* s)
@@ -520,30 +653,59 @@ namespace NeoExport
             var inst = Inst(p);
             int n = inst.Eng.Table.Length;
             int* buf = (int*)NativeMemory.Alloc((nuint)((n + 4) * 4));
-            buf[0] = (int)StateMagic; buf[1] = 1; buf[2] = inst.Eng.StateVersion; buf[3] = n;
+            buf[0] = (int)StateMagic; buf[1] = inst.Info.HasData ? 2 : 1; buf[2] = inst.Eng.StateVersion; buf[3] = n;
             for (int i = 0; i < n; i++) buf[4 + i] = CurrentValue(inst, i);
-            byte* b = (byte*)buf; long left = (n + 4) * 4;
-            byte ok = 1;
+            byte ok = WriteAll(s, (byte*)buf, (n + 4) * 4);
+            NativeMemory.Free(buf);
+            if (ok != 0 && inst.Info.HasData)
+            {
+                var data = DataNow(inst);
+                int size = data.Length;
+                ok = WriteAll(s, (byte*)&size, 4);
+                fixed (byte* d = data) if (ok != 0 && size > 0) ok = WriteAll(s, d, size);
+            }
+            return ok;
+        }
+
+        static byte WriteAll(ClapOStream* s, byte* b, long left)
+        {
             while (left > 0)
             {
                 long w = s->Write(s, b, (ulong)left);
-                if (w <= 0) { ok = 0; break; }
+                if (w <= 0) return 0;
                 b += w; left -= w;
             }
-            NativeMemory.Free(buf);
-            return ok;
+            return 1;
         }
+
+        const int MaxData = 1 << 30;
 
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
         static byte StateLoad(ClapPlugin* p, ClapIStream* s)
         {
             var inst = Inst(p);
             int* hdr = stackalloc int[4];
-            if (ReadAll(s, (byte*)hdr, 16) == 0 || (uint)hdr[0] != StateMagic || hdr[1] != 1) return 0;
+            if (ReadAll(s, (byte*)hdr, 16) == 0 || (uint)hdr[0] != StateMagic || hdr[1] < 1 || hdr[1] > 2) return 0;
             int from = hdr[2], n = hdr[3];
             if (n < 0 || n > 4096) return 0;
             var vals = new int[n];
             fixed (int* v = vals) if (n > 0 && ReadAll(s, (byte*)v, n * 4) == 0) return 0;
+            PluginData data = null; byte[] bytes = null;
+            if (hdr[1] == 2)
+            {
+                int size = 0;
+                if (ReadAll(s, (byte*)&size, 4) == 0 || size < 0 || size > MaxData) return 0;
+                bytes = new byte[size];
+                fixed (byte* d = bytes) if (size > 0 && ReadAll(s, d, size) == 0) return 0;
+                data = PluginData.FromBytes(bytes);
+                if (data == null) return 0;
+            }
+            if (inst.Info.HasData)
+            {
+                inst.Data = data ?? new PluginData(); inst.DataBytes = data != null ? bytes : null;
+                inst.Eng.SetData(inst.Data);
+                Volatile.Write(ref inst.Sh->DataSeq, inst.Sh->DataSeq + 1);
+            }
             var tab = inst.Eng.Table;
             if (from < inst.Eng.StateVersion) inst.Eng.MigrateState(from, vals);
             // Parameters are append-only: a state with fewer values leaves the rest at their defaults, a newer one loads what is known.
@@ -554,6 +716,7 @@ namespace NeoExport
                 // No block is processed: this thread is the only one that touches the values.
                 Interlocked.Exchange(ref inst.PendingState, null);
                 for (int i = 0; i < all.Length; i++) SetParam(inst, i, all[i]);
+                inst.Eng.StateApplied();
                 CheckLatency(inst);
             }
             else Interlocked.Exchange(ref inst.PendingState, all);   // CLAP allows a load while processing: the audio thread applies it at its next block
@@ -583,7 +746,7 @@ namespace NeoExport
             if (outb->Data32 == null || outb->ChannelCount < 1 || outb->Data32[0] == null) return ProcessError;
             float* oL = outb->Data32[0], oR = outb->ChannelCount > 1 && outb->Data32[1] != null ? outb->Data32[1] : oL;
             float* iL = null, iR = null, kL = null, kR = null;
-            if (!inst.Info.Instrument && pr->AudioInputsCount > 0 && pr->AudioInputs->Data32 != null)
+            if (inst.Info.Inputs > 0 && pr->AudioInputsCount > 0 && pr->AudioInputs != null && pr->AudioInputs->Data32 != null && pr->AudioInputs->ChannelCount > 0 && pr->AudioInputs->Data32[0] != null)
             {
                 iL = pr->AudioInputs->Data32[0]; iR = pr->AudioInputs->ChannelCount > 1 ? pr->AudioInputs->Data32[1] : iL;
                 if (inst.Info.Sidechain && pr->AudioInputsCount > 1 && pr->AudioInputs[1].Data32 != null && pr->AudioInputs[1].ChannelCount > 0)
@@ -600,9 +763,23 @@ namespace NeoExport
                 eng.SetTransport(tempo, playing, t->SongPosBeats / 2147483648.0, inst.Rate);
                 inst.Sh->Tempo = tempo;
             }
+            var clock = new SongClock { Tempo = 120, BeatsPerBar = 4 };
+            if (t != null)
+            {
+                if ((t->Flags & 1) != 0 && t->Tempo > 0) clock.Tempo = t->Tempo;
+                clock.Playing = (t->Flags & (1 << 1)) != 0 && (t->Flags & (1 << 4)) != 0;
+                clock.Beat = t->SongPosBeats / 2147483648.0;
+                if ((t->Flags & (1 << 3)) != 0 && t->TsigDenom > 0) clock.BeatsPerBar = Math.Max(1, (int)Math.Round(t->TsigNum * 4.0 / t->TsigDenom));
+            }
+            clock.SamplesPerBeat = inst.Rate * 60.0 / clock.Tempo;
+            double beat0 = clock.Beat;
+            var tapSh = inst.Sh;
+            bool tap = Volatile.Read(ref tapSh->TapOn) != 0;
+            uint extra = Math.Min((uint)inst.Info.ExtraOutputs.Length, pr->AudioOutputsCount - 1);
             bool gate = inst.Info.GateIdle, quiet = inst.Info.GateQuiet;
             ApplyPendingState(inst);
             DrainEdits(inst, pr->OutEvents, 0);
+            if (tap) TapAudio(tapSh, iL, iR, kL, kR, n, in clock);
             uint ne = pr->InEvents != null ? pr->InEvents->Size(pr->InEvents) : 0, ei = 0, pos = 0;
             float inPeak = 0, outPeak = 0;
             int maxBlock = eng.MaxBlock;
@@ -612,6 +789,7 @@ namespace NeoExport
                 {
                     var h = pr->InEvents->Get(pr->InEvents, ei);
                     if (h->Time > pos) break;
+                    if (tap) TapNote(inst, h, pos);
                     Apply(inst, h); ei++;
                 }
                 uint next = n;
@@ -623,6 +801,8 @@ namespace NeoExport
                     for (int i = 0; i < chunk; i++) { float a = iL[pos + i], b = iR[pos + i]; L[i] = a; R[i] = b; float m = Math.Max(Math.Abs(a), Math.Abs(b)); if (m > peak) peak = m; }
                 else { Array.Clear(L, 0, chunk); Array.Clear(R, 0, chunk); }
                 if (peak > inPeak) inPeak = peak;
+                clock.Beat = beat0 + pos / clock.SamplesPerBeat;
+                eng.SetClock(in clock);
                 bool active = true;
                 if (gate && peak <= 9.2e-7f && (quiet ? inst.Quiet > 16 : eng.Idle))
                 {
@@ -645,15 +825,41 @@ namespace NeoExport
                     }
                 }
                 for (int i = 0; i < chunk; i++) { float a = L[i], b = R[i]; if (!float.IsFinite(a)) a = 0; if (!float.IsFinite(b)) b = 0; oL[pos + i] = a; oR[pos + i] = b; float m = Math.Max(Math.Abs(a), Math.Abs(b)); if (m > outPeak) outPeak = m; }
+                for (uint o = 1; o <= extra; o++)
+                {
+                    ref var xb = ref pr->AudioOutputs[o];
+                    if (xb.Data32 == null || xb.ChannelCount < 1 || xb.Data32[0] == null) continue;
+                    eng.ExtraOutput((int)o, out var xl, out var xr);
+                    float* dl = xb.Data32[0], dr = xb.ChannelCount > 1 && xb.Data32[1] != null ? xb.Data32[1] : dl;
+                    for (int i = 0; i < chunk; i++) { dl[pos + i] = float.IsFinite(xl[i]) ? xl[i] : 0; dr[pos + i] = float.IsFinite(xr[i]) ? xr[i] : 0; }
+                }
+                if (eng.SentCount > 0) { SendNotes(inst, pr->OutEvents, pos, n - 1); eng.SentCount = 0; }
                 pos += (uint)chunk;
             }
+            if (n > 0) SendParams(inst, pr->OutEvents, n - 1);
             // Events after the last sample (time >= frames) are applied now.
             while (ei < ne) { Apply(inst, pr->InEvents->Get(pr->InEvents, ei)); ei++; }
             var sh = inst.Sh;
             Volatile.Write(ref sh->InPeak, inPeak); Volatile.Write(ref sh->OutPeak, outPeak);
             Volatile.Write(ref sh->MeterSeq, sh->MeterSeq + 1);
+            if (tap) Volatile.Write(ref sh->TapHead, sh->TapHead + n);
             CheckLatency(inst);
             return ProcessContinue;
+        }
+
+        /// <summary>What comes in this block, for the editor's own copy of the machine; read before the outputs are written (a host may process in place).</summary>
+        static void TapAudio(Shared* sh, float* iL, float* iR, float* kL, float* kR, uint n, in SongClock clock)
+        {
+            if (n > Shared.TapFrames / 2) return;
+            long head = sh->TapHead;
+            for (uint i = 0; i < n; i++)
+            {
+                float* f = sh->TapAudio + ((head + i) & (Shared.TapFrames - 1)) * 4;
+                f[0] = iL != null ? iL[i] : 0; f[1] = iR != null ? iR[i] : 0; f[2] = kL != null ? kL[i] : 0; f[3] = kR != null ? kR[i] : 0;
+            }
+            long at = sh->TapEventHead;
+            sh->TapEvents[at & (Shared.TapEventCount - 1)] = new TapEvent { Frame = head, Kind = 0, Frames = (int)n, Playing = clock.Playing ? 1 : 0, Beat = clock.Beat, Tempo = clock.Tempo, A = clock.BeatsPerBar };
+            Volatile.Write(ref sh->TapEventHead, at + 1);
         }
 
         // ---------------------------------------------------------------- host requests

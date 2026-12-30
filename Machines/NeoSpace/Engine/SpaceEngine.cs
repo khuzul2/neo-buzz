@@ -115,6 +115,8 @@ namespace NeoBuzz.Space
 
     internal sealed class SpaceEngine
     {
+        static SpaceEngine() => SpaceText.Install();
+
         public const int MaxBlock = 256;
 
         /// <summary>The longest pre-delay, ms (Pre-delay's own top): a longer synced one is held here.</summary>

@@ -1,0 +1,29 @@
+{
+ "id": "org.neobuzz.neo-notes",
+ "name": "Neo Notes",
+ "folder": "NeoNotes",
+ "namespace": "NeoBuzz.Notes",
+ "engine": "NotesEngine",
+ "machine": "NeoNotesMachine",
+ "editor": "NeoNotesEditor",
+ "kind": "instrument",
+ "features": [],
+ "au": "NNot",
+ "description": "Scale, spread, echo, velocity, length and humanize: sends notes to another track",
+ "process": "adapter",
+ "adapter": "NotesAdapter",
+ "notesOut": true,
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "TransOn",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003,
+  "notes": true
+ }
+}

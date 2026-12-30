@@ -1,0 +1,27 @@
+{
+ "id": "org.neobuzz.neo-lo-fi",
+ "name": "Neo Lo-Fi",
+ "folder": "NeoLoFi",
+ "namespace": "NeoBuzz.LoFi",
+ "engine": "LoFiEngine",
+ "machine": "NeoLoFiMachine",
+ "editor": "NeoLoFiEditor",
+ "kind": "effect",
+ "features": [
+  "distortion"
+ ],
+ "au": "NLoF",
+ "description": "Bit depth, sample rate, wow, hiss and crackle",
+ "process": "stereo",
+ "latency": "static",
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Bits",
+    "raw:8"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

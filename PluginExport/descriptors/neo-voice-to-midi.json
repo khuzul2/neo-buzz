@@ -1,0 +1,31 @@
+{
+ "id": "org.neobuzz.neo-voice-to-midi",
+ "name": "Neo Voice to MIDI",
+ "folder": "NeoVoiceToMidi",
+ "namespace": "NeoBuzz.VoiceToMidi",
+ "engine": "VoiceEngine",
+ "machine": "NeoVoiceToMidiMachine",
+ "editor": "NeoVoiceToMidiEditor",
+ "kind": "effect",
+ "features": [
+  "utility"
+ ],
+ "au": "NV2M",
+ "description": "Plays notes, chords and drums from your voice",
+ "process": "adapter",
+ "adapter": "VoiceToMidiAdapter",
+ "notesOut": true,
+ "live": true,
+ "data": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Range",
+    "raw:0"
+   ]
+  ],
+  "settle": 0.5,
+  "notes": true
+ }
+}

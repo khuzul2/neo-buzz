@@ -1,0 +1,28 @@
+{
+ "id": "org.neobuzz.neo-shift",
+ "name": "Neo Shift",
+ "folder": "NeoShift",
+ "namespace": "NeoBuzz.Shift",
+ "engine": "ShiftEngine",
+ "machine": "NeoShiftMachine",
+ "editor": "NeoShiftEditor",
+ "kind": "effect",
+ "features": [
+  "pitch-shifter"
+ ],
+ "au": "NShf",
+ "description": "Pitch shifter, frequency shifter and ring modulator",
+ "process": "adapter",
+ "adapter": "ShiftAdapter",
+ "notesIn": true,
+ "tailSeconds": 1,
+ "test": {
+  "changes": [
+   [
+    "Mode",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

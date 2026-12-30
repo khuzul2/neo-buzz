@@ -1,0 +1,29 @@
+{
+ "id": "org.neobuzz.neo-ensemble",
+ "name": "Neo Ensemble",
+ "folder": "NeoEnsemble",
+ "namespace": "NeoBuzz.Ensemble",
+ "engine": "EnsembleEngine",
+ "machine": "NeoEnsembleMachine",
+ "editor": "NeoEnsembleEditor",
+ "kind": "effect",
+ "features": [
+  "chorus"
+ ],
+ "au": "NEns",
+ "description": "Chorus, ensemble, flanger and phaser",
+ "process": "stereo",
+ "tempo": true,
+ "idle": "quiet",
+ "latency": false,
+ "tailSeconds": 5,
+ "test": {
+  "changes": [
+   [
+    "Mode",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

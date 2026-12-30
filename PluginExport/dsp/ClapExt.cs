@@ -21,6 +21,7 @@ namespace NeoExport
         public delegate* unmanaged[Cdecl]<ClapHost*, void> RequestFlush;
     }
 
+    [StructLayout(LayoutKind.Sequential)] public unsafe struct ClapHostState { public delegate* unmanaged[Cdecl]<ClapHost*, void> MarkDirty; }
     [StructLayout(LayoutKind.Sequential)] public unsafe struct ClapHostLatency { public delegate* unmanaged[Cdecl]<ClapHost*, void> Changed; }
 
     [StructLayout(LayoutKind.Sequential)]

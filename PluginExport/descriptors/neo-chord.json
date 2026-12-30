@@ -1,0 +1,29 @@
+{
+ "id": "org.neobuzz.neo-chord",
+ "name": "Neo Chord",
+ "folder": "NeoChord",
+ "namespace": "NeoBuzz.Chord",
+ "engine": "ChordEngine",
+ "machine": "NeoChordMachine",
+ "editor": "NeoChordEditor",
+ "kind": "instrument",
+ "features": [],
+ "au": "NChd",
+ "description": "Chords from single notes: sends notes to another track",
+ "process": "adapter",
+ "adapter": "ChordAdapter",
+ "notesOut": true,
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Chord",
+    "raw:3"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003,
+  "notes": true
+ }
+}

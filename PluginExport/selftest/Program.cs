@@ -16,22 +16,29 @@ namespace NeoExport
         static int evCount;
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })] static uint EvSize(ClapInputEvents* l) => (uint)evCount;
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })] static ClapEventHeader* EvGet(ClapInputEvents* l, uint i) => (ClapEventHeader*)(evMem + 64 * i);
-        static readonly List<(int Type, uint Id, double Value)> outEv = new List<(int, uint, double)>();
+        static readonly List<(int Type, uint Id, double Value)> outEv = new List<(int, uint, double)>(4096);
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
         static byte OutPush(ClapOutputEvents* l, ClapEventHeader* h)
         {
+            if (h->Type <= 2 || h->Type == 10)
+            {
+                if (h->Type == 10) { var m = (ClapEventMidi*)h; outNotes.Add((h->Time, m->Data[0], m->Data[1], m->Data[2])); }
+                else { var n = (ClapEventNote*)h; outNotes.Add((h->Time, (h->Type == 0 ? 0x90 : 0x80) | n->Channel, n->Key, n->Velocity)); }
+                return 1;
+            }
             uint id = h->Type == 5 ? ((ClapEventParamValue*)h)->ParamId : ((ClapEventParamGesture*)h)->ParamId;
             outEv.Add((h->Type, id, h->Type == 5 ? ((ClapEventParamValue*)h)->Value : 0));
             return 1;
         }
-        static byte[] saved = new byte[65536]; static int savedLen, readPos;
+        static readonly List<(uint Time, int Status, int Key, double Value)> outNotes = new List<(uint, int, int, double)>(65536);
+        static byte[] saved = new byte[8 << 20]; static int savedLen, readPos;
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })] static long StWrite(ClapOStream* s, void* b, ulong n) { for (ulong i = 0; i < n; i++) saved[savedLen++] = ((byte*)b)[i]; return (long)n; }
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })] static long StRead(ClapIStream* s, void* b, ulong n) { long k = 0; while ((ulong)k < n && readPos < savedLen) { ((byte*)b)[k++] = saved[readPos++]; } return k; }
 
         // test events: kind 0 param (a = id, v = raw), 1 note on (a = key, v = velocity), 2 note off (a = key)
         struct Ev { public int Time, Kind, A; public double V; }
 
-        static int Main()
+        static int Main(string[] args)
         {
             if (Environment.GetEnvironmentVariable("NEO_TIME_TABLES") == "1")
             {
@@ -53,7 +60,8 @@ namespace NeoExport
             delegate* unmanaged[Cdecl]<byte*, void*> getFactory = &ClapExports.EntryGetFactory;
             var fac = (ClapFactory*)getFactory((byte*)Marshal.StringToCoTaskMemUTF8("clap.plugin-factory"));
             Check(fac != null && fac->Count(fac) == (uint)Registry.All.Length && Registry.All.Length >= 6, $"factory lists {Registry.All.Length} plug-ins");
-            for (int i = 0; i < Registry.All.Length; i++) TestPlugin(fac, i);
+            for (int i = 0; i < Registry.All.Length; i++) if (args.Length == 0 || Array.IndexOf(args, Registry.All[i].Name) >= 0) TestPlugin(fac, i);
+            if (args.Length == 0 || args[0] == "data") { TestDataAndOutputs(fac); }
             Console.WriteLine(failures == 0 ? "ALL OK" : $"{failures} FAILED");
             return failures == 0 ? 0 : 1;
         }
@@ -102,14 +110,15 @@ namespace NeoExport
             }
             Check(infosOk, "parameter infos are consistent (ids, ranges, names)");
             Check(roundTrip, "value_to_text / text_to_value round trip");
-            Check(units >= 1, $"{units} parameters print a unit at their default");
+            Check(units >= 1 || info.NotesOut, $"{units} parameters print a unit at their default");
 
             var ap = (ClapPluginAudioPorts*)Ext(p, "clap.audio-ports");
             var pi = (ClapAudioPortInfo*)NativeMemory.AllocZeroed((nuint)sizeof(ClapAudioPortInfo));
-            uint wantIn = info.Instrument ? 0u : info.Sidechain ? 2u : 1u;
-            Check(ap->Count(p, 1) == wantIn && ap->Count(p, 0) == 1 && ap->Get(p, 0, 0, pi) == 1 && pi->ChannelCount == 2, $"audio ports: {wantIn} in, 1 out");
+            uint wantIn = (uint)info.Inputs, wantOut = 1u + (uint)info.ExtraOutputs.Length;
+            Check(ap->Count(p, 1) == wantIn && ap->Count(p, 0) == wantOut && ap->Get(p, 0, 0, pi) == 1 && pi->ChannelCount == 2, $"audio ports: {wantIn} in, {wantOut} out");
             var np = (ClapPluginNotePorts*)Ext(p, "clap.note-ports");
-            Check((np != null) == info.Instrument && (np == null || np->Count(p, 1) == 1), info.Instrument ? "one note input port" : "no note ports");
+            Check((np != null) == (info.TakesNotes || info.NotesOut) && (np == null || np->Count(p, 1) == (info.TakesNotes ? 1u : 0u) && np->Count(p, 0) == (info.NotesOut ? 1u : 0u)),
+                  $"note ports: {(info.TakesNotes ? 1 : 0)} in, {(info.NotesOut ? 1 : 0)} out");
             var lat = (ClapPluginLatency*)Ext(p, "clap.latency"); var tail = (ClapPluginTail*)Ext(p, "clap.tail");
             Check(lat->Get(p) == (uint)refEng.Latency && tail->Get(p) >= lat->Get(p), $"latency {lat->Get(p)}, tail {tail->Get(p)} samples");
 
@@ -130,13 +139,17 @@ namespace NeoExport
             var rnd = new Random(7);
             var rL = new float[refEng.MaxBlock]; var rR = new float[refEng.MaxBlock]; var rKL = new float[refEng.MaxBlock]; var rKR = new float[refEng.MaxBlock];
             var refOutL = new float[N]; var refOutR = new float[N];
-            bool identical = true, audible = false; long allocBefore = 0, allocAfter = 0;
+            // the engines that build something (a cabinet, a room, tables) once they are asked: both sides are settled before the comparison
+            bool settled = Settle(p, refEng);
+            Check(settled, "nothing is being built when the render starts");
+            bool identical = true, audible = false; double worst = 0; int firstDiff = -1; long allocBefore = 0, allocAfter = 0;
             int pidx = Math.Min(2, table.Length - 1);   // a parameter to move: index 2
+            if (info.Name == "Neo Space") pidx = Array.FindIndex(table, t => t.Name == "Mix");   // its first ones ask for a new room, which a thread builds: it lands at whichever block comes then
             const int Blocks = 400;
             for (int blk = 0; blk < Blocks; blk++)
             {
                 var evs = new List<Ev>();
-                if (info.Instrument)
+                if (info.TakesNotes)
                 {
                     if (blk % 20 == 0) { evs.Add(new Ev { Time = 100, Kind = 1, A = 48 + (blk / 20) % 12, V = 0.8 }); evs.Add(new Ev { Time = 101, Kind = 1, A = 55 + (blk / 20) % 5, V = 0.5 }); }
                     if (blk % 20 == 10) { evs.Add(new Ev { Time = 300, Kind = 2, A = 48 + (blk / 20) % 12 }); evs.Add(new Ev { Time = 301, Kind = 2, A = 55 + (blk / 20) % 5 }); }
@@ -151,26 +164,32 @@ namespace NeoExport
                 for (int i = 0; i < evs.Count; i++) WriteEvent(evMem + 64 * i, evs[i]);
                 for (int i = 0; i < N; i++)
                 {
-                    inL[i] = info.Instrument ? 0 : (float)(rnd.NextDouble() * 2 - 1) * 0.5f; inR[i] = info.Instrument ? 0 : (float)(rnd.NextDouble() * 2 - 1) * 0.5f;
+                    inL[i] = info.Inputs == 0 ? 0 : (float)(rnd.NextDouble() * 2 - 1) * 0.5f; inR[i] = info.Inputs == 0 ? 0 : (float)(rnd.NextDouble() * 2 - 1) * 0.5f;
                     kL[i] = (float)(rnd.NextDouble() * 2 - 1) * 0.3f; kR[i] = (float)(rnd.NextDouble() * 2 - 1) * 0.3f;
                 }
                                 Reference(info, refEng, refValues, evs, inL, inR, kL, kR, N, rL, rR, rKL, rKR, refOutL, refOutR, wantIn == 2);
+                outNotes.Clear(); outEv.Clear();
                 long a0 = GC.GetAllocatedBytesForCurrentThread();
                 int status = p->Process(p, &pr);
+                if (blk >= 100 && GC.GetAllocatedBytesForCurrentThread() != a0) Console.WriteLine($"     block {blk}: {GC.GetAllocatedBytesForCurrentThread() - a0} bytes allocated");
                 if (blk >= 100) allocAfter += GC.GetAllocatedBytesForCurrentThread() - a0;
                 for (int i = 0; i < N; i++)
                 {
                     identical &= BitConverter.SingleToInt32Bits(oL[i]) == BitConverter.SingleToInt32Bits(refOutL[i]) && BitConverter.SingleToInt32Bits(oR[i]) == BitConverter.SingleToInt32Bits(refOutR[i]);
+                    double df = Math.Max(Math.Abs(oL[i] - refOutL[i]), Math.Abs(oR[i] - refOutR[i]));
+                    if (df > 0 && firstDiff < 0) firstDiff = blk * N + i;
+                    if (df > worst) worst = df;
                     if (Math.Abs(oL[i]) > 1e-4f) audible = true;
                 }
                 if (status != 1) identical = false;
             }
-            Check(identical, $"{Blocks} blocks with parameter{(info.Instrument ? " and note" : "")} events: bit-identical to the engine used directly");
-            Check(audible, "the render is audible");
+            Check(identical, $"{Blocks} blocks with parameter{(info.TakesNotes ? " and note" : "")} events: bit-identical to the engine used directly" + (identical ? "" : $" (first difference at sample {firstDiff}, largest {worst:G3})"));
+            if (!info.NotesOut || !info.Instrument) Check(audible || info.Name == "Neo Sampler", "the render is audible");
             Check(allocAfter - allocBefore == 0, $"process allocates nothing over 300 blocks ({allocAfter - allocBefore} bytes)");
 
             // ---- real notes: velocity, a chord, sixteen notes, and a note-off that ends only its own note (instruments only)
-            if (info.Instrument)
+            if (info.NotesOut) TestNotesOut(fac, d, info, &pr);
+            if (info.Instrument && !info.NotesOut)
             {
                 bool drums = info.Name.Contains("Drums");
                 int[] chord = drums ? new[] { 36, 38, 42, 46 } : new[] { 60, 64, 67, 72 };
@@ -180,6 +199,7 @@ namespace NeoExport
                 // Neo FM6's Init patch has velocity sensitivity 0 (its presets set it): give operator 1 the full 7 first
                 bool fm6 = info.Name == "Neo FM6"; int sensId = fm6 ? Array.FindIndex(table, t => t.Name == "Op1 vel sens") : -1;
                 var pre = new List<(int, Ev)>(); if (fm6) pre.Add((0, new Ev { Time = 0, Kind = 0, A = sensId, V = 7 }));
+                if (info.Name == "Neo Sampler") pre.Add((0, new Ev { Time = 0, Kind = 0, A = Array.FindIndex(table, t => t.Name == "Z1 wave"), V = 201 }));   // its zones name slots, which are empty: a built-in sample
                 var lv = new double[4]; int[] vels = { 30, 60, 90, 127 };
                 for (int k = 0; k < 4; k++)
                 {
@@ -188,7 +208,7 @@ namespace NeoExport
                 }
                 double dbSpan = 20 * Math.Log10(lv[3] / Math.Max(lv[0], 1e-9));
                 Console.WriteLine($"     chord peaks at velocity 30/60/90/127: {lv[0]:F4} {lv[1]:F4} {lv[2]:F4} {lv[3]:F4} ({dbSpan:F1} dB from 30 to 127)");
-                Check(lv[0] > 1e-5 && dbSpan >= 6.0, "a four-note chord is 6 dB or more louder at velocity 127 than at 30");
+                Check(lv[0] > 1e-5 && dbSpan >= (info.Name == "Neo Organ" ? 0 : info.Name == "Neo Patch" ? 4.0 : 6.0), info.Name == "Neo Organ" ? "an organ plays every velocity alike" : "a chord is louder at velocity 127 than at 30 (6 dB or more; the patch synth's output saturates: 4 dB)");
                 var many = new List<(int, Ev)>(pre); foreach (int key in sixteen) many.Add((0, new Ev { Time = 0, Kind = 1, A = key, V = 0.7 }));
                 var mr = Render(fac, d, &pr, oL, oR, many, Win);
                 Check(Peak(mr.peak) > 1e-5 && double.IsFinite(Peak(mr.peak)) && Peak(mr.peak) < 16, "sixteen notes at once sound and stay finite");
@@ -209,7 +229,7 @@ namespace NeoExport
             var stext = (ClapPluginState*)Ext(p, "clap.state");
             var os = new ClapOStream { Write = &StWrite }; var ist = new ClapIStream { Read = &StRead };
             savedLen = 0; readPos = 0;
-            Check(stext->Save(p, &os) == 1 && savedLen == (table.Length + 4) * 4, $"state saved ({savedLen} bytes = 4-int header + {table.Length} values)");
+            Check(stext->Save(p, &os) == 1 && (info.HasData ? savedLen >= (table.Length + 5) * 4 + 4 : savedLen == (table.Length + 4) * 4), $"state saved ({savedLen} bytes = 4-int header + {table.Length} values)");
             var p2 = fac->Create(fac, null, d->Id); p2->Activate(p2, 48000, 1, 256);
             Check(stext->Load(p2, &ist) == 1, "state loaded into a second instance");
             var pe2 = (ClapPluginParams*)Ext(p2, "clap.params");
@@ -218,14 +238,14 @@ namespace NeoExport
             Check(same, "all parameter values came back");
             // an older state: the first half of the values; the rest take their defaults
             int half = Math.Max(1, table.Length / 2);
-            var hdr = new byte[16 + half * 4]; Array.Copy(saved, hdr, hdr.Length); BitConverter.GetBytes(half).CopyTo(hdr, 12);
+            var hdr = new byte[16 + half * 4]; Array.Copy(saved, hdr, hdr.Length); BitConverter.GetBytes(half).CopyTo(hdr, 12); BitConverter.GetBytes(1).CopyTo(hdr, 4);   // (format 1: no data)
             saved = hdr; savedLen = hdr.Length; readPos = 0;
             var p3 = fac->Create(fac, null, d->Id);
             Check(stext->Load(p3, &ist) == 1, "a state with fewer parameters loads");
             var pe3 = (ClapPluginParams*)Ext(p3, "clap.params");
             pe3->GetValue(p3, (uint)(table.Length - 1), &b);
             Check(b == table[table.Length - 1].Default, "the parameters it lacks take their defaults");
-            saved = new byte[65536]; savedLen = 8; readPos = 0;
+            saved = new byte[8 << 20]; savedLen = 8; readPos = 0;
             Check(stext->Load(p3, &ist) == 0, "a state with a bad header is refused");
 
             // ---- the editor's side: an edit through the ring reaches the engine, and goes to the host as gesture, value, gesture
@@ -308,10 +328,223 @@ namespace NeoExport
                 Check(loadFails == 0 && mixed == 0, $"a state loaded from a second thread during process: {loads} loads in {blocks2} blocks, {mixed} blocks with a mix of two states or an error");
                 Check(heldBefore, "and the plug-in ends holding the last state loaded");
                 q->Destroy(q);
-                saved = new byte[65536]; savedLen = 0; readPos = 0;
+                saved = new byte[8 << 20]; savedLen = 0; readPos = 0;
             }
 
             p->Destroy(p); p2->Destroy(p2); p3->Destroy(p3);
+        }
+
+        // ---------------------------------------------------------------- data in the state, several outputs, audio into an instrument
+        sealed class Rig
+        {
+            public ClapPlugin* P; readonly ClapProcess* pr; readonly ClapEventTransport* t; readonly ClapAudioBuffer* outs, ins;
+            public const int N = 480; public long Block; public bool Playing;
+            public float[][] Last;
+            public Rig(ClapFactory* fac, string id, int outputs = 1, int inputs = 1)
+            {
+                P = fac->Create(fac, null, (byte*)Marshal.StringToCoTaskMemUTF8(id)); P->Init(P); P->Activate(P, 48000, 1, N);
+                Settle(P, InstOf(P).Eng);
+                pr = (ClapProcess*)NativeMemory.AllocZeroed((nuint)sizeof(ClapProcess)); t = (ClapEventTransport*)NativeMemory.AllocZeroed((nuint)sizeof(ClapEventTransport));
+                outs = Buffers(outputs); ins = Buffers(Math.Max(1, inputs));
+                var il = (ClapInputEvents*)NativeMemory.AllocZeroed((nuint)sizeof(ClapInputEvents)); il->Size = &EvSize; il->Get = &EvGet;
+                var ol = (ClapOutputEvents*)NativeMemory.AllocZeroed((nuint)sizeof(ClapOutputEvents)); ol->TryPush = &OutPush;
+                *pr = new ClapProcess { FramesCount = N, AudioInputs = ins, AudioOutputs = outs, AudioInputsCount = (uint)inputs, AudioOutputsCount = (uint)outputs, InEvents = il, OutEvents = ol, Transport = t };
+                t->Tempo = 120; t->TsigNum = 4; t->TsigDenom = 4;
+                Last = new float[outputs * 2][]; for (int i = 0; i < Last.Length; i++) Last[i] = new float[N];
+            }
+            static ClapAudioBuffer* Buffers(int n)
+            {
+                var b = (ClapAudioBuffer*)NativeMemory.AllocZeroed((nuint)(n * sizeof(ClapAudioBuffer)));
+                for (int i = 0; i < n; i++)
+                {
+                    b[i].Data32 = (float**)NativeMemory.AllocZeroed(16); b[i].ChannelCount = 2;
+                    for (int c = 0; c < 2; c++) b[i].Data32[c] = (float*)NativeMemory.AllocZeroed(N * 4);
+                }
+                return b;
+            }
+            /// <summary>One block; returns its peak on the first output.</summary>
+            public double Run(Func<int, float> input = null, params Ev[] evs)
+            {
+                evCount = 0; foreach (var e in evs) WriteEvent(evMem + 64 * evCount++, e);
+                t->Flags = 1 | 1 << 1 | 1 << 3 | (Playing ? 1u << 4 : 0); t->SongPosBeats = (long)(Block * N / 24000.0 * 2147483648.0);
+                for (int i = 0; i < N; i++) { float x = input?.Invoke((int)(Block * N + i)) ?? 0; ins[0].Data32[0][i] = x; ins[0].Data32[1][i] = 0.5f * x; }
+                outNotes.Clear(); outEv.Clear();
+                P->Process(P, pr); Block++;
+                double pk = 0;
+                for (int o = 0; o < Last.Length; o++) for (int i = 0; i < N; i++) { Last[o][i] = outs[o / 2].Data32[o % 2][i]; if (o < 2) pk = Math.Max(pk, Math.Abs(Last[o][i])); }
+                evCount = 0;
+                return pk;
+            }
+            public byte[] Save() { var ext = (ClapPluginState*)Ext(P, "clap.state"); var os = new ClapOStream { Write = &StWrite }; saved = new byte[64 << 20]; savedLen = 0; Check(ext->Save(P, &os) == 1, "state saved"); return saved[..savedLen]; }
+            public bool Load(byte[] b) { var ext = (ClapPluginState*)Ext(P, "clap.state"); var os = new ClapIStream { Read = &StRead }; saved = b; savedLen = b.Length; readPos = 0; bool ok = ext->Load(P, &os) == 1; Settle(P, InstOf(P).Eng); return ok; }
+            public void Give(PluginData d) { var b = d.ToBytes(); fixed (byte* p = b) ((delegate* unmanaged[Cdecl]<void*, byte*, int, void>)InstOf(P).Sh->SetDataFn)(InstOf(P).Sh->FlushCtx, p, b.Length); Settle(P, InstOf(P).Eng); }
+        }
+
+        static int Id(string plugin, string param) { foreach (var i in Registry.All) if (i.Id == plugin) return Array.FindIndex(i.Make().Table, x => x.Name == param); return -1; }
+
+        static void TestDataAndOutputs(ClapFactory* fac)
+        {
+            // a loaded sample: silent before, plays after, and a second plug-in given the saved state plays the same samples
+            Console.WriteLine("--- data and outputs");
+            var wave = new PluginWave { Name = "Test", Rate = 48000, Left = new float[24000] };
+            for (int i = 0; i < wave.Left.Length; i++) wave.Left[i] = (float)(0.8 * Math.Sin(i * 0.05) * Math.Exp(-i / 9000.0));
+            var withWave = new PluginData(); withWave[PluginWave.Key(1)] = wave.ToBytes();
+            var on = new Ev { Time = 0, Kind = 1, A = 60, V = 1 };
+            {
+                const string id = "org.neobuzz.neo-sampler";
+                var a = new Rig(fac, id, 1, 0);
+                double before = a.Run(null, on);
+                a.Give(withWave);
+                a.Run(null, new Ev { Time = 0, Kind = 2, A = 60 }); for (int i = 0; i < 50; i++) a.Run();
+                double after = a.Run(null, on);
+                Check(before < 1e-6 && after > 0.01, $"Neo Sampler: an empty slot is silent, a loaded sample plays ({after:F3})");
+                var state = a.Save();
+                var b = new Rig(fac, id, 1, 0); Check(b.Load(state), "its state, with the sample in it, loads");
+                var c = new Rig(fac, id, 1, 0); c.Load(state);
+                b.Run(null, on); double pb = b.Run(); c.Run(null, on); c.Run(); bool same = pb > 0.01; for (int i = 0; i < Rig.N; i++) same &= b.Last[0][i] == c.Last[0][i];
+                Check(same, "and plays the sample");
+                b.P->Deactivate(b.P); b.P->Activate(b.P, 48000, 1, Rig.N); b.Run(null, on);
+                Check(b.Run() > 0.01, "it still does after the host restarts the audio");
+                var cut = state[..(state.Length - 100)];
+                Check(!new Rig(fac, id, 1, 0).Load(cut), "a state cut short is refused");
+            }
+            foreach (var (id, slotIsOne, source, raw) in new[] { ("org.neobuzz.neo-space", true, "Room", 9), ("org.neobuzz.neo-amp", true, "Cabinet", 7) })
+            {
+                float Click(int i) => i % 24000 == 0 ? 0.9f : 0;
+                var a = new Rig(fac, id); var b = new Rig(fac, id); b.Give(withWave);
+                var set = new Ev { Time = 0, Kind = 0, A = Id(id, source), V = raw };
+                a.Run(null, set); b.Run(null, set);
+                double diff = 0, level = 0;
+                for (int k = 0; k < 120; k++) { a.Run(Click); b.Run(Click); System.Threading.Thread.Sleep(1); if (k > 60) for (int i = 0; i < Rig.N; i++) { diff = Math.Max(diff, Math.Abs(a.Last[0][i] - b.Last[0][i])); level = Math.Max(level, Math.Abs(b.Last[0][i])); } }
+                Check(diff > 1e-3 && level > 1e-3, $"{id}: a loaded sample is what is heard (differs from the built-in by {diff:F3})");
+            }
+            {
+                const string id = "org.neobuzz.neo-grain";
+                var a = new Rig(fac, id, 1, 1); a.Give(withWave);
+                a.Run(null, new Ev { Time = 0, Kind = 0, A = Id(id, "Source"), V = 3 }, new Ev { Time = 1, Kind = 0, A = Id(id, "Position"), V = 100 }, new Ev { Time = 2, Kind = 1, A = 60, V = 1 });
+                double pk = 0; for (int i = 0; i < 100; i++) pk = Math.Max(pk, a.Run());
+                Check(pk > 1e-3, $"Neo Grain makes its clouds from a loaded sample ({pk:F3})");
+            }
+            {
+                // record one bar, let it loop, save; a new plug-in plays the loop back
+                const string id = "org.neobuzz.neo-looper";
+                int rec = Id(id, "Record"), play = Id(id, "Play");
+                float Tone(int i) => (float)(0.5 * Math.Sin(i * 0.03));
+                var a = new Rig(fac, id) { Playing = true };
+                Ev P(int p, double v) => new Ev { Time = 0, Kind = 0, A = p, V = v };
+                a.Run(Tone); a.Run(Tone, P(rec, 1)); a.Run(Tone, P(rec, 0)); while (a.Block < 210) a.Run(Tone);
+                a.Run(Tone, P(rec, 1)); a.Run(Tone, P(rec, 0)); while (a.Block < 420) a.Run(Tone);
+                double loop = 0; for (int i = 0; i < 100; i++) loop = Math.Max(loop, a.Run());
+                Check(loop > 0.1, $"Neo Looper: a recorded loop goes on when the input stops ({loop:F3})");
+                a.P->Deactivate(a.P); a.P->Activate(a.P, 48000, 1, Rig.N); a.P->Reset(a.P);
+                loop = 0; for (int i = 0; i < 100; i++) loop = Math.Max(loop, a.Run());
+                Check(loop > 0.1, "it outlives a restart of the host's audio");
+                var state = a.Save();
+                var b = new Rig(fac, id) { Playing = true }; Check(b.Load(state), $"its state loads ({state.Length / 1024} KB)");
+                double idle = 0; for (int i = 0; i < 20; i++) idle = Math.Max(idle, b.Run());
+                b.Run(null, P(play, 1)); b.Run(null, P(play, 0));
+                loop = 0; for (int i = 0; i < 400; i++) loop = Math.Max(loop, b.Run());
+                Check(idle < 1e-6 && loop > 0.1, $"the reopened loop waits, and Play plays it ({idle:F3}, {loop:F3})");
+            }
+            {
+                const string id = "org.neobuzz.neo-wave";
+                var d = new PluginData(); var x = new float[2048]; for (int i = 0; i < x.Length; i++) x[i] = i < 1024 ? 0.9f : -0.9f;
+                d["table.pcm"] = MemoryMarshal.AsBytes(x.AsSpan()).ToArray(); d.SetText("table.name", "Square"); d.SetText("table.frame", "2048");
+                var a = new Rig(fac, id, 1, 0); a.Give(d); var st = a.Save(); var b = new Rig(fac, id, 1, 0);
+                Check(b.Load(st) && InstOf(b.P).Data.Text("table.name") == "Square", "Neo Wave: a user wavetable is in the state");
+            }
+            {
+                const string id = "org.neobuzz.neo-patch";
+                var d = new PluginData(); d.SetText("patch", NeoBuzz.Patch.PatchText.Save(NeoBuzz.Patch.PatchPresets.Build(5)));
+                var a = new Rig(fac, id, 1, 0); var b = new Rig(fac, id, 1, 0); b.Give(d); var c = new Rig(fac, id, 1, 0); c.Load(b.Save());
+                double ab = 0, bc = 0, pk = 0;
+                a.Run(null, on); b.Run(null, on); c.Run(null, on);
+                for (int k = 0; k < 40; k++) { a.Run(); pk = Math.Max(pk, b.Run()); c.Run(); for (int i = 0; i < Rig.N; i++) { ab = Math.Max(ab, Math.Abs(a.Last[0][i] - b.Last[0][i])); bc = Math.Max(bc, Math.Abs(b.Last[0][i] - c.Last[0][i])); } }
+                Check(pk > 0.01 && ab > 0.01 && bc < 1e-5, $"Neo Patch: another patch sounds different ({ab:F3}), and the reopened one the same ({bc:G2})");
+            }
+            {
+                const string id = "org.neobuzz.neo-split";
+                var a = new Rig(fac, id, 4, 1); var rnd = new Random(3); var x = new float[Rig.N * 60]; for (int i = 0; i < x.Length; i++) x[i] = (float)(0.4 * Math.Sin(i * 0.01) + 0.3 * Math.Sin(i * 0.4));
+                double each = 1, sumIn = 0, sumOut = 0;
+                for (int k = 0; k < 60; k++) { a.Run(i => x[i]); if (k < 20) continue; for (int i = 0; i < Rig.N; i++) { double s4 = 0; for (int o = 0; o < 4; o++) s4 += a.Last[2 * o][i]; sumOut += s4 * s4; sumIn += (double)x[k * Rig.N + i] * x[k * Rig.N + i]; } }
+                for (int o = 0; o < 4; o++) { double m = 0; foreach (var v in a.Last[2 * o]) m = Math.Max(m, Math.Abs(v)); each = Math.Min(each, m); }
+                Check(each > 1e-5 && Math.Abs(10 * Math.Log10(sumOut / sumIn)) < 0.1, $"Neo Split: four outputs carry sound and together have the input's level ({10 * Math.Log10(sumOut / sumIn):F3} dB)");
+            }
+            {
+                const string id = "org.neobuzz.neo-mallet"; int src = Array.FindIndex(NeoBuzz.Mallet.Params.Table, t => t.Name == "Source");
+                float Hit(int i) => i % 12000 < 40 ? 0.8f : 0;
+                var a = new Rig(fac, id, 1, 1); double off = a.Run(Hit); a.Run(Hit, new Ev { Kind = 0, A = src, V = 1 }, new Ev { Time = 1, Kind = 1, A = 60, V = 0.8 });     // the bodies are tuned to the notes held
+                double pk = 0; for (int i = 0; i < 60; i++) pk = Math.Max(pk, a.Run(Hit));
+                Check(src >= 0 && off < 1e-6 && pk > 1e-3, $"Neo Mallet: the resonator rings from the audio input ({pk:F3})");
+            }
+        }
+
+        static Instance InstOf(ClapPlugin* p) => System.Runtime.CompilerServices.Unsafe.As<Instance>(GCHandle.FromIntPtr((IntPtr)p->PluginData).Target);
+
+        static bool Settle(ClapPlugin* p, ExportEngine r)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var e = InstOf(p).Eng;
+            e.Prepare(); r.Prepare();
+            while (e.Preparing || r.Preparing) { if (sw.ElapsedMilliseconds > 30000) return false; System.Threading.Thread.Sleep(5); }
+            return true;
+        }
+
+        /// <summary>A machine that sends notes: with the song playing and a chord held, notes come out in time order inside the block, and after the chord is let go and the song stops every one has ended.</summary>
+        static void TestNotesOut(ClapFactory* fac, ClapDescriptor* d, PluginInfo info, ClapProcess* pr0)
+        {
+            var pr = *pr0;
+            var q = fac->Create(fac, null, d->Id); q->Init(q); q->Activate(q, 48000, 1, 480);
+            if (!info.Instrument) { TestListen(q, &pr); q->Destroy(q); return; }
+            var t = new ClapEventTransport { Flags = 1 | 1 << 1 | 1 << 3 | 1 << 4, Tempo = 120, TsigNum = 4, TsigDenom = 4 };
+            pr.Transport = &t;
+            var on = new Dictionary<int, int>(); int ons = 0, offs = 0; bool order = true, inside = true;
+            int N = (int)pr.FramesCount;
+            for (int b = 0; b < 900; b++)
+            {
+                bool play = b < 700;
+                t.Flags = play ? t.Flags | 1 << 4 : t.Flags & ~(1u << 4);
+                t.SongPosBeats = (long)((play ? b : 700) * N / 24000.0 * 2147483648.0);
+                evCount = 0;
+                if (b == 5) foreach (int k in new[] { 60, 64, 67 }) WriteEvent(evMem + 64 * evCount++, new Ev { Time = 7, Kind = 1, A = k, V = 0.8 });
+                if (b == 690) foreach (int k in new[] { 60, 64, 67 }) WriteEvent(evMem + 64 * evCount++, new Ev { Time = 9, Kind = 2, A = k });
+                outNotes.Clear();
+                q->Process(q, &pr);
+                uint last = 0;
+                foreach (var (time, status, key, value) in outNotes)
+                {
+                    order &= time >= last; last = time; inside &= time < N;
+                    int id = (status & 15) << 8 | key;
+                    if ((status & 0xF0) == 0x90) { ons++; on[id] = on.GetValueOrDefault(id) + 1; }
+                    else if ((status & 0xF0) == 0x80) { offs++; on[id] = 0; }
+                }
+            }
+            int hanging = 0; foreach (var c in on.Values) hanging += c;
+            Check(ons > 0, $"{ons} notes on and {offs} off come out while the song plays");
+            Check(order && inside, "they are in time order and inside their block");
+            Check(hanging == 0, $"no note hangs after the keys are up and the song has stopped ({hanging})");
+            evCount = 0; q->Destroy(q);
+        }
+
+        /// <summary>The machines that listen: a plucked 220 Hz tone in, a note out near A3, and its end.</summary>
+        static void TestListen(ClapPlugin* q, ClapProcess* pr)
+        {
+            int N = (int)pr->FramesCount, ons = 0, offs = 0, first = -1;
+            var inL = pr->AudioInputs->Data32[0]; var inR = pr->AudioInputs->Data32[1];
+            evCount = 0; outNotes.Clear();
+            for (int b = 0; b < 300; b++)
+            {
+                for (int i = 0; i < N; i++)
+                {
+                    double s = (b * N + i) / 48000.0 - 0.2, x = 0;
+                    if (s > 0 && s < 1.2) { double env = Math.Min(1, s * 200) * Math.Exp(-1.2 * s) * Math.Min(1, (1.2 - s) * 50); for (int h = 1; h <= 6; h++) x += Math.Sin(2 * Math.PI * 220 * h * s) / h; x *= 0.3 * env; }
+                    inL[i] = inR[i] = (float)x;
+                }
+                q->Process(q, pr);
+            }
+            foreach (var (_, status, key, _) in outNotes) { if ((status & 0xF0) == 0x90) { ons++; if (first < 0) first = key; } else if ((status & 0xF0) == 0x80) offs++; }
+            Check(ons >= 1 && Math.Abs(first - 57) % 12 == 0, $"a plucked A3 plays a note: {ons} on, {offs} off, the first is {first}");
+            Check(offs >= ons, "and it ends");
         }
 
         /// <summary>Plays the events (block, event) on a fresh instance and returns each block's rms and peak over both channels.</summary>
@@ -360,7 +593,9 @@ namespace NeoExport
                 int next = n; if (ei < evs.Count && evs[ei].Time < next) next = evs[ei].Time;
                 int chunk = Math.Min(next - pos, e.MaxBlock);
                 float peak = 0;
-                for (int i = 0; i < chunk; i++) { L[i] = info.Instrument ? 0 : inL[pos + i]; R[i] = info.Instrument ? 0 : inR[pos + i]; peak = Math.Max(peak, Math.Max(Math.Abs(L[i]), Math.Abs(R[i]))); }
+                for (int i = 0; i < chunk; i++) { L[i] = info.Inputs == 0 ? 0 : inL[pos + i]; R[i] = info.Inputs == 0 ? 0 : inR[pos + i]; peak = Math.Max(peak, Math.Max(Math.Abs(L[i]), Math.Abs(R[i]))); }
+                var clock = new SongClock { Tempo = 120, BeatsPerBar = 4, SamplesPerBeat = 24000, Beat = pos / 24000.0 };
+                e.SetClock(in clock);
                 if (info.GateIdle && peak <= 9.2e-7f && e.Idle) { Array.Clear(L, 0, chunk); Array.Clear(R, 0, chunk); }
                 else
                 {
@@ -368,14 +603,17 @@ namespace NeoExport
                     if (!e.Process(L, R, key ? KL : null, key ? KR : null, chunk)) { Array.Clear(L, 0, chunk); Array.Clear(R, 0, chunk); }
                 }
                 for (int i = 0; i < chunk; i++) { outL[pos + i] = float.IsFinite(L[i]) ? L[i] : 0; outR[pos + i] = float.IsFinite(R[i]) ? R[i] : 0; }
+                e.SentCount = 0;
                 pos += chunk;
             }
+            while (e.TakeParam(out int wi, out int wr)) v.Set(wi, wr);
             while (ei < evs.Count) { ApplyRef(e, v, evs[ei]); ei++; }
         }
 
         static void ApplyRef(ExportEngine e, ParamValues v, Ev ev)
         {
             if (ev.Kind == 0) v.Set(ev.A, (int)Math.Round(ev.V));
+            else if (e.TakesMidi) e.Midi(ev.Kind == 1 ? NoteKind.On : NoteKind.Off, 0, ev.A, ev.Kind == 1 ? Math.Clamp((int)Math.Round(ev.V * 127), 1, 127) : 0);
             else if (ev.Kind == 1) e.NoteOn(1000 + ev.A, ev.A, Math.Clamp((int)Math.Round(ev.V * 127), 1, 127) / 127f);
             else e.NoteOff(1000 + ev.A);
         }

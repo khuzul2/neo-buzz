@@ -29,6 +29,41 @@ namespace NeoExport
         public override void AllNotesOff(bool hard) => e.AllNotesOff(hard);
     }
 
+    internal sealed class A_NeoChipMachine : ExportEngine
+    {
+        NeoBuzz.Chip.ChipEngine e;
+        public override ParamDef[] Table => NeoBuzz.Chip.Params.Table;
+        public override int MaxBlock => NeoBuzz.Chip.ChipEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Chip.ChipEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => 0;
+        public override void Reset() => e.AllNotesOff(true);
+        public override void SetTransport(double tempo, bool playing, double beats, double rate)
+        {
+            e.Tempo = tempo;
+        }
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) => e.Process(l, r, n);
+        public override void NoteOn(int key, int note, float velocity) => e.NoteOn(key, note, velocity);
+        public override void NoteOff(int key) => e.NoteOff(key);
+        public override void ModWheel(float v) => e.ModWheel(v);
+        public override void PitchBend(float v) => e.PitchBend(v);
+        public override void Sustain(bool down) => e.Sustain(down);
+        public override void Aftertouch(float v) => e.Aftertouch(v);
+        public override void AllNotesOff(bool hard) => e.AllNotesOff(hard);
+    }
+
+    internal sealed class A_NeoClipperMachine : ExportEngine
+    {
+        NeoBuzz.Clipper.ClipperEngine e;
+        public override ParamDef[] Table => NeoBuzz.Clipper.Params.Table;
+        public override int MaxBlock => NeoBuzz.Clipper.ClipperEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Clipper.ClipperEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => e.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
     internal sealed class A_NeoCompMachine : ExportEngine
     {
         NeoBuzz.Comp.CompEngine e;
@@ -39,6 +74,18 @@ namespace NeoExport
         public override int Latency => e.Latency;
         public override void Reset() => e.Reset();
         public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, kl, kr, n); return true; }
+    }
+
+    internal sealed class A_NeoDeEsserMachine : ExportEngine
+    {
+        NeoBuzz.DeEsser.DeEsserEngine e;
+        public override ParamDef[] Table => NeoBuzz.DeEsser.Params.Table;
+        public override int MaxBlock => NeoBuzz.DeEsser.DeEsserEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.DeEsser.DeEsserEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => e.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
     }
 
     internal sealed class A_NeoDelayMachine : ExportEngine
@@ -55,6 +102,30 @@ namespace NeoExport
         {
             e.Tempo = tempo;
         }
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
+    internal sealed class A_NeoDitherMachine : ExportEngine
+    {
+        NeoBuzz.Dither.DitherEngine e;
+        public override ParamDef[] Table => NeoBuzz.Dither.Params.Table;
+        public override int MaxBlock => NeoBuzz.Dither.DitherEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Dither.DitherEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => 0;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
+    internal sealed class A_NeoDriveMachine : ExportEngine
+    {
+        NeoBuzz.Drive.DriveEngine e;
+        public override ParamDef[] Table => NeoBuzz.Drive.Params.Table;
+        public override int MaxBlock => NeoBuzz.Drive.DriveEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Drive.DriveEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => NeoBuzz.Drive.DriveEngine.Latency;
+        public override void Reset() => e.Reset();
         public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
     }
 
@@ -77,6 +148,22 @@ namespace NeoExport
         public override void AllNotesOff(bool hard) => e.AllNotesOff(hard);
     }
 
+    internal sealed class A_NeoEnsembleMachine : ExportEngine
+    {
+        NeoBuzz.Ensemble.EnsembleEngine e;
+        public override ParamDef[] Table => NeoBuzz.Ensemble.Params.Table;
+        public override int MaxBlock => NeoBuzz.Ensemble.EnsembleEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Ensemble.EnsembleEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => 0;
+        public override void Reset() => e.Reset();
+        public override void SetTransport(double tempo, bool playing, double beats, double rate)
+        {
+            e.Tempo = tempo;
+        }
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
     internal sealed class A_NeoEqMachine : ExportEngine
     {
         NeoBuzz.Eq.EqEngine e;
@@ -87,6 +174,18 @@ namespace NeoExport
         public override int Latency => e.Latency;
         public override void Reset() => e.Reset();
         public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, kl, kr, n); return true; }
+    }
+
+    internal sealed class A_NeoExciterMachine : ExportEngine
+    {
+        NeoBuzz.Exciter.ExciterEngine e;
+        public override ParamDef[] Table => NeoBuzz.Exciter.Params.Table;
+        public override int MaxBlock => NeoBuzz.Exciter.ExciterEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Exciter.ExciterEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => NeoBuzz.Exciter.ExciterEngine.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
     }
 
     internal sealed class A_NeoFilterMachine : ExportEngine
@@ -125,6 +224,53 @@ namespace NeoExport
         public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
         public override int Latency => 0;
         public override void Reset() => e.AllNotesOff(true);
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) => e.Process(l, r, n);
+        public override void NoteOn(int key, int note, float velocity) => e.NoteOn(key, note, velocity);
+        public override void NoteOff(int key) => e.NoteOff(key);
+        public override void ModWheel(float v) => e.ModWheel(v);
+        public override void PitchBend(float v) => e.PitchBend(v);
+        public override void Sustain(bool down) => e.Sustain(down);
+        public override void Aftertouch(float v) => e.Aftertouch(v);
+        public override void AllNotesOff(bool hard) => e.AllNotesOff(hard);
+    }
+
+    internal sealed class A_NeoGateMachine : ExportEngine
+    {
+        NeoBuzz.Gate.GateEngine e;
+        public override ParamDef[] Table => NeoBuzz.Gate.Params.Table;
+        public override int MaxBlock => NeoBuzz.Gate.GateEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Gate.GateEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => e.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, kl, kr, n); return true; }
+    }
+
+    internal sealed class A_NeoImagerMachine : ExportEngine
+    {
+        NeoBuzz.Imager.ImagerEngine e;
+        public override ParamDef[] Table => NeoBuzz.Imager.Params.Table;
+        public override int MaxBlock => NeoBuzz.Imager.ImagerEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Imager.ImagerEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => 0;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
+    internal sealed class A_NeoKeysMachine : ExportEngine
+    {
+        NeoBuzz.Keys.KeysEngine e;
+        public override ParamDef[] Table => NeoBuzz.Keys.Params.Table;
+        public override int MaxBlock => NeoBuzz.Keys.KeysEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Keys.KeysEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => 0;
+        public override void Reset() => e.AllNotesOff(true);
+        public override void SetTransport(double tempo, bool playing, double beats, double rate)
+        {
+            e.Tempo = tempo;
+        }
         public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) => e.Process(l, r, n);
         public override void NoteOn(int key, int note, float velocity) => e.NoteOn(key, note, velocity);
         public override void NoteOff(int key) => e.NoteOff(key);
@@ -421,6 +567,78 @@ namespace NeoExport
         public override void AllNotesOff(bool hard) => h.Engine.AllNotesOff(hard);
     }
 
+    internal sealed class A_NeoLimiterMachine : ExportEngine
+    {
+        NeoBuzz.Limiter.LimiterEngine e;
+        public override ParamDef[] Table => NeoBuzz.Limiter.Params.Table;
+        public override int MaxBlock => NeoBuzz.Limiter.LimiterEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Limiter.LimiterEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => e.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
+    internal sealed class A_NeoLoFiMachine : ExportEngine
+    {
+        NeoBuzz.LoFi.LoFiEngine e;
+        public override ParamDef[] Table => NeoBuzz.LoFi.Params.Table;
+        public override int MaxBlock => NeoBuzz.LoFi.LoFiEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.LoFi.LoFiEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => NeoBuzz.LoFi.LoFiEngine.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
+    internal sealed class A_NeoLowEndMachine : ExportEngine
+    {
+        NeoBuzz.LowEnd.LowEndEngine e;
+        public override ParamDef[] Table => NeoBuzz.LowEnd.Params.Table;
+        public override int MaxBlock => NeoBuzz.LowEnd.LowEndEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.LowEnd.LowEndEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => e.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
+    internal sealed class A_NeoMultibandMachine : ExportEngine
+    {
+        NeoBuzz.Multiband.MultibandEngine e;
+        public override ParamDef[] Table => NeoBuzz.Multiband.Params.Table;
+        public override int MaxBlock => NeoBuzz.Multiband.MultibandEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Multiband.MultibandEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => e.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Idle => e.Idle;
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, kl, kr, n); return true; }
+    }
+
+    internal sealed class A_NeoOrganMachine : ExportEngine
+    {
+        NeoBuzz.Organ.OrganEngine e;
+        public override ParamDef[] Table => NeoBuzz.Organ.Params.Table;
+        public override int MaxBlock => NeoBuzz.Organ.OrganEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Organ.OrganEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => 0;
+        public override void Reset() => e.AllNotesOff(true);
+        public override void SetTransport(double tempo, bool playing, double beats, double rate)
+        {
+            e.Tempo = tempo;
+        }
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) => e.Process(l, r, n);
+        public override void NoteOn(int key, int note, float velocity) => e.NoteOn(key, note, velocity);
+        public override void NoteOff(int key) => e.NoteOff(key);
+        public override void ModWheel(float v) => e.ModWheel(v);
+        public override void PitchBend(float v) => e.PitchBend(v);
+        public override void Sustain(bool down) => e.Sustain(down);
+        public override void Aftertouch(float v) => e.Aftertouch(v);
+        public override void AllNotesOff(bool hard) => e.AllNotesOff(hard);
+    }
+
     internal sealed class A_NeoPolyMachine : ExportEngine
     {
         NeoBuzz.Poly.PolyEngine e;
@@ -444,6 +662,66 @@ namespace NeoExport
         public override void AllNotesOff(bool hard) => e.AllNotesOff(hard);
     }
 
+    internal sealed class A_NeoSpectralMachine : ExportEngine
+    {
+        NeoBuzz.Spectral.SpectralEngine e;
+        public override ParamDef[] Table => NeoBuzz.Spectral.Params.Table;
+        public override int MaxBlock => NeoBuzz.Spectral.SpectralEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Spectral.SpectralEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => e.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
+    internal sealed class A_NeoStripMachine : ExportEngine
+    {
+        NeoBuzz.Strip.StripEngine e;
+        public override ParamDef[] Table => NeoBuzz.Strip.Params.Table;
+        public override int MaxBlock => NeoBuzz.Strip.StripEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Strip.StripEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => e.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
+    internal sealed class A_NeoTapeMachine : ExportEngine
+    {
+        NeoBuzz.Tape.TapeEngine e;
+        public override ParamDef[] Table => NeoBuzz.Tape.Params.Table;
+        public override int MaxBlock => NeoBuzz.Tape.TapeEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Tape.TapeEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => e.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
+    internal sealed class A_NeoTransientMachine : ExportEngine
+    {
+        NeoBuzz.Transient.TransientEngine e;
+        public override ParamDef[] Table => NeoBuzz.Transient.Params.Table;
+        public override int MaxBlock => NeoBuzz.Transient.TransientEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Transient.TransientEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => e.Latency;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
+    internal sealed class A_NeoUtilityMachine : ExportEngine
+    {
+        NeoBuzz.Utility.UtilityEngine e;
+        public override ParamDef[] Table => NeoBuzz.Utility.Params.Table;
+        public override int MaxBlock => NeoBuzz.Utility.UtilityEngine.MaxBlock;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Utility.UtilityEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override int Latency => 0;
+        public override void Reset() => e.Reset();
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) { e.Process(l, r, n); return true; }
+    }
+
     internal sealed class A_NeoVerbMachine : ExportEngine
     {
         NeoBuzz.Verb.VerbEngine e;
@@ -461,12 +739,31 @@ namespace NeoExport
         public static readonly PluginInfo[] All =
         {
             new PluginInfo("org.neobuzz.dye-essence", "Dye Essence", "Colour-synthesis instrument with an effects rack", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 10, make: () => new A_DyeEssenceMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-amp", "Neo Amp", "Guitar and bass amp with cabinets, microphones and a tuner", new[] { "audio-effect", "distortion", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 1, make: () => new AmpAdapter(), gateQuiet: false) { HasData = true },
+            new PluginInfo("org.neobuzz.neo-analyzer", "Neo Analyzer", "Spectrum analyzer", new[] { "audio-effect", "analyzer", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new AnalyzerAdapter(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-arp", "Neo Arp", "Arpeggiator: sends notes to another track", new[] { "instrument", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new ArpAdapter(), gateQuiet: false) { NotesOut = true },
+            new PluginInfo("org.neobuzz.neo-audio-to-midi", "Neo Audio to MIDI", "Plays notes from a guitar, a bass or drums", new[] { "audio-effect", "utility", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new AudioToMidiAdapter(), gateQuiet: false) { NotesOut = true, HasData = true },
+            new PluginInfo("org.neobuzz.neo-chip", "Neo Chip", "Sound-chip synth: three pulse voices, noise and an arpeggio", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoChipMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-chop", "Neo Chop", "Stutter, repeat, retrigger, tape stop, gate and pan in time", new[] { "audio-effect", "glitch", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 4, make: () => new ChopAdapter(), gateQuiet: false) { NotesIn = true },
+            new PluginInfo("org.neobuzz.neo-chord", "Neo Chord", "Chords from single notes: sends notes to another track", new[] { "instrument", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new ChordAdapter(), gateQuiet: false) { NotesOut = true },
+            new PluginInfo("org.neobuzz.neo-clipper", "Neo Clipper", "Clipper with drive, a soft knee and a true-peak ceiling", new[] { "audio-effect", "distortion", "mastering", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoClipperMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-comp", "Neo Comp", "Compressor with four characters, lookahead and an external sidechain", new[] { "audio-effect", "compressor", "stereo" }, instrument: false, sidechain: true, gateIdle: false, tailSeconds: 0, make: () => new A_NeoCompMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-de-esser", "Neo De-Esser", "De-esser with split and wide modes", new[] { "audio-effect", "de-esser", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoDeEsserMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-delay", "Neo Delay", "Tempo-synced stereo, ping-pong and cross delay", new[] { "audio-effect", "delay", "stereo" }, instrument: false, sidechain: false, gateIdle: true, tailSeconds: 10, make: () => new A_NeoDelayMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-dither", "Neo Dither", "Dither with noise shaping", new[] { "audio-effect", "mastering", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoDitherMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-drive", "Neo Drive", "Drive with ten characters, oversampled", new[] { "audio-effect", "distortion", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoDriveMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-drums", "Neo Drums", "Synthesised drum kit", new[] { "instrument", "drum-machine", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 4, make: () => new A_NeoDrumsMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-ensemble", "Neo Ensemble", "Chorus, ensemble, flanger and phaser", new[] { "audio-effect", "chorus", "stereo" }, instrument: false, sidechain: false, gateIdle: true, tailSeconds: 5, make: () => new A_NeoEnsembleMachine(), gateQuiet: true),
             new PluginInfo("org.neobuzz.neo-eq", "Neo EQ", "Eight-band parametric equalizer, minimum phase or linear phase", new[] { "audio-effect", "equalizer", "stereo" }, instrument: false, sidechain: true, gateIdle: false, tailSeconds: 0, make: () => new A_NeoEqMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-exciter", "Neo Exciter", "Multiband harmonic exciter", new[] { "audio-effect", "distortion", "mastering", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoExciterMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-filter", "Neo Filter", "Resonant filter with envelope follower and LFO (ladder and state-variable, oversampled drive)", new[] { "audio-effect", "filter", "stereo" }, instrument: false, sidechain: false, gateIdle: true, tailSeconds: 2, make: () => new A_NeoFilterMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-fm6", "Neo FM6", "Six-operator FM synthesizer", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 3, make: () => new A_NeoFm6Machine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-gate", "Neo Gate", "Gate and expander with lookahead and an external sidechain", new[] { "audio-effect", "gate", "stereo" }, instrument: false, sidechain: true, gateIdle: false, tailSeconds: 0, make: () => new A_NeoGateMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-grain", "Neo Grain", "Granular synth: built-in sources, your samples or the sidechain input", new[] { "instrument", "sampler", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 4, make: () => new GrainAdapter(), gateQuiet: false) { AudioIn = true, HasData = true },
+            new PluginInfo("org.neobuzz.neo-groove", "Neo Groove", "Moves notes to a groove, built in or from a loop: sends notes to another track", new[] { "instrument", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new GrooveAdapter(), gateQuiet: false) { NotesOut = true, HasData = true },
+            new PluginInfo("org.neobuzz.neo-harmony", "Neo Harmony", "One to four harmony voices, in a key or from the notes you hold", new[] { "audio-effect", "pitch-shifter", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new HarmonyAdapter(), gateQuiet: false) { NotesIn = true },
+            new PluginInfo("org.neobuzz.neo-imager", "Neo Imager", "Multiband stereo width", new[] { "audio-effect", "stereo", "mastering", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoImagerMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-keys", "Neo Keys", "Electric keys: tine, reed and string", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 2, make: () => new A_NeoKeysMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-learn-additive", "Neo Learn Additive", "Additive synth: partials from the spectrum's tilt and balance", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 10, make: () => new A_NeoLearnAdditiveMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-learn-fm", "Neo Learn FM", "Teaching FM synth", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 10, make: () => new A_NeoLearnFMMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-learn-formant", "Neo Learn Formant", "Vowel-like formant synth", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 10, make: () => new A_NeoLearnFormantMachine(), gateQuiet: false),
@@ -480,8 +777,34 @@ namespace NeoExport
             new PluginInfo("org.neobuzz.neo-learn-vector", "Neo Learn Vector", "Vector synth blending four corner sources", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 10, make: () => new A_NeoLearnVectorMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-learn-wavefolder", "Neo Learn Wavefolder", "Wavefolder synth", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 10, make: () => new A_NeoLearnWavefolderMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-learn-wavetable", "Neo Learn Wavetable", "Wavetable synth", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 10, make: () => new A_NeoLearnWavetableMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-limiter", "Neo Limiter", "True-peak limiter", new[] { "audio-effect", "limiter", "mastering", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoLimiterMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-lo-fi", "Neo Lo-Fi", "Bit depth, sample rate, wow, hiss and crackle", new[] { "audio-effect", "distortion", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoLoFiMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-looper", "Neo Looper", "Record, overdub, multiply and undo in time with the song", new[] { "audio-effect", "utility", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new LooperAdapter(), gateQuiet: false) { HasData = true },
+            new PluginInfo("org.neobuzz.neo-low-end", "Neo Low End", "Low-end punch, sustain and mono focus", new[] { "audio-effect", "mastering", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoLowEndMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-mallet", "Neo Mallet", "Bars, tubes, bells and plates; a resonator for the sidechain input", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 8, make: () => new MalletAdapter(), gateQuiet: false) { AudioIn = true },
+            new PluginInfo("org.neobuzz.neo-multiband", "Neo Multiband", "Multiband dynamics with an external sidechain", new[] { "audio-effect", "compressor", "mastering", "stereo" }, instrument: false, sidechain: true, gateIdle: true, tailSeconds: 0, make: () => new A_NeoMultibandMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-mutate", "Neo Mutate", "A melody loop that changes bit by bit: sends notes to another track", new[] { "instrument", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new MutateAdapter(), gateQuiet: false) { NotesOut = true, HasData = true },
+            new PluginInfo("org.neobuzz.neo-notes", "Neo Notes", "Scale, spread, echo, velocity, length and humanize: sends notes to another track", new[] { "instrument", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new NotesAdapter(), gateQuiet: false) { NotesOut = true },
+            new PluginInfo("org.neobuzz.neo-organ", "Neo Organ", "Tonewheel organ with a rotary speaker", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 1, make: () => new A_NeoOrganMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-patch", "Neo Patch", "Modular synth: draw your own patch", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new PatchAdapter(), gateQuiet: false) { HasData = true },
             new PluginInfo("org.neobuzz.neo-poly", "Neo Poly", "Polyphonic virtual analog synthesizer", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoPolyMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-prism", "Neo Prism", "Spectral pitch, scramble, freeze, blur and delay", new[] { "audio-effect", "pitch-shifter", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 8, make: () => new PrismAdapter(), gateQuiet: false) { NotesIn = true },
+            new PluginInfo("org.neobuzz.neo-pulse", "Neo Pulse", "Euclidean rhythms: sends notes to another track", new[] { "instrument", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new PulseAdapter(), gateQuiet: false) { NotesOut = true },
+            new PluginInfo("org.neobuzz.neo-sampler", "Neo Sampler", "Sixteen-zone sampler and drum kit", new[] { "instrument", "sampler", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new SamplerAdapter(), gateQuiet: false) { HasData = true },
+            new PluginInfo("org.neobuzz.neo-scope", "Neo Scope", "Oscilloscope and vectorscope", new[] { "audio-effect", "analyzer", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new ScopeAdapter(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-shift", "Neo Shift", "Pitch shifter, frequency shifter and ring modulator", new[] { "audio-effect", "pitch-shifter", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 1, make: () => new ShiftAdapter(), gateQuiet: false) { NotesIn = true },
+            new PluginInfo("org.neobuzz.neo-space", "Neo Space", "Convolution reverb: nine rooms or your own impulse", new[] { "audio-effect", "reverb", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 12, make: () => new SpaceAdapter(), gateQuiet: false) { HasData = true },
+            new PluginInfo("org.neobuzz.neo-spectral", "Neo Spectral", "Spectral balancer: tames resonances", new[] { "audio-effect", "mastering", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoSpectralMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-split", "Neo Split", "Bands, transient and body, or mid and side, each on its own output", new[] { "audio-effect", "utility", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new SplitAdapter(), gateQuiet: false) { ExtraOutputs = new[] { "Out 2", "Out 3", "Out 4" } },
+            new PluginInfo("org.neobuzz.neo-strip", "Neo Strip", "Channel strip: gate, EQ, compressor, limiter", new[] { "audio-effect", "mixing", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoStripMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-tape", "Neo Tape", "Tape machine: speed, bias, saturation, hiss", new[] { "audio-effect", "distortion", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoTapeMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-transient", "Neo Transient", "Transient shaper", new[] { "audio-effect", "transient-shaper", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoTransientMachine(), gateQuiet: false),
+            new PluginInfo("org.neobuzz.neo-tune", "Neo Tune", "Pitch correction from transparent to hard", new[] { "audio-effect", "pitch-correction", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new TuneAdapter(), gateQuiet: false) { NotesIn = true },
+            new PluginInfo("org.neobuzz.neo-utility", "Neo Utility", "Gain, pan, width, mono bass and phase", new[] { "audio-effect", "utility", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new A_NeoUtilityMachine(), gateQuiet: false),
             new PluginInfo("org.neobuzz.neo-verb", "Neo Verb", "Algorithmic reverb: hall, room, chamber, plate", new[] { "audio-effect", "reverb", "stereo" }, instrument: false, sidechain: false, gateIdle: true, tailSeconds: 10, make: () => new A_NeoVerbMachine(), gateQuiet: true),
+            new PluginInfo("org.neobuzz.neo-vocoder", "Neo Vocoder", "Vocoder with its own synth or a sidechain carrier", new[] { "audio-effect", "filter", "stereo" }, instrument: false, sidechain: true, gateIdle: false, tailSeconds: 1, make: () => new VocoderAdapter(), gateQuiet: false) { NotesIn = true },
+            new PluginInfo("org.neobuzz.neo-voice-to-midi", "Neo Voice to MIDI", "Plays notes, chords and drums from your voice", new[] { "audio-effect", "utility", "stereo" }, instrument: false, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new VoiceToMidiAdapter(), gateQuiet: false) { NotesOut = true, HasData = true },
+            new PluginInfo("org.neobuzz.neo-wave", "Neo Wave", "Wavetable synthesizer", new[] { "instrument", "synthesizer", "stereo" }, instrument: true, sidechain: false, gateIdle: false, tailSeconds: 0, make: () => new WaveAdapter(), gateQuiet: false) { HasData = true },
         };
     }
 }

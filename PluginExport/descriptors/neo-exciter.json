@@ -1,0 +1,29 @@
+{
+ "id": "org.neobuzz.neo-exciter",
+ "name": "Neo Exciter",
+ "folder": "NeoExciter",
+ "namespace": "NeoBuzz.Exciter",
+ "engine": "ExciterEngine",
+ "machine": "NeoExciterMachine",
+ "editor": "NeoExciterEditor",
+ "kind": "effect",
+ "features": [
+  "distortion",
+  "mastering"
+ ],
+ "au": "NExc",
+ "description": "Multiband harmonic exciter",
+ "process": "stereo",
+ "latency": "static",
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Drive",
+    "raw:180"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

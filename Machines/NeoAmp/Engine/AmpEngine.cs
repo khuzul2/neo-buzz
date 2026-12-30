@@ -99,6 +99,8 @@ namespace NeoBuzz.Amp
 
     internal sealed class AmpEngine
     {
+        static AmpEngine() => AmpText.Install();
+
         public const int MaxBlock = 256;
         public static int Latency => FastOversampler.MaxLatency;
         /// <summary>Length of the crossfade between voicings and between cabinets, seconds.</summary>

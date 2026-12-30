@@ -1,0 +1,31 @@
+{
+ "id": "org.neobuzz.neo-audio-to-midi",
+ "name": "Neo Audio to MIDI",
+ "folder": "NeoAudioToMidi",
+ "namespace": "NeoBuzz.AudioToMidi",
+ "engine": "AudioMidiEngine",
+ "machine": "NeoAudioToMidiMachine",
+ "editor": "NeoAudioToMidiEditor",
+ "kind": "effect",
+ "features": [
+  "utility"
+ ],
+ "au": "NA2M",
+ "description": "Plays notes from a guitar, a bass or drums",
+ "process": "adapter",
+ "adapter": "AudioToMidiAdapter",
+ "notesOut": true,
+ "live": true,
+ "data": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Mode",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.5,
+  "notes": true
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "id": "org.neobuzz.neo-split",
+ "name": "Neo Split",
+ "folder": "NeoSplit",
+ "namespace": "NeoBuzz.Split",
+ "engine": "SplitEngine",
+ "machine": "NeoSplitMachine",
+ "editor": "NeoSplitEditor",
+ "kind": "effect",
+ "features": [
+  "utility"
+ ],
+ "au": "NSpl",
+ "description": "Bands, transient and body, or mid and side, each on its own output",
+ "process": "adapter",
+ "adapter": "SplitAdapter",
+ "live": true,
+ "outputs": [
+  "Out 1",
+  "Out 2",
+  "Out 3",
+  "Out 4"
+ ],
+ "dspExclude": [
+  "Engine/SplitHandles.cs"
+ ],
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Mode",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

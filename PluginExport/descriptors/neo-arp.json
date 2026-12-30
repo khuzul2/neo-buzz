@@ -1,0 +1,29 @@
+{
+ "id": "org.neobuzz.neo-arp",
+ "name": "Neo Arp",
+ "folder": "NeoArp",
+ "namespace": "NeoBuzz.Arp",
+ "engine": "ArpEngine",
+ "machine": "NeoArpMachine",
+ "editor": "NeoArpEditor",
+ "kind": "instrument",
+ "features": [],
+ "au": "NArp",
+ "description": "Arpeggiator: sends notes to another track",
+ "process": "adapter",
+ "adapter": "ArpAdapter",
+ "notesOut": true,
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Pattern",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003,
+  "notes": true
+ }
+}

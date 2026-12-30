@@ -1,0 +1,27 @@
+{
+ "id": "org.neobuzz.neo-low-end",
+ "name": "Neo Low End",
+ "folder": "NeoLowEnd",
+ "namespace": "NeoBuzz.LowEnd",
+ "engine": "LowEndEngine",
+ "machine": "NeoLowEndMachine",
+ "editor": "NeoLowEndEditor",
+ "kind": "effect",
+ "features": [
+  "mastering"
+ ],
+ "au": "NLow",
+ "description": "Low-end punch, sustain and mono focus",
+ "process": "stereo",
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Punch",
+    "raw:240"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

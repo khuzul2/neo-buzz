@@ -1,0 +1,29 @@
+{
+ "id": "org.neobuzz.neo-pulse",
+ "name": "Neo Pulse",
+ "folder": "NeoPulse",
+ "namespace": "NeoBuzz.Pulse",
+ "engine": "PulseEngine",
+ "machine": "NeoPulseMachine",
+ "editor": "NeoPulseEditor",
+ "kind": "instrument",
+ "features": [],
+ "au": "NPul",
+ "description": "Euclidean rhythms: sends notes to another track",
+ "process": "adapter",
+ "adapter": "PulseAdapter",
+ "notesOut": true,
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Rate",
+    "raw:9"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003,
+  "notes": true
+ }
+}

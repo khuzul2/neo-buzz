@@ -1,0 +1,27 @@
+{
+ "id": "org.neobuzz.neo-spectral",
+ "name": "Neo Spectral",
+ "folder": "NeoSpectral",
+ "namespace": "NeoBuzz.Spectral",
+ "engine": "SpectralEngine",
+ "machine": "NeoSpectralMachine",
+ "editor": "NeoSpectralEditor",
+ "kind": "effect",
+ "features": [
+  "mastering"
+ ],
+ "au": "NSpc",
+ "description": "Spectral balancer: tames resonances",
+ "process": "stereo",
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Depth",
+    "raw:800"
+   ]
+  ],
+  "settle": 0.5
+ }
+}
