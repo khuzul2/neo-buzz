@@ -1,12 +1,12 @@
 # Neo machines as plug-ins (CLAP, VST3, AU)
 
-Status: phases PX1 (branch `plugins/export-px1`) and PX2 (branch `plugins/export-px2`: more machines, and the plug-ins dogfooded in NeoBuzz). The measurement spike that led here is `docs/specs/plugin-export-spike-report.md` (PX0: editor path A, two NativeAOT runtimes, zero GCs in the DSP runtime).
+Status: phases PX1 (branch `plugins/export-px1`), PX2 (branch `plugins/export-px2`: more machines, and the plug-ins dogfooded in NeoBuzz) and PX3 (branch `plugins/export-all`: every machine that can live in another DAW, §10). The measurement spike that led here is `docs/specs/plugin-export-spike-report.md` (PX0: editor path A, two NativeAOT runtimes, zero GCs in the DSP runtime).
 
 ## 1. What it is
 
 Every exportable Neo machine becomes a plug-in for other DAWs (a clip-launcher DAW first): CLAP, VST3 (Windows, macOS, Linux) and AU (macOS). The plug-in runs the machine's own engine (`Machines/<Name>/Engine`, the code the studio runs) and shows the machine's own Neo editor (the INeoCanvas / Avalonia kit, the same editor classes as the machine windows in the studio). One descriptor of about 15 lines per machine; everything else comes from the engine and its `Params` table.
 
-Exported now (22): Neo Filter, Neo EQ, Neo Comp, Neo Delay, Neo Verb, Neo Poly, Neo FM6, Neo Drums, Dye Essence and the 13 Neo Learn synths (Additive, FM, Formant, Granular, Phase Distortion, Physical, Sampler, Spectral, String, Subtractive, Vector, Wavefolder, Wavetable). Plug-in names are the machines' own ("Neo ...", and "Dye Essence", which is the machine's name in ReBuzz too: PX1 called it "Neo Dye Essence"; the plug-in id `org.neobuzz.dye-essence` did not change) and carry no vendor trademarks. Out of scope by design: machines that need the host's song (canvas modulators, Neo Plug itself) and Neo Patch.
+Exported now (67): the 22 of PX2 and the 45 of PX3 (§10). PX2: Neo Filter, Neo EQ, Neo Comp, Neo Delay, Neo Verb, Neo Poly, Neo FM6, Neo Drums, Dye Essence and the 13 Neo Learn synths (Additive, FM, Formant, Granular, Phase Distortion, Physical, Sampler, Spectral, String, Subtractive, Vector, Wavefolder, Wavetable). Plug-in names are the machines' own ("Neo ...", and "Dye Essence", which is the machine's name in ReBuzz too: PX1 called it "Neo Dye Essence"; the plug-in id `org.neobuzz.dye-essence` did not change) and carry no vendor trademarks. Out of scope by design: machines that need the host's song (the canvas modulators Neo LFO, Envelope, Step, Macro, Random and Follow; Neo Audio; Neo Plug itself).
 
 ## 2. Layout
 
@@ -25,13 +25,13 @@ PluginExport/
 tools/gen-plugin-export.py  descriptors -> Registry.g.cs, EditorRegistry.g.cs, MSBuild source lists, cmake/plugins.cmake, plugins.json
 ```
 
-A bundle for one plug-in is the module (`.clap` / `.vst3` / `.component`, a thin stub) with `neo_dsp.*`, `neo_editor.*` and Skia/HarfBuzz beside it. The stub loads `neo_dsp` and filters its factory to its own plug-in id, so each file exposes exactly one plug-in. The editor library is loaded only when an editor is opened.
+A plug-in is its module (`.clap` / `.vst3` / `.component`, a thin stub); `neo_dsp.*`, `neo_editor.*` and Skia/HarfBuzz lie beside it (Windows), or once for all bundles in the folder `NeoBuzz Libraries` next to them (macOS, Linux; `library_dir` in `native/stub_impl.c`). So a full install has one copy per format, and one runtime of each library in the host's process. The stub loads `neo_dsp` and filters its factory to its own plug-in id, so each file exposes exactly one plug-in. The editor library is loaded only when an editor is opened.
 
 ## 3. The generator and the descriptor
 
 `python3 tools/gen-plugin-export.py` (CI: `--check`, which ignores CRLF conversions of a Windows checkout). A descriptor names the plug-in (`id` `org.neobuzz.neo-...`, `name`, `au` four-character subtype), its machine folder, engine / machine / editor classes, `kind` (effect or instrument), CLAP `features`, `process` (`stereo`, `sidechain`, `synth`, `learn`: a Neo Learn synth, whose adapter builds the shared `LearnHost` over Dye Essence's engine from the descriptor's `map` class), `tables` (the engine builds tables and samples on background threads: see Activation), and flags for what the engine offers: `tempo`, `transport` (`ticks`), `idle`, `latency`, `tailSeconds`, extra source files, and the `test` the null test applies.
 
-Derived at run time from the machine's `ParamDef` table, never written by hand: parameter id (= the Neo index), range, default, flags, display name, module (group), text and units (`value_to_text` / `text_to_value`: an exact text match first, then the nearest number, kHz understood). A new machine is a descriptor plus `dotnet`-side nothing else, as long as its engine follows the shape of the existing ones (`Create(ParamValues)`, `SetSampleRate`, `Process`, `Latency`, `Reset`, and for instruments `NoteOn/NoteOff/...`). An engine that differs gets a new `process` kind in the generator, not a hand-written plug-in.
+Derived at run time from the machine's `ParamDef` table, never written by hand: parameter id (= the Neo index), range, default, flags, display name, module (group), text and units (`value_to_text` / `text_to_value`: an exact text match first, then the nearest number, kHz understood). A new machine is a descriptor plus `dotnet`-side nothing else, as long as its engine follows the shape of the existing ones (`Create(ParamValues)`, `SetSampleRate`, `Process`, `Latency`, `Reset`, and for instruments `NoteOn/NoteOff/...`). An engine that needs more (§10) gets `"process": "adapter"` and a small class in `dsp/Adapters/` that does what the machine's `Work` does; the plug-in around it is still the shared runtime.
 
 ## 4. Behaviour
 
@@ -86,12 +86,30 @@ Null results (Linux CI, run on the final head): Neo Filter, Neo EQ, Neo Comp, Ne
 
 **Bundle size.** Linker flags (`IlcOptimizationPreference=Size`, identical-body folding, no stack traces, event source or debugger support) took `neo_editor` from 24.2 to 23.5 MB (Windows), 23.5 to 22.5 (Linux) and 22.2 to 21.3 (macOS): about 4 %. The rest is Skia (11 to 15 MB), HarfBuzz (2 to 3 MB) and Avalonia. `neo_dsp` is 3.0 to 3.4 MB. Each bundle still carries its own copies (self-contained); a shared install location would cut a 22-plug-in install by about 90 %.
 
-- Not exported: Neo Patch (by decision).
+- Not exported in PX2: Neo Patch (PX3 exports it).
 - Windows and macOS editor views run in CI (studio check, headless smoke); real embedding (HiDPI at 125 to 200 %, focus, host keyboard) needs a hand test in the reference clip-launcher DAW.
-- No host keyboard input in the editor, no live meters, macOS arm64 only.
+- No host keyboard input in the editor, macOS arm64 only. Live meters: the PX3 plug-ins have them (§10), the 22 of PX2 do not yet.
 - Ad-hoc signing only: Gatekeeper needs quarantine removal until a Developer ID is available.
 
 ## 9. Hand-test list (a clip-launcher DAW)
 
 Windows: load the VST3 (and CLAP) for Neo Filter, Neo Poly, Dye Essence, Neo FM6, Neo Drums and one Neo Learn synth; the editor opens and sizes correctly at 100 / 150 / 200 % scale and resizes; knobs move and record automation ("touch" mode); playback automation moves the knobs; Dye Essence and the Learn synths are silent for about a second on the first instance only if the tables are not ready (check no hang); save and reopen the set (state); several different Neo plug-ins open at once (each has its own view class); the plug-in's name and parameters in the browser.
 macOS: the same for VST3 and AU (rescan: AU registrar), the editor in a Live window on a Retina display (sharp, 2x), Gatekeeper behaviour of the unsigned bundles.
+
+## 10. PX3: every Neo machine that can live in another DAW
+
+**What joined (45).** Effects: Amp, Analyzer, Audio to MIDI, Chop, Clipper, De-Esser, Dither, Drive, Ensemble, Exciter, Gate, Harmony, Imager, Limiter, Lo-Fi, Looper, Low End, Multiband, Prism, Scope, Shift, Space, Spectral, Split, Strip, Tape, Transient, Tune, Utility, Vocoder, Voice to MIDI. Instruments: Chip, Grain, Keys, Mallet, Organ, Patch, Sampler, Wave. Note machines (instruments with a note output and no sound): Arp, Chord, Groove, Mutate, Notes, Pulse.
+
+**Descriptor fields.** `adapter` (with `process: "adapter"`), `notesIn`, `notesOut`, `audioIn` (an instrument with an audio input, offered as an auxiliary input), `outputs` (their names), `sidechain`, `data` (`true`, or `"engine"` when the engine makes the data), `live`, `waves` (the parameters a loaded sample sets; `"own"` when the editor has its own Load), `latency: "static"`, `dspExclude`, `test.setup`.
+
+**Notes.** A note machine gets whole MIDI messages (`TakesMidi`, `Midi`) and leaves what it sends in `Sent`; the runtime sends notes as CLAP note events (VST3 note events) and the rest as MIDI, at their sample. `SetClock` gives the song's position at every piece of a block. In Live: MIDI From, see `INSTALL.txt`.
+
+**Data.** What a machine keeps besides its parameters (Patch: the patch and the user's sample; Wave: the user table; Sampler, Grain, Space, Amp, Groove: loaded samples; Groove: the template; Mutate: the kept loop; Audio and Voice to MIDI: the training; Looper: the loop) is a `PluginData`: named blocks of bytes, one format in the editor, the DSP library and the state. State format 2 is format 1 plus the data's size and bytes; the machines without data still write format 1, and format 1 still loads. The editor compares its machine's data four times a second and hands over what changed (`SetDataFn`, main thread), the plug-in marks its state dirty, and the engine takes it at a block. The looper's engine outlives a restart of the host's audio (`Outlives`); a loaded loop goes into a new engine that the audio thread swaps in.
+
+**The editor's own machine** (`live`). The sound is made in the other library, so an editor's meters had nothing to show. The editor now runs its own copy of the machine on what the plug-in hears: the audio thread writes its input, sidechain, note messages, parameter changes and the song's clock into a tap in `Shared` while an editor is open (no lock, no allocation), and the editor's tick feeds it through the machine's own `Work` with a stand-in host (`EditorHost`). Scopes, meters, the looper's picture, held keys and training work as in the studio. When the editor falls behind it goes on from the newest audio. The tick also runs Avalonia's own loop once, which fires its timers (animated graphs, the looper's buttons).
+
+**Samples.** The stand-in host has a wavetable of 200 slots. Neo Sampler's own Load… works on it; Neo Space, Amp, Grain and Groove get a row under the editor. WAV files only. The system's file dialogs answer the kit (`EditorFiles.NativeOpen`).
+
+**Fixed on the way.** Texts: a parameter in ms whose text switches to seconds read "1.24 s ms" in a host, and "Off" read "Off dB"; typed values with a no-break space or a real minus sign parse, and "1.2 s" is 1200 ms. The value texts of Neo Amp, Space, Chop and Lo-Fi moved into their engines. Neo Transient allocated 56 bytes on the audio thread at every parameter change.
+
+**Limits.** Neo Groove's "Beats" grid needs the studio's beat model: in the plug-in use Loop. Song key (Lock: Song Key) follows nothing. Record at attack has no equivalent. Neo Audio to MIDI's and Voice to MIDI's "MIDI to" buttons have nothing to list. Neo Dye Essence's and Neo Learn's user tables and samples are still not in their plug-ins' state (PX2). Time-synced effects null against the native machine only with the same clock: the engine's tick is a whole number of samples, a host's beat is not (Neo Chop's "defaults" phase is reported, the self-test compares it bit for bit).

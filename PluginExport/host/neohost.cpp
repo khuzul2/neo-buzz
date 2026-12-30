@@ -144,7 +144,7 @@ struct Inst {
     const clap_plugin_t* p = nullptr; const clap_plugin_params_t* params = nullptr; const clap_plugin_gui_t* gui = nullptr; const clap_plugin_state_t* state = nullptr;
     const clap_plugin_timer_support_t* timer = nullptr; const clap_plugin_audio_ports_t* audio = nullptr; const clap_plugin_note_ports_t* notes = nullptr;
     const clap_plugin_latency_t* latency = nullptr; const clap_plugin_tail_t* tail = nullptr; const NeoStatsExt* stats = nullptr;
-    bool instrument = false, sidechain = false; uint32_t inPorts = 0;
+    bool instrument = false, sidechain = false, notesOut = false; uint32_t inPorts = 0, outPorts = 1;
     bool create(Module& m, const clap_plugin_descriptor_t* d, double sr) {
         p = m.factory->create_plugin(m.factory, &gHost, d->id);
         if (!p || !p->init(p)) return false;
@@ -157,7 +157,9 @@ struct Inst {
         latency = (const clap_plugin_latency_t*)p->get_extension(p, CLAP_EXT_LATENCY);
         tail = (const clap_plugin_tail_t*)p->get_extension(p, CLAP_EXT_TAIL);
         stats = (const NeoStatsExt*)p->get_extension(p, "neo.export.stats/1");
-        instrument = notes != nullptr; inPorts = audio ? audio->count(p, true) : 0; sidechain = inPorts > 1;
+        for (auto f = d->features; f && *f; f++) if (!strcmp(*f, CLAP_PLUGIN_FEATURE_INSTRUMENT)) instrument = true;
+        notesOut = notes && notes->count(p, false) > 0;
+        inPorts = audio ? audio->count(p, true) : 0; outPorts = audio ? audio->count(p, false) : 1; sidechain = inPorts > 1;
         if (!p->activate(p, sr, 1, 256)) return false;
         return p->start_processing(p);
     }
@@ -176,11 +178,13 @@ struct Audio {
 
 static int processBlock(Inst& in, Audio& a, int off, int block, InEvents& el, OutEvents* out, int64_t steady) {
     float* ip[2] = { &a.inL[off], &a.inR[off] }; float* kp[2] = { &a.kL[off], &a.kR[off] }; float* op[2] = { &a.outL[off], &a.outR[off] };
-    clap_audio_buffer_t ib[2] = { { ip, nullptr, 2, 0, 0 }, { kp, nullptr, 2, 0, 0 } }, ob{ op, nullptr, 2, 0, 0 };
+    clap_audio_buffer_t ib[2] = { { ip, nullptr, 2, 0, 0 }, { kp, nullptr, 2, 0, 0 } };
+    static float spare[3][2][8192]; float* sp[3][2]; clap_audio_buffer_t ob[4] = { { op, nullptr, 2, 0, 0 } };   // the outputs after the first (Neo Split)
+    for (int i = 0; i < 3; i++) { sp[i][0] = spare[i][0]; sp[i][1] = spare[i][1]; ob[i + 1] = { sp[i], nullptr, 2, 0, 0 }; }
     clap_input_events_t ie{ &el, evSize, evGet };
     clap_output_events_t oe{ out, outPush };
-    clap_process_t pr{}; pr.steady_time = steady; pr.frames_count = block; pr.audio_inputs = ib; pr.audio_outputs = &ob;
-    pr.audio_inputs_count = in.instrument ? 0 : in.inPorts; pr.audio_outputs_count = 1; pr.in_events = &ie; pr.out_events = &oe;
+    clap_process_t pr{}; pr.steady_time = steady; pr.frames_count = block; pr.audio_inputs = ib; pr.audio_outputs = ob;
+    pr.audio_inputs_count = in.inPorts; pr.audio_outputs_count = std::min<uint32_t>(in.outPorts, 4); pr.in_events = &ie; pr.out_events = &oe;
     return in.p->process(in.p, &pr);
 }
 
@@ -198,7 +202,7 @@ static int gKeyA = 60, gKeyB = 67;   // Neo Drums plays the drum keys (a kick an
 
 // one render of 20 blocks of 128 with the given events at block 0; returns the output (left) concatenated
 static std::vector<float> renderOnce(Inst& in, Audio& a, bool withNotes, int blocks = 0) {
-    std::vector<float> out; if (blocks == 0) blocks = withNotes ? 600 : 20;
+    std::vector<float> out; if (blocks == 0) blocks = withNotes ? 600 : 20 + (int)(in.latency->get(in.p) / 128);   // (what a look-ahead effect hears comes out after its latency)
     InEvents ev; OutEvents oe;
     for (int b = 0; b < blocks; b++) {
         ev.clear();
@@ -208,6 +212,13 @@ static std::vector<float> renderOnce(Inst& in, Audio& a, bool withNotes, int blo
         out.insert(out.end(), a.outL.begin() + b * 128, a.outL.begin() + (b + 1) * 128);
     }
     return out;
+}
+
+// Neo Sampler's zones name the user's samples, which are none yet: zone 1 plays a built-in one
+static void setZone(Inst& in) {
+    clap_param_info_t info; InEvents ev; OutEvents oe;
+    for (uint32_t i = 0; i < in.params->count(in.p); i++) if (in.params->get_info(in.p, i, &info) && !strcmp(info.name, "Z1 wave")) ev.param(0, info.id, 201);
+    clap_input_events_t ie{ &ev, evSize, evGet }; clap_output_events_t oo{ &oe, outPush }; in.params->flush(in.p, &ie, &oo);
 }
 
 static void checkPlugin(Module& m, const clap_plugin_descriptor_t* d) {
@@ -231,18 +242,20 @@ static void checkPlugin(Module& m, const clap_plugin_descriptor_t* d) {
         if (a.params->text_to_value(a.p, i, txt, &back)) { char t2[256]; a.params->value_to_text(a.p, i, back, t2, sizeof t2); ok &= !strcmp(txt, t2); }
     }
     check(ok, "parameter infos and text round trips are consistent");
-    check(units > 0, std::to_string(units) + " parameters print a unit");
+    check(units > 0 || a.notesOut, std::to_string(units) + " parameters print a unit");
     uint32_t outs = a.audio->count(a.p, false);
-    check(outs == 1 && (a.instrument ? a.inPorts == 0 : a.inPorts >= 1), "audio ports (" + std::to_string(a.inPorts) + " in, 1 out)" + (a.sidechain ? ", sidechain" : ""));
+    check(outs == (strstr(d->id, "neo-split") ? 4u : 1u) && (a.instrument ? a.inPorts <= 1 : a.inPorts >= 1), "audio ports (" + std::to_string(a.inPorts) + " in, " + std::to_string(outs) + " out)" + (a.sidechain ? ", sidechain" : ""));
     check(a.tail->get(a.p) >= a.latency->get(a.p), "tail covers the latency (" + std::to_string(a.tail->get(a.p)) + " >= " + std::to_string(a.latency->get(a.p)) + ")");
 
     Audio au; au.noise(5, 0.4f);
     if (a.instrument) std::fill(au.inL.begin(), au.inL.end(), 0.f);
     // Dye Essence and the Neo Learn synths build their tables on background threads (silent until they are ready, about a second): give an instrument time.
     if (a.instrument) std::this_thread::sleep_for(std::chrono::seconds(3));
+    if (strstr(d->id, "neo-sampler")) setZone(a);
     auto first = renderOnce(a, au, a.instrument);
     double pk = 0; for (float f : first) pk = std::max(pk, (double)std::fabs(f));
-    check(std::isfinite(pk) && pk > 1e-3, "a render is audible and finite (peak " + std::to_string(pk) + ")");
+    if (a.instrument && a.notesOut) check(pk == 0, "a machine that sends notes makes no sound");
+    else check(std::isfinite(pk) && pk > 1e-3, "a render is audible and finite (peak " + std::to_string(pk) + ")");
 
     // state: save, load into a second instance, move a parameter on the first and not the second: the second must equal a fresh one
     Mem mem; clap_ostream_t os{ &mem, memWrite };
@@ -255,6 +268,8 @@ static void checkPlugin(Module& m, const clap_plugin_descriptor_t* d) {
     // identical instances, identical input: identical output
     Inst c; c.create(m, d, 48000);
     Audio au2; au2.noise(5, 0.4f); if (a.instrument) std::fill(au2.inL.begin(), au2.inL.end(), 0.f);
+    if (strstr(d->id, "neo-sampler")) setZone(c);
+    std::this_thread::sleep_for(std::chrono::seconds(1));   // what they build in the background (a cabinet, a room, a patch) is there
     auto o1 = renderOnce(b, au2, a.instrument), o2 = renderOnce(c, au2, a.instrument);
     check(o1 == o2, "two instances with the same state and input render the same bits");
     // a bad state is refused

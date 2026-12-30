@@ -396,6 +396,15 @@ namespace NeoExport
                     best = c.ParamIndex;
                     x = (int)Math.Round(p.Value.X / backing); y = (int)Math.Round(p.Value.Y / backing);   // in the native view's units
                 }
+            if (best == int.MaxValue && editor is NeoBuzz.Patch.NeoPatchEditor patch && patch.View != null)
+            {
+                // Neo Patch has no knobs: the end of its first macro's slider (a press there moves it).
+                var c = patch.Surface.MacroCell(0);
+                var p = patch.View.TranslatePoint(new Point(c.X + c.Width * 0.85, c.Y + c.Height * 0.5), window);
+                if (p == null) return false;
+                x = (int)Math.Round(p.Value.X / backing); y = (int)Math.Round(p.Value.Y / backing);
+                return true;
+            }
             return best != int.MaxValue;
         }
 

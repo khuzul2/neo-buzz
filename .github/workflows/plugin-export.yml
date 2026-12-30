@@ -13,7 +13,7 @@ on:
     paths:
       - 'PluginExport/**'
       - 'tools/gen-plugin-export.py'
-      - 'Machines/Neo*/Engine/**'
+      - 'Machines/Neo*/**'
       - 'Machines/NeoBuzz.Dsp/**'
       - 'Machines/NeoBuzz.Editor/**'
       - 'Machines/NeoBuzz.Editor.Avalonia/**'
@@ -58,7 +58,7 @@ jobs:
   export:
     needs: plan
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
@@ -148,7 +148,7 @@ jobs:
         if [ ! -f PluginExport/editor/NeoEditor.csproj ]; then echo "no editor yet"; exit 0; fi
         B=$(find _build -name neohost -o -name neohost.exe | head -1)
         PRE=""; [ "$RUNNER_OS" = Linux ] && PRE="xvfb-run -a"
-        for n in "Neo Filter" "Neo Poly" "Dye Essence" "Neo FM6" "Neo Learn FM"; do
+        for n in "Neo Filter" "Neo Poly" "Dye Essence" "Neo FM6" "Neo Learn FM" "Neo Scope" "Neo Tune" "Neo Sampler" "Neo Patch"; do
           $PRE python3 PluginExport/ci/run-host.py _build/assets "$B" gc --only "$n" --seconds "$SECONDS_GC" --load 0
           $PRE python3 PluginExport/ci/run-host.py _build/assets "$B" gc --only "$n" --seconds "$SECONDS_GC" --load 3
         done
@@ -169,6 +169,7 @@ jobs:
     - name: Ad-hoc sign the bundles (macOS)
       if: runner.os == 'macOS'
       run: |
+        for l in "_build/assets/NeoBuzz Libraries"/*.dylib; do codesign --force --sign - "$l"; done
         for b in _build/assets/*.clap _build/assets/*.vst3 _build/assets/*.component; do
           codesign --force --deep --sign - "$b" && codesign --verify --deep --strict "$b" && echo "signed $b"
         done
@@ -179,6 +180,7 @@ jobs:
       continue-on-error: true
       run: |
         mkdir -p ~/Library/Audio/Plug-Ins/Components
+        cp -R "_build/assets/NeoBuzz Libraries" ~/Library/Audio/Plug-Ins/Components/
         for c in _build/assets/*.component; do rm -rf ~/Library/Audio/Plug-Ins/Components/"$(basename "$c")"; cp -R "$c" ~/Library/Audio/Plug-Ins/Components/; done
         killall -9 AudioComponentRegistrar 2>/dev/null || true   # a CI runner of our own: the registrar rescans on its restart
         sleep 5
@@ -212,7 +214,11 @@ jobs:
           cp _publish_dsp/*.dll _publish_editor/*.dll "$D/CLAP/NeoBuzz Live/" || true
           cp _publish_dsp/*.dll _publish_editor/*.dll "$D/VST3/NeoBuzz Live/" || true
         else
-          cp -R _build/assets/* "$D/" || true
+          # one folder per format, each with the libraries once ("NeoBuzz Libraries", native/stub_impl.c)
+          for x in vst3:VST3 clap:CLAP component:Components; do
+            ls -d _build/assets/*.${x%%:*} >/dev/null 2>&1 || continue
+            mkdir -p "$D/${x##*:}"; cp -R _build/assets/*.${x%%:*} "_build/assets/NeoBuzz Libraries" "$D/${x##*:}/"
+          done
         fi
         cp PluginExport/NOTICE.txt PluginExport/INSTALL.txt "$D/"
         mkdir -p "$D/LICENSES"

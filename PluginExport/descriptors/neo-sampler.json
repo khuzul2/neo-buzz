@@ -19,10 +19,16 @@
  "waves": "own",
  "tailSeconds": 0,
  "test": {
+  "setup": [
+   [
+    "Z1Wave",
+    "raw:201"
+   ]
+  ],
   "changes": [
    [
-    "Mode",
-    "raw:1"
+    "Volume",
+    "raw:480"
    ]
   ],
   "settle": 0.0,

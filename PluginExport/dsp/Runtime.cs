@@ -364,7 +364,8 @@ namespace NeoExport
         internal static string TextOf(ParamDef d, double value)
         {
             string s = d.Describe((int)Math.Round(value));
-            if (d.Unit != null && d.Unit.Length > 0 && !s.Contains(d.Unit)) s += " " + d.Unit;
+            // The table's own text has its unit ("1.24 s" of a parameter in ms, "Off", "Slot 1"): the unit is added only to a bare number.
+            if (d.Unit != null && d.Unit.Length > 0 && s.Length > 0 && char.IsAsciiDigit(s[^1]) && !char.IsLetter(s[0])) s += " " + d.Unit;
             return s;
         }
 
@@ -377,13 +378,16 @@ namespace NeoExport
             return 1;
         }
 
-        /// <summary>The number in a parameter's text, in the unit's base ("2.00 kHz" 2000, "-6.0 dB" -6).</summary>
+        /// <summary>The number in a parameter's text, in the unit's base ("2.00 kHz" 2000, "1.2 s" 1200, "-6.0 dB" -6).</summary>
         static bool Number(string t, out double v)
         {
-            v = 0;
-            var parts = t.Trim().Split(' ');
-            if (!double.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) return false;
-            if (parts.Length > 1 && parts[1].Equals("kHz", StringComparison.OrdinalIgnoreCase)) v *= 1000;
+            // The kit writes a no-break space before a unit and a real minus sign; a user types neither.
+            t = t.Replace('\u00A0', ' ').Replace('\u2212', '-').Trim();
+            int end = 0;
+            while (end < t.Length && (char.IsAsciiDigit(t[end]) || t[end] == '.' || end == 0 && (t[end] == '-' || t[end] == '+'))) end++;
+            if (!double.TryParse(t.AsSpan(0, end), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) return false;
+            string unit = t.Substring(end).Trim();
+            if (unit.Equals("kHz", StringComparison.OrdinalIgnoreCase) || unit.Equals("s", StringComparison.OrdinalIgnoreCase)) v *= 1000;     // hertz and milliseconds
             return true;
         }
 

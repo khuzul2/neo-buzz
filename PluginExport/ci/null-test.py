@@ -23,6 +23,7 @@ ap.add_argument("--reload-tolerance", type=float, default=3e-4)
 args = ap.parse_args()
 spec = next(p for p in json.load(open(args.manifest)) if p["name"] == args.plugin)
 INSTR = spec["kind"] == "instrument"
+SILENT = INSTR and spec.get("notesOut", False)   # it sends notes and makes no sound: parameters, texts, automation and saving are compared, not audio
 work = os.path.abspath(args.work); os.makedirs(work, exist_ok=True)
 stderr_path = os.path.join(work, "stderr.txt"); result_path = os.path.join(work, "null-test.json")
 failures, results = [], {"checks": [], "nulls": {}}
@@ -195,7 +196,7 @@ else:
 
 def render(label):
     ok, text, r = call("render", **{"from": 0, "to": 8, "tail_seconds": 1, "probes": outs, "name": label})
-    check(ok and not (r.get("measure") or {}).get("silent", True), f"render {label} is audible")
+    check(ok and (SILENT or not (r.get("measure") or {}).get("silent", True)), f"render {label} is {'made' if SILENT else 'audible'}")
     base = os.path.splitext(r["file"])[0]
     res = {}
     for nm in outs:
@@ -225,7 +226,7 @@ def compare(pf, tag, skip=0.0, tol=None, soft=False):
         print(f"     {tag}: {nm} - {NATIVE} whole render: max |diff| {full['max_abs_diff']:.3g} ({full['max_abs_diff_dbfs']:.1f} dBFS), {full['differing_samples']}/{full['samples']} samples differ, "
               f"bit identical: {full['bit_identical']}, native peak {full['peak_native']:.3f}")
         if skip: print(f"     {tag}: {nm} - {NATIVE} after {skip} s: max |diff| {res['max_abs_diff']:.3g} ({res['max_abs_diff_dbfs']:.1f} dBFS), {res['differing_samples']}/{res['samples']} samples differ")
-        check(full["peak_native"] > 0.01, f"{tag}: {nm}: the native signal is audible (peak {full['peak_native']:.3f})")
+        if not SILENT: check(full["peak_native"] > 0.01, f"{tag}: {nm}: the native signal is audible (peak {full['peak_native']:.3f})")
         info_only = soft or tag in spec["test"].get("informational", [])   # the native machine carries state from the render before; reported only
         if info_only: print(f"NOTE {tag}: {nm} - {NATIVE}: max |diff| {res['max_abs_diff']:.3g} against the tolerance {tol:g} (reported, not asserted)")
         check(res["max_abs_diff"] <= tol or info_only, f"{tag}: {nm} nulls against the native machine within {tol:g}" + (" (reported, not asserted)" if info_only else "") + (f" after {skip} s" if skip else "") + f" (max |diff| {res['max_abs_diff']:.3g})")
@@ -257,9 +258,13 @@ def param_check(tag):
         print(f"     {tag}: {nm}: {len(named)} named parameters; differing from the native machine's names/texts: {diffs[:6] if diffs else 'none'}")
         check(len(named) >= slots - 2, f"{tag}: {nm} has the machine's first {slots} of {spec['paramCount']} parameters ({len(named)} named)")
         check(not diffs, f"{tag}: {nm} parameter names and texts match machine_describe of the machine")
-        units = [n for n in named if n[3]]
+        units = [n for n in named if n[3]] or ([1] if SILENT else [])
         results.setdefault("param_dump", {})[f"{tag}/{nm}"] = {"count": len(named), "with_unit": len(units), "diffs": diffs[:20]}
 
+
+# 0. what a machine needs to sound at all (Neo Sampler's zones are empty until they name a sample)
+for c in spec["test"].get("setup", []):
+    for nm in outs: check(call("param_set", machine=nm, changes=[{"param": c["param"], "value": c["slot" if nm != NATIVE else "native"]}])[0], f"{nm}: set up")
 
 # 1. default parameters. Dye Essence and the Neo Learn synths build their tables in the background after creation (about a second).
 built()
@@ -296,7 +301,8 @@ STEPPED = ("enum", "switch", "int")
 cont = []
 for line in spec.get("params", []):
     n, lo, hi, df, kind = line.split("|"); lo, hi, df = int(lo), int(hi), int(df)
-    if kind not in STEPPED and hi - lo >= 100: cont.append((n, lo, hi, df))
+    if kind not in STEPPED and hi - lo >= 100 and n != "Mix":   # (Neo Plug FX has a Mix of its own: the name is taken)
+        cont.append((n, lo, hi, df))
 print("     continuous parameters among the first 64:", [c[0] for c in cont[:6]])
 if cont and len(outs) > 1:
     pick = cont[:3]
@@ -390,7 +396,7 @@ if len(outs) > 1:
             results["nulls"][f"{ext}/{nm}"] = d
             print(f"     {ext}: {nm} fresh after - fresh before: max |diff| {d['max_abs_diff']:.3g}, bit identical {d['bit_identical']}")
             if d["max_abs_diff"] > tol6: print("     " + where(pf_before[nm], pf_after[nm]))
-            check(full["peak_native"] > 0.01, f"{ext}: {nm}: the render before saving is audible (peak {full['peak_native']:.3f})")
+            if not SILENT: check(full["peak_native"] > 0.01, f"{ext}: {nm}: the render before saving is audible (peak {full['peak_native']:.3f})")
             check(d["max_abs_diff"] <= tol6, f"{ext}: {nm}: a fresh instance after reopening renders the same as a fresh one before saving within {tol6:g}" + (f" after {skip6} s" if skip6 else "") + f" (max |diff| {d['max_abs_diff']:.3g})")
 
 proc.stdin.close()

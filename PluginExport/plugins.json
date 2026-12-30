@@ -435,7 +435,10 @@
      "slot": "raw:0"
     }
    ],
-   "settle": 0.5
+   "settle": 0.5,
+   "informational": [
+    "defaults"
+   ]
   },
   "paramCount": 70,
   "params": [
@@ -2760,11 +2763,18 @@
   "notesOut": false,
   "outputs": 1,
   "test": {
+   "setup": [
+    {
+     "param": "Z1 wave",
+     "native": "raw:201",
+     "slot": "raw:201"
+    }
+   ],
    "changes": [
     {
-     "param": "Mode",
-     "native": "raw:1",
-     "slot": "raw:1"
+     "param": "Volume",
+     "native": "raw:480",
+     "slot": "raw:43689"
     }
    ],
    "settle": 0.0,

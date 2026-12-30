@@ -1,22 +1,48 @@
 NeoBuzz Live Plug-ins: install notes
 ====================================
 
+Use the VST3 versions in Ableton Live. (The machines that send notes need VST3: Live takes no MIDI out of Audio Units.)
+
 Windows (x64)
-  VST3: copy the folder "NeoBuzz Live" from VST3\ into C:\Program Files\Common Files\VST3\  (the .vst3 files and neo_dsp.dll / neo_editor.dll
-        and the other .dll files must stay together).
+  VST3: copy the folder "NeoBuzz Live" from VST3\ into C:\Program Files\Common Files\VST3\   (the .vst3 and the .dll files stay together).
   CLAP: copy the folder "NeoBuzz Live" from CLAP\ into C:\Program Files\Common Files\CLAP\ .
-  Ableton Live: Preferences > Plug-Ins > use VST3 System Folders, then Rescan. The plug-ins appear under Plug-Ins > Neo ....
+  Ableton Live: Settings > Plug-Ins > Use VST3 Plug-In System Folders, then Rescan. The plug-ins appear under Plug-Ins > NeoBuzz Live.
+  Close Live before you replace an older version.
 
 macOS (Apple silicon)
-  The bundles are signed ad hoc, not notarised. Copy them to
-    ~/Library/Audio/Plug-Ins/VST3/   (the .vst3 bundles)
-    ~/Library/Audio/Plug-Ins/CLAP/   (the .clap bundles)
-    ~/Library/Audio/Plug-Ins/Components/   (the .component bundles: Audio Units)
-  then remove the quarantine flag once:   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/{VST3,CLAP,Components}/Neo*
-  The Audio Unit registrar may need a restart to see new components:   killall -9 AudioComponentRegistrar
-  (or log out and in). Ableton Live: Preferences > Plug-Ins > Use Audio Units / VST3 System Folders, then Rescan.
+  The bundles are signed ad hoc, not notarised. Copy everything inside each folder, "NeoBuzz Libraries" included, to
+    VST3        ~/Library/Audio/Plug-Ins/VST3/
+    CLAP        ~/Library/Audio/Plug-Ins/CLAP/
+    Components  ~/Library/Audio/Plug-Ins/Components/   (Audio Units)
+  then remove the quarantine flag once:
+    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/{VST3,CLAP,Components}/{Neo*,Dye*}
+  The Audio Unit registrar may need a restart to see new components:   killall -9 AudioComponentRegistrar   (or log out and in).
+  "NeoBuzz Libraries" holds the code all the plug-ins share: without it beside them none loads.
 
 Linux (x64)
-  CLAP and VST3 bundles go to ~/.clap and ~/.vst3 .
+  CLAP and VST3 go to ~/.clap and ~/.vst3, each with its "NeoBuzz Libraries".
 
-Every bundle carries its two libraries (neo_dsp, neo_editor and what the editor needs). They are the same in every bundle.
+How the less usual ones work in Ableton Live
+--------------------------------------------
+
+Neo Arp, Chord, Notes, Pulse, Mutate, Groove (they send notes, and make no sound)
+  Put one on a MIDI track. On the track with your instrument set MIDI From to that track, choose the plug-in in the box below, and set Monitor to In.
+  Pulse and Mutate play while Live plays; the others need notes on their own track. Live passes all notes on as channel 1.
+
+Neo Audio to MIDI, Neo Voice to MIDI
+  Put one on the audio track with the guitar, the drums or the voice. On a MIDI track set MIDI From to that track and the plug-in, Monitor In.
+
+Neo Chop, Shift, Prism, Harmony, Tune, Vocoder (effects that also take notes)
+  Put one on the audio track. On a MIDI track set MIDI To to that track and choose the plug-in in the box below.
+
+Neo Comp, EQ, Gate, Multiband, Vocoder (sidechain); Neo Mallet and Neo Grain (audio into the instrument)
+  Open the plug-in device's Sidechain section in Live and choose the source track.
+
+Neo Split
+  The track carries Out 1. For Out 2 to 4 make audio tracks with Audio From set to the Split track and the output chosen in the box below, Monitor In.
+
+Neo Sampler, Grain, Space, Amp, Groove
+  Load WAV files with the Load button in the plug-in. They are saved inside the Live set.
+
+Not plug-ins: Neo LFO, Envelope, Step, Macro, Random and Follow (they move other machines' knobs, which a plug-in may not do in another program),
+Neo Audio (a track of NeoBuzz's own clips) and Neo Plug (a plug-in host).

@@ -225,14 +225,17 @@ def manifest():
     res = []
     for d in descs:
         t, tab = dict(d.get("test", {})), table(d)
-        ch = []
-        for pid, raw in t.get("changes", []):
-            name, lo, hi, _, kind = tab[pid]
-            r = int(str(raw).split(":")[1])
-            # a stepped CLAP parameter (enum, switch, int, a range of one) is a slot of its own integer range; the others are 0..65534
-            stepped = kind in ("enum", "switch", "int") or hi - lo <= 1
-            ch.append({"param": name, "native": f"raw:{r}", "slot": f"raw:{r - lo if stepped else round(65534 * (r - lo) / (hi - lo))}"})
-        t["changes"] = ch
+        def values(pairs):
+            ch = []
+            for pid, raw in pairs:
+                name, lo, hi, _, kind = tab[pid]
+                r = int(str(raw).split(":")[1])
+                # a stepped CLAP parameter (enum, switch, int, a range of one) is a slot of its own integer range; the others are 0..65534
+                stepped = kind in ("enum", "switch", "int") or hi - lo <= 1
+                ch.append({"param": name, "native": f"raw:{r}", "slot": f"raw:{r - lo if stepped else round(65534 * (r - lo) / (hi - lo))}"})
+            return ch
+        if "setup" in t: t["setup"] = values(t["setup"])
+        t["changes"] = values(t.get("changes", []))
         res.append({"id": d["id"], "name": d["name"], "gear": d.get("gear", d["name"]), "kind": d["kind"], "au": d["au"], "sidechain": sidechain(d), "notesIn": bool(d.get("notesIn")), "notesOut": bool(d.get("notesOut")), "outputs": len(d.get("outputs", [1])), "test": t,
                     "paramCount": len(tab), "params": [f"{n}|{lo}|{hi}|{df}|{k}" for n, lo, hi, df, k in list(tab.values())[:64]], "latencyDependsOnParams": d["name"] == "Neo EQ"})
     return json.dumps(res, indent=1) + "\n"
