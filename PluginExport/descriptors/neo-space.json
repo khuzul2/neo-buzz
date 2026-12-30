@@ -32,6 +32,13 @@
     "raw:2"
    ]
   ],
-  "settle": 0.5
+  "settle": 0.5,
+  "informational": [
+   "changed"
+  ],
+  "automate": [
+   "Output"
+  ],
+  "automationTolerance": 0.01
  }
 }

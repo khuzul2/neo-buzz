@@ -31,7 +31,11 @@
     "raw:480"
    ]
   ],
-  "settle": 0.0,
-  "tolerance": 0.003
+  "settle": 0.5,
+  "tolerance": 0.003,
+  "automate": [
+   "Volume"
+  ],
+  "automationTolerance": 0.005
  }
 }

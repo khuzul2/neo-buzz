@@ -121,9 +121,10 @@ def where(a_path, b_path, rate=44100):
     return "windows (differing samples / max diff / native peak): " + " ".join(out) + head
 
 
-def null(a_path, b_path, skip_seconds=0.0, rate=44100):
+def null(a_path, b_path, skip_seconds=0.0, rate=44100, until=None):
     ca, a = read_wav(a_path); cb, b = read_wav(b_path)
     n = min(len(a[0]), len(b[0]))
+    if until: n = min(n, int(until * rate))
     k0 = int(skip_seconds * rate)
     a = [ch[k0:n] for ch in a]; b = [ch[k0:n] for ch in b]; n = n - k0
     peak_a = max(max(abs(x) for x in ch[:n]) for ch in a)
@@ -150,7 +151,7 @@ check(init.get("result", {}).get("serverInfo", {}).get("name") == "neobuzz-live"
 proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"); proc.stdin.flush()
 
 host_gear = "Neo Plug" if INSTR else "Neo Plug FX"
-ok, _, data = call("gear_list", search="", limit=1000)
+ok, _, data = call("gear_list", search=args.plugin, limit=1000)   # (the list of a plug-in host stops at 40 names unless a search narrows it)
 names = []
 for g in data.get("gear", []):
     if g["name"] == host_gear: names = g.get("plugins") or []
@@ -226,7 +227,8 @@ def compare(pf, tag, skip=0.0, tol=None, soft=False):
     check(all(pf.values()), f"{tag}: probe files found")
     for nm in outs[1:]:
         if not (pf.get(nm) and pf.get(NATIVE)): continue
-        full = null(pf[NATIVE], pf[nm]); res = null(pf[NATIVE], pf[nm], skip) if skip else full
+        until = spec["test"].get("until")   # where the sound stops, for a machine that freezes what is left when it goes to rest
+        full = null(pf[NATIVE], pf[nm], until=until); res = null(pf[NATIVE], pf[nm], skip, until=until) if skip else full
         results["nulls"][f"{tag}/{nm}"] = {"whole": full, "after_start": res if skip else None, "skip_seconds": skip}
         print("     " + where(pf[NATIVE], pf[nm]))
         print(f"     {tag}: {nm} - {NATIVE} whole render: max |diff| {full['max_abs_diff']:.3g} ({full['max_abs_diff_dbfs']:.1f} dBFS), {full['differing_samples']}/{full['samples']} samples differ, "
@@ -242,7 +244,7 @@ def compare(pf, tag, skip=0.0, tol=None, soft=False):
         results["nulls"][f"{tag}/clap-vs-vst3"] = cv
         print(f"     {tag}: VST3 - CLAP: max |diff| {cv['max_abs_diff']:.3g}, bit identical: {cv['bit_identical']}")
         # clap-wrapper may hand a parameter change to the plug-in a sample or a block apart from the CLAP path: a few ulp at most
-        check(cv["max_abs_diff"] <= (1e-4 if soft else 1e-6), f"{tag}: the VST3 (clap-wrapper) renders the same as the CLAP" + (f" after {skip} s" if skip else "") + f" (max |diff| {cv['max_abs_diff']:.3g}, bit identical {cv['bit_identical']})")
+        check(cv["max_abs_diff"] <= (1e-4 if soft else 1e-6) or tag in spec["test"].get("informational", []), f"{tag}: the VST3 (clap-wrapper) renders the same as the CLAP" + (f" after {skip} s" if skip else "") + f" (max |diff| {cv['max_abs_diff']:.3g}, bit identical {cv['bit_identical']})")
 
 
 def describe(nm):

@@ -21,8 +21,8 @@
  "test": {
   "changes": [
    [
-    "Carrier",
-    "raw:1"
+    "Detune",
+    "raw:600"
    ]
   ],
   "settle": 0.5

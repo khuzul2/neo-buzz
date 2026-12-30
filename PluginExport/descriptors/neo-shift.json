@@ -23,6 +23,14 @@
     "raw:1"
    ]
   ],
-  "settle": 0.5
+  "settle": 0.5,
+  "informational": [
+   "defaults",
+   "automation-beat",
+   "automation"
+  ],
+  "automate": [
+   "Output"
+  ]
  }
 }

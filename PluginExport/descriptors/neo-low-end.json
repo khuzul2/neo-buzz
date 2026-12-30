@@ -22,6 +22,12 @@
     "raw:240"
    ]
   ],
-  "settle": 0.5
+  "settle": 0.5,
+  "automate": [
+   "Crossover",
+   "Punch",
+   "Sustain"
+  ],
+  "automationTolerance": 0.01
  }
 }

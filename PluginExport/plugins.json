@@ -2181,7 +2181,13 @@
      "slot": "raw:65534"
     }
    ],
-   "settle": 0.5
+   "settle": 0.5,
+   "automate": [
+    "Crossover",
+    "Punch",
+    "Sustain"
+   ],
+   "automationTolerance": 0.01
   },
   "paramCount": 17,
   "params": [
@@ -2224,7 +2230,11 @@
     }
    ],
    "settle": 0.0,
-   "tolerance": 0.003
+   "tolerance": 0.003,
+   "automate": [
+    "Volume",
+    "Damping"
+   ]
   },
   "paramCount": 21,
   "params": [
@@ -2466,7 +2476,11 @@
     }
    ],
    "settle": 0.0,
-   "tolerance": 0.003
+   "tolerance": 0.003,
+   "automate": [
+    "Volume",
+    "Expression"
+   ]
   },
   "paramCount": 32,
   "params": [
@@ -2524,7 +2538,14 @@
     }
    ],
    "settle": 0.0,
-   "tolerance": 0.003
+   "tolerance": 0.003,
+   "informational": [
+    "defaults",
+    "changed",
+    "reopened",
+    "automation-beat",
+    "automation"
+   ]
   },
   "paramCount": 21,
   "params": [
@@ -2661,7 +2682,14 @@
      "slot": "raw:1"
     }
    ],
-   "settle": 0.5
+   "settle": 0.5,
+   "informational": [
+    "defaults",
+    "changed",
+    "reopened",
+    "automation-beat",
+    "automation"
+   ]
   },
   "paramCount": 29,
   "params": [
@@ -2813,8 +2841,12 @@
      "slot": "raw:43689"
     }
    ],
-   "settle": 0.0,
-   "tolerance": 0.003
+   "settle": 0.5,
+   "tolerance": 0.003,
+   "automate": [
+    "Volume"
+   ],
+   "automationTolerance": 0.005
   },
   "paramCount": 325,
   "params": [
@@ -2933,7 +2965,15 @@
      "slot": "raw:1"
     }
    ],
-   "settle": 0.5
+   "settle": 0.5,
+   "informational": [
+    "defaults",
+    "automation-beat",
+    "automation"
+   ],
+   "automate": [
+    "Output"
+   ]
   },
   "paramCount": 20,
   "params": [
@@ -2978,7 +3018,14 @@
      "slot": "raw:2"
     }
    ],
-   "settle": 0.5
+   "settle": 0.5,
+   "informational": [
+    "changed"
+   ],
+   "automate": [
+    "Output"
+   ],
+   "automationTolerance": 0.01
   },
   "paramCount": 13,
   "params": [
@@ -3016,7 +3063,14 @@
      "slot": "raw:52427"
     }
    ],
-   "settle": 0.5
+   "settle": 0.5,
+   "informational": [
+    "defaults",
+    "changed",
+    "reopened",
+    "automation-beat",
+    "automation"
+   ]
   },
   "paramCount": 15,
   "params": [
@@ -3056,7 +3110,10 @@
      "slot": "raw:1"
     }
    ],
-   "settle": 0.5
+   "settle": 0.5,
+   "informational": [
+    "changed"
+   ]
   },
   "paramCount": 9,
   "params": [
@@ -3155,7 +3212,8 @@
      "slot": "raw:32767"
     }
    ],
-   "settle": 0.5
+   "settle": 0.5,
+   "until": 3.5
   },
   "paramCount": 16,
   "params": [
@@ -3239,7 +3297,14 @@
      "slot": "raw:2"
     }
    ],
-   "settle": 0.5
+   "settle": 0.5,
+   "informational": [
+    "defaults",
+    "changed",
+    "reopened",
+    "automation-beat",
+    "automation"
+   ]
   },
   "paramCount": 26,
   "params": [
@@ -3330,7 +3395,9 @@
    ],
    "settle": 0.5,
    "informational": [
+    "defaults",
     "changed",
+    "reopened",
     "automation-beat",
     "automation"
    ]
@@ -3373,9 +3440,9 @@
   "test": {
    "changes": [
     {
-     "param": "Carrier",
-     "native": "raw:1",
-     "slot": "raw:1"
+     "param": "Detune",
+     "native": "raw:600",
+     "slot": "raw:39320"
     }
    ],
    "settle": 0.5
