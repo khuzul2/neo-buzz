@@ -11,7 +11,7 @@ namespace NeoBuzz.Space
         {
             // The ends of the two cuts mean "off": the knob says so.
             var low = Params.Table[P.LowCut];
-            low.Describer = raw => raw <= low.Min ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(low.Value(raw));
+            low.Describer = raw => raw <= low.Min ? "Off" : NeoBuzz.Dsp.ValueFormat.Hz(low.Value(raw), 0);
             var high = Params.Table[P.HighCut];
             high.Describer = raw => raw >= high.Max ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(high.Value(raw));
         }

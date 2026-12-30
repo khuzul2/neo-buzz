@@ -13,7 +13,7 @@ namespace NeoBuzz.Amp
             var gate = Params.Table[P.GateThresh];
             gate.Describer = raw => raw <= gate.Min ? "Off" : gate.Value(raw).ToString("0") + " dB";
             var low = Params.Table[P.LowCut];
-            low.Describer = raw => raw <= low.Min ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(low.Value(raw));
+            low.Describer = raw => raw <= low.Min ? "Off" : NeoBuzz.Dsp.ValueFormat.Hz(low.Value(raw), 0);
             var high = Params.Table[P.HighCut];
             high.Describer = raw => raw >= high.Max ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(high.Value(raw));
             // The waves read as slots (UX57): the first wave's raw 0 is slot 1; the second wave's 0 is none.
