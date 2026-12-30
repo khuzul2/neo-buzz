@@ -23,7 +23,7 @@ namespace NeoExport
         readonly FakeWavetable table;
         readonly FakeMachine fake;
         readonly WaveUse use;
-        readonly TextBlock name = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), FontSize = 12, Foreground = NeoBuzz.Editor.Theme.Text };
+        readonly TextBlock name = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), FontSize = 12, FontFamily = NeoBuzz.Editor.Theme.FontFamily, Foreground = NeoBuzz.Editor.Theme.Text };
 
         public WaveBar(FakeWavetable table, FakeMachine fake, WaveUse use)
         {

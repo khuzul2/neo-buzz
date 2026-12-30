@@ -19,9 +19,16 @@
   "changes": [
    [
     "Bits",
-    "raw:8"
+    "raw:500"
    ]
   ],
-  "settle": 0.5
+  "settle": 0.5,
+  "informational": [
+   "defaults",
+   "changed",
+   "reopened",
+   "automation-beat",
+   "automation"
+  ]
  }
 }

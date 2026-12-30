@@ -127,16 +127,22 @@ def null(a_path, b_path, skip_seconds=0.0, rate=44100):
     k0 = int(skip_seconds * rate)
     a = [ch[k0:n] for ch in a]; b = [ch[k0:n] for ch in b]; n = n - k0
     peak_a = max(max(abs(x) for x in ch[:n]) for ch in a)
+    # Where the native machine has gone to rest (its input is silent and it stops for good: exact zeros to the end), the plug-in may still let its last
+    # filters ring out. That is judged on its own (at most -60 dBFS), not as a difference of the sound.
+    rest = n
+    while rest > 0 and all(ch[rest - 1] == 0 for ch in a): rest -= 1
+    ringing = max((abs(ch[i]) for ch in b for i in range(rest, n)), default=0.0)
     worst, diff_samples, sumsq, sumsq_a = 0.0, 0, 0.0, 0.0
     for c in range(min(ca, cb)):
         for i in range(n):
             d = abs(a[c][i] - b[c][i])
+            if i >= rest and ringing <= 1e-3: d = 0
             if d > 0: diff_samples += 1
             if d > worst: worst = d
             sumsq += d * d; sumsq_a += a[c][i] * a[c][i]
     rms_db = 10 * math.log10(sumsq / max(sumsq_a, 1e-30)) if sumsq > 0 else float("-inf")
     return {"samples": n * min(ca, cb), "len_a": len(a[0]), "len_b": len(b[0]), "peak_native": peak_a, "max_abs_diff": worst, "max_abs_diff_dbfs": 20 * math.log10(worst) if worst > 0 else float("-inf"),
-            "differing_samples": diff_samples, "residual_rel_rms_db": rms_db, "bit_identical": diff_samples == 0 and len(a[0]) == len(b[0])}
+            "ringing_after_rest": ringing, "differing_samples": diff_samples, "residual_rel_rms_db": rms_db, "bit_identical": diff_samples == 0 and len(a[0]) == len(b[0])}
 
 
 init = request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "px1", "version": "1"}})
@@ -342,7 +348,8 @@ def write_automation(auto, N, per_beat, clear):
 
 
 if cont and len(outs) > 1:
-    auto = cont[:4]
+    auto = [c for c in cont if c[0] in spec["test"]["automate"]] if "automate" in spec["test"] else cont[:4]     # (a parameter that moves the latency makes a host restart the plug-in in the song)
+    check(auto, "parameters to automate")
     for label, N, per_beat in (("automation-beat", 8, 1), ("automation", 1024, 128)):
         first = write_automation(auto, N, per_beat, label == "automation-beat")
         # An instrument has no settle window: its song starts at the automation's first values, so that a machine loaded with other values

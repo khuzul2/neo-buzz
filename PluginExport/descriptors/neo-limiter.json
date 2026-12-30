@@ -23,6 +23,11 @@
     "raw:180"
    ]
   ],
-  "settle": 0.5
+  "settle": 0.5,
+  "automate": [
+   "Input gain",
+   "Ceiling",
+   "Release"
+  ]
  }
 }
