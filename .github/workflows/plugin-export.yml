@@ -215,8 +215,9 @@ jobs:
         D="NeoBuzz Live Plug-ins/${{ matrix.name }}"; mkdir -p "$D"
         if [ "$RUNNER_OS" = Windows ]; then
           mkdir -p "$D/CLAP/NeoBuzz Live" "$D/VST3/NeoBuzz Live"
-          cp _build/assets/CLAP/*.clap "$D/CLAP/NeoBuzz Live/" || true
-          cp _build/assets/VST3/*.vst3 "$D/VST3/NeoBuzz Live/" || true
+          # (Visual Studio's build puts them in CLAP/Release and VST3/Release)
+          find _build/assets/CLAP -name "*.clap" -type f -exec cp {} "$D/CLAP/NeoBuzz Live/" \;
+          find _build/assets/VST3 -name "*.vst3" -type f -exec cp {} "$D/VST3/NeoBuzz Live/" \;
           cp _publish_dsp/*.dll _publish_editor/*.dll "$D/CLAP/NeoBuzz Live/" || true
           cp _publish_dsp/*.dll _publish_editor/*.dll "$D/VST3/NeoBuzz Live/" || true
         else
@@ -233,6 +234,12 @@ jobs:
         done
         ls "$D/LICENSES"
         find "$D" -maxdepth 2 | head -50 || true; du -sh "$D"
+        PY=python3; [ "$RUNNER_OS" = Windows ] && PY=python
+        want=$($PY -c "import json;print(len(json.load(open('PluginExport/plugins.json'))))" | tr -d '\r')
+        for x in vst3 clap $([ "$RUNNER_OS" = macOS ] && echo component); do
+          have=$(find "$D" -name "*.$x" -prune | wc -l | tr -d ' ')
+          echo "$x: $have of $want"; [ "$have" = "$want" ] || { echo "::error::the package has $have of $want $x plug-ins"; exit 1; }
+        done
 
     - uses: actions/upload-artifact@v4
       if: always()
