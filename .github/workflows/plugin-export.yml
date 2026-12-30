@@ -143,6 +143,12 @@ jobs:
         B=$(find _build -name neohost -o -name neohost.exe | head -1)
         python3 PluginExport/ci/run-host.py _build/assets "$B" check
 
+    - name: Repeated checks of the plug-ins that build in the background
+      if: ${{ !cancelled() }}
+      run: |
+        B=$(find _build -name neohost -o -name neohost.exe | head -1)
+        python3 PluginExport/ci/repeat-check.py _build/assets "$B" 20
+
     - name: Editor GC run (the DSP runtime does no GC with the editor open and allocating)
       run: |
         if [ ! -f PluginExport/editor/NeoEditor.csproj ]; then echo "no editor yet"; exit 0; fi
