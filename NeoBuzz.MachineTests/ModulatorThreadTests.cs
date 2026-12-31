@@ -89,6 +89,23 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void AnOfflineRenderWaitsForTheGateSoNoWriteIsSkipped()
+        {
+            var port = new Port();
+            var bank = BankWith(port);
+            bank.Offline = true;
+            var t = Hold(bank.Gate, 60);
+            Assert.That(bank.Update(1.0, Dt), Is.EqualTo(1), "the block waited and made its write");
+            t.Join();
+            Assert.That(port.Value, Is.EqualTo(500));
+
+            bank.Offline = false;
+            t = Hold(bank.Gate, 60);
+            Assert.That(bank.Update(0.0, Dt), Is.EqualTo(0), "live again: the audio thread does not wait");
+            t.Join();
+        }
+
+        [Test]
         public void AnUpdateWithTheGateFreeAllocatesNothing()
         {
             var port = new Port();

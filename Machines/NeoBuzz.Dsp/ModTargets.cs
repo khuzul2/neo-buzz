@@ -143,6 +143,9 @@ namespace NeoBuzz.Dsp
         public const int Max = 8;
         public readonly ModSlot[] Slots = new ModSlot[Max];
         public readonly object Gate = new object();
+        /// <summary>An offline render is running: an update waits for the gate instead of skipping its block, so every render makes the same writes.</summary>
+        public volatile bool Offline;
+        const int OfflineWaitMs = 2000;   // no longer: a holder that waits for the render itself must not stop it for good
         double owed;   // seconds of updates the audio thread skipped because the gate was held (audio thread only)
 
         /// <summary>Seconds a write may take to cross the whole span (the glide).</summary>
@@ -217,7 +220,8 @@ namespace NeoBuzz.Dsp
             int writes = 0;
             // The audio thread never waits for the UI or the timer, which hold the gate while they allocate and call into the host: a block
             // that finds it held writes nothing, and its time is added to the next one's, so the glide still crosses the span in its time.
-            if (!Monitor.TryEnter(Gate)) { owed += dt; return 0; }
+            // An offline render has no deadline and must repeat to the sample, so it waits.
+            if (!Monitor.TryEnter(Gate, Offline ? OfflineWaitMs : 0)) { owed += dt; return 0; }
             try
             {
                 dt += owed;

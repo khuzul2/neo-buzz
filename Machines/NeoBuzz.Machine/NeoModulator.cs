@@ -547,13 +547,18 @@ namespace NeoBuzz.Machine
         /// <summary>
         /// ReBuzz's offline render (and nothing else) calls this under the audio lock before it runs any audio (RenderTools): the targets and the
         /// listened machine are found now, so the first block already writes them and two renders of a song are the same samples. Live, the timer
-        /// does it a moment after the first block.
+        /// does it a moment after the first block. Until EndRender the bank's updates wait for its lock, which the timer takes every 0.7 s: a
+        /// block that skipped its write there would sound different from one render to the next.
         /// </summary>
         public void ResetForRender()
         {
+            Bank.Offline = true;
             run.TakeRequest();
             Maintain(true);
         }
+
+        /// <summary>The offline render is over (RenderTools): the audio thread no longer waits for the bank's lock.</summary>
+        public void EndRender() => Bank.Offline = false;
 
         bool ResolveSlot(ModSlot s, IList<IMachine> machines)
         {
