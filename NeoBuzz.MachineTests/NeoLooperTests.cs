@@ -52,6 +52,22 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void ATakeInAnOfflineRenderIsWhole()
+        {
+            // As the machine runs it: with the worker, and rendered faster than real time.
+            int bar = Bar(113);
+            var v = LooperRig.Fresh();
+            var e = LooperRig.Engine(v);
+            e.StartWorker();
+            e.PrepareForRender();
+            var x = ChopRig.Ramp(bar * 4);
+            LooperRig.Render(e, v, x, (float[])x.Clone(), Plan(113), 256, new[] { T(5000, P.Record), T(bar + 4000, P.Record) });
+            e.Dispose();
+            Assert.That(e.State, Is.EqualTo(LooperState.Playing));
+            Assert.That(e.LoopFrames, Is.EqualTo(bar), "one whole bar");
+        }
+
+        [Test]
         public void FreeTakeSetsTheLengthExactly()
         {
             var v = LooperRig.Fresh(x => { LooperRig.Choice(x, P.Sync, "Free"); LooperRig.Switch(x, P.Monitor, false); });

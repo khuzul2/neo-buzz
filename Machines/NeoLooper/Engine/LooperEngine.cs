@@ -295,6 +295,15 @@ namespace NeoBuzz.Looper
             else pool.MaterializeAll();
         }
 
+        /// <summary>
+        /// An offline render is about to start: an empty looper gets its recording memory now. The worker makes it when a recording starts, which is in
+        /// time while the song plays, but not when it renders faster than real time: the take would be cut at the staging buffer.
+        /// </summary>
+        public void PrepareForRender()
+        {
+            if (state == LooperState.Empty) ApplyLimitsNow();
+        }
+
         void AdoptPendingPool()
         {
             var np = pendingPool;
