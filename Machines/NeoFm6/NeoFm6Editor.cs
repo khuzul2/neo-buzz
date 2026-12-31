@@ -408,7 +408,7 @@ namespace NeoBuzz.Fm6
             var rates = new ParamKnob[4];
             for (int i = 0; i < 4; i++) StageTime(ctx, rates[i] = SmallKnob(ctx, Op(op, P.O1R1) + i, "Rate " + (i + 1)), picture, i);
             var envelope = Layout.Column(
-                picture.View(4 * SmallWidth, 96),
+                picture.View(4 * SmallWidth, 64),
                 Spread(ctx, rates[0], rates[1], rates[2], rates[3],
                             Op(op, P.O1L1), "Level 1", Op(op, P.O1L2), "Level 2", Op(op, P.O1L3), "Level 3", Op(op, P.O1L4), "Level 4"));
 
@@ -420,7 +420,7 @@ namespace NeoBuzz.Fm6
             Real(ctx, leftCurve, Op(op, P.O1LCurve), Curve, step: false);
             Real(ctx, rightCurve, Op(op, P.O1RCurve), Curve, step: false);
             var scaling = Layout.Column(
-                ScalingView(ctx, op, 3 * SmallWidth, 96),
+                ScalingView(ctx, op, 3 * SmallWidth, 64),
                 Spread(ctx, breakPoint, Op(op, P.O1LDepth), "Left depth", Op(op, P.O1RDepth), "Right depth",
                             Op(op, P.O1RateSc), "Rate scaling", leftCurve, rightCurve));
             scaling.Margin = new Thickness(12, 0, 0, 0);
