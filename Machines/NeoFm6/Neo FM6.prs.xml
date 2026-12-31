@@ -177,6 +177,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -359,6 +380,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="5" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -541,6 +583,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -723,6 +786,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -905,6 +989,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="4" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1087,6 +1192,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1269,6 +1395,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1451,6 +1598,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1633,6 +1801,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1815,6 +2004,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="4" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -1997,6 +2207,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="2" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -2179,6 +2410,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -2361,6 +2613,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -2543,6 +2816,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -2725,6 +3019,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -2907,6 +3222,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3089,6 +3425,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3271,6 +3628,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3453,6 +3831,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3635,6 +4034,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3817,6 +4237,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -3999,6 +4440,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -4181,6 +4643,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -4363,6 +4846,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -4545,6 +5049,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -4727,6 +5252,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -4909,6 +5455,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -5091,6 +5658,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -5273,6 +5861,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -5455,6 +6064,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -5637,6 +6267,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -5819,6 +6470,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -6001,6 +6673,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -6183,6 +6876,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -6365,6 +7079,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -6547,6 +7282,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -6729,6 +7485,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -6911,6 +7688,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>
@@ -7093,6 +7891,27 @@
         <Parameter Name="Op6 vel sens" Group="1" Index="171" Track="0" Value="0" />
         <Parameter Name="LFO time" Group="1" Index="172" Track="0" Value="0" />
         <Parameter Name="LFO feel" Group="1" Index="173" Track="0" Value="0" />
+        <Parameter Name="PEG envelope" Group="1" Index="174" Track="0" Value="0" />
+        <Parameter Name="PEG env time" Group="1" Index="175" Track="0" Value="500" />
+        <Parameter Name="PEG env depth" Group="1" Index="176" Track="0" Value="1000" />
+        <Parameter Name="Op1 envelope" Group="1" Index="177" Track="0" Value="0" />
+        <Parameter Name="Op1 env time" Group="1" Index="178" Track="0" Value="500" />
+        <Parameter Name="Op1 env depth" Group="1" Index="179" Track="0" Value="1000" />
+        <Parameter Name="Op2 envelope" Group="1" Index="180" Track="0" Value="0" />
+        <Parameter Name="Op2 env time" Group="1" Index="181" Track="0" Value="500" />
+        <Parameter Name="Op2 env depth" Group="1" Index="182" Track="0" Value="1000" />
+        <Parameter Name="Op3 envelope" Group="1" Index="183" Track="0" Value="0" />
+        <Parameter Name="Op3 env time" Group="1" Index="184" Track="0" Value="500" />
+        <Parameter Name="Op3 env depth" Group="1" Index="185" Track="0" Value="1000" />
+        <Parameter Name="Op4 envelope" Group="1" Index="186" Track="0" Value="0" />
+        <Parameter Name="Op4 env time" Group="1" Index="187" Track="0" Value="500" />
+        <Parameter Name="Op4 env depth" Group="1" Index="188" Track="0" Value="1000" />
+        <Parameter Name="Op5 envelope" Group="1" Index="189" Track="0" Value="0" />
+        <Parameter Name="Op5 env time" Group="1" Index="190" Track="0" Value="500" />
+        <Parameter Name="Op5 env depth" Group="1" Index="191" Track="0" Value="1000" />
+        <Parameter Name="Op6 envelope" Group="1" Index="192" Track="0" Value="0" />
+        <Parameter Name="Op6 env time" Group="1" Index="193" Track="0" Value="500" />
+        <Parameter Name="Op6 env depth" Group="1" Index="194" Track="0" Value="1000" />
       </Parameters>
       <Attributes />
       <Comment></Comment>

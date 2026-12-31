@@ -190,6 +190,9 @@ namespace NeoBuzz.Fm6
         /// <summary>The stage it is in (0 … 3; 3 while the key is down is the held level; 4 when done).</summary>
         public int Stage => ix;
 
+        /// <summary>Level 99 with no output level added, and how many units a decibel is (256 a doubling).</summary>
+        internal const double FullLevel = ((127 >> 1) << 6) - 4256, PerDecibel = 256 / 6.020599913279624;
+
         /// <summary>Amplitude of a level: 2^(level/256 − 14).</summary>
         public static double Amplitude(double level) => PortableMath.Pow(2, level / 256.0 - 14);
 
@@ -240,14 +243,14 @@ namespace NeoBuzz.Fm6
 
         int TargetFor(int segment) => Target(levels[segment], outLevel);
 
-        static int Target(int level, int outLevel)
+        internal static int Target(int level, int outLevel)
         {
             int actual = ((SixOp.ScaleOutLevel(level) >> 1) << 6) + outLevel - 4256;
             return actual < 16 ? 16 : actual;
         }
 
         /// <summary>The level a rise starts at (it jumps there from below).</summary>
-        const double JumpTarget = 1716;
+        internal const double JumpTarget = 1716;
 
         /// <summary>How far a rate moves the level in one sample at 44.1 kHz (1/256 doublings).</summary>
         static double Step44(int rate, int rateScaling)
@@ -257,6 +260,9 @@ namespace NeoBuzz.Fm6
             // 44.1 kHz; here in 1/256 doublings per sample at the voice's rate.
             return (4 + (qrate & 3)) * PortableMath.Pow(2, 8 + (qrate >> 2)) / 65536.0 / 64.0;
         }
+
+        /// <summary>How fast a fall is, in 1/256 doublings a second.</summary>
+        internal static double UnitsPerSecond(int rate, int rateScaling) => Step44(rate, rateScaling) * 44100;
 
         /// <summary>How long a stage waits when it has nowhere to go, in samples at 44.1 kHz.</summary>
         static double Static44(int stage, int rate, int level, int rateScaling)

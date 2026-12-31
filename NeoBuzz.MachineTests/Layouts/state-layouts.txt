@@ -33,6 +33,7 @@ NeoBuzz.Filter	2	23	77e1b2ccf64e099c
 NeoBuzz.Fm6	0	172	82815f73f6dd7eb2
 NeoBuzz.Fm6	1	174	07673e0374c6edee
 NeoBuzz.Fm6	2	174	4506dafe77de8503
+NeoBuzz.Fm6	3	195	faa82be9d458dc54
 NeoBuzz.FollowMachine	0	23	7a38453e70ac63f0
 NeoBuzz.Gate	0	15	04189a5ccf665c32
 NeoBuzz.Grain	0	20	330320474c0bc614

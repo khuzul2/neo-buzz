@@ -3,6 +3,8 @@
 // Version 1 (SYN1c, tempo sync): the two parameters of the new tempo-time control were appended (LfoTime and LfoFeel). A song saved before them
 // loads with the values that sound as before (LfoTime Free, LfoFeel Straight), exactly the table's defaults.
 // Version 2: the operators' Wave grew from four choices to sixteen, the new ones at the end; nothing a song saved moves.
+// Version 3 (#360, drawn envelopes): three parameters for each envelope appended (Classic or Drawn, Time, Depth); an older song loads them at their
+// defaults, Classic, which sound as before.
 
 using System.Linq;
 using NeoBuzz.Dsp;
@@ -36,6 +38,10 @@ namespace NeoBuzz.Fm6
 
         public static readonly StateMigrations Chain = new StateMigrations(Params.Table)
             .Step(Version0, s => s.Add("LfoTime", 0).Add("LfoFeel", 0))
-            .Step(Version1, null);
+            .Step(Version1, null)
+            .Step(Version1, s =>
+            {
+                foreach (string e in new[] { "Peg", "O1", "O2", "O3", "O4", "O5", "O6" }) s.Add(e + "Env", 0).Add(e + "Time", 500).Add(e + "Depth", 1000);
+            });
     }
 }

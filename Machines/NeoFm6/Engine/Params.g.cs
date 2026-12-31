@@ -182,7 +182,28 @@ namespace NeoBuzz.Fm6
         public const int O6VelSens = 171;
         public const int LfoTime = 172;
         public const int LfoFeel = 173;
-        public const int Count = 174;
+        public const int PegEnv = 174;
+        public const int PegTime = 175;
+        public const int PegDepth = 176;
+        public const int O1Env = 177;
+        public const int O1Time = 178;
+        public const int O1Depth = 179;
+        public const int O2Env = 180;
+        public const int O2Time = 181;
+        public const int O2Depth = 182;
+        public const int O3Env = 183;
+        public const int O3Time = 184;
+        public const int O3Depth = 185;
+        public const int O4Env = 186;
+        public const int O4Time = 187;
+        public const int O4Depth = 188;
+        public const int O5Env = 189;
+        public const int O5Time = 190;
+        public const int O5Depth = 191;
+        public const int O6Env = 192;
+        public const int O6Time = 193;
+        public const int O6Depth = 194;
+        public const int Count = 195;
     }
 
     internal static class Params
@@ -366,6 +387,27 @@ namespace NeoBuzz.Fm6
             new ParamDef(P.O6VelSens, "O6VelSens", "Op6 vel sens", 0, 7, 0, MapKind.Int, a: 0, b: 0, group: "Operator 6", description: "How much velocity changes the level", how: "Sets how much note velocity changes the level of operator 6, from 0 to 7.", sound: "Higher values make hard playing brighter or louder, depending on whether it is a modulator or a carrier."),
             new ParamDef(P.LfoTime, "LfoTime", "LFO time", 0, 10, 0, MapKind.Enum, names: new[] { "Free", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64" }, group: "LFO", description: "One LFO cycle as a note value of the song's tempo (Feel makes it dotted, triplet or quintuplet); Free: the LFO speed (0 to 99)", how: "Locks one LFO cycle to a length of the song's tempo, from 8 bars down to 1/64; Free uses the LFO speed (0 to 99).", sound: "A synced LFO sweeps in time with the music: vibrato and tremolo that land on the beat."),
             new ParamDef(P.LfoFeel, "LfoFeel", "LFO feel", 0, 3, 0, MapKind.Enum, names: new[] { "Straight", "Dotted", "Triplet", "Quintuplet" }, group: "LFO", description: "Straight, dotted (1.5 times as long), triplet (two thirds as long) or quintuplet (four fifths as long), with LFO time", how: "Stretches a synced length to one and a half times (dotted), two thirds (triplet) or four fifths (quintuplet); it only counts while the sync is on.", sound: "Dotted, triplet and quintuplet lengths put the movement off the grid, in a lilting pulse against the beat."),
+            new ParamDef(P.PegEnv, "PegEnv", "PEG envelope", 0, 1, 0, MapKind.Enum, names: new[] { "Classic", "Drawn" }, group: "Pitch Envelope", description: "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", how: "Chooses whether the pitch follows the classic four rates and levels or the envelope drawn in the editor.", sound: "Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held."),
+            new ParamDef(P.PegTime, "PegTime", "PEG env time", 0, 1000, 500, MapKind.Exp, a: 10, b: 1000, unit: "%", digits: 0, group: "Pitch Envelope", description: "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", how: "Stretches or squeezes the whole drawn envelope of the pitch in time, from 10% to 1000%.", sound: "Lower values make the pitch movement snappier and higher values stretch every stage of it."),
+            new ParamDef(P.PegDepth, "PegDepth", "PEG env depth", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Pitch Envelope", description: "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far from the played note", how: "Scales how far the drawn envelope of the pitch moves, from 0 to 200%.", sound: "Lower values flatten the pitch movement and higher values exaggerate it."),
+            new ParamDef(P.O1Env, "O1Env", "Op1 envelope", 0, 1, 0, MapKind.Enum, names: new[] { "Classic", "Drawn" }, group: "Operator 1", description: "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", how: "Chooses whether operator 1 follows the classic four rates and levels or the envelope drawn in the editor.", sound: "Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held."),
+            new ParamDef(P.O1Time, "O1Time", "Op1 env time", 0, 1000, 500, MapKind.Exp, a: 10, b: 1000, unit: "%", digits: 0, group: "Operator 1", description: "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", how: "Stretches or squeezes the whole drawn envelope of operator 1 in time, from 10% to 1000%.", sound: "Lower values make the movement snappier and higher values stretch every stage of it."),
+            new ParamDef(P.O1Depth, "O1Depth", "Op1 env depth", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Operator 1", description: "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", how: "Scales how far the drawn envelope of operator 1 moves, from 0 to 200%.", sound: "Lower values flatten the movement and higher values exaggerate it."),
+            new ParamDef(P.O2Env, "O2Env", "Op2 envelope", 0, 1, 0, MapKind.Enum, names: new[] { "Classic", "Drawn" }, group: "Operator 2", description: "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", how: "Chooses whether operator 2 follows the classic four rates and levels or the envelope drawn in the editor.", sound: "Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held."),
+            new ParamDef(P.O2Time, "O2Time", "Op2 env time", 0, 1000, 500, MapKind.Exp, a: 10, b: 1000, unit: "%", digits: 0, group: "Operator 2", description: "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", how: "Stretches or squeezes the whole drawn envelope of operator 2 in time, from 10% to 1000%.", sound: "Lower values make the movement snappier and higher values stretch every stage of it."),
+            new ParamDef(P.O2Depth, "O2Depth", "Op2 env depth", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Operator 2", description: "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", how: "Scales how far the drawn envelope of operator 2 moves, from 0 to 200%.", sound: "Lower values flatten the movement and higher values exaggerate it."),
+            new ParamDef(P.O3Env, "O3Env", "Op3 envelope", 0, 1, 0, MapKind.Enum, names: new[] { "Classic", "Drawn" }, group: "Operator 3", description: "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", how: "Chooses whether operator 3 follows the classic four rates and levels or the envelope drawn in the editor.", sound: "Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held."),
+            new ParamDef(P.O3Time, "O3Time", "Op3 env time", 0, 1000, 500, MapKind.Exp, a: 10, b: 1000, unit: "%", digits: 0, group: "Operator 3", description: "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", how: "Stretches or squeezes the whole drawn envelope of operator 3 in time, from 10% to 1000%.", sound: "Lower values make the movement snappier and higher values stretch every stage of it."),
+            new ParamDef(P.O3Depth, "O3Depth", "Op3 env depth", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Operator 3", description: "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", how: "Scales how far the drawn envelope of operator 3 moves, from 0 to 200%.", sound: "Lower values flatten the movement and higher values exaggerate it."),
+            new ParamDef(P.O4Env, "O4Env", "Op4 envelope", 0, 1, 0, MapKind.Enum, names: new[] { "Classic", "Drawn" }, group: "Operator 4", description: "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", how: "Chooses whether operator 4 follows the classic four rates and levels or the envelope drawn in the editor.", sound: "Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held."),
+            new ParamDef(P.O4Time, "O4Time", "Op4 env time", 0, 1000, 500, MapKind.Exp, a: 10, b: 1000, unit: "%", digits: 0, group: "Operator 4", description: "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", how: "Stretches or squeezes the whole drawn envelope of operator 4 in time, from 10% to 1000%.", sound: "Lower values make the movement snappier and higher values stretch every stage of it."),
+            new ParamDef(P.O4Depth, "O4Depth", "Op4 env depth", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Operator 4", description: "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", how: "Scales how far the drawn envelope of operator 4 moves, from 0 to 200%.", sound: "Lower values flatten the movement and higher values exaggerate it."),
+            new ParamDef(P.O5Env, "O5Env", "Op5 envelope", 0, 1, 0, MapKind.Enum, names: new[] { "Classic", "Drawn" }, group: "Operator 5", description: "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", how: "Chooses whether operator 5 follows the classic four rates and levels or the envelope drawn in the editor.", sound: "Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held."),
+            new ParamDef(P.O5Time, "O5Time", "Op5 env time", 0, 1000, 500, MapKind.Exp, a: 10, b: 1000, unit: "%", digits: 0, group: "Operator 5", description: "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", how: "Stretches or squeezes the whole drawn envelope of operator 5 in time, from 10% to 1000%.", sound: "Lower values make the movement snappier and higher values stretch every stage of it."),
+            new ParamDef(P.O5Depth, "O5Depth", "Op5 env depth", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Operator 5", description: "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", how: "Scales how far the drawn envelope of operator 5 moves, from 0 to 200%.", sound: "Lower values flatten the movement and higher values exaggerate it."),
+            new ParamDef(P.O6Env, "O6Env", "Op6 envelope", 0, 1, 0, MapKind.Enum, names: new[] { "Classic", "Drawn" }, group: "Operator 6", description: "Classic: the four rates and levels; Drawn: the envelope drawn in the editor, up to 16 points with a hold point and a loop", how: "Chooses whether operator 6 follows the classic four rates and levels or the envelope drawn in the editor.", sound: "Classic is the familiar four-stage shape; Drawn can pulse, swell more than once or repeat while the key is held."),
+            new ParamDef(P.O6Time, "O6Time", "Op6 env time", 0, 1000, 500, MapKind.Exp, a: 10, b: 1000, unit: "%", digits: 0, group: "Operator 6", description: "How long the drawn envelope takes: 100% as drawn, 10% ten times as fast, 1000% ten times as slow", how: "Stretches or squeezes the whole drawn envelope of operator 6 in time, from 10% to 1000%.", sound: "Lower values make the movement snappier and higher values stretch every stage of it."),
+            new ParamDef(P.O6Depth, "O6Depth", "Op6 env depth", 0, 2000, 1000, MapKind.Linear, a: 0, b: 200, unit: "%", digits: 0, group: "Operator 6", description: "How far the drawn envelope moves: 100% as drawn, 0% flat, 200% twice as far in dB below its highest point", how: "Scales how far the drawn envelope of operator 6 moves, from 0 to 200%.", sound: "Lower values flatten the movement and higher values exaggerate it."),
         };
     }
 
@@ -380,6 +422,76 @@ namespace NeoBuzz.Fm6
         {
             switch (param)
             {
+                case P.PegTime:
+                {
+                    int v0 = raw(P.PegEnv);
+                    return v0 == 1;
+                }
+                case P.PegDepth:
+                {
+                    int v0 = raw(P.PegEnv);
+                    return v0 == 1;
+                }
+                case P.O1Time:
+                {
+                    int v0 = raw(P.O1Env);
+                    return v0 == 1;
+                }
+                case P.O1Depth:
+                {
+                    int v0 = raw(P.O1Env);
+                    return v0 == 1;
+                }
+                case P.O2Time:
+                {
+                    int v0 = raw(P.O2Env);
+                    return v0 == 1;
+                }
+                case P.O2Depth:
+                {
+                    int v0 = raw(P.O2Env);
+                    return v0 == 1;
+                }
+                case P.O3Time:
+                {
+                    int v0 = raw(P.O3Env);
+                    return v0 == 1;
+                }
+                case P.O3Depth:
+                {
+                    int v0 = raw(P.O3Env);
+                    return v0 == 1;
+                }
+                case P.O4Time:
+                {
+                    int v0 = raw(P.O4Env);
+                    return v0 == 1;
+                }
+                case P.O4Depth:
+                {
+                    int v0 = raw(P.O4Env);
+                    return v0 == 1;
+                }
+                case P.O5Time:
+                {
+                    int v0 = raw(P.O5Env);
+                    return v0 == 1;
+                }
+                case P.O5Depth:
+                {
+                    int v0 = raw(P.O5Env);
+                    return v0 == 1;
+                }
+                case P.O6Time:
+                {
+                    int v0 = raw(P.O6Env);
+                    return v0 == 1;
+                }
+                case P.O6Depth:
+                {
+                    int v0 = raw(P.O6Env);
+                    return v0 == 1;
+                }
                 default:
                     return true;
             }
@@ -390,6 +502,20 @@ namespace NeoBuzz.Fm6
         {
             switch (param)
             {
+                case P.PegTime: return "Applies when PEG envelope is Drawn";
+                case P.PegDepth: return "Applies when PEG envelope is Drawn";
+                case P.O1Time: return "Applies when Op1 envelope is Drawn";
+                case P.O1Depth: return "Applies when Op1 envelope is Drawn";
+                case P.O2Time: return "Applies when Op2 envelope is Drawn";
+                case P.O2Depth: return "Applies when Op2 envelope is Drawn";
+                case P.O3Time: return "Applies when Op3 envelope is Drawn";
+                case P.O3Depth: return "Applies when Op3 envelope is Drawn";
+                case P.O4Time: return "Applies when Op4 envelope is Drawn";
+                case P.O4Depth: return "Applies when Op4 envelope is Drawn";
+                case P.O5Time: return "Applies when Op5 envelope is Drawn";
+                case P.O5Depth: return "Applies when Op5 envelope is Drawn";
+                case P.O6Time: return "Applies when Op6 envelope is Drawn";
+                case P.O6Depth: return "Applies when Op6 envelope is Drawn";
                 default: return null;
             }
         }
@@ -419,6 +545,27 @@ namespace NeoBuzz.Fm6
                 case P.Glide: return "Glide Time";
                 case P.AtPitch: return "Aftertouch Pitch";
                 case P.AtAmp: return "Aftertouch Amp";
+                case P.PegEnv: return "Envelope";
+                case P.PegTime: return "Time";
+                case P.PegDepth: return "Depth";
+                case P.O1Env: return "Envelope";
+                case P.O1Time: return "Time";
+                case P.O1Depth: return "Depth";
+                case P.O2Env: return "Envelope";
+                case P.O2Time: return "Time";
+                case P.O2Depth: return "Depth";
+                case P.O3Env: return "Envelope";
+                case P.O3Time: return "Time";
+                case P.O3Depth: return "Depth";
+                case P.O4Env: return "Envelope";
+                case P.O4Time: return "Time";
+                case P.O4Depth: return "Depth";
+                case P.O5Env: return "Envelope";
+                case P.O5Time: return "Time";
+                case P.O5Depth: return "Depth";
+                case P.O6Env: return "Envelope";
+                case P.O6Time: return "Time";
+                case P.O6Depth: return "Depth";
                 default: return null;
             }
         }

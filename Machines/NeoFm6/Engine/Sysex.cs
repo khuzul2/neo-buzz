@@ -255,6 +255,8 @@ namespace NeoBuzz.Fm6
                     list.Add((param - P.O1On + FmEngine.OpParam(op, 0), voice[u + data]));
             }
             foreach (var (param, data) in GlobalFields) list.Add((param, voice[data]));
+            // The voice's own envelopes play, not drawn ones (which stay as they are, switched off).
+            for (int i = 0; i < FmEngine.Envelopes; i++) list.Add((FmEngine.EnvelopeParam(i), 0));
             return list;
         }
 
