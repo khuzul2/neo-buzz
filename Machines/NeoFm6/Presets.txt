@@ -1870,7 +1870,7 @@ Op3 wave = Triangle
 preset "Lead — Folded Triangle"
 Algorithm = 2
 Feedback = 3
-Volume = 3
+Volume = -2
 LFO pitch = 10
 LFO delay = 45
 Op1 level = 99
@@ -1904,7 +1904,7 @@ Op2 vel sens = 4
 preset "Lead — Hollow Reed"
 Algorithm = 5
 Feedback = 0
-Volume = 4
+Volume = 0
 LFO pitch = 12
 LFO delay = 50
 Op1 level = 99
@@ -1985,7 +1985,7 @@ Op2 vel sens = 5
 preset "Keys — Double Sine Piano"
 Algorithm = 2
 Feedback = 2
-Volume = -1
+Volume = -6
 Op1 level = 99
 Op1 coarse = 1
 Op1 fine = 0

@@ -5496,7 +5496,7 @@
         <Parameter Name="AT amp" Group="1" Index="30" Track="0" Value="0" />
         <Parameter Name="Tone" Group="1" Index="31" Track="0" Value="1000" />
         <Parameter Name="Engine" Group="1" Index="32" Track="0" Value="0" />
-        <Parameter Name="Volume" Group="1" Index="33" Track="0" Value="935" />
+        <Parameter Name="Volume" Group="1" Index="33" Track="0" Value="826" />
         <Parameter Name="Op1 on" Group="1" Index="34" Track="0" Value="1" />
         <Parameter Name="Op1 level" Group="1" Index="35" Track="0" Value="99" />
         <Parameter Name="Op1 mode" Group="1" Index="36" Track="0" Value="0" />
@@ -5678,7 +5678,7 @@
         <Parameter Name="AT amp" Group="1" Index="30" Track="0" Value="0" />
         <Parameter Name="Tone" Group="1" Index="31" Track="0" Value="1000" />
         <Parameter Name="Engine" Group="1" Index="32" Track="0" Value="0" />
-        <Parameter Name="Volume" Group="1" Index="33" Track="0" Value="957" />
+        <Parameter Name="Volume" Group="1" Index="33" Track="0" Value="870" />
         <Parameter Name="Op1 on" Group="1" Index="34" Track="0" Value="1" />
         <Parameter Name="Op1 level" Group="1" Index="35" Track="0" Value="99" />
         <Parameter Name="Op1 mode" Group="1" Index="36" Track="0" Value="0" />
@@ -6042,7 +6042,7 @@
         <Parameter Name="AT amp" Group="1" Index="30" Track="0" Value="0" />
         <Parameter Name="Tone" Group="1" Index="31" Track="0" Value="1000" />
         <Parameter Name="Engine" Group="1" Index="32" Track="0" Value="0" />
-        <Parameter Name="Volume" Group="1" Index="33" Track="0" Value="848" />
+        <Parameter Name="Volume" Group="1" Index="33" Track="0" Value="739" />
         <Parameter Name="Op1 on" Group="1" Index="34" Track="0" Value="1" />
         <Parameter Name="Op1 level" Group="1" Index="35" Track="0" Value="99" />
         <Parameter Name="Op1 mode" Group="1" Index="36" Track="0" Value="0" />
