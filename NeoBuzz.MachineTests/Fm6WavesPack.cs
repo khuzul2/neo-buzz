@@ -32,8 +32,11 @@ namespace NeoBuzz.MachineTests
         }
 
         static (float[] L, float[] R) Play(ParamValues v, (double At, double Length, int Note, float Velocity)[] line, double beats)
+            => Play(new FmEngine(v), line, beats);
+
+        /// <param name="live">Called before each 64 samples with the time in seconds.</param>
+        internal static (float[] L, float[] R) Play(FmEngine e, (double At, double Length, int Note, float Velocity)[] line, double beats, Action<double> live = null)
         {
-            var e = new FmEngine(v);
             e.SetSampleRate(48000);
             e.Tempo = Bpm;
             double beat = 60 / Bpm * 48000;
@@ -46,6 +49,7 @@ namespace NeoBuzz.MachineTests
             var br = new float[FmEngine.MaxBlock];
             for (int pos = 0; pos < total; pos += 64)
             {
+                live?.Invoke(pos / 48000.0);
                 for (; at < events.Length && events[at].Pos < pos + 64; at++)
                     if (events[at].On) e.NoteOn(events[at].Note, events[at].Note, events[at].Velocity);
                     else e.NoteOff(events[at].Note);
@@ -58,20 +62,20 @@ namespace NeoBuzz.MachineTests
             return (l, r);
         }
 
-        static readonly (double, double, int, float)[] Bass =
+        internal static readonly (double, double, int, float)[] Bass =
         {
             (0, 0.9, 33, 0.9f), (1, 0.4, 33, 0.7f), (1.5, 0.4, 45, 0.8f), (2, 0.9, 36, 0.9f), (3, 0.4, 38, 0.8f), (3.5, 0.4, 40, 0.8f),
             (4, 0.9, 29, 0.9f), (5, 0.4, 29, 0.7f), (5.5, 0.4, 41, 0.8f), (6, 1.7, 31, 1f),
         };
-        static readonly (double, double, int, float)[] Melody =
+        internal static readonly (double, double, int, float)[] Melody =
         {
             (0, 0.9, 64, 0.8f), (1, 0.4, 67, 0.7f), (1.5, 0.4, 71, 0.8f), (2, 1.8, 72, 1f), (4, 0.9, 69, 0.8f), (5, 0.4, 67, 0.6f), (5.5, 0.4, 64, 0.7f), (6, 1.8, 60, 0.9f),
         };
-        static readonly (double, double, int, float)[] Chords =
+        internal static readonly (double, double, int, float)[] Chords =
             new[] { (0, new[] { 45, 57, 60, 64, 67 }), (4, new[] { 41, 57, 60, 65, 69 }) }
             .SelectMany(c => c.Item2.Select(n => ((double)c.Item1, 3.6, n, 0.75f))).ToArray();
 
-        static readonly (double, double, int, float)[] Runs = Enumerable.Range(0, 16).Select(i => (i * 0.5, 0.45, new[] { 57, 64, 69, 72, 76, 72, 69, 64 }[i % 8] - (i >= 8 ? 4 : 0), 0.6f + 0.1f * (i % 4)))
+        internal static readonly (double, double, int, float)[] Runs = Enumerable.Range(0, 16).Select(i => (i * 0.5, 0.45, new[] { 57, 64, 69, 72, 76, 72, 69, 64 }[i % 8] - (i >= 8 ? 4 : 0), 0.6f + 0.1f * (i % 4)))
             .Concat(new[] { (0.0, 3.6, 45, 0.7f), (4.0, 3.6, 41, 0.7f) }).ToArray();
 
         static (double, double, int, float)[] LineFor(string name) =>
@@ -93,7 +97,7 @@ namespace NeoBuzz.MachineTests
         /// The detector compares short frames, and a low saw or square has one edge in 15 to 35 ms: it marks ordinary edges. A click would be a jump
         /// larger than the edges around it, so a mark counts as the wave's own when two or more places within 0.2 s have at least 60% of its size (two saws that start a note together make an edge larger than the ones after it).
         /// </summary>
-        static bool IsTheWavesOwnEdge(float[] x, double seconds)
+        internal static bool IsTheWavesOwnEdge(float[] x, double seconds)
         {
             int at = (int)(seconds * 48000), from = Math.Max(1, at - 9600), to = Math.Min(x.Length - 1, at + 9600);
             double D2(int i) => Math.Abs(x[i + 1] - 2.0 * x[i] + x[i - 1]);

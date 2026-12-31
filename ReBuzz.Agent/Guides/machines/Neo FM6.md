@@ -6,6 +6,7 @@ A six-operator FM synth: glassy electric pianos, bells, mallets, punchy basses, 
 - Ratio: `OpN coarse` 0 = 0.5, 1-31 = x1 to x31; `OpN fine` adds 0-99 %. Fixed mode picks 1, 10, 100 or 1000 Hz.
 - `OpN wave`: Sine is classic FM; Triangle, Saw, Square, Pulse 25%, Pulse 10%, Soft saw, Soft square, Organ, Hollow, Vocal and Glass are full sounds from one operator, at the same loudness. As a modulator a rich wave gets rough fast: use less level.
 - Envelope: level 1 at rate 1, level 2 at rate 2, level 3 at rate 3 (held), then level 4 at rate 4 on release. Rate 99 is instant.
+- Drawn envelope: `OpN envelope` (or `PEG envelope`) Drawn plays 2-16 points instead. Write a text file `0,-96 0.01,0,-0.3 0.5,-12 1.2,-96 hold:2` (seconds,level,curve; dB under the operator's level, -96 silent; the pitch in semitones, -48 to 48; curve -1 to 1, below 0 starts fast; the note waits at point `hold`, counted from 0; `loop:1` goes round from point 1 to the hold point) and `machine_data_import(machine="FM6", kind="fm6_envelope", path="C:/env.txt", item=2)`: item 1-6 an operator, 7 the pitch. It also sets Drawn. `OpN env time` (10-1000%) and `OpN env depth` (0-200%) scale it and can be automated.
 - Every control has a How and a Sound sentence in `machine_describe` (read one operator with `group="Operator 2"`); `param_set` takes the name or the id.
 
 | Algorithm | Carriers | Good for |
@@ -47,6 +48,7 @@ A six-operator FM synth: glassy electric pianos, bells, mallets, punchy basses, 
 - An operator with `OpN on` Off is silent; carriers at level 0 are silent too.
 - Fixed-frequency operators ignore the note; they follow pitch bend only.
 - Feedback 7 on a loud modulator turns to noise.
+- With an envelope on Drawn its four rates and levels do nothing; Classic brings them back. Drawn with nothing drawn plays Classic.
 - Unison up to 4 with 16 notes of 6 operators at 2x is the heaviest load of the Neo synths: `Engine` Raw 1x halves it and changes the sound.
 
 ## Pairs well with

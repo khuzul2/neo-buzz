@@ -461,6 +461,36 @@ namespace NeoExport
         public override void AllNotesOff(bool hard) => e.AllNotesOff(hard);
     }
 
+    /// <summary>Neo FM6: the drawn envelopes ("envelope.1" … "envelope.6" the operators', "envelope.pitch"), as the text a song saves; none: nothing was drawn.</summary>
+    internal sealed class Fm6Adapter : ExportEngine
+    {
+        NeoBuzz.Fm6.FmEngine e;
+        public static string Block(int envelope) => envelope == NeoBuzz.Fm6.FmEngine.PitchEnvelope ? "envelope.pitch" : "envelope." + (char)('1' + envelope);
+        public override ParamDef[] Table => NeoBuzz.Fm6.Params.Table;
+        public override int MaxBlock => NeoBuzz.Fm6.FmEngine.MaxBlock;
+        public override int Latency => 0;
+        public override void Create(ParamValues values) { e = new NeoBuzz.Fm6.FmEngine(values); }
+        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
+        public override void Reset() => e.AllNotesOff(true);
+        public override void SetTransport(double tempo, bool playing, double beats, double rate) => e.Tempo = tempo;
+        public override void SetData(PluginData data)
+        {
+            for (int i = 0; i < NeoBuzz.Fm6.FmEngine.Envelopes; i++)
+            {
+                string text = data?.Text(Block(i)) ?? "";
+                e.SetDrawn(i, text.Length == 0 ? null : NeoBuzz.Fm6.DrawnEnvelope.Parse(text, i == NeoBuzz.Fm6.FmEngine.PitchEnvelope));
+            }
+        }
+        public override bool Process(float[] l, float[] r, float[] kl, float[] kr, int n) => e.Process(l, r, n);
+        public override void NoteOn(int key, int note, float velocity) => e.NoteOn(key, note, velocity);
+        public override void NoteOff(int key) => e.NoteOff(key);
+        public override void ModWheel(float v) => e.ModWheel(v);
+        public override void PitchBend(float v) => e.PitchBend(v);
+        public override void Sustain(bool down) => e.Sustain(down);
+        public override void Aftertouch(float v) => e.Aftertouch(v);
+        public override void AllNotesOff(bool hard) => e.AllNotesOff(hard);
+    }
+
     internal sealed class PatchAdapter : ExportEngine
     {
         NeoBuzz.Patch.PatchEngine e;

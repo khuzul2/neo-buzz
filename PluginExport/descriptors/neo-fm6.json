@@ -12,9 +12,9 @@
  ],
  "au": "NFM6",
  "description": "Six-operator FM synthesizer",
- "process": "synth",
- "tempo": false,
- "idle": false,
+ "process": "adapter",
+ "adapter": "Fm6Adapter",
+ "data": true,
  "tailSeconds": 3,
  "test": {
   "changes": [

@@ -2691,20 +2691,6 @@ namespace ReBuzz.Studio.Tests
                 Press1("Freehand");
                 Studio.Screenshot(window, "neo-fm6-draw-freehand-done");
 
-                // The shapes on the menus: each text is an envelope, under a name of its own.
-                var drawing = m.ManagedMachine.GetType().Assembly.GetType("NeoBuzz.Fm6.Fm6Drawing")!;
-                var parse = m.ManagedMachine.GetType().Assembly.GetType("NeoBuzz.Fm6.DrawnEnvelope")!.GetMethod("TryParse", BindingFlags.Public | BindingFlags.Static)!;
-                foreach (var (field, pitch) in new[] { ("OperatorShapes", false), ("PitchShapes", true) })
-                {
-                    var shapes = ((string, string)[])drawing.GetField(field, BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-                    Assert.That(shapes.Select(s => s.Item1), Is.Unique);
-                    foreach (var (name, text) in shapes)
-                    {
-                        var args = new object[] { text, pitch, null!, null! };
-                        Assert.That(parse.Invoke(null, args), Is.True, $"{name}: {args[3]}");
-                    }
-                }
-
                 // The pitch, large; and closed again.
                 Press1("Pitch");
                 Studio.Screenshot(window, "neo-fm6-draw-pitch");

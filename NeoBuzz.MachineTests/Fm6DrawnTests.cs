@@ -55,6 +55,23 @@ namespace NeoBuzz.MachineTests
         // ------------------------------------------------------------------ the shape
 
         [Test]
+        public void TheShapesOnTheMenuAreEnvelopesUnderNamesOfTheirOwn()
+        {
+            foreach (bool pitch in new[] { false, true })
+            {
+                var shapes = pitch ? DrawnShapes.Pitch : DrawnShapes.Operator;
+                Assert.That(shapes.Select(s => s.Name), Is.Unique);
+                foreach (var (name, text) in shapes)
+                {
+                    Assert.That(DrawnEnvelope.TryParse(text, pitch, out var e, out string error), Is.True, $"{name}: {error}");
+                    Assert.That(e.Loops, Is.EqualTo(name.EndsWith("(Loop)")), name);
+                    // After the release it ends: silent, or (the pitch) wherever it goes.
+                    if (!pitch) Assert.That(e.Level(e.Count - 1), Is.EqualTo(DrawnEnvelope.Silence), name);
+                }
+            }
+        }
+
+        [Test]
         public void AShapeAndItsTextAreTheSame()
         {
             var rng = new Random(360);
