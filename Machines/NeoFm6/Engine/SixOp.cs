@@ -187,6 +187,8 @@ namespace NeoBuzz.Fm6
         /// <summary>Released and at its final level.</summary>
         public bool Done => ix >= 4;
         public bool KeyIsDown => down;
+        /// <summary>The stage it is in (0 … 3; 3 while the key is down is the held level; 4 when done).</summary>
+        public int Stage => ix;
 
         /// <summary>Amplitude of a level: 2^(level/256 − 14).</summary>
         public static double Amplitude(double level) => PortableMath.Pow(2, level / 256.0 - 14);
@@ -236,10 +238,55 @@ namespace NeoBuzz.Fm6
             down = false;
         }
 
-        int TargetFor(int segment)
+        int TargetFor(int segment) => Target(levels[segment], outLevel);
+
+        static int Target(int level, int outLevel)
         {
-            int actual = ((SixOp.ScaleOutLevel(levels[segment]) >> 1) << 6) + outLevel - 4256;
+            int actual = ((SixOp.ScaleOutLevel(level) >> 1) << 6) + outLevel - 4256;
             return actual < 16 ? 16 : actual;
+        }
+
+        /// <summary>The level a rise starts at (it jumps there from below).</summary>
+        const double JumpTarget = 1716;
+
+        /// <summary>How far a rate moves the level in one sample at 44.1 kHz (1/256 doublings).</summary>
+        static double Step44(int rate, int rateScaling)
+        {
+            int qrate = Math.Min(63, ((rate * 41) >> 6) + rateScaling);
+            // msfa: (4 + (qrate & 3)) << (2 + 6 + (qrate >> 2)) in 2^-24 doublings per 64 samples at
+            // 44.1 kHz; here in 1/256 doublings per sample at the voice's rate.
+            return (4 + (qrate & 3)) * PortableMath.Pow(2, 8 + (qrate >> 2)) / 65536.0 / 64.0;
+        }
+
+        /// <summary>How long a stage waits when it has nowhere to go, in samples at 44.1 kHz.</summary>
+        static double Static44(int stage, int rate, int level, int rateScaling)
+        {
+            int sr = Math.Min(99, rate + rateScaling);
+            double n = SixOp.StaticSamples44(sr);
+            return sr < 77 && stage == 0 && level == 0 ? n / 20 : n;
+        }
+
+        /// <summary>
+        /// How long stage <paramref name="stage"/> (0 … 3) of a note lasts, in seconds: what <see cref="Next"/> takes for it, worked out (the
+        /// editor's envelope picture and rate knobs). The last stage is the release from level 3.
+        /// </summary>
+        public static double StageSeconds(int stage, int[] rates, int[] levels, int outLevel, int rateScaling)
+        {
+            // (A first stage at level 0 waits without moving: the second one starts from silence too.)
+            double from = stage == 0 || (stage == 1 && levels[0] == 0) ? 0 : Target(levels[stage - 1], outLevel), to = Target(levels[stage], outLevel);
+            if (Math.Abs(to - from) < 1e-9 || (stage == 0 && levels[0] == 0)) return Static44(stage, rates[stage], levels[stage], rateScaling) / 44100;
+            double step = Step44(rates[stage], rateScaling);
+            if (to < from) return (from - to) / step / 44100;
+            // A rise is faster the lower it is: in steps of 256 (one doubling), each at its own speed.
+            double n = 0, at = Math.Max(from, JumpTarget);
+            while (at < to)
+            {
+                double speed = Math.Max(1, Math.Floor((17 * 256 - at) / 256));
+                double end = speed <= 1 ? to : Math.Min(to, 17 * 256 - 256 * speed + 1e-9);
+                n += (end - at) / (speed * step);
+                at = end;
+            }
+            return n / 44100;
         }
 
         void Advance(int newIx)
@@ -249,18 +296,10 @@ namespace NeoBuzz.Fm6
             int newLevel = levels[ix];
             target = TargetFor(ix);
             rising = target > level;
-            int qrate = Math.Min(63, ((rates[ix] * 41) >> 6) + rateScaling);
-            // msfa: (4 + (qrate & 3)) << (2 + 6 + (qrate >> 2)) in 2^-24 doublings per 64 samples at
-            // 44.1 kHz; here in 1/256 doublings per sample at the voice's rate.
-            inc = (4 + (qrate & 3)) * PortableMath.Pow(2, 8 + (qrate >> 2)) / 65536.0 / 64.0 * srScale;
+            inc = Step44(rates[ix], rateScaling) * srScale;
             staticLeft = 0;
             if (Math.Abs(target - level) < 1e-9 || (ix == 0 && newLevel == 0))
-            {
-                int sr = Math.Min(99, rates[ix] + rateScaling);
-                double n = SixOp.StaticSamples44(sr);
-                if (sr < 77 && ix == 0 && newLevel == 0) n /= 20;
-                staticLeft = Math.Max(1, n / srScale);
-            }
+                staticLeft = Math.Max(1, Static44(ix, rates[ix], newLevel, rateScaling) / srScale);
         }
 
         /// <summary>Moves on by <paramref name="n"/> samples; returns the level.</summary>
@@ -275,8 +314,7 @@ namespace NeoBuzz.Fm6
                 }
                 else if (rising)
                 {
-                    const double jumpTarget = 1716;
-                    if (level < jumpTarget) level = jumpTarget;
+                    if (level < JumpTarget) level = JumpTarget;
                     level += Math.Max(1, Math.Floor((17 * 256 - level) / 256)) * inc * n;
                     if (level >= target)
                     {
@@ -339,6 +377,10 @@ namespace NeoBuzz.Fm6
             rising = target > value;
             step = SixOp.PitchRateOctavesPerSecond(rates[ix]);
         }
+
+        /// <summary>How long stage <paramref name="stage"/> (0 … 3) lasts, in seconds; 0 when it has nowhere to go.</summary>
+        public static double StageSeconds(int stage, int[] rates, int[] levels) =>
+            Math.Abs(SixOp.PitchLevelOctaves(levels[stage]) - SixOp.PitchLevelOctaves(levels[(stage + 3) & 3])) / SixOp.PitchRateOctavesPerSecond(rates[stage]);
 
         /// <summary>Moves on by <paramref name="seconds"/>; returns octaves.</summary>
         public double Next(double seconds)
