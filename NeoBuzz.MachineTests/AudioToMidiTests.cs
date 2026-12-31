@@ -157,6 +157,19 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void TheEngineAloneSetsTheVelocityTexts()
+        {
+            // The exported plug-in has the engine and not the machine: its texts must be the machine's.
+            var table = NeoBuzz.AudioToMidi.Params.Table;
+            _ = new AudioMidiEngine(new ParamValues(table));
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.That(table[NeoBuzz.AudioToMidi.P.KickVel + 4 * i].Describe(0), Is.EqualTo("Dynamic"));
+                Assert.That(table[NeoBuzz.AudioToMidi.P.KickVel + 4 * i].Describe(100), Is.EqualTo("100"));
+            }
+        }
+
+        [Test]
         public void OctaveShiftAndKeyLockMoveTheNotes()
         {
             var (x, truth) = GuitarLine(11, 24, slides: false, hammers: false);

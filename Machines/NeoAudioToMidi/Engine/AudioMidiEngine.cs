@@ -16,6 +16,8 @@ namespace NeoBuzz.AudioToMidi
 {
     internal sealed class AudioMidiEngine
     {
+        static AudioMidiEngine() => AudioToMidiText.Install();
+
         public const int MaxBlock = 256, Sounds = DrumHits.Classes;
         public readonly ParamValues Values;
         readonly VoiceClassifier classifier = new VoiceClassifier(Sounds);
