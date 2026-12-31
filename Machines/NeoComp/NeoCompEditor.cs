@@ -40,10 +40,13 @@ namespace NeoBuzz.Comp
             var gr = new Meter("Gain Reduction", () => (float)DspMath.DbToGain(-(machine?.Engine.GainReductionDb ?? 0)),
                 AccentColor, 170, reduction: true);
 
-            var sidechain = Layout.Column(
-                new ParamChoice(ctx, P.Sidechain, cellWidth: 62),
-                Layout.Row(new ParamKnob(ctx, P.ScLowCut, diameter: Std), new ParamKnob(ctx, P.Lookahead, diameter: Std)),
-                new ParamKnob(ctx, P.Link, diameter: Std));
+            var sidechain = Layout.Row(
+                Layout.Column(
+                    new ParamChoice(ctx, P.Sidechain, cellWidth: 62),
+                    Layout.Row(new ParamKnob(ctx, P.ScLowCut, diameter: Std), new ParamKnob(ctx, P.Lookahead, diameter: Std)),
+                    new ParamKnob(ctx, P.Link, diameter: Std)),
+                Layout.Gap(6),
+                new Meter("Sidechain Input", () => machine?.Engine.KeyPeak ?? 0, Palette.DimText, 170, caption: "Key"));
 
             var output = Layout.Row(
                 Layout.Column(
@@ -90,6 +93,14 @@ namespace NeoBuzz.Comp
             g.Line(X(th), r.Top, X(th), r.Bottom, new NeoStroke(AccentColor.WithAlpha(0x50), 1, false));
             if (machine != null)
             {
+                // With an external sidechain its level drives the curve: a line where it stands now.
+                double keyDb = DspMath.GainToDb(Math.Max(1e-6f, machine.Engine.KeyPeak));
+                if (ctx.Raw(P.Sidechain) == 1 && keyDb > lo)
+                {
+                    double x = X(Math.Min(hi, keyDb));
+                    g.Line(x, r.Top, x, r.Bottom, new NeoStroke(Palette.Text.WithAlpha(0x90), 1.5, false));
+                    g.Text("Key", x + 4, r.Bottom - 16, 9, Palette.DimText);
+                }
                 double inDb = DspMath.GainToDb(Math.Max(1e-6f, machine.Engine.InMeter.Peak));
                 if (inDb > lo)
                 {

@@ -25,5 +25,6 @@
   ],
   "settle": 0.0,
   "tolerance": 0.003
- }
+ },
+ "live": true
 }

@@ -26,5 +26,6 @@
   "settle": 0.0,
   "tolerance": 0.003,
   "automationTolerance": 0.005
- }
+ },
+ "live": true
 }

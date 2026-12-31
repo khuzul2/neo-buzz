@@ -29,5 +29,6 @@
    "Volume",
    "Damping"
   ]
- }
+ },
+ "live": true
 }

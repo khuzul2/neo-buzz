@@ -23,5 +23,6 @@
   ],
   "settle": 0.5,
   "until": 3.5
- }
+ },
+ "live": true
 }
