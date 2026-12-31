@@ -405,6 +405,162 @@ namespace NeoBuzz.MachineTests
             Assert.That(Measure.Peak(y, 0, y.Length), Is.LessThan(1e-6));
         }
 
+        [Test]
+        public void TheStageTimesTheEditorShowsAreTheOnesTheEnvelopeTakes()
+        {
+            var rng = new Random(11);
+            for (int trial = 0; trial < 400; trial++)
+            {
+                var r = Enumerable.Range(0, 4).Select(_ => rng.Next(25, 100)).ToArray();
+                var l = Enumerable.Range(0, 4).Select(_ => rng.Next(5) == 0 ? 0 : rng.Next(0, 100)).ToArray();
+                int outLevel = SixOp.OutLevel(rng.Next(60, 100), 60, 100, 39, 0, 0, 0, 0, 0), scale = SixOp.ScaleRate(60, rng.Next(0, 8));
+                var e = new SixOpEnvelope();
+                e.SetRate(44100);
+                e.Start(r, l, outLevel, scale);
+                double want = SixOpEnvelope.StageSeconds(0, r, l, outLevel, scale) + SixOpEnvelope.StageSeconds(1, r, l, outLevel, scale) + SixOpEnvelope.StageSeconds(2, r, l, outLevel, scale);
+                int n = 0;
+                while (e.Stage < 3 && n < 44100 * 60) { e.Next(4); n += 4; }
+                Assert.That(n / 44100.0, Is.EqualTo(want).Within(0.002 + want * 0.02), $"rates {string.Join(" ", r)}, levels {string.Join(" ", l)}: to the held level");
+                e.KeyDown(false);
+                n = 0;
+                while (!e.Done && n < 44100 * 60) { e.Next(4); n += 4; }
+                want = SixOpEnvelope.StageSeconds(3, r, l, outLevel, scale);
+                Assert.That(n / 44100.0, Is.EqualTo(want).Within(0.002 + want * 0.02), $"rates {string.Join(" ", r)}, levels {string.Join(" ", l)}: the release");
+            }
+        }
+
+        // ------------------------------------------------------------------ the operator waves
+
+        static readonly int WaveCount = Params.Table[P.O1Wave].Max + 1;
+
+        static string WaveName(int w) => Params.Table[P.O1Wave].Names[w];
+
+        [Test]
+        public void TheFirstFourWavesAreAsTheyWere()
+        {
+            Assert.That(WaveCount, Is.EqualTo(FmWaves.Count));
+            Assert.That(Params.Table[P.O1Wave].Names.Take(4), Is.EqualTo(new[] { "Sine", "Half sine", "Abs sine", "Pulse sine" }), "a song saves the index");
+            for (int w = 0; w < 4; w++)
+            {
+                Assert.That(FmWaves.Table(w, 30), Is.SameAs(FmEngine.Waves[w]));
+                Assert.That(FmWaves.Table(w, 9000), Is.SameAs(FmEngine.Waves[w]), "one table at every pitch");
+                for (int i = 0; i < FmEngine.TableSize; i++)
+                {
+                    double p = (double)i / FmEngine.TableSize, s = PortableMath.Sin(2 * Math.PI * p);
+                    float then = (float)(w switch { 0 => s, 1 => p < 0.5 ? s : 0, 2 => Math.Abs(s), _ => (p % 0.5) < 0.25 ? Math.Abs(s) : 0 });
+                    Assert.That(FmEngine.Waves[w][i], Is.EqualTo(then));
+                }
+            }
+        }
+
+        [Test]
+        public void EveryAddedWaveIsInTuneLevelAndFreeOfAliasing()
+        {
+            float[] Play(int wave, int note, int length)
+            {
+                var (e, _) = Make(v => v.Set(O(1, P.O1Wave), wave));
+                e.NoteOn(0, note, 0.8f);
+                return Render(e, length);
+            }
+            double Rms(float[] y) { double s = 0; for (int i = 8192; i < y.Length; i++) s += (double)y[i] * y[i]; return Math.Sqrt(s / (y.Length - 8192)); }
+            foreach (int note in new[] { 33, 60, 84, 96, 108 })
+            {
+                double sine = Rms(Play(0, note, 8192 + Measure.N)), hz = DspMath.NoteToHz(note);
+                for (int w = 4; w < WaveCount; w++)
+                {
+                    var y = Play(w, note, 8192 + Measure.N);
+                    double level = Measure.Db(Rms(y) / sine), floor = PolyTests.AliasFloorWindowed(y, 8192, Measure.N, hz);
+                    double dc = 0;
+                    for (int i = 8192; i < y.Length; i++) dc += y[i];
+                    dc = Math.Abs(dc / (y.Length - 8192)) / sine;
+                    Measure.Report($"Neo FM6, {WaveName(w)} at note {note}: level {level:+0.0;−0.0} dB against the sine, alias floor {floor:F1} dB");
+                    if (note <= 60) Assert.That(Math.Abs(level), Is.LessThan(1), $"{WaveName(w)} at {note}: level");
+                    Assert.That(floor, Is.LessThan(-80), $"{WaveName(w)} at {note}: alias floor");
+                    Assert.That(dc, Is.LessThan(0.003), $"{WaveName(w)} at {note}: DC");
+                }
+            }
+        }
+
+        [Test]
+        public void TheWavesHaveTheirHarmonics()
+        {
+            // The first eight harmonics against the fundamental, in dB (null: none), from each wave's Fourier series.
+            void Check(string name, double?[] want)
+            {
+                int w = Array.IndexOf(Params.Table[P.O1Wave].Names, name);
+                Assert.That(w, Is.GreaterThanOrEqualTo(4), name);
+                var (e, _) = Make(v => v.Set(O(1, P.O1Wave), w));
+                e.NoteOn(0, 45, 0.8f);
+                var mag = WindowedSpectrum(Render(e, 8192 + Measure.N), 8192, Measure.N);
+                double hz = DspMath.NoteToHz(45), first = Component(mag, hz, Measure.N);
+                for (int h = 2; h <= 8; h++)
+                {
+                    double db = Measure.Db(Component(mag, h * hz, Measure.N) / first);
+                    if (want[h - 2] is double d) Assert.That(db, Is.EqualTo(d).Within(0.3), $"{name}: harmonic {h}");
+                    else Assert.That(db, Is.LessThan(-80), $"{name}: harmonic {h}");
+                }
+            }
+            double D(double a) => 20 * Math.Log10(a);
+            Check("Saw", new double?[] { D(1 / 2.0), D(1 / 3.0), D(1 / 4.0), D(1 / 5.0), D(1 / 6.0), D(1 / 7.0), D(1 / 8.0) });
+            Check("Square", new double?[] { null, D(1 / 3.0), null, D(1 / 5.0), null, D(1 / 7.0), null });
+            Check("Triangle", new double?[] { null, D(1 / 9.0), null, D(1 / 25.0), null, D(1 / 49.0), null });
+            Check("Pulse 25%", new double?[] { D(0.5 * Math.Sqrt(2)), D(1 / 3.0), null, D(1 / 5.0), D(Math.Sqrt(2) / 6), D(1 / 7.0), null });
+        }
+
+        [Test]
+        public void AGlideThroughTheOctaveTablesIsSmooth()
+        {
+            // A saw that glides three octaves: no step where the voice goes from one table to the next (the second difference stays under what the
+            // saw at rest has at the top note).
+            double Bend(int from, int to)
+            {
+                var (e, _) = Make(v =>
+                {
+                    v.Set(O(1, P.O1Wave), 9);     // Soft Saw: no jump of its own to hide a step
+                    v.Set(P.VoiceMode, 1);
+                    v.Set(P.GlideMode, 1);
+                    Set(v, P.Glide, 0.5);
+                });
+                e.NoteOn(0, from, 0.8f);
+                Render(e, 9600);
+                if (to != from) e.NoteOn(0, to, 0.8f);
+                var y = Render(e, 48000);
+                double worst = 0;
+                for (int i = 2; i < y.Length; i++) worst = Math.Max(worst, Math.Abs(y[i] - 2 * y[i - 1] + y[i - 2]));
+                return worst;
+            }
+            Assert.That(Bend(48, 84), Is.LessThan(1.05 * Bend(84, 84)));
+        }
+
+        [Test]
+        public void AWaveChangeAndEveryWaveAllocateNothing()
+        {
+            var (e, v) = Make();
+            e.NoteOn(0, 60, 0.8f);
+            Render(e, 4800);
+            var l = new float[FmEngine.MaxBlock];
+            var r = new float[FmEngine.MaxBlock];
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int w = 0; w < WaveCount; w++)
+            {
+                v.Set(P.O1Wave, w);
+                for (int b = 0; b < 20; b++) e.Process(l, r, FmEngine.MaxBlock);
+            }
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AVersionOneSongKeepsItsWaves()
+        {
+            var saved = Fm6Migrations.Version1.Select(k => Params.Table.First(p => p.Id == k).Default).ToArray();
+            saved[Array.IndexOf(Fm6Migrations.Version1, "O3Wave")] = 3;
+            var now = Fm6Migrations.Chain.MigrateGlobals(1, saved);
+            Assert.That(Fm6Migrations.Chain.Current, Is.EqualTo(2));
+            Assert.That(now[P.O3Wave], Is.EqualTo(3));
+            for (int i = 0; i < now.Length; i++)
+                if (i != P.O3Wave) Assert.That(now[i], Is.EqualTo(Params.Table[i].Default), Params.Table[i].Id);
+        }
+
         // ------------------------------------------------------------------ quality and cost
 
         [Test]

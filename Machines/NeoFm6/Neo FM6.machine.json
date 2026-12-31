@@ -628,18 +628,30 @@
    "name": "Op1 wave",
    "group": "Operator 1",
    "min": 0,
-   "max": 3,
+   "max": 15,
    "default": 0,
    "kind": "enum",
    "choices": [
     "Sine",
     "Half sine",
     "Abs sine",
-    "Pulse sine"
+    "Pulse sine",
+    "Triangle",
+    "Saw",
+    "Square",
+    "Pulse 25%",
+    "Pulse 10%",
+    "Soft saw",
+    "Soft square",
+    "Double sine",
+    "Organ",
+    "Hollow",
+    "Vocal",
+    "Glass"
    ],
    "description": "Operator waveform (Sine: the classic wave)",
-   "how": "Chooses the waveform of operator 1: sine, half sine, absolute sine or pulse sine.",
-   "sound": "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."
+   "how": "Chooses the waveform of operator 1: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.",
+   "sound": "Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one."
   },
   {
    "index": 41,
@@ -972,18 +984,30 @@
    "name": "Op2 wave",
    "group": "Operator 2",
    "min": 0,
-   "max": 3,
+   "max": 15,
    "default": 0,
    "kind": "enum",
    "choices": [
     "Sine",
     "Half sine",
     "Abs sine",
-    "Pulse sine"
+    "Pulse sine",
+    "Triangle",
+    "Saw",
+    "Square",
+    "Pulse 25%",
+    "Pulse 10%",
+    "Soft saw",
+    "Soft square",
+    "Double sine",
+    "Organ",
+    "Hollow",
+    "Vocal",
+    "Glass"
    ],
    "description": "Operator waveform (Sine: the classic wave)",
-   "how": "Chooses the waveform of operator 2: sine, half sine, absolute sine or pulse sine.",
-   "sound": "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."
+   "how": "Chooses the waveform of operator 2: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.",
+   "sound": "Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one."
   },
   {
    "index": 64,
@@ -1316,18 +1340,30 @@
    "name": "Op3 wave",
    "group": "Operator 3",
    "min": 0,
-   "max": 3,
+   "max": 15,
    "default": 0,
    "kind": "enum",
    "choices": [
     "Sine",
     "Half sine",
     "Abs sine",
-    "Pulse sine"
+    "Pulse sine",
+    "Triangle",
+    "Saw",
+    "Square",
+    "Pulse 25%",
+    "Pulse 10%",
+    "Soft saw",
+    "Soft square",
+    "Double sine",
+    "Organ",
+    "Hollow",
+    "Vocal",
+    "Glass"
    ],
    "description": "Operator waveform (Sine: the classic wave)",
-   "how": "Chooses the waveform of operator 3: sine, half sine, absolute sine or pulse sine.",
-   "sound": "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."
+   "how": "Chooses the waveform of operator 3: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.",
+   "sound": "Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one."
   },
   {
    "index": 87,
@@ -1660,18 +1696,30 @@
    "name": "Op4 wave",
    "group": "Operator 4",
    "min": 0,
-   "max": 3,
+   "max": 15,
    "default": 0,
    "kind": "enum",
    "choices": [
     "Sine",
     "Half sine",
     "Abs sine",
-    "Pulse sine"
+    "Pulse sine",
+    "Triangle",
+    "Saw",
+    "Square",
+    "Pulse 25%",
+    "Pulse 10%",
+    "Soft saw",
+    "Soft square",
+    "Double sine",
+    "Organ",
+    "Hollow",
+    "Vocal",
+    "Glass"
    ],
    "description": "Operator waveform (Sine: the classic wave)",
-   "how": "Chooses the waveform of operator 4: sine, half sine, absolute sine or pulse sine.",
-   "sound": "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."
+   "how": "Chooses the waveform of operator 4: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.",
+   "sound": "Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one."
   },
   {
    "index": 110,
@@ -2004,18 +2052,30 @@
    "name": "Op5 wave",
    "group": "Operator 5",
    "min": 0,
-   "max": 3,
+   "max": 15,
    "default": 0,
    "kind": "enum",
    "choices": [
     "Sine",
     "Half sine",
     "Abs sine",
-    "Pulse sine"
+    "Pulse sine",
+    "Triangle",
+    "Saw",
+    "Square",
+    "Pulse 25%",
+    "Pulse 10%",
+    "Soft saw",
+    "Soft square",
+    "Double sine",
+    "Organ",
+    "Hollow",
+    "Vocal",
+    "Glass"
    ],
    "description": "Operator waveform (Sine: the classic wave)",
-   "how": "Chooses the waveform of operator 5: sine, half sine, absolute sine or pulse sine.",
-   "sound": "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."
+   "how": "Chooses the waveform of operator 5: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.",
+   "sound": "Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one."
   },
   {
    "index": 133,
@@ -2348,18 +2408,30 @@
    "name": "Op6 wave",
    "group": "Operator 6",
    "min": 0,
-   "max": 3,
+   "max": 15,
    "default": 0,
    "kind": "enum",
    "choices": [
     "Sine",
     "Half sine",
     "Abs sine",
-    "Pulse sine"
+    "Pulse sine",
+    "Triangle",
+    "Saw",
+    "Square",
+    "Pulse 25%",
+    "Pulse 10%",
+    "Soft saw",
+    "Soft square",
+    "Double sine",
+    "Organ",
+    "Hollow",
+    "Vocal",
+    "Glass"
    ],
    "description": "Operator waveform (Sine: the classic wave)",
-   "how": "Chooses the waveform of operator 6: sine, half sine, absolute sine or pulse sine.",
-   "sound": "Sine is the classic tone, and the other shapes add more harmonics and a harsher edge."
+   "how": "Chooses the waveform of operator 6: the sine and three shapes cut from it, or triangle, saw, square, pulses and six richer waves.",
+   "sound": "Sine is the classic tone. A rich wave gives a full sound from one operator, and as a modulator a much rougher, brighter one."
   },
   {
    "index": 156,

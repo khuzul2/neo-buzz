@@ -1,9 +1,10 @@
 ## How it sounds
 
-A six-operator FM synth: glassy electric pianos, bells, mallets, punchy basses, brass and organs, and metallic or inharmonic tones a filter synth cannot make. Six sine operators (or half, absolute or pulse sine) modulate each other; `Algorithm` (1-32) decides which are heard (carriers) and which only modulate. Levels and rates run 0-99, coarse 0-31 and detune +-7, the common values of this synth family, so patches and know-how carry over, and `kind="fm6_sysex_bank"` imports 32-voice 6-operator FM SysEx banks. Clean by default (2x oversampled); `Engine` Raw 1x brings back aliasing grit.
+A six-operator FM synth: glassy electric pianos, bells, mallets, punchy basses, brass and organs, and metallic or inharmonic tones a filter synth cannot make. Six operators, sines or one of 15 richer waves, modulate each other; `Algorithm` (1-32) decides which are heard (carriers) and which only modulate. Levels and rates run 0-99, coarse 0-31 and detune +-7, the common values of this synth family, so patches and know-how carry over, and `kind="fm6_sysex_bank"` imports 32-voice 6-operator FM SysEx banks. Clean by default (2x oversampled); `Engine` Raw 1x brings back aliasing grit.
 
 - Operator level 0-99: on a carrier it is loudness (about 0.75 dB a step near the top); on a modulator it is brightness.
 - Ratio: `OpN coarse` 0 = 0.5, 1-31 = x1 to x31; `OpN fine` adds 0-99 %. Fixed mode picks 1, 10, 100 or 1000 Hz.
+- `OpN wave`: Sine is classic FM; Triangle, Saw, Square, Pulse 25%, Pulse 10%, Soft saw, Soft square, Organ, Hollow, Vocal and Glass are full sounds from one operator, at the same loudness. As a modulator a rich wave gets rough fast: use less level.
 - Envelope: level 1 at rate 1, level 2 at rate 2, level 3 at rate 3 (held), then level 4 at rate 4 on release. Rate 99 is instant.
 - Every control has a How and a Sound sentence in `machine_describe` (read one operator with `group="Operator 2"`); `param_set` takes the name or the id.
 
@@ -35,6 +36,7 @@ A six-operator FM synth: glassy electric pianos, bells, mallets, punchy basses, 
 
 - "Init — Sine" (algorithm 1, operator 1 alone: build two-operator sounds from here), "Keys — Tine Piano", "Keys — Clav Funk", "Bell — Glass Bell", "Mallet — Marimba", "Pluck — Harp".
 - "Bass — Solid", "Bass — Wood Mono", "Brass — Bright Section", "Pad — FM Strings", "Organ — Drawbars", "Lead — Saw Lead", "Texture — Metal Sweep".
+- With the richer waves: "Bass — Twin Saw Rumble", "Keys — Pulse Harpsichord", "Pad — Saw Orchestra", "Bell — Frosted Glass", "Organ — Full Chapel".
 - A bank: `machine_data_import(machine="FM6", kind="fm6_sysex_bank", path="C:/Banks/voices.syx", item=11)` sets every parameter from voice 11 of the bank.
 - Brightness over time is the modulator's envelope: a modulator that decays makes a sound that darkens as it rings.
 
