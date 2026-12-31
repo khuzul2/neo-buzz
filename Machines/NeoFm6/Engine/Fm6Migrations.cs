@@ -2,7 +2,9 @@
 // Neo FM6's versioned state (docs/specs/machines.md section 3.4), in the engine folder so the tests that load old songs can reach it.
 // Version 1 (SYN1c, tempo sync): the two parameters of the new tempo-time control were appended (LfoTime and LfoFeel). A song saved before them
 // loads with the values that sound as before (LfoTime Free, LfoFeel Straight), exactly the table's defaults.
+// Version 2: the operators' Wave grew from four choices to sixteen, the new ones at the end; nothing a song saved moves.
 
+using System.Linq;
 using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Fm6
@@ -29,7 +31,11 @@ namespace NeoBuzz.Fm6
             "O6RateSc", "O6AmpSens", "O6VelSens",
         };
 
+        /// <summary>The keys of version 1 (what a song saved before the longer wave list contains).</summary>
+        public static readonly string[] Version1 = Version0.Concat(new[] { "LfoTime", "LfoFeel" }).ToArray();
+
         public static readonly StateMigrations Chain = new StateMigrations(Params.Table)
-            .Step(Version0, s => s.Add("LfoTime", 0).Add("LfoFeel", 0));
+            .Step(Version0, s => s.Add("LfoTime", 0).Add("LfoFeel", 0))
+            .Step(Version1, null);
     }
 }

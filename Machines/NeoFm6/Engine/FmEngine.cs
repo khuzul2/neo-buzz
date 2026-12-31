@@ -57,7 +57,7 @@ namespace NeoBuzz.Fm6
 
         static readonly IirHalfbandDesign Decimator = new IirHalfbandDesign(100, (28.0 - 20.0) / 96);
 
-        /// <summary>Operator waveforms: sine, half sine, abs sine, pulse sine (one cycle, two guard samples).</summary>
+        /// <summary>The first four operator waveforms: sine, half sine, abs sine, pulse sine (one cycle, two guard samples); the others: <see cref="FmWaves"/>.</summary>
         internal static readonly float[][] Waves = BuildWaves();
 
         readonly ParamValues values;
@@ -87,6 +87,7 @@ namespace NeoBuzz.Fm6
             // (1.6 KB and 56 bytes there before).
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(SixOp).TypeHandle);
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FmVoice).TypeHandle);
+            FmWaves.Prepare();
             for (int i = 0; i < VoiceCount; i++) voices[i] = new FmVoice(this, (uint)(0x9E3779B1u * (i + 7)));
             alloc = new VoiceAllocator(voices);
             SetSampleRate(48000);
@@ -382,10 +383,9 @@ namespace NeoBuzz.Fm6
         readonly uint[] phase = new uint[6], inc = new uint[6];
         readonly double[] ratio = new double[6], fixedHz = new double[6];
         const double Cycle = 4294967296.0;
-        const uint FracMask = (1u << (32 - FmEngine.TableBits)) - 1;
-        const float FracScale = 1f / (1 << (32 - FmEngine.TableBits));
         readonly float[] gain = new float[6], gainStep = new float[6], outs = new float[6];
         readonly float[][] tables = new float[6][];
+        readonly int[] shift = new int[6];   // the phase's bits under the table index (tables of the low octaves are longer: FmWaves)
         Rng rng;
         StealFade steal;
         float sr = 96000;
@@ -404,7 +404,14 @@ namespace NeoBuzz.Fm6
         {
             this.engine = engine;
             rng = new Rng(seed);
-            for (int k = 0; k < 6; k++) tables[k] = FmEngine.Waves[0];
+            for (int k = 0; k < 6; k++) SetTable(k, FmEngine.Waves[0]);
+        }
+
+        void SetTable(int op, float[] table)
+        {
+            if (ReferenceEquals(tables[op], table)) return;
+            tables[op] = table;
+            shift[op] = 32 - BitOperations.Log2((uint)table.Length);
         }
 
         public void SetSampleRate(float rate)
@@ -484,7 +491,6 @@ namespace NeoBuzz.Fm6
                 var o = s.Ops[k];
                 ratio[k] = SixOp.Ratio(o.Coarse, o.Fine) * PortableMath.Pow(2, SixOp.DetuneOctaves(noteHz, o.Detune));
                 fixedHz[k] = SixOp.FixedHz(o.Coarse, o.Fine) * PortableMath.Pow(2, SixOp.FixedDetuneOctaves(o.Detune));
-                tables[k] = FmEngine.Waves[Math.Clamp(o.Wave, 0, 3)];
             }
         }
 
@@ -578,6 +584,7 @@ namespace NeoBuzz.Fm6
                 double hz = o.Fixed ? fixedHz[k] * fixedMul : noteHz * ratio[k] * modMul;
                 // Above the Nyquist frequency an operator folds back, as in classic six-operator FM (the phase wraps).
                 double cycles = hz / sr;
+                SetTable(k, FmWaves.Table(o.Wave, hz));
                 inc[k] = (uint)((cycles - Math.Floor(cycles)) * Cycle);
                 double level = env[k].Next(count);
                 if (o.AmpSens > 0 && amd > 0) level -= 256 * SixOp.AmpModDoublings(amd, o.AmpSens);
@@ -624,8 +631,9 @@ namespace NeoBuzz.Fm6
                         }
                         if (k == fbTo) mod += fbScale * (fb1 + fb2);
                         uint p = phase[k] + (uint)(long)(mod * Cycle);
-                        int idx = (int)(p >> (32 - FmEngine.TableBits));
-                        float fr = (p & FracMask) * FracScale;
+                        int bits = shift[k], idx = (int)(p >> bits);
+                        uint one = 1u << bits;
+                        float fr = (p & (one - 1)) * (1f / one);
                         var t = tables[k];
                         y = (t[idx] + fr * (t[idx + 1] - t[idx])) * g;
                         gain[k] = g + gainStep[k];

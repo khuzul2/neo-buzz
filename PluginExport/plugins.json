@@ -1236,7 +1236,7 @@
    "Op1 coarse|0|31|1|int",
    "Op1 fine|0|99|0|int",
    "Op1 detune|0|14|7|int",
-   "Op1 wave|0|3|0|enum",
+   "Op1 wave|0|15|0|enum",
    "Op1 rate 1|0|99|99|int",
    "Op1 rate 2|0|99|99|int",
    "Op1 rate 3|0|99|99|int",
@@ -1259,7 +1259,7 @@
    "Op2 coarse|0|31|1|int",
    "Op2 fine|0|99|0|int",
    "Op2 detune|0|14|7|int",
-   "Op2 wave|0|3|0|enum"
+   "Op2 wave|0|15|0|enum"
   ],
   "latencyDependsOnParams": false
  },
