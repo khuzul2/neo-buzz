@@ -41,5 +41,6 @@
   "NeoLearn/LearnEditor.cs"
  ],
  "gear": "Neo Learn FM",
- "tables": true
+ "tables": true,
+ "live": true
 }

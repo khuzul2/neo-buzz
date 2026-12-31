@@ -28,5 +28,6 @@
    "Volume",
    "Expression"
   ]
- }
+ },
+ "live": true
 }

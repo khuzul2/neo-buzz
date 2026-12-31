@@ -35,8 +35,11 @@ namespace NeoExport
                 Check(e != null, id + ": editor created");
                 if (e == null) continue;
                 for (int i = 0; i < 5; i++) e.Tick();
+                var cost = System.Diagnostics.Stopwatch.StartNew(); int blocks0 = (int)(sh->TapHead / 480);
                 if (traits.Live) { Check(sh->TapOn == 1, id + ": the editor listens"); for (int k = 0; k < 14; k++) { Play(sh, e, 10); System.Threading.Thread.Sleep(40); e.Tick(); } Check(e.TestError == null, id + ": its machine runs on what comes in: " + e.TestError);
                     if (e.TestMachine is NeoBuzz.Scope.NeoScopeMachine sc) { double pk = sc.Readings["peak_dbfs"]; Console.WriteLine("scope peak " + pk); Check(pk > -40 && pk < 0, id + ": the scope measures the sound"); } }
+                if (e.TestMachine is NeoBuzz.Comp.NeoCompMachine cm) Check(cm.Engine.InMeter.Peak > 0.001 && cm.Engine.OutMeter.Peak > 0.001 && cm.Engine.KeyPeak > 0.001, $"{id}: the meters move (in {cm.Engine.InMeter.Peak:F3}, out {cm.Engine.OutMeter.Peak:F3}, key {cm.Engine.KeyPeak:F3})");
+                Console.WriteLine($"cost {id} {(cost.ElapsedMilliseconds - 14 * 40) / 1.4:F0} ms of UI thread per second of sound");
                 var win = e.TestWindow;
                 int errors = 0;
                 foreach (var v in win.GetVisualDescendants()) if (v is TextBlock tb && tb.Text != null && tb.Text.StartsWith("Editor error")) { errors++; Console.WriteLine(id + ": " + tb.Text); }

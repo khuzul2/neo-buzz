@@ -28,5 +28,6 @@
    "automation-beat"
   ],
   "automationTolerance": 0.005
- }
+ },
+ "live": true
 }

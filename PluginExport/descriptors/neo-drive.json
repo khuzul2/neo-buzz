@@ -27,5 +27,6 @@
    "automation-beat",
    "automation"
   ]
- }
+ },
+ "live": true
 }

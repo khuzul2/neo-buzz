@@ -32,5 +32,6 @@
   "automate": [
    "Output"
   ]
- }
+ },
+ "live": true
 }

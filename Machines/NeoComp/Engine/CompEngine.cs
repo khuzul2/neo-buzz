@@ -70,6 +70,10 @@ namespace NeoBuzz.Comp
 
         public readonly LevelMeter InMeter = new LevelMeter();
         public readonly LevelMeter OutMeter = new LevelMeter();
+        readonly LevelMeter keyMeter = new LevelMeter();
+        bool keyed;
+        /// <summary>The peak at the sidechain input (0 when nothing is connected).</summary>
+        public float KeyPeak => keyed ? keyMeter.Peak : 0;
 
         /// <summary>Gain reduction now, dB (≥ 0, held and falling), for the editor.</summary>
         public float GainReductionDb => grMeter;
@@ -94,6 +98,7 @@ namespace NeoBuzz.Comp
             output.Setup(0.02, sr);
             InMeter.SetSampleRate(sr);
             OutMeter.SetSampleRate(sr);
+            keyMeter.SetSampleRate(sr);
             Update(true);
         }
 
@@ -199,6 +204,8 @@ namespace NeoBuzz.Comp
             fx.Begin(left, right, n);
             Update(false);
             InMeter.Feed(left, right, n);
+            keyed = keyLeft != null;
+            if (keyed) keyMeter.Feed(keyLeft, keyRight ?? keyLeft, n);
             float blockGr = 0;
             bool useKey = external;
             float lk = link;
