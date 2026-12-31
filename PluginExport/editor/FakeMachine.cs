@@ -111,7 +111,9 @@ namespace NeoExport
         public int Count => global.List.Count;
         public FakeParameter P(int i) => global.List[i];
 
-        public IMachineGraph Graph => null;
+        /// <summary>The song the editor's own machine lives in (EditorHost), for the machines that need one.</summary>
+        public IMachineGraph Song;
+        public IMachineGraph Graph => Song;
         public IMachineDLL DLL => null;
         public ReadOnlyCollection<IMachineConnection> Inputs { get; } = new ReadOnlyCollection<IMachineConnection>(new List<IMachineConnection>());
         public ReadOnlyCollection<IMachineConnection> Outputs { get; } = new ReadOnlyCollection<IMachineConnection>(new List<IMachineConnection>());

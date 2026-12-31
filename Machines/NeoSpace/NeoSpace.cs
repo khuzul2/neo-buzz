@@ -24,15 +24,6 @@ namespace NeoBuzz.Space
         int rate;
         long silent;
 
-        static NeoSpaceMachine()
-        {
-            // The ends of the two cuts mean "off": the knob says so.
-            var low = Params.Table[P.LowCut];
-            low.Describer = raw => raw <= low.Min ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(low.Value(raw));
-            var high = Params.Table[P.HighCut];
-            high.Describer = raw => raw >= high.Max ? "Off" : NeoBuzz.Dsp.ParamDef.Freq(high.Value(raw));
-        }
-
         public NeoSpaceMachine(IBuzzMachineHost host) : base(host, Params.Table)
         {
             Waves = new SpaceWaves(() => Wavetable);

@@ -1,0 +1,7 @@
+N	Smoothing	Speed	Peak hold	Tilt	Target	Reset
+B	2	2	475	0	220	0
+P	Broadcast R128	0=3 2=684 4=130
+P	K-14	0=3 2=567
+P	Mastering	1=3 2=842 3=2
+P	Mix	1=1 3=1 4=180
+P	Tones	0=0 1=0 2=316

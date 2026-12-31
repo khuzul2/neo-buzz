@@ -1,0 +1,19 @@
+N	Gain	Pan	Pan law	Width	Bass mono	Bass mono freq	Invert L	Invert R	Swap	DC removal	Matrix	Amount	Mix
+B	601	500	0	100	0	5566	0	0	0	0	0	1000	1000
+P	Fix — DC Offset	9=1
+P	Fix — Flip Polarity	6=1 7=1
+P	Fix — Right Channel Out of Phase	7=1
+P	Fix — Swap Channels	8=1
+P	Gain — Boost +6 dB	0=661
+P	Gain — Stage to −18 dBFS (−12 dB)	0=481
+P	Gain — Trim −6 dB	0=541
+P	Mastering — Bass Mono 120 Hz	4=1
+P	Mastering — Clean Up (Bass Mono 80 Hz, DC)	4=1 5=4307 9=1
+P	Mid/Side — Decode (After It)	10=2
+P	Mid/Side — Encode (Before a Stereo Machine)	10=1
+P	Mixing — Balance Left 20%	1=400
+P	Mixing — Mono Pan Left 30%	1=350 2=1
+P	Mixing — Mono Pan Right 30%	1=650 2=1
+P	Stereo — Mono	3=0
+P	Stereo — Narrow 50%	3=50
+P	Stereo — Wide 140%	3=140

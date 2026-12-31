@@ -1,0 +1,10 @@
+N	Speed	Saturation	Bias	Emphasis	Head bump	HF loss	Electronics	Hiss	Wow	Flutter	Wow rate	Quality	Mix	Output	Delta	Amount
+B	1	40	500	60	20	30	150	0	0	0	200	1	1000	240	0	1000
+P	Drums — Tape Crunch	1=140 3=90 6=300 12=700
+P	Lo-Fi — Worn Cassette Feel	0=0 1=100 2=625 5=90 6=400 7=200 8=120 9=60 10=133
+P	Mastering — Open and Fast (30 ips)	0=2 1=30 4=10 5=10 6=50
+P	Mastering — Subtle Glue (15 ips)	4=15 5=15 6=100
+P	Mastering — Warm and Rounded (7.5 ips)	0=0 1=60 4=25 5=40 6=250 7=40
+P	Mix Bus — Tape Glue	1=70 2=550 3=80
+P	Parallel — Tape Crush	0=0 1=220 3=100 6=350 12=350
+P	Vocal — Gentle Tape Warmth	1=50 5=20

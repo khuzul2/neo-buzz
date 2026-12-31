@@ -1,0 +1,46 @@
+{
+ "id": "org.neobuzz.neo-space",
+ "name": "Neo Space",
+ "folder": "NeoSpace",
+ "namespace": "NeoBuzz.Space",
+ "engine": "SpaceEngine",
+ "machine": "NeoSpaceMachine",
+ "editor": "NeoSpaceEditor",
+ "kind": "effect",
+ "features": [
+  "reverb"
+ ],
+ "au": "NSpa",
+ "description": "Convolution reverb: nine rooms or your own impulse",
+ "process": "adapter",
+ "adapter": "SpaceAdapter",
+ "live": true,
+ "data": true,
+ "waves": {
+  "slot": "Wave",
+  "source": [
+   "Room",
+   9
+  ],
+  "what": "Impulse"
+ },
+ "tailSeconds": 12,
+ "test": {
+  "changes": [
+   [
+    "Room",
+    "raw:2"
+   ]
+  ],
+  "settle": 0.5,
+  "informational": [
+   "changed",
+   "automation-beat",
+   "automation"
+  ],
+  "automate": [
+   "Output"
+  ],
+  "automationTolerance": 0.01
+ }
+}

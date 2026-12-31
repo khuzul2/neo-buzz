@@ -1,0 +1,28 @@
+{
+ "id": "org.neobuzz.neo-utility",
+ "name": "Neo Utility",
+ "folder": "NeoUtility",
+ "namespace": "NeoBuzz.Utility",
+ "engine": "UtilityEngine",
+ "machine": "NeoUtilityMachine",
+ "editor": "NeoUtilityEditor",
+ "kind": "effect",
+ "features": [
+  "utility"
+ ],
+ "au": "NUtl",
+ "description": "Gain, pan, width, mono bass and phase",
+ "process": "stereo",
+ "latency": false,
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Gain",
+    "raw:400"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

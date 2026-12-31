@@ -35,6 +35,45 @@ namespace NeoExport
         public virtual void Sustain(bool down) { }
         public virtual void Aftertouch(float v) { }
         public virtual void AllNotesOff(bool hard) { }
+
+        /// <summary>The song at the first sample of the next <see cref="Process"/> (engines that follow the position inside a host block): beats in quarter notes.</summary>
+        public virtual void SetClock(in SongClock clock) { }
+
+        /// <summary>True for a machine that takes whole MIDI messages (channel, controllers): <see cref="Midi"/> gets them instead of the note calls above.</summary>
+        public virtual bool TakesMidi => false;
+        public virtual void Midi(NoteKind kind, int channel, int data1, int data2) { }
+
+        /// <summary>The notes the last <see cref="Process"/> sent, in time order (machines that send notes).</summary>
+        public ExportNote[] Sent = Array.Empty<ExportNote>();
+        public int SentCount;
+
+        /// <summary>The outputs after the first (Neo Split), as the last <see cref="Process"/> left them.</summary>
+        public virtual void ExtraOutput(int output, out float[] l, out float[] r) { l = r = null; }
+
+        /// <summary>What the machine keeps besides its parameters. Main thread; the engine swaps it in at a block. Null: back to nothing.</summary>
+        public virtual void SetData(PluginData data) { }
+        /// <summary>An engine that makes its own data (Neo Looper's loop) writes it here when the state is saved; false: what <see cref="SetData"/> last gave stands.</summary>
+        public virtual bool GetData(PluginData data) => false;
+        /// <summary>A parameter the engine moved by itself (Neo Tune's Natural sets six others), after a block: the plug-in and the host show it.</summary>
+        public virtual bool TakeParam(out int index, out int raw) { index = raw = 0; return false; }
+        /// <summary>A saved state's parameters are in (audio thread, or the main thread while no block runs).</summary>
+        public virtual void StateApplied() { }
+        /// <summary>True: the engine keeps running over a new activation (it holds something the user recorded) instead of being made again.</summary>
+        public virtual bool Outlives => false;
+        /// <summary>The instance is gone: end the engine's threads.</summary>
+        public virtual void Close() { }
+    }
+
+    internal enum NoteKind : byte { On, Off, Controller, PitchBend, Pressure }
+
+    /// <summary>A note or controller a machine sends: PitchBend's Data2 is 0..16383, Pressure's 0..127.</summary>
+    internal struct ExportNote { public int Offset; public NoteKind Kind; public byte Channel, Data1; public int Data2; }
+
+    internal struct SongClock
+    {
+        public bool Playing;
+        public double Tempo, Beat, SamplesPerBeat;
+        public int BeatsPerBar;
     }
 
     internal sealed class PluginInfo
@@ -44,6 +83,16 @@ namespace NeoExport
         public readonly bool Instrument, Sidechain, GateIdle, GateQuiet;
         public readonly int TailSeconds;
         public readonly Func<ExportEngine> Make;
+        /// <summary>More than the plain effect or instrument: names of the outputs after the first; notes into an effect; notes out; audio into an instrument; data besides the parameters.</summary>
+        public string[] ExtraOutputs = Array.Empty<string>();
+        public bool NotesIn, NotesOut, AudioIn, HasData;
+        /// <summary>Hosts group plug-ins by it (Live's browser): one per kind.</summary>
+        public string Vendor = "NeoBuzz Live";
+        /// <summary>The machine's name, without what it is (Name: "Neo Poly Synth", Machine: "Neo Poly").</summary>
+        public string Machine = "";
+        /// <summary>The number of audio inputs: main, sidechain.</summary>
+        public int Inputs => Instrument ? (AudioIn ? 1 : 0) : Sidechain ? 2 : 1;
+        public bool TakesNotes => Instrument || NotesIn;
 
         public PluginInfo(string id, string name, string description, string[] features, bool instrument, bool sidechain, bool gateIdle, int tailSeconds, Func<ExportEngine> make, bool gateQuiet = false)
         {

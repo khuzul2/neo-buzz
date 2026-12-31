@@ -27,6 +27,8 @@ namespace NeoBuzz.Chop
 {
     internal sealed class ChopEngine
     {
+        static ChopEngine() => ChopText.Install();
+
         public const int MaxBlock = 256;
 
         /// <summary>Samples of delay the host compensates: none.</summary>

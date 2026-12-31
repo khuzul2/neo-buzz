@@ -1,0 +1,13 @@
+N	Mode	Depth	Knee	Selectivity	Smoothing	Tilt	Lift	Attack	Release	Low limit	High limit	Mix	Output	Delta	Amount
+B	0	300	333	444	2	500	0	500	437	199	903	1000	240	0	1000
+P	Drums — Ringing Toms and Snare	1=650 3=222 4=1 7=199 8=301 10=477
+P	Guitar — Tame Boxiness	1=600 2=222 4=3 8=548 9=287 10=0
+P	Hear What It Removes (Delta)	1=700 2=222 3=333 13=1
+P	Master — Brighter Balance	0=1 5=625 7=699 8=651
+P	Master — Gentle Balance	0=1 1=250 7=699 8=651
+P	Master — Warmer Balance	0=1 5=375 7=699 8=651
+P	Mix Bus — Stabilize the Tone	0=2 1=400 2=222 3=333 7=588 8=588
+P	Mix Bus — Subtle Smoothing	2=444 8=588 9=239
+P	Vocal — Even Tone (Fills Dips)	1=500 3=333 6=250 9=287 10=699
+P	Vocal — Gentle Resonance Control	1=400 3=278 9=287 10=778
+P	Vocal — Tame Harshness (2 - 8 kHz)	1=700 2=222 3=333 7=349 8=389 9=849 10=602

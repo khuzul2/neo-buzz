@@ -1,0 +1,39 @@
+{
+ "id": "org.neobuzz.neo-harmony",
+ "name": "Neo Harmony",
+ "folder": "NeoHarmony",
+ "namespace": "NeoBuzz.Harmony",
+ "engine": "HarmonyEngine",
+ "machine": "NeoHarmonyMachine",
+ "editor": "NeoHarmonyEditor",
+ "kind": "effect",
+ "features": [
+  "pitch-shifter"
+ ],
+ "au": "NHar",
+ "description": "One to four harmony voices, in a key or from the notes you hold",
+ "process": "adapter",
+ "adapter": "HarmonyAdapter",
+ "notesIn": true,
+ "live": true,
+ "extraDsp": [
+  "NeoBuzz.Machine/NoteRing.cs"
+ ],
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Key",
+    "raw:2"
+   ]
+  ],
+  "settle": 0.5,
+  "informational": [
+   "defaults",
+   "changed",
+   "reopened",
+   "automation-beat",
+   "automation"
+  ]
+ }
+}

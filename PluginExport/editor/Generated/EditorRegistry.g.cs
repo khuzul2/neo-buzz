@@ -6,57 +6,265 @@ namespace NeoExport
 {
     internal static partial class EditorRegistry
     {
-        public static readonly string[] Ids = { "org.neobuzz.dye-essence", "org.neobuzz.neo-comp", "org.neobuzz.neo-delay", "org.neobuzz.neo-drums", "org.neobuzz.neo-eq", "org.neobuzz.neo-filter", "org.neobuzz.neo-fm6", "org.neobuzz.neo-learn-additive", "org.neobuzz.neo-learn-fm", "org.neobuzz.neo-learn-formant", "org.neobuzz.neo-learn-granular", "org.neobuzz.neo-learn-phase-distortion", "org.neobuzz.neo-learn-physical", "org.neobuzz.neo-learn-sampler", "org.neobuzz.neo-learn-spectral", "org.neobuzz.neo-learn-string", "org.neobuzz.neo-learn-subtractive", "org.neobuzz.neo-learn-vector", "org.neobuzz.neo-learn-wavefolder", "org.neobuzz.neo-learn-wavetable", "org.neobuzz.neo-poly", "org.neobuzz.neo-verb" };
+        public static readonly string[] Ids = { "org.neobuzz.dye-essence", "org.neobuzz.neo-amp", "org.neobuzz.neo-analyzer", "org.neobuzz.neo-arp", "org.neobuzz.neo-audio-to-midi", "org.neobuzz.neo-chip", "org.neobuzz.neo-chop", "org.neobuzz.neo-chord", "org.neobuzz.neo-clipper", "org.neobuzz.neo-comp", "org.neobuzz.neo-de-esser", "org.neobuzz.neo-delay", "org.neobuzz.neo-dither", "org.neobuzz.neo-drive", "org.neobuzz.neo-drums", "org.neobuzz.neo-ensemble", "org.neobuzz.neo-eq", "org.neobuzz.neo-exciter", "org.neobuzz.neo-filter", "org.neobuzz.neo-fm6", "org.neobuzz.neo-gate", "org.neobuzz.neo-grain", "org.neobuzz.neo-groove", "org.neobuzz.neo-harmony", "org.neobuzz.neo-imager", "org.neobuzz.neo-keys", "org.neobuzz.neo-learn-additive", "org.neobuzz.neo-learn-fm", "org.neobuzz.neo-learn-formant", "org.neobuzz.neo-learn-granular", "org.neobuzz.neo-learn-phase-distortion", "org.neobuzz.neo-learn-physical", "org.neobuzz.neo-learn-sampler", "org.neobuzz.neo-learn-spectral", "org.neobuzz.neo-learn-string", "org.neobuzz.neo-learn-subtractive", "org.neobuzz.neo-learn-vector", "org.neobuzz.neo-learn-wavefolder", "org.neobuzz.neo-learn-wavetable", "org.neobuzz.neo-limiter", "org.neobuzz.neo-lo-fi", "org.neobuzz.neo-looper", "org.neobuzz.neo-low-end", "org.neobuzz.neo-mallet", "org.neobuzz.neo-multiband", "org.neobuzz.neo-mutate", "org.neobuzz.neo-notes", "org.neobuzz.neo-organ", "org.neobuzz.neo-patch", "org.neobuzz.neo-poly", "org.neobuzz.neo-prism", "org.neobuzz.neo-pulse", "org.neobuzz.neo-sampler", "org.neobuzz.neo-scope", "org.neobuzz.neo-shift", "org.neobuzz.neo-space", "org.neobuzz.neo-spectral", "org.neobuzz.neo-split", "org.neobuzz.neo-strip", "org.neobuzz.neo-tape", "org.neobuzz.neo-transient", "org.neobuzz.neo-tune", "org.neobuzz.neo-utility", "org.neobuzz.neo-verb", "org.neobuzz.neo-vocoder", "org.neobuzz.neo-voice-to-midi", "org.neobuzz.neo-wave" };
         /// <summary>A plug-in's Neo editor and the machine class the editor reads (null host: no engine thread, only its own Values).</summary>
-        public static bool TryMake(string pluginId, out NeoEditor editor, out object machine)
+        public static bool TryMake(string pluginId, Buzz.MachineInterface.IBuzzMachineHost host, out NeoEditor editor, out object machine)
         {
             switch (pluginId)
             {
                 case "org.neobuzz.dye-essence":
-                    { var m = new NeoBuzz.DyeEssence.DyeEssenceMachine(null); machine = m; editor = new NeoBuzz.DyeEssence.DyeEssenceEditor(); return true; }
+                    { var m = new NeoBuzz.DyeEssence.DyeEssenceMachine(host); machine = m; editor = new NeoBuzz.DyeEssence.DyeEssenceEditor(); return true; }
+                case "org.neobuzz.neo-amp":
+                    { var m = new NeoBuzz.Amp.NeoAmpMachine(host); machine = m; editor = new NeoBuzz.Amp.NeoAmpEditor(); return true; }
+                case "org.neobuzz.neo-analyzer":
+                    { var m = new NeoBuzz.Analyzer.NeoAnalyzerMachine(host); machine = m; editor = new NeoBuzz.Analyzer.NeoAnalyzerEditor(); return true; }
+                case "org.neobuzz.neo-arp":
+                    { var m = new NeoBuzz.Arp.NeoArpMachine(host); machine = m; editor = new NeoBuzz.Arp.NeoArpEditor(); return true; }
+                case "org.neobuzz.neo-audio-to-midi":
+                    { var m = new NeoBuzz.AudioToMidi.NeoAudioToMidiMachine(host); machine = m; editor = new NeoBuzz.AudioToMidi.NeoAudioToMidiEditor(); return true; }
+                case "org.neobuzz.neo-chip":
+                    { var m = new NeoBuzz.Chip.NeoChipMachine(host); machine = m; editor = new NeoBuzz.Chip.NeoChipEditor(); return true; }
+                case "org.neobuzz.neo-chop":
+                    { var m = new NeoBuzz.Chop.NeoChopMachine(host); machine = m; editor = new NeoBuzz.Chop.NeoChopEditor(); return true; }
+                case "org.neobuzz.neo-chord":
+                    { var m = new NeoBuzz.Chord.NeoChordMachine(host); machine = m; editor = new NeoBuzz.Chord.NeoChordEditor(); return true; }
+                case "org.neobuzz.neo-clipper":
+                    { var m = new NeoBuzz.Clipper.NeoClipperMachine(host); machine = m; editor = new NeoBuzz.Clipper.NeoClipperEditor(); return true; }
                 case "org.neobuzz.neo-comp":
-                    { var m = new NeoBuzz.Comp.NeoCompMachine(null); machine = m; editor = new NeoBuzz.Comp.NeoCompEditor(); return true; }
+                    { var m = new NeoBuzz.Comp.NeoCompMachine(host); machine = m; editor = new NeoBuzz.Comp.NeoCompEditor(); return true; }
+                case "org.neobuzz.neo-de-esser":
+                    { var m = new NeoBuzz.DeEsser.NeoDeEsserMachine(host); machine = m; editor = new NeoBuzz.DeEsser.NeoDeEsserEditor(); return true; }
                 case "org.neobuzz.neo-delay":
-                    { var m = new NeoBuzz.Delay.NeoDelayMachine(null); machine = m; editor = new NeoBuzz.Delay.NeoDelayEditor(); return true; }
+                    { var m = new NeoBuzz.Delay.NeoDelayMachine(host); machine = m; editor = new NeoBuzz.Delay.NeoDelayEditor(); return true; }
+                case "org.neobuzz.neo-dither":
+                    { var m = new NeoBuzz.Dither.NeoDitherMachine(host); machine = m; editor = new NeoBuzz.Dither.NeoDitherEditor(); return true; }
+                case "org.neobuzz.neo-drive":
+                    { var m = new NeoBuzz.Drive.NeoDriveMachine(host); machine = m; editor = new NeoBuzz.Drive.NeoDriveEditor(); return true; }
                 case "org.neobuzz.neo-drums":
-                    { var m = new NeoBuzz.Drums.NeoDrumsMachine(null); machine = m; editor = new NeoBuzz.Drums.NeoDrumsEditor(); return true; }
+                    { var m = new NeoBuzz.Drums.NeoDrumsMachine(host); machine = m; editor = new NeoBuzz.Drums.NeoDrumsEditor(); return true; }
+                case "org.neobuzz.neo-ensemble":
+                    { var m = new NeoBuzz.Ensemble.NeoEnsembleMachine(host); machine = m; editor = new NeoBuzz.Ensemble.NeoEnsembleEditor(); return true; }
                 case "org.neobuzz.neo-eq":
-                    { var m = new NeoBuzz.Eq.NeoEqMachine(null); machine = m; editor = new NeoBuzz.Eq.NeoEqEditor(); return true; }
+                    { var m = new NeoBuzz.Eq.NeoEqMachine(host); machine = m; editor = new NeoBuzz.Eq.NeoEqEditor(); return true; }
+                case "org.neobuzz.neo-exciter":
+                    { var m = new NeoBuzz.Exciter.NeoExciterMachine(host); machine = m; editor = new NeoBuzz.Exciter.NeoExciterEditor(); return true; }
                 case "org.neobuzz.neo-filter":
-                    { var m = new NeoBuzz.Filter.NeoFilterMachine(null); machine = m; editor = new NeoBuzz.Filter.NeoFilterEditor(); return true; }
+                    { var m = new NeoBuzz.Filter.NeoFilterMachine(host); machine = m; editor = new NeoBuzz.Filter.NeoFilterEditor(); return true; }
                 case "org.neobuzz.neo-fm6":
-                    { var m = new NeoBuzz.Fm6.NeoFm6Machine(null); machine = m; editor = new NeoBuzz.Fm6.NeoFm6Editor(); return true; }
+                    { var m = new NeoBuzz.Fm6.NeoFm6Machine(host); machine = m; editor = new NeoBuzz.Fm6.NeoFm6Editor(); return true; }
+                case "org.neobuzz.neo-gate":
+                    { var m = new NeoBuzz.Gate.NeoGateMachine(host); machine = m; editor = new NeoBuzz.Gate.NeoGateEditor(); return true; }
+                case "org.neobuzz.neo-grain":
+                    { var m = new NeoBuzz.Grain.NeoGrainMachine(host); machine = m; editor = new NeoBuzz.Grain.NeoGrainEditor(); return true; }
+                case "org.neobuzz.neo-groove":
+                    { var m = new NeoBuzz.Groove.NeoGrooveMachine(host); machine = m; editor = new NeoBuzz.Groove.NeoGrooveEditor(); return true; }
+                case "org.neobuzz.neo-harmony":
+                    { var m = new NeoBuzz.Harmony.NeoHarmonyMachine(host); machine = m; editor = new NeoBuzz.Harmony.NeoHarmonyEditor(); return true; }
+                case "org.neobuzz.neo-imager":
+                    { var m = new NeoBuzz.Imager.NeoImagerMachine(host); machine = m; editor = new NeoBuzz.Imager.NeoImagerEditor(); return true; }
+                case "org.neobuzz.neo-keys":
+                    { var m = new NeoBuzz.Keys.NeoKeysMachine(host); machine = m; editor = new NeoBuzz.Keys.NeoKeysEditor(); return true; }
                 case "org.neobuzz.neo-learn-additive":
-                    { var m = new NeoBuzz.LearnAdd.NeoLearnAdditiveMachine(null); machine = m; editor = new NeoBuzz.LearnAdd.NeoLearnAdditiveEditor(); return true; }
+                    { var m = new NeoBuzz.LearnAdd.NeoLearnAdditiveMachine(host); machine = m; editor = new NeoBuzz.LearnAdd.NeoLearnAdditiveEditor(); return true; }
                 case "org.neobuzz.neo-learn-fm":
-                    { var m = new NeoBuzz.LearnFm.NeoLearnFMMachine(null); machine = m; editor = new NeoBuzz.LearnFm.NeoLearnFMEditor(); return true; }
+                    { var m = new NeoBuzz.LearnFm.NeoLearnFMMachine(host); machine = m; editor = new NeoBuzz.LearnFm.NeoLearnFMEditor(); return true; }
                 case "org.neobuzz.neo-learn-formant":
-                    { var m = new NeoBuzz.LearnFormant.NeoLearnFormantMachine(null); machine = m; editor = new NeoBuzz.LearnFormant.NeoLearnFormantEditor(); return true; }
+                    { var m = new NeoBuzz.LearnFormant.NeoLearnFormantMachine(host); machine = m; editor = new NeoBuzz.LearnFormant.NeoLearnFormantEditor(); return true; }
                 case "org.neobuzz.neo-learn-granular":
-                    { var m = new NeoBuzz.LearnGrain.NeoLearnGranularMachine(null); machine = m; editor = new NeoBuzz.LearnGrain.NeoLearnGranularEditor(); return true; }
+                    { var m = new NeoBuzz.LearnGrain.NeoLearnGranularMachine(host); machine = m; editor = new NeoBuzz.LearnGrain.NeoLearnGranularEditor(); return true; }
                 case "org.neobuzz.neo-learn-phase-distortion":
-                    { var m = new NeoBuzz.LearnPd.NeoLearnPhaseDistortionMachine(null); machine = m; editor = new NeoBuzz.LearnPd.NeoLearnPhaseDistortionEditor(); return true; }
+                    { var m = new NeoBuzz.LearnPd.NeoLearnPhaseDistortionMachine(host); machine = m; editor = new NeoBuzz.LearnPd.NeoLearnPhaseDistortionEditor(); return true; }
                 case "org.neobuzz.neo-learn-physical":
-                    { var m = new NeoBuzz.LearnPhys.NeoLearnPhysicalMachine(null); machine = m; editor = new NeoBuzz.LearnPhys.NeoLearnPhysicalEditor(); return true; }
+                    { var m = new NeoBuzz.LearnPhys.NeoLearnPhysicalMachine(host); machine = m; editor = new NeoBuzz.LearnPhys.NeoLearnPhysicalEditor(); return true; }
                 case "org.neobuzz.neo-learn-sampler":
-                    { var m = new NeoBuzz.LearnSampler.NeoLearnSamplerMachine(null); machine = m; editor = new NeoBuzz.LearnSampler.NeoLearnSamplerEditor(); return true; }
+                    { var m = new NeoBuzz.LearnSampler.NeoLearnSamplerMachine(host); machine = m; editor = new NeoBuzz.LearnSampler.NeoLearnSamplerEditor(); return true; }
                 case "org.neobuzz.neo-learn-spectral":
-                    { var m = new NeoBuzz.LearnSpectral.NeoLearnSpectralMachine(null); machine = m; editor = new NeoBuzz.LearnSpectral.NeoLearnSpectralEditor(); return true; }
+                    { var m = new NeoBuzz.LearnSpectral.NeoLearnSpectralMachine(host); machine = m; editor = new NeoBuzz.LearnSpectral.NeoLearnSpectralEditor(); return true; }
                 case "org.neobuzz.neo-learn-string":
-                    { var m = new NeoBuzz.LearnString.NeoLearnStringMachine(null); machine = m; editor = new NeoBuzz.LearnString.NeoLearnStringEditor(); return true; }
+                    { var m = new NeoBuzz.LearnString.NeoLearnStringMachine(host); machine = m; editor = new NeoBuzz.LearnString.NeoLearnStringEditor(); return true; }
                 case "org.neobuzz.neo-learn-subtractive":
-                    { var m = new NeoBuzz.LearnSub.NeoLearnSubtractiveMachine(null); machine = m; editor = new NeoBuzz.LearnSub.NeoLearnSubtractiveEditor(); return true; }
+                    { var m = new NeoBuzz.LearnSub.NeoLearnSubtractiveMachine(host); machine = m; editor = new NeoBuzz.LearnSub.NeoLearnSubtractiveEditor(); return true; }
                 case "org.neobuzz.neo-learn-vector":
-                    { var m = new NeoBuzz.LearnVector.NeoLearnVectorMachine(null); machine = m; editor = new NeoBuzz.LearnVector.NeoLearnVectorEditor(); return true; }
+                    { var m = new NeoBuzz.LearnVector.NeoLearnVectorMachine(host); machine = m; editor = new NeoBuzz.LearnVector.NeoLearnVectorEditor(); return true; }
                 case "org.neobuzz.neo-learn-wavefolder":
-                    { var m = new NeoBuzz.LearnFold.NeoLearnWavefolderMachine(null); machine = m; editor = new NeoBuzz.LearnFold.NeoLearnWavefolderEditor(); return true; }
+                    { var m = new NeoBuzz.LearnFold.NeoLearnWavefolderMachine(host); machine = m; editor = new NeoBuzz.LearnFold.NeoLearnWavefolderEditor(); return true; }
                 case "org.neobuzz.neo-learn-wavetable":
-                    { var m = new NeoBuzz.LearnWt.NeoLearnWavetableMachine(null); machine = m; editor = new NeoBuzz.LearnWt.NeoLearnWavetableEditor(); return true; }
+                    { var m = new NeoBuzz.LearnWt.NeoLearnWavetableMachine(host); machine = m; editor = new NeoBuzz.LearnWt.NeoLearnWavetableEditor(); return true; }
+                case "org.neobuzz.neo-limiter":
+                    { var m = new NeoBuzz.Limiter.NeoLimiterMachine(host); machine = m; editor = new NeoBuzz.Limiter.NeoLimiterEditor(); return true; }
+                case "org.neobuzz.neo-lo-fi":
+                    { var m = new NeoBuzz.LoFi.NeoLoFiMachine(host); machine = m; editor = new NeoBuzz.LoFi.NeoLoFiEditor(); return true; }
+                case "org.neobuzz.neo-looper":
+                    { var m = new NeoBuzz.Looper.NeoLooperMachine(host); machine = m; editor = new NeoBuzz.Looper.NeoLooperEditor(); return true; }
+                case "org.neobuzz.neo-low-end":
+                    { var m = new NeoBuzz.LowEnd.NeoLowEndMachine(host); machine = m; editor = new NeoBuzz.LowEnd.NeoLowEndEditor(); return true; }
+                case "org.neobuzz.neo-mallet":
+                    { var m = new NeoBuzz.Mallet.NeoMalletMachine(host); machine = m; editor = new NeoBuzz.Mallet.NeoMalletEditor(); return true; }
+                case "org.neobuzz.neo-multiband":
+                    { var m = new NeoBuzz.Multiband.NeoMultibandMachine(host); machine = m; editor = new NeoBuzz.Multiband.NeoMultibandEditor(); return true; }
+                case "org.neobuzz.neo-mutate":
+                    { var m = new NeoBuzz.Mutate.NeoMutateMachine(host); machine = m; editor = new NeoBuzz.Mutate.NeoMutateEditor(); return true; }
+                case "org.neobuzz.neo-notes":
+                    { var m = new NeoBuzz.Notes.NeoNotesMachine(host); machine = m; editor = new NeoBuzz.Notes.NeoNotesEditor(); return true; }
+                case "org.neobuzz.neo-organ":
+                    { var m = new NeoBuzz.Organ.NeoOrganMachine(host); machine = m; editor = new NeoBuzz.Organ.NeoOrganEditor(); return true; }
+                case "org.neobuzz.neo-patch":
+                    { var m = new NeoBuzz.Patch.NeoPatchMachine(host); machine = m; editor = new NeoBuzz.Patch.NeoPatchEditor(); return true; }
                 case "org.neobuzz.neo-poly":
-                    { var m = new NeoBuzz.Poly.NeoPolyMachine(null); machine = m; editor = new NeoBuzz.Poly.NeoPolyEditor(); return true; }
+                    { var m = new NeoBuzz.Poly.NeoPolyMachine(host); machine = m; editor = new NeoBuzz.Poly.NeoPolyEditor(); return true; }
+                case "org.neobuzz.neo-prism":
+                    { var m = new NeoBuzz.Prism.NeoPrismMachine(host); machine = m; editor = new NeoBuzz.Prism.NeoPrismEditor(); return true; }
+                case "org.neobuzz.neo-pulse":
+                    { var m = new NeoBuzz.Pulse.NeoPulseMachine(host); machine = m; editor = new NeoBuzz.Pulse.NeoPulseEditor(); return true; }
+                case "org.neobuzz.neo-sampler":
+                    { var m = new NeoBuzz.Sampler.NeoSamplerMachine(host); machine = m; editor = new NeoBuzz.Sampler.NeoSamplerEditor(); return true; }
+                case "org.neobuzz.neo-scope":
+                    { var m = new NeoBuzz.Scope.NeoScopeMachine(host); machine = m; editor = new NeoBuzz.Scope.NeoScopeEditor(); return true; }
+                case "org.neobuzz.neo-shift":
+                    { var m = new NeoBuzz.Shift.NeoShiftMachine(host); machine = m; editor = new NeoBuzz.Shift.NeoShiftEditor(); return true; }
+                case "org.neobuzz.neo-space":
+                    { var m = new NeoBuzz.Space.NeoSpaceMachine(host); machine = m; editor = new NeoBuzz.Space.NeoSpaceEditor(); return true; }
+                case "org.neobuzz.neo-spectral":
+                    { var m = new NeoBuzz.Spectral.NeoSpectralMachine(host); machine = m; editor = new NeoBuzz.Spectral.NeoSpectralEditor(); return true; }
+                case "org.neobuzz.neo-split":
+                    { var m = new NeoBuzz.Split.NeoSplitMachine(host); machine = m; editor = new NeoBuzz.Split.NeoSplitEditor(); return true; }
+                case "org.neobuzz.neo-strip":
+                    { var m = new NeoBuzz.Strip.NeoStripMachine(host); machine = m; editor = new NeoBuzz.Strip.NeoStripEditor(); return true; }
+                case "org.neobuzz.neo-tape":
+                    { var m = new NeoBuzz.Tape.NeoTapeMachine(host); machine = m; editor = new NeoBuzz.Tape.NeoTapeEditor(); return true; }
+                case "org.neobuzz.neo-transient":
+                    { var m = new NeoBuzz.Transient.NeoTransientMachine(host); machine = m; editor = new NeoBuzz.Transient.NeoTransientEditor(); return true; }
+                case "org.neobuzz.neo-tune":
+                    { var m = new NeoBuzz.Tune.NeoTuneMachine(host); machine = m; editor = new NeoBuzz.Tune.NeoTuneEditor(); return true; }
+                case "org.neobuzz.neo-utility":
+                    { var m = new NeoBuzz.Utility.NeoUtilityMachine(host); machine = m; editor = new NeoBuzz.Utility.NeoUtilityEditor(); return true; }
                 case "org.neobuzz.neo-verb":
-                    { var m = new NeoBuzz.Verb.NeoVerbMachine(null); machine = m; editor = new NeoBuzz.Verb.NeoVerbEditor(); return true; }
+                    { var m = new NeoBuzz.Verb.NeoVerbMachine(host); machine = m; editor = new NeoBuzz.Verb.NeoVerbEditor(); return true; }
+                case "org.neobuzz.neo-vocoder":
+                    { var m = new NeoBuzz.Vocoder.NeoVocoderMachine(host); machine = m; editor = new NeoBuzz.Vocoder.NeoVocoderEditor(); return true; }
+                case "org.neobuzz.neo-voice-to-midi":
+                    { var m = new NeoBuzz.VoiceToMidi.NeoVoiceToMidiMachine(host); machine = m; editor = new NeoBuzz.VoiceToMidi.NeoVoiceToMidiEditor(); return true; }
+                case "org.neobuzz.neo-wave":
+                    { var m = new NeoBuzz.Wave.NeoWaveMachine(host); machine = m; editor = new NeoBuzz.Wave.NeoWaveEditor(); return true; }
                 default: editor = null; machine = null; return false;
+            }
+        }
+
+        static readonly EditorTraits plain = new EditorTraits();
+        public static EditorTraits Traits(string pluginId)
+        {
+            switch (pluginId)
+            {
+                case "org.neobuzz.dye-essence": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.DyeEssence.DyeEssenceMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-amp": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Amp.NeoAmpMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true, Wave = new WaveUse { Slot = NeoBuzz.Amp.P.CabWave, Source = NeoBuzz.Amp.P.Cabinet, SourceRaw = 7, What = "Cabinet", Second = NeoBuzz.Amp.P.Wave2, SecondWhat = "Cabinet 2" } };
+                case "org.neobuzz.neo-analyzer": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Analyzer.NeoAnalyzerMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-arp": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Arp.NeoArpMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-audio-to-midi": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.AudioToMidi.NeoAudioToMidiMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true };
+                case "org.neobuzz.neo-chip": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Chip.NeoChipMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-chop": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Chop.NeoChopMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-chord": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Chord.NeoChordMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-clipper": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Clipper.NeoClipperMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-comp": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Comp.NeoCompMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-de-esser": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.DeEsser.NeoDeEsserMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-delay": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Delay.NeoDelayMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-dither": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Dither.NeoDitherMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-drive": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Drive.NeoDriveMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-drums": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Drums.NeoDrumsMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-ensemble": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Ensemble.NeoEnsembleMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-eq": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Eq.NeoEqMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-exciter": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Exciter.NeoExciterMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-filter": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Filter.NeoFilterMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-fm6": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Fm6.NeoFm6Machine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-gate": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Gate.NeoGateMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-grain": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Grain.NeoGrainMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true, Wave = new WaveUse { Slot = NeoBuzz.Grain.P.Wave, Source = NeoBuzz.Grain.P.Source, SourceRaw = 3, What = "Sample" } };
+                case "org.neobuzz.neo-groove": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Groove.NeoGrooveMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE), Data = true, Wave = new WaveUse { Slot = NeoBuzz.Groove.P.Wave, Source = NeoBuzz.Groove.P.Source, SourceRaw = 1, What = "Loop" } };
+                case "org.neobuzz.neo-harmony": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Harmony.NeoHarmonyMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-imager": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Imager.NeoImagerMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-keys": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Keys.NeoKeysMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-additive": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnAdd.NeoLearnAdditiveMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-fm": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnFm.NeoLearnFMMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-formant": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnFormant.NeoLearnFormantMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-granular": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnGrain.NeoLearnGranularMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-phase-distortion": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnPd.NeoLearnPhaseDistortionMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-physical": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnPhys.NeoLearnPhysicalMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-sampler": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnSampler.NeoLearnSamplerMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-spectral": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnSpectral.NeoLearnSpectralMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-string": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnString.NeoLearnStringMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-subtractive": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnSub.NeoLearnSubtractiveMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-vector": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnVector.NeoLearnVectorMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-wavefolder": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnFold.NeoLearnWavefolderMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-learn-wavetable": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LearnWt.NeoLearnWavetableMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-limiter": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Limiter.NeoLimiterMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-lo-fi": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LoFi.NeoLoFiMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-looper": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Looper.NeoLooperMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true, EngineData = true };
+                case "org.neobuzz.neo-low-end": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.LowEnd.NeoLowEndMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-mallet": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Mallet.NeoMalletMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-multiband": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Multiband.NeoMultibandMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-mutate": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Mutate.NeoMutateMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE), Data = true };
+                case "org.neobuzz.neo-notes": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Notes.NeoNotesMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-organ": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Organ.NeoOrganMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-patch": return new EditorTraits { Keys = true, Data = true };
+                case "org.neobuzz.neo-poly": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Poly.NeoPolyMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-prism": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Prism.NeoPrismMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-pulse": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Pulse.NeoPulseMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE) };
+                case "org.neobuzz.neo-sampler": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Sampler.NeoSamplerMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE), Data = true };
+                case "org.neobuzz.neo-scope": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Scope.NeoScopeMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-shift": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Shift.NeoShiftMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-space": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Space.NeoSpaceMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true, Wave = new WaveUse { Slot = NeoBuzz.Space.P.Wave, Source = NeoBuzz.Space.P.Room, SourceRaw = 9, What = "Impulse" } };
+                case "org.neobuzz.neo-spectral": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Spectral.NeoSpectralMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-split": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Split.NeoSplitMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-strip": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Strip.NeoStripMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-tape": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Tape.NeoTapeMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-transient": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Transient.NeoTransientMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-tune": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Tune.NeoTuneMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-utility": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Utility.NeoUtilityMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-verb": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Verb.NeoVerbMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-vocoder": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Vocoder.NeoVocoderMachine)m).Work(new[] { o }, new[] { i, k }, n, Buzz.MachineInterface.WorkModes.WM_READWRITE) };
+                case "org.neobuzz.neo-voice-to-midi": return new EditorTraits { Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.VoiceToMidi.NeoVoiceToMidiMachine)m).Work(o, i, n, Buzz.MachineInterface.WorkModes.WM_READWRITE), Data = true };
+                case "org.neobuzz.neo-wave": return new EditorTraits { Keys = true, Live = true, Work = (m, o, i, k, n) => ((NeoBuzz.Wave.NeoWaveMachine)m).Work(o, n, Buzz.MachineInterface.WorkModes.WM_WRITE), Data = true };
+                default: return plain;
+            }
+        }
+
+        /// <summary>A played key, to the machines that run and take notes.</summary>
+        public static void Note(object machine, int channel, int note, int velocity)
+        {
+            switch (machine)
+            {
+                case NeoBuzz.DyeEssence.DyeEssenceMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Arp.NeoArpMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Chip.NeoChipMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Chop.NeoChopMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Chord.NeoChordMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Drums.NeoDrumsMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Fm6.NeoFm6Machine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Grain.NeoGrainMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Groove.NeoGrooveMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Harmony.NeoHarmonyMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Keys.NeoKeysMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnAdd.NeoLearnAdditiveMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnFm.NeoLearnFMMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnFormant.NeoLearnFormantMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnGrain.NeoLearnGranularMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnPd.NeoLearnPhaseDistortionMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnPhys.NeoLearnPhysicalMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnSampler.NeoLearnSamplerMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnSpectral.NeoLearnSpectralMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnString.NeoLearnStringMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnSub.NeoLearnSubtractiveMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnVector.NeoLearnVectorMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnFold.NeoLearnWavefolderMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.LearnWt.NeoLearnWavetableMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Mallet.NeoMalletMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Notes.NeoNotesMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Organ.NeoOrganMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Poly.NeoPolyMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Prism.NeoPrismMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Sampler.NeoSamplerMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Shift.NeoShiftMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Tune.NeoTuneMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Vocoder.NeoVocoderMachine m: m.MidiNote(channel, note, velocity); break;
+                case NeoBuzz.Wave.NeoWaveMachine m: m.MidiNote(channel, note, velocity); break;
             }
         }
     }

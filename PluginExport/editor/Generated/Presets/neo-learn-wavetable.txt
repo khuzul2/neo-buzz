@@ -1,0 +1,10 @@
+N	Frame Pos	Phase Warp	Wavetable	Motion Rate	Motion Depth	Sub Anchor	Attack	Decay	Sustain	Release	Unison / Spread	Output
+B	500	500	3	314	500	100	151	594	700	515	0	615
+P	Bass — Pinch	0=200 1=250 2=0 3=404 5=600 6=75 7=576 8=500 9=418 11=513
+P	Bass — PWM Wobble	2=1 3=647 4=850 5=500 6=75 8=600 9=447 11=606
+P	Keys — Organ Table	0=300 2=6 3=243 4=600 5=150 6=195 7=688 10=100 11=690
+P	Lead — Grit Wobble	0=350 1=625 2=9 3=839 4=700 7=624 9=485 10=150 11=629
+P	Lead — Sync Sweep	1=800 2=4 3=768 4=650 5=0 8=750 10=200 11=625
+P	Pad — Digital Glass	0=550 1=425 2=8 3=193 4=900 6=814 7=842 9=818 10=700 11=544
+P	Pad — Formant Drift	0=400 4=800 5=200 6=770 7=812 8=800 9=750 10=500
+P	Pluck — Harmonic Stab	0=700 1=400 2=2 3=525 5=250 6=0 7=513 8=0 9=418 11=660

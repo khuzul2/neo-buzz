@@ -1,0 +1,10 @@
+N	Chord	Mode	Key	Scale	Diatonic chord	Custom 1	Custom 2	Custom 3	Custom 4	Inversion	Spread	Octave shift	Bass note	Voices	Top voice	Bass voice	Velocity spread	Strum	Strum time	Strum curve	Humanize time	Humanize velocity	Seed
+B	1	0	0	0	0	29	32	0	0	0	1	2	0	5	500	500	500	0	320	500	0	0	0
+P	Chords — Major Triads	10=0
+P	Chords — Minor Sevenths	0=12 12=1 15=600
+P	Chords — Open Fifths	0=3 12=1 14=350
+P	Diatonic — Sevenths in C	1=1 4=1 10=2
+P	Strum — Down-Up Strum	0=15 10=2 14=650 15=550 17=3 18=280 19=700 20=133 21=333
+P	Strum — Slow Strum Up	0=19 16=625 17=1 18=880 19=250 20=200 21=400
+P	Voicing — Stacked Fourths	0=20 10=0 11=3
+P	Voicing — Wide Pad Voicing	0=18 10=3 12=2 16=400 17=1 18=360 19=650

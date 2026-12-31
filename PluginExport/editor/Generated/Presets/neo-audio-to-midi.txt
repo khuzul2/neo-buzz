@@ -1,0 +1,7 @@
+N	Monitor	Mode	Range	Level	Sensitivity	Response	Retrigger	Lock	Root	Scale	Custom notes	Octave	Stickiness	Settle	Min note length	Release	Legato	Pitch bend	Bend mode	Anchor	Velocity	Fixed velocity	Softest velocity	Soft level	Loud level	Note channel	Hit length	Drum channel	Kick note	Kick velocity	Kick sensitivity	Kick interval	Snare note	Snare velocity	Snare sensitivity	Snare interval	Hat note	Hat velocity	Hat sensitivity	Hat interval	Record at attack
+B	100	0	0	30	50	0	1	0	0	0	2741	3	25	25	10	14	0	0	0	35	0	100	25	20	28	0	50	9	36	0	50	50	38	0	50	30	42	0	50	15	1
+P	Bass	2=1 5=1 13=30 14=8 15=12
+P	Drum kit	1=1 26=40
+P	Guitar lead	13=20 14=4 17=2
+P	Keys	2=2 5=1 14=6 16=1
+P	Percussion	1=1 26=70 28=64 32=63 36=70

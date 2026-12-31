@@ -1,0 +1,38 @@
+{
+ "id": "org.neobuzz.neo-groove",
+ "name": "Neo Groove",
+ "folder": "NeoGroove",
+ "namespace": "NeoBuzz.Groove",
+ "engine": "GrooveEngine",
+ "machine": "NeoGrooveMachine",
+ "editor": "NeoGrooveEditor",
+ "kind": "instrument",
+ "features": [],
+ "au": "NGrv",
+ "description": "Moves notes to a groove, built in or from a loop: sends notes to another track",
+ "process": "adapter",
+ "adapter": "GrooveAdapter",
+ "notesOut": true,
+ "live": true,
+ "data": true,
+ "waves": {
+  "slot": "Wave",
+  "source": [
+   "Source",
+   1
+  ],
+  "what": "Loop"
+ },
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Groove",
+    "raw:2"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003,
+  "notes": true
+ }
+}

@@ -29,6 +29,8 @@ namespace NeoBuzz.LoFi
 {
     internal sealed class LoFiEngine
     {
+        static LoFiEngine() => LoFiText.Install();
+
         public const int MaxBlock = 256;
 
         /// <summary>Samples of delay the host compensates: none, at every setting.</summary>

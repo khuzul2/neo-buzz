@@ -1,0 +1,41 @@
+{
+ "id": "org.neobuzz.neo-amp",
+ "name": "Neo Amp",
+ "folder": "NeoAmp",
+ "namespace": "NeoBuzz.Amp",
+ "engine": "AmpEngine",
+ "machine": "NeoAmpMachine",
+ "editor": "NeoAmpEditor",
+ "kind": "effect",
+ "features": [
+  "distortion"
+ ],
+ "au": "NAmp",
+ "description": "Guitar and bass amp with cabinets, microphones and a tuner",
+ "process": "adapter",
+ "adapter": "AmpAdapter",
+ "live": true,
+ "data": true,
+ "waves": {
+  "slot": "CabWave",
+  "source": [
+   "Cabinet",
+   7
+  ],
+  "what": "Cabinet",
+  "second": [
+   "Wave2",
+   "Cabinet 2"
+  ]
+ },
+ "tailSeconds": 1,
+ "test": {
+  "changes": [
+   [
+    "Trim",
+    "raw:400"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "id": "org.neobuzz.neo-tune",
+ "name": "Neo Tune",
+ "folder": "NeoTune",
+ "namespace": "NeoBuzz.Tune",
+ "engine": "TuneEngine",
+ "machine": "NeoTuneMachine",
+ "editor": "NeoTuneEditor",
+ "kind": "effect",
+ "features": [
+  "pitch-correction"
+ ],
+ "au": "NTun",
+ "description": "Pitch correction from transparent to hard",
+ "process": "adapter",
+ "adapter": "TuneAdapter",
+ "notesIn": true,
+ "live": true,
+ "extraDsp": [
+  "NeoBuzz.Machine/NoteRing.cs"
+ ],
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Key",
+    "raw:2"
+   ]
+  ],
+  "settle": 0.5,
+  "informational": [
+   "defaults",
+   "changed",
+   "reopened",
+   "automation-beat",
+   "automation"
+  ]
+ }
+}

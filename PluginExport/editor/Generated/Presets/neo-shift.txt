@@ -1,0 +1,10 @@
+N	Mode	Pitch	Fine	Quality	Window	Stereo detune	Shift	Shift fine	Feedback	Spread	Carrier	Shape	Depth	Follow notes	Root	Low cut	High cut	Mix	Amount	Output
+B	0	12	100	0	30	0	2000	500	500	0	4286	0	1000	0	60	0	1000	1000	500	500
+P	Frequency — Gentle Wide Shift	0=1 6=2018 9=1000
+P	Frequency — Rising Barber Pole	0=1 6=2045 8=921 16=673 17=700
+P	Pitch — Fifth Up	1=31 3=1 17=550
+P	Pitch — Octave Down	4=50 15=239
+P	Pitch — Wide Double	1=24 3=1 5=35 17=600
+P	Ring — Metal Bell	0=2 10=4410 16=804
+P	Ring — Note Ring	0=2 10=3800 11=2 13=1 15=452 16=711
+P	Ring — Slow Throb	0=2 10=977 12=0

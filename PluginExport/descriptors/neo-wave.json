@@ -1,0 +1,30 @@
+{
+ "id": "org.neobuzz.neo-wave",
+ "name": "Neo Wave",
+ "folder": "NeoWave",
+ "namespace": "NeoBuzz.Wave",
+ "engine": "WaveEngine",
+ "machine": "NeoWaveMachine",
+ "editor": "NeoWaveEditor",
+ "kind": "instrument",
+ "features": [
+  "synthesizer"
+ ],
+ "au": "NWav",
+ "description": "Wavetable synthesizer",
+ "process": "adapter",
+ "adapter": "WaveAdapter",
+ "data": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "VoiceMode",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003
+ },
+ "live": true
+}

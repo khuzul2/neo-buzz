@@ -34,5 +34,6 @@
   "NeoClipper/Engine/*.cs"
  ],
  "gear": "Dye Essence",
- "tables": true
+ "tables": true,
+ "live": true
 }

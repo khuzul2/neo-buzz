@@ -1,0 +1,10 @@
+N	Carrier	Wave	Noise blend	Detune	Glide	Synth attack	Synth decay	Synth sustain	Synth release	Bands	Low	High	Width	Attack	Release	Formant	Sibilance	Freeze	Spread	Mix	Amount	Output
+B	0	0	50	200	0	91	500	1000	450	8	204	667	333	338	469	12	200	0	0	1000	1000	458
+P	Bright — 40 Band Detail	2=180 3=120 5=0 8=401 9=32 11=1000 12=133 13=131 14=304 16=250 18=200 21=438
+P	Choir — Wide Chord Pad	1=250 2=120 3=560 5=771 8=826 9=16 11=723 12=400 13=773 14=773 16=150 18=1000 21=583
+P	Deep — Formant Down	1=1000 2=40 3=300 5=182 8=534 9=12 10=79 11=528 13=392 14=565 15=5
+P	Drone — Frozen Vowel	1=400 2=80 3=440 5=933 8=926 9=20 10=146 13=696 14=696 15=10 16=0 17=1 18=800 21=688
+P	Robot — Classic 16 Band	3=160 8=460 10=301 16=300 21=500
+P	Sidechain — Synth Carrier	0=1 5=220 9=16 10=255 11=774 14=498 16=400 18=300 21=500
+P	Small — Formant Up	2=60 8=418 10=602 11=862 13=262 14=435 15=20 18=100
+P	Whisper — Noise Carrier	0=2 5=220 9=12 10=380 11=862 12=267 13=262 14=392 16=350 18=400

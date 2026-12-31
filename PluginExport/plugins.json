@@ -2,10 +2,15 @@
  {
   "id": "org.neobuzz.dye-essence",
   "name": "Dye Essence",
+  "label": "Dye Essence Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Dye Essence",
   "kind": "instrument",
   "au": "NDye",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -87,12 +92,544 @@
   "latencyDependsOnParams": false
  },
  {
+  "id": "org.neobuzz.neo-amp",
+  "name": "Neo Amp",
+  "label": "Neo Amp FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Amp",
+  "kind": "effect",
+  "au": "NAmp",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Trim",
+     "native": "raw:400",
+     "slot": "raw:26214"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 55,
+  "params": [
+   "Input|0|2|2|enum",
+   "Trim|0|1000|500|db",
+   "Gate|0|1000|0|db",
+   "Gate release|0|1000|589|exp",
+   "Voicing|0|7|3|enum",
+   "Gain|0|1000|500|db",
+   "Bass|0|1000|500|pct",
+   "Mid|0|1000|500|pct",
+   "Treble|0|1000|500|pct",
+   "Sag|0|1000|300|pct",
+   "Presence|0|1000|400|pct",
+   "Resonance|0|1000|300|pct",
+   "Master|0|1000|600|pct",
+   "Quality|0|2|1|enum",
+   "Cabinet|0|7|3|enum",
+   "Wave|0|199|0|int",
+   "Mic position|0|1000|300|pct",
+   "Low cut|0|1000|0|freq",
+   "High cut|0|1000|1000|freq",
+   "Tuner|0|1|0|switch",
+   "Reference|0|51|25|int",
+   "Output|0|1000|500|db",
+   "Mix|0|1000|1000|pct",
+   "Amount|0|2000|1000|lin",
+   "Engine|0|1|0|enum",
+   "Mic distance|0|1000|500|exp",
+   "Mic angle|0|1000|0|lin",
+   "Mic type|0|3|0|enum",
+   "Mics|0|1|0|enum",
+   "Mic 2 position|0|1000|700|pct",
+   "Mic 2 distance|0|1000|750|exp",
+   "Mic 2 angle|0|1000|0|lin",
+   "Mic 2 type|0|3|1|enum",
+   "Mic blend|0|1000|500|pct",
+   "Mic 2 align|0|1|0|switch",
+   "Wave 2|0|200|0|int",
+   "Wave blend|0|1000|500|pct",
+   "Preamp|0|1|0|enum",
+   "Power amp|0|1|0|enum",
+   "Cabinet model|0|1|0|enum",
+   "Speaker size|0|3|2|enum",
+   "Speakers|0|3|2|enum",
+   "Speaker back|0|1|0|enum",
+   "Box resonance|0|1000|530|exp",
+   "Box damping|0|1000|600|lin",
+   "Breakup|0|2000|1000|lin",
+   "Breakup tone|0|1000|500|lin",
+   "Stages|0|3|2|enum",
+   "Triode|0|2|0|enum",
+   "Bias|0|1000|693|lin",
+   "Supply|0|1000|432|lin",
+   "Cathode bypass|0|2|2|enum",
+   "Coupling|0|1000|330|exp",
+   "Stage high cut|0|1000|857|exp",
+   "Bright|0|1|0|switch"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-analyzer",
+  "name": "Neo Analyzer",
+  "label": "Neo Analyzer FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Analyzer",
+  "kind": "effect",
+  "au": "NAna",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [],
+   "settle": 0.5
+  },
+  "paramCount": 6,
+  "params": [
+   "Smoothing|0|3|2|enum",
+   "Speed|0|3|1|enum",
+   "Peak hold|0|1000|475|time",
+   "Tilt|0|2|0|enum",
+   "Target|0|360|220|db",
+   "Reset|0|1|0|switch"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-arp",
+  "name": "Neo Arp",
+  "label": "Neo Arp MIDI",
+  "vendor": "NeoBuzz Live MIDI",
+  "gear": "Neo Arp",
+  "kind": "instrument",
+  "au": "NArp",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": true,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Pattern",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003,
+   "notes": true
+  },
+  "paramCount": 51,
+  "params": [
+   "Pattern|0|11|0|enum",
+   "Octaves|1|4|1|int",
+   "Octave mode|0|2|0|enum",
+   "Repeats|1|4|1|int",
+   "Transpose|0|48|24|int",
+   "Timing|0|1|0|enum",
+   "Rate|0|9|4|enum",
+   "Feel|0|3|0|enum",
+   "Free time|20|2000|125|lin",
+   "Swing|0|75|0|int",
+   "Gate|5|200|80|int",
+   "Velocity|0|2|0|enum",
+   "Fixed velocity|1|127|100|int",
+   "Accent|0|100|60|int",
+   "Humanize time|0|20|0|lin",
+   "Humanize velocity|0|30|0|int",
+   "Latch|0|1|0|switch",
+   "Retrigger|0|2|0|enum",
+   "Step count|1|16|16|int",
+   "Step 1|0|3|1|enum",
+   "Step 2|0|3|1|enum",
+   "Step 3|0|3|1|enum",
+   "Step 4|0|3|1|enum",
+   "Step 5|0|3|1|enum",
+   "Step 6|0|3|1|enum",
+   "Step 7|0|3|1|enum",
+   "Step 8|0|3|1|enum",
+   "Step 9|0|3|1|enum",
+   "Step 10|0|3|1|enum",
+   "Step 11|0|3|1|enum",
+   "Step 12|0|3|1|enum",
+   "Step 13|0|3|1|enum",
+   "Step 14|0|3|1|enum",
+   "Step 15|0|3|1|enum",
+   "Step 16|0|3|1|enum",
+   "Step 1 transpose|0|24|12|int",
+   "Step 2 transpose|0|24|12|int",
+   "Step 3 transpose|0|24|12|int",
+   "Step 4 transpose|0|24|12|int",
+   "Step 5 transpose|0|24|12|int",
+   "Step 6 transpose|0|24|12|int",
+   "Step 7 transpose|0|24|12|int",
+   "Step 8 transpose|0|24|12|int",
+   "Step 9 transpose|0|24|12|int",
+   "Step 10 transpose|0|24|12|int",
+   "Step 11 transpose|0|24|12|int",
+   "Step 12 transpose|0|24|12|int",
+   "Step 13 transpose|0|24|12|int",
+   "Step 14 transpose|0|24|12|int",
+   "Step 15 transpose|0|24|12|int",
+   "Step 16 transpose|0|24|12|int"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-audio-to-midi",
+  "name": "Neo Audio to MIDI",
+  "label": "Neo Audio to MIDI",
+  "vendor": "NeoBuzz Live MIDI",
+  "gear": "Neo Audio to MIDI",
+  "kind": "effect",
+  "au": "NA2M",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": true,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Mode",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.5,
+   "notes": true
+  },
+  "paramCount": 41,
+  "params": [
+   "Monitor|0|100|100|pct",
+   "Mode|0|1|0|enum",
+   "Range|0|2|0|enum",
+   "Level|0|50|30|lin",
+   "Sensitivity|0|100|50|pct",
+   "Response|0|1|0|enum",
+   "Retrigger|0|1|1|switch",
+   "Lock|0|3|0|enum",
+   "Root|0|11|0|enum",
+   "Scale|0|13|0|enum",
+   "Custom notes|0|4095|2741|int",
+   "Octave|0|6|3|int",
+   "Stickiness|0|100|25|lin",
+   "Settle|0|200|25|lin",
+   "Min note length|0|100|10|lin",
+   "Release|0|34|14|lin",
+   "Legato|0|1|0|switch",
+   "Pitch bend|0|12|0|enum",
+   "Bend mode|0|1|0|enum",
+   "Anchor|5|100|35|lin",
+   "Velocity|0|1|0|enum",
+   "Fixed velocity|1|127|100|int",
+   "Softest velocity|1|127|25|int",
+   "Soft level|0|50|20|lin",
+   "Loud level|0|40|28|lin",
+   "Note channel|0|15|0|int",
+   "Hit length|0|490|50|lin",
+   "Drum channel|0|15|9|int",
+   "Kick note|0|127|36|int",
+   "Kick velocity|0|127|0|int",
+   "Kick sensitivity|0|100|50|pct",
+   "Kick interval|0|290|50|lin",
+   "Snare note|0|127|38|int",
+   "Snare velocity|0|127|0|int",
+   "Snare sensitivity|0|100|50|pct",
+   "Snare interval|0|290|30|lin",
+   "Hat note|0|127|42|int",
+   "Hat velocity|0|127|0|int",
+   "Hat sensitivity|0|100|50|pct",
+   "Hat interval|0|290|15|lin",
+   "Record at attack|0|1|1|switch"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-chip",
+  "name": "Neo Chip",
+  "label": "Neo Chip Synth",
+  "vendor": "NeoBuzz Live Synths",
+  "gear": "Neo Chip",
+  "kind": "instrument",
+  "au": "NChi",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "P1 duty",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003
+  },
+  "paramCount": 52,
+  "params": [
+   "P1 duty|0|3|2|enum",
+   "P1 PWM|0|1000|0|pct",
+   "P1 PWM rate|0|1000|565|exp",
+   "P1 pan|0|1000|500|bip",
+   "P2 duty|0|3|1|enum",
+   "P2 PWM|0|1000|0|pct",
+   "P2 PWM rate|0|1000|600|exp",
+   "P2 pan|0|1000|500|bip",
+   "P3 duty|0|3|0|enum",
+   "P3 PWM|0|1000|0|pct",
+   "P3 PWM rate|0|1000|510|exp",
+   "P3 pan|0|1000|500|bip",
+   "Noise mode|0|1|0|enum",
+   "Noise pitch|0|1000|709|freq",
+   "Noise pan|0|1000|500|bip",
+   "Noise MIDI ch|0|16|10|enum",
+   "Voice mode|0|2|0|enum",
+   "Detune|0|1000|240|lin",
+   "Velocity depth|0|1000|700|pct",
+   "Raw|0|1|0|switch",
+   "Env mode|0|5|0|enum",
+   "Env attack|0|1000|189|time",
+   "Env decay|0|1000|588|time",
+   "Env sustain|0|15|12|int",
+   "Env release|0|1000|514|time",
+   "Env period|0|1000|552|time",
+   "Env sync|0|14|0|enum",
+   "Arp mode|0|4|0|enum",
+   "Arp steps|1|3|3|int",
+   "Arp step 1|0|48|24|int",
+   "Arp step 2|0|48|28|int",
+   "Arp step 3|0|48|31|int",
+   "Arp rate|0|1000|607|exp",
+   "Arp sync|0|13|0|enum",
+   "Pitch sweep|0|1000|500|lin",
+   "Vib depth|0|1000|0|lin",
+   "Vib rate|0|1000|650|exp",
+   "Vib delay|0|1000|0|pow",
+   "Stereo spread|0|1000|350|pct",
+   "Lo-res DAC|0|1|0|switch",
+   "Volume|0|1000|739|db",
+   "Envelope|0|1|0|enum",
+   "Env feel|0|3|0|enum",
+   "Arp feel|0|3|0|enum",
+   "P1 PWM sync|0|10|0|enum",
+   "P1 PWM feel|0|3|0|enum",
+   "P2 PWM sync|0|10|0|enum",
+   "P2 PWM feel|0|3|0|enum",
+   "P3 PWM sync|0|10|0|enum",
+   "P3 PWM feel|0|3|0|enum",
+   "Vib sync|0|10|0|enum",
+   "Vib feel|0|3|0|enum"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-chop",
+  "name": "Neo Chop",
+  "label": "Neo Chop FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Chop",
+  "kind": "effect",
+  "au": "NChp",
+  "sidechain": false,
+  "notesIn": true,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Stutter",
+     "native": "raw:0",
+     "slot": "raw:0"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "defaults"
+   ]
+  },
+  "paramCount": 70,
+  "params": [
+   "Stutter|0|1|1|switch",
+   "Stutter trigger|0|2|0|enum",
+   "Stutter every|0|5|2|enum",
+   "Slice|0|4|2|enum",
+   "Slice feel|0|3|0|enum",
+   "Repeats|0|16|3|enum",
+   "Pitch per repeat|0|240|120|lin",
+   "Decay per repeat|0|120|0|lin",
+   "Filter per repeat|0|400|200|lin",
+   "Repeat|0|1|0|switch",
+   "Repeat trigger|0|2|0|enum",
+   "Interval|0|7|0|enum",
+   "Chance|0|1000|1000|pct",
+   "Length|0|6|2|enum",
+   "Grid|0|4|1|enum",
+   "Grid feel|0|3|0|enum",
+   "Variation|0|1000|0|pct",
+   "Retrigger|0|1|0|switch",
+   "Retrigger trigger|0|2|0|enum",
+   "Retrigger every|0|5|2|enum",
+   "Retrigger length|0|6|3|enum",
+   "Retrigger grid|0|3|1|enum",
+   "Retrigger feel|0|3|0|enum",
+   "Back to|0|1|0|enum",
+   "Tape|0|1|0|switch",
+   "Tape trigger|0|2|0|enum",
+   "Tape every|0|5|2|enum",
+   "Stop sync|0|10|0|enum",
+   "Stop time|0|1000|642|exp",
+   "Stop curve|0|2000|1000|bip",
+   "Start sync|0|10|0|enum",
+   "Start time|0|4000|300|lin",
+   "Gate|0|1|0|switch",
+   "Gate lock|0|1|0|enum",
+   "Gate rate|0|10|2|enum",
+   "Gate attack|0|1000|199|exp",
+   "Gate release|0|1000|565|exp",
+   "Gate depth|0|1000|1000|pct",
+   "Accent|0|120|40|lin",
+   "Step 1|0|2|2|enum",
+   "Step 2|0|2|1|enum",
+   "Step 3|0|2|0|enum",
+   "Step 4|0|2|1|enum",
+   "Step 5|0|2|1|enum",
+   "Step 6|0|2|0|enum",
+   "Step 7|0|2|1|enum",
+   "Step 8|0|2|0|enum",
+   "Step 9|0|2|2|enum",
+   "Step 10|0|2|1|enum",
+   "Step 11|0|2|0|enum",
+   "Step 12|0|2|1|enum",
+   "Step 13|0|2|1|enum",
+   "Step 14|0|2|0|enum",
+   "Step 15|0|2|1|enum",
+   "Step 16|0|2|1|enum",
+   "Pan|0|1|0|switch",
+   "Pan sync|0|10|3|enum",
+   "Pan rate|0|1000|500|exp",
+   "Pan depth|0|1000|1000|pct",
+   "Pan shape|0|2|0|enum",
+   "Pan phase|0|360|0|lin",
+   "Smoothness|0|1000|301|exp",
+   "Note picks slice|0|1|0|switch",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-chord",
+  "name": "Neo Chord",
+  "label": "Neo Chord MIDI",
+  "vendor": "NeoBuzz Live MIDI",
+  "gear": "Neo Chord",
+  "kind": "instrument",
+  "au": "NChd",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": true,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Chord",
+     "native": "raw:3",
+     "slot": "raw:3"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003,
+   "notes": true
+  },
+  "paramCount": 23,
+  "params": [
+   "Chord|0|21|1|enum",
+   "Mode|0|1|0|enum",
+   "Key|0|11|0|enum",
+   "Scale|0|8|0|enum",
+   "Diatonic chord|0|1|0|enum",
+   "Custom 1|0|49|29|enum",
+   "Custom 2|0|49|32|enum",
+   "Custom 3|0|49|0|enum",
+   "Custom 4|0|49|0|enum",
+   "Inversion|0|3|0|int",
+   "Spread|0|3|0|enum",
+   "Octave shift|0|4|2|int",
+   "Bass note|0|2|0|enum",
+   "Voices|0|5|5|int",
+   "Top voice|0|1000|500|lin",
+   "Bass voice|0|1000|500|lin",
+   "Velocity spread|0|1000|500|bip",
+   "Strum|0|4|0|enum",
+   "Strum time|0|1000|320|lin",
+   "Strum curve|0|1000|500|bip",
+   "Humanize time|0|1000|0|lin",
+   "Humanize velocity|0|1000|0|lin",
+   "Seed|0|99|0|int"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-clipper",
+  "name": "Neo Clipper",
+  "label": "Neo Clipper FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Clipper",
+  "kind": "effect",
+  "au": "NClp",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Drive",
+     "native": "raw:180",
+     "slot": "raw:32767"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 16,
+  "params": [
+   "Drive|0|360|120|db",
+   "Ceiling|0|240|237|db",
+   "Shape|0|3|3|enum",
+   "Knee|0|120|30|lin",
+   "Oversampling|0|3|2|enum",
+   "Bands|0|2|0|enum",
+   "Crossover 1|0|10000|2594|freq",
+   "Crossover 2|0|10000|6667|freq",
+   "Low drive|0|240|120|db",
+   "Mid drive|0|240|120|db",
+   "High drive|0|240|120|db",
+   "Stereo|0|1|0|enum",
+   "Mix|0|1000|1000|pct",
+   "Output|0|480|240|db",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
   "id": "org.neobuzz.neo-comp",
   "name": "Neo Comp",
+  "label": "Neo Comp FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Comp",
   "kind": "effect",
   "au": "NCmp",
   "sidechain": true,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -126,12 +663,59 @@
   "latencyDependsOnParams": false
  },
  {
+  "id": "org.neobuzz.neo-de-esser",
+  "name": "Neo De-Esser",
+  "label": "Neo De-Esser FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo De-esser",
+  "kind": "effect",
+  "au": "NDes",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Threshold",
+     "native": "raw:300",
+     "slot": "raw:19660"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 15,
+  "params": [
+   "Detector|0|1|0|enum",
+   "Frequency|0|10000|5669|freq",
+   "Width|0|1000|400|lin",
+   "Threshold|0|1000|750|lin",
+   "Ratio|0|1000|463|ratio",
+   "Action|0|3|0|enum",
+   "Max reduction|0|1000|333|lin",
+   "Attack|0|1000|435|time",
+   "Release|0|1000|411|time",
+   "Lookahead|0|1000|200|lin",
+   "Listen|0|1|0|switch",
+   "Output|0|480|240|db",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
   "id": "org.neobuzz.neo-delay",
   "name": "Neo Delay",
+  "label": "Neo Delay FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Delay",
   "kind": "effect",
   "au": "NDly",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -171,12 +755,94 @@
   "latencyDependsOnParams": false
  },
  {
+  "id": "org.neobuzz.neo-dither",
+  "name": "Neo Dither",
+  "label": "Neo Dither FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Dither",
+  "kind": "effect",
+  "au": "NDit",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Bits",
+     "native": "raw:24",
+     "slot": "raw:16"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 7,
+  "params": [
+   "Bits|8|24|16|int",
+   "Dither|0|1|1|enum",
+   "Shaping|0|2|0|enum",
+   "Auto blank|0|1|1|switch",
+   "Blank after|0|50|6|lin",
+   "Amount|0|2000|1000|lin",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-drive",
+  "name": "Neo Drive",
+  "label": "Neo Drive FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Drive",
+  "kind": "effect",
+  "au": "NDrv",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Drive",
+     "native": "raw:600",
+     "slot": "raw:39320"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "automation-beat",
+    "automation"
+   ]
+  },
+  "paramCount": 12,
+  "params": [
+   "Mode|0|9|0|enum",
+   "Drive|0|1000|250|lin",
+   "Bias|0|1000|500|bip",
+   "Character|0|1000|500|pct",
+   "Low cut|0|1000|0|freq",
+   "Tone|0|1000|500|bip",
+   "High cut|0|1000|1000|freq",
+   "Output|0|1000|500|db",
+   "Auto gain|0|1|1|switch",
+   "Mix|0|1000|1000|pct",
+   "Quality|0|2|1|enum",
+   "Amount|0|2000|1000|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
   "id": "org.neobuzz.neo-drums",
   "name": "Neo Drums",
+  "label": "Neo Drums",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Drums",
   "kind": "instrument",
   "au": "NDrm",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -258,12 +924,64 @@
   "latencyDependsOnParams": false
  },
  {
+  "id": "org.neobuzz.neo-ensemble",
+  "name": "Neo Ensemble",
+  "label": "Neo Ensemble FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Ensemble",
+  "kind": "effect",
+  "au": "NEns",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Mode",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "automation-beat",
+    "automation"
+   ]
+  },
+  "paramCount": 16,
+  "params": [
+   "Mode|0|2|0|enum",
+   "Rate|0|1000|492|freq",
+   "Sync|0|14|0|enum",
+   "Shape|0|1|0|enum",
+   "Depth|0|1000|300|pct",
+   "Spread|0|180|90|lin",
+   "Delay|0|1000|710|time",
+   "Voices|1|4|2|int",
+   "Centre|0|1000|469|freq",
+   "Stages|2|12|4|int",
+   "Feedback|0|1980|990|lin",
+   "Tone|0|1000|862|freq",
+   "Mix|0|1000|500|pct",
+   "Output|0|240|120|db",
+   "Amount|0|2000|1000|lin",
+   "Feel|0|3|0|enum"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
   "id": "org.neobuzz.neo-eq",
   "name": "Neo EQ",
+  "label": "Neo EQ FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo EQ",
   "kind": "effect",
   "au": "NEqu",
   "sidechain": true,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -349,12 +1067,62 @@
   "latencyDependsOnParams": true
  },
  {
+  "id": "org.neobuzz.neo-exciter",
+  "name": "Neo Exciter",
+  "label": "Neo Exciter FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Exciter",
+  "kind": "effect",
+  "au": "NExc",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Drive",
+     "native": "raw:180",
+     "slot": "raw:32767"
+    }
+   ],
+   "settle": 0.5,
+   "automationTolerance": 0.0005
+  },
+  "paramCount": 17,
+  "params": [
+   "Mode|0|4|0|enum",
+   "Drive|0|360|120|db",
+   "Crossover 1|0|10000|5340|freq",
+   "Crossover 2|0|10000|7253|freq",
+   "Crossover 3|0|10000|8674|freq",
+   "Amount 1|0|1000|0|pct",
+   "Amount 2|0|1000|0|pct",
+   "Amount 3|0|1000|0|pct",
+   "Amount 4|0|1000|250|pct",
+   "Shelf freq|0|10000|6942|freq",
+   "Shelf gain|0|240|120|db",
+   "Auto gain|0|1|0|switch",
+   "Stereo|0|1|0|enum",
+   "Output|0|480|240|db",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
   "id": "org.neobuzz.neo-filter",
   "name": "Neo Filter",
+  "label": "Neo Filter FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Filter",
   "kind": "effect",
   "au": "NFlt",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -406,10 +1174,15 @@
  {
   "id": "org.neobuzz.neo-fm6",
   "name": "Neo FM6",
+  "label": "Neo FM6 Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo FM6",
   "kind": "instrument",
   "au": "NFM6",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -491,12 +1264,332 @@
   "latencyDependsOnParams": false
  },
  {
+  "id": "org.neobuzz.neo-gate",
+  "name": "Neo Gate",
+  "label": "Neo Gate FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Gate",
+  "kind": "effect",
+  "au": "NGat",
+  "sidechain": true,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Threshold",
+     "native": "raw:300",
+     "slot": "raw:19660"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 17,
+  "params": [
+   "Threshold|0|1000|625|lin",
+   "Hysteresis|0|1000|300|lin",
+   "Ratio|0|1000|1000|ratio",
+   "Range|0|90|0|lin",
+   "Attack|0|1000|459|time",
+   "Hold|0|1000|606|time",
+   "Release|0|1000|697|time",
+   "Lookahead|0|1000|0|lin",
+   "Detection|0|1|0|enum",
+   "Sidechain|0|1|0|enum",
+   "Key low cut|0|1000|0|freq",
+   "Key high cut|0|1000|1000|freq",
+   "Listen|0|1|0|switch",
+   "Output|0|480|240|db",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-grain",
+  "name": "Neo Grain",
+  "label": "Neo Grain Synth",
+  "vendor": "NeoBuzz Live Synths",
+  "gear": "Neo Grain",
+  "kind": "instrument",
+  "au": "NGrn",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Grain size",
+     "native": "raw:600",
+     "slot": "raw:39320"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003
+  },
+  "paramCount": 26,
+  "params": [
+   "Source|0|3|0|enum",
+   "Wave|0|199|0|int",
+   "Grain size|0|1000|650|exp",
+   "Density|0|1000|565|exp",
+   "Position|0|1000|500|pct",
+   "Spray|0|1000|80|lin",
+   "Scan speed|0|1000|500|lin",
+   "Window|0|2|0|enum",
+   "Align|0|1000|600|pct",
+   "Pitch|0|1000|500|lin",
+   "Pitch spray|0|1000|0|lin",
+   "Reverse chance|0|1000|0|pct",
+   "Pan spread|0|1000|500|pct",
+   "Attack|0|1000|459|exp",
+   "Decay|0|1000|667|exp",
+   "Sustain|0|1000|1000|pct",
+   "Release|0|1000|634|exp",
+   "Drone|0|1|0|switch",
+   "Seed|0|99|0|int",
+   "Volume|0|1000|847|db",
+   "Grains from|0|1|0|enum",
+   "Freeze|0|1|0|switch",
+   "Mix|0|1000|1000|pct",
+   "Amount|0|1000|500|lin",
+   "Live stereo|0|2|0|enum",
+   "Bloom|0|1000|0|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-groove",
+  "name": "Neo Groove",
+  "label": "Neo Groove MIDI",
+  "vendor": "NeoBuzz Live MIDI",
+  "gear": "Neo Groove",
+  "kind": "instrument",
+  "au": "NGrv",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": true,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Groove",
+     "native": "raw:2",
+     "slot": "raw:2"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003,
+   "notes": true
+  },
+  "paramCount": 11,
+  "params": [
+   "Source|0|1|0|enum",
+   "Groove|0|11|1|enum",
+   "Wave|0|199|0|int",
+   "Grid from|0|1|0|enum",
+   "Grid|0|2|1|enum",
+   "Feel|0|1|0|enum",
+   "Bars|0|2|0|enum",
+   "Timing|0|150|100|int",
+   "Velocity|0|150|100|int",
+   "Length|0|1|0|enum",
+   "Lookahead|0|60|20|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-harmony",
+  "name": "Neo Harmony",
+  "label": "Neo Harmony FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Harmony",
+  "kind": "effect",
+  "au": "NHar",
+  "sidechain": false,
+  "notesIn": true,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Key",
+     "native": "raw:2",
+     "slot": "raw:2"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "defaults",
+    "changed",
+    "reopened",
+    "automation-beat",
+    "automation"
+   ]
+  },
+  "paramCount": 45,
+  "params": [
+   "Mode|0|1|0|enum",
+   "Key|0|11|0|enum",
+   "Scale|0|11|1|enum",
+   "No chord|0|1|1|enum",
+   "Note channel|0|16|0|enum",
+   "Range|0|1|0|enum",
+   "Lowest note|24|84|45|int",
+   "Highest note|48|96|84|int",
+   "Glide|0|1000|200|lin",
+   "Expression|0|1000|1000|pct",
+   "Dry level|0|1100|1000|db",
+   "V1 on|0|1|1|switch",
+   "V1 interval|0|14|9|int",
+   "V1 octave|0|4|2|int",
+   "V1 level|0|1100|900|db",
+   "V1 pan|0|1000|350|bip",
+   "V1 detune|0|1000|500|lin",
+   "V1 delay|0|1000|0|lin",
+   "V1 formant|0|1|0|enum",
+   "V2 on|0|1|0|switch",
+   "V2 interval|0|14|11|int",
+   "V2 octave|0|4|2|int",
+   "V2 level|0|1100|900|db",
+   "V2 pan|0|1000|650|bip",
+   "V2 detune|0|1000|500|lin",
+   "V2 delay|0|1000|0|lin",
+   "V2 formant|0|1|0|enum",
+   "V3 on|0|1|0|switch",
+   "V3 interval|0|14|5|int",
+   "V3 octave|0|4|2|int",
+   "V3 level|0|1100|900|db",
+   "V3 pan|0|1000|200|bip",
+   "V3 detune|0|1000|500|lin",
+   "V3 delay|0|1000|0|lin",
+   "V3 formant|0|1|0|enum",
+   "V4 on|0|1|0|switch",
+   "V4 interval|0|14|0|int",
+   "V4 octave|0|4|2|int",
+   "V4 level|0|1100|900|db",
+   "V4 pan|0|1000|800|bip",
+   "V4 detune|0|1000|500|lin",
+   "V4 delay|0|1000|0|lin",
+   "V4 formant|0|1|0|enum",
+   "Amount|0|2000|1000|lin",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-imager",
+  "name": "Neo Imager",
+  "label": "Neo Imager FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Imager",
+  "kind": "effect",
+  "au": "NImg",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Width 1",
+     "native": "raw:200",
+     "slot": "raw:65534"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "automation-beat",
+    "automation"
+   ]
+  },
+  "paramCount": 16,
+  "params": [
+   "Crossover 1|0|10000|2594|freq",
+   "Crossover 2|0|10000|5663|freq",
+   "Crossover 3|0|10000|8257|freq",
+   "Width 1|0|200|100|lin",
+   "Width 2|0|200|100|lin",
+   "Width 3|0|200|100|lin",
+   "Width 4|0|200|100|lin",
+   "Stereoize 1|0|1000|0|pct",
+   "Stereoize 2|0|1000|0|pct",
+   "Stereoize 3|0|1000|0|pct",
+   "Stereoize 4|0|1000|0|pct",
+   "Recover sides|0|1|0|switch",
+   "Output|0|480|240|db",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-keys",
+  "name": "Neo Keys",
+  "label": "Neo Keys Synth",
+  "vendor": "NeoBuzz Live Synths",
+  "gear": "Neo Keys",
+  "kind": "instrument",
+  "au": "NKey",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Model",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003,
+   "informational": [
+    "automation-beat"
+   ],
+   "automationTolerance": 0.005
+  },
+  "paramCount": 19,
+  "params": [
+   "Model|0|2|0|enum",
+   "Hardness|0|1000|380|exp",
+   "Touch|0|1000|600|pct",
+   "Velocity curve|0|1000|500|bip",
+   "Pickup|0|1000|350|pct",
+   "Bar and body|0|1000|500|pct",
+   "Pickup select|0|2|2|enum",
+   "Decay|0|1000|600|time",
+   "Release|0|1000|520|exp",
+   "Mute|0|1|0|switch",
+   "Key noise|0|1000|250|pct",
+   "Drive|0|1000|0|db",
+   "Tone|0|1000|500|bip",
+   "Tremolo rate|0|1000|600|exp",
+   "Tremolo depth|0|1000|0|pct",
+   "Auto-pan|0|1000|0|pct",
+   "Volume|0|1000|790|db",
+   "Tremolo sync|0|10|0|enum",
+   "Tremolo feel|0|3|0|enum"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
   "id": "org.neobuzz.neo-learn-additive",
   "name": "Neo Learn Additive",
+  "label": "Neo Learn Additive Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Additive",
   "kind": "instrument",
   "au": "NLAd",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -528,10 +1621,15 @@
  {
   "id": "org.neobuzz.neo-learn-fm",
   "name": "Neo Learn FM",
+  "label": "Neo Learn FM Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn FM",
   "kind": "instrument",
   "au": "NLFm",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -563,10 +1661,15 @@
  {
   "id": "org.neobuzz.neo-learn-formant",
   "name": "Neo Learn Formant",
+  "label": "Neo Learn Formant Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Formant",
   "kind": "instrument",
   "au": "NLFo",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -598,10 +1701,15 @@
  {
   "id": "org.neobuzz.neo-learn-granular",
   "name": "Neo Learn Granular",
+  "label": "Neo Learn Granular Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Granular",
   "kind": "instrument",
   "au": "NLGr",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -633,10 +1741,15 @@
  {
   "id": "org.neobuzz.neo-learn-phase-distortion",
   "name": "Neo Learn Phase Distortion",
+  "label": "Neo Learn Phase Distortion Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Phase Distortion",
   "kind": "instrument",
   "au": "NLPd",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -668,10 +1781,15 @@
  {
   "id": "org.neobuzz.neo-learn-physical",
   "name": "Neo Learn Physical",
+  "label": "Neo Learn Physical Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Physical",
   "kind": "instrument",
   "au": "NLPh",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -703,10 +1821,15 @@
  {
   "id": "org.neobuzz.neo-learn-sampler",
   "name": "Neo Learn Sampler",
+  "label": "Neo Learn Sampler Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Sampler",
   "kind": "instrument",
   "au": "NLSa",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -738,10 +1861,15 @@
  {
   "id": "org.neobuzz.neo-learn-spectral",
   "name": "Neo Learn Spectral",
+  "label": "Neo Learn Spectral Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Spectral",
   "kind": "instrument",
   "au": "NLSp",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -773,10 +1901,15 @@
  {
   "id": "org.neobuzz.neo-learn-string",
   "name": "Neo Learn String",
+  "label": "Neo Learn String Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn String",
   "kind": "instrument",
   "au": "NLSg",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -808,10 +1941,15 @@
  {
   "id": "org.neobuzz.neo-learn-subtractive",
   "name": "Neo Learn Subtractive",
+  "label": "Neo Learn Subtractive Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Subtractive",
   "kind": "instrument",
   "au": "NLSb",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -843,10 +1981,15 @@
  {
   "id": "org.neobuzz.neo-learn-vector",
   "name": "Neo Learn Vector",
+  "label": "Neo Learn Vector Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Vector",
   "kind": "instrument",
   "au": "NLVc",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -878,10 +2021,15 @@
  {
   "id": "org.neobuzz.neo-learn-wavefolder",
   "name": "Neo Learn Wavefolder",
+  "label": "Neo Learn Wavefolder Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Wavefolder",
   "kind": "instrument",
   "au": "NLWf",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -913,10 +2061,15 @@
  {
   "id": "org.neobuzz.neo-learn-wavetable",
   "name": "Neo Learn Wavetable",
+  "label": "Neo Learn Wavetable Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Learn Wavetable",
   "kind": "instrument",
   "au": "NLWt",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -946,12 +2099,590 @@
   "latencyDependsOnParams": false
  },
  {
+  "id": "org.neobuzz.neo-limiter",
+  "name": "Neo Limiter",
+  "label": "Neo Limiter FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Limiter",
+  "kind": "effect",
+  "au": "NLim",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Input gain",
+     "native": "raw:180",
+     "slot": "raw:32767"
+    }
+   ],
+   "settle": 0.5,
+   "automate": [
+    "Input gain",
+    "Ceiling",
+    "Release"
+   ]
+  },
+  "paramCount": 18,
+  "params": [
+   "Input gain|0|360|120|db",
+   "Ceiling|0|120|110|db",
+   "Release|0|1500|1000|time",
+   "Auto release|0|1|1|switch",
+   "Lookahead|0|450|150|lin",
+   "Stereo link|0|1000|1000|pct",
+   "Upward|0|60|0|lin",
+   "Upward threshold|0|400|200|lin",
+   "Transients|0|60|0|lin",
+   "Soft clip|0|3|0|enum",
+   "Clip mix|0|1000|1000|pct",
+   "Slow stage|0|1000|0|pct",
+   "Slow release|0|1000|500|time",
+   "Transient unlink|0|1000|0|pct",
+   "Unity listen|0|1|0|switch",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-lo-fi",
+  "name": "Neo Lo-Fi",
+  "label": "Neo Lo-Fi FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Lo-Fi",
+  "kind": "effect",
+  "au": "NLoF",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Bits",
+     "native": "raw:500",
+     "slot": "raw:14247"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "defaults",
+    "changed",
+    "reopened",
+    "automation-beat",
+    "automation"
+   ]
+  },
+  "paramCount": 17,
+  "params": [
+   "Bits|0|2300|700|lin",
+   "Dither|0|1|0|switch",
+   "Rate|0|1000|596|freq",
+   "Anti-alias|0|1|0|switch",
+   "Jitter|0|1000|0|pct",
+   "Hiss|0|700|0|db",
+   "Hiss follow|0|1|0|switch",
+   "Crackle|0|1000|0|lin",
+   "Crackle level|0|540|300|db",
+   "Wow|0|500|0|lin",
+   "Wow rate|0|1000|402|exp",
+   "Flutter|0|500|0|lin",
+   "Drift|0|250|0|lin",
+   "Tone|0|1000|500|bip",
+   "Mix|0|1000|1000|pct",
+   "Output|0|1000|500|db",
+   "Amount|0|1000|500|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-looper",
+  "name": "Neo Looper",
+  "label": "Neo Looper FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Looper",
+  "kind": "effect",
+  "au": "NLop",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Feedback",
+     "native": "raw:500",
+     "slot": "raw:32767"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 21,
+  "params": [
+   "Record|0|1|0|switch",
+   "Stop|0|1|0|switch",
+   "Play|0|1|0|switch",
+   "Undo|0|1|0|switch",
+   "Redo|0|1|0|switch",
+   "Clear|0|1|0|switch",
+   "Multiply|0|1|0|switch",
+   "Sync|0|1|1|enum",
+   "Quantise|0|1|0|enum",
+   "Multiply by|0|2|0|enum",
+   "Pedal|0|1|0|enum",
+   "Feedback|0|1000|1000|pct",
+   "Monitor|0|1|1|switch",
+   "Reverse|0|1|0|switch",
+   "Half speed|0|1|0|switch",
+   "Crossfade|0|1000|458|exp",
+   "Loop level|0|600|600|db",
+   "Max loop|0|3|1|enum",
+   "Undo levels|0|7|3|int",
+   "Mix|0|1000|1000|pct",
+   "Amount|0|2000|1000|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-low-end",
+  "name": "Neo Low End",
+  "label": "Neo Low End FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Low End",
+  "kind": "effect",
+  "au": "NLow",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Punch",
+     "native": "raw:240",
+     "slot": "raw:65534"
+    }
+   ],
+   "settle": 0.5,
+   "automate": [
+    "Crossover",
+    "Punch",
+    "Sustain"
+   ],
+   "automationTolerance": 0.01
+  },
+  "paramCount": 17,
+  "params": [
+   "Crossover|0|10000|6616|freq",
+   "Phase|0|1|0|enum",
+   "Punch|0|240|120|db",
+   "Sustain|0|240|120|db",
+   "Speed|0|2|1|enum",
+   "Lookahead|0|100|50|lin",
+   "Contrast|0|1000|500|bip",
+   "Target|0|300|180|db",
+   "Balance|0|1000|0|pct",
+   "Peak control|0|1|0|switch",
+   "Peak level|0|240|180|db",
+   "Mono|0|1|0|switch",
+   "Mono freq|0|10000|5119|freq",
+   "Output|0|480|240|db",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-mallet",
+  "name": "Neo Mallet",
+  "label": "Neo Mallet Synth",
+  "vendor": "NeoBuzz Live Synths",
+  "gear": "Neo Mallet",
+  "kind": "instrument",
+  "au": "NMal",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Model",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003,
+   "automate": [
+    "Volume",
+    "Damping"
+   ]
+  },
+  "paramCount": 21,
+  "params": [
+   "Model|0|10|0|enum",
+   "Hardness|0|1000|486|exp",
+   "Position|0|1000|300|pct",
+   "Velocity to hardness|0|1000|600|pct",
+   "Mallet noise|0|1000|100|pct",
+   "Decay|0|1000|616|time",
+   "Damping tilt|0|1000|500|pct",
+   "Brightness|0|1000|500|bip",
+   "Release damping|0|1000|683|exp",
+   "Modes|0|28|12|int",
+   "Stretch|0|1000|500|lin",
+   "Inharmonicity|0|1000|0|pct",
+   "Tremolo rate|0|1000|691|exp",
+   "Tremolo depth|0|1000|0|pct",
+   "Stereo spread|0|1000|400|pct",
+   "Volume|0|1000|750|db",
+   "Tremolo sync|0|10|0|enum",
+   "Tremolo feel|0|3|0|enum",
+   "Source|0|1|0|enum",
+   "Mix|0|1000|1000|pct",
+   "Amount|0|1000|500|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-multiband",
+  "name": "Neo Multiband",
+  "label": "Neo Multiband FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Multiband",
+  "kind": "effect",
+  "au": "NMbd",
+  "sidechain": true,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Bands",
+     "native": "raw:0",
+     "slot": "raw:0"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 56,
+  "params": [
+   "Bands|0|1|1|enum",
+   "Crossover 1|0|10000|2594|freq",
+   "Crossover 2|0|10000|5663|freq",
+   "Crossover 3|0|10000|8257|freq",
+   "Phase|0|2|0|enum",
+   "Stereo|0|1|0|enum",
+   "Link|0|1000|1000|pct",
+   "B1 threshold|0|600|400|lin",
+   "B1 ratio|0|1200|400|ratio",
+   "B1 attack|0|1000|722|time",
+   "B1 release|0|1000|612|time",
+   "B1 knee|0|240|60|lin",
+   "B1 range|0|240|240|lin",
+   "B1 makeup|0|480|240|lin",
+   "B1 solo|0|1|0|switch",
+   "B1 bypass|0|1|0|switch",
+   "B2 threshold|0|600|400|lin",
+   "B2 ratio|0|1200|400|ratio",
+   "B2 attack|0|1000|639|time",
+   "B2 release|0|1000|532|time",
+   "B2 knee|0|240|60|lin",
+   "B2 range|0|240|240|lin",
+   "B2 makeup|0|480|240|lin",
+   "B2 solo|0|1|0|switch",
+   "B2 bypass|0|1|0|switch",
+   "B3 threshold|0|600|400|lin",
+   "B3 ratio|0|1200|400|ratio",
+   "B3 attack|0|1000|555|time",
+   "B3 release|0|1000|468|time",
+   "B3 knee|0|240|60|lin",
+   "B3 range|0|240|240|lin",
+   "B3 makeup|0|480|240|lin",
+   "B3 solo|0|1|0|switch",
+   "B3 bypass|0|1|0|switch",
+   "B4 threshold|0|600|400|lin",
+   "B4 ratio|0|1200|400|ratio",
+   "B4 attack|0|1000|494|time",
+   "B4 release|0|1000|433|time",
+   "B4 knee|0|240|60|lin",
+   "B4 range|0|240|240|lin",
+   "B4 makeup|0|480|240|lin",
+   "B4 solo|0|1|0|switch",
+   "B4 bypass|0|1|0|switch",
+   "Mix|0|1000|1000|pct",
+   "Output|0|480|240|db",
+   "Detector|0|1|0|enum",
+   "Lookahead|0|1000|0|lin",
+   "B1 upward ratio|0|1000|0|ratio",
+   "B1 sidechain|0|1|0|enum",
+   "B2 upward ratio|0|1000|0|ratio",
+   "B2 sidechain|0|1|0|enum",
+   "B3 upward ratio|0|1000|0|ratio",
+   "B3 sidechain|0|1|0|enum",
+   "B4 upward ratio|0|1000|0|ratio",
+   "B4 sidechain|0|1|0|enum",
+   "Amount|0|2000|1000|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-mutate",
+  "name": "Neo Mutate",
+  "label": "Neo Mutate MIDI",
+  "vendor": "NeoBuzz Live MIDI",
+  "gear": "Neo Mutate",
+  "kind": "instrument",
+  "au": "NMut",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": true,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Rate",
+     "native": "raw:4",
+     "slot": "raw:4"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003,
+   "notes": true
+  },
+  "paramCount": 22,
+  "params": [
+   "Timing|0|1|0|enum",
+   "Rate|0|9|7|enum",
+   "Feel|0|3|0|enum",
+   "Free time|20|2000|125|lin",
+   "Loop|2|16|8|int",
+   "Change|0|100|25|int",
+   "Lock|0|1|0|switch",
+   "Key|0|11|0|enum",
+   "Scale type|0|11|2|enum",
+   "Range|1|4|2|int",
+   "Octave|0|6|3|int",
+   "Density|0|100|80|int",
+   "Gate|5|100|60|int",
+   "Velocity|1|127|100|int",
+   "Accent|0|100|40|int",
+   "Channel|1|16|1|int",
+   "Seed|1|9999|1|int",
+   "Mutate|0|1|0|switch",
+   "Reset|0|1|0|switch",
+   "Write 1|0|1|0|switch",
+   "Write 0|0|1|0|switch",
+   "Keep|0|1|0|switch"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-notes",
+  "name": "Neo Notes",
+  "label": "Neo Notes MIDI",
+  "vendor": "NeoBuzz Live MIDI",
+  "gear": "Neo Notes",
+  "kind": "instrument",
+  "au": "NNot",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": true,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Transpose",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003,
+   "notes": true
+  },
+  "paramCount": 38,
+  "params": [
+   "Transpose|0|1|0|switch",
+   "Semitones|0|96|48|int",
+   "Scale|0|1|0|switch",
+   "Key|0|11|0|enum",
+   "Scale type|0|9|1|enum",
+   "Out of scale|0|3|0|enum",
+   "Spread|0|1|0|switch",
+   "Range|0|3|1|int",
+   "Pattern|0|3|0|enum",
+   "Velocity|0|1|0|switch",
+   "Curve|0|1000|500|bip",
+   "Out min|1|127|1|int",
+   "Out max|1|127|127|int",
+   "Random|0|50|0|int",
+   "Fixed|0|1|0|switch",
+   "Fixed velocity|1|127|100|int",
+   "Length|0|1|0|switch",
+   "Mode|0|2|0|enum",
+   "Fixed timing|0|1|0|enum",
+   "Fixed rate|0|9|3|enum",
+   "Fixed feel|0|3|0|enum",
+   "Fixed time|5|4000|250|lin",
+   "Clamp min|0|4000|60|lin",
+   "Clamp max|5|4000|800|lin",
+   "Echo|0|1|0|switch",
+   "Repeats|0|16|3|int",
+   "Echo timing|0|1|0|enum",
+   "Echo rate|0|9|3|enum",
+   "Echo feel|0|3|0|enum",
+   "Echo time|10|2000|250|lin",
+   "Velocity drop|0|100|30|int",
+   "Pitch step|0|24|12|int",
+   "Echo length|10|100|50|int",
+   "Humanize|0|1|0|switch",
+   "Humanize time|0|50|0|lin",
+   "Humanize velocity|0|30|0|int",
+   "Seed|0|99|0|int",
+   "Keep chords|0|1|0|switch"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-organ",
+  "name": "Neo Organ",
+  "label": "Neo Organ Synth",
+  "vendor": "NeoBuzz Live Synths",
+  "gear": "Neo Organ",
+  "kind": "instrument",
+  "au": "NOrg",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "16'",
+     "native": "raw:4",
+     "slot": "raw:4"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003,
+   "automate": [
+    "Volume",
+    "Expression"
+   ]
+  },
+  "paramCount": 32,
+  "params": [
+   "16'|0|8|0|int",
+   "5 1/3'|0|8|0|int",
+   "8'|0|8|8|int",
+   "4'|0|8|5|int",
+   "2 2/3'|0|8|0|int",
+   "2'|0|8|0|int",
+   "1 3/5'|0|8|0|int",
+   "1 1/3'|0|8|0|int",
+   "1'|0|8|0|int",
+   "Percussion|0|1|0|switch",
+   "Perc harmonic|0|1|1|enum",
+   "Perc decay|0|1|0|enum",
+   "Perc level|0|1|1|enum",
+   "Key click|0|1000|300|pct",
+   "Leakage|0|1000|250|pct",
+   "Vibrato|0|1|0|switch",
+   "Vibrato type|0|5|4|enum",
+   "Drive|0|1000|0|pct",
+   "Rotary|0|1|1|switch",
+   "Speed|0|2|0|enum",
+   "Horn slow|0|1000|512|exp",
+   "Horn fast|0|1000|622|exp",
+   "Drum slow|0|1000|447|exp",
+   "Drum fast|0|1000|584|exp",
+   "Horn accel|0|1000|454|time",
+   "Drum accel|0|1000|608|time",
+   "Depth|0|1000|750|pct",
+   "Doppler|0|1000|500|lin",
+   "Mic spread|0|1000|800|pct",
+   "Horn/drum|0|1000|500|bip",
+   "Volume|0|1000|825|db",
+   "Expression|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-patch",
+  "name": "Neo Patch",
+  "label": "Neo Patch Synth",
+  "vendor": "NeoBuzz Live Synths",
+  "gear": "Neo Patch",
+  "kind": "instrument",
+  "au": "NPat",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Volume",
+     "native": "raw:500",
+     "slot": "raw:32767"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003,
+   "informational": [
+    "defaults",
+    "changed",
+    "reopened",
+    "automation-beat",
+    "automation"
+   ]
+  },
+  "paramCount": 21,
+  "params": [
+   "Volume|0|1000|739|db",
+   "Voices|1|16|8|int",
+   "Glide|0|1000|0|pow",
+   "Audio-rate mod|0|1|0|switch",
+   "Macro 1|0|1000|500|pct",
+   "Macro 2|0|1000|500|pct",
+   "Macro 3|0|1000|500|pct",
+   "Macro 4|0|1000|500|pct",
+   "Macro 5|0|1000|500|pct",
+   "Macro 6|0|1000|500|pct",
+   "Macro 7|0|1000|500|pct",
+   "Macro 8|0|1000|500|pct",
+   "Macro 9|0|1000|500|pct",
+   "Macro 10|0|1000|500|pct",
+   "Macro 11|0|1000|500|pct",
+   "Macro 12|0|1000|500|pct",
+   "Macro 13|0|1000|500|pct",
+   "Macro 14|0|1000|500|pct",
+   "Macro 15|0|1000|500|pct",
+   "Macro 16|0|1000|500|pct",
+   "Vel -> level|0|1000|700|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
   "id": "org.neobuzz.neo-poly",
   "name": "Neo Poly",
+  "label": "Neo Poly Synth",
+  "vendor": "NeoBuzz Live Synths",
   "gear": "Neo Poly",
   "kind": "instrument",
   "au": "NPly",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -1034,12 +2765,756 @@
   "latencyDependsOnParams": false
  },
  {
+  "id": "org.neobuzz.neo-prism",
+  "name": "Neo Prism",
+  "label": "Neo Prism FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Prism",
+  "kind": "effect",
+  "au": "NPrm",
+  "sidechain": false,
+  "notesIn": true,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Pitch",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "defaults",
+    "changed",
+    "reopened",
+    "automation-beat",
+    "automation"
+   ]
+  },
+  "paramCount": 29,
+  "params": [
+   "Pitch|0|1|0|switch",
+   "Semitones|0|48|24|int",
+   "Cents|0|200|100|int",
+   "Formant keep|0|1|0|switch",
+   "Scramble|0|1|0|switch",
+   "Scramble amount|0|1000|500|pct",
+   "Band width|2|64|8|int",
+   "Scramble sync|0|10|0|enum",
+   "Scramble rate|0|1000|565|exp",
+   "Scramble seed|0|99|1|int",
+   "Freeze|0|1|0|switch",
+   "Freeze trigger|0|2|0|enum",
+   "Freeze every|0|4|2|enum",
+   "Freeze length|0|4|3|enum",
+   "Hold blend|0|1000|1000|pct",
+   "Blur|0|1|0|switch",
+   "Blur time|0|1000|354|pow",
+   "Smear|0|24|0|int",
+   "Delay|0|1|0|switch",
+   "Low time|0|1000|224|pow",
+   "High time|0|1000|447|pow",
+   "Delay sync|0|10|0|enum",
+   "Feedback|0|1000|404|lin",
+   "Damping|0|1000|300|pct",
+   "FFT size|0|3|2|enum",
+   "Mix|0|1000|1000|pct",
+   "Amount|0|1000|500|lin",
+   "Scramble feel|0|3|0|enum",
+   "Delay feel|0|3|0|enum"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-pulse",
+  "name": "Neo Pulse",
+  "label": "Neo Pulse MIDI",
+  "vendor": "NeoBuzz Live MIDI",
+  "gear": "Neo Pulse",
+  "kind": "instrument",
+  "au": "NPul",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": true,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Rate",
+     "native": "raw:9",
+     "slot": "raw:9"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003,
+   "notes": true
+  },
+  "paramCount": 129,
+  "params": [
+   "Rate|0|9|4|enum",
+   "Feel|0|3|0|enum",
+   "Swing|0|75|0|int",
+   "Humanize time|0|20|0|lin",
+   "Humanize velocity|0|30|0|int",
+   "Fill chance|0|100|0|int",
+   "Seed|0|9999|1|int",
+   "L1 steps|1|32|16|int",
+   "L1 pulses|0|32|4|int",
+   "L1 rotation|0|31|0|int",
+   "L1 chance|0|100|100|int",
+   "L1 accent pulses|0|32|0|int",
+   "L1 accent rot|0|31|0|int",
+   "L1 note|0|127|36|int",
+   "L1 velocity|1|127|110|int",
+   "L1 accent vel|1|127|127|int",
+   "L1 gate|5|100|50|int",
+   "L1 ratchet|1|4|1|int",
+   "L1 ratchet chance|0|100|100|int",
+   "L1 divider|0|3|0|enum",
+   "L1 channel|1|16|1|int",
+   "L1 mute|0|1|0|switch",
+   "L2 steps|1|32|16|int",
+   "L2 pulses|0|32|2|int",
+   "L2 rotation|0|31|4|int",
+   "L2 chance|0|100|100|int",
+   "L2 accent pulses|0|32|0|int",
+   "L2 accent rot|0|31|0|int",
+   "L2 note|0|127|38|int",
+   "L2 velocity|1|127|105|int",
+   "L2 accent vel|1|127|127|int",
+   "L2 gate|5|100|50|int",
+   "L2 ratchet|1|4|1|int",
+   "L2 ratchet chance|0|100|100|int",
+   "L2 divider|0|3|0|enum",
+   "L2 channel|1|16|1|int",
+   "L2 mute|0|1|0|switch",
+   "L3 steps|1|32|16|int",
+   "L3 pulses|0|32|11|int",
+   "L3 rotation|0|31|0|int",
+   "L3 chance|0|100|100|int",
+   "L3 accent pulses|0|32|4|int",
+   "L3 accent rot|0|31|0|int",
+   "L3 note|0|127|42|int",
+   "L3 velocity|1|127|82|int",
+   "L3 accent vel|1|127|115|int",
+   "L3 gate|5|100|35|int",
+   "L3 ratchet|1|4|1|int",
+   "L3 ratchet chance|0|100|100|int",
+   "L3 divider|0|3|0|enum",
+   "L3 channel|1|16|1|int",
+   "L3 mute|0|1|0|switch",
+   "L4 steps|1|32|16|int",
+   "L4 pulses|0|32|0|int",
+   "L4 rotation|0|31|0|int",
+   "L4 chance|0|100|100|int",
+   "L4 accent pulses|0|32|0|int",
+   "L4 accent rot|0|31|0|int",
+   "L4 note|0|127|46|int",
+   "L4 velocity|1|127|90|int",
+   "L4 accent vel|1|127|118|int",
+   "L4 gate|5|100|50|int",
+   "L4 ratchet|1|4|1|int",
+   "L4 ratchet chance|0|100|100|int"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-sampler",
+  "name": "Neo Sampler",
+  "label": "Neo Sampler",
+  "vendor": "NeoBuzz Live Synths",
+  "gear": "Neo Sampler",
+  "kind": "instrument",
+  "au": "NSmp",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "setup": [
+    {
+     "param": "Z1 wave",
+     "native": "raw:201",
+     "slot": "raw:201"
+    }
+   ],
+   "changes": [
+    {
+     "param": "Volume",
+     "native": "raw:480",
+     "slot": "raw:43689"
+    }
+   ],
+   "settle": 0.5,
+   "tolerance": 0.003,
+   "automate": [
+    "Volume"
+   ],
+   "automationTolerance": 0.005
+  },
+  "paramCount": 325,
+  "params": [
+   "Mode|0|2|0|enum",
+   "Kit base|0|112|36|int",
+   "Polyphony|1|32|32|int",
+   "Bend range|0|24|2|int",
+   "Vel \u2192 amp|0|1000|700|pct",
+   "Vel crossfade|0|64|0|int",
+   "Volume|0|720|600|db",
+   "Amp attack|0|1000|0|time",
+   "Amp decay|0|1000|700|time",
+   "Amp sustain|0|1000|1000|pct",
+   "Amp release|0|1000|538|time",
+   "Filter|0|4|0|enum",
+   "Cutoff|0|1000|1000|freq",
+   "Resonance|0|1000|0|pct",
+   "Filter env|0|1000|500|bip",
+   "Key track|0|1000|0|pct",
+   "Filter vel|0|1000|0|pct",
+   "Flt attack|0|1000|0|time",
+   "Flt decay|0|1000|520|time",
+   "Flt sustain|0|1000|0|pct",
+   "Flt release|0|1000|538|time",
+   "Z1 wave|0|254|1|int",
+   "Z1 key low|0|127|0|int",
+   "Z1 key high|0|127|127|int",
+   "Z1 vel low|1|127|1|int",
+   "Z1 vel high|1|127|127|int",
+   "Z1 root|0|128|128|int",
+   "Z1 tune|0|96|48|int",
+   "Z1 fine|0|2000|1000|lin",
+   "Z1 level|0|600|480|db",
+   "Z1 pan|0|200|100|lin",
+   "Z1 start|0|65534|0|lin",
+   "Z1 end|0|65534|65534|lin",
+   "Z1 loop|0|3|0|enum",
+   "Z1 loop start|0|65534|0|lin",
+   "Z1 loop end|0|65534|65534|lin",
+   "Z1 crossfade|0|1000|215|pow",
+   "Z1 trigger|0|1|0|enum",
+   "Z1 reverse|0|1|0|switch",
+   "Z1 choke|0|8|0|int",
+   "Z2 wave|0|254|0|int",
+   "Z2 key low|0|127|0|int",
+   "Z2 key high|0|127|127|int",
+   "Z2 vel low|1|127|1|int",
+   "Z2 vel high|1|127|127|int",
+   "Z2 root|0|128|128|int",
+   "Z2 tune|0|96|48|int",
+   "Z2 fine|0|2000|1000|lin",
+   "Z2 level|0|600|480|db",
+   "Z2 pan|0|200|100|lin",
+   "Z2 start|0|65534|0|lin",
+   "Z2 end|0|65534|65534|lin",
+   "Z2 loop|0|3|0|enum",
+   "Z2 loop start|0|65534|0|lin",
+   "Z2 loop end|0|65534|65534|lin",
+   "Z2 crossfade|0|1000|215|pow",
+   "Z2 trigger|0|1|0|enum",
+   "Z2 reverse|0|1|0|switch",
+   "Z2 choke|0|8|0|int",
+   "Z3 wave|0|254|0|int",
+   "Z3 key low|0|127|0|int",
+   "Z3 key high|0|127|127|int",
+   "Z3 vel low|1|127|1|int",
+   "Z3 vel high|1|127|127|int"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-scope",
+  "name": "Neo Scope",
+  "label": "Neo Scope FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Scope",
+  "kind": "effect",
+  "au": "NSco",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [],
+   "settle": 0.5
+  },
+  "paramCount": 11,
+  "params": [
+   "Display|0|4|4|enum",
+   "Sync|0|7|3|enum",
+   "Time/div|0|1000|394|time",
+   "Trigger|0|2|1|enum",
+   "Level|0|2000|1000|lin",
+   "Holdoff|0|1000|0|pow",
+   "Auto scale|0|1|1|switch",
+   "Gain|0|120|24|db",
+   "Trail|0|3|1|enum",
+   "Freeze|0|1|0|switch",
+   "Vector|0|1|0|enum"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-shift",
+  "name": "Neo Shift",
+  "label": "Neo Shift FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Shift",
+  "kind": "effect",
+  "au": "NShf",
+  "sidechain": false,
+  "notesIn": true,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Mode",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "defaults",
+    "automation-beat",
+    "automation"
+   ],
+   "automate": [
+    "Output"
+   ]
+  },
+  "paramCount": 20,
+  "params": [
+   "Mode|0|2|0|enum",
+   "Pitch|0|48|12|int",
+   "Fine|0|200|100|int",
+   "Quality|0|1|0|enum",
+   "Window|0|90|30|lin",
+   "Stereo detune|0|50|0|int",
+   "Shift|0|4000|2000|int",
+   "Shift fine|0|1000|500|lin",
+   "Feedback|0|1000|500|lin",
+   "Spread|0|1000|0|pct",
+   "Carrier|0|6000|4286|freq",
+   "Shape|0|2|0|enum",
+   "Depth|0|1000|1000|pct",
+   "Follow notes|0|1|0|switch",
+   "Root|0|127|60|int",
+   "Low cut|0|1000|0|freq",
+   "High cut|0|1000|1000|freq",
+   "Mix|0|1000|1000|pct",
+   "Amount|0|1000|500|lin",
+   "Output|0|1000|500|db"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-space",
+  "name": "Neo Space",
+  "label": "Neo Space FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Space",
+  "kind": "effect",
+  "au": "NSpa",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Room",
+     "native": "raw:2",
+     "slot": "raw:2"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "changed",
+    "automation-beat",
+    "automation"
+   ],
+   "automate": [
+    "Output"
+   ],
+   "automationTolerance": 0.01
+  },
+  "paramCount": 13,
+  "params": [
+   "Room|0|9|5|enum",
+   "Wave|0|199|0|int",
+   "Pre-delay|0|1000|40|lin",
+   "Length|0|1000|1000|lin",
+   "Low cut|0|1000|0|freq",
+   "High cut|0|1000|1000|freq",
+   "Width|0|2000|1000|lin",
+   "Reverse|0|1|0|switch",
+   "Mix|0|1000|300|pct",
+   "Amount|0|2000|1000|lin",
+   "Output|0|1000|500|db",
+   "Pre-delay sync|0|10|0|enum",
+   "Pre-delay feel|0|3|0|enum"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-spectral",
+  "name": "Neo Spectral",
+  "label": "Neo Spectral FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Spectral",
+  "kind": "effect",
+  "au": "NSpc",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Depth",
+     "native": "raw:800",
+     "slot": "raw:52427"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "defaults",
+    "changed",
+    "reopened",
+    "automation-beat",
+    "automation"
+   ]
+  },
+  "paramCount": 15,
+  "params": [
+   "Mode|0|2|0|enum",
+   "Depth|0|1000|500|pct",
+   "Knee|0|1000|333|lin",
+   "Selectivity|0|1000|333|lin",
+   "Smoothing|0|6|2|int",
+   "Tilt|0|1000|500|lin",
+   "Lift|0|1000|0|lin",
+   "Attack|0|1000|500|time",
+   "Release|0|1000|437|time",
+   "Low limit|0|1000|199|freq",
+   "High limit|0|1000|903|freq",
+   "Mix|0|1000|1000|pct",
+   "Output|0|480|240|db",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-split",
+  "name": "Neo Split",
+  "label": "Neo Split FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Split",
+  "kind": "effect",
+  "au": "NSpl",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 4,
+  "test": {
+   "changes": [
+    {
+     "param": "Mode",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "changed"
+   ]
+  },
+  "paramCount": 9,
+  "params": [
+   "Mode|0|2|0|enum",
+   "Bands|0|2|2|int",
+   "Slope|0|1|0|enum",
+   "Crossover 1|0|10000|2594|freq",
+   "Crossover 2|0|10000|5663|freq",
+   "Crossover 3|0|10000|8257|freq",
+   "Sensitivity|0|1000|500|pct",
+   "Transient length|0|1000|589|exp",
+   "Body smoothing|0|1000|100|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-strip",
+  "name": "Neo Strip",
+  "label": "Neo Strip FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Strip",
+  "kind": "effect",
+  "au": "NStr",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Gate on",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 40,
+  "params": [
+   "Gate on|0|1|0|switch",
+   "Gate threshold|0|800|300|lin",
+   "Gate range|0|800|400|lin",
+   "Gate attack|0|1000|371|time",
+   "Gate hold|0|1000|630|time",
+   "Gate release|0|1000|511|time",
+   "EQ on|0|1|0|switch",
+   "Low cut on|0|1|0|switch",
+   "Low cut freq|0|10000|2007|freq",
+   "Low shelf freq|0|10000|2330|freq",
+   "Low shelf gain|0|480|240|db",
+   "Low mid freq|0|10000|4337|freq",
+   "Low mid gain|0|480|240|db",
+   "Low mid Q|0|2000|807|exp",
+   "High mid freq|0|10000|7254|freq",
+   "High mid gain|0|480|240|db",
+   "High mid Q|0|2000|807|exp",
+   "High shelf freq|0|10000|8673|freq",
+   "High shelf gain|0|480|240|db",
+   "High cut on|0|1|0|switch",
+   "High cut freq|0|10000|9677|freq",
+   "Comp on|0|1|0|switch",
+   "Comp mode|0|3|0|enum",
+   "Comp threshold|0|1000|700|lin",
+   "Comp ratio|0|1000|463|ratio",
+   "Comp attack|0|1000|639|time",
+   "Comp release|0|1000|532|time",
+   "Comp makeup|0|1000|0|lin",
+   "Drive on|0|1|0|switch",
+   "Drive mode|0|4|0|enum",
+   "Drive|0|1000|250|lin",
+   "Drive mix|0|1000|1000|pct",
+   "Clip on|0|1|0|switch",
+   "Limit on|0|1|0|switch",
+   "Ceiling|0|240|237|db",
+   "Limiter release|0|1500|1000|time",
+   "Output|0|480|240|db",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-tape",
+  "name": "Neo Tape",
+  "label": "Neo Tape FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Tape",
+  "kind": "effect",
+  "au": "NTap",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Saturation",
+     "native": "raw:150",
+     "slot": "raw:32767"
+    }
+   ],
+   "settle": 0.5,
+   "until": 3.5
+  },
+  "paramCount": 16,
+  "params": [
+   "Speed|0|2|1|enum",
+   "Saturation|0|300|60|db",
+   "Bias|0|1000|500|bip",
+   "Emphasis|0|120|60|lin",
+   "Head bump|0|60|20|lin",
+   "HF loss|0|120|30|lin",
+   "Electronics|0|1000|200|pct",
+   "Hiss|0|400|0|db",
+   "Wow|0|250|0|lin",
+   "Flutter|0|120|0|lin",
+   "Wow rate|0|1000|200|lin",
+   "Quality|0|1|1|enum",
+   "Mix|0|1000|1000|pct",
+   "Output|0|480|240|db",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-transient",
+  "name": "Neo Transient",
+  "label": "Neo Transient FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Transient",
+  "kind": "effect",
+  "au": "NTrn",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Attack",
+     "native": "raw:240",
+     "slot": "raw:65534"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 18,
+  "params": [
+   "Attack|0|240|120|db",
+   "Sustain|0|240|120|db",
+   "Speed|0|2|1|enum",
+   "Lookahead|0|50|30|lin",
+   "Mode|0|1|0|enum",
+   "Crossover 1|0|10000|2594|freq",
+   "Crossover 2|0|10000|5663|freq",
+   "Crossover 3|0|10000|8257|freq",
+   "Impact 1|0|1000|500|bip",
+   "Impact 2|0|1000|500|bip",
+   "Impact 3|0|1000|500|bip",
+   "Impact 4|0|1000|500|bip",
+   "Auto gain|0|1|1|switch",
+   "Stereo|0|1|0|enum",
+   "Mix|0|1000|1000|pct",
+   "Output|0|480|240|db",
+   "Delta|0|1|0|switch",
+   "Amount|0|2000|1000|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-tune",
+  "name": "Neo Tune",
+  "label": "Neo Tune FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Tune",
+  "kind": "effect",
+  "au": "NTun",
+  "sidechain": false,
+  "notesIn": true,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Key",
+     "native": "raw:2",
+     "slot": "raw:2"
+    }
+   ],
+   "settle": 0.5,
+   "informational": [
+    "defaults",
+    "changed",
+    "reopened",
+    "automation-beat",
+    "automation"
+   ]
+  },
+  "paramCount": 26,
+  "params": [
+   "Key from|0|1|0|enum",
+   "Key|0|11|0|enum",
+   "Scale|0|12|1|enum",
+   "Custom notes|0|4095|2741|int",
+   "Retune speed|0|1000|250|pow",
+   "Humanize|0|1000|300|pct",
+   "Correction|0|1000|1000|pct",
+   "Transpose|0|48|24|int",
+   "Formant preserve|0|1|1|switch",
+   "Formant shift|0|24|12|int",
+   "Keep vibrato|0|1000|1000|pct",
+   "Add vibrato|0|1000|0|lin",
+   "Vibrato rate|0|1000|588|lin",
+   "Vibrato delay|0|1000|300|lin",
+   "Target|0|1|0|enum",
+   "MIDI octave|0|1|0|enum",
+   "Range|0|2|1|enum",
+   "Input|0|1|0|enum",
+   "Transients|0|1|1|switch",
+   "Mix|0|1000|1000|pct",
+   "Natural|0|1000|600|pct",
+   "Correction zone|0|1000|760|lin",
+   "Transition|0|1000|600|pct",
+   "Note stickiness|0|1000|600|pct",
+   "Method|0|2|0|enum",
+   "Amount|0|2000|1000|lin"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-utility",
+  "name": "Neo Utility",
+  "label": "Neo Utility FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Utility",
+  "kind": "effect",
+  "au": "NUtl",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Gain",
+     "native": "raw:400",
+     "slot": "raw:31170"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 13,
+  "params": [
+   "Gain|0|841|601|db",
+   "Pan|0|1000|500|bip",
+   "Pan law|0|1|0|enum",
+   "Width|0|200|100|lin",
+   "Bass mono|0|1|0|switch",
+   "Bass mono freq|0|10000|5566|freq",
+   "Invert L|0|1|0|switch",
+   "Invert R|0|1|0|switch",
+   "Swap|0|1|0|switch",
+   "DC removal|0|1|0|switch",
+   "Matrix|0|2|0|enum",
+   "Amount|0|2000|1000|lin",
+   "Mix|0|1000|1000|pct"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
   "id": "org.neobuzz.neo-verb",
   "name": "Neo Verb",
+  "label": "Neo Verb FX",
+  "vendor": "NeoBuzz Live FX",
   "gear": "Neo Verb",
   "kind": "effect",
   "au": "NVrb",
   "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
   "test": {
    "changes": [
     {
@@ -1050,7 +3525,9 @@
    ],
    "settle": 0.5,
    "informational": [
+    "defaults",
     "changed",
+    "reopened",
     "automation-beat",
     "automation"
    ]
@@ -1077,6 +3554,239 @@
    "Amount|0|2000|1000|lin",
    "Pre-delay sync|0|10|0|enum",
    "Pre-delay feel|0|3|0|enum"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-vocoder",
+  "name": "Neo Vocoder",
+  "label": "Neo Vocoder FX",
+  "vendor": "NeoBuzz Live FX",
+  "gear": "Neo Vocoder",
+  "kind": "effect",
+  "au": "NVoc",
+  "sidechain": true,
+  "notesIn": true,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Detune",
+     "native": "raw:600",
+     "slot": "raw:39320"
+    }
+   ],
+   "settle": 0.5
+  },
+  "paramCount": 22,
+  "params": [
+   "Carrier|0|2|0|enum",
+   "Wave|0|1000|0|pct",
+   "Noise blend|0|1000|50|pct",
+   "Detune|0|1000|200|lin",
+   "Glide|0|1000|0|pow",
+   "Synth attack|0|1000|220|exp",
+   "Synth decay|0|1000|500|exp",
+   "Synth sustain|0|1000|1000|pct",
+   "Synth release|0|1000|450|exp",
+   "Bands|0|32|8|int",
+   "Low|0|1000|301|exp",
+   "High|0|1000|667|exp",
+   "Width|0|1000|333|lin",
+   "Attack|0|1000|338|exp",
+   "Release|0|1000|469|exp",
+   "Formant|0|24|12|int",
+   "Sibilance|0|1000|350|pct",
+   "Freeze|0|1|0|switch",
+   "Spread|0|1000|0|pct",
+   "Mix|0|1000|1000|pct",
+   "Amount|0|2000|1000|lin",
+   "Output|0|1000|500|db"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-voice-to-midi",
+  "name": "Neo Voice to MIDI",
+  "label": "Neo Voice to MIDI",
+  "vendor": "NeoBuzz Live MIDI",
+  "gear": "Neo Voice to MIDI",
+  "kind": "effect",
+  "au": "NV2M",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": true,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Range",
+     "native": "raw:0",
+     "slot": "raw:0"
+    }
+   ],
+   "settle": 0.5,
+   "notes": true
+  },
+  "paramCount": 92,
+  "params": [
+   "Monitor|0|100|100|pct",
+   "Range|0|1|1|enum",
+   "Level|0|50|20|lin",
+   "Pitch|0|1|1|switch",
+   "Lock|0|3|0|enum",
+   "Root|0|11|0|enum",
+   "Scale|0|13|0|enum",
+   "Custom notes|0|4095|2741|int",
+   "Muted notes|0|4095|0|int",
+   "Octave|0|6|3|int",
+   "Stickiness|0|100|25|lin",
+   "Settle|0|200|30|lin",
+   "Pitch bend|0|12|0|enum",
+   "Bend mode|0|1|0|enum",
+   "Anchor|5|100|35|lin",
+   "Velocity|0|1|0|enum",
+   "Fixed velocity|1|127|100|int",
+   "Softest velocity|1|127|25|int",
+   "Soft level|0|50|20|lin",
+   "Loud level|0|40|28|lin",
+   "Min note length|0|100|12|lin",
+   "Legato|0|1|0|switch",
+   "Response|0|1|0|enum",
+   "Pitch channel|0|15|0|int",
+   "Triggers|0|1|1|switch",
+   "Window|0|1|1|enum",
+   "Sensitivity|0|100|67|pct",
+   "Min gap|0|240|50|lin",
+   "Overlap|0|1|0|enum",
+   "Trigger length|0|490|50|lin",
+   "Trigger channel|0|15|9|int",
+   "Sound 1 note|0|127|36|int",
+   "Sound 1 velocity|0|127|0|int",
+   "Sound 1 sensitivity|0|100|50|pct",
+   "Sound 2 note|0|127|38|int",
+   "Sound 2 velocity|0|127|0|int",
+   "Sound 2 sensitivity|0|100|50|pct",
+   "Sound 3 note|0|127|42|int",
+   "Sound 3 velocity|0|127|0|int",
+   "Sound 3 sensitivity|0|100|50|pct",
+   "Sound 4 note|0|127|46|int",
+   "Sound 4 velocity|0|127|0|int",
+   "Sound 4 sensitivity|0|100|50|pct",
+   "Sound 5 note|0|127|39|int",
+   "Sound 5 velocity|0|127|0|int",
+   "Sound 5 sensitivity|0|100|50|pct",
+   "Sound 6 note|0|127|37|int",
+   "Sound 6 velocity|0|127|0|int",
+   "Sound 6 sensitivity|0|100|50|pct",
+   "Sound 7 note|0|127|49|int",
+   "Sound 7 velocity|0|127|0|int",
+   "Sound 7 sensitivity|0|100|50|pct",
+   "Sound 8 note|0|127|51|int",
+   "Sound 8 velocity|0|127|0|int",
+   "Sound 8 sensitivity|0|100|50|pct",
+   "Chords|0|1|0|switch",
+   "Chord follows|0|1|0|enum",
+   "Chord type|0|1|0|enum",
+   "Inversion|0|3|3|enum",
+   "Voicing|0|2|0|enum",
+   "Chord octave|0|4|2|int",
+   "Chord channel|0|15|1|int",
+   "Chord velocity|0|100|80|pct",
+   "Level on|0|1|0|switch"
+  ],
+  "latencyDependsOnParams": false
+ },
+ {
+  "id": "org.neobuzz.neo-wave",
+  "name": "Neo Wave",
+  "label": "Neo Wave Synth",
+  "vendor": "NeoBuzz Live Synths",
+  "gear": "Neo Wave",
+  "kind": "instrument",
+  "au": "NWav",
+  "sidechain": false,
+  "notesIn": false,
+  "notesOut": false,
+  "outputs": 1,
+  "test": {
+   "changes": [
+    {
+     "param": "Voice mode",
+     "native": "raw:1",
+     "slot": "raw:1"
+    }
+   ],
+   "settle": 0.0,
+   "tolerance": 0.003
+  },
+  "paramCount": 85,
+  "params": [
+   "Voice mode|0|2|0|enum",
+   "Polyphony|1|16|8|int",
+   "Unison|1|8|1|int",
+   "Uni detune|0|1000|200|pct",
+   "Uni spread|0|1000|600|pct",
+   "Glide mode|0|2|0|enum",
+   "Glide|0|1000|200|pow",
+   "Bend range|0|24|2|int",
+   "Volume|0|1000|739|db",
+   "Vel \u2192 amp|0|1000|700|pct",
+   "A table|0|10|0|enum",
+   "A position|0|1000|0|pct",
+   "A warp|0|7|0|enum",
+   "A warp amt|0|1000|0|pct",
+   "A octave|0|6|3|int",
+   "A semi|0|24|12|int",
+   "A fine|0|1000|500|lin",
+   "A level|0|1000|1000|pct",
+   "B table|0|10|3|enum",
+   "B position|0|1000|0|pct",
+   "B warp|0|7|0|enum",
+   "B warp amt|0|1000|0|pct",
+   "B octave|0|6|3|int",
+   "B semi|0|24|12|int",
+   "B fine|0|1000|540|lin",
+   "B level|0|1000|0|pct",
+   "Sub shape|0|1|0|enum",
+   "Sub octave|0|1|0|enum",
+   "Sub level|0|1000|0|pct",
+   "Noise|0|1000|0|pct",
+   "Filter type|0|6|0|enum",
+   "Cutoff|0|1000|750|freq",
+   "Reso|0|1000|150|pct",
+   "Drive|0|1000|0|lin",
+   "Filter env|0|1000|600|bip",
+   "Key track|0|1000|500|pct",
+   "Filter vel|0|1000|300|pct",
+   "Amp attack|0|1000|100|time",
+   "Amp decay|0|1000|500|time",
+   "Amp sustain|0|1000|800|pct",
+   "Amp release|0|1000|450|time",
+   "Flt attack|0|1000|100|time",
+   "Flt decay|0|1000|520|time",
+   "Flt sustain|0|1000|300|pct",
+   "Flt release|0|1000|450|time",
+   "Mod attack|0|1000|300|time",
+   "Mod decay|0|1000|600|time",
+   "Mod sustain|0|1000|0|pct",
+   "Mod release|0|1000|500|time",
+   "LFO1 shape|0|6|0|enum",
+   "LFO1 rate|0|1000|500|freq",
+   "LFO1 sync|0|13|0|enum",
+   "LFO1 retrig|0|1|1|switch",
+   "LFO1 fade|0|1000|0|pow",
+   "LFO2 shape|0|6|1|enum",
+   "LFO2 rate|0|1000|300|freq",
+   "LFO2 sync|0|13|0|enum",
+   "LFO2 retrig|0|1|0|switch",
+   "LFO2 fade|0|1000|0|pow",
+   "M1 source|0|11|1|enum",
+   "M1 dest|0|17|0|enum",
+   "M1 amount|0|1000|500|bip",
+   "M2 source|0|11|8|enum",
+   "M2 dest|0|17|0|enum"
   ],
   "latencyDependsOnParams": false
  }

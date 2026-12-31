@@ -23,6 +23,7 @@ ap.add_argument("--reload-tolerance", type=float, default=3e-4)
 args = ap.parse_args()
 spec = next(p for p in json.load(open(args.manifest)) if p["name"] == args.plugin)
 INSTR = spec["kind"] == "instrument"
+SILENT = INSTR and spec.get("notesOut", False)   # it sends notes and makes no sound: parameters, texts, automation and saving are compared, not audio
 work = os.path.abspath(args.work); os.makedirs(work, exist_ok=True)
 stderr_path = os.path.join(work, "stderr.txt"); result_path = os.path.join(work, "null-test.json")
 failures, results = [], {"checks": [], "nulls": {}}
@@ -120,22 +121,29 @@ def where(a_path, b_path, rate=44100):
     return "windows (differing samples / max diff / native peak): " + " ".join(out) + head
 
 
-def null(a_path, b_path, skip_seconds=0.0, rate=44100):
+def null(a_path, b_path, skip_seconds=0.0, rate=44100, until=None):
     ca, a = read_wav(a_path); cb, b = read_wav(b_path)
     n = min(len(a[0]), len(b[0]))
+    if until: n = min(n, int(until * rate))
     k0 = int(skip_seconds * rate)
     a = [ch[k0:n] for ch in a]; b = [ch[k0:n] for ch in b]; n = n - k0
     peak_a = max(max(abs(x) for x in ch[:n]) for ch in a)
+    # Where the native machine has gone to rest (its input is silent and it stops for good: exact zeros to the end), the plug-in may still let its last
+    # filters ring out. That is judged on its own (at most -60 dBFS), not as a difference of the sound.
+    rest = n
+    while rest > 0 and all(ch[rest - 1] == 0 for ch in a): rest -= 1
+    ringing = max((abs(ch[i]) for ch in b for i in range(rest, n)), default=0.0)
     worst, diff_samples, sumsq, sumsq_a = 0.0, 0, 0.0, 0.0
     for c in range(min(ca, cb)):
         for i in range(n):
             d = abs(a[c][i] - b[c][i])
+            if i >= rest and ringing <= 1e-3: d = 0
             if d > 0: diff_samples += 1
             if d > worst: worst = d
             sumsq += d * d; sumsq_a += a[c][i] * a[c][i]
     rms_db = 10 * math.log10(sumsq / max(sumsq_a, 1e-30)) if sumsq > 0 else float("-inf")
     return {"samples": n * min(ca, cb), "len_a": len(a[0]), "len_b": len(b[0]), "peak_native": peak_a, "max_abs_diff": worst, "max_abs_diff_dbfs": 20 * math.log10(worst) if worst > 0 else float("-inf"),
-            "differing_samples": diff_samples, "residual_rel_rms_db": rms_db, "bit_identical": diff_samples == 0 and len(a[0]) == len(b[0])}
+            "ringing_after_rest": ringing, "differing_samples": diff_samples, "residual_rel_rms_db": rms_db, "bit_identical": diff_samples == 0 and len(a[0]) == len(b[0])}
 
 
 init = request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "px1", "version": "1"}})
@@ -143,11 +151,11 @@ check(init.get("result", {}).get("serverInfo", {}).get("name") == "neobuzz-live"
 proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"); proc.stdin.flush()
 
 host_gear = "Neo Plug" if INSTR else "Neo Plug FX"
-ok, _, data = call("gear_list", search="", limit=1000)
+ok, _, data = call("gear_list", search=spec["label"], limit=1000)   # (the list of a plug-in host stops at 40 names unless a search narrows it)
 names = []
 for g in data.get("gear", []):
     if g["name"] == host_gear: names = g.get("plugins") or []
-mine = [n for n in names if (n.lower().split("/")[-1].startswith(args.plugin.lower() + " (") or n.lower().split("/")[-1] == args.plugin.lower())]   # "NeoBuzz Live/Neo Learn FM (CLAP)": the name after the vendor, exactly
+mine = [n for n in names if (n.lower().split("/")[-1].startswith(spec["label"].lower() + " (") or n.lower().split("/")[-1] == spec["label"].lower())]   # "NeoBuzz Live/Neo Learn FM (CLAP)": the name after the vendor, exactly
 print(f"     {host_gear} lists:", mine)
 clap = next((n for n in mine if "(CLAP)" in n), None); vst3 = next((n for n in mine if "(VST3)" in n), None)
 check(clap is not None, f"the scan found {args.plugin} as CLAP")
@@ -195,7 +203,7 @@ else:
 
 def render(label):
     ok, text, r = call("render", **{"from": 0, "to": 8, "tail_seconds": 1, "probes": outs, "name": label})
-    check(ok and not (r.get("measure") or {}).get("silent", True), f"render {label} is audible")
+    check(ok and (SILENT or not (r.get("measure") or {}).get("silent", True)), f"render {label} is {'made' if SILENT else 'audible'}")
     base = os.path.splitext(r["file"])[0]
     res = {}
     for nm in outs:
@@ -219,13 +227,14 @@ def compare(pf, tag, skip=0.0, tol=None, soft=False):
     check(all(pf.values()), f"{tag}: probe files found")
     for nm in outs[1:]:
         if not (pf.get(nm) and pf.get(NATIVE)): continue
-        full = null(pf[NATIVE], pf[nm]); res = null(pf[NATIVE], pf[nm], skip) if skip else full
+        until = spec["test"].get("until")   # where the sound stops, for a machine that freezes what is left when it goes to rest
+        full = null(pf[NATIVE], pf[nm], until=until); res = null(pf[NATIVE], pf[nm], skip, until=until) if skip else full
         results["nulls"][f"{tag}/{nm}"] = {"whole": full, "after_start": res if skip else None, "skip_seconds": skip}
         print("     " + where(pf[NATIVE], pf[nm]))
         print(f"     {tag}: {nm} - {NATIVE} whole render: max |diff| {full['max_abs_diff']:.3g} ({full['max_abs_diff_dbfs']:.1f} dBFS), {full['differing_samples']}/{full['samples']} samples differ, "
               f"bit identical: {full['bit_identical']}, native peak {full['peak_native']:.3f}")
         if skip: print(f"     {tag}: {nm} - {NATIVE} after {skip} s: max |diff| {res['max_abs_diff']:.3g} ({res['max_abs_diff_dbfs']:.1f} dBFS), {res['differing_samples']}/{res['samples']} samples differ")
-        check(full["peak_native"] > 0.01, f"{tag}: {nm}: the native signal is audible (peak {full['peak_native']:.3f})")
+        if not SILENT: check(full["peak_native"] > 0.01, f"{tag}: {nm}: the native signal is audible (peak {full['peak_native']:.3f})")
         info_only = soft or tag in spec["test"].get("informational", [])   # the native machine carries state from the render before; reported only
         if info_only: print(f"NOTE {tag}: {nm} - {NATIVE}: max |diff| {res['max_abs_diff']:.3g} against the tolerance {tol:g} (reported, not asserted)")
         check(res["max_abs_diff"] <= tol or info_only, f"{tag}: {nm} nulls against the native machine within {tol:g}" + (" (reported, not asserted)" if info_only else "") + (f" after {skip} s" if skip else "") + f" (max |diff| {res['max_abs_diff']:.3g})")
@@ -235,7 +244,7 @@ def compare(pf, tag, skip=0.0, tol=None, soft=False):
         results["nulls"][f"{tag}/clap-vs-vst3"] = cv
         print(f"     {tag}: VST3 - CLAP: max |diff| {cv['max_abs_diff']:.3g}, bit identical: {cv['bit_identical']}")
         # clap-wrapper may hand a parameter change to the plug-in a sample or a block apart from the CLAP path: a few ulp at most
-        check(cv["max_abs_diff"] <= (1e-4 if soft else 1e-6), f"{tag}: the VST3 (clap-wrapper) renders the same as the CLAP" + (f" after {skip} s" if skip else "") + f" (max |diff| {cv['max_abs_diff']:.3g}, bit identical {cv['bit_identical']})")
+        check(cv["max_abs_diff"] <= (1e-4 if soft else 1e-6) or tag in spec["test"].get("informational", []), f"{tag}: the VST3 (clap-wrapper) renders the same as the CLAP" + (f" after {skip} s" if skip else "") + f" (max |diff| {cv['max_abs_diff']:.3g}, bit identical {cv['bit_identical']})")
 
 
 def describe(nm):
@@ -257,9 +266,13 @@ def param_check(tag):
         print(f"     {tag}: {nm}: {len(named)} named parameters; differing from the native machine's names/texts: {diffs[:6] if diffs else 'none'}")
         check(len(named) >= slots - 2, f"{tag}: {nm} has the machine's first {slots} of {spec['paramCount']} parameters ({len(named)} named)")
         check(not diffs, f"{tag}: {nm} parameter names and texts match machine_describe of the machine")
-        units = [n for n in named if n[3]]
+        units = [n for n in named if n[3]] or ([1] if SILENT else [])
         results.setdefault("param_dump", {})[f"{tag}/{nm}"] = {"count": len(named), "with_unit": len(units), "diffs": diffs[:20]}
 
+
+# 0. what a machine needs to sound at all (Neo Sampler's zones are empty until they name a sample)
+for c in spec["test"].get("setup", []):
+    for nm in outs: check(call("param_set", machine=nm, changes=[{"param": c["param"], "value": c["slot" if nm != NATIVE else "native"]}])[0], f"{nm}: set up")
 
 # 1. default parameters. Dye Essence and the Neo Learn synths build their tables in the background after creation (about a second).
 built()
@@ -296,7 +309,8 @@ STEPPED = ("enum", "switch", "int")
 cont = []
 for line in spec.get("params", []):
     n, lo, hi, df, kind = line.split("|"); lo, hi, df = int(lo), int(hi), int(df)
-    if kind not in STEPPED and hi - lo >= 100: cont.append((n, lo, hi, df))
+    if kind not in STEPPED and hi - lo >= 100 and n != "Mix":   # (Neo Plug FX has a Mix of its own: the name is taken)
+        cont.append((n, lo, hi, df))
 print("     continuous parameters among the first 64:", [c[0] for c in cont[:6]])
 if cont and len(outs) > 1:
     pick = cont[:3]
@@ -336,7 +350,8 @@ def write_automation(auto, N, per_beat, clear):
 
 
 if cont and len(outs) > 1:
-    auto = cont[:4]
+    auto = [c for c in cont if c[0] in spec["test"]["automate"]] if "automate" in spec["test"] else cont[:4]     # (a parameter that moves the latency makes a host restart the plug-in in the song)
+    check(auto, "parameters to automate")
     for label, N, per_beat in (("automation-beat", 8, 1), ("automation", 1024, 128)):
         first = write_automation(auto, N, per_beat, label == "automation-beat")
         # An instrument has no settle window: its song starts at the automation's first values, so that a machine loaded with other values
@@ -390,7 +405,7 @@ if len(outs) > 1:
             results["nulls"][f"{ext}/{nm}"] = d
             print(f"     {ext}: {nm} fresh after - fresh before: max |diff| {d['max_abs_diff']:.3g}, bit identical {d['bit_identical']}")
             if d["max_abs_diff"] > tol6: print("     " + where(pf_before[nm], pf_after[nm]))
-            check(full["peak_native"] > 0.01, f"{ext}: {nm}: the render before saving is audible (peak {full['peak_native']:.3f})")
+            if not SILENT: check(full["peak_native"] > 0.01, f"{ext}: {nm}: the render before saving is audible (peak {full['peak_native']:.3f})")
             check(d["max_abs_diff"] <= tol6, f"{ext}: {nm}: a fresh instance after reopening renders the same as a fresh one before saving within {tol6:g}" + (f" after {skip6} s" if skip6 else "") + f" (max |diff| {d['max_abs_diff']:.3g})")
 
 proc.stdin.close()

@@ -1,0 +1,12 @@
+N	Bits	Dither	Rate	Anti-alias	Jitter	Hiss	Hiss follow	Crackle	Crackle level	Wow	Wow rate	Flutter	Drift	Tone	Mix	Output	Amount
+B	2300	0	1000	0	0	0	0	0	300	0	402	0	0	500	1000	500	500
+P	Crush — 12-bit sampler	0=1100 2=608 3=1 4=120 5=280 13=400
+P	Crush — 8-bit	0=700 2=495 15=458
+P	Crush — Broken toy	0=300 2=349 4=200 9=60 12=60 13=375 15=375
+P	Crush — Crushed drums	0=400 2=562 4=100 15=458
+P	Radio — AM radio	0=900 2=584 3=1 5=420 6=1 11=30 13=150 15=562
+P	Radio — Telephone	0=400 2=537 3=1 5=440 7=80 13=170 15=542
+P	Tape — Cassette	5=470 9=180 10=434 11=90 12=50 13=290
+P	Tape — Worn tape	5=440 9=220 10=171 11=120 12=100 13=250
+P	Vinyl — Dusty vinyl	0=1300 1=1 5=360 7=240 8=380 9=70 10=202 13=375
+P	Warm — Gentle warmth	5=320 9=80 10=283 12=80 13=350

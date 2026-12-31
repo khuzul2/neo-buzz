@@ -16,12 +16,17 @@ namespace NeoBuzz.Editor
 {
     internal static class EditorFiles
     {
+        /// <summary>The exported plug-ins (PluginExport/editor/FileDialogs.cs) have no window of their own to ask: they answer with the system's dialogs. (title, filter[, file name]) gives the path, or null.</summary>
+        public static Func<string, string, string> NativeOpen;
+        public static Func<string, string, string, string> NativeSave;
+
         /// <summary>Asks for a file to open; <paramref name="open"/> gets its path, unless the user cancels.</summary>
         /// <param name="filter">As WPF's dialogs take it: "Name (*.ext)|*.ext|…".</param>
         public static async void Open(Control owner, string title, string filter, Action<string> open)
         {
             try
             {
+                if (NativeOpen != null) { if (NativeOpen(title, filter) is { } picked) open(picked); return; }
                 var storage = TopLevel.GetTopLevel(owner)?.StorageProvider;
                 if (storage == null) return;
                 var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -44,6 +49,7 @@ namespace NeoBuzz.Editor
         {
             try
             {
+                if (NativeSave != null) { if (NativeSave(title, filter, fileName) is { } picked) save(picked); return; }
                 var storage = TopLevel.GetTopLevel(owner)?.StorageProvider;
                 if (storage == null) return;
                 var types = Types(filter);
@@ -81,10 +87,14 @@ namespace NeoBuzz.Editor
     /// <summary>WPF's MessageBox.Show as editors call it: a small window over the active one, with OK.</summary>
     internal static class MessageBox
     {
+        /// <summary>The exported plug-ins show the system's message box (text, caption).</summary>
+        public static Action<string, string> Native;
+
         /// <summary>Shows the message and returns at once (WPF's waits; no caller here needs that).</summary>
         public static void Show(string text, string caption = "", MessageBoxButton button = MessageBoxButton.OK, MessageBoxImage icon = MessageBoxImage.None) =>
             Dispatcher.UIThread.Post(() =>
             {
+                if (Native != null) { Native(text, caption); return; }
                 // The studio's dialog (ReBuzz.Studio's StudioDialog; the kit doesn't reference it): the same classes, margin and rhythm.
                 var ok = new Button { Content = "OK", IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
                 ok.Classes.Add("dialog");

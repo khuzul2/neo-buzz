@@ -1,0 +1,10 @@
+N	Pitch	Semitones	Cents	Formant keep	Scramble	Scramble amount	Band width	Scramble sync	Scramble rate	Scramble seed	Freeze	Freeze trigger	Freeze every	Freeze length	Hold blend	Blur	Blur time	Smear	Delay	Low time	High time	Delay sync	Feedback	Damping	FFT size	Mix	Amount	Scramble feel	Delay feel
+B	0	24	100	0	0	500	8	0	565	1	0	0	2	3	1000	0	354	0	0	224	447	0	404	300	2	1000	500	0	0
+P	Blur — Long Spectral Smear	15=1 16=671 17=2
+P	Blur — Washed Pad	15=1 16=975 17=20 18=1 19=245 20=245 22=455 25=850
+P	Delay — Rising Spectral Echo	18=1 19=122 20=548 22=556 23=250 25=700
+P	Freeze — Frozen Chord	11=2 13=4
+P	Pitch — Formant Kept Fifth Down	0=1 1=17 3=1 25=700
+P	Pitch — Octave Up Shimmer	0=1 1=36 15=1 16=418 17=4 18=1 19=300 20=300 22=606 23=400 25=600
+P	Scramble — Bin Shuffle Glitch	4=1 5=700 6=6 7=2 9=7
+P	Scramble — Robot Scramble	0=1 1=19 4=1 5=1000 6=3 8=1000 9=3

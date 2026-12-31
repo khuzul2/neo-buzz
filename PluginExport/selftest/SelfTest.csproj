@@ -15,6 +15,7 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="..\dsp\*.cs" Link="Dsp\%(Filename)%(Extension)" />
+    <Compile Include="..\dsp\Adapters\*.cs" Link="Dsp\Adapters\%(Filename)%(Extension)" />
     <Compile Include="..\dsp\Generated\*.cs" Link="Dsp\Generated\%(Filename)%(Extension)" />
     <Compile Include="..\shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <Compile Include="..\..\Machines\NeoBuzz.Dsp\**\*.cs" Link="Neo\%(RecursiveDir)%(Filename)%(Extension)" />

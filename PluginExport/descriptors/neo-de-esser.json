@@ -1,0 +1,28 @@
+{
+ "id": "org.neobuzz.neo-de-esser",
+ "name": "Neo De-Esser",
+ "gear": "Neo De-esser",
+ "folder": "NeoDeEsser",
+ "namespace": "NeoBuzz.DeEsser",
+ "engine": "DeEsserEngine",
+ "machine": "NeoDeEsserMachine",
+ "editor": "NeoDeEsserEditor",
+ "kind": "effect",
+ "features": [
+  "de-esser"
+ ],
+ "au": "NDes",
+ "description": "De-esser with split and wide modes",
+ "process": "stereo",
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Threshold",
+    "raw:300"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

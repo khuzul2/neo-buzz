@@ -1,0 +1,27 @@
+{
+ "id": "org.neobuzz.neo-strip",
+ "name": "Neo Strip",
+ "folder": "NeoStrip",
+ "namespace": "NeoBuzz.Strip",
+ "engine": "StripEngine",
+ "machine": "NeoStripMachine",
+ "editor": "NeoStripEditor",
+ "kind": "effect",
+ "features": [
+  "mixing"
+ ],
+ "au": "NStr",
+ "description": "Channel strip: gate, EQ, compressor, limiter",
+ "process": "stereo",
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "GateOn",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

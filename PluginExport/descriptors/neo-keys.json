@@ -1,0 +1,33 @@
+{
+ "id": "org.neobuzz.neo-keys",
+ "name": "Neo Keys",
+ "folder": "NeoKeys",
+ "namespace": "NeoBuzz.Keys",
+ "engine": "KeysEngine",
+ "machine": "NeoKeysMachine",
+ "editor": "NeoKeysEditor",
+ "kind": "instrument",
+ "features": [
+  "synthesizer"
+ ],
+ "au": "NKey",
+ "description": "Electric keys: tine, reed and string",
+ "process": "synth",
+ "tempo": true,
+ "tailSeconds": 2,
+ "test": {
+  "changes": [
+   [
+    "Model",
+    "raw:1"
+   ]
+  ],
+  "settle": 0.0,
+  "tolerance": 0.003,
+  "informational": [
+   "automation-beat"
+  ],
+  "automationTolerance": 0.005
+ },
+ "live": true
+}

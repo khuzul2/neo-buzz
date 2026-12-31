@@ -1,0 +1,27 @@
+{
+ "id": "org.neobuzz.neo-gate",
+ "name": "Neo Gate",
+ "folder": "NeoGate",
+ "namespace": "NeoBuzz.Gate",
+ "engine": "GateEngine",
+ "machine": "NeoGateMachine",
+ "editor": "NeoGateEditor",
+ "kind": "effect",
+ "features": [
+  "gate"
+ ],
+ "au": "NGat",
+ "description": "Gate and expander with lookahead and an external sidechain",
+ "process": "sidechain",
+ "live": true,
+ "tailSeconds": 0,
+ "test": {
+  "changes": [
+   [
+    "Threshold",
+    "raw:300"
+   ]
+  ],
+  "settle": 0.5
+ }
+}

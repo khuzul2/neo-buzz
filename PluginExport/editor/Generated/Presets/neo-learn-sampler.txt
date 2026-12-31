@@ -1,0 +1,11 @@
+N	Start Offset	Tone	Source	Loop	Vintage Grit	Room Acoustic	Attack	Decay	Sustain	Release	Unison / Spread	Output
+B	0	550	0	0	0	600	75	812	900	750	0	583
+P	Bell — Bronze Strike	1=600 2=2 5=300 8=0 11=673
+P	Bell — Tape Chime	1=500 2=2 4=500 7=842 8=0 9=774 11=638
+P	Drone — Dark Loop	0=400 1=150 2=4 3=1000 4=300 5=700 6=869 7=867 9=842 10=500 11=812
+P	Keys — Bright Pluck	0=50 1=800 2=3 5=200 7=670 8=300 9=577 11=788
+P	Lead — Choir Vowel	1=700 3=300 4=200 5=150 6=325 7=649 8=800 9=539 11=656
+P	Pad — Choir Loop	0=100 3=600 5=400 6=726 7=718 10=300
+P	Pad — String Drone	0=200 1=400 2=1 3=800 6=825 8=950 9=818 10=400 11=683
+P	Pluck — Lo-fi Keys	1=350 2=3 4=700 5=250 7=688 8=200 9=577 11=692
+P	Texture — Tape Memory	0=250 1=450 2=4 3=400 4=600 5=500 6=695 7=773 8=800 9=721 11=765

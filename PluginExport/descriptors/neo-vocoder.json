@@ -1,0 +1,30 @@
+{
+ "id": "org.neobuzz.neo-vocoder",
+ "name": "Neo Vocoder",
+ "folder": "NeoVocoder",
+ "namespace": "NeoBuzz.Vocoder",
+ "engine": "VocoderEngine",
+ "machine": "NeoVocoderMachine",
+ "editor": "NeoVocoderEditor",
+ "kind": "effect",
+ "features": [
+  "filter"
+ ],
+ "au": "NVoc",
+ "description": "Vocoder with its own synth or a sidechain carrier",
+ "process": "adapter",
+ "adapter": "VocoderAdapter",
+ "sidechain": true,
+ "notesIn": true,
+ "live": true,
+ "tailSeconds": 1,
+ "test": {
+  "changes": [
+   [
+    "Detune",
+    "raw:600"
+   ]
+  ],
+  "settle": 0.5
+ }
+}
