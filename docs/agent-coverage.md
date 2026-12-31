@@ -201,7 +201,7 @@ Guides: how many guides, pages and prompts name the tool. Calls: how many calls 
 | machine_attributes | 1 | 1 | yes |
 | machine_clone | 1 | 1 | yes |
 | machine_command | 1 | 1 | yes |
-| machine_data_import | 12 | 15 | yes |
+| machine_data_import | 12 | 16 | yes |
 | machine_describe | 50 | 36 | yes |
 | machine_find | 2 | 2 | yes |
 | machine_group | 1 | 2 | yes |

@@ -93,6 +93,8 @@ namespace NeoBuzz.Editor
         public bool Capturing => drag != Drag.None;
         /// <summary>The point the keys act on, or −1.</summary>
         public int Selected { get; private set; } = -1;
+        /// <summary>The keys were used last, not the pointer: the selected point's values stay in view.</summary>
+        public bool Keyed { get; private set; }
         public int DraggedPoint => drag == Drag.Point ? index : -1;
         /// <summary>A drag draws the envelope instead of moving points.</summary>
         public bool Freehand { get; set; }
@@ -391,6 +393,7 @@ namespace NeoBuzz.Editor
 
         public bool Move(double x, double y, bool fine)
         {
+            Keyed = false;
             if (drag == Drag.None) return Hover(x, y);
             if (!moved && Math.Abs(x - lastX) + Math.Abs(y - lastY) < 1) return false;
             moved = true;
@@ -597,6 +600,7 @@ namespace NeoBuzz.Editor
         public bool Key(string key, bool ctrl, bool shift)
         {
             if (Capturing) return false;
+            Keyed = true;
             int n = shape.Count, i = Selected >= n ? -1 : Selected;
             switch (key)
             {
@@ -724,7 +728,7 @@ namespace NeoBuzz.Editor
             Flag(c, r, holdX, "Hold", color, false);
 
             if (hot < 0) hot = input.Selected < shape.Count ? input.Selected : -1;
-            if (hot >= 0 && (input.Inside || input.Capturing || input.Selected >= 0))
+            if (hot >= 0 && (input.Inside || input.Capturing || input.Keyed))
             {
                 // In the corner the point is not in.
                 bool left = input.PX(shape.Time(hot)) > plot.X + plot.Width / 2;

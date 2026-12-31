@@ -95,10 +95,11 @@ namespace NeoBuzz.Fm6
         public FmEngine(ParamValues values)
         {
             this.values = values;
-            // The six-operator tables and the voices' carrier gains (static) made now, not by the first note on the audio thread
-            // (1.6 KB and 56 bytes there before).
+            // The six-operator tables, the voices' carrier gains and the stand-in envelopes (static) made now, not by the first note on the audio thread
+            // (1.6 KB, 56 bytes and 2.2 KB there before).
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(SixOp).TypeHandle);
             System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FmVoice).TypeHandle);
+            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(DrawnEnvelope).TypeHandle);
             FmWaves.Prepare();
             for (int i = 0; i < VoiceCount; i++) voices[i] = new FmVoice(this, (uint)(0x9E3779B1u * (i + 7)));
             alloc = new VoiceAllocator(voices);
