@@ -2033,7 +2033,7 @@ Op3 rate sc = 3
 preset "Organ — Full Chapel"
 Algorithm = 32
 Feedback = 0
-Volume = -6
+Volume = -10
 LFO speed = 38
 LFO pitch = 4
 Op1 level = 99
@@ -2139,7 +2139,7 @@ Op3 rate sc = 2
 preset "Pad — Saw Orchestra"
 Algorithm = 32
 Feedback = 0
-Volume = -1
+Volume = -5
 Op1 level = 94
 Op1 coarse = 1
 Op1 fine = 0
@@ -2209,7 +2209,7 @@ Op5 wave = Soft square
 preset "Pad — Vocal Mist"
 Algorithm = 32
 Feedback = 0
-Volume = -3
+Volume = -7
 LFO speed = 30
 LFO pitch = 9
 LFO delay = 30
@@ -2256,7 +2256,7 @@ Op3 wave = Triangle
 preset "Texture — Square Machine"
 Algorithm = 2
 Feedback = 4
-Volume = 1
+Volume = -3
 Op1 level = 99
 Op1 coarse = 1
 Op1 fine = 0
