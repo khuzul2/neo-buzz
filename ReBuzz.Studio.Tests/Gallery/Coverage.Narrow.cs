@@ -42,12 +42,9 @@ namespace ReBuzz.Studio.Tests
             {
                 ("620-narrow-machines-1024x768", "Machines", "The Machine View in a 1024 × 768 window: the top bar, the machine boxes and the tabs of the view.", "Make the window 1024 × 768.", null),
                 ("621-narrow-session-1024x768", "Session", "The Session in a 1024 × 768 window, the whole main window around it: top bar, tabs, the grid, the mixer and the status line.", "Make the window 1024 × 768, then the Session tab.", null),
-                ("622-narrow-arrangement-tracker-1024x768", "Sequence", "The Arrangement tab in its tracker mode in a 1024 × 768 window.", "Make the window 1024 × 768, then F4.", null),
-                ("623-narrow-arrangement-1024x768", "Sequence", "The Arrangement tab in its Arrange mode (tracks with their lanes and the clips on a timeline) in a 1024 × 768 window.", "Make the window 1024 × 768, then F4 and Arrange.",
-                    w => Tab<SequenceView>(w, "Arrangement").SetArrangementMode(true)),
-                ("624-narrow-clip-1024x768", "Clip", "The Clip View (the tracker) in a 1024 × 768 window.", "Make the window 1024 × 768, then Cmd+4.", null),
-                ("625-narrow-mixer-1024x768", "Machines", "Detail > Mixer, Compact, under the Machine View in a 1024 × 768 window.", "Make the window 1024 × 768, then Alt+Cmd+6.", w => w.Detail.ShowMixer()),
-                ("626-narrow-song-notes-1024x768", "Song Notes", "The Song tab of the Inspector (the song's notes) beside the Machine View in a 1024 × 768 window: Song Notes is the Inspector's tab, not a view of its own, so the Machines tab stays lit.", "Make the window 1024 × 768, then F10.", null),
+                ("623-narrow-arrangement-1024x768", "Arrangement", "The Arrangement tab (tracks with their lanes and the clips on a timeline) in a 1024 × 768 window.", "Make the window 1024 × 768, then F4.", null),
+                ("624-narrow-clip-1024x768", "Clip", "The Clip View (Piano Roll) in a 1024 × 768 window.", "Make the window 1024 × 768, then Detail ▸ Clip.", null),
+                ("626-narrow-song-notes-1024x768", "Song Notes", "The Song Notes window beside the Machine View in a 1024 × 768 window.", "Make the window 1024 × 768, then F10.", null),
             };
             foreach (var (id, view, what, how, setup) in views)
             {
@@ -64,7 +61,6 @@ namespace ReBuzz.Studio.Tests
                     }
                     finally
                     {
-                        if (view == "Sequence") Tab<SequenceView>(w, "Arrangement").SetArrangementMode(false);
                         w.Detail.Close();
                         Close(w);
                     }

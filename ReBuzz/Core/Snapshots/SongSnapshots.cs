@@ -35,6 +35,7 @@ namespace ReBuzz.Core.SongHistory
         }
 
         public int Version { get; set; } = 1;
+        public string Strings { get; set; }
         public string Id { get; set; }
         public string Name { get; set; }
         public DateTime Time { get; set; }
@@ -55,6 +56,8 @@ namespace ReBuzz.Core.SongHistory
         internal LiveSong LiveMemory { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public bool IsAuto => Trigger == "auto";
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool IsUtf8 => Version >= 2 || string.Equals(Strings, "utf-8", StringComparison.OrdinalIgnoreCase);
     }
 
     internal sealed class SongSnapshots
@@ -132,9 +135,12 @@ namespace ReBuzz.Core.SongHistory
             core.ActiveRestore = null;                  // HS3: a restore waiting for the old song has nothing to apply to
             active = null; deferred = null; deferredReason = null;
             finisher?.Stop();
-            lock (gate) pinned.Clear();
+            string emptyUntitledToClean = null;
             lock (gate)
             {
+                if (untitled && folder != null && items.Count == 0)
+                    emptyUntitledToClean = folder;
+                pinned.Clear();
                 items.Clear();
                 untitled = string.IsNullOrEmpty(songName);
                 folder = untitled ? Path.Combine(UntitledRoot, "untitled-" + Guid.NewGuid().ToString("N")) : FolderFor(songName);
@@ -142,6 +148,8 @@ namespace ReBuzz.Core.SongHistory
                 changed = false;
                 lastAuto = DateTime.UtcNow;
             }
+            if (emptyUntitledToClean != null && Directory.Exists(emptyUntitledToClean))
+                TryDelete(emptyUntitledToClean);
             if (!untitled) Load();
             if (!untitled && pendingEmbedded != null)
             {
@@ -151,6 +159,30 @@ namespace ReBuzz.Core.SongHistory
             }
             pendingEmbedded = null;
             RaiseChanged();
+        }
+
+        /// <summary>Clean song reset (NewSong) or engine dispose: an untitled song closed on purpose leaves no unused untitled-&lt;guid&gt; folder behind.</summary>
+        internal void DiscardUntitled()
+        {
+            Flush();
+            string toDelete = null;
+            lock (gate)
+            {
+                if (untitled && folder != null)
+                {
+                    toDelete = folder;
+                    items.Clear();
+                    pinned.Clear();
+                }
+            }
+            if (toDelete != null && Directory.Exists(toDelete))
+                TryDelete(toDelete);
+        }
+
+        internal void Dispose()
+        {
+            CancelPending();
+            DiscardUntitled();
         }
 
         void Load()
@@ -263,13 +295,15 @@ namespace ReBuzz.Core.SongHistory
         {
             if (core.SongLoading) return null;
             if (store == null) Bind(core.SongCore.SongName);
-            var sections = core.CaptureSongSections();
+            var sections = core.CaptureSongSections(utf8: true);
             var summary = SongSummary.Take(core);
             var live = LiveSong.Take(core);                      // HS3: what a live restore needs (machine data, events, wires, tracks)
             sections.Add((LiveSong.Magic, live.Write()));
             var now = Clock();
             var m = new SnapshotManifest
             {
+                Version = 2,
+                Strings = "utf-8",
                 Id = now.ToString("yyyyMMddHHmmssfff") + "-" + Interlocked.Increment(ref counter).ToString("x8"),
                 Name = string.IsNullOrWhiteSpace(name) ? "Snapshot " + now.ToLocalTime().ToString("HH:mm:ss") : name.Trim(),
                 Time = now,
@@ -340,8 +374,16 @@ namespace ReBuzz.Core.SongHistory
             string dir = Path.Combine(st.Root, "manifests");
             Directory.CreateDirectory(dir);
             string path = Path.Combine(dir, m.Id + ".json");
-            File.WriteAllText(path + ".part", JsonSerializer.Serialize(m, Json));
-            File.Move(path + ".part", path, overwrite: true);
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".part";
+            try
+            {
+                File.WriteAllText(temp, JsonSerializer.Serialize(m, Json));
+                File.Move(temp, path, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { }
+            }
         }
 
         /// <summary>UI thread: an automatic snapshot before something big, labelled auto.</summary>
@@ -371,7 +413,7 @@ namespace ReBuzz.Core.SongHistory
         void PruneAuto()
         {
             List<SnapshotManifest> drop;
-            lock (gate) drop = items.Where(x => x.IsAuto && !pinned.Contains(x.Id)).OrderByDescending(x => x.Time).ThenByDescending(x => x.Id, StringComparer.Ordinal).Skip(MaxAuto).Where(x => !x.Pending).ToList();
+            lock (gate) drop = items.Where(x => x.IsAuto && !pinned.ContainsKey(x.Id)).OrderByDescending(x => x.Time).ThenByDescending(x => x.Id, StringComparer.Ordinal).Skip(MaxAuto).Where(x => !x.Pending).ToList();
             bool any = false;
             foreach (var d in drop)
             {
@@ -503,7 +545,7 @@ namespace ReBuzz.Core.SongHistory
             try
             {
                 core.SongCore.ActionStack = HistorySettings.NewStack();
-                ok = core.RestoreSongBytes(bytes, core.SongCore.SongName);
+                ok = core.RestoreSongBytes(bytes, core.SongCore.SongName, utf8: m.IsUtf8);
             }
             finally { core.SongCore.ActionStack = stack; }
             if (!ok)
@@ -518,12 +560,39 @@ namespace ReBuzz.Core.SongHistory
         void RecordStep(ManagedActionStack stack, SnapshotManifest target, SnapshotManifest before, string waited)
         {
             if (before == null) return;                      // no way back was kept: the auto snapshot failed
+            lock (gate) { Pin(target.Id); Pin(before.Id); }
             stack.Record(new RestoreAction(this, target.Id, before.Id, RestoreName(target) + (waited != null ? " (waited for stop)" : "")));
-            lock (gate) { pinned.Add(target.Id); pinned.Add(before.Id); }
         }
 
-        /// <summary>Snapshots a restore step of the history needs kept (an auto one is never pruned while a step holds it).</summary>
-        readonly HashSet<string> pinned = new();
+        void Pin(string id)
+        {
+            if (id == null) return;
+            pinned[id] = pinned.TryGetValue(id, out int count) ? count + 1 : 1;
+        }
+
+        void Unpin(string a, string b)
+        {
+            lock (gate)
+            {
+                UnpinCore(a);
+                UnpinCore(b);
+            }
+            PruneAuto();
+        }
+
+        void UnpinCore(string id)
+        {
+            if (id != null && pinned.TryGetValue(id, out int count))
+            {
+                if (count <= 1) pinned.Remove(id);
+                else pinned[id] = count - 1;
+            }
+        }
+
+        internal bool IsPinned(string id) { lock (gate) return id != null && pinned.ContainsKey(id); }
+
+        /// <summary>Snapshots a restore step of the history needs kept (an auto one is never pruned while a step holds it), reference-counted across steps.</summary>
+        readonly Dictionary<string, int> pinned = new();
 
         // ---- Live restore ----
 
@@ -706,10 +775,11 @@ namespace ReBuzz.Core.SongHistory
             RestoreFinished?.Invoke();
         }
 
-        sealed class RestoreAction : BuzzGUI.Interfaces.IAction, BuzzGUI.Common.IHistoryAction
+        sealed class RestoreAction : BuzzGUI.Interfaces.IAction, BuzzGUI.Common.IHistoryAction, IDisposable
         {
             readonly SongSnapshots owner;
             readonly string target, before, name;
+            int disposed;
 
             public RestoreAction(SongSnapshots owner, string target, string before, string name)
             {
@@ -722,6 +792,12 @@ namespace ReBuzz.Core.SongHistory
 
             public void Do() => Run(target, "redo");
             public void Undo() => Run(before, "undo");
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref disposed, 1) == 0)
+                    owner.Unpin(target, before);
+            }
 
             void Run(string id, string what)
             {

@@ -98,7 +98,7 @@ view() {
     keys "keystroke \"$2\" using command down"
   fi
 }
-view Session 2
+view Session 3
 sleep 2
 shot mac-real-210-session
 keys 'key code 120'
@@ -120,7 +120,7 @@ coverage() {
   sleep 2
   osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get (position of window 1) & (size of window 1)" > "$out/window-$label.txt" 2>&1 || true
   echo "window ($label): $(cat "$out/window-$label.txt")"
-  view Session 2
+  view Session 3
   sleep 2
   shot "mac-real-$base-session-1440-$label"
   # A context menu: Control-click on a slot of the grid (about a third across, a third down).
@@ -142,7 +142,7 @@ coverage() {
   else
     echo "context menu ($label): no window box ($box)"
   fi
-  view Arrangement 3
+  view Arrangement 2
   sleep 2
   shot "mac-real-$((base + 2))-arrangement-1440-$label"
   view Machines 1

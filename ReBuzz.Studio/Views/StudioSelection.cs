@@ -23,6 +23,7 @@ namespace ReBuzz.Studio.Views
         IMachine machine;
         IClip clip;
         int? scene;
+        bool fromSession;
 
         StudioSelection(ReBuzzCore core) => this.core = core;
 
@@ -35,22 +36,36 @@ namespace ReBuzz.Studio.Views
         /// <summary>The Session View's selected scene, where one is (the others keep it for the Session View).</summary>
         public int? Scene => scene;
 
+        /// <summary>True when the latest clip/track selection came from the Session View (shows Session Launch/Region/Follow Action in Detail); false from Arrangement/Machines.</summary>
+        public bool FromSession => fromSession;
+
         /// <summary>The selection changed; the argument is the view that changed it (it doesn't follow its own).</summary>
         public event Action<object> Changed;
 
         /// <summary>
         /// Selects a machine and, optionally, one of its clips. Returns false, raising nothing, when this was already the
-        /// selection. A scene given is kept with it; none given, the last stays.
+        /// selection. Unless MIDI focus is locked, selecting a non-Master machine also updates <see cref="ReBuzzCore.MIDIFocusMachine"/>
+        /// so selection and live MIDI input stay unified.
         /// </summary>
         public bool Set(IMachine machine, IClip clip, object source, int? scene = null)
         {
             if (clip != null && machine == null) machine = clip.Machine;
             if (clip != null && clip.Machine != machine) clip = null;
             int? newScene = scene ?? this.scene;
-            if (machine == this.Machine && clip == this.Clip && newScene == this.scene) return false;
+            bool nextFromSession = source is Session.SessionView || scene != null
+                ? true
+                : source is Sequence.SequenceView or Sequence.ArrangementCanvas or Machines.MachineCanvas or Machines.MachineView
+                    ? false
+                    : fromSession;
+            if (machine == null) nextFromSession = false;
+            bool changed = machine != this.Machine || clip != this.Clip || newScene != this.scene || nextFromSession != fromSession;
+            if (machine != null && machine.DLL?.Info?.Type != MachineType.Master && !core.MIDIFocusLocked && core.MIDIFocusMachine != machine)
+                core.MIDIFocusMachine = machine;
+            if (!changed) return false;
             this.machine = machine;
             this.clip = clip;
             this.scene = machine == null ? null : newScene;
+            fromSession = nextFromSession;
             Changed?.Invoke(source);
             return true;
         }

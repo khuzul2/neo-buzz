@@ -62,9 +62,12 @@ namespace NeoBuzz.DyeEssence
             int need = 1;
             int len = (int)(voiceRate / StringLowestHz) + 16;
             while (need < len) need <<= 1;
-            if (sBuf != null && sBuf[0].Length >= need) return;
+            if (sBuf != null && sBuf[0] != null && sBuf[0].Length >= need) return;
             sBuf = new float[StringLineCount][];
-            for (int i = 0; i < sBuf.Length; i++) sBuf[i] = new float[need];
+            int mainUsed = slabNotes * StringVoices;
+            for (int i = 0; i < mainUsed; i++) sBuf[i] = new float[need];
+            int sympUsed = slabNotes * SympatheticLines;
+            for (int i = 0; i < sympUsed; i++) sBuf[StringMainLines + i] = new float[need];
             sMask = need - 1;
             sTmp = new float[need];
         }

@@ -26,7 +26,16 @@ namespace ReBuzz.FileOps.Nbl
             var list = new JsonArray();
             foreach (var a in assets.OrderBy(a => a.Id, StringComparer.Ordinal))
             {
-                var data = Pack(a.Source, a.Channels);
+                a.EnsureStreamReadable();
+                byte[] data;
+                try
+                {
+                    data = Pack(a.Source, a.Channels);
+                }
+                catch (Exception ex) when (ex is IOException or InvalidDataException or ObjectDisposedException && !a.Source.InMemory && a.EnsureStreamReadable(forceFromRecipe: true))
+                {
+                    data = Pack(a.Source, a.Channels);
+                }
                 var chunks = new JsonArray();
                 foreach (var r in blobs.AddChunked(data)) chunks.Add(new JsonObject { ["blob"] = r.Hash, ["size"] = r.Size });
                 list.Add(new JsonObject

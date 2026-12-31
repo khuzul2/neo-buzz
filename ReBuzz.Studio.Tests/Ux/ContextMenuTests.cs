@@ -185,16 +185,7 @@ namespace ReBuzz.Studio.Tests.Ux
                 tab.IsSelected = true;
                 Settle();
                 View = (SequenceView)tab.Content!;
-                if (arrangement)
-                {
-                    var button = View.ArrangementModeButton;
-                    var p = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), Window)!.Value;
-                    Window.MouseMove(p);
-                    Window.MouseDown(p, MouseButton.Left);
-                    Window.MouseUp(p, MouseButton.Left);
-                    Settle();
-                    Assert.That(View.IsArrangementMode, Is.True);
-                }
+                Settle();
             }
 
             public void RightClick(Control on, double fx, double fy)
@@ -232,38 +223,14 @@ namespace ReBuzz.Studio.Tests.Ux
             Assert.That(menu, Is.Not.Null);
             Fits(menu, rig.Window, "the Arrangement's menu");
             var top = Headers(menu).ToList();
-            Assert.That(top, Does.Contain("Clip").And.Contain("Loop").And.Contain("Track").And.Contain("Edit Clip").And.Contain("Auto-warp"));
-            Assert.That(Headers(Sub(menu, "Loop")), Is.EqualTo(new[] { "Set Loop Start", "Set Loop End" }));
+            Assert.That(top, Does.Contain("Clip").And.Contain("Track").And.Contain("Edit Clip").And.Contain("Auto-warp"));
+            Assert.That(top, Does.Not.Contain("Loop"), "Option 4A: Loop submenu removed; loop is set directly on the top ruler");
             Assert.That(Headers(Sub(menu, "Track")), Does.Contain("Add Track").And.Contain("Add Lane").And.Contain("Rename Machine…"));
             var addTrack = Sub(Sub(menu, "Track"), "Add Track");
             var machines = Headers(addTrack).ToList();
             Assert.That(machines[0], Is.EqualTo("Add a Track for"));
             Assert.That(machines, Does.Contain("Bass").And.Not.Contain("Lead").And.Not.Contain("Master"), "Bass has no track yet, Lead has one, and the Master never gets one");
             Assert.That(Headers(menu), Has.None.EqualTo("Set Start").And.None.EqualTo("Rename Machine..."), "the old wording is gone");
-        }
-
-        [AvaloniaTest]
-        public void TheSequenceGridMenuIsShortAndSaysWhatItDoes()
-        {
-            using var rig = new ArrangementRig(arrangement: false);
-            rig.View.Focus();
-            var canvas = rig.View.Canvas;
-            var geo = canvas.Geometry;
-            var p = canvas.TranslatePoint(new Point(geo.XOf(2 * 16) + 6, geo.YOf(0) + geo.TrackHeight * 0.6), rig.Window)!.Value;
-            rig.Window.MouseMove(p);
-            rig.Window.MouseDown(p, MouseButton.Left);
-            rig.Window.MouseUp(p, MouseButton.Left);
-            rig.Window.MouseDown(p, MouseButton.Right);
-            rig.Window.MouseUp(p, MouseButton.Right);
-            Settle();
-            var menu = rig.View.OpenMenu;
-            Assert.That(menu, Is.Not.Null);
-            Fits(menu, rig.Window, "the Sequence grid's menu");
-            Assert.That(Headers(Sub(menu, "Time")), Is.EqualTo(new[] { "Insert Time on All Tracks", "Delete Time on All Tracks" }));
-            Assert.That(Headers(Sub(menu, "Loop")), Is.EqualTo(new[] { "Set Loop Start", "Set Loop End" }));
-            Assert.That(Headers(Sub(menu, "Clip")), Does.Contain("Color").And.Contain("Quick Create Clips"));
-            Assert.That(Headers(Sub(menu, "Track")), Does.Contain("Delete Track").And.Contain("Rename Machine…"));
-            Assert.That(Headers(menu), Does.Contain("Set Time Signature…"));
         }
 
         // ------------------------------------------------------------------ the Audio page's waveform (A-041)

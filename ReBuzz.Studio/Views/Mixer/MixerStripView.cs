@@ -14,6 +14,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using BuzzGUI.Interfaces;
 using ReBuzz.Agent;
 using ReBuzz.Core;
@@ -42,6 +43,8 @@ namespace ReBuzz.Studio.Views.Mixer
         public Func<string> CrossfaderTip { get; set; }
         /// <summary>The colour bar on top and the machine kind line (Full), or a dot (Compact).</summary>
         public double Width { get; set; }
+        /// <summary>Optional fader minimum height override (0 uses the density default).</summary>
+        public double FaderMinHeight { get; set; }
 
         public static MixerOptions For(MixerDensity density) => density switch
         {
@@ -146,8 +149,10 @@ namespace ReBuzz.Studio.Views.Mixer
         internal Border Arm => armButton;
         internal Border Cue => cueButton;
         internal Control ColourMark => colourMark;
-        internal IReadOnlyList<Button> InsertButtons => insertsPanel?.Children.OfType<Button>().Where(b => b.Tag is IMachine).ToList() ?? new List<Button>();
+        internal Border OpenGuiButton => openGuiButton;
+        internal IReadOnlyList<Button> InsertButtons => insertsPanel?.GetVisualDescendants().OfType<Button>().Where(b => b.Tag is IMachine).ToList() ?? new List<Button>();
         internal Button AddEffectButton => insertsPanel?.Children.OfType<Button>().FirstOrDefault(b => b.Tag as string == "+ Effect");
+        Border openGuiButton;
         internal bool IsOn => Spec.Wire is MachineConnectionCore wireOn ? !wireOn.Muted : Machine == null || !Machine.IsMuted;
         internal bool IsSoloLit => Spec.Wire is MachineConnectionCore wireSolo ? wireSolo.Soloed : Machine?.IsSoloed == true;
         // The arm state is looked up over every track: it is kept until the layout says an input or the structure changed (forty strips ask forty times a second).
@@ -276,13 +281,13 @@ namespace ReBuzz.Studio.Views.Mixer
                     Row(new Border { Height = TrackInputView.StripHeight + 6 });
             }
 
-            // Inserts: the machines of the track in signal order; click opens one in Detail ▸ Device, "+ Effect" puts one after the last.
+            // Inserts: the machines of the track in signal order; click opens one in Detail ▸ Device, ⧉ or double-click pops open its window, "+ Effect" puts one after the last.
             if (full && opts.Inserts && !output)
             {
                 insertsPanel = new StackPanel { Spacing = 3, Margin = new Thickness(8, 4, 8, 6) };
                 insertsPanel.Children.Add(Label("Inserts"));
                 foreach (var m in spec.Inserts)
-                    insertsPanel.Children.Add(InsertButton(m));
+                    insertsPanel.Children.Add(InsertRow(m));
                 insertsPanel.Children.Add(AddEffect());
                 Row(WithTop(insertsPanel));
             }
@@ -302,11 +307,11 @@ namespace ReBuzz.Studio.Views.Mixer
                 if (host.Returns.Count > 0) Row(full ? WithTop(sendBox) : sendBox);
             }
 
-            // Pan
+            // Pan (hardware-style L / Center / R rotary knob on Full and Compact channel strips)
             if (!master)
             {
-                pan = new MixerBar(false, true, SessionPalette.Pan) { Height = 16, Caption = "Pan", DefaultValue = 0.5, Margin = new Thickness(full ? 8 : 5, 4, full ? 8 : 5, 2) };
-                ToolTip.SetTip(pan, "Pan: the pan of the machine's output connection(s)\ndrag or wheel · Shift for fine · double-click: center");
+                pan = new MixerBar(false, true, SessionPalette.Pan) { Rotary = true, Height = full ? 30 : 23, Caption = "Pan", DefaultValue = 0.5, Margin = new Thickness(full ? 8 : 5, full ? 3 : 2, full ? 8 : 5, full ? 2 : 0) };
+                ToolTip.SetTip(pan, "Pan (L / Center / R): the pan of the machine's output connection(s)\ndrag or wheel · Shift for fine · double-click: center");
                 AutomationProperties.SetName(pan, $"Pan of {spec.Name}");
                 WirePan();
                 if (!output) Midi.MidiMap.SetTarget(pan, () => MapTarget.Mixer(MixerControl.Pan, Spec.Id));
@@ -314,15 +319,16 @@ namespace ReBuzz.Studio.Views.Mixer
             }
             else
             {
-                Row(new Border { Height = 22 });
+                Row(new Border { Height = full ? 35 : 25 });
             }
 
             // Fader, meter and its dB.
+            double masterUnity = SessionMixer.MasterFaderOf(1.0);
             fader = new MixerBar(true, false, master ? SessionPalette.Thumb : SessionPalette.Fader)
             {
-                Width = 26, MinHeight = full ? 150 : 96,
-                DefaultValue = master ? 1 : SessionMixer.UnityFader,
-                Mark = master ? null : SessionMixer.UnityFader,
+                Width = 26, MinHeight = opts.FaderMinHeight > 0 ? opts.FaderMinHeight : (full ? 150 : 90),
+                DefaultValue = master ? masterUnity : SessionMixer.UnityFader,
+                Mark = master ? masterUnity : SessionMixer.UnityFader,
             };
             ToolTip.SetTip(fader, master
                 ? "Master volume: the Master's Volume parameter, in dB\ndrag or wheel · Shift for fine · double-click: 0 dB"
@@ -336,6 +342,22 @@ namespace ReBuzz.Studio.Views.Mixer
             faderRow.Children.Add(fader);
             faderRow.Children.Add(meter);
             var faderCell = new Grid { Children = { faderRow } };
+            if (!master && !output && spec.Machine != null)
+            {
+                (openGuiButton, _) = Chip("\u29C9", $"Open {spec.Name} window (plug-in UI or editor)", () =>
+                {
+                    StudioSelection.For(Core).SelectMachine(spec.Machine, this);
+                    Core.UiHost?.OpenGui(spec.Machine, null);
+                });
+                openGuiButton.Width = 18;
+                openGuiButton.MinWidth = 18;
+                openGuiButton.Height = 18;
+                openGuiButton.HorizontalAlignment = HorizontalAlignment.Right;
+                openGuiButton.VerticalAlignment = VerticalAlignment.Top;
+                openGuiButton.Margin = new Thickness(0, 3, full ? 6 : 4, 0);
+                AutomationProperties.SetName(openGuiButton, $"Open {spec.Name} window");
+                faderCell.Children.Add(openGuiButton);
+            }
             Row(faderCell, new GridLength(1, GridUnitType.Star));
 
             dbText = DbReadout();
@@ -529,13 +551,27 @@ namespace ReBuzz.Studio.Views.Mixer
         IBrush ColourBrush() =>
             Spec.Kind == StripKind.Master ? StudioTokens.TextSecondaryBrush : TrackColour.BrushOf(Spec.Machine) ?? SessionPalette.Clip;
 
-        Button InsertButton(IMachine machine)
+        Control InsertRow(IMachine machine)
         {
             var b = new Button { Content = machine.Name, Tag = machine, Height = 22, MinHeight = 0, Padding = new Thickness(6, 0), FontSize = 11, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
-            ToolTip.SetTip(b, $"{machine.Name}: click opens it in Detail ▸ Device");
+            ToolTip.SetTip(b, $"{machine.Name}: click opens in Detail ▸ Device · double-click opens its window");
             AutomationProperties.SetName(b, $"Insert {machine.Name}");
             b.Click += (s, e) => host.OpenDevice(machine);
-            return b;
+            b.DoubleTapped += (s, e) => { Core.UiHost?.OpenGui(machine, null); e.Handled = true; };
+
+            var (pop, _) = Chip("\u29C9", $"Open {machine.Name} window (plug-in UI or editor)", () =>
+            {
+                StudioSelection.For(Core).SelectMachine(machine, this);
+                Core.UiHost?.OpenGui(machine, null);
+            });
+            AutomationProperties.SetName(pop, $"Open {machine.Name} window");
+
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            Grid.SetColumn(b, 0);
+            Grid.SetColumn(pop, 1);
+            row.Children.Add(b);
+            row.Children.Add(pop);
+            return row;
         }
 
         Button AddEffect()
@@ -618,6 +654,10 @@ namespace ReBuzz.Studio.Views.Mixer
             var machine = Spec.Machine;
             int current = TrackColour.IndexOf(machine);
             var menu = new ContextMenu();
+            var openItem = new MenuItem { Header = "Open Device Window", Tag = "Open Device Window" };
+            openItem.Click += (s, e) => Core.UiHost?.OpenGui(machine, null);
+            menu.Items.Add(openItem);
+            menu.Items.Add(new Separator());
             menu.Items.Add(new MenuItem { Header = "Track Color", IsEnabled = false });
             int count = SessionPalette.ColorChoices.Length;
             foreach (var (index, name, colour) in SessionPalette.OfferedColours(current))
@@ -636,13 +676,21 @@ namespace ReBuzz.Studio.Views.Mixer
         void OnStripPressed(object sender, PointerPressedEventArgs e)
         {
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || e.Handled) return;
-            if (Spec.Machine != null) StudioSelection.For(Core).SelectMachine(Spec.Machine, this);
+            if (Spec.Machine != null)
+            {
+                StudioSelection.For(Core).SelectMachine(Spec.Machine, this);
+                if (e.ClickCount == 2 && Spec.Kind != StripKind.Master)
+                {
+                    Core.UiHost?.OpenGui(Spec.Machine, null);
+                    e.Handled = true;
+                }
+            }
         }
 
         void WireFader()
         {
             MixerEdits.WireSnapshot before = null;
-            int masterBefore = 0;
+            double masterBefore = 1.0;
             bool open = false;
             void End()
             {
@@ -658,7 +706,7 @@ namespace ReBuzz.Studio.Views.Mixer
                 if (!open)
                 {
                     open = true;
-                    if (Spec.Kind == StripKind.Master) masterBefore = MixerEdits.MasterVolume(Core)?.GetValue(0) ?? 0;
+                    if (Spec.Kind == StripKind.Master) masterBefore = Core.MasterVolume;
                     else before = MixerEdits.WireSnapshot.Of(new[] { Spec.Machine });
                 }
                 if (Spec.Kind == StripKind.Master) Core.MasterVolume = SessionMixer.MasterGainOf(v);
@@ -690,15 +738,71 @@ namespace ReBuzz.Studio.Views.Mixer
         {
             MixerEdits.WireSnapshot before = null;
             bool grouped = false;
+            bool watching = false;
+            SongCore watchedSong = null;
+
+            void UnwatchRemove()
+            {
+                if (!watching) return;
+                watching = false;
+                if (watchedSong != null) watchedSong.MachineRemoved -= OnMachineRemoved;
+                watchedSong = null;
+            }
+
+            void WatchRemove()
+            {
+                if (watching || Core?.SongCore == null) return;
+                watching = true;
+                watchedSong = Core.SongCore;
+                watchedSong.MachineRemoved += OnMachineRemoved;
+            }
+
+            void AbortDrag()
+            {
+                UnwatchRemove();
+                before = null;
+                if (grouped) { Core?.SongCore?.EndActionGroup(); grouped = false; }
+                if (send.IsDragging) send.CancelDrag();
+            }
+
+            void OnMachineRemoved(IMachine removed)
+            {
+                // Deleting the source, the return target, or any machine while an ActionGroup is open aborts the send drag cleanly.
+                if (ReferenceEquals(removed, Spec.Machine) || ReferenceEquals(removed, target))
+                {
+                    AbortDrag();
+                }
+                else
+                {
+                    End();
+                    if (send.IsDragging) send.CancelDrag();
+                }
+            }
+
             void End()
             {
-                before?.Commit(Core, "Mixer send", new[] { Spec.Machine });
+                UnwatchRemove();
+                bool endpointsAlive = Spec.Machine != null && target != null
+                    && Core?.SongCore?.MachinesList != null
+                    && Core.SongCore.MachinesList.Contains(Spec.Machine)
+                    && Core.SongCore.MachinesList.Contains(target);
+                if (endpointsAlive) before?.Commit(Core, "Mixer send", new[] { Spec.Machine });
                 before = null;
-                if (grouped) { Core.SongCore.EndActionGroup(); grouped = false; }
+                if (grouped) { Core?.SongCore?.EndActionGroup(); grouped = false; }
             }
+
+            send.DragStarted += WatchRemove;
+            send.DetachedFromVisualTree += (s, e) => AbortDrag();
             send.Changed += v =>
             {
+                if (Spec.Machine == null || target == null || Core?.SongCore?.MachinesList == null
+                    || !Core.SongCore.MachinesList.Contains(Spec.Machine) || !Core.SongCore.MachinesList.Contains(target))
+                {
+                    AbortDrag();
+                    return;
+                }
                 bool wheel = !send.IsDragging;
+                if (!wheel) WatchRemove();
                 if (before == null)
                 {
                     before = MixerEdits.WireSnapshot.Of(new[] { Spec.Machine });

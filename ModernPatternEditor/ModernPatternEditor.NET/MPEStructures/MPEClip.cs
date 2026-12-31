@@ -423,9 +423,10 @@ namespace WDE.ModernPatternEditor.MPEStructures
         {
             // Fork (neo-buzz audio hygiene): a loop; the lambda's closure was made on every call
             // (for each MIDI note lane on every tick, on the audio thread).
-            for (int i = 0; i < MPEClipColumns.Count; i++)
+            var columns = MPEClipColumns;
+            for (int i = 0; i < columns.Count; i++)
             {
-                var x = MPEClipColumns[i];
+                var x = columns[i];
                 if (x.Machine == machine && x.Parameter.Group.Type == ParameterGroupType.Track && x.Parameter.IndexInGroup == indexInGroup && x.ParamTrack == track)
                     return x;
             }

@@ -47,15 +47,14 @@ namespace ReBuzz.Studio.Views
         public static bool Has(string title) => All.Any(v => v.Title == title && v is not Placeholder);
 
         /// <summary>
-        /// The views in tab order, which is ⌘1–⌘5's: the three main views first (ux-overhaul.md §2: the arrangement, the
-        /// Session View, the machines), then Clip. Song Notes (machine-safety.md §3.5) are the inspector's Song tab (P3a), not a tab.
+        /// The main views in tab order (⌘1–⌘3): Machines, Arrangement, Session.
+        /// Clip and Device live in the bottom Detail panel; Song Notes, History, and Full Mixer open as tool windows.
         /// </summary>
         public static IReadOnlyList<IStudioView> All { get; } = new IStudioView[]
         {
+            new Machines.MachinesTab(),
             new Sequence.SequenceTab(),
             new Session.SessionStudioView(),
-            new Machines.MachinesTab(),
-            new ClipView(),
         };
 
         /// <summary>The view the window shows when it opens: the machines, where a song starts.</summary>

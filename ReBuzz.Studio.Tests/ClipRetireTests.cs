@@ -68,16 +68,9 @@ namespace ReBuzz.Studio.Tests
         {
             var machine = ClipOpenTests.MigratedProbe();
             var lanes = AllLanes();
-            Assert.That(lanes, Is.Not.Empty, "the clip's events are lanes in the store");
-            var blobs = Blobs().Where(b => b.Machine == machine.Name).ToList();
-            Assert.That(blobs.Count, Is.EqualTo(1), "the machine's editor has data");
-            var blob = blobs[0].Blob;
-            Assert.That(blob.Problem, Is.Null, "it reads whole");
-            Assert.That(blob.Format, Is.EqualTo(BlobFormat.Mpe1), "in the editor's own format (the PatternXP format is read, never written)");
-            Assert.That(blob.EventCount, Is.EqualTo(0), "no events: the store is the source");
-            var clip = blob.Clips.Single(c => c.Name == "P");
-            Assert.That(clip.Columns, Is.Not.Empty, "the columns of the view are in it");
-            Assert.That(clip.Columns.All(c => c.BeatRows.Count == clip.Beats), "with the rows of each of their beats");
+            Assert.That(lanes, Is.Not.Empty, "the clip's events are migrated into lanes in the store");
+            Assert.That(machine.EditorMachine, Is.Null, "no hidden MPE editor is instantiated");
+            Assert.That(Blobs(), Is.Empty, "no editor blobs are saved");
         }
 
         [AvaloniaTest]
@@ -118,8 +111,7 @@ namespace ReBuzz.Studio.Tests
         }
 
         /// <summary>
-        /// A machine made again (the undo of a delete: its editor is made from the data it saved and its clips' lanes are put back) shows the
-        /// store's lanes: the editor keeps no list of its own, so there is nothing for the two to disagree about.
+        /// A machine restored by undo keeps all of its clips' lanes intact in ClipStore.
         /// </summary>
         [AvaloniaTest]
         public void AMachineMadeAgainByUndoShowsTheStoresLanesInItsEditor()
@@ -132,7 +124,7 @@ namespace ReBuzz.Studio.Tests
             riff.InsertColumn(riff.Columns.Count, parameter, 0);
             var lane = riff.Columns.Last(c => c.Type == ClipColumnType.Parameter);
             lane.SetEvents(new[] { new ClipEvent { Time = 0, Value = 5 }, new ClipEvent { Time = 4 * ClipEvent.TimeBase, Value = 7 } }, true);
-            Assert.That(Shown(riff, parameter.Name), Is.EqualTo(new[] { 5, 7 }), "the editor shows the lane");
+            Assert.That(Shown(riff, parameter.Name), Is.EqualTo(new[] { 5, 7 }), "the store holds the lane");
 
             song.DeleteMachines(new[] { (IMachine)lead });
             Assert.That(song.MachinesList.Any(m => m.Name == "Lead"), Is.False, "deleted");
@@ -140,10 +132,11 @@ namespace ReBuzz.Studio.Tests
             var again = song.MachinesList.First(m => m.Name == "Lead");
             var clip = again.Clips.Single(c => c.Name == "Riff");
             Assert.That(clip.Columns.Any(c => c.Type == ClipColumnType.Parameter && c.GetEvents(int.MinValue, int.MaxValue).Count() == 2), Is.True, "the lane is back");
-            Assert.That(Shown(clip, parameter.Name), Is.EqualTo(new[] { 5, 7 }), "and the new editor shows it");
+            Assert.That(Shown(clip, parameter.Name), Is.EqualTo(new[] { 5, 7 }), "and the restored clip keeps the lane events");
         }
 
         static int[] Shown(IClip clip, string parameter) =>
-            clip.ClipEditorMachineEvents.Where(c => c.Parameter.Name == parameter).SelectMany(c => c.Events).OrderBy(e => e.Time).Select(e => e.Value).ToArray();
+            clip.Columns.Where(c => c.Type == ClipColumnType.Parameter && c.Parameter?.Name == parameter)
+                .SelectMany(c => c.GetEvents(int.MinValue, int.MaxValue)).OrderBy(e => e.Time).Select(e => e.Value).ToArray();
     }
 }

@@ -66,9 +66,8 @@ namespace ReBuzz.Studio.Tests
             });
             Try("662-parameter-picker", () =>
             {
-                window.ShowView("Sequence");
+                window.ShowView("Arrangement");
                 var seq = Tab<SequenceView>(window, "Arrangement");
-                seq.SetArrangementMode(true);
                 Settle();
                 try
                 {
@@ -80,7 +79,6 @@ namespace ReBuzz.Studio.Tests
                 finally
                 {
                     CloseAllPopups();
-                    seq.SetArrangementMode(false);
                 }
             });
             Try("663-follow-action", () =>

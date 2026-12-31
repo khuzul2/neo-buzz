@@ -9,7 +9,7 @@ namespace NeoExport
         NeoBuzz.DyeEssence.DyeEngine e;
         public override ParamDef[] Table => NeoBuzz.DyeEssence.Params.Table;
         public override int MaxBlock => NeoBuzz.DyeEssence.DyeEngine.MaxBlock;
-        public override void Create(ParamValues values) { e = new NeoBuzz.DyeEssence.DyeEngine(values); }
+        public override void Create(ParamValues values) { e = new NeoBuzz.DyeEssence.DyeEngine(values); e.Bank.BuildAllSlabs(); }
         public override void SetSampleRate(float sr) => e.SetSampleRate(sr);
         public override int Latency => 0;
         public override void Reset() => e.AllNotesOff(true);

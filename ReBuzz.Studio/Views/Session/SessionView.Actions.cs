@@ -144,14 +144,20 @@ namespace ReBuzz.Studio.Views.Session
         }
 
         /// <summary>
-        /// A slot (or, with track -1, a scene) was launched (0.6, Live's Select on Launch): the
+        /// A slot (or, with track -1, a scene) was launched (0.6, Select on Launch): the
         /// selection follows, a scene keeping the selected track.
         /// </summary>
         internal void SelectLaunched(int track, int scene)
         {
             if (scene < 0 || scene >= sceneCount) return;
             if (track < 0) track = selected?.Track ?? 0;
-            if (track < 0 || track >= Math.Max(1, trackCount)) return;
+            if (trackCount == 0)
+            {
+                selected = (-1, scene);
+                FollowClip();
+                return;
+            }
+            if (track < 0 || track >= trackCount) return;
             selected = (track, scene);
             FollowClip();
             PublishSelection();
@@ -187,6 +193,7 @@ namespace ReBuzz.Studio.Views.Session
             if (clip == null) return;
             if (TopLevel.GetTopLevel(this) is Shell.MainWindow main && main.Detail != null)
             {
+                main.Detail.SetSessionClipContext(true);
                 main.ShowPianoRoll();
                 Views.ClipView.Edit(clip);
                 return;
@@ -261,25 +268,39 @@ namespace ReBuzz.Studio.Views.Session
 
         internal void SlotDoubleClicked(SlotCell cell, KeyModifiers mods)
         {
-            // NA3: an audio clip has no notes: a double click shows its Audio page (the detail panel).
-            if (cell.Clip != null && layout.IsAudioClip(cell.Clip) && Audio.AudioClipPage.Opener?.Invoke(cell.Clip) == true)
-                return;
-            // Until the clip editor is in the studio (S6), a clip's notes open in the piano roll.
-            if (cell.Clip != null && (mods.HasFlag(KeyModifiers.Control) || !StudioViews.Has("Clip")))
-                EditNotes(cell.Sequence, cell.Clip);
-            else if (cell.Clip != null)
-                EditClip(cell.Clip);
-            else
-                CreateClip(cell.Track, cell.Scene);
+            Select(cell.Track, cell.Scene);
+            var clip = cell.Clip;
+            var seq = cell.Sequence;
+            if (clip == null)
+            {
+                clip = CreateClip(cell.Track, cell.Scene);
+                if (clip == null) return;
+                seq ??= layout.SequenceOf(cell.Track);
+            }
+            OpenClipEditor(seq, clip);
+        }
+
+        /// <summary>Opens any Session clip (audio or note) in the unified bottom Detail ▸ Clip panel.</summary>
+        internal void OpenClipEditor(ISequence track, IClip clip)
+        {
+            if (clip == null) return;
+            if (layout.IsAudioClip(clip))
+            {
+                if (TopLevel.GetTopLevel(this) is Shell.MainWindow main && main.Detail != null)
+                    main.Detail.SetSessionClipContext(true);
+                if (Audio.AudioClipPage.Opener?.Invoke(clip) == true) return;
+            }
+            EditNotes(track, clip);
         }
 
         // ------------------------------------------------------------------ clip edits
 
-        void CreateClip(int track, int scene)
+        IClip CreateClip(int track, int scene)
         {
-            if (layout.ClipAt(track, scene) != null) return;
-            if (layout.CreateClip(track, scene) != null)
-                Select(track, scene);
+            if (layout.ClipAt(track, scene) is { } existing) return existing;
+            var made = layout.CreateClip(track, scene);
+            if (made != null) Select(track, scene);
+            return made;
         }
 
         /// <summary>Daw-modes.md AR5, §6: the slot's clip becomes a clip on its machine's main lane, after the lane's last clip (shared with the slot; its region from the clip settings).</summary>
@@ -316,19 +337,6 @@ namespace ReBuzz.Studio.Views.Session
                 if (answer != UserAnswer.Yes) return;
             }
             layout.DeleteClip(clip);
-        }
-
-        /// <summary>The clip in the clip editor: the Clip tab (step S6 brings its editor).</summary>
-        void EditClip(IClip clip)
-        {
-            if (clip == null) return;
-            buzz.SetClipEditorClip(clip);
-            buzz.ActiveView = BuzzView.ClipView;
-            if (this.FindAncestorOfType<TabControl>() is TabControl tabs)
-            {
-                var tab = tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Header as string == "Clip");
-                if (tab != null) tabs.SelectedItem = tab;
-            }
         }
 
         async Task InsertSceneIntoArrangement(int scene)
@@ -602,9 +610,8 @@ namespace ReBuzz.Studio.Views.Session
             {
                 bool audio = layout.IsAudioClip(clip);
                 menu.Items.Add(Item("Launch", () => LaunchSlot(cell), KeyOf("Enter")));
-                menu.Items.Add(Item("Edit Clip", () => EditClip(clip), tag: "Edit clip"));
+                menu.Items.Add(Item("Edit Clip", () => OpenClipEditor(cell.Sequence, clip), tag: "Edit clip"));
                 menu.Items.Add(Item("Clip Settings", ShowClipPanel, tag: "Clip settings"));
-                if (!audio) menu.Items.Add(Item("Edit Notes…", () => EditNotes(cell.Sequence, clip), tag: "Edit notes (piano roll)…"));
                 menu.Items.Add(Item("Rename…", () => _ = RenameClip(clip), KeyOf("Cmd+R")));
                 menu.Items.Add(Item("Duplicate", () => DuplicateClip(cell.Track, cell.Scene), KeyOf("Cmd+D")));
                 menu.Items.Add(Item("Send to Arrangement", () => SendToArrangement(cell), null, () => buzz.Arrangement != null));
@@ -695,8 +702,13 @@ namespace ReBuzz.Studio.Views.Session
             var doc = layout.Ensure();
             int track = header.Track;
             var menu = new ContextMenu();
-            menu.Items.Add(ColorMenu("Track Color", track < doc.Tracks.Count ? doc.Tracks[track].ColorIndex : -1, i => layout.SetTrackColor(track, i), MachineColourName, "Track colour"));   // wording-ok: the Tag is the name the tests look the item up by
             var machine = header.Machine;
+            if (machine != null)
+            {
+                menu.Items.Add(Item("Open Device Window", () => buzz.UiHost?.OpenGui(machine, null), KeyOf(OperatingSystem.IsMacOS() ? "Alt+Cmd+O" : "Ctrl+Alt+O"), tag: "Open device window"));
+                menu.Items.Add(new Separator());
+            }
+            menu.Items.Add(ColorMenu("Track Color", track < doc.Tracks.Count ? doc.Tracks[track].ColorIndex : -1, i => layout.SetTrackColor(track, i), MachineColourName, "Track colour"));   // wording-ok: the Tag is the name the tests look the item up by
             if (machine != null)
             {
                 // The track is its machine's sequence: renaming it renames the machine (undoable).

@@ -91,12 +91,50 @@ namespace NeoBuzz.Machine
         // The listened machine's output levels (the follower).
         volatile IBlockLevel[] levels = Array.Empty<IBlockLevel>();
         bool following;
+        readonly SynchronizationContext songSync;
+        int maintainPosted;
 
         internal NeoModulatorBase(IBuzzMachineHost host, ParamDef[] table, string kind) : base(host, table)
         {
             this.kind = kind;
+            songSync = SynchronizationContext.Current;
             ModulationBoard.Register(this);
-            maintenance = new Timer(_ => Maintain(), null, 700, 700);
+            maintenance = new Timer(_ => OnMaintenanceTick(), null, 50, 700);
+        }
+
+        void OnMaintenanceTick()
+        {
+            if (disposed) return;
+            if (songSync != null)
+            {
+                if (Interlocked.CompareExchange(ref maintainPosted, 1, 0) != 0) return;
+                try
+                {
+                    songSync.Post(_ =>
+                    {
+                        Volatile.Write(ref maintainPosted, 0);
+                        if (!disposed) Maintain();
+                    }, null);
+                }
+                catch (Exception)
+                {
+                    Volatile.Write(ref maintainPosted, 0);
+                }
+                return;
+            }
+            Maintain();
+        }
+
+        void ScheduleMaintenance()
+        {
+            if (disposed) return;
+            if (songSync != null)
+            {
+                OnMaintenanceTick();
+                return;
+            }
+            try { maintenance?.Change(0, 700); }
+            catch (ObjectDisposedException) { }
         }
 
         // ---------------------------------------------------------------- what the machine says
@@ -166,8 +204,6 @@ namespace NeoBuzz.Machine
             if (adv < 0) adv += lastSpt > 0 ? lastSpt : spt;
             lastPos = pos;
             lastSpt = spt;
-            // Finding the targets again walks the graph and takes locks: the timer does it, at once (never on this thread).
-            if (run.TakeRequest()) maintenance.Change(0, 700);
             pending += adv;
             if (pending < SubBlock) return;
             int samples = pending;
@@ -271,6 +307,7 @@ namespace NeoBuzz.Machine
                     }
                 }
                 run.Request();
+                ScheduleMaintenance();
             }
         }
 
@@ -437,6 +474,28 @@ namespace NeoBuzz.Machine
         /// Off the audio thread (the first Work after a change, and a timer): follows renames, drops deleted targets, finds a target by
         /// name where its machine was made again, and follows the listened machine.
         /// </summary>
+        static IMachine[] SnapshotMachines(IMachineGraph graph)
+        {
+            if (graph == null) return null;
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                try
+                {
+                    var list = graph.Machines;
+                    if (list == null) return null;
+                    int count = list.Count;
+                    var copy = new IMachine[count];
+                    for (int i = 0; i < count; i++) copy[i] = list[i];
+                    return copy;
+                }
+                catch (Exception)
+                {
+                    // Graph.Machines mutated concurrently while snapshotting outside a UI SynchronizationContext: retry briefly.
+                }
+            }
+            return null;
+        }
+
         internal void Maintain(bool wait = false)
         {
             if (disposed) return;
@@ -444,7 +503,7 @@ namespace NeoBuzz.Machine
             {
                 if (!wait)
                 {
-                    run.Request();   // a round is running: the timer comes again at once
+                    run.Request();   // a round is running: the timer comes again
                     return;
                 }
                 // The offline render needs this round done before any audio: wait for the one that is running, then do its own.
@@ -458,7 +517,8 @@ namespace NeoBuzz.Machine
             }
             try
             {
-                var machines = host?.Machine?.Graph?.Machines;
+                run.TakeRequest();
+                var machines = SnapshotMachines(host?.Machine?.Graph);
                 if (machines == null) return;
                 bool changed = false;
                 lock (Bank.Gate)
@@ -480,6 +540,7 @@ namespace NeoBuzz.Machine
             finally
             {
                 run.Exit();
+                if (!disposed && !wait && run.TakeRequest()) ScheduleMaintenance();
             }
         }
 

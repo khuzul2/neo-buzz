@@ -57,25 +57,24 @@ namespace ReBuzz.Studio.Tests
                 Core.PinStore.Clear();
             });
 
-            // UX18: the inspector follows the click. A scene (a row of the Session) selected: its section first, its Tempo and Beats/bar with their placeholders.
+            // UX18 / AUD3: a scene selected in Session opens Session Clip Properties in DetailPanel.
             Try("594-inspector-scene-selected", () =>
             {
                 var window = mains.OfType<MainWindow>().Last();
                 window.ShowView("Session");
                 Settle();
-                var lead = Core.SongCore.MachinesList.First(x => x.Name == "Lead");
-                var selection = ReBuzz.Studio.Views.StudioSelection.For(Core);
-                window.Inspector.Open();
-                selection.Set(lead, null, window, scene: 1);
+                window.SessionView!.Select(0, 1);
+                window.OpenSessionClipView();
                 Settle();
                 window.RefreshNow();
                 Settle();
-                Shot(window, "594-inspector-scene-selected", "The inspector with a scene selected in the Session (UX18): the clip's and scene's section comes first, above the machine's; the scene's Tempo and Beats/bar say what empty means.", "Select a slot in the Session View.");
-                selection.Clear(window);
+                Shot(window, "594-inspector-scene-selected", "Session Clip View with a scene selected in the Session: launch settings and scene Tempo / Beats/bar in DetailPanel's collapsible left pane.", "Select a slot in the Session View and open Clip View.");
+                window.Detail.Close();
+                ReBuzz.Studio.Views.StudioSelection.For(Core).Clear(window);
                 Settle();
             });
 
-            // UX18: History once there is something: the steps, and the snapshots as a list with their actions on each row.
+            // UX18 / AUD3: History & Snapshots window once there is something: the steps, and the snapshots as a list with their actions on each row.
             Try("595-inspector-history-entries", () =>
             {
                 var window = mains.OfType<MainWindow>().Last();
@@ -92,15 +91,17 @@ namespace ReBuzz.Studio.Tests
                     ReBuzz.Core.Actions.TransportEdits.SetTempo(Core, bpm + 4);
                     made.Add(Core.Snapshots.Capture("Chorus idea").Id);
                     Core.Snapshots.Flush();
-                    window.Inspector.ShowTab(ReBuzz.Studio.Views.Inspector.InspectorPanel.HistoryTabName);
-                    window.Inspector.History.Rebuild();
-                    window.Inspector.History.Snapshots.Select(made[0]);
+                    window.ShowHistory();
                     Settle();
-                    Shot(window, "595-inspector-history-entries", "The inspector's History with entries (UX18): the snapshots as a list, each row with its own Restore and a menu, the A/B switch from two snapshots on; the steps below, newest first.", "Alt+Cmd+I, then History.");
+                    var hw = ReBuzz.Studio.Views.Inspector.HistoryWindow.Current!;
+                    hw.History.Rebuild();
+                    hw.History.Snapshots.Select(made[0]);
+                    Settle();
+                    Shot(hw, "595-inspector-history-entries", "History & Snapshots with entries: the snapshots as a list, each row with its own Restore and a menu, the A/B switch from two snapshots on; the steps below, newest first.", "Alt+Cmd+H, or History in the top view strip.");
                 }
                 finally
                 {
-                    window.Inspector.ShowTab(ReBuzz.Studio.Views.Inspector.InspectorPanel.SelectionTab);
+                    ReBuzz.Studio.Views.Inspector.HistoryWindow.Current?.Close();
                     foreach (var id in made) Core.Snapshots.Delete(id);
                     ReBuzz.Core.Actions.TransportEdits.SetTempo(Core, bpm);
                     ReBuzz.Core.SongHistory.SongSnapshots.UntitledRoot = old;

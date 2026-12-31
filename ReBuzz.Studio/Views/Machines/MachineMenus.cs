@@ -120,7 +120,7 @@ namespace ReBuzz.Studio.Views.Machines
             popup.Open(at, "");
         }
 
-        /// <summary>NW1: "Send notes to" (a machine that sends notes: the machines that take them, ticked when wired) and "Note chain" (a machine that takes notes: put it before an instrument or take it out).</summary>
+        /// <summary>NW1: "Send notes to", "Note insert before", and "Note Chain" (reordering/removing note inserts and disconnecting incoming note wires).</summary>
         List<MenuItem> NoteItems(IMachine machine)
         {
             var store = core.NoteWires;
@@ -142,15 +142,95 @@ namespace ReBuzz.Studio.Views.Machines
                 if (items.Count == 0) items.Add(Item("No machine takes notes", () => { }, false));
                 root.Add(Sub("Send notes to", items));
             }
+            string inst = store.State.InstrumentOf(machine.Name);
             if (p.In && p.Out)
             {
-                var inst = store.State.InstrumentOf(machine.Name);
                 var targets = core.SongCore.Machines.Where(t => t != machine && store.PortsOf(t.Name) is { In: true, Control: false }).Select(t => t.Name).ToList();
                 var items = targets.Select(t => (object)Item(t, () => store.AddInsert(t, machine.Name))).ToList();
                 if (inst != null) items.Add(Item("Take out of " + inst + "'s chain", () => store.RemoveInsert(machine.Name)));
                 root.Add(Sub("Note insert before", items));
             }
+            string chainOwner = inst ?? machine.Name;
+            var chain = store.State.ChainOf(chainOwner);
+            var incoming = store.State.Wires.Where(w => w.To == machine.Name).ToList();
+            if (chain.Count > 0 || incoming.Count > 0)
+            {
+                var chainItems = new List<object>();
+                for (int i = 0; i < chain.Count; i++)
+                {
+                    int idx = i;
+                    string insertName = chain[i];
+                    var sub = Sub($"{idx + 1}. {insertName}", new object[]
+                    {
+                        Item("Move Earlier", () => store.AddInsert(chainOwner, insertName, idx - 1), idx > 0),
+                        Item("Move Later", () => store.AddInsert(chainOwner, insertName, idx + 1), idx < chain.Count - 1),
+                        Item("Remove from Chain", () => store.RemoveInsert(insertName)),
+                    });
+                    chainItems.Add(sub);
+                }
+                if (chain.Count > 0 && incoming.Count > 0) chainItems.Add(new Separator());
+                foreach (var w in incoming)
+                {
+                    string src = w.From;
+                    chainItems.Add(Item("Disconnect Note Wire from " + src, () => store.Disconnect(src, machine.Name)));
+                }
+                root.Add(Sub("Note Chain", chainItems));
+            }
             return root;
+        }
+
+        internal static string OutputLabel(IMachine source, int index)
+        {
+            string raw = source?.GetChannelName(false, index);
+            return string.IsNullOrWhiteSpace(raw) ? $"Output {index + 1}" : $"{index + 1}  {raw.Trim()}";
+        }
+
+        internal static IEnumerable<MenuItem> WireOutputChoices(ReBuzzCore core, IMachineConnection wire, string group)
+        {
+            int count = Math.Max(1, wire.Source.OutputChannelCount);
+            int current = Math.Clamp(wire.SourceChannel, 0, count - 1);
+            for (int k = 0; k < count; k++)
+            {
+                int idx = k;
+                yield return new MenuItem
+                {
+                    Header = OutputLabel(wire.Source, idx),
+                    Command = new Command(() => MachineEdits.SetWireOutput(core, wire, idx)),
+                    ToggleType = MenuItemToggleType.Radio,
+                    GroupName = group,
+                    IsChecked = idx == current,
+                };
+            }
+        }
+
+        internal static ContextMenu ForWireOutput(ReBuzzCore core, IMachineConnection wire)
+        {
+            var menu = new ContextMenu();
+            if (wire?.Source == null || wire.Source.OutputChannelCount <= 1) return menu;
+            menu.Items.Add(new MenuItem { Header = $"From Output of {wire.Source.Name}", IsEnabled = false });
+            foreach (var choice in WireOutputChoices(core, wire, "wire-out"))
+                menu.Items.Add(choice);
+            return menu;
+        }
+
+        MenuItem WireOutputsMenu(IMachine machine)
+        {
+            var items = new List<object>();
+            if (machine.OutputChannelCount > 1)
+            {
+                foreach (var w in machine.Outputs.OrderBy(o => o.Destination.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    var wire = w;
+                    items.Add(Sub("To " + wire.Destination.Name, WireOutputChoices(core, wire, "out-" + wire.Destination.Name)));
+                }
+            }
+            foreach (var w in machine.Inputs.Where(i => i.Source != null && i.Source != machine && i.Source.OutputChannelCount > 1)
+                         .OrderBy(i => i.Source.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                var wire = w;
+                items.Add(Sub("From " + wire.Source.Name, WireOutputChoices(core, wire, "in-" + wire.Source.Name)));
+            }
+            return items.Count > 0 ? Sub("From Output", items) : null;
         }
 
         /// <summary>NW1: a note wire's menu.</summary>
@@ -191,14 +271,27 @@ namespace ReBuzz.Studio.Views.Machines
             }
             menu.Items.Add(oversample);
             menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Show in Device Panel", () =>
+            {
+                Views.StudioSelection.For(core).SelectMachine(machine, canvas);
+                if (Platform.StudioMachineUiHost.DeviceOpener?.Invoke(machine) != true) MachineEdits.OpenParameters(machine);
+            }));
             menu.Items.Add(Item("Parameters…", () => MachineEdits.OpenParameters(machine)));
             if (machine.Attributes.Any()) menu.Items.Add(Sub("Attributes", Attributes(machine)));
-            if (ReBuzz.Agent.ManifestEditorSettings.Available(machine.DLL))
+            bool ownGui = ReBuzz.Agent.ManifestEditorSettings.HasOwnGui(machine.DLL) || Platform.StudioMachineUiHost.PluginEditors.Has(machine);
+            if (ownGui || ReBuzz.Agent.ManifestEditorSettings.Available(machine.DLL))
             {
-                menu.Items.Add(Item("Editor…", () => core.UiHost?.OpenEditor(machine)));
+                menu.Items.Add(Item("Editor…", () =>
+                {
+                    if (ownGui) core.UiHost?.OpenGui(machine, null);
+                    else core.UiHost?.OpenEditor(machine);
+                }));
             }
+            if (ReBuzz.Core.Session.SessionLayout.CanArm(machine))
+                menu.Items.Add(Views.Session.TrackInputMenu.BuildSubmenu(core, machine));
             menu.Items.Add(Sub("MIDI Input Channel", MidiChannels(machine)));
             foreach (var note in NoteItems(machine)) menu.Items.Add(note);
+            if (WireOutputsMenu(machine) is { } wireOut) menu.Items.Add(wireOut);
             menu.Items.Add(Item("Latency…", () => _ = Shell.Tools.LatencyDialog.Ask(machine), !machine.IsControlMachine));
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Signal Analysis…", () => Shell.Tools.SignalAnalysisWindow.Open(Shell.StudioHost.Current, machine)));

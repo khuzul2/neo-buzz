@@ -315,6 +315,7 @@ namespace ReBuzz.Core.AudioLibrary
         }
 
         int repairing;
+        readonly object repairGate = new object();
 
         void OnDamage(StreamedAudio s)
         {
@@ -332,20 +333,68 @@ namespace ReBuzz.Core.AudioLibrary
         /// </summary>
         public bool Repair(StreamedAudio s = null)
         {
-            s ??= cache;
-            if (s == null) return false;
-            var previous = storage;
-            Storage = AssetStorage.Repairing;
-            bool ok = false;
-            try
+            lock (repairGate)
             {
-                bool removedOnly = s.DamageReason == null || s.DamageReason.Contains("removed");
-                ok = (removedOnly && WriteCache(w => s.CopyTo(w))) || (Recipe != null && WriteCache(w => Recipe.Rebuild(w, this, default)));
-                if (ok) ok = s.Reload();
+                s ??= cache;
+                if (s == null && Recipe == null) return false;
+                var previous = storage;
+                Storage = AssetStorage.Repairing;
+                bool ok = false;
+                try
+                {
+                    if (s != null)
+                    {
+                        bool removedOnly = s.DamageReason == null || s.DamageReason.Contains("removed");
+                        ok = (removedOnly && WriteCache(w => s.CopyTo(w))) || (Recipe != null && WriteCache(w => Recipe.Rebuild(w, this, default)));
+                        if (ok) ok = s.Reload();
+                    }
+                    if (!ok && Recipe != null && WriteCache(w => Recipe.Rebuild(w, this, default)))
+                    {
+                        var reopened = StreamedAudio.Open(Id, Frames, Channels, SampleRate);
+                        if (reopened != null)
+                        {
+                            cache?.Dispose();
+                            Adopt(reopened);
+                            ok = true;
+                        }
+                    }
+                }
+                catch (Exception) { ok = false; }
+                Storage = ok ? AssetStorage.Streaming : (Source.InMemory ? previous : AssetStorage.Failed);
+                return ok;
             }
-            catch (Exception) { ok = false; }
-            Storage = ok ? AssetStorage.Streaming : (Source.InMemory ? previous : AssetStorage.Failed);
-            return ok;
+        }
+
+        /// <summary>Ensures a streamed asset whose cache file was evicted, deleted, or disposed is rebuilt from <see cref="Recipe"/> before saving.</summary>
+        internal bool EnsureStreamReadable(bool forceFromRecipe = false)
+        {
+            if (Source.InMemory) return true;
+            lock (repairGate)
+            {
+                if (Source.InMemory) return true;
+                if (!forceFromRecipe && cache != null && !cache.Damaged && System.IO.File.Exists(AudioCache.PathFor(Id)))
+                    return true;
+                if (forceFromRecipe && Recipe != null)
+                {
+                    if (WriteCache(w => Recipe.Rebuild(w, this, default)))
+                    {
+                        if (cache != null && cache.Reload())
+                        {
+                            Storage = AssetStorage.Streaming;
+                            return true;
+                        }
+                        var reopened = StreamedAudio.Open(Id, Frames, Channels, SampleRate);
+                        if (reopened != null)
+                        {
+                            cache?.Dispose();
+                            Adopt(reopened);
+                            Storage = AssetStorage.Streaming;
+                            return true;
+                        }
+                    }
+                }
+                return Repair(cache);
+            }
         }
 
         bool WriteCache(Func<AudioCache.Writer, bool> fill)

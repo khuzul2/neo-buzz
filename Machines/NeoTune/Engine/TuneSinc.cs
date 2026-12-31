@@ -5,6 +5,9 @@
 // (measured in NeoBuzz.MachineTests, TuneTests). At a whole-sample position the row is a unit impulse: the sample as it is.
 
 using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using NeoBuzz.Dsp;
 
 namespace NeoBuzz.Tune
@@ -14,6 +17,41 @@ namespace NeoBuzz.Tune
         public const int Taps = 16, Half = 8, Phases = 256;
         /// <summary>(Phases + 2) rows of <see cref="Taps"/> coefficients; row p is the kernel for a position p / Phases past the sample; tap k reads the sample k - 7 from it.</summary>
         public static readonly float[] Table = Build();
+
+        /// <summary>16-tap sinc dot product at neighbouring phase rows <paramref name="b0"/> and <paramref name="b1"/>, linearly blended by <paramref name="u"/>, with deterministic left-to-right reduction order.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float Interp16(ref float ringRef, int idx, int b0, int b1, float u)
+        {
+            ref float tabRef = ref MemoryMarshal.GetArrayDataReference(Table);
+            nuint xi = (nuint)idx, t0 = (nuint)b0, t1 = (nuint)b1;
+            Vector128<float> x0 = Vector128.LoadUnsafe(ref ringRef, xi);
+            Vector128<float> x1 = Vector128.LoadUnsafe(ref ringRef, xi + 4);
+            Vector128<float> x2 = Vector128.LoadUnsafe(ref ringRef, xi + 8);
+            Vector128<float> x3 = Vector128.LoadUnsafe(ref ringRef, xi + 12);
+
+            float s0 = Sum16(
+                Vector128.LoadUnsafe(ref tabRef, t0) * x0,
+                Vector128.LoadUnsafe(ref tabRef, t0 + 4) * x1,
+                Vector128.LoadUnsafe(ref tabRef, t0 + 8) * x2,
+                Vector128.LoadUnsafe(ref tabRef, t0 + 12) * x3);
+            float s1 = Sum16(
+                Vector128.LoadUnsafe(ref tabRef, t1) * x0,
+                Vector128.LoadUnsafe(ref tabRef, t1 + 4) * x1,
+                Vector128.LoadUnsafe(ref tabRef, t1 + 8) * x2,
+                Vector128.LoadUnsafe(ref tabRef, t1 + 12) * x3);
+            return s0 + u * (s1 - s0);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static float Sum16(Vector128<float> v0, Vector128<float> v1, Vector128<float> v2, Vector128<float> v3)
+        {
+            float s = 0f;
+            s += v0.GetElement(0); s += v0.GetElement(1); s += v0.GetElement(2); s += v0.GetElement(3);
+            s += v1.GetElement(0); s += v1.GetElement(1); s += v1.GetElement(2); s += v1.GetElement(3);
+            s += v2.GetElement(0); s += v2.GetElement(1); s += v2.GetElement(2); s += v2.GetElement(3);
+            s += v3.GetElement(0); s += v3.GetElement(1); s += v3.GetElement(2); s += v3.GetElement(3);
+            return s;
+        }
 
         static double I0(double x)
         {

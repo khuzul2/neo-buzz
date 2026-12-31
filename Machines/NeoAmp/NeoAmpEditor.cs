@@ -118,10 +118,10 @@ namespace NeoBuzz.Amp
                 Layout.Row(RowCaption("Mic 2"), mic2Type, mic2Pos, mic2Dist, mic2Angle));
             var micSection = new Section("Microphones", AccentColor, microphones) { Stretch = true };
 
-            var wave1 = new ParamKnob(ctx, P.CabWave);
-            var wave2 = new ParamKnob(ctx, P.Wave2);
+            var wave1 = WaveSlotPicker.CreateWithLoad(ctx, P.CabWave, out _, "Wave", 116, 54);
+            var wave2 = WaveSlotPicker.CreateWithLoad(ctx, P.Wave2, out _, "Wave 2", 116, 54);
             var waveBlend = new ParamKnob(ctx, P.WaveBlend);
-            var wavesSection = new Section("Waves", AccentColor, Layout.Column(wave1, wave2, waveBlend));
+            var wavesSection = new Section("Waves", AccentColor, Layout.Column(wave1, Layout.Gap(1, 2), wave2, Layout.Gap(1, 2), waveBlend));
 
             // Dim only (the kit's rule): the control keeps its pointer and its tooltip, and its text stays at 3:1 in both themes (Tokens.DimmedOpacity).
             void Dim(UIElement e, bool on) => AppliesDim.Apply(e, on);
@@ -134,6 +134,8 @@ namespace NeoBuzz.Amp
                 bool physical = ctx.Raw(P.CabModel) == 1;
                 bool circuitMic = physical && builtIn;
                 Dim(micPos, builtIn || (!physical && cab == AmpCabs.WaveCab));   // the Designed shelf also shapes a wave
+                AppliesDim.ApplyInactive(speakerSection.ContentControl, physical && builtIn);
+                AppliesDim.ApplyInactive(wavesSection.ContentControl, cab == AmpCabs.WaveCab);
             }
 
             // A pick is the user's: picking a voicing sets the Tube preamp's parameters to its own values, picking a cabinet sets the speaker's. A preset or an automation

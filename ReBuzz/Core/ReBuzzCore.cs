@@ -1,4 +1,4 @@
-﻿// ReBuzzCore.cs
+// ReBuzzCore.cs
 // Core host implementation for ReBuzz.
 //
 // This file contains the main application core `ReBuzzCore` which implements
@@ -282,19 +282,38 @@ namespace ReBuzz.Core
         bool audioDeviceDisabled;
 
         double masterVolume = 1;
+        bool settingMasterVolume;
+        internal void SetMasterVolumeFromMidi(double gain, ParameterCore volumeParam, int trackFlags, int paramMax)
+        {
+            if (!(gain >= 0 && gain <= global::ReBuzz.Core.Session.SessionMixer.MaxMasterGain)) return;
+            masterVolume = gain;
+            if (volumeParam != null && paramMax > 0)
+            {
+                int volumeVal = gain >= 1.0 ? 0 : (int)Math.Round((1 - gain) * paramMax);
+                settingMasterVolume = true;
+                try { volumeParam.SetValue(trackFlags, volumeVal); }
+                finally { settingMasterVolume = false; }
+            }
+        }
+
         public double MasterVolume
         {
             get => masterVolume;
             set
             {
-                if (value >= 0 && value <= 1 && masterVolume != value)
+                if (value >= 0 && value <= global::ReBuzz.Core.Session.SessionMixer.MaxMasterGain && masterVolume != value)
                 {
                     masterVolume = value;
                     if (songCore != null)
                     {
                         var master = songCore.MachinesList.FirstOrDefault(m => m.DLL.Info.Type == MachineType.Master);
-                        int volumeVal = (int)((1 - masterVolume) * 0x4000);
-                        master.ParameterGroups[1].Parameters[0].SetValue(0, volumeVal);
+                        if (master != null)
+                        {
+                            int volumeVal = masterVolume >= 1.0 ? 0 : (int)Math.Round((1 - masterVolume) * 0x4000);
+                            settingMasterVolume = true;
+                            try { master.ParameterGroups[1].Parameters[0].SetValue(0, volumeVal); }
+                            finally { settingMasterVolume = false; }
+                        }
                     }
 
                     dispatcher.BeginInvoke(() =>
@@ -777,16 +796,22 @@ namespace ReBuzz.Core
         {
             // Fork (AUD2 CR2, AGT-18): the tempo is set whatever the sample rate. masterInfo is static, and with no rate (a headless
             // host before its first render) it kept the last song's or test's tempo, which tempo-synced machines read.
-            masterInfo.BeatsPerMin = bpm;
-            masterInfo.TicksPerBeat = tpb;
+            int safeBpm = Math.Max(1, bpm);
+            int safeTpb = Math.Max(1, tpb);
+            masterInfo.BeatsPerMin = safeBpm;
+            masterInfo.TicksPerBeat = safeTpb;
             if (masterInfo.SamplesPerSec > 0)
             {
                 double currentASPT = masterInfo.AverageSamplesPerTick;
 
-                masterInfo.AverageSamplesPerTick = 60.0 * masterInfo.SamplesPerSec / (masterInfo.BeatsPerMin * (double)masterInfo.TicksPerBeat);
-                masterInfo.SamplesPerTick = (int)masterInfo.AverageSamplesPerTick;
-                masterInfo.TicksPerSec = masterInfo.BeatsPerMin * masterInfo.TicksPerBeat / 60.0f;
-                masterInfo.PosInTick = (int)(masterInfo.PosInTick * masterInfo.AverageSamplesPerTick / currentASPT);
+                masterInfo.AverageSamplesPerTick = 60.0 * masterInfo.SamplesPerSec / (safeBpm * (double)safeTpb);
+                masterInfo.SamplesPerTick = Math.Max(1, (int)masterInfo.AverageSamplesPerTick);
+                masterInfo.TicksPerSec = safeBpm * safeTpb / 60.0f;
+                masterInfo.PosInTick = currentASPT > 0 && double.IsFinite(currentASPT)
+                    ? (int)(masterInfo.PosInTick * masterInfo.AverageSamplesPerTick / currentASPT)
+                    : 0;
+                if (masterInfo.PosInTick < 0)
+                    masterInfo.PosInTick = 0;
                 // Fork (AUD2 CR2, ENG-3): never past the tick. The running tick may be longer than the new
                 // tempo's own (a nudge, a groove, a followed clock), and the position is left past its end.
                 if (masterInfo.PosInTick > masterInfo.SamplesPerTick)
@@ -796,7 +821,7 @@ namespace ReBuzz.Core
                 // thread divided by it (UpdateSubTickLength).
                 int subTickCount = Math.Max(1, masterInfo.SamplesPerTick / SubTickSize / Math.Max(1, (int)engineSettings.SubTickResolution));
                 subTickInfo.AverageSamplesPerSubTick = masterInfo.SamplesPerTick / (double)subTickCount;
-                subTickInfo.SamplesPerSubTick = (int)(subTickInfo.AverageSamplesPerSubTick);
+                subTickInfo.SamplesPerSubTick = Math.Max(1, (int)(subTickInfo.AverageSamplesPerSubTick));
                 subTickInfo.SubTicksPerTick = subTickCount;
                 subTickInfo.CurrentSubTick = 0;
                 subTickInfo.PosInSubTick = 0;
@@ -948,7 +973,10 @@ namespace ReBuzz.Core
 
         IUiTimer dtVUMeter;
 
-        readonly Timer timerAutomaticBackups;
+        readonly IUiTimer timerAutomaticBackups;
+
+        internal static string BackupPathFor(string songName) =>
+            string.IsNullOrEmpty(songName) ? null : Path.ChangeExtension(songName, ".backup");
 
         /// <summary>
         /// Constructor - initializes the ReBuzz engine core and subsystems.
@@ -987,7 +1015,7 @@ namespace ReBuzz.Core
             // Init process and thread priorities
             ProcessAndThreadProfile.SetProfile(engineSettings.PriorityProfile);
 
-            DefaultClipEditor = "Modern Pattern Editor";
+            DefaultClipEditor = null;
 
             SessionCore = new SessionCore(this);
             global::ReBuzz.Core.Session.SessionClipEngine.Install();      // fork (1.0): audio tracks
@@ -1079,30 +1107,26 @@ namespace ReBuzz.Core
             Autosave = new SongAutosave(this);   // fork (0.4.1)
             Snapshots = new SongHistory.SongSnapshots(this);   // fork (history-snapshots.md HS2)
 
-            timerAutomaticBackups = new Timer();
-            timerAutomaticBackups.Interval = 10000;
-            timerAutomaticBackups.AutoReset = true;
-            timerAutomaticBackups.Elapsed += (sender, e) =>
+            timerAutomaticBackups = dispatcher.CreateTimer(TimeSpan.FromSeconds(10), () =>
             {
-                // Since this is simple copy, we can allow it to run even during playback.
-                // The file copy should be fast and not cause issues.
-                if (SongCore.SongName != null && Modified)
+                string songName = SongCore?.SongName;
+                if (!string.IsNullOrEmpty(songName) && Modified && !SongLoading)
                 {
                     try
                     {
-                        string backupName = Path.Combine(Path.GetDirectoryName(SongCore.SongName), Path.GetFileNameWithoutExtension(SongCore.SongName) + ".backup");
-                        DCWriteLine($"Backup Created: {backupName}", DCLogLevel.Information);
-                        if (new FileInfo(SongCore.SongName).Length > 0)
+                        string backupName = BackupPathFor(songName);
+                        if (backupName != null && File.Exists(songName) && new FileInfo(songName).Length > 0)
                         {
-                            File.Copy(SongCore.SongName, backupName, true);
-                        }   
+                            DCWriteLine($"Backup Created: {backupName}", DCLogLevel.Information);
+                            File.Copy(songName, backupName, true);
+                        }
                     }
                     catch (Exception)
                     {
-                        DCWriteLine($"Backup error for song: {SongCore.SongName}", DCLogLevel.Error);
+                        DCWriteLine($"Backup error for song: {songName}", DCLogLevel.Error);
                     }
                 }
-            };
+            });
 
             if (generalSettings.WPFSoftwareRendering)
             {
@@ -1176,15 +1200,15 @@ namespace ReBuzz.Core
             }
         }
 
-        private void DeleteBackup()
+        internal void DeleteBackup()
         {
             Autosave?.Discard();   // fork (0.4.1): saved or closed on purpose
-            if (SongCore.SongName != null && !generalSettings.KeepBackups)
+            string songName = SongCore?.SongName;
+            if (!string.IsNullOrEmpty(songName) && !generalSettings.KeepBackups)
             {
                 timerAutomaticBackups.Stop();
-                int len = SongCore.SongName.Length;
-                string backupName = SongCore.SongName.Remove(len - 4, 4) + ".backup";
-                if (File.Exists(backupName))
+                string backupName = BackupPathFor(songName);
+                if (backupName != null && File.Exists(backupName))
                 {
                     File.Delete(backupName);
                 }
@@ -1574,6 +1598,7 @@ namespace ReBuzz.Core
             MidiInOutEngine.DisposeWatcher();
             AudioEngine.FinalStop();
             DeleteBackup();
+            Snapshots?.Dispose();
 
             if (grooveHandle.IsAllocated)
                 grooveHandle.Free();
@@ -1671,7 +1696,7 @@ namespace ReBuzz.Core
         internal bool TryOpenSongFile(string filename) => TryOpenSongFile(filename, null, false);
 
         /// <summary>Fork (history-snapshots.md HS2): the song file's bytes (a snapshot's) replace the song, which keeps its name and its history folder, and is marked modified. UI thread, transport stopped.</summary>
-        internal bool RestoreSongBytes(byte[] bmx, string songName)
+        internal bool RestoreSongBytes(byte[] bmx, string songName, bool utf8 = true)
         {
             string temp = Path.Combine(Path.GetTempPath(), "NeoBuzz-restore-" + Guid.NewGuid().ToString("N") + NblCoreSections.SnapshotExtension);
             File.WriteAllBytes(temp, bmx);
@@ -1680,16 +1705,21 @@ namespace ReBuzz.Core
             // that fails puts it back (its flag as it was) instead of leaving an empty song.
             bool wasModified = Modified;
             byte[] before = null;
-            try { before = NblCoreSections.Assemble(CaptureSongSections()); }
+            try { before = NblCoreSections.Assemble(CaptureSongSections(utf8: true)); }
             catch (Exception e) { DCWriteLine("Restore: the song as it is couldn't be kept to fall back on: " + e.Message, DCLogLevel.Warning); }
             try
             {
                 restoringSnapshot = true;
-                bool ok = TryOpenSongFile(temp, songName ?? "", true);
+                bool ok;
+                using (NblCoreSections.StringEncoding(utf8))
+                    ok = TryOpenSongFile(temp, songName ?? "", true);
                 if (!ok && before != null)
                 {
                     File.WriteAllBytes(temp, before);
-                    if (TryOpenSongFile(temp, songName ?? "", true))
+                    bool restoredFallback;
+                    using (NblCoreSections.Utf8Strings())
+                        restoredFallback = TryOpenSongFile(temp, songName ?? "", true);
+                    if (restoredFallback)
                     {
                         DCWriteLine("The restore failed; the song is back as it was.", DCLogLevel.Warning);
                         dispatcher.BeginInvoke(() => Modified = wasModified);       // after the open's own flag, which is set later still
@@ -1716,14 +1746,15 @@ namespace ReBuzz.Core
         internal System.Action PrebuildWorkOrder;
 
         /// <summary>Fork (history-snapshots.md HS2): the song as its file sections are, for a snapshot. UI thread; touches no file.</summary>
-        internal List<(uint Magic, byte[] Data)> CaptureSongSections()
+        internal List<(uint Magic, byte[] Data)> CaptureSongSections(bool utf8 = true)
         {
             var file = new NblCoreSections(this, buzzPath, dispatcher, keyboard, engineSettings);
             SaveSongCore ss = new SaveSongCore();
             ss.Song = songCore;
             SaveSong?.Invoke(ss);
             file.SetSubSections(ss);
-            return file.BuildSections(false);
+            using (NblCoreSections.StringEncoding(utf8))
+                return file.BuildSections(false);
         }
 
         /// <summary>Fork (history-snapshots.md HS2): the song's snapshots (a history folder beside the song).</summary>
@@ -1972,6 +2003,19 @@ namespace ReBuzz.Core
                 if (relocated && picked && previousName != null) Snapshots?.Bind(previousName);
                 userMessages.Error("Error saving file " + filename + "\n\n" + ex, "Error saving file.", ex);
                 return false;
+            }
+
+            // Rebind any streamed AudioAsset recipes still pointing at a temporary recovered autosave backing file before DeleteBackup removes it.
+            string recoveredBacking = Autosave?.RecoveredBackingPath;
+            if (!string.IsNullOrEmpty(recoveredBacking))
+            {
+                var referenced = SessionLayout?.ReferencedAssets();
+                var rebindSet = referenced != null ? referenced.ToHashSet() : new HashSet<AudioLibrary.AudioAsset>(AudioAssets.All);
+                foreach (var a in rebindSet)
+                {
+                    if (a.Recipe is FileOps.Nbl.NblRecipe nr && string.Equals(nr.Path, recoveredBacking, StringComparison.OrdinalIgnoreCase))
+                        a.Recipe = new FileOps.Nbl.NblRecipe(filename, a.Id);
+                }
             }
 
             DeleteBackup();         // saved on purpose: the autosave (and the backup of the file) are no longer needed
@@ -2404,7 +2448,7 @@ namespace ReBuzz.Core
             {
                 var s = GetSongTime();
                 float[] resSamples = new float[count * MasterTapChannelCount / 2];
-                AudioEngine.GetAudioProvider().AudioSampleProvider.FillBufferForMultiChannelMasterTap(resSamples, samples, offset, count);
+                AudioEngine.GetAudioProvider()?.AudioSampleProvider?.FillBufferForMultiChannelMasterTap(resSamples, samples, offset, count);
                 dispatcher.BeginInvoke(() =>
                 {
                     try
@@ -2493,13 +2537,20 @@ namespace ReBuzz.Core
 
         internal void CreateEditor(MachineCore machineToUseEditor, string clipEditor, byte[] clipeditordata, string editorName = null)
         {
+            // The Tracker (Modern Pattern Editor) is retired: clips keep all note and automation
+            // lanes natively in ClipStore and are edited in the Piano Roll. During song load,
+            // keep any legacy editor blob on LoadedEditorData so ClipOpen can migrate it into ClipStore.
+            if (string.IsNullOrEmpty(DefaultClipEditor))
+            {
+                if (SongLoading && clipeditordata != null && clipeditordata.Length > 0)
+                    machineToUseEditor.LoadedEditorData = clipeditordata;
+                return;
+            }
+
             // Create clip editor but keep it hidden
             MachineCore peMachine = null;
             IMachineDLL editorMachineDll = null;
 
-            // Fork (docs/specs/mac-engine.md M2): a host without the clip editor machine (the Modern
-            // Clip Editor is WPF; rebuzz-headless off Windows has none) gives machines no editor.
-            // Their clips keep the engine-played note and automation columns, which play without one.
             if (!(clipEditor != null && MachineDLLs.ContainsKey(clipEditor)) && !MachineDLLs.ContainsKey(DefaultClipEditor))
                 return;
 
@@ -2653,6 +2704,7 @@ namespace ReBuzz.Core
 
         private void MasterVolumeChanged(IParameter parameter, int track)
         {
+            if (settingMasterVolume) return;
             MasterVolume = (parameter.MaxValue - parameter.GetValue(track)) / (double)parameter.MaxValue;
         }
 
@@ -2850,7 +2902,11 @@ namespace ReBuzz.Core
         {
             lock (reportedCrashes) reportedCrashes.Clear();     // fork: a new song's machines are new
             Autosave?.Discard();   // fork (0.4.1)
-            if (!restoringSnapshot) Snapshots?.Bind(null);      // fork (history-snapshots.md HS2): an untitled song has its own history
+            if (!restoringSnapshot)
+            {
+                Snapshots?.DiscardUntitled();
+                Snapshots?.Bind(null);      // fork (history-snapshots.md HS2): an untitled song has its own history
+            }
             MachineGuard.Enabled = true;        // fork (machine-safety.md §3.2): off only for a song's session
             Playing = false;
             SessionLayout?.Reset();             // fork (0.6.1): no launches from the old song's map while it closes

@@ -474,14 +474,17 @@ public:
 
     static void silence(np_process_io& io)
     {
-        for (int c = 0; c < io.out_ch; c++)
-            if (io.out && io.out[c]) std::memset(io.out[c], 0, sizeof(float) * (size_t)io.frames);
+        const size_t n = (size_t)std::max<int32_t>(0, io.frames);
+        if (io.out && n > 0)
+            for (int c = 0; c < io.out_ch; c++)
+                if (io.out[c]) std::memset(io.out[c], 0, sizeof(float) * n);
         io.out_count = 0;
     }
 
     int process(np_process_io& io) override
     {
         io.out_count = 0;
+        if (io.frames <= 0) return 0;
         if (isDead() || !a) { silence(io); return -2; }
         int result = 0;
         int nevLeft = io.nevents;
@@ -546,6 +549,11 @@ Link::~Link()
     ipc::closeEvent(respW);
 #elif defined(__APPLE__)
     ipc::freeSemaphore(respW.sem);
+    if (mach.serverPort)
+    {
+        mach_port_deallocate(mach_task_self(), (mach_port_t)mach.serverPort);
+        mach.serverPort = 0;
+    }
 #endif
     ipc::closeChild(child);
 }
@@ -623,10 +631,17 @@ bool Link::startImpl(std::string& err)
         spawned = ipc::spawn(exe, {name, std::to_string(me)}, child, err);
         ipc::g_np_spawn_bootstrap = 0;
     }
-    if (!spawned) { mach_port_mod_refs(self, rendezvous, MACH_PORT_RIGHT_RECEIVE, -1); return false; }
+    if (!spawned)
+    {
+        mach_port_mod_refs(self, rendezvous, MACH_PORT_RIGHT_RECEIVE, -1);
+        mach_port_deallocate(self, rendezvous);
+        mach.rendezvous = 0;
+        return false;
+    }
     bool shook = mach.handshake(child, respW.sem, err);
     mach_port_mod_refs(self, rendezvous, MACH_PORT_RIGHT_RECEIVE, -1);
     mach_port_deallocate(self, rendezvous);
+    mach.rendezvous = 0;
     if (!shook) { ipc::kill(child); ipc::waitExit(child); return false; }
 #else
     if (!ipc::spawn(exe, {name, std::to_string(me)}, child, err)) return false;
@@ -700,12 +715,13 @@ void remoteSetWorkgroup(void* workgroup, double periodSec)
 #if defined(__APPLE__)
     mach_port_t port = MACH_PORT_NULL;
     if (workgroup && os_workgroup_copy_port((os_workgroup_t)workgroup, &port) != 0) port = MACH_PORT_NULL;
-    workgroupPort.store(port);
     workgroupPeriodUs.store((int)(periodSec * 1e6));
-    if (!port) return;
     std::lock_guard<std::mutex> lk(registryMu);
+    uint32_t old = workgroupPort.exchange((uint32_t)port);
+    if (old) mach_port_deallocate(mach_task_self(), (mach_port_t)old);
+    if (!port) return;
     for (auto& kv : registry)
-        if (!kv.second->dead.load()) { std::lock_guard<std::mutex> l2(kv.second->mu); uint32_t p = port; kv.second->mach.ring(MachWorkgroup, &p, 1); }
+        if (!kv.second->dead.load()) { std::lock_guard<std::mutex> l2(kv.second->mu); uint32_t p = (uint32_t)port; kv.second->mach.ring(MachWorkgroup, &p, 1); }
 #else
     (void)workgroup; (void)periodSec;
 #endif

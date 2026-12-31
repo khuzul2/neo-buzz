@@ -76,16 +76,33 @@ namespace ReBuzz.Studio.Shell.Tools
             last = now;
         }
 
+        static readonly long MinSnapshotTicks = System.Diagnostics.Stopwatch.Frequency / 5; // 200 ms minimum between own snapshots
+        BuzzPerformanceData lastCoreSnapshot;
+        long lastSnapshotTimestamp;
+
         /// <summary>Clears the longest lock times (the window's "Reset" button).</summary>
         public void ResetLocks()
         {
             foreach (var r in rows.Values) r.MaxLockTime = 0;
         }
 
-        /// <summary>One reading from the engine: takes its snapshot first.</summary>
+        /// <summary>One reading from the engine: shares a fresh snapshot if MainWindow just took one, otherwise throttles own snapshots.</summary>
         public void Update(ReBuzzCore core)
         {
-            core.TakePerformanceDataSnapshot();
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            var current = core.PerformanceData;
+            if (current != null && current.PerformanceCount > 0 && !ReferenceEquals(current, lastCoreSnapshot))
+            {
+                // MainWindow (or another caller) already took a fresh snapshot since our last check: share it without resetting again.
+                lastCoreSnapshot = current;
+                lastSnapshotTimestamp = now;
+            }
+            else if (lastCoreSnapshot == null || current == null || current.PerformanceCount == 0 || now - lastSnapshotTimestamp >= MinSnapshotTicks)
+            {
+                core.TakePerformanceDataSnapshot();
+                lastCoreSnapshot = core.PerformanceData;
+                lastSnapshotTimestamp = now;
+            }
             var machines = core.SongCore.MachinesList.Where(m => !m.Hidden).Select(m => new Entry(m, m.Name, m.PerformanceData)).ToList();
             Update(core.PerformanceData, machines);
         }
@@ -118,7 +135,7 @@ namespace ReBuzz.Studio.Shell.Tools
             grid.ColumnDefinitions.Add(new ColumnDefinition(110, GridUnitType.Pixel));
             grid.ColumnDefinitions.Add(new ColumnDefinition(90, GridUnitType.Pixel));
             var reset = new Button { Content = "Reset Longest Holds" };
-            reset.Click += (s, e) => { model.ResetLocks(); Tick(); };
+            reset.Click += (s, e) => { model.ResetLocks(); Show(model); };
             AutomationProperties.SetName(reset, "Reset Longest Holds");
             ToolTip.SetTip(reset, "Start counting the longest time each machine kept the audio engine waiting from zero");
             ToolTip.SetTip(total, "How much of the time available for each block of audio the engine used");
@@ -194,7 +211,7 @@ namespace ReBuzz.Studio.Shell.Tools
         internal void Show(CpuMonitorModel m)
         {
             string key = string.Join("\n", m.Rows.Select(r => r.Name));
-            if (key != shown || controls.Count != m.Rows.Count)
+            if (key != shown || controls.Count != m.Rows.Count || !m.Rows.All(r => controls.ContainsKey(r.Key)))
             {
                 shown = key;
                 Rebuild(m);

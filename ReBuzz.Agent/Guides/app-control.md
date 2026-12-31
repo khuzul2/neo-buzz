@@ -58,11 +58,11 @@ Out of scope here: the Session View's MIDI mapping (notes and pads that launch c
 
 The person sees every call, so treat it as a conversation: show them what you are about to talk about.
 
-- `view_show(view="Session")` brings Arrangement, Session or Machines to the front. `view_show(machine="Bass", clip="Verse", editor="piano_roll")` shows that clip in the detail panel's piano roll (`editor="tracker"` for the Tracker).
-- `select(machine="Bass", clip="Verse")` selects as a click does: the inspector and the other views follow. `select(clear=true)` selects nothing.
-- `panel_set(panel="inspector", open=true, tab="Song")`, `panel_set(panel="browser", open=false)`, `panel_set(panel="detail", maximized=true)`; `size` is the width in pixels (the detail panel's height).
+- `view_show(view="Session")` brings Machines, Arrangement or Session to the front. `view_show(machine="Bass", clip="Verse")` shows that clip in the detail panel's Clip tab (Piano Roll or Audio editor).
+- `select(machine="Bass", clip="Verse")` selects as a click does: the views, MIDI focus (when unlocked), and Detail panel follow. `select(clear=true)` selects nothing.
+- `panel_set(panel="notes", open=true)` (Song Notes), `panel_set(panel="history", open=true)` (History & Snapshots), `panel_set(panel="mixer", open=true)` (Full Mixer window), `panel_set(panel="browser", open=false)`, `panel_set(panel="detail", maximized=true)` (`panel="inspector"` remains a compatibility alias); `size` is the browser width or detail height in pixels.
 - `machine_open_editor(machine="Bass", window="parameters")` opens a machine's window (`gui`, `parameters` or `editor`); `parameters` is the Device panel (cards of knobs, or a list) in a window of its own.
-- `machine_pin(machine="Bass", param="F1 cutoff", pinned=true)` pins a parameter to the machine's card in the inspector (up to eight per machine, saved in the song); `machine_pin(machine="Bass")` lists them.
+- `machine_pin(machine="Bass", param="F1 cutoff", pinned=true)` pins a parameter to the machine's Device view and fallback MIDI knob slots (up to eight per machine, saved in the song); `machine_pin(machine="Bass")` lists them.
 - `param_lock(machine="Bass", param="Volume", locked=true)` keeps a parameter out of Randomize and Morph (saved in the song; a track parameter is locked on every track); `param_lock(machine="Bass")` lists the locks. `param_randomize(machine="Bass", mode="randomize")` sets every unlocked parameter anywhere in its range, `mode="nudge"` moves each a little, `mode="morph", a="Warm", b="Bright", amount=0.5` sets each to a point between two presets; one undo step.
 - `window_layout()` reads where everything is; with `width`, `height` or `maximized` it resizes the window.
 - While the transport records, nothing opens a window or takes the keyboard: the clip editor and machine windows are refused (`transport(action="stop")` first). Switching a view, selecting and panels still work.
@@ -78,7 +78,7 @@ The browser panel on the left is one search over everything a person can drag in
 
 ## Song properties and the bars
 
-`song_set(tempo_bpm=124, ticks_per_beat=4)` is Edit, Song Properties: tempo 16 to 500 and ticks per beat 1 to 32. Songs have no speed setting; `song_set(speed=...)` is an error. Set ticks per beat before writing clips: clips keep their length in ticks. `song_meter` reads the bar list; `song_meter(from="9.1", bar_beats=3)` makes the bars 3 beats long from there on. Both are one undo step. The Sequence tab's vertical tracker is the setting `appearance.VerticalTracker`: `settings_set(key="appearance.VerticalTracker", value=true)`.
+`song_set(tempo_bpm=124, ticks_per_beat=4)` is Edit, Song Properties: tempo 16 to 500 and ticks per beat 1 to 32. Songs have no speed setting; `song_set(speed=...)` is an error. Set ticks per beat before writing clips: clips keep their length in ticks. `song_meter` reads the bar list; `song_meter(from="9.1", bar_beats=3)` makes the bars 3 beats long from there on. Both are one undo step.
 
 ## The machine menu
 
@@ -86,7 +86,7 @@ The browser panel on the left is one search over everything a person can drag in
 - `machine_group(op="create", machines=["Kick", "Snare"], name="Drums")`; `op` is also `add`, `remove`, `rename`, `fold`, `unfold`, `delete` (the machines stay) and `list`. Each is one undo step.
 - `machine_tracks()` lists the song's tracks as the Machines view's Tracks button shows them, worked out from the wires and never saved. A **track** is a generator and the machines only it feeds, up to the Master or a shared machine (`"track:Bass"`, chain `Bass → Drive → Eq → Master`). A **shared machine** has feeders from several tracks: a **group** (`"group:Drums"`) when some of them reach the Master only through it (its `members`), a **return** (`"return:Hall"`) when none do; the others `send` to it (`receives_sends_from`, and `sends_to` on the sender), and a group can receive sends too. Groups nest (`member_of`). The machines every track passes through before the Master (an EQ and a limiter after the mix) are the **Master's own chain**: one entry `"master:Master"`, last in the list, chain `Eq → Limiter → Master`; a track's chain then ends `→ Master chain`. A bus that only one track sends to is a branch of that track, not a return. `unrouted` lists control machines and anything with no way to the Master, with the reason. Every machine is in exactly one place; a wire at zero volume, a muted machine and a bypassed one still count. Use it to see what a mix is made of before `analyze_mix`, and to find a send that was never wired. It is not the machine groups of `machine_group`, which are frames the person draws.
 - `machine_latency(machine="Lookahead", override_samples=512)` makes the delay compensation use that many samples; `clear=true` takes it off, `clear_all=true` takes every override off, and without arguments it lists machines that report a latency.
-- `machine_attributes(machine="Tracker")` lists a classic machine's attributes; add `set={"name": value}` to change them. `machine_command(machine="Tracker")` lists the commands in its menu and `command="About"` runs one: that is the machine's own action, undo does not take it back, so `snapshot_save` first if it matters.
+- `machine_attributes(machine="Synth")` lists a machine's attributes; add `set={"name": value}` to change them. `machine_command(machine="Synth")` lists the commands in its menu and `command="About"` runs one: that is the machine's own action, undo does not take it back, so `snapshot_save` first if it matters.
 
 ## Recording the Master
 

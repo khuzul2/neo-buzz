@@ -121,23 +121,19 @@ namespace ReBuzz.Studio.Tests
             window.Show();
             try
             {
-                var inspector = window.Inspector;
-                inspector.Open();
-                // A clip chosen in the Session View is a clip selection (Lead and Hook) and keeps its card in the other views: mac-341 showed
-                // it in the Machine View because the gallery had left that selection behind. The gallery now selects the machine alone there.
                 window.ShowView("Session");
-                StudioSelection.For(Core).Set(lead, hook, this);
+                window.Detail.ShowClip(false);
+                window.SessionView!.Select(0, 0);
                 Settle(window);
-                Assert.That(inspector.ClipPanel.IsVisible, Is.True, "the Session View, where clips are");
+                Assert.That(window.Detail.IsClipPropertiesVisible, Is.True, "Session clip shows Session Clip Properties in Detail");
                 window.ShowView("Machines");
+                StudioSelection.For(Core).Set(lead, null, window.Tabs.SelectedContent!);
                 Settle(window);
-                Assert.That(inspector.ClipPanel.IsVisible, Is.True, "a clip selection, in any view");
-                StudioSelection.For(Core).Set(lead, null, this);
-                Settle(window);
-                Assert.That(inspector.ClipPanel.IsVisible, Is.False, "the machine alone in the Machine View: no Hook, Launch, Region, Follow action or Scene");
+                Assert.That(window.Detail.IsClipPropertiesVisible, Is.False, "machine alone in Machines view hides Session Clip Properties");
                 window.ShowView("Session");
+                window.SessionView.Select(0, 0);
                 Settle(window);
-                Assert.That(inspector.ClipPanel.IsVisible, Is.True, "and back in the Session View");
+                Assert.That(window.Detail.IsClipPropertiesVisible, Is.True, "and back in the Session View");
             }
             finally
             {
@@ -258,10 +254,10 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(((ISolidColorBrush)strip.Background!).Color, Is.EqualTo(track), "and so is its track's strip");
 
                 // The Arrangement: a block with no colour of its own.
-                window.ShowView("Sequence");
+                window.ShowView("Arrangement");
                 Settle(window);
                 var seq = window.Tabs.Items.Cast<TabItem>().Select(t => t.Content).OfType<SequenceView>().First();
-                Assert.That(seq.Canvas.BlockColour(0, hook), Is.EqualTo(track));
+                Assert.That(seq.Arrangement.ColourOf(hook), Is.EqualTo(track));
 
                 // Nothing is written into the song (§3.4): the indices stay "none".
                 Assert.That(ClipColors.Get(hook), Is.EqualTo(-1));
@@ -274,7 +270,7 @@ namespace ReBuzz.Studio.Tests
                 Settle(window);
                 var own = Color.FromUInt32(SessionColourChoices.Choices[4].Argb);
                 Assert.That(((ISolidColorBrush)session.SlotAt(0, 0).Background!).Color, Is.EqualTo(own), "a colour the user picked wins");
-                Assert.That(seq.Canvas.BlockColour(0, hook), Is.EqualTo(own), "in the Arrangement too");
+                Assert.That(seq.Arrangement.ColourOf(hook), Is.EqualTo(own), "in the Arrangement too");
                 rig.Layout.SetClipColor(hook, -1);
                 Settle(window);
                 Assert.That(((ISolidColorBrush)session.SlotAt(0, 0).Background!).Color, Is.EqualTo(Color.FromUInt32(SessionColourChoices.Choices[7].Argb)), "None gives the track's colour back (the one the user picked for the track)");
@@ -326,9 +322,9 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(machines.Starters.IsVisible, Is.True);
 
                 // Arrangement.
-                window.ShowView("Sequence");
+                window.ShowView("Arrangement");
                 Settle(window);
-                var seq = Tab<SequenceView>("Sequence");
+                var seq = Tab<SequenceView>("Arrangement");
                 seq.RefreshEmpty();
                 Assert.That(seq.EmptyState.IsVisible, Is.True);
                 Assert.That(seq.EmptyState.Title, Is.EqualTo("No tracks yet"));
@@ -341,16 +337,13 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(session.EmptyState.IsVisible, Is.True);
                 Assert.That(Labels(session.EmptyState), Is.EqualTo(starters.Concat(new[] { "Add machine…" }).ToList()));
 
-                // Tracker and piano roll: the same state, in both views of a clip.
-                window.Detail.ShowPage(false, false);
+                // Clip (Piano Roll): shows the same empty state.
+                window.Detail.ShowClip(false);
                 Settle(window);
                 var page = ClipView.Page;
-                Assert.That(page.EmptyState.IsVisible, Is.True, "the Tracker");
+                Assert.That(page.EmptyState.IsVisible, Is.True, "the Clip editor");
                 Assert.That(page.EmptyState.Title, Is.EqualTo("No machine to edit"));
                 Assert.That(Labels(page.EmptyState), Is.EqualTo(starters.Concat(new[] { "Add machine…" }).ToList()));
-                window.Detail.ShowPage(true, false);
-                Settle(window);
-                Assert.That(page.EmptyState.IsVisible, Is.True, "the piano roll");
                 Assert.That(page.Roll.IsVisible, Is.False, "and not the roll's own message under it");
 
                 // Device (nothing selected: the Master, a click on it, has a device view of its own).
@@ -362,13 +355,14 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(Labels(dock.Empty), Is.EqualTo(starters.Concat(new[] { "Add machine…" }).ToList()));
 
                 // History.
-                window.Inspector.Open();
-                window.Inspector.ShowTab(InspectorPanel.HistoryTabName);
+                HistoryWindow.Current?.Close();
+                window.ShowHistory();
                 Settle(window);
-                var history = window.Inspector.History;
+                var history = HistoryWindow.Current!.History;
                 history.Rebuild();
                 Assert.That(history.EmptyState.IsVisible, Is.True, "no steps");
                 Assert.That(Labels(history.EmptyState).ToList(), Is.EqualTo(starters.Concat(new[] { "Add machine…" }).ToList()));
+                HistoryWindow.Current?.Close();
 
                 // Browser: the starters are its first rows, and an empty search says what to do.
                 window.Browser.Open();
@@ -382,7 +376,7 @@ namespace ReBuzz.Studio.Tests
 
                 // One click on a starter in any of them: a machine, one undo step, and every empty state that was about "no machine" changes.
                 int steps = Core.SongCore.ActionStack.Steps.Count;
-                window.Detail.ShowPage(false, false);                 // the Tracker is in the window again (a hidden page lets go of the selection)
+                window.Detail.ShowClip(false);
                 Settle(window);
                 page.EmptyState.Step("Neo Poly")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Settle(window);

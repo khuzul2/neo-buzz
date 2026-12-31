@@ -57,6 +57,20 @@ namespace ReBuzz.Agent.Mcp
             }
         }
 
+        /// <summary>Parses one UTF-8 JSON message directly from a bounded stream without buffering intermediate byte[] or string copies.</summary>
+        public static async System.Threading.Tasks.Task<(JsonNode? Node, JsonObject? Error)> TryParseAsync(System.IO.Stream utf8Json, System.Threading.CancellationToken ct = default)
+        {
+            try
+            {
+                var node = await JsonNode.ParseAsync(utf8Json, cancellationToken: ct).ConfigureAwait(false);
+                return (node, null);
+            }
+            catch (JsonException e)
+            {
+                return (null, Error(null, ParseError, "Parse error: " + e.Message));
+            }
+        }
+
         public static bool IsRequest(JsonObject m) => m.ContainsKey("method") && m.ContainsKey("id") && m["id"] != null;
         public static bool IsNotification(JsonObject m) => m.ContainsKey("method") && (!m.ContainsKey("id") || m["id"] == null);
         public static bool IsResponse(JsonObject m) => !m.ContainsKey("method") && (m.ContainsKey("result") || m.ContainsKey("error"));

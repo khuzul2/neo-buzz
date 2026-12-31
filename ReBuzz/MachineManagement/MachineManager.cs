@@ -95,7 +95,8 @@ namespace ReBuzz.MachineManagement
                 // If missing
                 if (!buzz.MachineDLLs.ContainsKey(libName))
                 {
-                    buzz.DCWriteLine("Missing machine: " + libName, DCLogLevel.Error);
+                    if (!(hidden && string.Equals(libName, "Modern Pattern Editor", StringComparison.OrdinalIgnoreCase)))
+                        buzz.DCWriteLine("Missing machine: " + libName, DCLogLevel.Error);
                     var machineDLL = machine.MachineDLL;
                     machineDLL.IsMissing = true;
                     machineDLL.Name = libName;
@@ -868,7 +869,7 @@ namespace ReBuzz.MachineManagement
         internal IEnumerable<IClipEditorColumn> ClipEditorMachineEvents(MachineCore machine, ClipCore clipCore)
         {
             var editor = machine.EditorMachine;
-            if (managedMachines.ContainsKey(editor))
+            if (editor != null && managedMachines.ContainsKey(editor))
             {
                 var machineHost = ManagedMachines[editor];
                 return machineHost.GetClipCloumnEvents(clipCore, 0, int.MaxValue);

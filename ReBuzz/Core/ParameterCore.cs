@@ -194,21 +194,18 @@ namespace ReBuzz.Core
         // Return current value. Used to send calue to native machines
         public int GetPValue(int track)
         {
-            //if (!pvalues.ContainsKey(track))
-            //    return NoValue;
-
-            return pvalues[track];
+            return (uint)track < (uint)pvalues.Length ? pvalues[track] : NoValue;
         }
 
         public void SetPValue(int track, int val)
         {
-            pvalues[track] = val;
+            if ((uint)track < (uint)pvalues.Length)
+                pvalues[track] = val;
         }
 
         public void ClearPVal()
         {
-            //pvalues.Clear();
-            Array.Fill(pvalues, NoValue, 0, Group.TrackCount);
+            Array.Fill(pvalues, NoValue, 0, Math.Clamp(Group?.TrackCount ?? 0, 0, pvalues.Length));
         }
 
         public bool IsValidAsciiChar(int ch)
@@ -326,30 +323,34 @@ namespace ReBuzz.Core
                 return;
             }
 
+            const int do_not_record_flag = 1 << 16;
+            bool record = true;
+            if (track == -1)
+            {
+                track = 0;
+            }
+            else if (track >= 0 && (track & do_not_record_flag) != 0)
+            {
+                record = false;
+                track &= ~do_not_record_flag;
+            }
+
+            if ((uint)track >= (uint)values.Length)
+                return;
+
+            if (Type == ParameterType.Note && value != BuzzNote.Off && value != NoValue)
+                value = Math.Clamp(value, MinValue, MaxValue);
+
             var machine = Group.Machine as MachineCore;
 
             // Lock machine here and MachineWorkInstance.cs Tick to avoid potential collision
             lock (machine.workLock)
             {
-                track = track == -1 ? 0 : track;
-
-                int do_not_record_flag = 1 << 16;
-                bool record = true;
-                if ((track & do_not_record_flag) != 0)
-                {
-                    record = false;
-                    track &= ~do_not_record_flag;
-                }
-
                 // This is sent to native machines
                 pvalues[track] = value;
 
                 // This is the value of GetValue(in track)
                 values[track] = value;
-
-
-                if (Type == ParameterType.Note && value != BuzzNote.Off)
-                    value = Math.Max(MinValue, Math.Min(MaxValue, value));
 
                 // Update inputs. Should this be moved to tick?
                 // Fork (engine hardening): the lists themselves and the visible input by index; the
@@ -401,7 +402,7 @@ namespace ReBuzz.Core
                     events.Reserve(1);
 
                 var em = valueDescrtiptionChangedEvent[track];
-                em.Event += valueChanged;
+                em.Event += valueDescriptionChanged;
             }
         }
 
@@ -420,7 +421,7 @@ namespace ReBuzz.Core
                 if (valueDescrtiptionChangedEvent.ContainsKey(track))
                 {
                     var em = valueDescrtiptionChangedEvent[track];
-                    em.Event -= valueChanged;
+                    em.Event -= valueDescriptionChanged;
                 }
             }
         }

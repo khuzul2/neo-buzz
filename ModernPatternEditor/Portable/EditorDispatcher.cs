@@ -9,12 +9,17 @@ namespace WDE.ModernPatternEditor
     {
         readonly SynchronizationContext context = SynchronizationContext.Current;
         readonly int thread = Environment.CurrentManagedThreadId;
+        readonly object fallbackLock = new object();
 
         public bool CheckAccess() => context == null || Environment.CurrentManagedThreadId == thread;
 
         public void Invoke(Action action)
         {
-            if (CheckAccess())
+            if (context == null)
+            {
+                lock (fallbackLock) action();
+            }
+            else if (CheckAccess())
                 action();
             else
                 context.Send(_ => action(), null);
@@ -23,7 +28,9 @@ namespace WDE.ModernPatternEditor
         public void BeginInvoke(Action action)
         {
             if (context == null)
-                action();
+            {
+                lock (fallbackLock) action();
+            }
             else
                 context.Post(_ => action(), null);
         }

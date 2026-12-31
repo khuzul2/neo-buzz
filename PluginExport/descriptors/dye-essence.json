@@ -13,6 +13,7 @@
  "au": "NDye",
  "description": "Colour-synthesis instrument with an effects rack",
  "process": "synth",
+ "create": "e.Bank.BuildAllSlabs();",
  "tempo": true,
  "idle": false,
  "tailSeconds": 10,

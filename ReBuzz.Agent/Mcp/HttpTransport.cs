@@ -22,7 +22,7 @@ namespace ReBuzz.Agent.Mcp
     public sealed class HttpTransport : IDisposable
     {
         const int MaxHead = 64 * 1024;
-        const int MaxBody = 32 * 1024 * 1024;
+        public const int MaxBody = 4 * 1024 * 1024;
         /// <summary>Open connections at once (AGT-22): more are closed at once.</summary>
         public const int MaxConnections = 16;
         /// <summary>Sessions kept (AGT-25): the least recently used goes first; any idle over a day goes too.</summary>
@@ -35,8 +35,12 @@ namespace ReBuzz.Agent.Mcp
         readonly string path;
         readonly int requestedPort;
         readonly ConcurrentDictionary<string, McpSession> sessions = new();
+        readonly ConcurrentDictionary<TcpClient, byte> clients = new();
+        readonly SemaphoreSlim gate = new(MaxConnections, MaxConnections);
+        readonly object stateLock = new();
         TcpListener? listener;
         CancellationTokenSource? stopping;
+        bool disposed;
 
         public HttpTransport(McpServer server, int port, string token, string path = "/mcp")
         {
@@ -57,19 +61,47 @@ namespace ReBuzz.Agent.Mcp
 
         public void Start()
         {
-            listener = new TcpListener(IPAddress.Loopback, requestedPort);
-            listener.Start();
-            Port = ((IPEndPoint)listener.LocalEndpoint).Port;
-            stopping = new CancellationTokenSource();
-            _ = AcceptLoop(stopping.Token);
+            lock (stateLock)
+            {
+                if (disposed) throw new ObjectDisposedException(nameof(HttpTransport));
+                listener = new TcpListener(IPAddress.Loopback, requestedPort);
+                listener.Start();
+                Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+                stopping = new CancellationTokenSource();
+                _ = AcceptLoop(stopping.Token);
+            }
         }
 
         public void Dispose()
         {
-            stopping?.Cancel();
-            try { listener?.Stop(); } catch (SocketException) { }
-            listener = null;
+            TcpListener? l;
+            CancellationTokenSource? cts;
+            lock (stateLock)
+            {
+                if (disposed) return;
+                disposed = true;
+                l = listener;
+                listener = null;
+                cts = stopping;
+                stopping = null;
+            }
+            try { cts?.Cancel(); } catch (ObjectDisposedException) { }
+            try { l?.Stop(); } catch (SocketException) { }
+            foreach (var client in clients.Keys)
+            {
+                if (clients.TryRemove(client, out _))
+                    CloseClient(client);
+            }
             sessions.Clear();
+            try { cts?.Dispose(); } catch (Exception) { }
+            try { gate.Dispose(); } catch (Exception) { }
+        }
+
+        static void CloseClient(TcpClient client)
+        {
+            try { client.Client?.Shutdown(SocketShutdown.Both); } catch (Exception) { }
+            try { client.Close(); } catch (Exception) { }
+            try { client.Dispose(); } catch (Exception) { }
         }
 
         async Task AcceptLoop(CancellationToken ct)
@@ -79,9 +111,11 @@ namespace ReBuzz.Agent.Mcp
                 TcpClient client;
                 try
                 {
-                    client = await listener!.AcceptTcpClientAsync(ct).ConfigureAwait(false);
+                    var l = listener;
+                    if (l == null) return;
+                    client = await l.AcceptTcpClientAsync(ct).ConfigureAwait(false);
                 }
-                catch (Exception) when (ct.IsCancellationRequested || listener == null)
+                catch (Exception) when (disposed || ct.IsCancellationRequested || listener == null)
                 {
                     return;
                 }
@@ -89,11 +123,44 @@ namespace ReBuzz.Agent.Mcp
                 {
                     continue;
                 }
-                if (Interlocked.Increment(ref connections) > MaxConnections)
+
+                bool acquiredGate = false;
+                try
+                {
+                    acquiredGate = gate.Wait(0);
+                }
+                catch (ObjectDisposedException)
+                {
+                    CloseClient(client);
+                    return;
+                }
+
+                if (!acquiredGate || Interlocked.Increment(ref connections) > MaxConnections)
+                {
+                    if (acquiredGate)
+                    {
+                        Interlocked.Decrement(ref connections);
+                        try { gate.Release(); } catch (ObjectDisposedException) { }
+                    }
+                    CloseClient(client);
+                    continue;
+                }
+
+                bool tracked = false;
+                lock (stateLock)
+                {
+                    if (!disposed)
+                    {
+                        clients[client] = 0;
+                        tracked = true;
+                    }
+                }
+                if (!tracked)
                 {
                     Interlocked.Decrement(ref connections);
-                    client.Dispose();
-                    continue;
+                    try { gate.Release(); } catch (ObjectDisposedException) { }
+                    CloseClient(client);
+                    return;
                 }
                 _ = ServeAndCount(client, ct);
             }
@@ -102,14 +169,19 @@ namespace ReBuzz.Agent.Mcp
         async Task ServeAndCount(TcpClient client, CancellationToken ct)
         {
             try { await Serve(client, ct).ConfigureAwait(false); }
-            finally { Interlocked.Decrement(ref connections); }
+            finally
+            {
+                clients.TryRemove(client, out _);
+                Interlocked.Decrement(ref connections);
+                try { gate.Release(); } catch (ObjectDisposedException) { }
+                CloseClient(client);
+            }
         }
 
         sealed class Request
         {
             public string Method = "", Target = "", Version = "";
             public readonly Dictionary<string, string> Headers = new(StringComparer.OrdinalIgnoreCase);
-            public byte[] Body = Array.Empty<byte>();
             public string? Header(string name) => Headers.TryGetValue(name, out var v) ? v : null;
         }
 
@@ -134,7 +206,7 @@ namespace ReBuzz.Agent.Mcp
                 }
                 catch (Exception e) when (e is IOException or OperationCanceledException or SocketException or ObjectDisposedException)
                 {
-                    // Client went away or idled out.
+                    // Client went away, idled out, or server was disposed.
                 }
                 catch (HttpError e)
                 {
@@ -154,7 +226,7 @@ namespace ReBuzz.Agent.Mcp
             public int Status { get; }
         }
 
-        /// <summary>The request line and headers only: the body is read after Host, Origin and the token are checked.</summary>
+        /// <summary>The request line and headers only: the body is streamed after Host, Origin and the token are checked.</summary>
         static async Task<Request?> ReadHead(BufferedReader reader, CancellationToken ct)
         {
             string? line = await reader.ReadLine(MaxHead, ct).ConfigureAwait(false);
@@ -183,34 +255,17 @@ namespace ReBuzz.Agent.Mcp
             return r;
         }
 
-        static async Task ReadBody(Request r, BufferedReader reader, CancellationToken ct)
+        static BodyStream OpenBodyStream(Request r, BufferedReader reader)
         {
             if (string.Equals(r.Header("Transfer-Encoding"), "chunked", StringComparison.OrdinalIgnoreCase))
+                return new ChunkedBodyStream(reader, MaxBody);
+            if (r.Header("Content-Length") is string cl)
             {
-                var body = new MemoryStream();
-                while (true)
-                {
-                    string? sizeLine = await reader.ReadLine(1024, ct).ConfigureAwait(false) ?? throw new HttpError(400, "Truncated chunk");
-                    int semi = sizeLine.IndexOf(';');
-                    if (!int.TryParse((semi >= 0 ? sizeLine.Substring(0, semi) : sizeLine).Trim(), System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out int size) || size < 0)
-                        throw new HttpError(400, "Bad chunk size");
-                    if (size == 0)
-                    {
-                        while ((await reader.ReadLine(MaxHead, ct).ConfigureAwait(false))?.Length > 0) { }
-                        break;
-                    }
-                    if (body.Length + size > MaxBody) throw new HttpError(413, "Body too large");
-                    body.Write(await reader.ReadBytes(size, ct).ConfigureAwait(false));
-                    await reader.ReadLine(16, ct).ConfigureAwait(false);
-                }
-                r.Body = body.ToArray();
-            }
-            else if (r.Header("Content-Length") is string cl)
-            {
-                if (!int.TryParse(cl, out int length) || length < 0) throw new HttpError(400, "Bad Content-Length");
+                if (!long.TryParse(cl, out long length) || length < 0) throw new HttpError(400, "Bad Content-Length");
                 if (length > MaxBody) throw new HttpError(413, "Body too large");
-                r.Body = await reader.ReadBytes(length, ct).ConfigureAwait(false);
+                return length == 0 ? EmptyBodyStream.Instance : new ContentLengthBodyStream(reader, (int)length);
             }
+            return EmptyBodyStream.Instance;
         }
 
         bool LocalHost(string? host)
@@ -250,28 +305,42 @@ namespace ReBuzz.Agent.Mcp
             if (!Authorized(r.Header("Authorization")))
                 return await Write(stream, 401, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes($"Unauthorized: send the token shown in {Product.Name} (Settings → Agent, Preferences ▸ Agent) as a bearer token."),
                     new[] { ("WWW-Authenticate", $"Bearer realm=\"{Product.Name}\""), ("Connection", "close") }).ConfigureAwait(false);
-            await ReadBody(r, reader, readToken).ConfigureAwait(false);
+
+            using var body = OpenBodyStream(r, reader);
 
             switch (r.Method)
             {
                 case "POST":
-                    return await Post(r, stream, ct).ConfigureAwait(false);
+                    return await Post(r, body, stream, ct, readToken).ConfigureAwait(false);
                 case "DELETE":
+                    await body.DrainAsync(readToken).ConfigureAwait(false);
                     if (r.Header("Mcp-Session-Id") is string sid && sessions.TryRemove(sid, out _))
                         return await Write(stream, 200, null, Array.Empty<byte>()).ConfigureAwait(false);
                     return await WriteText(stream, 404, "Unknown session.").ConfigureAwait(false);
                 case "GET":
+                    await body.DrainAsync(readToken).ConfigureAwait(false);
                     // No server-initiated stream (yet): the spec lets a server answer 405 here.
                     return await Write(stream, 405, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("This server sends no standalone event stream."), new[] { ("Allow", "POST, DELETE") }).ConfigureAwait(false);
                 default:
+                    await body.DrainAsync(readToken).ConfigureAwait(false);
                     return await Write(stream, 405, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Method not allowed."), new[] { ("Allow", "POST, DELETE") }).ConfigureAwait(false);
             }
         }
 
-        async Task<bool> Post(Request r, NetworkStream stream, CancellationToken ct)
+        async Task<bool> Post(Request r, BodyStream body, NetworkStream stream, CancellationToken ct, CancellationToken readToken)
         {
-            var node = JsonRpc.TryParse(Encoding.UTF8.GetString(r.Body), out var parseError);
-            if (node == null) return await WriteJson(stream, 400, parseError!).ConfigureAwait(false);
+            var (node, parseError) = await JsonRpc.TryParseAsync(body, readToken).ConfigureAwait(false);
+            if (node == null)
+            {
+                if (body.CanDrainSmallRemainder)
+                {
+                    await body.DrainAsync(readToken).ConfigureAwait(false);
+                    return await WriteJson(stream, 400, parseError!).ConfigureAwait(false);
+                }
+                return await WriteJson(stream, 400, parseError!, new[] { ("Connection", "close") }).ConfigureAwait(false);
+            }
+            await body.DrainAsync(readToken).ConfigureAwait(false);
+
             var messages = node is JsonArray arr ? arr.OfType<JsonObject>().ToList() : node is JsonObject o ? new List<JsonObject> { o } : new List<JsonObject>();
             if (messages.Count == 0) return await WriteJson(stream, 400, JsonRpc.Error(null, JsonRpc.InvalidRequest, "Invalid request: expected a JSON-RPC message.")).ConfigureAwait(false);
 
@@ -280,7 +349,7 @@ namespace ReBuzz.Agent.Mcp
             bool initialize = messages.Count == 1 && messages[0]["method"] is JsonValue mv && mv.TryGetValue(out string? methodName) && methodName == "initialize";
             if (initialize)
             {
-                session = new McpSession();
+                session = McpSession.ForTransport();
                 AddSession(session);
                 extraHeaders.Add(("Mcp-Session-Id", session.Id));
             }
@@ -312,8 +381,8 @@ namespace ReBuzz.Agent.Mcp
                     var resp = await server.HandleAsync(m, session, _ => Task.CompletedTask, ct).ConfigureAwait(false);
                     if (resp != null) responses.Add(resp);
                 }
-                JsonNode body = node is JsonArray ? new JsonArray(responses.Select(x => (JsonNode)x).ToArray()) : responses[0];
-                return await WriteJson(stream, 200, body, extraHeaders).ConfigureAwait(false);
+                JsonNode respBody = node is JsonArray ? new JsonArray(responses.Select(x => (JsonNode)x).ToArray()) : responses[0];
+                return await WriteJson(stream, 200, respBody, extraHeaders).ConfigureAwait(false);
             }
 
             // SSE: progress notifications as they come, then the response; then the stream ends.
@@ -344,7 +413,7 @@ namespace ReBuzz.Agent.Mcp
             }
             try
             {
-                await stream.WriteAsync(Encoding.ASCII.GetBytes(head.ToString())).ConfigureAwait(false);
+                await stream.WriteAsync(Encoding.ASCII.GetBytes(head.ToString()), ct).ConfigureAwait(false);
                 foreach (var m in messages)
                 {
                     // HandleAsync waits for the notifications of its call, so none is left when the response goes out.
@@ -412,7 +481,7 @@ namespace ReBuzz.Agent.Mcp
             _ => "Error",
         };
 
-        /// <summary>Reads lines and exact byte counts from a stream with its own buffer.</summary>
+        /// <summary>Reads lines and bounded slices from a stream with its own 16 KB buffer.</summary>
         sealed class BufferedReader
         {
             readonly Stream stream;
@@ -458,19 +527,118 @@ namespace ReBuzz.Agent.Mcp
                 }
             }
 
-            public async Task<byte[]> ReadBytes(int count, CancellationToken ct)
+            public async ValueTask<int> ReadUpToAsync(Memory<byte> destination, int maxBytes, CancellationToken ct)
             {
-                var result = new byte[count];
-                int got = 0;
-                while (got < count)
+                int cap = Math.Min(destination.Length, maxBytes);
+                if (cap <= 0) return 0;
+                if (start < end)
                 {
-                    if (start == end && !await Fill(ct).ConfigureAwait(false)) throw new IOException("Connection closed mid-body");
-                    int take = Math.Min(count - got, end - start);
-                    Array.Copy(buffer, start, result, got, take);
+                    int take = Math.Min(cap, end - start);
+                    buffer.AsMemory(start, take).CopyTo(destination);
                     start += take;
-                    got += take;
+                    return take;
                 }
-                return result;
+                start = end = 0;
+                return await stream.ReadAsync(destination.Slice(0, cap), ct).ConfigureAwait(false);
+            }
+        }
+
+        abstract class BodyStream : Stream
+        {
+            public abstract bool CanDrainSmallRemainder { get; }
+            public async Task DrainAsync(CancellationToken ct)
+            {
+                byte[]? scratch = null;
+                while (true)
+                {
+                    scratch ??= new byte[4096];
+                    int n = await ReadAsync(scratch.AsMemory(), ct).ConfigureAwait(false);
+                    if (n == 0) break;
+                }
+            }
+            public override bool CanRead => true;
+            public override bool CanSeek => false;
+            public override bool CanWrite => false;
+            public override long Length => throw new NotSupportedException();
+            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+            public override void Flush() { }
+            public override int Read(byte[] buffer, int offset, int count) => ReadAsync(buffer.AsMemory(offset, count), CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+            public override void SetLength(long value) => throw new NotSupportedException();
+            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        }
+
+        sealed class EmptyBodyStream : BodyStream
+        {
+            public static readonly EmptyBodyStream Instance = new();
+            public override bool CanDrainSmallRemainder => true;
+            public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => new(0);
+        }
+
+        sealed class ContentLengthBodyStream : BodyStream
+        {
+            readonly BufferedReader reader;
+            int remaining;
+
+            public ContentLengthBodyStream(BufferedReader reader, int length)
+            {
+                this.reader = reader;
+                remaining = length;
+            }
+
+            public override bool CanDrainSmallRemainder => remaining <= 64 * 1024;
+
+            public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+            {
+                if (remaining == 0 || buffer.Length == 0) return 0;
+                int n = await reader.ReadUpToAsync(buffer, remaining, cancellationToken).ConfigureAwait(false);
+                if (n <= 0) throw new IOException("Connection closed mid-body");
+                remaining -= n;
+                return n;
+            }
+        }
+
+        sealed class ChunkedBodyStream : BodyStream
+        {
+            readonly BufferedReader reader;
+            readonly int maxBytes;
+            long totalRead;
+            int chunkRemaining;
+            bool eof;
+
+            public ChunkedBodyStream(BufferedReader reader, int maxBytes)
+            {
+                this.reader = reader;
+                this.maxBytes = maxBytes;
+            }
+
+            public override bool CanDrainSmallRemainder => eof;
+
+            public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+            {
+                if (eof || buffer.Length == 0) return 0;
+                while (chunkRemaining == 0)
+                {
+                    string sizeLine = await reader.ReadLine(1024, cancellationToken).ConfigureAwait(false) ?? throw new HttpError(400, "Truncated chunk");
+                    int semi = sizeLine.IndexOf(';');
+                    if (!int.TryParse((semi >= 0 ? sizeLine.Substring(0, semi) : sizeLine).Trim(), System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out int size) || size < 0)
+                        throw new HttpError(400, "Bad chunk size");
+                    if (size == 0)
+                    {
+                        while ((await reader.ReadLine(MaxHead, cancellationToken).ConfigureAwait(false))?.Length > 0) { }
+                        eof = true;
+                        return 0;
+                    }
+                    if (totalRead + size > maxBytes) throw new HttpError(413, "Body too large");
+                    totalRead += size;
+                    chunkRemaining = size;
+                }
+                int n = await reader.ReadUpToAsync(buffer, chunkRemaining, cancellationToken).ConfigureAwait(false);
+                if (n <= 0) throw new IOException("Connection closed mid-chunk");
+                chunkRemaining -= n;
+                if (chunkRemaining == 0)
+                    await reader.ReadLine(16, cancellationToken).ConfigureAwait(false);
+                return n;
             }
         }
     }

@@ -93,6 +93,7 @@ namespace ReBuzz.Core
             if (buzz.MachineManager.AttachClipStore(machine))
                 machine.ClipsAttached = true;
             if (machine.EditorMachine != null) machine.EditorMachine.LoadedEditorData = null;
+            machine.LoadedEditorData = null;
         }
     }
 }

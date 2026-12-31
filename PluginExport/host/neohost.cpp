@@ -318,7 +318,20 @@ static int modeGc(Module& m, const std::string& id, double seconds, int load, in
     bool opened = insts[0].gui->create(insts[0].p, nullptr, false);   // the editor library, its own runtime; no parent window: it renders offscreen
     check(opened, "gui.create (the editor library loads, its runtime starts)");
     if (opened) { insts[0].gui->show(insts[0].p); }
-    NeoStats s0{}; if (insts[0].stats) insts[0].stats->get_stats(insts[0].p, &s0);
+    // Dye Essence and the Neo Learn synths build their shared tables in the background after the first instance is made (about a second, more on a busy
+    // machine). That is loading, not rendering: the count starts once the DSP runtime has allocated nothing for a second.
+    NeoStats s0{};
+    if (insts[0].stats) {
+        insts[0].stats->get_stats(insts[0].p, &s0);
+        const int64_t start = nowNs(); int64_t still = start;
+        while (nowNs() - still < 1'000'000'000LL && nowNs() - start < 30'000'000'000LL) {
+            pumpTimers(ptrs, nowNs() + 50'000'000);
+            NeoStats s{}; insts[0].stats->get_stats(insts[0].p, &s);
+            if (s.dspAllocBytes - s0.dspAllocBytes > 4096) still = nowNs();
+            s0 = s;
+        }
+        check(nowNs() - start < 30'000'000'000LL, "the DSP runtime finishes loading");
+    }
     std::atomic<bool> run{ true }; std::atomic<int64_t> worst{ 0 }; std::atomic<int64_t> blocks{ 0 };
     std::thread audio([&] {
         std::vector<Audio> bufs(instances); for (int i = 0; i < instances; i++) { bufs[i].noise(i + 1, 0.4f); if (insts[i].instrument) std::fill(bufs[i].inL.begin(), bufs[i].inL.end(), 0.f); }

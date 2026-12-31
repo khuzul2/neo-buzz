@@ -73,8 +73,8 @@ namespace ReBuzz.Studio.Tests
 
         static MainWindow Open(out MachineView view)
         {
-            // The Detail panel remembers its page: each test starts on the Tracker, as a new install does.
-            Studio.Host.Registry.Write(ReBuzz.Studio.Views.Detail.DetailPanel.MixerKey, false, ReBuzz.Studio.Views.Detail.DetailPanel.RegistrySection);
+            MixerWindow.Current?.Close();
+            StudioSelection.For(Core).Clear(null);
             undone = 0;
             var (window, v) = OpenEmpty();
             view = v;
@@ -102,41 +102,50 @@ namespace ReBuzz.Studio.Tests
         // ------------------------------------------------------------------ densities
 
         [AvaloniaTest]
-        public void TheMixerHasThreeDensitiesAndTheMaximiseKeyMakesItFullAndBack()
+        public void TheMixerHasThreeDensitiesAndTheFullMixerWindowShowsInsertsAndSends()
         {
             var window = Open(out _);
             try
             {
                 PopSong();
                 Settle();
-                var detail = window.Detail;
-                detail.ShowMixer();
-                Settle();
-                var mixer = detail.MixerPage;
-                Assert.That(detail.IsMixer && detail.IsOpen, Is.True, "Detail > Mixer");
-                Assert.That(mixer.Density, Is.EqualTo(MixerDensity.Compact), "docked: Compact");
-                string ids = Ids(mixer);
-                foreach (var part in new[] { "track:Kick", "track:Snare", "group:Bus", "track:Bass", "track:Pad", "track:Lead", "return:Verb", "master:Master" })
-                    Assert.That(ids, Does.Contain(part), "a strip for " + part + ": " + ids);
-                Assert.That(mixer.Strips.Last().Kind, Is.EqualTo(StripKind.Master), "the Master last");
-                Assert.That(ids.IndexOf("track:Kick"), Is.LessThan(ids.IndexOf("group:Bus")), "a group's members come before it");
 
-                var bass = Strip(mixer, "track:Bass");
-                Assert.That(bass.Density, Is.EqualTo(MixerDensity.Compact));
-                Assert.That(bass.Fader, Is.Not.Null.And.Property("IsVisible").True, "fader");
-                Assert.That(bass.Meter, Is.Not.Null, "meter");
-                Assert.That(bass.PanBar, Is.Not.Null, "pan");
-                Assert.That(bass.Mute, Is.Not.Null, "On");
-                Assert.That(bass.Solo, Is.Not.Null, "Solo");
-                Assert.That(bass.Arm, Is.Not.Null, "Arm");
-                Assert.That(bass.InsertButtons, Is.Empty, "Compact has no inserts");
-
-                // The maximise key: Compact becomes Full, and the same key makes it Compact again.
-                var mods = Cmd | RawInputModifiers.Shift;
-                window.KeyPressQwerty(PhysicalKey.F, mods);
+                // Compact density: standalone Compact MixerView (as used inline in Session).
+                var compact = new MixerView(Core, MixerDensity.Compact) { IsShown = true };
+                var compactWin = new Window { Content = compact, Width = 1000, Height = 360 };
+                compactWin.Show();
                 Settle();
-                Assert.That(detail.IsMaximised, Is.True, "the maximise key");
-                Assert.That(mixer.Density, Is.EqualTo(MixerDensity.Full), "maximised: Full");
+                try
+                {
+                    Assert.That(compact.Density, Is.EqualTo(MixerDensity.Compact), "inline: Compact");
+                    string ids = Ids(compact);
+                    foreach (var part in new[] { "track:Kick", "track:Snare", "group:Bus", "track:Bass", "track:Pad", "track:Lead", "return:Verb", "master:Master" })
+                        Assert.That(ids, Does.Contain(part), "a strip for " + part + ": " + ids);
+                    Assert.That(compact.Strips.Last().Kind, Is.EqualTo(StripKind.Master), "the Master last");
+                    Assert.That(ids.IndexOf("track:Kick"), Is.LessThan(ids.IndexOf("group:Bus")), "a group's members come before it");
+
+                    var bass = Strip(compact, "track:Bass");
+                    Assert.That(bass.Density, Is.EqualTo(MixerDensity.Compact));
+                    Assert.That(bass.Fader, Is.Not.Null.And.Property("IsVisible").True, "fader");
+                    Assert.That(bass.Meter, Is.Not.Null, "meter");
+                    Assert.That(bass.PanBar, Is.Not.Null, "pan");
+                    Assert.That(bass.Mute, Is.Not.Null, "On");
+                    Assert.That(bass.Solo, Is.Not.Null, "Solo");
+                    Assert.That(bass.Arm, Is.Not.Null, "Arm");
+                    Assert.That(bass.InsertButtons, Is.Empty, "Compact has no inserts");
+                }
+                finally
+                {
+                    compactWin.Close();
+                    Settle();
+                }
+
+                // Full density: dedicated MixerWindow (Option 7A).
+                var mixerWin = MixerWindow.Open(Studio.Host, window);
+                Settle();
+                var mixer = mixerWin.Mixer;
+                Assert.That(MixerWindow.IsOpenNow, Is.True, "MixerWindow opens");
+                Assert.That(mixer.Density, Is.EqualTo(MixerDensity.Full), "dedicated window: Full");
                 var full = Strip(mixer, "track:Bass");
                 Assert.That(full.Density, Is.EqualTo(MixerDensity.Full));
                 Assert.That(full.InsertButtons.Select(b => (string)b.Content).ToArray(), Is.EqualTo(new[] { "Drive", "Eq" }), "inserts in signal order");
@@ -146,45 +155,29 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(full.Sends, Has.Count.EqualTo(1), "a send to the return");
                 Assert.That(Strip(mixer, "master:Master").PeakText, Does.StartWith("peak"), "the Master shows its peak");
                 Assert.That(Strip(mixer, "master:Master").CueOutText, Does.StartWith("cue"), "and its cue output");
-
-                window.KeyPressQwerty(PhysicalKey.F, mods);
-                Settle();
-                Assert.That(detail.IsMaximised, Is.False, "the same key collapses it");
-                Assert.That(mixer.Density, Is.EqualTo(MixerDensity.Compact));
-
-                // The expand glyph does the same.
-                window.Detail.MaximiseButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-                Settle();
-                Assert.That(mixer.Density, Is.EqualTo(MixerDensity.Full), "the ⤢ button");
-                window.Detail.MaximiseButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-                Settle();
-                Assert.That(mixer.Density, Is.EqualTo(MixerDensity.Compact));
             }
-            finally { Close(window); }
+            finally { MixerWindow.Current?.Close(); Close(window); }
         }
 
         [AvaloniaTest]
-        public void TheMasterOpensTheCompactMixerOnASingleClick()
+        public void TheMasterOpensTheMixerWindowOnASingleClick()
         {
             var window = Open(out var view);
             try
             {
                 PopSong();
                 Settle();
-                var detail = window.Detail;
-                Assert.That(detail.IsMixer, Is.False);
+                Assert.That(MixerWindow.IsOpenNow, Is.False);
                 Click(window, view.PointOf(Master, window));
                 Settle();
-                Assert.That(detail.IsOpen, Is.False, "it waits for a second click first (the machine view would move from under it)");
+                Assert.That(MixerWindow.IsOpenNow, Is.False, "it waits for a second click first");
                 System.Threading.Thread.Sleep(450);
                 Settle();
-                Assert.That(detail.IsMixer && detail.IsOpen, Is.True, "a single click shows Detail > Mixer");
-                Assert.That(detail.IsMaximised, Is.False);
-                Assert.That(detail.MixerPage.Density, Is.EqualTo(MixerDensity.Compact), "compact in the panel below");
+                Assert.That(MixerWindow.IsOpenNow, Is.True, "a single click opens the dedicated Full Mixer window");
+                Assert.That(MixerWindow.Current!.Mixer.Density, Is.EqualTo(MixerDensity.Full));
                 Assert.That(StudioSelection.For(Core).Machine, Is.SameAs(Master), "the Master is selected");
-
             }
-            finally { Close(window); }
+            finally { MixerWindow.Current?.Close(); Close(window); }
         }
 
         [AvaloniaTest]
@@ -196,22 +189,21 @@ namespace ReBuzz.Studio.Tests
                 PopSong();
                 StudioSelection.For(Core).SelectMachine(M("Kick"), this);
                 Settle();
-                var detail = window.Detail;
-                Assert.That(detail.IsMixer, Is.False);
+                Assert.That(MixerWindow.IsOpenNow, Is.False);
                 DoubleClick(window, view.PointOf(Master, window));
                 Settle();
                 System.Threading.Thread.Sleep(450);
                 Settle();
-                Assert.That(detail.IsMaximised, Is.True, "and the single click's panel did not follow it");
-                Assert.That(detail.IsMixer && detail.IsMaximised, Is.True, "a double click opens the Full mixer");
-                Assert.That(detail.MixerPage.Density, Is.EqualTo(MixerDensity.Full));
-                var master = detail.MixerPage.MasterStrip;
+                Assert.That(MixerWindow.IsOpenNow, Is.True, "a double click opens the Full mixer window");
+                var mixer = MixerWindow.Current!.Mixer;
+                Assert.That(mixer.Density, Is.EqualTo(MixerDensity.Full));
+                var master = mixer.MasterStrip;
                 Assert.That(master, Is.Not.Null);
                 Assert.That(master.IsEffectivelyVisible, Is.True, "the Master's strip is in view");
                 Assert.That(master.DbText, Does.EndWith("dB"), "the Master's volume in dB");
                 Assert.That(StudioSelection.For(Core).Machine, Is.SameAs(Master), "with the Master selected");
             }
-            finally { Close(window); }
+            finally { MixerWindow.Current?.Close(); Close(window); }
         }
 
         [AvaloniaTest]
@@ -222,24 +214,24 @@ namespace ReBuzz.Studio.Tests
             {
                 PopSong();
                 Settle();
-                window.Detail.ShowMixer();
+                var mixerWin = MixerWindow.Open(Studio.Host, window);
                 Settle();
-                var mixer = window.Detail.MixerPage;
+                var mixer = mixerWin.Mixer;
                 Assert.That(Ids(mixer), Does.Contain("track:Kick").And.Contain("track:Snare"));
                 var group = Strip(mixer, "group:Bus");
                 Assert.That(group.KindText, Does.Contain("2 tracks"));
                 var kind = (Control)group.GetVisualDescendants().First(c => c is TextBlock t && t.Text == group.KindText);
-                Click(window, CentreOf(kind, window));
+                Click(mixerWin, CentreOf(kind, mixerWin));
                 Settle();
                 Assert.That(Ids(mixer), Does.Not.Contain("track:Kick").And.Not.Contain("track:Snare"), "folded: the members are in the group's strip");
                 Assert.That(Strip(mixer, "group:Bus").Spec.Folded, Is.True);
                 Assert.That(Strip(mixer, "group:Bus").KindText, Does.Contain("▸"));
                 kind = (Control)Strip(mixer, "group:Bus").GetVisualDescendants().First(c => c is TextBlock t && t.Text == Strip(mixer, "group:Bus").KindText);
-                Click(window, CentreOf(kind, window));
+                Click(mixerWin, CentreOf(kind, mixerWin));
                 Settle();
                 Assert.That(Ids(mixer), Does.Contain("track:Kick").And.Contain("track:Snare"), "unfolded");
             }
-            finally { Close(window); }
+            finally { MixerWindow.Current?.Close(); Close(window); }
         }
 
         [AvaloniaTest]
@@ -250,14 +242,19 @@ namespace ReBuzz.Studio.Tests
             {
                 PopSong();
                 Settle();
-                window.Detail.ShowMixer();
+                var mixer = new MixerView(Core, MixerDensity.Compact) { IsShown = true };
+                var host = new Window { Content = mixer, Width = 1000, Height = 360 };
+                host.Show();
                 Settle();
-                var mixer = window.Detail.MixerPage;
-                Assert.That(mixer.Density, Is.EqualTo(MixerDensity.Compact), "docked: Compact");
-                var bass = Strip(mixer, "track:Bass");
-                Assert.That(bass.Sends, Has.Count.EqualTo(1), "Compact: a send to the return, as in Full");
-                Assert.That(Strip(mixer, "track:Pad").Sends, Has.Count.EqualTo(1), "on every track");
-                Assert.That(bass.Sends[0].IsVisible, Is.True);
+                try
+                {
+                    Assert.That(mixer.Density, Is.EqualTo(MixerDensity.Compact), "Compact");
+                    var bass = Strip(mixer, "track:Bass");
+                    Assert.That(bass.Sends, Has.Count.EqualTo(1), "Compact: a send to the return, as in Full");
+                    Assert.That(Strip(mixer, "track:Pad").Sends, Has.Count.EqualTo(1), "on every track");
+                    Assert.That(bass.Sends[0].IsVisible, Is.True);
+                }
+                finally { host.Close(); Settle(); }
             }
             finally { Close(window); }
         }
@@ -271,9 +268,9 @@ namespace ReBuzz.Studio.Tests
             {
                 PopSong();
                 Settle();
-                window.Detail.ShowMixer();
+                var mixerWin = MixerWindow.Open(Studio.Host, window);
                 Settle();
-                var mixer = window.Detail.MixerPage;
+                var mixer = mixerWin.Mixer;
                 Assert.That(Core.MixerFolds.IsFolded("group:Bus"), Is.False, "open to start with");
                 mixer.ToggleFold("group:Bus");
                 Settle();
@@ -310,6 +307,7 @@ namespace ReBuzz.Studio.Tests
             finally
             {
                 Dialogs.Responder = null;
+                MixerWindow.Current?.Close();
                 try { File.Delete(path); } catch (IOException) { }
                 NewSong();
                 Close(window);
@@ -327,15 +325,15 @@ namespace ReBuzz.Studio.Tests
             {
                 PopSong();
                 Settle();
-                window.Detail.ShowMixer(maximise: true);
+                var mixerWin = MixerWindow.Open(Studio.Host, window);
                 Settle();
-                var mixer = window.Detail.MixerPage;
+                var mixer = mixerWin.Mixer;
                 var bass = Strip(mixer, "track:Bass");
                 var toDrive = M("Bass").Outputs.Single();
                 int amp0 = toDrive.Amp;
 
                 // The fader: a drag is one step (and the sound followed the hand), undo takes the whole move back.
-                Assert.That(Steps(() => Drag(window, bass.Fader, 0, 30)), Is.EqualTo(1), "a drag is one step");
+                Assert.That(Steps(() => Drag(mixerWin, bass.Fader, 0, 30)), Is.EqualTo(1), "a drag is one step");
                 Assert.That(toDrive.Amp, Is.Not.EqualTo(amp0), "the fader moved the wire's volume");
                 Undo();
                 Assert.That(toDrive.Amp, Is.EqualTo(amp0), "undo takes the whole drag back");
@@ -344,22 +342,22 @@ namespace ReBuzz.Studio.Tests
                 Undo();
 
                 // The wheel is a gesture of its own: one notch, one step.
-                Assert.That(Steps(() => { window.MouseMove(CentreOf(bass.Fader, window), RawInputModifiers.None); window.MouseWheel(CentreOf(bass.Fader, window), new Vector(0, -1)); Settle(); }), Is.EqualTo(1), "a wheel notch is one step");
+                Assert.That(Steps(() => { mixerWin.MouseMove(CentreOf(bass.Fader, mixerWin), RawInputModifiers.None); mixerWin.MouseWheel(CentreOf(bass.Fader, mixerWin), new Vector(0, -1)); Settle(); }), Is.EqualTo(1), "a wheel notch is one step");
                 Undo();
 
                 // Pan.
                 int pan0 = toDrive.Pan;
-                Assert.That(Steps(() => Drag(window, bass.PanBar, 20, 0)), Is.EqualTo(1), "pan: one step");
+                Assert.That(Steps(() => Drag(mixerWin, bass.PanBar, 20, 0)), Is.EqualTo(1), "pan: one step");
                 Assert.That(toDrive.Pan, Is.Not.EqualTo(pan0));
                 Undo();
                 Assert.That(toDrive.Pan, Is.EqualTo(pan0));
 
                 // On and Solo are the machine's flags: a click is a step.
-                Assert.That(Steps(() => Click(window, CentreOf(bass.Mute, window))), Is.EqualTo(1), "On: one step");
+                Assert.That(Steps(() => Click(mixerWin, CentreOf(bass.Mute, mixerWin))), Is.EqualTo(1), "On: one step");
                 Assert.That(M("Bass").IsMuted, Is.True);
                 Undo();
                 Assert.That(M("Bass").IsMuted, Is.False);
-                Assert.That(Steps(() => Click(window, CentreOf(bass.Solo, window))), Is.EqualTo(1), "Solo: one step");
+                Assert.That(Steps(() => Click(mixerWin, CentreOf(bass.Solo, mixerWin))), Is.EqualTo(1), "Solo: one step");
                 Assert.That(M("Bass").IsSoloed, Is.True);
                 Undo();
                 Assert.That(M("Bass").IsSoloed, Is.False);
@@ -367,7 +365,7 @@ namespace ReBuzz.Studio.Tests
                 // A send raised from nothing makes the wire and sets its level: the gesture is one step, not two.
                 var verb = M("Verb");
                 Assert.That(SessionMixer.GetSend(M("Bass"), verb), Is.EqualTo(0), "Bass has no send yet");
-                Assert.That(Steps(() => Drag(window, bass.Sends.Single(), 30, 0)), Is.EqualTo(1), "a send's gesture is one step, the wire with it");
+                Assert.That(Steps(() => Drag(mixerWin, bass.Sends.Single(), 30, 0)), Is.EqualTo(1), "a send's gesture is one step, the wire with it");
                 Assert.That(SessionMixer.GetSend(M("Bass"), verb), Is.GreaterThan(0), "a send");
                 Undo();
                 Assert.That(SessionMixer.GetSend(M("Bass"), verb), Is.EqualTo(0));
@@ -377,12 +375,12 @@ namespace ReBuzz.Studio.Tests
                 int v0 = volume.GetValue(0);
                 mixer.RevealMaster();
                 Settle();
-                Assert.That(Steps(() => Drag(window, Strip(mixer, "master:Master").Fader, 0, 25)), Is.EqualTo(1), "the Master fader: one step");
+                Assert.That(Steps(() => Drag(mixerWin, Strip(mixer, "master:Master").Fader, 0, 25)), Is.EqualTo(1), "the Master fader: one step");
                 Assert.That(volume.GetValue(0), Is.Not.EqualTo(v0));
                 Undo();
                 Assert.That(volume.GetValue(0), Is.EqualTo(v0));
             }
-            finally { Close(window); }
+            finally { MixerWindow.Current?.Close(); Close(window); }
         }
 
         [AvaloniaTest]
@@ -419,9 +417,6 @@ namespace ReBuzz.Studio.Tests
                 tab.IsSelected = true;
                 Settle();
                 var seq = (SequenceView)tab.Content!;
-                Click(window, CentreOf(seq.ArrangementModeButton, window));
-                Settle();
-                Assert.That(seq.IsArrangementMode, Is.True);
                 var headers = seq.Headers;
                 headers.Rebuild();
                 Settle();

@@ -25,8 +25,8 @@ namespace ReBuzz.Studio.Tests
     {
         static ReBuzzCore Core => Studio.Host.Core;
 
-        // The surface's layout (PatchSurface): 1180 x 660, a 36 px toolbar, an 84 px macro strip, a 300 px side panel.
-        const double CanvasX = 0, CanvasY = 36, CanvasW = 880, CanvasH = 540;
+        // The surface's layout in NeoPatchEditor: 1180 x 564, a 36 px toolbar, an 84 px macro strip, a 300 px side panel.
+        const double CanvasX = 0, CanvasY = 36, CanvasW = 880, CanvasH = 444;
 
         static MachineCore Add()
         {
@@ -287,7 +287,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That((string)Get(Get(model, "LastRefusal"), "Message"), Does.Contain("Feedback"));
 
                 // A wire that is fine: an LFO's output to the oscillator's FM input.
-                var at = r.P(CanvasX + 700, CanvasY + 420);
+                var at = r.P(CanvasX + 700, CanvasY + 340);
                 r.Window.MouseDown(at, MouseButton.Right); r.Window.MouseUp(at, MouseButton.Right);
                 r.Window.KeyTextInput("lfo");
                 r.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);

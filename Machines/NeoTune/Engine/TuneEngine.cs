@@ -17,6 +17,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using System.Threading;
 using NeoBuzz.Dsp;
 using NeoBuzz.Machine;
@@ -522,6 +525,8 @@ namespace NeoBuzz.Tune
                     if (ratio < 0.58 && ratio > 0.42) p *= 2;
                     else if (ratio > 1.7 && ratio < 2.4) p *= 0.5;
                 }
+                double maxP = sr / 20.0;
+                if (p > maxP) p = maxP;
                 double pred = last + p;
                 int hw = Math.Max(4, (int)(0.3 * p)), rg = Math.Max(2, (int)(0.2 * p));
                 if (pred + rg + hw + 2 > inCount - 1) return;
@@ -540,8 +545,11 @@ namespace NeoBuzz.Tune
         /// correlation over 0.6 period, a parabola through the best three positions: marks fall between samples, so that a period of
         /// 53.76 samples is not rounded to 54 over and over, which would shift the grains' phase by a quarter sample per period).
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         double Refine(double pred, double last, int hw, int rg)
         {
+            rg = Math.Min(rg, (score.Length - 1) / 2);
+            if (rg <= 0) return pred;
             int step = Math.Max(1, hw / 48);
             int terms = 0;
             double eref = 0;
@@ -556,7 +564,38 @@ namespace NeoBuzz.Tune
             int n = 2 * rg + 1;
             double best = double.MinValue;
             int bestI = rg;
-            for (int di = 0; di < n; di++)
+            int di = 0;
+            long loValid = Math.Max(0, inCount - ring.Length + 4);
+            long minT = centre - rg - hw, maxT = centre + rg + hw;
+            if (Vector128.IsHardwareAccelerated && minT >= loValid && maxT < inCount)
+            {
+                ref float ringRef = ref MemoryMarshal.GetArrayDataReference(ring);
+                int mask = ringMask;
+                for (; di + 4 <= n; di += 4)
+                {
+                    long k0 = centre + di - rg;
+                    Vector128<double> cLo = default, cHi = default, eLo = default, eHi = default;
+                    int q = 0;
+                    for (int j = -hw; j <= hw; j += step)
+                    {
+                        int idx = (int)((k0 + j) & mask);
+                        Vector128<float> va = idx <= mask - 3
+                            ? Vector128.LoadUnsafe(ref ringRef, (nuint)idx)
+                            : Vector128.Create(ring[idx], ring[(idx + 1) & mask], ring[(idx + 2) & mask], ring[(idx + 3) & mask]);
+                        var (aLo, aHi) = Vector128.Widen(va);
+                        var vr = Vector128.Create((double)refw[q++]);
+                        cLo += aLo * vr;
+                        cHi += aHi * vr;
+                        eLo += aLo * aLo;
+                        eHi += aHi * aHi;
+                    }
+                    RecordRefine(di, k0, pred, rg, eref, cLo.GetElement(0), eLo.GetElement(0), ref best, ref bestI);
+                    RecordRefine(di + 1, k0 + 1, pred, rg, eref, cLo.GetElement(1), eLo.GetElement(1), ref best, ref bestI);
+                    RecordRefine(di + 2, k0 + 2, pred, rg, eref, cHi.GetElement(0), eHi.GetElement(0), ref best, ref bestI);
+                    RecordRefine(di + 3, k0 + 3, pred, rg, eref, cHi.GetElement(1), eHi.GetElement(1), ref best, ref bestI);
+                }
+            }
+            for (; di < n; di++)
             {
                 long k = centre + di - rg;
                 double c = 0, e = 0;
@@ -567,10 +606,7 @@ namespace NeoBuzz.Tune
                     c += (double)a * refw[q++];
                     e += (double)a * a;
                 }
-                double sc = c / Math.Sqrt(e * eref + 1e-18);
-                score[di] = sc;
-                double biased = sc - 0.15 * Math.Abs(k - pred) / rg;
-                if (biased > best) { best = biased; bestI = di; }
+                RecordRefine(di, k, pred, rg, eref, c, e, ref best, ref bestI);
             }
             double frac = 0;
             if (bestI > 0 && bestI < n - 1)
@@ -582,7 +618,17 @@ namespace NeoBuzz.Tune
             return centre + bestI - rg + frac;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        void RecordRefine(int di, long k, double pred, int rg, double eref, double c, double e, ref double best, ref int bestI)
+        {
+            double sc = c / Math.Sqrt(e * eref + 1e-18);
+            score[di] = sc;
+            double biased = sc - 0.15 * Math.Abs(k - pred) / rg;
+            if (biased > best) { best = biased; bestI = di; }
+        }
+
         /// <summary>The sample at a fractional position, by the 16-tap sinc (zeros outside what the ring holds).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         float Interp(double pos)
         {
             long p = (long)Math.Floor(pos);
@@ -597,6 +643,8 @@ namespace NeoBuzz.Tune
             if (p - 7 >= lo && p + 8 < inCount)
             {
                 int idx = (int)((p - 7) & ringMask);
+                if (Vector128.IsHardwareAccelerated && idx <= ringMask - (TuneSinc.Taps - 1))
+                    return TuneSinc.Interp16(ref MemoryMarshal.GetArrayDataReference(ring), idx, b0, b1, u);
                 for (int k = 0; k < TuneSinc.Taps; k++)
                 {
                     float x = ring[(idx + k) & ringMask];

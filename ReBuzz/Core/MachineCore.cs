@@ -455,7 +455,7 @@ namespace ReBuzz.Core
                 {
                     var bc = graph.Buzz as ReBuzzCore;
                     bc.UpdateMachineDelayCompensation();
-                    PropertyChanged.Raise(this, " Latency");
+                    PropertyChanged.Raise(this, "Latency");
                 }
             }
         }

@@ -120,7 +120,7 @@ def adapter(d):
     o = [f"    internal sealed class {ident(d)} : ExportEngine", "    {", f"        {eng} e;",
          f"        public override ParamDef[] Table => {ns}.Params.Table;",
          f"        public override int MaxBlock => {eng}.MaxBlock;",
-         f"        public override void Create(ParamValues values) {{ e = new {eng}(values); }}",
+         f"        public override void Create(ParamValues values) {{ e = new {eng}(values);{" " + d["create"] if d.get("create") else ""} }}",
          "        public override void SetSampleRate(float sr) => e.SetSampleRate(sr);",
          "        public override int Latency => " + (eng if d.get("latency") == "static" else "e") + ".Latency;" if not inst and d.get("latency", True) else "        public override int Latency => 0;"]
     o.append("        public override void Reset() => e.AllNotesOff(true);" if inst else "        public override void Reset() => e.Reset();")

@@ -28,7 +28,6 @@ namespace NeoBuzz.Strip
             const double k = 38;
 
             var gate = Layout.Row(
-                Layout.Column(new ParamChoice(ctx, P.GateOn, "Gate", 40)),
                 new ParamKnob(ctx, P.GateThresh, "Threshold", k),
                 new ParamKnob(ctx, P.GateRange, "Range", k),
                 new ParamKnob(ctx, P.GateAttack, "Attack", k),
@@ -36,27 +35,32 @@ namespace NeoBuzz.Strip
                 new ParamKnob(ctx, P.GateRelease, "Release", k));
 
             var graph = new GraphView(250, 112, (g, r) => DrawEq(g, r, ctx), animate: false) { Stretch = true };
+            var loCutFreq = new ParamKnob(ctx, P.LoCutFreq, "Low Cut", k);
+            var hiCutFreq = new ParamKnob(ctx, P.HiCutFreq, "High Cut", k);
+            AppliesDim.Follow(loCutFreq, ctx, () => ctx.Value(P.LoCutOn) > 0);
+            AppliesDim.Follow(hiCutFreq, ctx, () => ctx.Value(P.HiCutOn) > 0);
             var eq = Layout.Column(
                 Layout.Row(
-                    Layout.Column(new ParamChoice(ctx, P.EqOn, "EQ", 40), Layout.Gap(1, 6), new ParamChoice(ctx, P.LoCutOn, "Low Cut", 40)),
-                    new ParamKnob(ctx, P.LoCutFreq, "Cut Freq", k),
-                    new ParamKnob(ctx, P.LoShelfFreq, "Shelf Freq", k),
-                    new ParamKnob(ctx, P.LoShelfGain, "Shelf Gain", k),
+                    Layout.Column(Layout.Gap(1, 14), new ParamChoice(ctx, P.LoCutOn, "Low Cut", compact: true)),
+                    loCutFreq,
+                    new ParamKnob(ctx, P.LoShelfFreq, "Low Shelf", k),
+                    new ParamKnob(ctx, P.LoShelfGain, "Low Gain", k),
                     new ParamKnob(ctx, P.LmFreq, "Low Mid Freq", k),
                     new ParamKnob(ctx, P.LmGain, "Low Mid Gain", k),
                     new ParamKnob(ctx, P.LmQ, "Low Mid Q", k),
                     new ParamKnob(ctx, P.HmFreq, "High Mid Freq", k),
                     new ParamKnob(ctx, P.HmGain, "High Mid Gain", k),
                     new ParamKnob(ctx, P.HmQ, "High Mid Q", k),
-                    new ParamKnob(ctx, P.HiShelfFreq, "Shelf Freq", k),
-                    new ParamKnob(ctx, P.HiShelfGain, "Shelf Gain", k),
-                    new ParamKnob(ctx, P.HiCutFreq, "Cut Freq", k),
-                    Layout.Column(new ParamChoice(ctx, P.HiCutOn, "High Cut", 40))),
+                    new ParamKnob(ctx, P.HiShelfFreq, "High Shelf", k),
+                    new ParamKnob(ctx, P.HiShelfGain, "High Gain", k),
+                    hiCutFreq,
+                    Layout.Column(Layout.Gap(1, 14), new ParamChoice(ctx, P.HiCutOn, "High Cut", compact: true))),
                 Layout.Gap(1, 4),
                 graph);
 
             var comp = Layout.Row(
-                Layout.Column(new ParamChoice(ctx, P.CompOn, "Compressor", 40), Layout.Gap(1, 4), new ParamDropdown(ctx, P.CompMode, "Mode", 72)),
+                Layout.Column(Layout.Gap(1, 6), new ParamDropdown(ctx, P.CompMode, "Mode", 74)),
+                Layout.Gap(4),
                 new ParamKnob(ctx, P.CompThresh, "Threshold", k),
                 new ParamKnob(ctx, P.CompRatio, "Ratio", k),
                 new ParamKnob(ctx, P.CompAttack, "Attack", k),
@@ -64,14 +68,20 @@ namespace NeoBuzz.Strip
                 new ParamKnob(ctx, P.CompMakeup, "Makeup", k));
 
             var drive = Layout.Row(
-                Layout.Column(new ParamChoice(ctx, P.DriveOn, "Drive", 40), Layout.Gap(1, 4), new ParamDropdown(ctx, P.DriveMode, "Mode", 90)),
+                Layout.Column(Layout.Gap(1, 6), new ParamDropdown(ctx, P.DriveMode, "Mode", 92)),
+                Layout.Gap(4),
                 new ParamKnob(ctx, P.DriveAmount, "Amount", k),
                 new ParamKnob(ctx, P.DriveMix, "Mix", k));
 
-            var ceiling = Layout.Row(
-                Layout.Column(new ParamChoice(ctx, P.ClipOn, "Clip", 40), Layout.Gap(1, 4), new ParamChoice(ctx, P.LimitOn, "Limit", 40)),
-                new ParamKnob(ctx, P.Ceiling, "Ceiling", k),
-                new ParamKnob(ctx, P.LimRelease, "Release", k));
+            var ceilingKnob = new ParamKnob(ctx, P.Ceiling, "Ceiling", k);
+            var limRelease = new ParamKnob(ctx, P.LimRelease, "Release", k);
+            AppliesDim.Follow(ceilingKnob, ctx, () => ctx.Value(P.ClipOn) > 0 || ctx.Value(P.LimitOn) > 0);
+            AppliesDim.Follow(limRelease, ctx, () => ctx.Value(P.LimitOn) > 0);
+            var ceiling = Layout.Row(ceilingKnob, limRelease);
+            var ceilingHeader = Layout.Row(
+                new ParamChoice(ctx, P.ClipOn, "Clip", compact: true),
+                Layout.Gap(4),
+                new ParamChoice(ctx, P.LimitOn, "Limit", compact: true));
 
             var match = new ActionButton("Match", AccentColor, 96) { ToolTip = "Output takes back the loudness the strip added (the gain-match reading, 3 s): one undo step" };
             match.Click += () =>
@@ -97,15 +107,25 @@ namespace NeoBuzz.Strip
             var extras = Layout.Column(new ParamChoice(ctx, P.Delta, "Delta", 40), Layout.Gap(1, 4), match);
             var output = OutputSection.Create(ctx, new UIElement[] { extras }, meters: new UIElement[]
             {
-                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 150),
-                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 150),
+                new Meter("Input", () => machine?.Engine.InMeter.Peak ?? 0, Palette.DimText, 126),
+                new Meter("Output", () => machine?.Engine.OutMeter.Peak ?? 0, AccentColor, 126),
             });
+
+            var gateSection = new Section("Gate", AccentColor, gate, new ParamChoice(ctx, P.GateOn, "On", compact: true))
+                .DimWhenOff(ctx, () => ctx.Value(P.GateOn) > 0);
+            var compSection = new Section("Compressor", AccentColor, comp, new ParamChoice(ctx, P.CompOn, "On", compact: true))
+                .DimWhenOff(ctx, () => ctx.Value(P.CompOn) > 0);
+            var eqSection = new Section("EQ", AccentColor, eq, new ParamChoice(ctx, P.EqOn, "On", compact: true))
+                .DimWhenOff(ctx, () => ctx.Value(P.EqOn) > 0);
+            var driveSection = new Section("Drive", AccentColor, drive, new ParamChoice(ctx, P.DriveOn, "On", compact: true))
+                .DimWhenOff(ctx, () => ctx.Value(P.DriveOn) > 0);
+            var ceilingSection = new Section("Clipper and Limiter", AccentColor, ceiling, ceilingHeader);
 
             // Three rows as one block: every row ends at the same edge (the widest's); the compressor, the EQ and the output take the slack.
             return Layout.Rows(
-                Layout.Row(new Section("Gate", AccentColor, gate), new Section("Compressor", AccentColor, comp)),
-                new Section("EQ", AccentColor, eq),
-                Layout.Row(new Section("Drive", AccentColor, drive), new Section("Clipper and Limiter", AccentColor, ceiling), output));
+                Layout.Row(gateSection, compSection),
+                eqSection,
+                Layout.Row(driveSection, ceilingSection, output));
         }
 
         /// <summary>The EQ stage's response, 20 Hz … 20 kHz, ±18 dB, from the six bands' settings.</summary>

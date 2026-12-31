@@ -45,6 +45,13 @@ namespace ReBuzz.Studio.Views.Audio
         static readonly IBrush EndBrush = SessionPalette.Learn;
         static readonly IBrush Shade = StudioTokens.Themed(() => Avalonia.Media.Color.FromArgb(NeoBuzz.Editor.Tokens.IsLight ? (byte)0x55 : (byte)0x88, 0x00, 0x00, 0x00));
         static readonly IBrush RangeFill = StudioTokens.Themed(() => Avalonia.Media.Color.FromArgb(NeoBuzz.Editor.Tokens.IsLight ? (byte)0x30 : (byte)0x40, 0x40, 0x80, 0xff));
+        static readonly Pen BarPen = new Pen(BarBrush, 1);
+        static readonly Pen BeatPen = new Pen(BeatBrush, 1);
+        static readonly Pen TransientPen = new Pen(TransientBrush, 1);
+        static readonly Pen EndPen = new Pen(EndBrush, 1, DashStyle.Dash);
+        static readonly Pen MarkerPen = new Pen(MarkerBrush, 1.5);
+        static readonly Pen SelectedMarkerPen = new Pen(MarkerBrush, 2.5);
+        static readonly Pen PlayPen = new Pen(StudioTokens.PlayBrush, 1.5);
         static readonly Typeface Face = new Typeface(new FontFamily("Segoe UI, Arial"));
         static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
         static readonly Cursor Arrow = new Cursor(StandardCursorType.Arrow), SizeWE = new Cursor(StandardCursorType.SizeWestEast), Hand = new Cursor(StandardCursorType.Hand);
@@ -59,11 +66,13 @@ namespace ReBuzz.Studio.Views.Audio
         /// <summary>The key that moves a marker along the audio, keeping its beat (AW5: it was Alt).</summary>
         internal static string SlideName => "Shift";
 
+        readonly PlayheadOverlay playheadLayer;
         AudioClipView view;
         AudioSource source;
         IReadOnlyList<double> transients = Array.Empty<double>();
         List<(double Sample, double Beat)> markers = new();
         WarpMap map;
+        int markersVersion;
         bool reverse;
         double baseBeat;                       // the mirror of a reversed clip: the audio's end, in beats, when it was loaded
         double gain = 1;
@@ -73,6 +82,16 @@ namespace ReBuzz.Studio.Views.Audio
         double pxPerBeat = 40, offset;
         bool fitted;
         double playhead = double.NaN;
+
+        readonly record struct WaveCacheKey(object Peaks, object Source, double Width, double Height, double PxPerBeat, double Offset, double Gain, bool Reverse, double BaseBeat, int MarkersVersion);
+        readonly record struct TransientCacheKey(object Source, object Transients, int Count, double Width, double Height, double PxPerBeat, double Offset, bool Reverse, double BaseBeat, int MarkersVersion);
+
+        WaveCacheKey waveCacheKey;
+        bool hasWaveCache;
+        StreamGeometry cachedWaveGeometry;
+        TransientCacheKey transientCacheKey;
+        bool hasTransientCache;
+        StreamGeometry cachedTransientGeometry;
 
         // The selection: markers by their audio sample (they survive a reload), the one clicked last, and a range of the clip's beats.
         readonly HashSet<double> selection = new();
@@ -100,6 +119,7 @@ namespace ReBuzz.Studio.Views.Audio
 
         public WarpEditor()
         {
+            playheadLayer = new PlayheadOverlay(this);
             Focusable = true;
             ClipToBounds = true;
             Cursor = Arrow;
@@ -114,6 +134,20 @@ namespace ReBuzz.Studio.Views.Audio
             PointerTouchPadGestureMagnify += OnPinch;
             SetHint();
         }
+
+        /// <summary>Lightweight transparent overlay control that renders only the moving playhead cursor line.</summary>
+        internal Avalonia.Controls.Control PlayheadLayer => playheadLayer;
+
+        internal double PlayheadBeat => playhead;
+
+        /// <summary>How many times the waveform column envelope StreamGeometry was resampled and built (for tests).</summary>
+        internal int WaveformGeometryBuilds { get; private set; }
+
+        /// <summary>How many times WarpEditor.Render executed (for tests).</summary>
+        internal int RenderCount { get; private set; }
+
+        /// <summary>Raised when zoom, scroll offset, or clip bounds change so synchronized axes can redraw without polling.</summary>
+        public event Action ViewChanged;
 
         /// <summary>A gesture that changed the markers: the new list (fewer than two is straight). Raised once, when the gesture ends.</summary>
         public event Action<IReadOnlyList<(double Sample, double Beat)>> MarkersCommitted;
@@ -228,6 +262,18 @@ namespace ReBuzz.Studio.Views.Audio
 
         int IndexOfSample(double sample) => double.IsNaN(sample) ? -1 : markers.FindIndex(m => Math.Abs(m.Sample - sample) < 0.5);
 
+        void InvalidateAllLayers()
+        {
+            InvalidateVisual();
+            if (playheadLayer.Parent != null) playheadLayer.InvalidateVisual();
+        }
+
+        void NotifyViewChanged()
+        {
+            ViewChanged?.Invoke();
+            if (playheadLayer.Parent != null) playheadLayer.InvalidateVisual();
+        }
+
         public void Load(AudioClipView clip, IReadOnlyList<double> found, int tpb, int bar, int length, (int Start, int LoopStart, int LoopEnd, bool Loop) clipRegion)
         {
             if (IsDragging) return;                  // a gesture in progress isn't disturbed
@@ -236,6 +282,9 @@ namespace ReBuzz.Studio.Views.Audio
             beatsPerBar = Math.Max(1, bar);
             clipTicks = Math.Max(1, length);
             region = clipRegion;
+            markersVersion++;
+            hasWaveCache = false;
+            hasTransientCache = false;
             if (clip == null)
             {
                 source = null;
@@ -244,7 +293,10 @@ namespace ReBuzz.Studio.Views.Audio
                 selection.Clear();
                 primary = double.NaN;
                 range = null;
-                InvalidateVisual();
+                cachedWaveGeometry = null;
+                cachedTransientGeometry = null;
+                NotifyViewChanged();
+                InvalidateAllLayers();
                 return;
             }
             source = clip.Source;
@@ -258,7 +310,8 @@ namespace ReBuzz.Studio.Views.Audio
             selection.RemoveWhere(s => IndexOfSample(s) < 0);
             if (IndexOfSample(primary) < 0) primary = LastSelected();
             if (!fitted && Bounds.Width > 0) Fit();
-            InvalidateVisual();
+            NotifyViewChanged();
+            InvalidateAllLayers();
         }
 
         WarpMap MapNow() => markers.Count >= 2
@@ -275,20 +328,34 @@ namespace ReBuzz.Studio.Views.Audio
             fitted = true;
             pxPerBeat = Math.Clamp((Bounds.Width - 24) / Math.Max(1, ClipBeats), 2, 4000);
             offset = -12;
+            NotifyViewChanged();
             InvalidateVisual();
         }
 
         /// <summary>The beat of the clip playing now (NaN when it isn't). With Follow on, the view scrolls to keep it in sight.</summary>
         public void ShowPlayhead(double beat)
         {
-            if (beat.Equals(playhead) || double.IsNaN(beat) && double.IsNaN(playhead)) return;
+            if (beat.Equals(playhead) || (double.IsNaN(beat) && double.IsNaN(playhead))) return;
             playhead = beat;
+            bool scrolled = false;
             if (Follow && !double.IsNaN(beat) && Bounds.Width > 0 && gesture == Gesture.None)
             {
                 double x = X(beat);
-                if (x < 20 || x > Bounds.Width - 40) offset = beat * pxPerBeat - Bounds.Width * 0.2;
+                if (x < 20 || x > Bounds.Width - 40)
+                {
+                    offset = beat * pxPerBeat - Bounds.Width * 0.2;
+                    scrolled = true;
+                }
             }
-            InvalidateVisual();
+            if (scrolled)
+            {
+                NotifyViewChanged();
+                InvalidateVisual();
+            }
+            if (playheadLayer.Parent != null)
+                playheadLayer.InvalidateVisual();
+            else if (!scrolled)
+                InvalidateVisual();
         }
 
         // ------------------------------------------------------------------ selection
@@ -421,6 +488,7 @@ namespace ReBuzz.Studio.Views.Audio
 
         public override void Render(DrawingContext ctx)
         {
+            RenderCount++;
             double w = Bounds.Width, h = Bounds.Height;
             drawnText.Clear();
             ctx.FillRectangle(Back, new Rect(0, 0, w, h));
@@ -433,13 +501,11 @@ namespace ReBuzz.Studio.Views.Audio
 
             // Beats and bars, bar numbers along the top.
             int step = pxPerBeat >= 6 ? 1 : pxPerBeat * beatsPerBar >= 6 ? beatsPerBar : beatsPerBar * 4;
-            var barPen = new Pen(BarBrush, 1);
-            var beatPen = new Pen(BeatBrush, 1);
             for (long b = (long)Math.Floor(BeatAt(0) / step) * step; b <= BeatAt(w); b += step)
             {
                 double x = Math.Round(X(b)) + 0.5;
                 bool isBar = b % beatsPerBar == 0;
-                ctx.DrawLine(isBar ? barPen : beatPen, new Point(x, isBar ? 0 : TopBand), new Point(x, waveBottom));
+                ctx.DrawLine(isBar ? BarPen : BeatPen, new Point(x, isBar ? 0 : TopBand), new Point(x, waveBottom));
                 if (isBar && pxPerBeat * beatsPerBar >= 24)
                     DrawText(ctx, (b / beatsPerBar + 1).ToString(Culture), x + 3, 1, 10, SessionPalette.DimText);
             }
@@ -451,10 +517,8 @@ namespace ReBuzz.Studio.Views.Audio
                 if (x1 > x0) ctx.FillRectangle(RangeFill, new Rect(x0, TopBand, x1 - x0, waveBottom - TopBand));
             }
 
-            // The audio as it plays: each column the extremes of what plays in its beats, through the gain.
+            // The audio as it plays: cached across playhead/selection/hover repaints until peaks, size, zoom, scroll, gain or warp markers change.
             double mid = waveTop + (waveBottom - waveTop) / 2, half = (waveBottom - waveTop) / 2 * 0.92;
-            int columns = Math.Max(0, (int)Math.Ceiling(w));
-            if (mins.Length < columns) { mins = new double[columns]; maxs = new double[columns]; }
             var peaks = view.Asset.PeaksOrBuild(() => Dispatcher.UIThread.Post(InvalidateVisual));
             if (peaks == null)
             {
@@ -462,38 +526,16 @@ namespace ReBuzz.Studio.Views.Audio
             }
             else
             {
-                int first = -1, last = -1;
-                for (int x = 0; x < columns; x++)
+                var key = new WaveCacheKey(peaks, source, w, h, pxPerBeat, offset, gain, reverse, baseBeat, markersVersion);
+                if (!hasWaveCache || key != waveCacheKey)
                 {
-                    double s0 = SampleAt(BeatAt(x)), s1 = SampleAt(BeatAt(x + 1));
-                    if (Math.Max(s0, s1) < 0 || Math.Min(s0, s1) >= source.Length) { maxs[x] = double.NaN; continue; }
-                    peaks.Range(s0, s1, out float lo, out float hi);
-                    mins[x] = Math.Clamp(lo * gain, -1, 1);
-                    maxs[x] = Math.Clamp(hi * gain, -1, 1);
-                    if (first < 0) first = x;
-                    last = x;
+                    waveCacheKey = key;
+                    hasWaveCache = true;
+                    cachedWaveGeometry = BuildWaveGeometry(peaks, w, mid, half);
+                    WaveformGeometryBuilds++;
                 }
-                if (first >= 0)
-                {
-                    var g = new StreamGeometry();
-                    using (var c = g.Open())
-                    {
-                        // Runs of columns that hold audio, each a closed shape.
-                        int x = first;
-                        while (x <= last)
-                        {
-                            if (double.IsNaN(maxs[x])) { x++; continue; }
-                            int end = x;
-                            while (end + 1 <= last && !double.IsNaN(maxs[end + 1])) end++;
-                            c.BeginFigure(new Point(x, mid - maxs[x] * half), true);
-                            for (int i = x + 1; i <= end; i++) c.LineTo(new Point(i, mid - maxs[i] * half));
-                            for (int i = end; i >= x; i--) c.LineTo(new Point(i + 1, mid - Math.Min(mins[i], maxs[i] - 0.01) * half));
-                            c.EndFigure(true);
-                            x = end + 1;
-                        }
-                    }
-                    ctx.DrawGeometry(WaveFill, null, g);
-                }
+                if (cachedWaveGeometry != null)
+                    ctx.DrawGeometry(WaveFill, null, cachedWaveGeometry);
             }
 
             // The region: what lies outside the start and the loop's end is shaded.
@@ -501,24 +543,26 @@ namespace ReBuzz.Studio.Views.Audio
             if (xs > 0) ctx.FillRectangle(Shade, new Rect(0, waveTop, Math.Min(w, xs), waveBottom - waveTop));
             if (xe < w) ctx.FillRectangle(Shade, new Rect(Math.Max(0, xe), waveTop, w - Math.Max(0, xe), waveBottom - waveTop));
 
-            // Transients (where Beats mode cuts), above the bottom band.
-            var transientPen = new Pen(TransientBrush, 1);
-            foreach (double t in transients)
+            // Transients (where Beats mode cuts), above the bottom band: cached as a single StreamGeometry.
+            var tKey = new TransientCacheKey(source, transients, transients.Count, w, h, pxPerBeat, offset, reverse, baseBeat, markersVersion);
+            if (!hasTransientCache || tKey != transientCacheKey)
             {
-                double x = TransientX(t);
-                if (x < -1 || x > w + 1) continue;
-                ctx.DrawLine(transientPen, new Point(x, waveBottom - 8), new Point(x, waveBottom));
+                transientCacheKey = tKey;
+                hasTransientCache = true;
+                cachedTransientGeometry = BuildTransientsGeometry(w, waveBottom);
             }
+            if (cachedTransientGeometry != null)
+                ctx.DrawGeometry(null, TransientPen, cachedTransientGeometry);
 
             // The audio's end: the clip's.
             double endX = X(Display(map.BeatAt(source.Length)));
-            ctx.DrawLine(new Pen(EndBrush, 1, DashStyle.Dash), new Point(endX, waveTop), new Point(endX, waveBottom));
+            ctx.DrawLine(EndPen, new Point(endX, waveTop), new Point(endX, waveBottom));
 
             // A ghost marker on the transient under the pointer: where a drag would make one.
             if (!double.IsNaN(ghost))
             {
                 double x = TransientX(ghost);
-                var ghostPen = new Pen(MarkerBrush, 1.5, DashStyle.Dash) { };
+                var ghostPen = new Pen(MarkerBrush, 1.5, DashStyle.Dash);
                 ctx.DrawLine(ghostPen, new Point(x, HeadBand), new Point(x, waveBottom));
                 var gg = new StreamGeometry();
                 using (var c = gg.Open())
@@ -528,18 +572,17 @@ namespace ReBuzz.Studio.Views.Audio
                     c.LineTo(new Point(x, HeadBand - 1));
                     c.EndFigure(true);
                 }
-                ctx.DrawGeometry(null, new Pen(MarkerBrush, 1.5), gg);
+                ctx.DrawGeometry(null, MarkerPen, gg);
             }
 
             // Warp markers: a line and a handle in the top band.
-            var markerPen = new Pen(MarkerBrush, 1.5);
             for (int i = 0; i < markers.Count; i++)
             {
                 double x = MarkerX(i);
                 if (x < -Grab || x > w + Grab) continue;
                 bool on = selection.Contains(markers[i].Sample);
                 if (on) ctx.DrawLine(new Pen(new SolidColorBrush(Colors.White, 0.35), 8), new Point(x, HeadBand), new Point(x, waveBottom));   // a halo: the selection shows at a glance
-                ctx.DrawLine(on ? new Pen(MarkerBrush, 2.5) : markerPen, new Point(x, HeadBand), new Point(x, waveBottom));
+                ctx.DrawLine(on ? SelectedMarkerPen : MarkerPen, new Point(x, HeadBand), new Point(x, waveBottom));
                 string kind = attacks.Length > 0 ? MarkerKind(i) : "plain";
                 var outline = on ? new Pen(StudioTokens.TextPrimaryBrush, 1) : null;
                 if (kind == "attack") ctx.DrawEllipse(AttackBrush, outline, new Point(x, HeadBand / 2 + 1), 5.5, 5.5);
@@ -608,13 +651,73 @@ namespace ReBuzz.Studio.Views.Audio
             if (region.Loop || region.LoopStart > 0 || dragHandle == Handle.LoopStart) DrawHandle(ctx, Handle.LoopStart, h);
             DrawHandle(ctx, Handle.LoopEnd, h);
 
-            if (!double.IsNaN(playhead))
+            if (playheadLayer.Parent == null && !double.IsNaN(playhead))
             {
                 double x = X(playhead);
-                ctx.DrawLine(new Pen(StudioTokens.PlayBrush, 1.5), new Point(x, 0), new Point(x, waveBottom));
+                ctx.DrawLine(PlayPen, new Point(x, 0), new Point(x, waveBottom));
             }
             // UX11 (A-010): the standing note (Warp is off, straight at the tempo) is the hint line's under the wave (StandingNote), never drawn over the audio.
             if (reverse) DrawText(ctx, "reversed", Math.Max(8, w - 62), HeadBand + 1, 11, SessionPalette.DimText);
+        }
+
+        StreamGeometry BuildWaveGeometry(PeakCache peaks, double w, double mid, double half)
+        {
+            int columns = Math.Max(0, (int)Math.Ceiling(w));
+            if (mins.Length < columns) { mins = new double[columns]; maxs = new double[columns]; }
+            int first = -1, last = -1;
+            for (int x = 0; x < columns; x++)
+            {
+                double s0 = SampleAt(BeatAt(x)), s1 = SampleAt(BeatAt(x + 1));
+                if (Math.Max(s0, s1) < 0 || Math.Min(s0, s1) >= source.Length) { maxs[x] = double.NaN; continue; }
+                peaks.Range(s0, s1, out float lo, out float hi);
+                mins[x] = Math.Clamp(lo * gain, -1, 1);
+                maxs[x] = Math.Clamp(hi * gain, -1, 1);
+                if (first < 0) first = x;
+                last = x;
+            }
+            if (first < 0) return null;
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                // Runs of columns that hold audio, each a closed shape.
+                int x = first;
+                while (x <= last)
+                {
+                    if (double.IsNaN(maxs[x])) { x++; continue; }
+                    int end = x;
+                    while (end + 1 <= last && !double.IsNaN(maxs[end + 1])) end++;
+                    c.BeginFigure(new Point(x, mid - maxs[x] * half), true);
+                    for (int i = x + 1; i <= end; i++) c.LineTo(new Point(i, mid - maxs[i] * half));
+                    for (int i = end; i >= x; i--) c.LineTo(new Point(i + 1, mid - Math.Min(mins[i], maxs[i] - 0.01) * half));
+                    c.EndFigure(true);
+                    x = end + 1;
+                }
+            }
+            return g;
+        }
+
+        StreamGeometry BuildTransientsGeometry(double w, double waveBottom)
+        {
+            if (transients.Count == 0) return null;
+            StreamGeometry g = null;
+            StreamGeometryContext c = null;
+            try
+            {
+                foreach (double t in transients)
+                {
+                    double x = TransientX(t);
+                    if (x < -1 || x > w + 1) continue;
+                    if (g == null) { g = new StreamGeometry(); c = g.Open(); }
+                    c.BeginFigure(new Point(x, waveBottom - 8), false);
+                    c.LineTo(new Point(x, waveBottom));
+                    c.EndFigure(false);
+                }
+            }
+            finally
+            {
+                c?.Dispose();
+            }
+            return g;
         }
 
         /// <summary>The rectangles of the text the last Render drew (tests: none may fall inside the wave, which is below <see cref="WaveTopY"/>).</summary>
@@ -690,6 +793,7 @@ namespace ReBuzz.Studio.Views.Audio
         {
             base.OnSizeChanged(e);
             if (!fitted) Fit();
+            else NotifyViewChanged();
         }
 
         // ------------------------------------------------------------------ requests
@@ -1042,6 +1146,7 @@ namespace ReBuzz.Studio.Views.Audio
                         ghost = double.NaN;
                         gesture = Gesture.Marker;
                         map = MapNow();
+                        markersVersion++;
                         Changed();
                     }
                     goto case Gesture.Marker;
@@ -1071,6 +1176,7 @@ namespace ReBuzz.Studio.Views.Audio
                     break;
                 case Gesture.Pan:
                     offset = offsetFrom - (p.X - panFrom);
+                    NotifyViewChanged();
                     InvalidateVisual();
                     break;
                 default:
@@ -1128,6 +1234,7 @@ namespace ReBuzz.Studio.Views.Audio
             {
                 markers = r.Markers;
                 map = MapNow();
+                markersVersion++;
                 SetDragHint(free, along);
             }
             else SetHint(r.Error);
@@ -1209,6 +1316,7 @@ namespace ReBuzz.Studio.Views.Audio
             {
                 double d = sideways ? e.Delta.X : e.Delta.Y;
                 offset -= d * 60;
+                NotifyViewChanged();
                 InvalidateVisual();
                 e.Handled = true;
                 return;
@@ -1230,6 +1338,7 @@ namespace ReBuzz.Studio.Views.Audio
             double beat = BeatAt(x);
             pxPerBeat = Math.Clamp(pxPerBeat * factor, 2, 4000);
             offset = beat * pxPerBeat - x;
+            NotifyViewChanged();
             InvalidateVisual();
         }
 
@@ -1261,6 +1370,7 @@ namespace ReBuzz.Studio.Views.Audio
         public void SetZoom(double pixelsPerBeat)
         {
             pxPerBeat = Math.Clamp(pixelsPerBeat, 2, 4000);
+            NotifyViewChanged();
             InvalidateVisual();
         }
 
@@ -1268,6 +1378,7 @@ namespace ReBuzz.Studio.Views.Audio
         public void ScrollTo(double beat)
         {
             offset = beat * pxPerBeat;
+            NotifyViewChanged();
             InvalidateVisual();
         }
 
@@ -1281,10 +1392,34 @@ namespace ReBuzz.Studio.Views.Audio
         public void Scroll(double pixels)
         {
             offset += pixels;
+            NotifyViewChanged();
             InvalidateVisual();
         }
 
         /// <summary>Makes a marker move by the same route a drag takes, for tests that have no mouse (a gesture's end commits once).</summary>
         internal void CommitDragFor(IEnumerable<(double Sample, double Beat)> list) => MarkersCommitted?.Invoke(list.ToList());
+
+        /// <summary>Transparent overlay that renders only the 1.5 pt moving playback cursor line over <see cref="WarpEditor"/>.</summary>
+        sealed class PlayheadOverlay : Avalonia.Controls.Control
+        {
+            readonly WarpEditor owner;
+
+            public PlayheadOverlay(WarpEditor owner)
+            {
+                this.owner = owner;
+                IsHitTestVisible = false;
+                Focusable = false;
+                ClipToBounds = true;
+            }
+
+            public override void Render(DrawingContext ctx)
+            {
+                if (owner.source == null || owner.map == null || double.IsNaN(owner.playhead)) return;
+                double w = Bounds.Width, h = Bounds.Height;
+                if (w <= 0 || h <= TopBand + BottomBand + 4) return;
+                double x = owner.X(owner.playhead);
+                ctx.DrawLine(PlayPen, new Point(x, 0), new Point(x, h - BottomBand));
+            }
+        }
     }
 }

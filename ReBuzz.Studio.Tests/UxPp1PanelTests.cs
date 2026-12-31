@@ -82,8 +82,7 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(cards.All(c => c.Knobs.Count() <= DeviceCard.Capacity), "no card holds more than 3 rows of 4 knobs");
                 var split = cards.Where(c => c.Count > 1).ToList();
                 Assert.That(split, Is.Not.Empty, "Dye Essence has sections over 12");
-                Assert.That(split.All(c => !Regex.IsMatch(c.Title, @"\d+/\d+")), "no counter (UX39)");
-                Assert.That(split.Where(c => c.Index > 0).All(c => c.Title == c.Section.Name + " (continued)"), "\"Osc A (continued)\"");
+                Assert.That(split.Where(c => c.Index > 0).All(c => c.Title == $"{c.Section.Name} ({c.Index + 1}/{c.Count})"), "\"Osc A (2/N)\"");
                 var first = split.First();
                 Assert.That(cards.Where(c => c.Section == first.Section).Select(c => c.Index), Is.EqualTo(Enumerable.Range(0, first.Count)));
                 Assert.That(cards.Where(c => c.Section == first.Section).SelectMany(c => c.Params).Count(), Is.EqualTo(first.Section.Params.Count), "every parameter is on a card");
@@ -160,13 +159,17 @@ namespace ReBuzz.Studio.Tests
                 Assert.That(chips.Count, Is.GreaterThan(3));
                 var target = sections[sections.Count - 2];
                 var chip = chips.Single(c => (string)c.Content! == target.Name);
-                Assert.That(view.Cards.Scroller.Offset.Y, Is.EqualTo(0));
+                int allCount = view.Cards.Shown.Count;
                 chip.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Settle(window);
-                Assert.That(view.Cards.Scroller.Offset.Y, Is.GreaterThan(0), "it scrolled");
-                var card = view.Cards.Shown.First(s => s.Card.Section == target).Control;
-                double top = card.TranslatePoint(new Point(0, 0), view.Cards.Scroller)!.Value.Y;
-                Assert.That(top, Is.InRange(-2, view.Cards.Scroller.Viewport.Height - 20), "its card is in view");
+                Assert.That(view.ActiveSections, Is.EquivalentTo(new[] { target.Name }), "clicking pill isolates that section");
+                Assert.That(view.Cards.Shown.All(s => s.Card.Section == target), Is.True, "only the selected section's cards remain visible");
+                Assert.That(view.Cards.Shown.Count, Is.LessThan(allCount));
+                // Clicking again returns to All.
+                chip.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle(window);
+                Assert.That(view.IsAllSectionsSelected, Is.True);
+                Assert.That(view.Cards.Shown.Count, Is.EqualTo(allCount));
 
                 view.Query = sections[0].Params[0].Name;
                 Settle(window);
@@ -293,7 +296,7 @@ namespace ReBuzz.Studio.Tests
                 var slider = Param(view, "F1 cutoff");
                 var menu = DeviceMenus.ForParam(m, slider, null, null);
                 var headers = menu.Items.OfType<MenuItem>().Select(i => (string)i.Header!).ToList();
-                Assert.That(headers, Does.Contain("_Pin to Inspector").And.Contain("_Reset to Default").And.Contain("_Bind to MIDI Controller"));
+                Assert.That(headers, Does.Contain("_Pin").And.Contain("_Reset to Default").And.Contain("_Bind to MIDI Controller"));
             }
             finally { window.Close(); Remove(m); }
         }

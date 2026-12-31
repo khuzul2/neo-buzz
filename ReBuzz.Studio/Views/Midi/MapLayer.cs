@@ -44,6 +44,7 @@ namespace ReBuzz.Studio.Views.Midi
         readonly TextBlock tipText = new TextBlock { FontSize = StudioTokens.FontCaption, Foreground = StudioTokens.TextPrimaryBrush };
         readonly RadioButton trackScope = new RadioButton { GroupName = "MapScope", VerticalAlignment = VerticalAlignment.Center };
         readonly RadioButton globalScope = new RadioButton { GroupName = "MapScope", Content = "Global", VerticalAlignment = VerticalAlignment.Center };
+        readonly Button controllerPageButton = new Button { Content = "Controller Page", VerticalAlignment = VerticalAlignment.Center };
         readonly Button done = new Button { Content = "Done", VerticalAlignment = VerticalAlignment.Center };
         readonly List<Spot> spots = new List<Spot>();
         AvControl hover;
@@ -65,17 +66,21 @@ namespace ReBuzz.Studio.Views.Midi
             tip.Child = tipText;
             Children.Add(tip);
 
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto"), ColumnSpacing = 10 };
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto,Auto"), ColumnSpacing = 10 };
             AutomationProperties.SetName(tip, "Badge tooltip");
             AutomationProperties.SetName(trackScope, "Scope: This track");
             AutomationProperties.SetName(globalScope, "Scope: Global");
+            AutomationProperties.SetName(controllerPageButton, "Open MIDI Controller Page");
             AutomationProperties.SetName(done, "End map mode");
+            ToolTip.SetTip(controllerPageButton, "Open the selected track's controller knob page (K1..K8, Teach knobs)");
             Grid.SetColumn(trackScope, 1);
             Grid.SetColumn(globalScope, 2);
-            Grid.SetColumn(done, 3);
+            Grid.SetColumn(controllerPageButton, 3);
+            Grid.SetColumn(done, 4);
             row.Children.Add(bannerText);
             row.Children.Add(trackScope);
             row.Children.Add(globalScope);
+            row.Children.Add(controllerPageButton);
             row.Children.Add(done);
             banner = new Border
             {
@@ -90,6 +95,7 @@ namespace ReBuzz.Studio.Views.Midi
             AutomationProperties.SetName(banner, "Map mode");      // the main window docks it under the top bar (Banner); it is not part of the layer
             trackScope.IsCheckedChanged += (s, e) => { if (!updating && trackScope.IsChecked == true) mode.Scope = MapScope.Track; };
             globalScope.IsCheckedChanged += (s, e) => { if (!updating && globalScope.IsChecked == true) mode.Scope = MapScope.Global; };
+            controllerPageButton.Click += (s, e) => Inspector.MidiControllerPageWindow.Open(Shell.StudioHost.Current, TopLevel.GetTopLevel(this) as Window);
             done.Click += (s, e) => mode.Exit();
             mode.Changed += OnModeChanged;
             if (core.MidiMapping is { } mm) mm.SelectionChanged += OnSelectionMoved;
@@ -101,6 +107,8 @@ namespace ReBuzz.Studio.Views.Midi
         public IReadOnlyList<Spot> Spots => spots;
 
         public Border Banner => banner;
+
+        internal Button ControllerPageButton => controllerPageButton;
 
         /// <summary>The control the pointer is over (a MIDI button is drawn on it), for tests.</summary>
         public AvControl Hovered => hover;
@@ -134,7 +142,7 @@ namespace ReBuzz.Studio.Views.Midi
 
         // ------------------------------------------------------------------ the spots
 
-        /// <summary>Scans the window for mappable controls (cheap: a walk over the visual tree); the main window calls it with its timer, and map mode does after a change.</summary>
+        /// <summary>Scans registered mappable controls (O(registered targets), zero full visual-tree walk).</summary>
         public void Refresh()
         {
             if (mode.Mapping == null) return;
@@ -143,17 +151,16 @@ namespace ReBuzz.Studio.Views.Midi
             Rescan();
         }
 
-        /// <summary>Scans now.</summary>
+        /// <summary>Scans registered mappable controls now.</summary>
         public void Rescan()
         {
             var next = new List<Spot>();
             var mm = mode.Mapping;
             if (mm != null && scan != null)
             {
-                foreach (var v in scan.GetVisualDescendants())
+                foreach (var c in MidiMap.TargetsUnder(scan))
                 {
-                    if (v is not AvControl c || !c.IsVisible || c.Bounds.Width < 4 || c.Bounds.Height < 4) continue;
-                    if (c.GetValue(MidiMap.TargetProperty) == null) continue;
+                    if (!c.IsVisible || c.Bounds.Width < 4 || c.Bounds.Height < 4) continue;
                     if (!c.IsEffectivelyVisible) continue;
                     var target = MidiMap.GetTarget(c);
                     if (target == null) continue;
@@ -197,7 +204,7 @@ namespace ReBuzz.Studio.Views.Midi
 
         Spot SpotAt(Point p) => spots.LastOrDefault(s => s.Bounds.Contains(p));
 
-        // A control may be rebuilt under its target (the Inspector remakes its cells when it refreshes): the spot of a control is found by it, else by what it maps.
+        // A control may be rebuilt under its target: the spot of a control is found by it, else by what it maps.
         Spot SpotOf(AvControl control)
         {
             if (spots.FirstOrDefault(s => ReferenceEquals(s.Control, control)) is { } same) return same;
@@ -218,23 +225,21 @@ namespace ReBuzz.Studio.Views.Midi
         const double BadgeH = 15;
 
         /// <summary>
-        /// The badge's rectangle: always inside the control's own bounds (it is the short form, "K3", "CC74", "N36"): on the top edge at the right of
-        /// a card or slider, on the lower edge of a small control (a transport button), so it never reaches a neighbour.
+        /// The badge's rectangle: anchored cleanly at the top-right inside the control's own bounds (short form: "K3", "CC74", "N36"),
+        /// so it never covers centered toggle button labels or reaches a neighbor.
         /// </summary>
         Rect BadgeOf(Spot s)
         {
             if (s.Badge == null) return default;
             var t = Text(s.Badge, StudioTokens.FontCaption, StudioTokens.TextPrimaryBrush);
             var b = s.Bounds;
-            // UX11 (A-011, A-024): one line, as wide as its text (a narrow fader's badge reaches left of its own edge, the text never wraps or trims), and never on the
-            // readout: a tall control (a fader) wears it at its top right, a bar (pan, a send) in its middle between caption and value, a small button at the corner.
-            bool button = b.Height < 40 && b.Width < 64;
-            bool bar = b.Height < 40 && !button;
-            double h = Math.Min(button ? 12 : BadgeH, Math.Max(6, b.Height - 2));
-            double w = button ? Math.Min(t.Width + 6, Math.Max(8, b.Width - 2)) : t.Width + 8;
-            if (button) return new Rect(b.Right - w - 1, b.Bottom - h - 1, w, h);
-            if (bar) return new Rect(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h);
-            return new Rect(b.Right - w - 2, b.Y + 2, w, h);
+            bool compact = b.Height < 40;
+            double h = Math.Min(compact ? 12 : BadgeH, Math.Max(6, b.Height - 2));
+            double desiredW = compact && b.Width < 64 ? t.Width + 6 : t.Width + 8;
+            double w = b.Width < 64 ? Math.Min(desiredW, Math.Max(8, b.Width - 2)) : desiredW;
+            double padX = compact ? 1 : 2;
+            double padY = compact ? 1 : 2;
+            return new Rect(b.Right - w - padX, b.Y + padY, w, h);
         }
 
         /// <summary>The "Listening…" chip: inside the card (never over a header above it), at its top left; on a small control a dot-sized one.</summary>

@@ -71,8 +71,6 @@ namespace ReBuzz.Studio.Tests
                 tab.IsSelected = true;
                 Settle();
                 View = (SequenceView)tab.Content!;
-                Click(Of(View.ArrangementModeButton));
-                Assert.That(View.IsArrangementMode, Is.True);
                 Settle();
             }
 
@@ -492,67 +490,6 @@ namespace ReBuzz.Studio.Tests
             Assert.That(first.Clip, Is.SameAs(clip));
             rig.Canvas.Changed();
             Studio.Screenshot(rig.Window, "ar4-automation-lanes");
-        }
-
-        // ------------------------------------------------------------------ tracker columns and overlaps
-
-        [AvaloniaTest]
-        public void TrackerColumnsShowAsStepsOnTheLaneAndOverlapsAreMarked()
-        {
-            ValueDisplay.Base = ValueBase.Hex;
-            using var restore = Studio.AfterTest(() => ValueDisplay.Base = ValueDisplay.Default);
-            using var rig = new Rig("Lead");
-            var lead = rig.Lane("Lead");
-            var machine = lead.Machine;
-            machine.CreateClip("00", 16);
-            var clip = machine.Clips.First(p => p.Name == "00");
-
-            // The tracker's data: Voice mode 2 on row 4 and 1 on row 8, typed in the Clip tab.
-            rig.Window.Detail.Show(true);
-            Settle();
-            ClipView.Edit(clip);
-            Settle();
-            dynamic view = ClipView.Page.EditorControl;
-            ((Avalonia.Controls.Control)view.TrackerGrid.Body).Focus();
-            Settle();
-            foreach (var (rowNumber, digit) in new[] { (4, PhysicalKey.Digit2), (8, PhysicalKey.Digit1) })
-            {
-                EditorNav.GoTo((object)view, "Voice mode", Settle);
-                for (int i = 0; i < rowNumber; i++) rig.Key(PhysicalKey.ArrowDown);
-                rig.Key(PhysicalKey.ArrowRight);
-                rig.Key(digit);
-            }
-            rig.Window.Detail.Close();
-            Settle();
-            Assert.That(clip.ClipEditorMachineEvents.First(c => c.Parameter.Name == "Voice mode").Events.Select(e => (e.Time / TB, e.Value)), Is.EqualTo(new[] { (4, 2), (8, 1) }), "the tracker has its steps");
-
-            Assert.That(rig.Canvas.Editor.Place(lead, clip, 0), Is.Null);
-            rig.Canvas.Changed();
-            rig.AddLane("Lead", "Voice mode");
-            var lane = rig.Read("Lead", "Voice mode");
-            var steps = lane.Segments.Single(s => s.Source == AutoSource.Tracker);
-            Assert.That(steps.Points.Select(p => (p.Time / TB, p.Value, p.Ramp)), Is.EqualTo(new[] { (4, 2, false), (8, 1, false) }), "the tracker's columns are steps on the lane");
-            Assert.That(steps.Editable, Is.False, "they are the tracker's to edit");
-            Assert.That(steps.ValueAt(6 * TB), Is.EqualTo(2), "a step holds until the next");
-            Assert.That(lane.Overlaps, Is.Empty, "one writer");
-
-            // The tracker's steps are read only on the lane: a press on one says so and changes nothing.
-            var row = rig.ParamRow("Lead", "Voice mode");
-            var before = Pts(rig.Read("Lead", "Voice mode").Segments.Single());
-            rig.Click(rig.AtValue(row, 4, 1.0));
-            Assert.That(rig.Canvas.Status, Does.Contain("tracker"));
-            Assert.That(Pts(rig.Read("Lead", "Voice mode").Segments.Single()), Is.EqualTo(before));
-
-            // An automation clip over the same ticks (a ramp across them) writes the parameter too: the overlap is found where both write.
-            rig.Drag(rig.AtValue(row, 1, 0.0), rig.AtValue(row, 32, 1.0));
-            lane = rig.Read("Lead", "Voice mode");
-            Assert.That(lane.Segments.Select(s => s.Source).OrderBy(s => s), Is.EqualTo(new[] { AutoSource.AutomationClip, AutoSource.Tracker }.OrderBy(s => s)));
-            Assert.That(lane.Overlaps, Is.Not.Empty, "two writers in one place are marked");
-            var o = lane.Overlaps[0];
-            Assert.That(o.From, Is.GreaterThanOrEqualTo(4 * TB), "from the tracker's first step");
-            Assert.That(lane.Overlaps.Any(x => x.From <= 4 * TB && x.To > 4 * TB), Is.True, "over the first step");
-            Assert.That(lane.Overlaps.Any(x => x.From <= 8 * TB && x.To > 8 * TB), Is.True, "over the second");
-            Assert.That(lane.Overlaps.All(x => x.To <= 16 * TB), Is.True, "not past the tracker's clip");
         }
 
         [AvaloniaTest]

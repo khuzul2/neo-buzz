@@ -128,7 +128,7 @@ namespace ReBuzz.FileOps
             else buzz.AudioAssets.ReplaceWith(p.Audio);
             using (NblCoreSections.Utf8Strings())
                 inner.LoadFrom(p.Stream, path, x, y, importAction);
-            if (!import && p.Keyed != null) ApplyKeyed(buzz, p.Keyed, warnings);
+            if (p.Keyed != null) ApplyKeyed(buzz, p.Keyed, warnings, import ? inner.ImportedMachineNames : null);
         }
 
         /// <summary>
@@ -158,7 +158,7 @@ namespace ReBuzz.FileOps
         /// A damaged entry is skipped with a warning (the machine keeps what the song's core holds): the song is already loaded by now, and one
         /// machine's settings must not fail the open (CR1, ENG-20). A state saved by a newer build is told to the user, not only logged.
         /// </summary>
-        static void ApplyKeyed(ReBuzzCore buzz, JsonArray saved, List<string> warnings)
+        static void ApplyKeyed(ReBuzzCore buzz, JsonArray saved, List<string> warnings, IReadOnlyDictionary<string, string> importedNames = null)
         {
             foreach (var entry in saved)
             {
@@ -168,11 +168,13 @@ namespace ReBuzz.FileOps
                     if (entry is not JsonObject e) { Skip(buzz, warnings, null, "its entry isn't an object"); continue; }
                     name = e["name"] is JsonValue nv && nv.TryGetValue<string>(out var n) ? n : null;
                     if (name == null) { Skip(buzz, warnings, null, "an entry has no machine name"); continue; }
-                    var m = buzz.SongCore.MachinesList.FirstOrDefault(x => x.Name == name);
+                    string targetName = name;
+                    if (importedNames != null && !importedNames.TryGetValue(name, out targetName)) continue;
+                    var m = buzz.SongCore.MachinesList.FirstOrDefault(x => x.Name == targetName);
                     if (m?.ManagedMachine is not IVersionedMachine v) continue;
                     int from = 0;
-                    if (e["stateVersion"] is JsonValue fv && !fv.TryGetValue(out from)) { Skip(buzz, warnings, name, "its state version isn't a number"); continue; }
-                    if (e["params"] is not JsonObject ps) { Skip(buzz, warnings, name, "it holds no parameters"); continue; }
+                    if (e["stateVersion"] is JsonValue fv && !fv.TryGetValue(out from)) { Skip(buzz, warnings, targetName, "its state version isn't a number"); continue; }
+                    if (e["params"] is not JsonObject ps) { Skip(buzz, warnings, targetName, "it holds no parameters"); continue; }
                     var raw = new Dictionary<string, int>();
                     bool bad = false;
                     foreach (var p in ps)
@@ -180,7 +182,7 @@ namespace ReBuzz.FileOps
                         if (p.Value is JsonValue pv && pv.TryGetValue<int>(out int iv)) raw[p.Key] = iv;
                         else bad = true;
                     }
-                    if (bad) { Skip(buzz, warnings, name, "a parameter isn't a whole number"); continue; }
+                    if (bad) { Skip(buzz, warnings, targetName, "a parameter isn't a whole number"); continue; }
                     IReadOnlyDictionary<string, int> current = from == v.StateVersion ? raw : from < v.StateVersion ? v.MigrateKeyed(from, raw) : null;
                     if (current == null)
                     {

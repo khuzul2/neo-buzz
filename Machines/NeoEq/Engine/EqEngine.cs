@@ -70,7 +70,6 @@ namespace NeoBuzz.Eq
         int linPos;
         float[] linInL = new float[1], linInR = new float[1], linOutL = new float[1], linOutR = new float[1];
         LinearRamp fade;
-        bool[] designIgnored;
         int qCapMask;
         public readonly GainMatch Match;
 
@@ -141,10 +140,23 @@ namespace NeoBuzz.Eq
             return rules;
         }
 
+        static readonly bool[] DesignTouches = MakeDesignTouches();
+
+        static bool[] MakeDesignTouches()
+        {
+            var touches = new bool[Params.Table.Length];
+            Array.Fill(touches, true);
+            touches[P.Output] = touches[P.Delta] = touches[P.Phase] = touches[P.Mode] = touches[P.Mix] = false;
+            for (int k = 0; k < GraphicDesign.Bands; k++) touches[GraphicDesign.Slider(k)] = false;
+            return touches;
+        }
+
         public EqEngine(ParamValues values)
         {
-            fx = new FxStage(values, P.Amount, P.Mix, AmountRules);
+            // FxStage with deltaIndex scales the wet - dry output of DeltaListen by Mix * AmountFade instead of blending dry back in.
+            fx = new FxStage(values, P.Amount, P.Mix, AmountRules, deltaIndex: P.Delta);
             this.values = fx.Effective;
+            _ = DesignTouches.Length;
             for (int b = 0; b < bands.Length; b++) bands[b] = new Band();
             Delta = new DeltaListen(EqLinearDesign.MaxLatency, 48000);
             Match = new GainMatch(48000);
@@ -315,14 +327,8 @@ namespace NeoBuzz.Eq
         /// <summary>A parameter the FIR is designed from moved.</summary>
         bool DesignWanted()
         {
-            if (designIgnored == null)
-            {
-                designIgnored = new bool[Params.Table.Length];
-                designIgnored[P.Output] = designIgnored[P.Delta] = designIgnored[P.Phase] = designIgnored[P.Mode] = true;
-                for (int k = 0; k < GraphicDesign.Bands; k++) designIgnored[GraphicDesign.Slider(k)] = true;
-            }
-            for (int i = 0; i < designIgnored.Length; i++)
-                if (!designIgnored[i] && values.IsDirty(i)) return true;
+            for (int i = 0; i < DesignTouches.Length; i++)
+                if (DesignTouches[i] && values.IsDirty(i)) return true;
             return false;
         }
 

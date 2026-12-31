@@ -105,15 +105,16 @@ namespace ReBuzz.Studio.Tests
                     made.Add(Core.Snapshots.Capture(names[i % names.Length]).Id);
                 }
                 Core.Snapshots.Flush();
-                window.Inspector.Open();
-                window.Inspector.ShowTab(ReBuzz.Studio.Views.Inspector.InspectorPanel.HistoryTabName);
-                window.Inspector.History.Rebuild();
+                window.ShowHistory();
+                Settle();
+                var hw = ReBuzz.Studio.Views.Inspector.HistoryWindow.Current!;
+                hw.History.Rebuild();
                 Settle();
                 shots(made);
             }
             finally
             {
-                window.Inspector.ShowTab(ReBuzz.Studio.Views.Inspector.InspectorPanel.SelectionTab);
+                ReBuzz.Studio.Views.Inspector.HistoryWindow.Current?.Close();
                 foreach (var id in made) Core.Snapshots.Delete(id);
                 ReBuzz.Core.Actions.TransportEdits.SetTempo(Core, bpm);
                 ReBuzz.Core.SongHistory.SongSnapshots.UntitledRoot = old;

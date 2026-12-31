@@ -178,7 +178,7 @@ namespace ReBuzz.Studio.Shell.Tools
             return Math.Clamp(Math.Ceiling(widest) + 44, MinChooserWidth, MaxChooserWidth);   // padding, border and the chevron
         }
 
-        /// <summary>The toolbar's rule: with the lock on, the focus moves and the lock stays.</summary>
+        /// <summary>The toolbar's rule: with the lock on, the focus moves and the lock stays; unlocked, StudioSelection stays unified with it.</summary>
         internal static void Choose(ReBuzzCore c, IMachine machine)
         {
             if (c.MIDIFocusLocked)
@@ -187,7 +187,11 @@ namespace ReBuzz.Studio.Shell.Tools
                 c.MIDIFocusMachine = machine;
                 c.MIDIFocusLocked = true;
             }
-            else c.MIDIFocusMachine = machine;
+            else
+            {
+                c.MIDIFocusMachine = machine;
+                if (machine != null) Views.StudioSelection.For(c).SelectMachine(machine, null);
+            }
         }
 
         internal bool Active { get; private set; }

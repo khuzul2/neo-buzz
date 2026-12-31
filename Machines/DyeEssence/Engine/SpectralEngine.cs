@@ -93,47 +93,108 @@ namespace NeoBuzz.DyeEssence
         /// <summary>A slot's partials times its unison voices, at most, a note (the Harmonic engine's budget, <see cref="HarmBudget"/>).</summary>
         const int SpecBands = SpectralModel.Bands, SpecGroups = SpectralModel.Bands / 4, SpecSlots = SpectralModel.MaxPartials;
 
-        // Per note and slot: where the read position is (seconds travelled), the model that was read, and the noise's state.
-        readonly double[] spElapsed = new double[Notes * Oscillators];
+        sealed class SpectralSlab
+        {
+            public readonly double[] Elapsed;
+            public readonly Vector128<uint>[] RngV;
+            public readonly bool[] NzOn;
+            public readonly float[] PanL, PanR;
+            public readonly Vector128<float>[] Z1, Z2, Z3, Z4, G, DG;
+            public readonly float[] Turns;
+            public readonly float[] Amp = new float[SpecSlots], Freq = new float[SpecSlots];
+            public readonly float[] CacheAmp, CacheFreq;
+            public readonly int[] CacheFrame;
+            public readonly float[] CacheKey;
+            public readonly float[] SumA = new float[SpecSlots], SumF = new float[SpecSlots], Env = new float[SpecSlots];
+            public readonly float[] Noise = new float[SpecBands], NoiseTarget = new float[SpecBands];
+            public readonly Vector128<float>[] B0 = new Vector128<float>[3 * SpecGroups], B2 = new Vector128<float>[3 * SpecGroups],
+                A1 = new Vector128<float>[3 * SpecGroups], A2 = new Vector128<float>[3 * SpecGroups];
+            public readonly float[] Cal = new float[3 * SpecBands];
+            public readonly float[] PrepB0 = new float[SpecBands], PrepB2 = new float[SpecBands], PrepA1 = new float[SpecBands], PrepA2 = new float[SpecBands];
+            public float PreparedRate;
+
+            public SpectralSlab(int slots, int voices)
+            {
+                Elapsed = new double[slots];
+                RngV = new Vector128<uint>[slots * SpecGroups];
+                NzOn = new bool[slots];
+                PanL = new float[slots]; PanR = new float[slots];
+                Z1 = new Vector128<float>[slots * SpecGroups]; Z2 = new Vector128<float>[slots * SpecGroups];
+                Z3 = new Vector128<float>[slots * SpecGroups]; Z4 = new Vector128<float>[slots * SpecGroups];
+                G = new Vector128<float>[slots * SpecGroups]; DG = new Vector128<float>[slots * SpecGroups];
+                Turns = new float[voices * SpecSlots];
+                CacheAmp = new float[slots * SpecEntries * SpecSlots];
+                CacheFreq = new float[slots * SpecEntries * SpecSlots];
+                CacheFrame = new int[slots * SpecEntries];
+                CacheKey = new float[slots * SpecEntries * 6];
+            }
+        }
+
+        SpectralSlab spectralSlab;
+        int wantSpectral;
+        // Read by StreamEngines.ExtControl before a slab exists (768 B).
         readonly SpectralModel[] spModel = new SpectralModel[Notes * Oscillators];
-        readonly Vector128<uint>[] spRngV = new Vector128<uint>[Notes * Oscillators * SpecGroups];
-        readonly bool[] spNzOn = new bool[Notes * Oscillators];
-        readonly float[] spPanL = new float[Notes * Oscillators], spPanR = new float[Notes * Oscillators];
-        readonly Vector128<float>[] spZ1 = new Vector128<float>[Notes * Oscillators * SpecGroups], spZ2 = new Vector128<float>[Notes * Oscillators * SpecGroups],
-            spZ3 = new Vector128<float>[Notes * Oscillators * SpecGroups], spZ4 = new Vector128<float>[Notes * Oscillators * SpecGroups],
-            spG = new Vector128<float>[Notes * Oscillators * SpecGroups], spDG = new Vector128<float>[Notes * Oscillators * SpecGroups];
-        // Per voice and slot: the turns a sample the rotation was made for.
-        readonly float[] spTurns = new float[Notes * MaxLanes * SpecSlots];
-        // This tick's slots for the slot being worked on: the output, a tap's two frames, the sums over taps, the envelope.
-        readonly float[] spAmp = new float[SpecSlots], spFreq = new float[SpecSlots];
-        // A frame's slots are worked out again only when the frame or a control changes (a frame lasts tens of ticks): per note and slot, five taps of two
-        // frames each (the pair a tap reads moves up by one frame at a time), with the frame and the controls it was made for.
+        // Bound lazily when Spectral is active.
+        double[] spElapsed;
+        Vector128<uint>[] spRngV;
+        bool[] spNzOn;
+        float[] spPanL, spPanR;
+        Vector128<float>[] spZ1, spZ2, spZ3, spZ4, spG, spDG;
+        float[] spTurns, spAmp, spFreq;
         const int SpecTaps = 5, SpecEntries = SpecTaps * 2;
-        readonly float[] spCacheAmp = new float[Notes * Oscillators * SpecEntries * SpecSlots], spCacheFreq = new float[Notes * Oscillators * SpecEntries * SpecSlots];
-        readonly int[] spCacheFrame = new int[Notes * Oscillators * SpecEntries];
-        readonly float[] spCacheKey = new float[Notes * Oscillators * SpecEntries * 6];
-        readonly float[] spSumA = new float[SpecSlots], spSumF = new float[SpecSlots];
-        readonly float[] spEnv = new float[SpecSlots];
-        readonly float[] spNoise = new float[SpecBands], spNoiseTarget = new float[SpecBands];
-        // The noise's band-pass filters for the oversampling in use (index 0, 1, 2: 1×, 2×, 4×), six vectors each, and the gain of each band's white noise.
-        readonly Vector128<float>[] spB0 = new Vector128<float>[3 * SpecGroups], spB2 = new Vector128<float>[3 * SpecGroups],
-            spA1 = new Vector128<float>[3 * SpecGroups], spA2 = new Vector128<float>[3 * SpecGroups];
-        readonly float[] spCal = new float[3 * SpecBands];
+        float[] spCacheAmp, spCacheFreq;
+        int[] spCacheFrame;
+        float[] spCacheKey;
+        float[] spSumA, spSumF, spEnv, spNoise, spNoiseTarget;
+        Vector128<float>[] spB0, spB2, spA1, spA2;
+        float[] spCal;
+
+        SpectralSlab BuildSpectralSlab()
+        {
+            var existing = System.Threading.Volatile.Read(ref spectralSlab);
+            if (existing != null) return existing;
+            var created = new SpectralSlab(slabNotes * Oscillators, slabNotes * slabOscillators * slabUnison);
+            SpecPrepare(created, sampleRate);
+            return System.Threading.Interlocked.CompareExchange(ref spectralSlab, created, null) ?? created;
+        }
+
+        bool EnsureSpectral()
+        {
+            if (spTurns != null && hC != null) return true;
+            var hs = System.Threading.Volatile.Read(ref harmonicSlab);
+            var ss = System.Threading.Volatile.Read(ref spectralSlab);
+            if (hs == null || ss == null)
+            {
+                if (asyncSlabs) { RequestSlab(ref wantSpectral); return false; }
+                BuildHarmonicSlab();
+                ss = BuildSpectralSlab();
+            }
+            EnsureHarmonic();
+            if (ss.PreparedRate != sampleRate) SpecPrepare(ss, sampleRate);
+            spElapsed = ss.Elapsed; spRngV = ss.RngV; spNzOn = ss.NzOn; spPanL = ss.PanL; spPanR = ss.PanR;
+            spZ1 = ss.Z1; spZ2 = ss.Z2; spZ3 = ss.Z3; spZ4 = ss.Z4; spG = ss.G; spDG = ss.DG;
+            spTurns = ss.Turns; spAmp = ss.Amp; spFreq = ss.Freq;
+            spCacheAmp = ss.CacheAmp; spCacheFreq = ss.CacheFreq; spCacheFrame = ss.CacheFrame; spCacheKey = ss.CacheKey;
+            spSumA = ss.SumA; spSumF = ss.SumF; spEnv = ss.Env; spNoise = ss.Noise; spNoiseTarget = ss.NoiseTarget;
+            spB0 = ss.B0; spB2 = ss.B2; spA1 = ss.A1; spA2 = ss.A2; spCal = ss.Cal;
+            return true;
+        }
 
         /// <summary>Blur's widest reach in seconds either side at 100 %; the taps' weights (1 2 3 2 1) / 9.</summary>
         const float BlurSeconds = 0.3f;
 
         static int OvIndex(int ov) => ov >= 4 ? 2 : ov >= 2 ? 1 : 0;
 
-        /// <summary>The noise's band-pass filters for each oversampling at the sample rate (when the rate is set; the audio thread only reads them).</summary>
+        /// <summary>The noise's band-pass filters for each oversampling at the sample rate (0 B allocated: uses the slab's own scratch).</summary>
         const double BandWiden = 1.5;
 
-        void SpecPrepare(float sr)
+        static void SpecPrepare(SpectralSlab s, float sr)
         {
+            if (s.PreparedRate == sr) return;
+            var b0 = s.PrepB0; var b2 = s.PrepB2; var a1 = s.PrepA1; var a2 = s.PrepA2;
             for (int oi = 0; oi < 3; oi++)
             {
                 double vr = sr * (1 << oi);
-                var b0 = new float[SpecBands]; var b2 = new float[SpecBands]; var a1 = new float[SpecBands]; var a2 = new float[SpecBands];
                 for (int b = 0; b < SpecBands; b++)
                 {
                     double lo = SpectralModel.BandEdges[b], hi = b == SpecBands - 1 ? 16000.0 : SpectralModel.BandEdges[b + 1];
@@ -157,16 +218,17 @@ namespace NeoBuzz.DyeEssence
                         y2 = cb2 * y - ca2 * w;
                         e += w * w;
                     }
-                    spCal[oi * SpecBands + b] = (float)Math.Sqrt(e);
+                    s.Cal[oi * SpecBands + b] = (float)Math.Sqrt(e);
                 }
                 for (int g = 0; g < SpecGroups; g++)
                 {
-                    spB0[oi * SpecGroups + g] = Vector128.Create(b0[4 * g], b0[4 * g + 1], b0[4 * g + 2], b0[4 * g + 3]);
-                    spB2[oi * SpecGroups + g] = Vector128.Create(b2[4 * g], b2[4 * g + 1], b2[4 * g + 2], b2[4 * g + 3]);
-                    spA1[oi * SpecGroups + g] = Vector128.Create(a1[4 * g], a1[4 * g + 1], a1[4 * g + 2], a1[4 * g + 3]);
-                    spA2[oi * SpecGroups + g] = Vector128.Create(a2[4 * g], a2[4 * g + 1], a2[4 * g + 2], a2[4 * g + 3]);
+                    s.B0[oi * SpecGroups + g] = Vector128.Create(b0[4 * g], b0[4 * g + 1], b0[4 * g + 2], b0[4 * g + 3]);
+                    s.B2[oi * SpecGroups + g] = Vector128.Create(b2[4 * g], b2[4 * g + 1], b2[4 * g + 2], b2[4 * g + 3]);
+                    s.A1[oi * SpecGroups + g] = Vector128.Create(a1[4 * g], a1[4 * g + 1], a1[4 * g + 2], a1[4 * g + 3]);
+                    s.A2[oi * SpecGroups + g] = Vector128.Create(a2[4 * g], a2[4 * g + 1], a2[4 * g + 2], a2[4 * g + 3]);
                 }
             }
+            s.PreparedRate = sr;
         }
 
         /// <summary>2^x in single precision from a polynomial (no libm: the same bits everywhere); good to about 1e-7 relative.</summary>
@@ -427,23 +489,24 @@ namespace NeoBuzz.DyeEssence
                         if (spSumA[s] > 0f) { spAmp[s] = spSumA[s]; spFreq[s] = spSumF[s] / spSumA[s]; }
             }
 
+            u = Math.Min(u, slabUnison);
             int count = oversample * ControlRate;
             int partials = Math.Clamp(os.SpPartials, 1, SpecSlots);
             int per = Math.Min(partials, Math.Max(HarmFloor, HarmBudget / u));
             per = Math.Min(SpecSlots, (per + 3) & ~3);
             float vnorm = 1f / MathF.Sqrt(u);
             float hi = 0.46f / oversample, fadeWidth = 0.06f / oversample;
-            int vb = note * MaxLanes + o * MaxUnison;
-            int voices = Math.Max(u, extPrevU[no]);
+            int vb = note * MaxLanes + o * MaxUnison, eb = ExtVoiceBase(note, o);
+            int voices = Math.Min(slabUnison, Math.Max(u, extPrevU[no]));
             for (int l = 0; l < voices; l++)
             {
-                int k = vb + l;
+                int k = vb + l, vi = eb + l;
                 bool live = l < u;
-                int pb = k * MaxPartials, tb = k * SpecSlots;
+                int pb = vi * MaxPartials, tb = vi * SpecSlots;
                 if (live)
                 {
                     bool fresh = l >= extPrevU[no];
-                    if (fresh) SpecStart(note, o, l, k);
+                    if (fresh) SpecStart(note, o, l, vi, k);
                     float vr_ = ratio_(o, l);
                     int top = 0;
                     // Four partials at a time, every branch of the one-at-a-time version made a lane mask (the same operations, so the same bits).
@@ -496,7 +559,7 @@ namespace NeoBuzz.DyeEssence
                         (sn * fct).StoreUnsafe(ref hS[pb + j]);
                     }
                     for (int j = per; j < SpecSlots; j++) { hDA[pb + j] = hA[pb + j] == 0f ? 0f : -hA[pb + j] * invCount; if (hA[pb + j] != 0f) top = j + 1; }
-                    hBlocks[k] = (top + 3) >> 2;
+                    hBlocks[vi] = (top + 3) >> 2;
                 }
                 float tl = live ? vnorm * panL[o * MaxUnison + l] : 0f, tr = live ? vnorm * panR[o * MaxUnison + l] : 0f;
                 svDL[k] = (tl - svGL[k]) * invCount;
@@ -544,10 +607,10 @@ namespace NeoBuzz.DyeEssence
 
         /// <summary>A voice starts: every partial at a place of its own in the cycle (from the voice's seed), silent.</summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        void SpecStart(int note, int o, int l, int k)
+        void SpecStart(int note, int o, int l, int vi, int k)
         {
             var rng = new Rng(unchecked(seeds[note] * 2654435761u + (uint)(o * MaxUnison + l + 1) * 0x85EBCA6Bu) | 1u);
-            int pb = k * MaxPartials, tb = k * SpecSlots;
+            int pb = vi * MaxPartials, tb = vi * SpecSlots;
             for (int j = 0; j < SpecSlots; j++)
             {
                 SinCosTurns((float)rng.NextUnipolar(), out float s, out float c);
@@ -558,7 +621,7 @@ namespace NeoBuzz.DyeEssence
                 hRC[pb + j] = 1f;
                 spTurns[tb + j] = -1f;
             }
-            hBlocks[k] = 0;
+            hBlocks[vi] = 0;
             svGL[k] = svGR[k] = svDL[k] = svDR[k] = 0f;
         }
 

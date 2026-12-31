@@ -11,33 +11,43 @@ namespace ReBuzz.Audio.BurstProtection
     public sealed class BurstProtectionEngine
     {
         private readonly DcBlockerStereo _dc = new DcBlockerStereo();
-        private readonly SlewLimiterStereo _slew;
+        // Normalized to threshold `scale`: clean signals within [-1, +1] have legitimate sample-to-sample
+        // jumps up to 2.0 (+1 to -1 at Nyquist). Clamping at 2.0 leaves all below-threshold frequencies
+        // completely undistorted while catching sudden out-of-range burst steps.
+        private readonly SlewLimiterStereo _slew = new SlewLimiterStereo(2.0f);
         private EnvelopeFollower _env;
 
-        private ReBuzzCore reBuzz;
-        private bool applyToAudioOutput;
+        private readonly ReBuzzCore reBuzz;
+        private readonly EngineSettings settings;
+        private readonly bool applyToAudioOutput;
         private float scaleMul = 1.0f;
         bool enabled = false;
+
+        private const float SoftKnee = 0.95f;
+        private const float SoftKneeWidth = 1.0f - SoftKnee;
 
         public BurstProtectionEngine(ReBuzzCore reBuzz, bool applyToAudioOutput)
         {
             this.reBuzz = reBuzz;
+            this.settings = reBuzz?.EngineSettings ?? Global.EngineSettings;
             this.applyToAudioOutput = applyToAudioOutput;
 
             UpdateScaleMul();
 
-            reBuzz.PropertyChanged += ReBuzz_PropertyChanged;
-            Global.EngineSettings.PropertyChanged += ReBuzz_PropertyChanged;
+            if (reBuzz != null)
+                reBuzz.PropertyChanged += ReBuzz_PropertyChanged;
+            if (settings != null)
+                settings.PropertyChanged += ReBuzz_PropertyChanged;
 
-            _slew = new SlewLimiterStereo(0.01f);
-            _env = new EnvelopeFollower(5f, 20f, reBuzz.SelectedAudioDriverSampleRate);
+            int sr = Math.Max(1, reBuzz?.SelectedAudioDriverSampleRate ?? 48000);
+            _env = new EnvelopeFollower(5f, 20f, sr);
         }
 
         private void ReBuzz_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == "SelectedAudioDriverSampleRate")
+            if (e.PropertyName == "SelectedAudioDriverSampleRate" && reBuzz != null)
             {
-                _env = new EnvelopeFollower(5f, 20f, reBuzz.SelectedAudioDriverSampleRate);
+                _env = new EnvelopeFollower(5f, 20f, Math.Max(1, reBuzz.SelectedAudioDriverSampleRate));
             }
             else if (e.PropertyName == "BurstProtectionAudioOutput")
             {
@@ -51,27 +61,48 @@ namespace ReBuzz.Audio.BurstProtection
 
         public void Release()
         {
-            reBuzz.PropertyChanged -= ReBuzz_PropertyChanged;
-            Global.EngineSettings.PropertyChanged -= ReBuzz_PropertyChanged;
+            if (reBuzz != null)
+                reBuzz.PropertyChanged -= ReBuzz_PropertyChanged;
+            if (settings != null)
+                settings.PropertyChanged -= ReBuzz_PropertyChanged;
+        }
+
+        public void Reset()
+        {
+            _dc.Reset();
+            _slew.Reset();
+            _env?.Reset();
         }
 
         void UpdateEnabled()
         {
-            enabled = applyToAudioOutput && Global.EngineSettings.BurstProtectionAudioOutput != BurstProtectionType.Off
-                || !applyToAudioOutput && Global.EngineSettings.BurstProtectionConnections != BurstProtectionType.Off;
+            if (settings == null)
+            {
+                enabled = false;
+                return;
+            }
+            bool prev = enabled;
+            enabled = applyToAudioOutput && settings.BurstProtectionAudioOutput != BurstProtectionType.Off
+                || !applyToAudioOutput && settings.BurstProtectionConnections != BurstProtectionType.Off;
+            if (enabled && !prev)
+                Reset();
         }
 
         void UpdateScaleMul()
         {
+            UpdateEnabled();
+            if (settings == null)
+            {
+                scaleMul = 1.0f;
+                return;
+            }
             if (applyToAudioOutput)
             {
-                UpdateEnabled();
-                scaleMul = GetAmplitudeForType(Global.EngineSettings.BurstProtectionAudioOutput);
+                scaleMul = GetAmplitudeForType(settings.BurstProtectionAudioOutput);
             }
             else
             {
-                UpdateEnabled();
-                scaleMul = GetAmplitudeForType(Global.EngineSettings.BurstProtectionConnections);
+                scaleMul = GetAmplitudeForType(settings.BurstProtectionConnections);
             }
         }
 
@@ -80,7 +111,7 @@ namespace ReBuzz.Audio.BurstProtection
         // ======================================================================
         public void Process(float[] buffer, int offset, int count, bool active, bool buzzScale)
         {
-            if (!enabled)
+            if (!enabled || buffer == null || count <= 0)
                 return;
 
             float scale = buzzScale ? 32768.0f : 1.0f;
@@ -95,7 +126,7 @@ namespace ReBuzz.Audio.BurstProtection
         // ======================================================================
         public unsafe void Process(Sample[] samples, int offsetSamples, int sampleCount, bool active, bool buzzScale)
         {
-            if (!enabled)
+            if (!enabled || samples == null || sampleCount <= 0)
                 return;
 
             float scale = buzzScale ? 32768.0f : 1.0f;
@@ -130,55 +161,53 @@ namespace ReBuzz.Audio.BurstProtection
         // ======================================================================
         private void ProcessFloat(float[] buffer, int offset, int count, bool active, float scale)
         {
-            int end = offset + count;
+            int end = Math.Min(buffer.Length, offset + (count & ~1));
             int vecSize = Vector<float>.Count;
 
             int i = offset;
+            float invScale = 1.0f / scale;
 
-            var vInvScale = new Vector<float>(1.0f / scale);
-            var vScale = new Vector<float>(scale);
-
-            for (; i + vecSize <= end; i += vecSize)
+            if (Vector.IsHardwareAccelerated && vecSize >= 2 && (vecSize & 1) == 0 && end - i >= vecSize)
             {
-                float gain = _env.Process(active);
-                var gVec = new Vector<float>(gain);
+                Span<float> xBuf = stackalloc float[vecSize];
+                var vScale = new Vector<float>(scale);
 
-                var xVec = new Vector<float>(buffer, i);
-
-                // normalize to [-1,1] domain
-                xVec *= vInvScale;
-
-                // DC + slew in normalized domain
-                for (int lane = 0; lane < vecSize; lane++)
+                for (; i + vecSize <= end; i += vecSize)
                 {
-                    int channel = ((i + lane) & 1);
+                    // Advance envelope once per stereo frame (2 floats) regardless of SIMD width (ISA-independent).
+                    for (int lane = 0; lane < vecSize; lane += 2)
+                    {
+                        float gain = _env.Process(active);
 
-                    float x = xVec[lane];
-                    x = _dc.ProcessLane(x, channel);
-                    x = _slew.ProcessLane(x, channel);
+                        float l = buffer[i + lane];
+                        l = float.IsFinite(l) ? l * invScale : 0f;
+                        l = _dc.ProcessL(l);
+                        l = _slew.ProcessL(l);
 
-                    xVec = xVec.WithElement(lane, x);
+                        float r = buffer[i + lane + 1];
+                        r = float.IsFinite(r) ? r * invScale : 0f;
+                        r = _dc.ProcessR(r);
+                        r = _slew.ProcessR(r);
+
+                        xBuf[lane] = l * gain;
+                        xBuf[lane + 1] = r * gain;
+                    }
+
+                    var xVec = new Vector<float>(xBuf);
+                    xVec = SoftClipVector(xVec) * vScale;
+                    xVec.CopyTo(buffer, i);
                 }
-
-                // envelope
-                xVec *= gVec;
-
-                // soft-clip in normalized domain
-                xVec = SoftClipVector(xVec);
-
-                // rescale back
-                xVec *= vScale;
-
-                xVec.CopyTo(buffer, i);
             }
 
-            // scalar tail
-            for (; i < end; i += 2)
+            // scalar tail (identical per-frame math and envelope timing)
+            for (; i + 1 < end; i += 2)
             {
                 float gain = _env.Process(active);
 
-                float l = buffer[i] / scale;
-                float r = buffer[i + 1] / scale;
+                float l = buffer[i];
+                float r = buffer[i + 1];
+                l = float.IsFinite(l) ? l * invScale : 0f;
+                r = float.IsFinite(r) ? r * invScale : 0f;
 
                 l = _dc.ProcessL(l);
                 r = _dc.ProcessR(r);
@@ -202,55 +231,53 @@ namespace ReBuzz.Audio.BurstProtection
         // ======================================================================
         private unsafe void ProcessFloatPtr(float* ptr, int offset, int count, bool active, float scale)
         {
-            int end = offset + count;
+            int end = offset + (count & ~1);
             int vecSize = Vector<float>.Count;
 
             int i = offset;
+            float invScale = 1.0f / scale;
 
-            var vInvScale = new Vector<float>(1.0f / scale);
-            var vScale = new Vector<float>(scale);
-
-            for (; i + vecSize <= end; i += vecSize)
+            if (Vector.IsHardwareAccelerated && vecSize >= 2 && (vecSize & 1) == 0 && end - i >= vecSize)
             {
-                float gain = _env.Process(active);
-                var gVec = new Vector<float>(gain);
+                Span<float> xBuf = stackalloc float[vecSize];
+                var vScale = new Vector<float>(scale);
 
-                Vector<float> xVec = UnsafeRead(ptr + i);
-
-                // normalize
-                xVec *= vInvScale;
-
-                // DC + slew
-                for (int lane = 0; lane < vecSize; lane++)
+                for (; i + vecSize <= end; i += vecSize)
                 {
-                    int channel = ((i + lane) & 1);
+                    // Advance envelope once per stereo frame (2 floats) regardless of SIMD width (ISA-independent).
+                    for (int lane = 0; lane < vecSize; lane += 2)
+                    {
+                        float gain = _env.Process(active);
 
-                    float x = xVec[lane];
-                    x = _dc.ProcessLane(x, channel);
-                    x = _slew.ProcessLane(x, channel);
+                        float l = ptr[i + lane];
+                        l = float.IsFinite(l) ? l * invScale : 0f;
+                        l = _dc.ProcessL(l);
+                        l = _slew.ProcessL(l);
 
-                    xVec = xVec.WithElement(lane, x);
+                        float r = ptr[i + lane + 1];
+                        r = float.IsFinite(r) ? r * invScale : 0f;
+                        r = _dc.ProcessR(r);
+                        r = _slew.ProcessR(r);
+
+                        xBuf[lane] = l * gain;
+                        xBuf[lane + 1] = r * gain;
+                    }
+
+                    var xVec = new Vector<float>(xBuf);
+                    xVec = SoftClipVector(xVec) * vScale;
+                    UnsafeWrite(ptr + i, xVec);
                 }
-
-                // envelope
-                xVec *= gVec;
-
-                // soft-clip
-                xVec = SoftClipVector(xVec);
-
-                // rescale
-                xVec *= vScale;
-
-                UnsafeWrite(ptr + i, xVec);
             }
 
-            // scalar tail
-            for (; i < end; i += 2)
+            // scalar tail (identical per-frame math and envelope timing)
+            for (; i + 1 < end; i += 2)
             {
                 float gain = _env.Process(active);
 
-                float l = ptr[i] / scale;
-                float r = ptr[i + 1] / scale;
+                float l = ptr[i];
+                float r = ptr[i + 1];
+                l = float.IsFinite(l) ? l * invScale : 0f;
+                r = float.IsFinite(r) ? r * invScale : 0f;
 
                 l = _dc.ProcessL(l);
                 r = _dc.ProcessR(r);
@@ -277,6 +304,12 @@ namespace ReBuzz.Audio.BurstProtection
             private float _xm1L, _ym1L;
             private float _xm1R, _ym1R;
             private const float R = 0.995f;
+
+            public void Reset()
+            {
+                _xm1L = _ym1L = 0f;
+                _xm1R = _ym1R = 0f;
+            }
 
             public float ProcessL(float x)
             {
@@ -308,6 +341,11 @@ namespace ReBuzz.Audio.BurstProtection
             public SlewLimiterStereo(float maxDelta)
             {
                 _maxDelta = maxDelta;
+            }
+
+            public void Reset()
+            {
+                _prevL = _prevR = 0f;
             }
 
             public float ProcessL(float x)
@@ -344,8 +382,14 @@ namespace ReBuzz.Audio.BurstProtection
 
             public EnvelopeFollower(float attackMs, float releaseMs, int sampleRate)
             {
-                _attack = 1f / (attackMs * 0.001f * sampleRate);
-                _release = 1f / (releaseMs * 0.001f * sampleRate);
+                int sr = Math.Max(1, sampleRate);
+                _attack = 1f / MathF.Max(1f, attackMs * 0.001f * sr);
+                _release = 1f / MathF.Max(1f, releaseMs * 0.001f * sr);
+            }
+
+            public void Reset()
+            {
+                _gain = 0f;
             }
 
             public float Process(bool active)
@@ -362,27 +406,36 @@ namespace ReBuzz.Audio.BurstProtection
         }
 
         // ======================================================================
-        // SOFT CLIPPER (normalized domain)
+        // SOFT CLIPPER (normalized domain: linear below SoftKnee, C1-continuous rational knee to ±1)
         // ======================================================================
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static Vector<float> SoftClipVector(Vector<float> x)
         {
+            var absX = Vector.Abs(x);
+            var knee = new Vector<float>(SoftKnee);
+            var overMask = Vector.GreaterThan(absX, knee);
+            if (overMask == Vector<int>.Zero)
+                return x;
+
+            var width = new Vector<float>(SoftKneeWidth);
             var one = Vector<float>.One;
-            var neg1 = -one;
-
-            x = Vector.Min(one, Vector.Max(neg1, x));
-
-            var x2 = x * x;
-            var x3 = x2 * x;
-            var k = new Vector<float>(0.33f);
-
-            return x - x3 * k;
+            var u = Vector.Max(Vector<float>.Zero, absX - knee) / width;
+            var satMag = Vector.Min(one, knee + width * (u / (one + u)));
+            var negMask = Vector.LessThan(x, Vector<float>.Zero);
+            var signedSat = Vector.ConditionalSelect(negMask, -satMag, satMag);
+            return Vector.ConditionalSelect(overMask, signedSat, x);
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static float SoftClipScalar(float x)
         {
-            if (x > 1f) x = 1f;
-            if (x < -1f) x = -1f;
-            return x - (x * x * x) * 0.33f;
+            float absX = MathF.Abs(x);
+            if (absX <= SoftKnee)
+                return x;
+
+            float u = (absX - SoftKnee) / SoftKneeWidth;
+            float mag = MathF.Min(1f, SoftKnee + SoftKneeWidth * (u / (1f + u)));
+            return x < 0f ? -mag : mag;
         }
 
         // ======================================================================

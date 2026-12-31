@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using WDE.ModernPatternEditor.Actions;
 using WDE.ModernPatternEditor.MPEStructures;
 using static WDE.ModernPatternEditor.ClipEditorUtils;
@@ -15,17 +16,38 @@ namespace WDE.ModernPatternEditor
     {
         public ClipEditor Editor { get; }
 
+        const int MaxAudioPlayingSlots = 1024;
+        const int ActiveNoteFlag = 0x01000000;
+
         Dictionary<ISequence, PlayInfo> playInfoDictionary = new Dictionary<ISequence, PlayInfo>();
-        List<PlayingTrackInfo> PlayingNotesList = new List<PlayingTrackInfo>();
         List<CollectedEventState> midiEventsToTriggerLater = new List<CollectedEventState>();
+
+        // LIFE-01: Audio-thread playback notes (UpdatePlayingNoteClip) are partitioned into a preallocated,
+        // lock-free slot table (0 heap allocations, 0 locks shared with MIDI/UI threads), while live MIDI
+        // recording / thru notes use their own synchronized pool (midiNotesLock).
+        readonly AudioNoteSlot[] audioSlots = new AudioNoteSlot[MaxAudioPlayingSlots];
+        int audioSlotReserved;
+        int audioSlotCount;
+
+        readonly object midiNotesLock = new object();
+        readonly List<PlayingTrackInfo> midiPlayingNotes = new List<PlayingTrackInfo>();
+        readonly Stack<PlayingTrackInfo> freeMidiTrackInfos = new Stack<PlayingTrackInfo>();
+        readonly List<PlayingTrackInfo> midiStopScratch = new List<PlayingTrackInfo>();
 
         // Fork (neo-buzz audio hygiene, docs/specs/daw-modes.md §8.1): what Play needs, made once and
         // reused (it runs on the audio thread, under the editor's syncLock, on every tick and subtick).
         // It made a list, a sequence collection, a dictionary and a closure per column per call.
         readonly List<CollectedEventState> collectEvents = new List<CollectedEventState>();
         readonly List<IMachine> controlChangeMachines = new List<IMachine>();
-        readonly Stack<PlayingTrackInfo> freeTrackInfos = new Stack<PlayingTrackInfo>();
         readonly List<ClipEvent> midiColumnEvents = new List<ClipEvent>();
+
+        struct AudioNoteSlot
+        {
+            public int State;        // 0 = free, 2 = ready (Parameter and Track immutable)
+            public IParameter Parameter;
+            public int Track;
+            public int ActiveNote;   // 0 = none, else ActiveNoteFlag | ((channel & 0xFF) << 16) | (buzzNote & 0xFFFF)
+        }
 
         struct PlayInfo
         {
@@ -52,9 +74,51 @@ namespace WDE.ModernPatternEditor
             internal int midiNoteTimeQ;
         }
 
+        PlayingTrackInfo RentMidiTrackInfo() => freeMidiTrackInfos.Count > 0 ? freeMidiTrackInfos.Pop() : new PlayingTrackInfo();
+
+        void ReturnMidiTrackInfo(PlayingTrackInfo info)
+        {
+            info.clip = null;
+            info.parameter = null;
+            freeMidiTrackInfos.Push(info);
+        }
+
+        void StopAudioNotes(bool sendOff)
+        {
+            int count = Volatile.Read(ref audioSlotCount);
+            for (int i = 0; i < count; i++)
+            {
+                if (Volatile.Read(ref audioSlots[i].State) != 2) continue;
+                int prev = Interlocked.Exchange(ref audioSlots[i].ActiveNote, 0);
+                if (prev != 0 && sendOff)
+                    SendPackedMidiNoteOff(audioSlots[i].Parameter, prev);
+            }
+        }
+
+        static void SendPackedMidiNoteOff(IParameter parameter, int packed)
+        {
+            int channel = (packed >> 16) & 0xFF;
+            int note = packed & 0xFFFF;
+            int midi = TryToMidiNote(note);
+            if (midi != -1)
+                parameter?.Group?.Machine?.SendMIDINote(channel, midi, 0);
+        }
+
+        static int TryToMidiNote(int buzzNote)
+        {
+            try { return BuzzNote.ToMIDINote(buzzNote); }
+            catch { return -1; }
+        }
+
         public void Release()
         {
-            PlayingNotesList.Clear();
+            StopAudioNotes(sendOff: false);
+            lock (midiNotesLock)
+            {
+                for (int i = 0; i < midiPlayingNotes.Count; i++)
+                    ReturnMidiTrackInfo(midiPlayingNotes[i]);
+                midiPlayingNotes.Clear();
+            }
             midiEventsToTriggerLater.Clear();
             playInfoDictionary.Clear();
         }
@@ -120,12 +184,29 @@ namespace WDE.ModernPatternEditor
                     machine.SendMIDINote(machine.MIDIInputChannel, e.midiNote, 0);
                 }
                 midiEventsToTriggerLater.Clear();
-                foreach (var note in PlayingNotesList)
+
+                StopAudioNotes(sendOff: true);
+
+                midiStopScratch.Clear();
+                lock (midiNotesLock)
                 {
-                    var machine = note.parameter.Group.Machine;
-                    machine.SendMIDINote(note.channel, BuzzNote.ToMIDINote(note.note), 0);
+                    for (int i = 0; i < midiPlayingNotes.Count; i++)
+                        midiStopScratch.Add(midiPlayingNotes[i]);
+                    midiPlayingNotes.Clear();
                 }
-                PlayingNotesList.Clear();
+                for (int i = 0; i < midiStopScratch.Count; i++)
+                {
+                    var note = midiStopScratch[i];
+                    int midi = TryToMidiNote(note.note);
+                    if (midi != -1)
+                        note.parameter?.Group?.Machine?.SendMIDINote(note.channel, midi, 0);
+                }
+                lock (midiNotesLock)
+                {
+                    for (int i = 0; i < midiStopScratch.Count; i++)
+                        ReturnMidiTrackInfo(midiStopScratch[i]);
+                }
+                midiStopScratch.Clear();
             }
         }
 
@@ -133,19 +214,32 @@ namespace WDE.ModernPatternEditor
         {
             lock (Editor.syncLock)
             {
-                for (int i = 0; i < PlayingNotesList.Count; i++)
+                midiStopScratch.Clear();
+                lock (midiNotesLock)
                 {
-                    var note = PlayingNotesList[i];
-
-                    if (note.track == -1)
+                    for (int i = 0; i < midiPlayingNotes.Count; i++)
                     {
-                        var machine = note.parameter.Group.Machine;
-                        machine.SendMIDINote(note.channel, BuzzNote.ToMIDINote(note.note), 0);
-                        PlayingNotesList.RemoveAt(i);
-                        i--;
+                        var note = midiPlayingNotes[i];
+                        if (note.track == -1)
+                            midiStopScratch.Add(note);
+                        else
+                            ReturnMidiTrackInfo(note);
                     }
+                    midiPlayingNotes.Clear();
                 }
-                PlayingNotesList.Clear();
+                for (int i = 0; i < midiStopScratch.Count; i++)
+                {
+                    var note = midiStopScratch[i];
+                    int midi = TryToMidiNote(note.note);
+                    if (midi != -1)
+                        note.parameter?.Group?.Machine?.SendMIDINote(note.channel, midi, 0);
+                }
+                lock (midiNotesLock)
+                {
+                    for (int i = 0; i < midiStopScratch.Count; i++)
+                        ReturnMidiTrackInfo(midiStopScratch[i]);
+                }
+                midiStopScratch.Clear();
             }
         }
 
@@ -207,7 +301,13 @@ namespace WDE.ModernPatternEditor
 
             lock (Editor.syncLock)
             {
-                PlayingNotesList = new List<PlayingTrackInfo>(Editor.TargetMachine.TrackCount);
+                StopAudioNotes(sendOff: false);
+                lock (midiNotesLock)
+                {
+                    for (int i = 0; i < midiPlayingNotes.Count; i++)
+                        ReturnMidiTrackInfo(midiPlayingNotes[i]);
+                    midiPlayingNotes.Clear();
+                }
                 if (Editor.Song != null)
                 {
                     for (int i = 0; i < playInfoDictionary.Keys.Count; i++)
@@ -228,18 +328,16 @@ namespace WDE.ModernPatternEditor
                 int playPostion = pat.PlayPosition;
                 if (playPostion >= 0)
                 {
-                    //Task.Run(() =>
-                    {
-                        RecordControlChangeToClip(pat, playPostion, param, track, value);
-                    }
-                    //);
+                    RecordControlChangeToClip(pat, playPostion, param, track, value);
                 }
             }
         }
 
         private void RecordControlChangeToClip(IClip pat, int playPosition, IParameter parameter, int track, int value)
         {
-            var vmClip = Editor.SelectedMachine.Clips.FirstOrDefault(x => x.Clip == pat);
+            var selected = Editor.SelectedMachine;
+            var vmClip = selected?.Clips.FirstOrDefault(x => x.Clip == pat);
+            if (vmClip == null) return;
 
             foreach (var columnSet in vmClip.ColumnSets)
             {
@@ -248,13 +346,16 @@ namespace WDE.ModernPatternEditor
                     var parameterColumn = (ParameterColumn)column;
                     if (parameterColumn.ClipColumn.Parameter == parameter && parameterColumn.ClipColumn.Track == track)
                     {
-                        // Touching so UI elements so dispatcher...
-                        Editor.Dispatcher.BeginInvoke((Action)(() =>
+                        var targetCol = parameterColumn;
+                        int pos = playPosition;
+                        int val = value;
+                        Editor.Dispatcher.BeginInvoke(() =>
                         {
-                            var digit = parameterColumn.GetDigitAtTime(playPosition);
-                            foreach (var a in parameterColumn.EditValue(digit, value))
+                            if (Editor.EditContext == null) return;
+                            var digit = targetCol.GetDigitAtTime(pos);
+                            foreach (var a in targetCol.EditValue(digit, val))
                                 Editor.EditContext.ActionStack.Do(a);
-                        }));
+                        });
                     }
                 }
             }
@@ -262,7 +363,9 @@ namespace WDE.ModernPatternEditor
 
         internal void RecordPlayingMidiNote(int channel, int value, int velocity)
         {
-            foreach (var clip in Editor.SelectedMachine.Machine.Clips)
+            var selected = Editor.SelectedMachine?.Machine;
+            if (selected == null) return;
+            foreach (var clip in selected.Clips)
             {
                 int playPosition = clip.PlayPosition;
                 if (playPosition >= 0)
@@ -272,8 +375,9 @@ namespace WDE.ModernPatternEditor
             }
         }
 
-        private void RecordPlayingMidiNoteClip(IClip clip, int playPosition, int value, int velocity, int channel)
+        internal void RecordPlayingMidiNoteClip(IClip clip, int playPosition, int value, int velocity, int channel)
         {
+            if (clip?.Machine == null) return;
             int availableTrack = -1;
             int buzzNote = -1;
             try
@@ -287,143 +391,179 @@ namespace WDE.ModernPatternEditor
             if (buzzNote == -1)
                 return;
 
-            IMachine selectedColumnMachine;
+            IMachine selectedColumnMachine = clip.Machine;
             MidiEventData machineClipColumnData;
 
             // 1. Note off event. Is there a note already playing?
             if (velocity == 0)
             {
-                // Find playing note
-                PlayingTrackInfo pti = PlayingNotesList.FirstOrDefault(x => x.note == buzzNote);
-                if (pti != null)
+                int offTrack = -1;
+                lock (midiNotesLock)
                 {
-                    PlayingNotesList.Remove(pti);
+                    for (int i = 0; i < midiPlayingNotes.Count; i++)
+                    {
+                        var x = midiPlayingNotes[i];
+                        if (x.note == buzzNote)
+                        {
+                            offTrack = x.track;
+                            midiPlayingNotes.RemoveAt(i);
+                            ReturnMidiTrackInfo(x);
+                            break;
+                        }
+                    }
+                }
 
-                    // Recording for the "main" clip machine for now. ToDo: When start recording, save the target machine to Editor and reference to it here
-                    // IMachine selectedColumnMachine = Editor.clipControl.Clip.CursorPosition.ParameterColumn.ClipColumn.Clip.Machine;
-
-                    selectedColumnMachine = clip.Machine;
-                    machineClipColumnData = GetMidiDataParameterIndexes(clip, selectedColumnMachine, pti.track);
+                if (offTrack >= 0)
+                {
+                    machineClipColumnData = GetMidiDataParameterIndexes(clip, selectedColumnMachine, offTrack);
                     RecordMidiNoteOff(clip, playPosition, machineClipColumnData, channel);
                 }
                 return;
             }
 
-            // 2. Find available track
-            for (int i = 0; i < clip.Machine.TrackCount; i++)
+            // 2. Find available track and register the playing MIDI note atomically under midiNotesLock
+            int trackCount = Math.Max(1, selectedColumnMachine.TrackCount);
+            lock (midiNotesLock)
             {
-                bool trackAvailable = true;
-                foreach (var playingNote in PlayingNotesList)
+                for (int i = 0; i < trackCount; i++)
                 {
-                    // Is same note playing in track, then we can use the same track
-                    if (playingNote.track == i)
+                    bool trackAvailable = true;
+                    for (int j = 0; j < midiPlayingNotes.Count; j++)
                     {
-                        if (playingNote.note == buzzNote)
+                        var playingNote = midiPlayingNotes[j];
+                        if (playingNote.track == i)
                         {
-                            break;
-                        }
-                        else
-                        {
-                            trackAvailable = false;
+                            if (playingNote.note != buzzNote)
+                                trackAvailable = false;
                             break;
                         }
                     }
+
+                    if (trackAvailable)
+                    {
+                        availableTrack = i;
+                        break;
+                    }
                 }
 
-                if (trackAvailable)
+                // Not found, steal the oldest track
+                if (availableTrack == -1)
                 {
-                    availableTrack = i;
-                    break;
+                    if (midiPlayingNotes.Count == 0)
+                    {
+                        availableTrack = 0;
+                    }
+                    else
+                    {
+                        var oldest = midiPlayingNotes[0];
+                        availableTrack = oldest.track;
+                        midiPlayingNotes.RemoveAt(0);
+                        ReturnMidiTrackInfo(oldest);
+                    }
                 }
             }
 
-            // Not found, use the oldest track
-            if (availableTrack == -1)
-            {
-                PlayingTrackInfo pti = PlayingNotesList.ElementAtOrDefault(0);
-                if (pti == null)
-                {
-                    availableTrack = 0;
-                }
-                else
-                {
-                    availableTrack = pti.track;
-                    PlayingNotesList.RemoveAt(0);
-                }
-            }
-
-            selectedColumnMachine = clip.Machine;
             machineClipColumnData = GetMidiDataParameterIndexes(clip, selectedColumnMachine, availableTrack);
 
             if (machineClipColumnData.midiNote.column != null)
             {
                 IParameter noteParameter = machineClipColumnData.midiNote.column.Parameter;
-                Editor.Dispatcher.Invoke(() =>
+                lock (midiNotesLock)
                 {
+                    PlayingTrackInfo ptinew = RentMidiTrackInfo();
+                    ptinew.clip = clip;
+                    ptinew.note = buzzNote;
+                    ptinew.track = availableTrack;
+                    ptinew.channel = channel;
+                    ptinew.parameter = noteParameter;
+                    midiPlayingNotes.Add(ptinew);
+                }
+
+                IClip targetClip = clip;
+                int pos = playPosition;
+                int noteVal = buzzNote;
+                int velVal = velocity;
+                int chanVal = channel;
+                var noteCol = machineClipColumnData.midiNote.column;
+                var velCol = machineClipColumnData.midiVelocity.column;
+                var delayCol = machineClipColumnData.midiDelay.column;
+                var chanCol = machineClipColumnData.midiChannel.column;
+
+                Editor.Dispatcher.BeginInvoke(() =>
+                {
+                    if (Editor.EditContext == null) return;
                     using (new ActionGroup(Editor.EditContext.ActionStack))
                     {
-                        // Note
-                        if (machineClipColumnData.midiNote.column != null)
+                        if (noteCol != null)
                         {
-                            var mpeColumn = machineClipColumnData.midiNote.column;
-                            int timeq = mpeColumn.GetTimeQuantized(playPosition);
-                            Editor.DoAction(new MPESetOrClearEventsAction(clip, mpeColumn, new ClipEvent[] { new ClipEvent() { Time = timeq, Value = buzzNote } }, true));
+                            int timeq = noteCol.GetTimeQuantized(pos);
+                            Editor.DoAction(new MPESetOrClearEventsAction(targetClip, noteCol, new ClipEvent[] { new ClipEvent() { Time = timeq, Value = noteVal } }, true));
                         }
-                        // Volume
-                        if (machineClipColumnData.midiVelocity.column != null)
+                        if (velCol != null)
                         {
-                            var mpeColumn = machineClipColumnData.midiVelocity.column;
-                            int timeq = mpeColumn.GetTimeQuantized(playPosition);
-                            int vol = (int)(velocity * ((mpeColumn.Parameter.MaxValue - mpeColumn.Parameter.MinValue) / 127.0));
-                            Editor.DoAction(new MPESetOrClearEventsAction(clip, mpeColumn, new ClipEvent[] { new ClipEvent() { Time = timeq, Value = vol } }, true));
+                            int timeq = velCol.GetTimeQuantized(pos);
+                            int vol = (int)(velVal * ((velCol.Parameter.MaxValue - velCol.Parameter.MinValue) / 127.0));
+                            Editor.DoAction(new MPESetOrClearEventsAction(targetClip, velCol, new ClipEvent[] { new ClipEvent() { Time = timeq, Value = vol } }, true));
                         }
-                        // Delay
-                        if (machineClipColumnData.midiDelay.column != null)
+                        if (delayCol != null)
                         {
-                            var mpeColumn = machineClipColumnData.midiDelay.column;
-                            int timeq = mpeColumn.GetTimeQuantized(playPosition);
-                            int delay = (int)((mpeColumn.Parameter.MaxValue - mpeColumn.Parameter.MinValue) * mpeColumn.GetRelativeTimeInRow(playPosition));
-                            Editor.DoAction(new MPESetOrClearEventsAction(clip, mpeColumn, new ClipEvent[] { new ClipEvent() { Time = timeq, Value = delay } }, true));
+                            int timeq = delayCol.GetTimeQuantized(pos);
+                            int delay = (int)((delayCol.Parameter.MaxValue - delayCol.Parameter.MinValue) * delayCol.GetRelativeTimeInRow(pos));
+                            Editor.DoAction(new MPESetOrClearEventsAction(targetClip, delayCol, new ClipEvent[] { new ClipEvent() { Time = timeq, Value = delay } }, true));
                         }
-
-                        if (machineClipColumnData.midiChannel.column != null)
+                        if (chanCol != null)
                         {
-                            var mpeColumn = machineClipColumnData.midiChannel.column;
-                            int timeq = mpeColumn.GetTimeQuantized(playPosition);
-                            Editor.DoAction(new MPESetOrClearEventsAction(clip, mpeColumn, new ClipEvent[] { new ClipEvent() { Time = timeq, Value = channel + 1 } }, true));
+                            int timeq = chanCol.GetTimeQuantized(pos);
+                            Editor.DoAction(new MPESetOrClearEventsAction(targetClip, chanCol, new ClipEvent[] { new ClipEvent() { Time = timeq, Value = chanVal + 1 } }, true));
                         }
                     }
                 });
-
-                PlayingTrackInfo ptinew = new PlayingTrackInfo();
-                ptinew.clip = clip;
-                ptinew.note = buzzNote;
-                ptinew.track = availableTrack;
-                ptinew.channel = channel;
-                ptinew.parameter = noteParameter;
-                PlayingNotesList.Add(ptinew);
             }
         }
 
         internal void RecordMidiNoteOff(IClip clip, int playPosition, MidiEventData machineClipColumnData, int channel)
         {
-            if (machineClipColumnData.midiNote.column != null)
-            {
-                var columnNote = machineClipColumnData.midiNote.column;
+            var columnNote = machineClipColumnData.midiNote.column;
+            if (columnNote == null) return;
 
-                int noteTimeQ = columnNote.GetTimeQuantized(playPosition);
+            int noteTrack = columnNote.ParamTrack;
+            IParameter noteParam = columnNote.Parameter;
+            lock (midiNotesLock)
+            {
+                for (int i = midiPlayingNotes.Count - 1; i >= 0; i--)
+                {
+                    var x = midiPlayingNotes[i];
+                    if (x.track == noteTrack && x.parameter == noteParam)
+                    {
+                        midiPlayingNotes.RemoveAt(i);
+                        ReturnMidiTrackInfo(x);
+                    }
+                }
+            }
+
+            IClip targetClip = clip;
+            int pos = playPosition;
+            int chanVal = channel;
+            var columnDelay = machineClipColumnData.midiDelay.column;
+            var columnCut = machineClipColumnData.midiCut.column;
+            var columnChannel = machineClipColumnData.midiChannel.column;
+
+            Editor.Dispatcher.BeginInvoke(() =>
+            {
+                if (Editor.EditContext == null) return;
+
+                int noteTimeQ = columnNote.GetTimeQuantized(pos);
                 var noteEvents = columnNote.GetEvents(noteTimeQ, noteTimeQ + 1);
 
                 // If there is a note and playPosition > timeq + delay, then edit cut
                 int delay = 0;
                 int delayTimeQ = 0;
-                var columnDelay = machineClipColumnData.midiDelay.column;
                 if (columnDelay != null)
                 {
-                    delayTimeQ = columnDelay.GetTimeQuantized(playPosition);
+                    delayTimeQ = columnDelay.GetTimeQuantized(pos);
                     var delayEvents = columnDelay.GetEvents(delayTimeQ, delayTimeQ + 1);
                     int rowLenght = columnDelay.RowLenghtAt(delayTimeQ);
-                    if (delayEvents.Count() > 0)
+                    if (delayEvents.Any())
                     {
                         var delayEvent = delayEvents.First();
                         delay = (int)((delayEvent.Value - columnDelay.Parameter.MinValue) /
@@ -431,117 +571,101 @@ namespace WDE.ModernPatternEditor
                     }
                 }
 
-                if (noteEvents.Count() > 0)
+                if (noteEvents.Any())
                 {
-                    if (machineClipColumnData.midiCut.column != null && playPosition > noteTimeQ + delay)
+                    if (columnCut != null && pos > noteTimeQ + delay)
                     {
-                        var columnCut = machineClipColumnData.midiCut.column;
-                        if (columnCut != null)
+                        int cutTimeQ = columnCut.GetTimeQuantized(pos);
+                        var cutEvents = columnCut.GetEvents(cutTimeQ, cutTimeQ + 1);
+                        if (!cutEvents.Any())
                         {
-                            int cutTimeQ = columnCut.GetTimeQuantized(playPosition);
-                            var cutEvents = columnCut.GetEvents(cutTimeQ, cutTimeQ + 1);
-                            if (cutEvents.Count() == 0)
-                            {
-                                int cutTime = columnCut.GetRelativeTimeInRowToParamValue(playPosition);
-                                Editor.Dispatcher.Invoke(() =>
-                                {
-                                    Editor.DoAction(new MPESetOrClearEventsAction(clip, columnCut, new ClipEvent[] { new ClipEvent() { Time = cutTimeQ, Value = cutTime } }, true));
-                                });
-                            }
+                            int cutTime = columnCut.GetRelativeTimeInRowToParamValue(pos);
+                            Editor.DoAction(new MPESetOrClearEventsAction(targetClip, columnCut, new ClipEvent[] { new ClipEvent() { Time = cutTimeQ, Value = cutTime } }, true));
                         }
                     }
                 }
                 else
                 {
-                    Editor.Dispatcher.Invoke(() =>
+                    using (new ActionGroup(Editor.EditContext.ActionStack))
                     {
-                        using (new ActionGroup(Editor.EditContext.ActionStack))
+                        Editor.DoAction(new MPESetOrClearEventsAction(targetClip, columnNote, new ClipEvent[] { new ClipEvent() { Time = noteTimeQ, Value = BuzzNote.Off } }, true));
+
+                        if (columnDelay != null)
                         {
-                            Editor.DoAction(new MPESetOrClearEventsAction(clip, columnNote, new ClipEvent[] { new ClipEvent() { Time = noteTimeQ, Value = BuzzNote.Off } }, true));
-
-
-                            if (columnDelay != null)
-                            {
-                                int delayTime = columnDelay.GetRelativeTimeInRowToParamValue(playPosition);
-                                Editor.DoAction(new MPESetOrClearEventsAction(clip, columnDelay, new ClipEvent[] { new ClipEvent() { Time = delayTimeQ, Value = delayTime } }, true));
-                            }
-
-                            var columnChannel = machineClipColumnData.midiChannel.column;
-                            if (columnChannel != null)
-                            {
-                                int channelTimeQ = columnChannel.GetTimeQuantized(playPosition);
-                                Editor.DoAction(new MPESetOrClearEventsAction(clip, columnChannel, new ClipEvent[] { new ClipEvent() { Time = channelTimeQ, Value = channel + 1 } }, true));
-                            }
+                            int delayTime = columnDelay.GetRelativeTimeInRowToParamValue(pos);
+                            Editor.DoAction(new MPESetOrClearEventsAction(targetClip, columnDelay, new ClipEvent[] { new ClipEvent() { Time = delayTimeQ, Value = delayTime } }, true));
                         }
-                    });
-                    //lock (Editor.syncLock)
-                    {
-                        PlayingNotesList.RemoveAll(x => x.track == columnNote.ParamTrack && x.parameter == columnNote.Parameter);
+
+                        if (columnChannel != null)
+                        {
+                            int channelTimeQ = columnChannel.GetTimeQuantized(pos);
+                            Editor.DoAction(new MPESetOrClearEventsAction(targetClip, columnChannel, new ClipEvent[] { new ClipEvent() { Time = channelTimeQ, Value = chanVal + 1 } }, true));
+                        }
                     }
                 }
-            }
-        }
-
-        /// <summary>The first playing note on <paramref name="track"/> of <paramref name="parameter"/>, or null.</summary>
-        PlayingTrackInfo FindPlayingNote(int track, IParameter parameter)
-        {
-            for (int i = 0; i < PlayingNotesList.Count; i++)
-            {
-                var x = PlayingNotesList[i];
-                if (x.track == track && x.parameter == parameter)
-                    return x;
-            }
-            return null;
+            });
         }
 
         public void UpdatePlayingNoteClip(IParameter parameter, int track, int buzzNote, int volume)
         {
-            // Stop notes on target track
-            // ToDo: if midinote, always do SendMidiNote
-            // Fork (audio hygiene): loops instead of FirstOrDefault and RemoveAll (their closures
-            // were made on every call, on the audio thread), and the notes' records reused.
-            PlayingTrackInfo pti = FindPlayingNote(track, parameter);
-            if (pti != null &&
-                parameter is MPEInternalParameter &&
-                ((MPEInternalParameter)parameter).InternalType == InternalParameter.MidiNote)
+            if (parameter == null) return;
+            bool isMidiNote = parameter is MPEInternalParameter mpeParam && mpeParam.InternalType == InternalParameter.MidiNote;
+
+            int count = Volatile.Read(ref audioSlotCount);
+            int primarySlot = -1;
+            for (int i = 0; i < count; i++)
             {
-                parameter.Group.Machine.SendMIDINote(pti.channel, BuzzNote.ToMIDINote(pti.note), 0);
+                if (Volatile.Read(ref audioSlots[i].State) == 2 &&
+                    ReferenceEquals(audioSlots[i].Parameter, parameter) &&
+                    audioSlots[i].Track == track)
+                {
+                    if (primarySlot < 0 && buzzNote != BuzzNote.Off)
+                    {
+                        primarySlot = i;
+                    }
+                    else
+                    {
+                        int prev = Interlocked.Exchange(ref audioSlots[i].ActiveNote, 0);
+                        if (prev != 0 && isMidiNote)
+                            SendPackedMidiNoteOff(parameter, prev);
+                    }
+                }
             }
 
-            for (int i = 0; i < PlayingNotesList.Count; i++)
+            if (buzzNote == BuzzNote.Off)
+                return;
+
+            int packed = ActiveNoteFlag | (buzzNote & 0xFFFF);
+            if (primarySlot >= 0)
             {
-                var x = PlayingNotesList[i];
-                if (x.track == track && x.parameter == parameter)
+                int prev = Interlocked.Exchange(ref audioSlots[primarySlot].ActiveNote, packed);
+                if (prev != 0 && isMidiNote)
+                    SendPackedMidiNoteOff(parameter, prev);
+            }
+            else
+            {
+                int idx = Interlocked.Increment(ref audioSlotReserved) - 1;
+                if ((uint)idx < MaxAudioPlayingSlots)
                 {
-                    PlayingNotesList.RemoveAt(i--);
-                    freeTrackInfos.Push(x);
+                    audioSlots[idx].Parameter = parameter;
+                    audioSlots[idx].Track = track;
+                    Volatile.Write(ref audioSlots[idx].ActiveNote, packed);
+                    Volatile.Write(ref audioSlots[idx].State, 2);
+                    int cur = Volatile.Read(ref audioSlotCount);
+                    while (idx + 1 > cur)
+                    {
+                        int prevCount = Interlocked.CompareExchange(ref audioSlotCount, idx + 1, cur);
+                        if (prevCount == cur) break;
+                        cur = prevCount;
+                    }
                 }
             }
 
-            if (buzzNote != BuzzNote.Off)
+            if (isMidiNote)
             {
-                PlayingTrackInfo ptinew = freeTrackInfos.Count > 0 ? freeTrackInfos.Pop() : new PlayingTrackInfo();
-                ptinew.clip = null;
-                ptinew.channel = 0;
-                ptinew.parameter = parameter;
-                ptinew.note = buzzNote;
-                ptinew.track = track;
-                PlayingNotesList.Add(ptinew);
-                if (parameter is MPEInternalParameter &&
-                ((MPEInternalParameter)parameter).InternalType == InternalParameter.MidiNote)
-                {
-                    int midiNote = -1;
-                    try
-                    {
-                        midiNote = BuzzNote.ToMIDINote(buzzNote);
-                    }
-                    catch { }
-
-                    if (midiNote != -1)
-                    {
-                        parameter.Group.Machine.SendMIDINote(0, midiNote, volume);
-                    }
-                }
+                int midiNote = TryToMidiNote(buzzNote);
+                if (midiNote != -1)
+                    parameter.Group?.Machine?.SendMIDINote(0, midiNote, volume);
             }
         }
 
@@ -658,16 +782,32 @@ namespace WDE.ModernPatternEditor
 
             if (velocity == 0)
             {
-                PlayingNotesList.RemoveAll(x => x != null && x.note == buzzNote);
+                lock (midiNotesLock)
+                {
+                    for (int i = midiPlayingNotes.Count - 1; i >= 0; i--)
+                    {
+                        var x = midiPlayingNotes[i];
+                        if (x != null && x.note == buzzNote)
+                        {
+                            midiPlayingNotes.RemoveAt(i);
+                            ReturnMidiTrackInfo(x);
+                        }
+                    }
+                }
             }
             else if (Editor.SelectedMachine != null)
             {
-                PlayingTrackInfo pti = new PlayingTrackInfo();
-                pti.note = buzzNote;
-                pti.track = -1;
-                pti.channel = channel;
-                pti.parameter = Editor.SelectedMachine.Machine.ParameterGroups[0].Parameters[0]; // Just get a parameter
-                PlayingNotesList.Add(pti);
+                var param = Editor.SelectedMachine.Machine?.ParameterGroups[0].Parameters[0];
+                if (param == null) return;
+                lock (midiNotesLock)
+                {
+                    PlayingTrackInfo pti = RentMidiTrackInfo();
+                    pti.note = buzzNote;
+                    pti.track = -1;
+                    pti.channel = channel;
+                    pti.parameter = param; // Just get a parameter
+                    midiPlayingNotes.Add(pti);
+                }
             }
         }
     }

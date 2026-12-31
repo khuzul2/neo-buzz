@@ -183,7 +183,7 @@ namespace ReBuzz.Studio.Views.Session
         internal enum MixerFit { Full, Tight, Hidden }
 
         MixerFit mixerFit = MixerFit.Full;
-        double fullMixerHeight, tightMixerHeight, lastRoom;        // what each level measured, when it was shown (0: not yet)
+        double fullMixerHeight, tightMixerHeight, lastRoom, seenBarHeight;        // what each level measured, when it was shown (0: not yet)
         string mixerShape = "";
         bool mixerFitPosted;
         readonly HashSet<string> foldedOutputs = new HashSet<string>();
@@ -206,7 +206,16 @@ namespace ReBuzz.Studio.Views.Session
         void FitMixer(double room, double least, double natural)
         {
             if (layout.Document is not { ShowMixer: true }) return;
+            if (hBarHeight > seenBarHeight) seenBarHeight = hBarHeight;
             lastRoom = room;
+            double bodyHeight = room + StopRowHeight + MinGridHeight;
+            double allScenesHeight = 12 + HeaderHeight + Gap + sceneCount * (RowHeight + Gap);
+            double StepUpPad(double candidateHeight)
+            {
+                if (hBarHeight > 0 || sceneCount <= 0) return 0;
+                double bar = Math.Max(seenBarHeight, 18);
+                return (bodyHeight - StopRowHeight - candidateHeight) < (allScenesHeight + bar) ? bar : 0;
+            }
             var want = mixerFit;
             switch (mixerFit)
             {
@@ -216,12 +225,12 @@ namespace ReBuzz.Studio.Views.Session
                     break;
                 case MixerFit.Tight:
                     if (!double.IsNaN(natural)) tightMixerHeight = natural;
-                    want = fullMixerHeight > 0 && fullMixerHeight <= room ? MixerFit.Full
+                    want = fullMixerHeight > 0 && fullMixerHeight + StepUpPad(fullMixerHeight) <= room ? MixerFit.Full
                         : double.IsNaN(natural) || natural <= least ? MixerFit.Tight : MixerFit.Hidden;
                     break;
                 default:
-                    want = tightMixerHeight > 0 && tightMixerHeight <= least
-                        ? (fullMixerHeight > 0 && fullMixerHeight <= room ? MixerFit.Full : MixerFit.Tight)
+                    want = tightMixerHeight > 0 && tightMixerHeight + StepUpPad(tightMixerHeight) <= least
+                        ? (fullMixerHeight > 0 && fullMixerHeight + StepUpPad(fullMixerHeight) <= room ? MixerFit.Full : MixerFit.Tight)
                         : MixerFit.Hidden;
                     break;
             }
@@ -239,6 +248,9 @@ namespace ReBuzz.Studio.Views.Session
             });
         }
 
+        /// <summary>True while SessionView's inline bottom mixer is visible.</summary>
+        internal bool IsInlineMixerShown => mixerSection.IsVisible;
+
         void BuildMixer(SessionDocument doc)
         {
             mixerGrid.Children.Clear();
@@ -254,17 +266,18 @@ namespace ReBuzz.Studio.Views.Session
                 fullMixerHeight = tightMixerHeight = 0;
                 if (mixerFit == MixerFit.Hidden) mixerFit = MixerFit.Full;
             }
-            if (!doc.ShowMixer) mixerFit = MixerFit.Full;
-            bool shown = doc.ShowMixer && mixerFit != MixerFit.Hidden;
+            bool wantMixer = doc.ShowMixer;
+            if (!wantMixer) mixerFit = MixerFit.Full;
+            bool shown = wantMixer && mixerFit != MixerFit.Hidden;
             mixerSection.IsVisible = shown;
             masterSection.IsVisible = shown;
-            mixerButton.SetLit(doc.ShowMixer ? SessionPalette.On : null);
-            ioButton.SetLit(doc.ShowMixer && doc.ShowIO ? SessionPalette.On : null);
-            ioButton.IsEnabled = doc.ShowMixer;
+            mixerButton.SetLit(wantMixer ? SessionPalette.On : null);
+            ioButton.SetLit(wantMixer && doc.ShowIO ? SessionPalette.On : null);
+            ioButton.IsEnabled = wantMixer;
             ToolTip.SetTip(mixerButton, MixerTip + (mixerFit switch
             {
-                MixerFit.Tight when doc.ShowMixer => "\nThe view is short: the mixer is compact (the sends and the extra outputs are folded away). Make the window taller to see them.",
-                MixerFit.Hidden when doc.ShowMixer => "\nThe view is too short for the mixer: two scene rows and the Stop row come first. Make the window taller to see it.",
+                MixerFit.Tight when wantMixer => "\nThe view is short: the mixer is compact (the sends and the extra outputs are folded away). Make the window taller to see them.",
+                MixerFit.Hidden when wantMixer => "\nThe view is too short for the mixer: two scene rows and the Stop row come first. Make the window taller to see it.",
                 _ => ""
             }));
             if (!shown)
@@ -359,7 +372,10 @@ namespace ReBuzz.Studio.Views.Session
             return fold;
         }
 
-        void ToggleMixer() => layout.SetShowMixer(!layout.Ensure().ShowMixer);
+        void ToggleMixer()
+        {
+            layout.SetShowMixer(!layout.Ensure().ShowMixer);
+        }
 
         void ToggleIO()
         {
@@ -427,7 +443,7 @@ namespace ReBuzz.Studio.Views.Session
         MixerOptions IMixerHost.Options => mixerOptions ??= new MixerOptions
         {
             Sends = mixerFit == MixerFit.Full, Arm = true, Cue = true, Crossfader = true, IO = layout.Document?.ShowIO == true,
-            Width = columnWidth, CrossfaderMenu = ShowCrossfaderMenu, CrossfaderTip = () => Tip("Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\n" +
+            Width = columnWidth, FaderMinHeight = mixerFit == MixerFit.Tight ? 64 : 0, CrossfaderMenu = ShowCrossfaderMenu, CrossfaderTip = () => Tip("Crossfader: fades between the tracks assigned to A and to B (the A/B chips); others play on.\n" +
                                       "drag or wheel · Shift for fine · double-click: center · right-click: curve", SessionTarget.Crossfader, 0, 0),
         };
 
@@ -472,6 +488,11 @@ namespace ReBuzz.Studio.Views.Session
         {
             var menu = new ContextMenu();
             var machine = header.Machine;
+            if (machine != null)
+            {
+                menu.Items.Add(Item("Open Device Window", () => buzz.UiHost?.OpenGui(machine, null), KeyOf(OperatingSystem.IsMacOS() ? "Alt+Cmd+O" : "Ctrl+Alt+O"), tag: "Open device window"));
+                menu.Items.Add(new Separator());
+            }
             menu.Items.Add(Check("Mute", machine.IsMuted, () => machine.IsMuted = !machine.IsMuted));
             menu.Items.Add(Check("Solo", machine.IsSoloed, () => machine.IsSoloed = !machine.IsSoloed));
             menu.Items.Add(new Separator());

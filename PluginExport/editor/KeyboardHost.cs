@@ -97,6 +97,7 @@ namespace ReBuzz.Core.Keyboards
         readonly Dictionary<int, int> held = new Dictionary<int, int>();
         public KeyboardPlayer(MachineCore machine) => this.machine = machine;
         public KeyboardRoute Route { get; } = new KeyboardRoute();
+        public IReadOnlyCollection<int> Keys => held.Keys;
         public bool IsHeld(int key) => held.ContainsKey(key);
         public int VelocityOf(int key) => held.GetValueOrDefault(key);
 

@@ -212,6 +212,19 @@ namespace NeoBuzz.MachineTests
         }
 
         [Test]
+        public void TheEngineAloneSetsTheVelocityTexts()
+        {
+            // The exported plug-in has the engine and not the machine: its texts must be the machine's.
+            var table = NeoBuzz.VoiceToMidi.Params.Table;
+            _ = new VoiceEngine(new ParamValues(table));
+            for (int i = 0; i < 8; i++)
+            {
+                Assert.That(table[NeoBuzz.VoiceToMidi.P.T1Vel + 3 * i].Describe(0), Is.EqualTo("Dynamic"));
+                Assert.That(table[NeoBuzz.VoiceToMidi.P.T1Vel + 3 * i].Describe(100), Is.EqualTo("100"));
+            }
+        }
+
+        [Test]
         public void EveryNoteOnHasItsNoteOffAndNothingHangs()
         {
             var (e, _) = Make(v => v.Set(P.Triggers, 0));

@@ -22,6 +22,8 @@ namespace NeoBuzz.VoiceToMidi
 {
     internal sealed class VoiceEngine
     {
+        static VoiceEngine() => VoiceToMidiText.Install();
+
         public const int MaxBlock = 256, MaxEvents = 128, Sounds = 8, LearnSlots = 64;
         public readonly ParamValues Values;
         readonly VoiceClassifier classifier = new VoiceClassifier(Sounds);

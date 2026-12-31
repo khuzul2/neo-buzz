@@ -61,17 +61,15 @@ namespace ReBuzz.Studio.Tests
                 TransportEdits.SetTempo(core, bpm + 20);
                 Settle();
 
-                var panel = window.Inspector;
-                Assert.That(panel.CurrentTab, Is.EqualTo("Selection"), "it still opens on the selection");
-                Assert.That(panel.History.IsVisible, Is.False);
-                song.Click(panel.HistoryTabButton);
+                HistoryWindow.Current?.Close();
+                window.ShowHistory();
                 Settle();
-                Assert.That(panel.CurrentTab, Is.EqualTo("History"));
-                Assert.That(panel.History.IsEffectivelyVisible, Is.True);
-                Assert.That(panel.ClipPanel.IsEffectivelyVisible, Is.False);
-                panel.History.Rebuild();
+                var hw = HistoryWindow.Current;
+                Assert.That(hw, Is.Not.Null, "HistoryWindow opens from MainWindow");
+                Assert.That(hw!.History.IsEffectivelyVisible, Is.True);
+                hw.History.Rebuild();
 
-                var rows = panel.History.Rows;
+                var rows = hw.History.Rows;
                 Assert.That(rows.Count, Is.EqualTo(3));
                 Assert.That(Text(rows[0]), Does.Contain("Set tempo").And.Contain("Manual"), "newest at the top");
                 Assert.That(Text(rows[1]), Does.Contain("Agent: song_set").And.Contain("| Agent |"), "the agent's step is told apart");
@@ -83,26 +81,26 @@ namespace ReBuzz.Studio.Tests
                 oldest.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
                 Assert.That(core.BPM, Is.EqualTo(bpm + 10));
                 Assert.That(core.Looping, Is.True);
-                panel.History.Rebuild();
-                rows = panel.History.Rows;
+                hw.History.Rebuild();
+                rows = hw.History.Rows;
                 Assert.That(rows.Count, Is.EqualTo(3), "the redo side is still listed");
                 Assert.That(Text(rows[2]), Does.Contain("▶"), "the current position moved");
                 Assert.That(rows[0].GetLogicalDescendants().OfType<TextBlock>().ElementAt(1).FontStyle, Is.EqualTo(FontStyle.Italic), "undone steps are dimmed");
 
                 // And back to the newest.
-                Assert.That(panel.History.Jump((int)rows[0].Tag!), Is.True);
+                Assert.That(hw.History.Jump((int)rows[0].Tag!), Is.True);
                 Assert.That(core.BPM, Is.EqualTo(bpm + 20));
                 Assert.That(core.Looping, Is.False);
-                Assert.That(panel.History.Jump(987654), Is.False, "a step that isn't there");
+                Assert.That(hw.History.Jump(987654), Is.False, "a step that isn't there");
 
                 // A step from anywhere (an agent on another thread) redraws the list.
                 stack.Clear();
                 Settle();
-                Assert.That(panel.History.Rows, Is.Empty);
+                Assert.That(hw.History.Rows, Is.Empty);
 
-                song.Click(panel.SelectionTabButton);
-                Assert.That(panel.CurrentTab, Is.EqualTo("Selection"));
-                Assert.That(panel.History.IsEffectivelyVisible, Is.False);
+                hw.Close();
+                Settle();
+                Assert.That(HistoryWindow.Current, Is.Null);
             }
             finally
             {
@@ -162,10 +160,12 @@ namespace ReBuzz.Studio.Tests
         sealed class Rig : IDisposable
         {
             public SessionRig Song { get; }
-            public MainWindow Window { get; }
+            public Window Window { get; }
+            public InspectorPanel Inspector { get; }
             public MachineCore Drums { get; }
             public MachineCore Bass { get; }
             public ClipCore Beat { get; }
+            bool sessionShown = true;
 
             public Rig(double width, double height)
             {
@@ -176,16 +176,26 @@ namespace ReBuzz.Studio.Tests
                 Beat = Song.Clip(Drums, "Beat", 16, (0, 60), (4, 62));
                 Song.Layout.SetSlot(0, 0, Beat);
                 StudioSelection.For(Song.Core).Clear(this);
-                Window = new MainWindow(Studio.Host) { Width = width, Height = height };
+                var session = new Views.Session.SessionView(Song.Core);
+                var notes = new Views.Notes.SongNotesView(Song.Core);
+                Inspector = new InspectorPanel(Song.Core, Studio.Host.Registry, v => sessionShown = v == "Session", session, notes);
+                Inspector.SessionShown = () => sessionShown;
+                Inspector.Open();
+                var dock = new DockPanel();
+                dock.Children.Add(Inspector);
+                dock.Children.Add(session);
+                Window = new Window { Width = width, Height = height, Content = dock };
                 Window.Show();
-                Window.ShowView("Session");
                 Settle();
             }
+
+            public void ShowView(string view) { sessionShown = view == "Session"; Inspector.Refresh(); }
 
             public StudioSelection Selection => StudioSelection.For(Song.Core);
 
             public void Dispose()
             {
+                Inspector.Dispose();
                 Window.Close();
                 Song.Dispose();
             }
@@ -206,7 +216,7 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig(1440, 900);
-            var panel = rig.Window.Inspector;
+            var panel = rig.Inspector;
             rig.Selection.Set(rig.Drums, rig.Beat, this, scene: 0);
             Settle();
             panel.Refresh();
@@ -226,15 +236,15 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig(1440, 900);
-            var panel = rig.Window.Inspector;
+            var panel = rig.Inspector;
 
             // In the Machines view a machine alone has no clip to show: its own sections first.
-            rig.Window.ShowView("Machines");
+            rig.ShowView("Machines");
             rig.Selection.Set(rig.Drums, null, this);
             Settle();
             panel.Refresh();
             Assert.That(panel.ClipSectionFirst, Is.False, "a machine alone: its own sections first");
-            rig.Window.ShowView("Session");
+            rig.ShowView("Session");
             Settle();
 
             rig.Selection.Set(rig.Drums, rig.Beat, this, scene: 0);
@@ -258,7 +268,7 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig(1440, 900);
-            var panel = rig.Window.Inspector;
+            var panel = rig.Inspector;
             rig.Selection.Set(rig.Drums, null, this);
             Settle();
             panel.Refresh();
@@ -284,7 +294,7 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig(1440, 900);
-            var panel = rig.Window.Inspector;
+            var panel = rig.Inspector;
             rig.Selection.Set(rig.Drums, null, this);
             Settle();
             panel.Refresh();
@@ -306,7 +316,7 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig(1440, 500);
-            var panel = rig.Window.Inspector;
+            var panel = rig.Inspector;
             rig.Selection.Set(rig.Drums, rig.Beat, this, scene: 0);
             Settle();
             panel.Refresh();
@@ -371,7 +381,7 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig(1440, 900);
-            var panel = rig.Window.Inspector;
+            var panel = rig.Inspector;
             rig.Selection.Set(rig.Drums, null, this);
             Settle();
             panel.Refresh();
@@ -389,7 +399,7 @@ namespace ReBuzz.Studio.Tests
         {
             using var restore = Studio.AfterTest(PutBack);
             using var rig = new Rig(1440, 900);
-            var panel = rig.Window.Inspector;
+            var panel = rig.Inspector;
             rig.Selection.Set(rig.Bass, null, this, scene: 0);
             Settle();
             panel.Refresh();

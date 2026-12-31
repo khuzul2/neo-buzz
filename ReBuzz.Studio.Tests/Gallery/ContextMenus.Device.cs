@@ -66,7 +66,7 @@ namespace ReBuzz.Studio.Tests
                 Settle();
                 var cell = page.Parameters.Cards.Shown.SelectMany(s => s.Card.Knobs).Take(2).Select(p => page.Parameters.Cards.Cell(p)!).Last();
                 Click(w, DeviceTestKit.Centre(w, cell.Face), MouseButton.Right);
-                Shot(w, "458-device-knob-menu", "A knob's menu: Reset, Type a Value, Pin to Inspector, Automate (adds the parameter's arrangement lane), Modulate (a modulator or the matrix), Lock and Hide (ticks), MIDI binding. Keyboard Sends MIDI Notes is now in the bar and the Presets menu. The List rows have the same menu.", "Right-click a knob or a row in the Device panel.");
+                Shot(w, "458-device-knob-menu", "A knob's menu: Reset, Type a Value, Pin, Automate (adds the parameter's arrangement lane), Modulate (a modulator or the matrix), Lock and Hide (ticks), MIDI binding. Keyboard Sends MIDI Notes is in the bar and the Presets menu. The List rows have the same menu.", "Right-click a knob or a row in the Device panel.");
                 w.Close();
             });
         }

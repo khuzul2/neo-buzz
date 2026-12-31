@@ -370,20 +370,6 @@ namespace ReBuzz.Studio.Tests
         }
 
         [AvaloniaTest]
-        public void TheVerticalTrackerIsASettingTheAgentCanSet()
-        {
-            var window = Song(out var restore);
-            using var _ = restore;
-            using var put = Studio.AfterTest(() => ReBuzz.Studio.Views.Sequence.SequenceOrientation.Vertical = false);
-            Assert.That(Call("settings_get", Args(("key", "appearance.VerticalTracker")))["settings"]![0]!["value"]!.ToString(), Is.EqualTo("False").IgnoreCase);
-            Call("settings_set", Args(("key", "appearance.VerticalTracker"), ("value", true)));
-            Assert.That(ReBuzz.Studio.Views.Sequence.SequenceOrientation.Vertical, Is.True);
-            Call("settings_reset", Args(("key", "appearance.VerticalTracker")));
-            Assert.That(ReBuzz.Studio.Views.Sequence.SequenceOrientation.Vertical, Is.False);
-            Assert.That(Err("settings_set", Args(("key", "appearance.VerticalTracker"), ("value", "sideways"))), Does.Contain("VerticalTracker"));
-        }
-
-        [AvaloniaTest]
         public void TheSongsBarsAreReadAndSetWithOneUndoStep()
         {
             var window = Song(out var restore);
@@ -618,24 +604,13 @@ namespace ReBuzz.Studio.Tests
             var lanes = got["lanes"]!.AsArray();
             Assert.That(lanes.Any(l => l!["kind"]!.GetValue<string>() == "notes" && l["events"]!.GetValue<int>() == 1), Is.True, "the Notes lane");
             var noteLanes = lanes.Where(l => l!["param"]?.GetValue<string>() == noteParameter.Name).ToList();
-            Assert.That(noteLanes.Select(l => l!["source"]!.GetValue<string>()).OrderBy(x => x), Is.EqualTo(new[] { "automation", "editor" }), "the tracker's lane and the take's");
+            Assert.That(noteLanes.Select(l => l!["source"]!.GetValue<string>()).OrderBy(x => x), Is.EqualTo(new[] { "automation", "clip" }), "the note lane and the take's");
             Assert.That(got["view"]!["placements"]!.GetValue<int>(), Is.EqualTo(0));
+            Assert.That(got["view"]!.AsObject().ContainsKey("rows_per_beat"), Is.False, "Tracker view fields are removed");
+            Assert.That(got["view"]!.AsObject().ContainsKey("muted_lanes"), Is.False, "Tracker view fields are removed");
+            Assert.That(got["view"]!.AsObject().ContainsKey("open_lanes"), Is.False, "Tracker view fields are removed");
 
-            // The view: a lane's rows and mute are kept with the lane.
-            var lane = StoreLanes.All(verse, key).First();
-            lane.Metadata[BuzzGUI.Common.ClipMeta.Grid] = "rpb=6";
-            lane.Metadata[BuzzGUI.Common.ClipMeta.Mute] = "1";
-            var view = Call("clip_get", Args(("machine", "Bass"), ("clip", "Verse")))["view"]!;
-            Assert.That(view["rows_per_beat"]!.GetValue<int>(), Is.EqualTo(6));
-            Assert.That(view["muted_lanes"]!.GetValue<int>(), Is.EqualTo(1));
-            Assert.That(view["open_lanes"]!.GetValue<int>(), Is.EqualTo(0), "no envelope strip open");
-            lane.Metadata[BuzzGUI.Common.ClipMeta.Lane] = "1";
-            var strips = Call("clip_get", Args(("machine", "Bass"), ("clip", "Verse")));
-            Assert.That(strips["view"]!["open_lanes"]!.GetValue<int>(), Is.EqualTo(1), "T2: the Tracker's envelope strips are part of the view");
-            Assert.That(strips["lanes"]!.AsArray().Count(l => l!["envelope_lane"]?.GetValue<bool>() == true), Is.EqualTo(1));
-            lane.Metadata.Remove(BuzzGUI.Common.ClipMeta.Lane);
-
-            // Automation: a parameter written by the agent (marked lane) and the tracker's lane (unmarked) read as one entry.
+            // Automation: a parameter written by the agent (marked lane) and an unmarked lane read as one entry.
             var param = SongModel.Params(bass).First(q => !q.IsTrack && q.Parameter.MaxValue - q.Parameter.MinValue > 20);
             int lo = param.Parameter.MinValue, hi = param.Parameter.MaxValue;
             Call("automation_write", Args(("machine", "Bass"), ("clip", "Verse"), ("param", param.Parameter.Name), ("points", new JsonArray(

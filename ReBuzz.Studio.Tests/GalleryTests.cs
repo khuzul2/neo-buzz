@@ -552,16 +552,6 @@ namespace ReBuzz.Studio.Tests
             throw new AssertionException("the window didn't open");
         }
 
-        /// <summary>The clip grid focused and its cursor on the first note lane (Tab), which scrolls the lanes into view.</summary>
-        static void ToNotes(MainWindow window)
-        {
-            dynamic view = ClipView.Page.EditorControl;
-            ((Control)view.TrackerGrid.Body).Focus();
-            Settle();
-            Key(window, PhysicalKey.Tab);
-            Wait(100);
-        }
-
         // ------------------------------------------------------------------ 0xx: start, views, transport
 
         [AvaloniaTest, Order(1)]
@@ -601,8 +591,6 @@ namespace ReBuzz.Studio.Tests
                 MachinesMeterShots(window, demo);
                 TopBarMeterShots(window);
                 SessionClipShots(window, demo, session);
-                TrackerShots(window, demo);
-                TrackerMenuShots(window);
                 RollShots(window, demo);
                 NotesShots(window);
                 TransportShots(window);

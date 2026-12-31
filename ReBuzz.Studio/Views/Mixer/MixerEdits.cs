@@ -58,15 +58,14 @@ namespace ReBuzz.Studio.Views.Mixer
         public static IParameter MasterVolume(ReBuzzCore core) =>
             core.SongCore.MachinesList.FirstOrDefault(m => m.DLL?.Info?.Type == MachineType.Master)?.ParameterGroups[1].Parameters[0];
 
-        /// <summary>Makes a Master volume gesture one undo step (the fader set the value live).</summary>
-        public static void CommitMasterVolume(ReBuzzCore core, int before)
+        /// <summary>Makes a Master volume gesture one undo step (the fader set the value live, including boost above 0 dB).</summary>
+        public static void CommitMasterVolume(ReBuzzCore core, double beforeGain)
         {
-            var p = MasterVolume(core);
-            if (p == null) return;
-            int after = p.GetValue(0);
-            if (after == before) return;
-            void Set(int v) => MasterVolume(core)?.SetValue(0, v);
-            AgentActions.Do(core, new DelegateAction(() => Set(after), () => Set(before), "Master volume"));
+            if (core == null) return;
+            double afterGain = core.MasterVolume;
+            if (Math.Abs(afterGain - beforeGain) < 1e-6) return;
+            void Set(double g) => core.MasterVolume = g;
+            AgentActions.Do(core, new DelegateAction(() => Set(afterGain), () => Set(beforeGain), "Master volume"));
         }
 
         public static void SetMute(ReBuzzCore core, IMachine machine, bool on)

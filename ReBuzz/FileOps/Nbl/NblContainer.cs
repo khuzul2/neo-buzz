@@ -185,6 +185,8 @@ namespace ReBuzz.FileOps.Nbl
                     ContainerVersion = (int)BitConverter.ToUInt32(head, 8);
                     if (ContainerVersion > Version) throw new InvalidDataException($"This song needs a newer NeoBuzz Live (container version {ContainerVersion}).");
                     ulong manifestLength = BitConverter.ToUInt64(head, 16), count = BitConverter.ToUInt64(head, 24);
+                    if (manifestLength > ChunkStore.MaxInflatedBytes || count > 1_000_000UL)
+                        throw new InvalidDataException("The song file is damaged (sizes).");
                     long indexBytes = checked((long)count * 41);
                     if (manifestLength > (ulong)file.Length || indexBytes > file.Length) throw new InvalidDataException("The song file is damaged (sizes).");
                     Manifest = new byte[manifestLength];
@@ -196,6 +198,8 @@ namespace ReBuzz.FileOps.Nbl
                     {
                         string hash = Convert.ToHexString(idx.AsSpan(i * 41, 32)).ToLowerInvariant();
                         long len = checked((long)BitConverter.ToUInt64(idx, i * 41 + 33));
+                        if (len < 0 || len > file.Length - offset)
+                            throw new InvalidDataException("The song file is damaged (blob size).");
                         index[hash] = (idx[i * 41 + 32], offset, len);
                         offset = checked(offset + len);
                     }
@@ -237,7 +241,7 @@ namespace ReBuzz.FileOps.Nbl
             {
                 if (!index.TryGetValue(hash, out var e)) throw new InvalidDataException("The song file is missing a part: " + hash);
                 file.Position = e.Offset;
-                var stored = new byte[e.Length];
+                var stored = new byte[checked((int)e.Length)];
                 file.ReadExactly(stored);
                 return (e.Codec, stored);
             }
@@ -246,15 +250,18 @@ namespace ReBuzz.FileOps.Nbl
             public byte[] Get(string hash)
             {
                 var (codec, stored) = GetStored(hash);
-                byte[] raw = stored;
+                byte[] raw;
                 if (codec == 1)
                 {
-                    using var z = new DeflateStream(new MemoryStream(stored), CompressionMode.Decompress);
-                    var o = new MemoryStream();
-                    z.CopyTo(o);
-                    raw = o.ToArray();
+                    raw = ChunkStore.Inflate(stored);
                 }
-                else if (codec != 0) throw new InvalidDataException("The song file uses a storage method this version doesn't know.");
+                else if (codec == 0)
+                {
+                    if (stored.Length > ChunkStore.MaxInflatedBytes)
+                        throw new InvalidDataException("A part of the song file exceeds the maximum allowed blob size.");
+                    raw = stored;
+                }
+                else throw new InvalidDataException("The song file uses a storage method this version doesn't know.");
                 if (ChunkStore.HashOf(raw) != hash) throw new InvalidDataException("A part of the song file doesn't match its name: " + hash);
                 return raw;
             }
