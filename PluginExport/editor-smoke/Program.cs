@@ -105,11 +105,19 @@ namespace NeoExport
             foreach (var v in e.TestWindow.GetVisualDescendants()) if (v is NeoBuzz.Editor.ParamKnob k && k.IsEffectivelyVisible && k.Bounds.Width > 8 && (knob == null || k.ParamIndex < knob.ParamIndex)) knob = k;
             if (knob == null) { Check(false, id + ": a knob to reset"); return; }
             var d = table[knob.ParamIndex];
-            sh->Param[d.Index] = d.Default == d.Max ? d.Min : d.Max; sh->ParamSeq++; e.Tick();
-            while (Shared.Take(sh, out _, out _, out _)) { }
-            Click(e, knob, 0.5, 0.45); Click(e, knob, 0.5, 0.45);
-            int last = int.MinValue;
-            while (Shared.Take(sh, out int kind, out int index, out int raw)) if (kind == Shared.EditValue && index == d.Index) last = raw;
+            // The two presses must come within the kit's double-click time, which runs on the clock: a slow machine draws between them for longer. So up to three tries.
+            int last = int.MinValue, tries = 0;
+            while (last != d.Default && tries < 3)
+            {
+                if (tries++ > 0) System.Threading.Thread.Sleep(600);
+                sh->Param[d.Index] = d.Default == d.Max ? d.Min : d.Max; sh->ParamSeq++; e.Tick();
+                while (Shared.Take(sh, out _, out _, out _)) { }
+                var took = System.Diagnostics.Stopwatch.StartNew();
+                Click(e, knob, 0.5, 0.45); Click(e, knob, 0.5, 0.45);
+                last = int.MinValue;
+                while (Shared.Take(sh, out int kind, out int index, out int raw)) if (kind == Shared.EditValue && index == d.Index) last = raw;
+                if (last != d.Default) Console.WriteLine($"NOTE {id}: try {tries} of the double-click took {took.ElapsedMilliseconds} ms");
+            }
             Check(last == d.Default, $"{id}: a double-click on {d.Name} gives its default {d.Default}, got {last}");
         }
 
